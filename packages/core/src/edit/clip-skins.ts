@@ -1,0 +1,258 @@
+/**
+ * Which clips have a skin of their own, and what an old time line gives the ones that did not
+ * keep one. Every clip that draws with a skin keeps its own, a copy made when the clip was put in
+ * (as a card starts with the look of the first card of its kind): a playfield clip and a failure
+ * effect (`look.skinId`), a game sound clip (`skinId`: the skin whose hit sounds and effects it
+ * plays) and an element clip whose style draws the skin's images (`skinId` and
+ * `ignoreBeatmapSkin`). No clip follows another one's skin.
+ *
+ * A time line an earlier version stored has none of those values on the failure effects, game
+ * sound clips and skin elements: they were drawn and heard with the skin of the playfield clip
+ * that starts first, so `withClipSkins` gives them that, once, as the time line is read.
+ */
+
+import { copyData } from '../field-checks.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { clipDrawsSkin } from '../styles/skin-reads.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
+import { clipEnd } from './clips.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  FailClip,
+  GameplayAudioClip,
+  PlayfieldClip,
+  PlayfieldLook,
+  VideoClip,
+} from './edit-timeline.ts';
+import {
+  DEFAULT_PLAYFIELD_LOOK,
+  playfieldClipsOf,
+  primaryPlayfieldLook,
+  skinEnvironmentKey,
+  skinEnvironmentOf,
+} from './playfield-look.ts';
+import type { SkinEnvironment } from './playfield-look.ts';
+
+/** A clip that has a `Skin` of its own. */
+export type SkinClip = PlayfieldClip | FailClip | GameplayAudioClip | ElementClip;
+
+/** The skin choices a clip has: its skin, and whether it leaves the beatmap's skin elements out (null: it has no such choice). */
+export interface ClipSkin {
+  readonly skinId: string;
+  readonly ignoreBeatmapSkin: boolean | null;
+}
+
+/** Whether `clip` has a `Skin` of its own, drawn in `styles`. */
+export function clipHasSkin(
+  clip: Readonly<VideoClip | AudioClip>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): clip is SkinClip {
+  if (clip.kind === 'element') return clipDrawsSkin(styles, clip);
+  return clip.kind === 'playfield' || clip.kind === 'fail' || clip.kind === 'gameplayAudio';
+}
+
+/**
+ * The skin `clip` has; null for a clip that has none (a style that draws no skin, any other kind)
+ * and for one whose skin an earlier version did not store (`withClipSkins` gives it one).
+ */
+export function clipSkinOf(
+  clip: Readonly<VideoClip | AudioClip>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): ClipSkin | null {
+  if (!clipHasSkin(clip, styles)) return null;
+  switch (clip.kind) {
+    case 'playfield':
+    case 'fail': {
+      const { look } = clip;
+      return look === undefined
+        ? null
+        : { skinId: look.skinId, ignoreBeatmapSkin: look.ignoreBeatmapSkin };
+    }
+    case 'gameplayAudio':
+      return clip.skinId === undefined ? null : { skinId: clip.skinId, ignoreBeatmapSkin: null };
+    default:
+      return clip.skinId === undefined
+        ? null
+        : { skinId: clip.skinId, ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? false };
+  }
+}
+
+/**
+ * The skin `clip` has, or, for one whose skin an earlier version did not store (a time line that
+ * was not read through `withClipSkins`), `fallback`'s: the one rule for what a clip's skin is.
+ */
+export function clipSkinOrFallback(
+  clip: Readonly<SkinClip>,
+  fallback: Readonly<PlayfieldLook>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): ClipSkin {
+  return (
+    clipSkinOf(clip, styles) ?? {
+      skinId: fallback.skinId,
+      ignoreBeatmapSkin: clip.kind === 'gameplayAudio' ? null : fallback.ignoreBeatmapSkin,
+    }
+  );
+}
+
+/** Every clip of `timeline` that has a `Skin`, video clips then sound clips, track by track. */
+export function skinClipsOf(
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): SkinClip[] {
+  return [
+    ...timeline.video.flatMap((track) =>
+      track.clips.filter((clip): clip is PlayfieldClip | FailClip | ElementClip =>
+        clipHasSkin(clip, styles),
+      ),
+    ),
+    ...timeline.audio.flatMap((track) =>
+      track.clips.filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio'),
+    ),
+  ];
+}
+
+/**
+ * The playfield clip a clip put in at video time `at` covers: the one drawn there (the topmost
+ * when several are), else the one that starts first among those drawn, else the first of all; null
+ * when the time line has no playfield clip.
+ */
+function coveredPlayfield(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  at: number,
+): PlayfieldClip | null {
+  const plays = timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter(
+          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
+        ),
+  );
+  let found: PlayfieldClip | null = null;
+  for (const clip of plays) {
+    if (at >= clip.start && at < clipEnd(clip, timeline.clockRate)) found = clip;
+  }
+  if (found !== null) return found;
+  const first = (list: readonly PlayfieldClip[]): PlayfieldClip | null =>
+    list.reduce<PlayfieldClip | null>(
+      (best, clip) => (best === null || clip.start < best.start ? clip : best),
+      null,
+    );
+  return first(plays) ?? first(playfieldClipsOf(timeline));
+}
+
+/**
+ * The skin choices a skin element put in at video time `at` takes: those of the playfield clip it
+ * covers, or `fallback` (what a new project starts with) when the time line has no playfield clip.
+ */
+export function newElementSkin(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  at: number,
+  fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
+): { skinId: string; ignoreBeatmapSkin: boolean } {
+  const { skinId, ignoreBeatmapSkin } = coveredPlayfield(timeline, at)?.look ?? fallback;
+  return { skinId, ignoreBeatmapSkin };
+}
+
+/**
+ * `timeline` with the skins the failure effects, game sound clips and skin elements an earlier
+ * version stored had: the look, skin and skin choices of the playfield clip that starts first
+ * (`primaryPlayfieldLook`), which is what they were drawn and played with. A skin element is one
+ * that has no `ignoreBeatmapSkin`, whatever `skinId` it keeps (a clip that came to a skin style
+ * from a style with mod icons has only the skin of the icons). `timeline` itself when nothing is
+ * missing; it is not changed.
+ */
+export function withClipSkins(
+  timeline: Readonly<EditTimeline>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): EditTimeline {
+  const needs = (clip: Readonly<VideoClip | AudioClip>): boolean => {
+    switch (clip.kind) {
+      case 'fail':
+        return clip.look === undefined;
+      case 'gameplayAudio':
+        return clip.skinId === undefined;
+      case 'element':
+        return clip.ignoreBeatmapSkin === undefined && clipDrawsSkin(styles, clip);
+      default:
+        return false;
+    }
+  };
+  const lacking =
+    timeline.video.some((track) => track.clips.some(needs)) ||
+    timeline.audio.some((track) =>
+      track.clips.some((clip) => clip.kind === 'gameplayAudio' && needs(clip)),
+    );
+  if (!lacking) return timeline as EditTimeline;
+  const look = primaryPlayfieldLook(timeline);
+  const result = copyData(timeline) as EditTimeline;
+  for (const track of result.video) {
+    for (const clip of track.clips) {
+      if (!needs(clip)) continue;
+      if (clip.kind === 'fail') clip.look = copyData(look) as PlayfieldLook;
+      else if (clip.kind === 'element') {
+        clip.skinId = look.skinId;
+        clip.ignoreBeatmapSkin = look.ignoreBeatmapSkin;
+      }
+    }
+  }
+  for (const track of result.audio) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'gameplayAudio' && needs(clip)) clip.skinId = look.skinId;
+    }
+  }
+  return result;
+}
+
+/**
+ * The distinct skin environments the clips of `timeline` that draw or play with a skin use, the
+ * first met first: a playfield clip's and a failure effect's own, a skin element's skin with its
+ * own `Ignore beatmap skin`, a game sound clip's skin. A skin element or game sound clip that
+ * a playfield's or a failure effect's environment already has the skin of (and the switch) adds
+ * none: it takes that one. Disabled clips and the clips of disabled tracks (and muted ones, for
+ * sound) are left out. This is what the limit of `MAX_SKIN_ENVIRONMENTS` counts.
+ */
+export function usedSkinEnvironments(
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): SkinEnvironment[] {
+  const found = new Map<string, SkinEnvironment>();
+  const add = (environment: SkinEnvironment): void => {
+    const key = skinEnvironmentKey(environment);
+    if (!found.has(key)) found.set(key, environment);
+  };
+  const drawn = timeline.video
+    .flatMap((track) => (track.disabled ? [] : track.clips))
+    .filter((clip) => !clip.disabled)
+    .sort((a, b) => a.start - b.start);
+  for (const clip of drawn) {
+    if (clip.kind === 'playfield') add(skinEnvironmentOf(clip.look));
+    else if (clip.kind === 'fail' && clip.look !== undefined) add(skinEnvironmentOf(clip.look));
+  }
+  const taken = (skinId: string, ignoreBeatmapSkin?: boolean): boolean =>
+    [...found.values()].some(
+      (environment) =>
+        environment.skinId === skinId &&
+        (ignoreBeatmapSkin === undefined || environment.ignoreBeatmapSkin === ignoreBeatmapSkin),
+    );
+  for (const clip of drawn) {
+    if (clip.kind !== 'element' || clip.skinId === undefined || !clipHasSkin(clip, styles)) {
+      continue;
+    }
+    const ignoreBeatmapSkin = clip.ignoreBeatmapSkin ?? false;
+    if (!taken(clip.skinId, ignoreBeatmapSkin)) {
+      add({ skinId: clip.skinId, ignoreBeatmapSkin, ignoreBeatmapColours: false });
+    }
+  }
+  const sounds = timeline.audio
+    .flatMap((track) => (track.muted ? [] : track.clips))
+    .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled)
+    .sort((a, b) => a.start - b.start);
+  for (const clip of sounds) {
+    if (clip.skinId !== undefined && !taken(clip.skinId)) {
+      add({ skinId: clip.skinId, ignoreBeatmapSkin: false, ignoreBeatmapColours: false });
+    }
+  }
+  return [...found.values()];
+}

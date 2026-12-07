@@ -78,12 +78,16 @@ export function playfieldClip(
   };
 }
 
-/** The failure effect in `style`, drawn with a copy of `theme`. */
+/**
+ * The failure effect in `style`, drawn with a copy of `theme`; it holds the play still as the
+ * playfield clip it follows draws it, so it starts with a copy of that clip's `look`.
+ */
 export function failClip(
   start: number,
   style: FailureStyle,
   duration: number,
   theme: Readonly<ComponentTheme>,
+  look: Readonly<PlayfieldLook>,
 ): WithoutId<FailClip> {
   return {
     kind: 'fail',
@@ -91,6 +95,7 @@ export function failClip(
     ...CLIP_DEFAULTS,
     style,
     theme: copyData(theme),
+    look: copyData(look) as PlayfieldLook,
     duration,
     transform: restingTransform(),
   };
@@ -118,6 +123,7 @@ export function gameplayAudioClip(
   part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
   stems: Readonly<GameStems>,
   ignoreBeatmapHitsounds: boolean,
+  skinId: string,
 ): WithoutId<GameplayAudioClip> {
   return {
     kind: 'gameplayAudio',
@@ -126,6 +132,7 @@ export function gameplayAudioClip(
     volume: [],
     stems: { ...stems },
     ignoreBeatmapHitsounds,
+    skinId,
     ...part,
   };
 }

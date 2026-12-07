@@ -32,6 +32,7 @@ import { PlaybackController } from './playback-controller.ts';
 import { ProjectHost, projectOfPlay } from '../studio/versions/project-host.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
 import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { createPlaybackRenderer } from '../playback/playback-setup.ts';
 import type { GameRenderer } from '../render/renderer.ts';
@@ -108,7 +109,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     } catch {
       return;
     }
-    const repaired = withSkinsRepaired(state.committed.timeline, skins);
+    const repaired = withSkinsRepaired(state.committed.timeline, skins, currentStyles());
     if (repaired === null || project.disposed) return;
     state.commit({ timeline: repaired.timeline }, `Skin not found: using ${repaired.name}`);
     // After the playback is mounted again for the new skin, which takes its toast slot down.
@@ -218,9 +219,10 @@ function mountOnce(
   const showSkinMenu = (): void => {
     if (skinMenu !== null) return;
     skinMenu = new SkinMenu({
-      timeline: () => project.state?.timeline ?? null,
+      project: () => project.state?.project ?? null,
+      styles: currentStyles,
       hasBeatmapSkin: () => ctx.loaded?.data.hasBeatmapSkin ?? false,
-      edit: (edit) => void project.state?.edit(edit),
+      edit: (change) => void project.state?.edit(change.edits, change.also),
       onError(error) {
         console.error(error);
         showToast(describeError(error), 'error');

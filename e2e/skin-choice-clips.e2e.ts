@@ -1,7 +1,7 @@
 // End-to-end check of the Skin menu of the top bar and of the player drawing the project, on a
 // play cut in two gameplay clips: the menu is the same in the studio and the player and says
 // `Mixed` where the clips differ; a choice in it is one step that writes every gameplay clip (the
-// project saved is the one the Inspector's Skin row makes with both clips selected); changing the
+// gameplay clips saved are the ones the Inspector's Skin row makes with both clips selected); changing the
 // skin of one clip leaves the other's stored value alone; and the player, which has no clip of its
 // own, draws each moment of the replay in the skin of the clip that plays it (its picture is the
 // studio monitor's picture of that moment, in the clip's skin and not in the other's).
@@ -123,10 +123,10 @@ describe('the Skin menu of the top bar', () => {
     expect(await shownSkin()).toBe('Clean (built-in)');
   });
 
-  it('is what Ctrl-clicking both clips and choosing the Skin row of the Inspector makes', async () => {
+  it('is what Ctrl-clicking both clips and choosing the Skin row of the Inspector makes, for the gameplay clips', async () => {
     await chooseInMenu('builtin:flat');
     const viaMenu = await savedSkinsAre(['builtin:flat', 'builtin:flat']);
-    const menuProject = JSON.stringify(viaMenu.project);
+    const menuClips = JSON.stringify(playClips(viaMenu.project.timeline));
     await undo();
     await savedSkinsAre(['builtin:clean', 'builtin:clean']);
 
@@ -138,7 +138,7 @@ describe('the Skin menu of the top bar', () => {
     await waitForInspector(page, [clips[0]!.id, clips[1]!.id]);
     await chooseClipSkin(page, 'builtin:flat');
     const viaInspector = await savedSkinsAre(['builtin:flat', 'builtin:flat']);
-    expect(JSON.stringify(viaInspector.project)).toBe(menuProject);
+    expect(JSON.stringify(playClips(viaInspector.project.timeline))).toBe(menuClips);
     await undo();
     await savedSkinsAre(['builtin:clean', 'builtin:clean']);
   });
@@ -310,7 +310,7 @@ describeWithFfmpeg('the picture of the player', () => {
     const button = `${MENU} .select__btn`;
     expect(await page.isDisabled(button)).toBe(false);
     expect(await page.getAttribute(button, 'data-tip')).toContain(
-      'Every gameplay clip of this video takes the skin you choose',
+      'Every clip of this video that has a skin takes the skin you choose',
     );
     await page.evaluate(
       (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: true } }),

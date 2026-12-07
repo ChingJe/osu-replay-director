@@ -10,7 +10,8 @@ import type { LayoutPresetElementClip } from './preset-tracks.ts';
 
 /**
  * The fields of a saved element clip's look: its style with the options and the theme, where it is
- * anchored, the skin of its mod icons (saved by name) and its transform.
+ * anchored, its skin (saved by name; a skin the clip draws with, or the skin of its mod icons)
+ * with the beatmap-skin switch, and its transform.
  */
 export const PRESET_LOOK_FIELDS = [
   'styleId',
@@ -23,10 +24,13 @@ export const PRESET_LOOK_FIELDS = [
 
 export type PresetLookField = (typeof PRESET_LOOK_FIELDS)[number];
 
-/** The value of `field` of a saved clip, for comparing (the skin is the name a layout preset keeps). */
+/**
+ * The value of `field` of a saved clip, for comparing (the skin is the name a layout preset keeps,
+ * with the clip's beatmap-skin switch).
+ */
 export function presetLookValue(
   clip: Readonly<LayoutPresetElementClip>,
   field: PresetLookField,
 ): unknown {
-  return field === 'skin' ? clip.skinName : clip[field];
+  return field === 'skin' ? [clip.skinName, clip.ignoreBeatmapSkin] : clip[field];
 }

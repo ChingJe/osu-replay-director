@@ -46,6 +46,7 @@ import {
 } from '../../layout-presets-ui/layout-preset-dialogs.ts';
 import { layoutPresetIdOf, layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
+import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
 import {
   currentParts,
   newLayoutPreset,
@@ -190,6 +191,8 @@ export class LayoutsTab {
         structure: timelineStructure(project.timeline),
         frameMs: this.config.state.editContext().frameMs,
         timeline: project.timeline,
+        skinFallback: savedSkinFallback(saved, project.timeline, this.skins),
+        styles: this.config.state.editContext().styles,
       },
     );
     this.lastChanges = { project, saved, skins: this.skins, prefs, changes };

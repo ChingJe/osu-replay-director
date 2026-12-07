@@ -3,7 +3,7 @@
  * one step that can be undone, with a warning; the clips of skins that are there are left alone.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks, withThumbnailSkin } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneLooks, clipDrawsSkin, withThumbnailSkin } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
@@ -36,6 +36,12 @@ const skinOf = (timeline: EditTimeline, index: number) =>
   elementClipsOf(timeline).filter((clip) => clip.styleId === 'builtin:leaderboard.arc')[index]!
     .skinId;
 
+/** The skins the clips draw mod icons with; the skin elements' own skin is not one of them. */
+const modIconSkins = (timeline: EditTimeline): string[] =>
+  elementClipsOf(timeline).flatMap((clip) =>
+    clip.skinId !== undefined && !clipDrawsSkin(BUILTIN_STYLES, clip) ? [clip.skinId] : [],
+  );
+
 describe('repairMissingModIconSkins', () => {
   it('turns the clips of a skin the library lacks back to text badges, in one step, and warns', () => {
     const state = stateWith('imported:kept', 'imported:deleted');
@@ -62,12 +68,25 @@ describe('repairMissingModIconSkins', () => {
     expect(told).toEqual([]);
   });
 
+  it('leaves the skin of the clips that draw the skin’s images to the skin repair', () => {
+    const state = stateWith(null, null);
+    const skinElements = elementClipsOf(state.timeline).filter((clip) =>
+      clipDrawsSkin(BUILTIN_STYLES, clip),
+    );
+    expect(skinElements.length).toBeGreaterThan(0);
+    // Their skin is not one of SKINS, but it is the clip's own skin, not mod icons.
+    expect(skinElements.every((clip) => clip.skinId === 'builtin:clean')).toBe(true);
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(false);
+    expect(told).toEqual([]);
+  });
+
   it('also reaches a clip whose style draws no icons now (its choice stays no longer)', () => {
     const state = stateWith('imported:deleted', null);
     const [clip] = elementClipsOf(state.timeline).filter((c) => c.skinId === 'imported:deleted');
     state.edit({ op: 'setLook', clips: [clip!.id], styleId: 'builtin:leaderboard.classic' });
     expect(repairMissingModIconSkins(state, SKINS, () => {})).toBe(true);
-    expect(elementClipsOf(state.timeline).every((c) => c.skinId === undefined)).toBe(true);
+    expect(modIconSkins(state.timeline)).toEqual([]);
   });
 
   it('puts right a clip on a locked track too, and says how many clips', () => {
@@ -81,7 +100,7 @@ describe('repairMissingModIconSkins', () => {
     expect(state.timeline.video.some((track) => track.locked === true)).toBe(true);
     const told: string[] = [];
     expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(true);
-    expect(elementClipsOf(state.timeline).every((c) => c.skinId === undefined)).toBe(true);
+    expect(modIconSkins(state.timeline)).toEqual([]);
     expect(told).toEqual([
       'The skin of the mod icons of 2 clips is not in the library: text badges are used',
     ]);

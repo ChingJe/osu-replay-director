@@ -1,4 +1,6 @@
 /** How the page writes the projects as files and reads them back. */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
@@ -13,7 +15,7 @@ import { saveProblem } from '../src/save-problems.ts';
 import { onProjectFile } from '../src/project/project-files.ts';
 import type { ProjectFileEvent } from '../src/project/project-files.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/versions/project-host.ts';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, clipSkinOf, skinClipsOf } from '@ord/core/edit';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 
 const toasts: string[] = [];
@@ -513,6 +515,57 @@ describe('a project host', () => {
       meta: { name: 'Song', createdAt },
     });
     expect(projects.id).toBe(id);
+  });
+
+  it('writes nothing when a stored project without skins on its clips is opened and only watched', async () => {
+    const { calls, files, metas } = page();
+    // A project as the last format wrote it before every clip kept a skin: reading it fills the
+    // skins in memory, and must not rewrite the file.
+    const sample = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL('../../core/test/fixtures/format-2/project.json', import.meta.url)),
+        'utf-8',
+      ),
+    ) as { project: unknown; meta: ProjectMeta };
+    files.set(ID_A, sample.project);
+    metas.set(ID_A, META);
+    const projects = host(ID_A);
+    await projects.ready();
+    expect(projects.id).toBe(ID_A);
+    const opened = projects.attach(FACTS, context, LOAD_LOOK);
+    // The file has no skin on its game sound clips and failure effects; in memory they have one.
+    type Stored = { kind: string; skinId?: unknown; look?: unknown };
+    const stored = (
+      sample.project as { timeline: { video: { clips: Stored[] }[]; audio: { clips: Stored[] }[] } }
+    ).timeline;
+    const sounds = stored.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio');
+    const fails = stored.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'fail');
+    expect(sounds.length).toBeGreaterThan(0);
+    expect(fails.length).toBeGreaterThan(0);
+    expect(sounds.every((clip) => clip.skinId === undefined)).toBe(true);
+    expect(fails.every((clip) => clip.look === undefined)).toBe(true);
+    const memory = skinClipsOf(opened.state.timeline);
+    for (const kind of ['gameplayAudio', 'fail']) {
+      const kept = memory.filter((clip) => clip.kind === kind);
+      expect(kept.length, kind).toBeGreaterThan(0);
+      expect(
+        kept.every((clip) => typeof clipSkinOf(clip)?.skinId === 'string'),
+        kind,
+      ).toBe(true);
+    }
+    await flushProjects();
+    await vi.advanceTimersByTimeAsync(5000);
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(0);
+    expect(files.get(ID_A)).toBe(sample.project);
+    // Watching it again (the playback reloads) writes nothing either.
+    projects.attach(FACTS, context, LOAD_LOOK);
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(0);
   });
 
   it('writes the time line a step of the look fitted to the play it moved', async () => {

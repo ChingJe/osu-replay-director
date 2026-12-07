@@ -50,6 +50,7 @@ import {
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
+  withClipSkins,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -501,6 +502,7 @@ export function projectOf(
           facts,
           seed: opened.seed,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),
+          styles: currentStyles(),
         },
         laid,
       );
@@ -541,13 +543,17 @@ export function projectOf(
     const stored = kept.timeline as EditTimeline;
     const problem = storedTimelineProblem(stored);
     if (problem !== null) throw new RangeError(problem);
-    const timeline = fitTimelineToPlay(stored, facts);
-    const same = JSON.stringify(timeline) === JSON.stringify(stored);
+    // A time line an earlier version stored has no skin on its skin elements, game sound clips and
+    // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
+    // file is not written because of it; it is written with them at the next save.
+    const read = withClipSkins(stored, currentStyles());
+    const timeline = fitTimelineToPlay(read, facts);
+    const same = JSON.stringify(timeline) === JSON.stringify(read);
     return {
       project: {
         ...look,
         auto,
-        timeline: same ? stored : timeline,
+        timeline: same ? read : timeline,
         inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
         // A time line fitted to the play sounds different: its measure is made again.
         loudness: same ? kept.loudness : null,

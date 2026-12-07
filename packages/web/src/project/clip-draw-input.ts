@@ -25,7 +25,7 @@ import type {
   ThumbnailDesign,
   TopPlays,
 } from '@ord/core';
-import { clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
+import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
@@ -53,8 +53,10 @@ export interface ClipDrawInput {
   readonly look: { styleId: string; options: Record<string, unknown> } | null;
   /** The component theme the clip is drawn with (an element, a card or a failure effect); null for any other clip. */
   readonly theme: ComponentTheme | null;
-  /** A playfield's own skin and gameplay look. */
-  readonly playfield: { look: PlayfieldLook } | null;
+  /** A playfield's or a failure effect's own skin and gameplay look. */
+  readonly playfield: { look: PlayfieldLook | null } | null;
+  /** The skin a skin element is drawn with and the skin a game sound clip plays (the clip's own); null for any other clip. */
+  readonly skin: { skinId: string | null; ignoreBeatmapSkin: boolean | null } | null;
   /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
   readonly player: PlayerOverrides | null;
   /** The best scores a results card lists in place of the website's; null when it has none. */
@@ -127,7 +129,14 @@ export function clipDrawInput(
     look,
     theme:
       clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
-    playfield: clip.kind === 'playfield' ? { look: clip.look } : null,
+    playfield:
+      clip.kind === 'playfield' || clip.kind === 'fail' ? { look: clip.look ?? null } : null,
+    skin:
+      clip.kind === 'gameplayAudio'
+        ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: null }
+        : clip.kind === 'element' && clipHasSkin(clip, sources.styles)
+          ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? null }
+          : null,
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
     topPlays: clip.kind === 'scene' ? (clip.topPlays ?? null) : null,
     modIconsSkinId: clip.kind === 'element' || clip.kind === 'scene' ? (clip.skinId ?? null) : null,

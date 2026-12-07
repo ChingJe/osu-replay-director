@@ -270,10 +270,11 @@ describe("the notice of a beatmap's skin", () => {
     await page.click(SWITCH);
     await reloaded();
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
-    // The menu shows the clip's choice, and its own tick writes the clip again.
+    // The notice follows the gameplay clip. The menu's tick is over every clip it writes that has
+    // the switch (the skin elements too), which differ from the gameplay clip now: half ticked.
     expect(await page.isVisible(MARKER)).toBe(false);
     await page.click(`${SKIN_MENU} .select__btn`);
-    expect(await page.getAttribute(IGNORE_CHECKBOX, 'aria-checked')).toBe('true');
+    expect(await page.getAttribute(IGNORE_CHECKBOX, 'aria-checked')).toBe('mixed');
     await page.keyboard.press('Escape');
     await pressAndReload('Control+z');
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');

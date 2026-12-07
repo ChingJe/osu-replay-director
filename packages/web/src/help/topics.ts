@@ -220,7 +220,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: 'Showing 300s',
     body: [
       '“Show 300s” in the Playback category of the settings draws the 300 judgements too, which osu! normally hides. New projects start with it, for replays and Auto alike; each gameplay clip keeps its own (Show 300s in its Inspector).',
-      'The skin a new project starts with is chosen in the same category. A project keeps its own: the Skin menu in the top bar sets every gameplay clip of the video you are looking at.',
+      'The skin a new project starts with is chosen in the same category. A project keeps its own: the Skin menu in the top bar sets every clip of the video you are looking at that has a skin (and the mod icons that use one).',
     ],
     keywords: ['skin', '300', 'hit300', 'judgement', 'options', 'playback settings'],
     screen: 'library',

@@ -204,11 +204,19 @@ export type TimelineEdit =
    */
   | { op: 'setAccent'; clips: string[]; accent: string }
   /**
-   * Set fields of how playfield clips draw the play (the skin, the cursor, the 300s, what of the
-   * beatmap's look is ignored), each clip's own; the fields not named stay. A clip of another
-   * kind is refused.
+   * Set fields of how playfield clips and failure effects draw the play (the skin, the cursor, the
+   * 300s, what of the beatmap's look is ignored), each clip's own; the fields not named stay. A
+   * clip of another kind is refused.
    */
   | { op: 'setPlayfieldLook'; clips: string[]; patch: Partial<PlayfieldLook> }
+  /**
+   * Set the skin, and whether the beatmap's skin elements are left out, of the clips that have
+   * a `Skin` (a playfield clip, a failure effect, a game sound clip, an element drawn in a style of
+   * the skin's images; `clipHasSkin`), each clip's own. The switch is written to the clips that
+   * have it (not a game sound clip). A clip that has no skin is refused. The skin of mod icons is
+   * not written (`setModIcons`).
+   */
+  | { op: 'setClipSkin'; clips: string[]; skinId?: string; ignoreBeatmapSkin?: boolean }
   /** Whether game sound clips ignore the beatmap's hit sounds, each clip's own. */
   | { op: 'setHitsounds'; clips: string[]; ignore: boolean }
   /**

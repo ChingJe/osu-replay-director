@@ -256,12 +256,18 @@ export function checkVideoClip(
     kind === 'scene'
       ? ['player', 'topPlays', 'skinId']
       : kind === 'element'
-        ? ['player', 'rows', 'skinId']
-        : [],
+        ? ['player', 'rows', 'skinId', 'ignoreBeatmapSkin']
+        : kind === 'fail'
+          ? ['look']
+          : [],
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
   if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
+  if (fields.ignoreBeatmapSkin !== undefined) {
+    boolean(fields.ignoreBeatmapSkin, `${path}.ignoreBeatmapSkin`);
+  }
+  if (fields.look !== undefined) checkPlayfieldLook(fields.look, `${path}.look`);
   if (fields.topPlays !== undefined) {
     // Only the results card lists best scores.
     if (fields.scene !== 'results')
@@ -391,7 +397,7 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
     value,
     path,
     [...CLIP_KEYS, ...AUDIO_KEYS, ...extra, ...partKeys],
-    kind === 'media' ? ['streams'] : [],
+    kind === 'media' ? ['streams'] : kind === 'gameplayAudio' ? ['skinId'] : [],
   );
   checkClipBase(fields, path);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
@@ -401,6 +407,7 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
     case 'gameplayAudio':
       checkStems(fields.stems, `${path}.stems`);
       boolean(fields.ignoreBeatmapHitsounds, `${path}.ignoreBeatmapHitsounds`);
+      if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
       if (part === 'play') {
         checkSourceRange(fields, path);
         length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;

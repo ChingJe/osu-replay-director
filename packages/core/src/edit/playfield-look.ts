@@ -257,18 +257,27 @@ export function storedPlayfieldSeed(
 }
 
 /**
- * `timeline` with a copy of `seed.look` in every playfield clip and `seed.ignoreBeatmapHitsounds`
- * in every game sound clip: what applying a layout preset's skin does, once; no clip follows the
- * values afterwards.
+ * `timeline` with a copy of `seed.look` in every playfield clip and failure effect,
+ * `seed.look.skinId` in every game sound clip and `seed.ignoreBeatmapHitsounds` in every game
+ * sound clip too: what applying a layout preset's skin does, once; no clip follows the values
+ * afterwards. (The skin elements take theirs from the layout preset's own clips, or from the
+ * same look when it has none: see `applyLayoutPresetTracks`.)
  */
 export function withPlayfieldSeed(
   timeline: Readonly<EditTimeline>,
   seed: Readonly<PlayfieldSeed>,
 ): EditTimeline {
   const result = copyData(timeline) as EditTimeline;
-  for (const clip of playfieldClipsOf(result)) clip.look = copyData(seed.look) as PlayfieldLook;
+  for (const track of result.video) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'playfield' || clip.kind === 'fail') {
+        clip.look = copyData(seed.look) as PlayfieldLook;
+      }
+    }
+  }
   for (const clip of gameSoundClipsOf(result)) {
     clip.ignoreBeatmapHitsounds = seed.ignoreBeatmapHitsounds;
+    clip.skinId = seed.look.skinId;
   }
   return result;
 }

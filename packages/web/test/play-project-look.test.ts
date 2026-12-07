@@ -15,10 +15,11 @@ import {
 import { projectLookOf, sameLook } from '../src/project/load-look.ts';
 import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { SkinInfo } from '@ord/core';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { clipSkinOf, elementClipsOf, playfieldClipsOf, skinClipsOf } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { AutoSettings } from '../src/prefs/prefs.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
+import { FAILED, wholeProject } from './skin-project.ts';
 
 /** The options of a player with the default settings (only what the look reads). */
 const PLAYER = {
@@ -233,5 +234,54 @@ describe('a project with a playfield whose skin the library lacks', () => {
     expect(rb!.look.skinId).toBe(DEFAULT_PREFS.skinId);
     // The time line given is not changed.
     expect(playfieldClipsOf(timeline)[1]!.look.skinId).toBe('imported:gone');
+  });
+});
+
+describe('a project whose failure effect, game sound or skin elements name a skin the library lacks', () => {
+  const skins = [
+    { id: 'builtin:clean', name: 'Clean (built-in)' },
+    { id: 'imported:there', name: 'There' },
+  ] as unknown as SkinInfo[];
+
+  it('gives each of them the default skin, and no clip that has a skin the library has', () => {
+    const project = wholeProject();
+    const named = applyEdit(
+      project.timeline,
+      {
+        op: 'setClipSkin',
+        clips: skinClipsOf(project.timeline).map((clip) => clip.id),
+        skinId: 'imported:gone',
+      },
+      editContext(FAILED),
+    );
+    if (!named.ok) throw new Error(named.reason);
+    const repaired = withSkinsRepaired(named.timeline, skins)!;
+    expect(repaired.name).toBe('Clean (built-in)');
+    const after = skinClipsOf(repaired.timeline);
+    expect(after.length).toBe(skinClipsOf(named.timeline).length);
+    for (const clip of after) expect(clipSkinOf(clip)?.skinId, clip.kind).toBe('builtin:clean');
+    // The mod icons are the mod icon repair's: they keep what they name.
+    const board = (timeline: EditTimeline) =>
+      elementClipsOf(timeline).find((clip) => clip.skinId === 'imported:icons');
+    expect(board(repaired.timeline)).toEqual(board(named.timeline));
+    // The time line given is not changed.
+    expect(
+      skinClipsOf(named.timeline).every((clip) => clipSkinOf(clip)?.skinId === 'imported:gone'),
+    ).toBe(true);
+  });
+
+  it('touches only the clips whose skin is gone', () => {
+    const project = wholeProject();
+    const named = applyEdit(
+      project.timeline,
+      {
+        op: 'setClipSkin',
+        clips: skinClipsOf(project.timeline).map((clip) => clip.id),
+        skinId: 'imported:there',
+      },
+      editContext(FAILED),
+    );
+    if (!named.ok) throw new Error(named.reason);
+    expect(withSkinsRepaired(named.timeline, skins)).toBeNull();
   });
 });

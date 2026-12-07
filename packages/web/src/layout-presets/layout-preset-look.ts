@@ -47,6 +47,7 @@ import {
   layoutPresetTracksOf,
   withSkinIds,
   newPlayfieldSeed,
+  primaryPlayfieldLook,
   timelineRulesOf,
   withClipTheme,
   withFailureStyleAndMix,
@@ -230,6 +231,16 @@ export function missingSkinNotice(name: string): string {
   return `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`;
 }
 
+/** What a layout preset's skin elements of a skin the library has not are told as; `used` is the skin they take instead. */
+export function missingElementSkinNotice(name: string, used: string): string {
+  return `The skin “${name}” of the layout preset's skin elements is not in the library: ${used} is used`;
+}
+
+/** The name of the skin `skinId` in the library's `skins`; the words for a skin the list lacks. */
+export function skinNameIn(skins: readonly SkinInfo[], skinId: string): string {
+  return skins.find((skin) => skin.id === skinId)?.name ?? 'the project’s skin';
+}
+
 /**
  * `look`'s scenes and thumbnail with the skins of their mod icons turned from names (as a layout
  * preset keeps them) into ids of `skins`, the library's; a name no skin has leaves text badges and
@@ -323,6 +334,8 @@ export function projectFromParts(
   // The classic theme is in the settings' accent, as in a new project.
   const parts = withFollowedAccent(given, prefs.export.accent);
   const missingSkins: string[] = [];
+  // The names of skins the library lacks that skin elements have, and the skin they take instead.
+  let missingElementSkins: { names: string[]; used: string } | null = null;
   const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail, skins, (name) => {
     if (!missingSkins.includes(name)) missingSkins.push(name);
   });
@@ -344,12 +357,33 @@ export function projectFromParts(
       // The clips' mod icons are of the library's skins of the names the layout preset has; a
       // skin the library lacks is told once, its clips draw text badges. Without the list of
       // skins nothing is known of them: the clips draw text badges, and nothing is told.
-      const named = withSkinIds(parts.tracks, (name) => skinByName(skins ?? [], name)?.id ?? null);
+      const named = withSkinIds(
+        parts.tracks,
+        (name) => skinByName(skins ?? [], name)?.id ?? null,
+        context.styles,
+      );
       for (const name of skins === null ? [] : named.missing) {
         if (!missingSkins.includes(name)) missingSkins.push(name);
       }
+      // A saved skin element with no skin of its own (an older layout preset) takes what the skin
+      // part of the same layout preset gives the playfield clips, else the project's own; so does
+      // one whose skin the library lacks.
+      const given = skins === null ? null : skinFromParts(parts, skins);
+      if (skins !== null && named.missingElements.length > 0) {
+        const usedId = given?.skin.seed.look.skinId ?? primaryPlayfieldLook(timeline).skinId;
+        missingElementSkins = { names: named.missingElements, used: skinNameIn(skins, usedId) };
+      }
       const applied = applyLayoutPresetTracks(timeline, named.tracks, {
         appears: context.facts.appears,
+        styles: context.styles,
+        ...(given === null
+          ? {}
+          : {
+              skinFallback: {
+                skinId: given.skin.seed.look.skinId,
+                ignoreBeatmapSkin: given.skin.seed.look.ignoreBeatmapSkin,
+              },
+            }),
       });
       // The tracks it added follow the cards as the play's picture does in a new project, by
       // the transitions the project's cards have now. The clips that were there keep theirs.
@@ -377,6 +411,11 @@ export function projectFromParts(
   // A skin the library lacks is told once for the tracks, the cards and the thumbnail together;
   // the tracks' names were told as they were laid (see above).
   for (const name of missingSkins) warn(missingSkinNotice(name));
+  if (missingElementSkins !== null) {
+    for (const name of missingElementSkins.names) {
+      warn(missingElementSkinNotice(name, missingElementSkins.used));
+    }
+  }
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {
     // What the parts that carry a theme do not reach takes the preset's theme.

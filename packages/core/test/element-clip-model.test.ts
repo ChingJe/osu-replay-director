@@ -302,6 +302,7 @@ describe('layoutPresetChanges of tracks', () => {
   const context = (timeline: EditTimeline) => ({
     structure: timelineStructure(timeline),
     frameMs: 20,
+    timeline,
   });
   const now = (timeline: EditTimeline) => layoutPresetTracksOf(timeline, 20);
   const changes = (saved: LayoutPresetTracks, timeline: EditTimeline) =>

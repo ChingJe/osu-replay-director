@@ -16,7 +16,7 @@ import {
   SCENE_KINDS,
   savedElementClips,
 } from '@ord/core';
-import { BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
+import { BUILTIN_STYLES, applyBuiltinLayoutPreset, clipDrawsSkin } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -90,6 +90,32 @@ function tracksContext(project: StudioProject) {
   };
 }
 
+/** `tracks` with each saved skin element naming the skin of `skin` and its switch, as saving them again does. */
+function withSkinNamed(
+  tracks: LayoutPresetTracks,
+  skin: NonNullable<LayoutPresetParts['skin']>,
+): LayoutPresetTracks {
+  return {
+    ...tracks,
+    video: tracks.video.map((entry) =>
+      'clips' in entry
+        ? {
+            ...entry,
+            clips: entry.clips.map((clip) =>
+              clipDrawsSkin(BUILTIN_STYLES, clip)
+                ? {
+                    ...clip,
+                    skinName: skin.name,
+                    ignoreBeatmapSkin: skin.gameplay.ignoreBeatmapSkin,
+                  }
+                : clip,
+            ),
+          }
+        : entry,
+    ),
+  };
+}
+
 /** The skin of the first playfield clip of `project`. */
 function firstSkinOf(project: Pick<StudioProject, 'timeline'>): string {
   return primaryPlayfieldLook(project.timeline).skinId;
@@ -105,7 +131,15 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
   const skin = skinFromParts(layoutPreset.parts, SKINS);
   const given = {
     ...base,
-    ...projectFromParts(layoutPreset.parts, base, prefs, newState(base).editContext()),
+    ...projectFromParts(
+      layoutPreset.parts,
+      base,
+      prefs,
+      newState(base).editContext(),
+      () => {},
+      () => {},
+      SKINS,
+    ),
   };
   // The skin goes into every playfield and game sound clip, after the tracks.
   const next = skin === null ? given : { ...given, ...withSkinGiven(given, skin.skin) };
@@ -262,6 +296,7 @@ describe('a layout preset applied, and the look saved again', () => {
       project: next,
       prefs,
       skinName: 'Some Skin',
+      skinNameOf: (id) => (id === 'imported:some' ? 'Some Skin' : null),
       rules: { base: layoutPreset.parts.timeline!, failed: false },
     });
     // The cards of a project that exists stay as the user has them: both on, five seconds each.
@@ -273,13 +308,21 @@ describe('a layout preset applied, and the look saved again', () => {
             { ...layoutPreset.parts.thumb!, fields: {} }
           : part === 'timeline'
             ? { ...layoutPreset.parts.timeline!, intro: cards }
-            : layoutPreset.parts[part];
+            : part === 'tracks'
+              ? // A preset saved before the skin elements had a skin of their own: saved again, they
+                // name the skin part's skin and its switch.
+                withSkinNamed(layoutPreset.parts.tracks!, layoutPreset.parts.skin!)
+              : layoutPreset.parts[part];
       expect(now[part], part).toEqual(expected);
     }
     expect(
-      layoutPresetChanges(layoutPreset.parts, now, tracksContext(next)).map(
-        ({ label, from, to }) => `${label}: ${from} → ${to}`,
-      ),
+      layoutPresetChanges(layoutPreset.parts, now, {
+        ...tracksContext(next),
+        skinFallback: {
+          skinName: layoutPreset.parts.skin!.name,
+          ignoreBeatmapSkin: layoutPreset.parts.skin!.gameplay.ignoreBeatmapSkin,
+        },
+      }).map(({ label, from, to }) => `${label}: ${from} → ${to}`),
     ).toEqual(['Player card: 3 s → 5 s', 'Beatmap card: off → 5 s']);
   });
 
