@@ -106,8 +106,8 @@ export class Compositor {
   private readonly failClips = new Map<string, FailClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
-  /** The look the failure effect's play is drawn with: the video's first playfield's. */
-  private failLook: Readonly<PlayfieldLook>;
+  /** The look a failure effect that stores none draws its play with (an earlier version's): the video's first playfield's. */
+  private fallbackLook: Readonly<PlayfieldLook>;
   private disposed = false;
 
   constructor(input: CompositorInput) {
@@ -117,8 +117,13 @@ export class Compositor {
     this.pool = new ShotPool(input.makeShot);
     this.perReference = referenceScale(size.height);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
-    this.failLook = primaryPlayfieldLook(input.timeline);
+    this.fallbackLook = primaryPlayfieldLook(input.timeline);
     this.readFailures(input.timeline);
+  }
+
+  /** The look the play of the failure effect of clip `clipId` is drawn with: the clip's own. */
+  private failLookOf(clipId: string): Readonly<PlayfieldLook> {
+    return this.failClips.get(clipId)?.look ?? this.fallbackLook;
   }
 
   /** Takes the failure effects of `timeline`. */
@@ -137,7 +142,7 @@ export class Compositor {
 
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
-    this.failLook = primaryPlayfieldLook(timeline);
+    this.fallbackLook = primaryPlayfieldLook(timeline);
     this.readFailures(timeline);
   }
 
@@ -253,7 +258,7 @@ export class Compositor {
       } else {
         const shot = this.bring(this.pool.use(`fail:${stage.clipId}`), this.failTimeOf(stage));
         shot.session.advance();
-        this.trackStage(shot, this.failLook, stage.rect, time);
+        this.trackStage(shot, this.failLookOf(stage.clipId), stage.rect, time);
       }
     }
   }
@@ -522,8 +527,10 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     const { games, size } = this.input;
-    // The failure effect changes the picture of the renderer that draws the failure's play.
-    const game = games.of(this.failLook);
+    // The failure effect changes the picture of the renderer that draws the failure's play, in
+    // the skin of the failure clip's own look.
+    const failLook = this.failLookOf(layer.clipId);
+    const game = games.of(failLook);
     const { placement } = layer;
     const effect = this.effectFor(layer);
     const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
@@ -542,14 +549,14 @@ export class Compositor {
       // The colour the effect takes away is that of everything drawn so far, the play included.
       const below = effect?.filterBelow ?? null;
       if (placement.opacity === 1 && isRest(placement)) {
-        this.drawStage(shot, this.failLook, placement.rect, time, target);
+        this.drawStage(shot, failLook, placement.rect, time, target);
         if (below !== null && target !== null) this.kit.filterBelow(target, below);
         if (effect !== null) this.kit.draw(effect.display, target);
         return;
       }
       const picture = this.kit.texture(`play:${shot.index}`);
       this.kit.clearTransparent(picture);
-      this.drawStage(shot, this.failLook, placement.rect, time, picture);
+      this.drawStage(shot, failLook, placement.rect, time, picture);
       if (effect !== null && below === null) this.kit.draw(effect.display, picture);
       const map = placementMap(
         placement,

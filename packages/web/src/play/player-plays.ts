@@ -1,19 +1,23 @@
 /**
  * The skins the player draws the project with. The player draws the project, so each moment of
  * the replay is drawn as the playfield clip that plays it draws it: in that clip's skin, with its
- * cursor and 300s, over the background clip that covers it. The renderer the playback was loaded
- * with draws the first clip's skin; the skins of the other clips are loaded beside it, one
+ * cursor and 300s, over the background clip that covers it, and each HUD element that draws the
+ * skin's pictures is made with its own clip's skin (`skinOf`). The renderer the playback was
+ * loaded with draws the first clip's skin; the skins of the other clips are loaded beside it, one
  * renderer for each skin environment, by the same `PlayGames` the studio's preview uses (its limit
  * of environments, its loading, its memory count), and the renderer is told which draws each
  * moment (`GameRenderer.setPlayRouting`).
  */
 
-import { backgroundLookAt, drawnSkinEnvironments, playfieldLookAt } from '@ord/core/edit';
+import { backgroundLookAt, failureLook, playfieldLookAt, skinEnvironmentsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
-import type { GameRenderer, PlayRoute } from '../render/renderer.ts';
+import type { GameRenderer } from '../render/renderer.ts';
+import type { PlayRoute } from '../render/play-route.ts';
 import { mediaMemory } from '../render/media/media-memory.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
+import type { SkinSource } from '../render/types.ts';
 
 /** The number the next player's owner name for the memory it reserves gets. */
 let nextOwner = 0;
@@ -93,7 +97,8 @@ export class PlayerPlays {
   follow(): void {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    const drawn = drawnSkinEnvironments(timeline);
+    this.followFailure();
+    const drawn = [...skinEnvironmentsOf(timeline, currentStyles()).drawn];
     const key = JSON.stringify(drawn);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
@@ -105,7 +110,30 @@ export class PlayerPlays {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
+      this.followFailure();
       if (changed) this.input.onSkins();
+    });
+  }
+
+  /**
+   * Tells the host how the play of the failure effect is drawn: with the look of the project's
+   * failure effect clip, in the skin of that look (the host's while it is not loaded).
+   */
+  private followFailure(): void {
+    const timeline = this.input.timeline();
+    const look = timeline === null ? null : failureLook(timeline);
+    if (look === null) {
+      this.host.setFailurePlay(null);
+      return;
+    }
+    const game = this.games.of(look);
+    this.host.setFailurePlay({
+      game: game === this.host ? null : game,
+      look: {
+        cursorSize: look.cursorSize,
+        automaticCursorSize: look.automaticCursorSize,
+        hideHit300: look.hideHit300,
+      },
     });
   }
 
@@ -118,6 +146,11 @@ export class PlayerPlays {
   /** How many skin environments are loaded now (the host's included). */
   get environments(): number {
     return this.games.size;
+  }
+
+  /** The loaded skin of `environment` for a HUD part that draws its pictures; null where the host's serves (see `PlayGames.skinOf`). */
+  skinOf(environment: Readonly<SkinEnvironment>): SkinSource | null {
+    return this.games.skinOf(environment);
   }
 
   /** Whether a play drawn with `look` has its own skin loaded (else the host's draws it). */
@@ -135,6 +168,7 @@ export class PlayerPlays {
     if (this.disposed) return;
     this.disposed = true;
     this.host.setPlayRouting(null);
+    this.host.setFailurePlay(null);
     this.games.dispose();
     mediaMemory.reserve(this.memoryOwner, 0);
   }

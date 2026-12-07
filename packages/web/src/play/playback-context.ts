@@ -4,6 +4,8 @@
  */
 
 import type { ProjectPlay } from '@ord/core';
+import type { SkinEnvironment } from '@ord/core/edit';
+import type { SkinSource } from '../render/types.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import { applyAudibleVolume } from '../audio/volume-sync.ts';
@@ -33,6 +35,8 @@ export interface PlayContextParts {
   readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
   readonly repairSkin: () => Promise<void>;
+  /** The loaded skin of an environment a HUD part draws with (see `PlayerPlays.skinOf`); null before there is one. */
+  readonly skinOf: (environment: SkinEnvironment) => SkinSource | null;
   /** Takes the playback down. */
   readonly dispose: () => void;
 }
@@ -60,12 +64,13 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         stage: chrome.stage,
         showHit300: parts.wanted().showHit300,
         look: () => ctx.look,
-        video: () => projectVideoLook(project.video, ctx.timing),
+        video: () => projectVideoLook(project.video, ctx.timing, ctx.skinOf),
         boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
         cardPlaces: cardPlacesOfPlay,
         hudHidden: () => controller.hudHidden,
       };
     },
+    skinOf: (environment) => parts.skinOf(environment),
     loaded: null,
     volume: options.volume,
     look: options.playback,

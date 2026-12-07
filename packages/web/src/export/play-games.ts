@@ -17,6 +17,7 @@ import { skinEnvironmentKey, skinEnvironmentOf } from '@ord/core/edit';
 import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { loadHudFont } from '../render/hud/font.ts';
 import type { GameRenderer } from '../render/renderer.ts';
+import type { SkinSource } from '../render/types.ts';
 import { loadPlaySkin } from '../playback/load.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import { createEnvironmentGame } from './plan-renderer.ts';
@@ -68,6 +69,16 @@ export class PlayGames {
   /** Whether a play with `look` is drawn in its own environment. */
   ready(look: Readonly<PlayfieldLook>): boolean {
     return this.loaded.has(skinEnvironmentKey(skinEnvironmentOf(look)));
+  }
+
+  /**
+   * The loaded skin of `environment`, for a HUD part that draws its pictures (`VideoLook.skinOf`);
+   * null where the host's skin serves (it is the host's environment, or none is loaded for it: one
+   * that is on its way, or could not be loaded, shows in the host's skin).
+   */
+  skinOf(environment: Readonly<SkinEnvironment>): SkinSource | null {
+    const game = this.loaded.get(skinEnvironmentKey(environment));
+    return game === undefined || game === this.host ? null : game.skin;
   }
 
   /**

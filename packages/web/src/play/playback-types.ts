@@ -4,7 +4,7 @@
  */
 
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
-import type { PlayFacts, TimelineRules } from '@ord/core/edit';
+import type { PlayFacts, SkinEnvironment, TimelineRules } from '@ord/core/edit';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
@@ -14,6 +14,7 @@ import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
+import type { SkinSource } from '../render/types.ts';
 import type { VideoTiming } from '../playback/video-look.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';
 import type { SceneDefaults } from '../project/project.ts';
@@ -24,6 +25,7 @@ import type { AutoOptions } from './auto-options.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { PlayerPanel } from './player-panel.ts';
+import type { PlayerSounds } from './player-sounds.ts';
 
 export interface PlaybackOptions {
   readonly target: PlayTarget;
@@ -108,8 +110,10 @@ export interface MountedPlayback {
  */
 export interface Loaded extends Omit<
   PlaybackSetup,
-  'renderer' | 'session' | 'autoSession' | 'parts'
+  'renderer' | 'session' | 'autoSession' | 'parts' | 'hitSounds' | 'routeHitSounds'
 > {
+  /** Each game sound clip's own hit sounds (`PlayerSounds`). */
+  readonly sounds: PlayerSounds;
   readonly panel: PlayerPanel;
   /** The studio around the picture. */
   readonly studio: Studio;
@@ -142,6 +146,8 @@ export interface PlayContext {
   readonly signal: AbortSignal;
   /** What the renderer reads of the time line: the studio's, once the play is loaded. */
   readonly timing: VideoTiming;
+  /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
+  skinOf(environment: SkinEnvironment): SkinSource | null;
   readonly rendererSettings: RendererSettings;
   /** The playback that is loaded; null before and after. */
   loaded: Loaded | null;

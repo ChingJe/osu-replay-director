@@ -35,6 +35,7 @@ import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { createPlaybackRenderer } from '../playback/playback-setup.ts';
+import { projectVideoLook } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { AutoCommit } from './auto-commit.ts';
 import { createPlayContext } from './playback-context.ts';
@@ -248,7 +249,11 @@ function mountOnce(
           (): null => null,
         ),
       onProblem: (message) => showToast(message, 'warning'),
-      onSkins: () => ctx.wake(),
+      // A skin loaded or let go of: the HUD parts that draw its pictures are made again with it.
+      onSkins: () => {
+        renderer.setVideo(projectVideoLook(project.video, ctx.timing, ctx.skinOf));
+        ctx.wake();
+      },
     });
     plays.follow();
   };
@@ -283,6 +288,7 @@ function mountOnce(
     // Not at once: what asks (a toggle) goes on with the rest of its work first.
     syncLook: (open) => queueMicrotask(() => void (open ? settleLook() : syncLook())),
     repairSkin: () => looks.repairSkin(),
+    skinOf: (environment) => plays?.skinOf(environment) ?? null,
     dispose: () => dispose(),
   });
   showSkinMenu();
@@ -333,8 +339,10 @@ function mountOnce(
     }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
     ctx.loaded?.auto?.options.apply(looks.wanted().auto);
-    // Skins the project's clips came to draw with are loaded beside the first one's.
+    // Skins the project's clips came to draw with are loaded beside the first one's, and the
+    // samples of the skins its game sound clips came to play.
     plays?.follow();
+    void ctx.loaded?.sounds.follow();
     skinMenu?.refresh();
     ctx.wake();
   };

@@ -23,6 +23,7 @@ import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import { placedBox } from '../../geometry/affine.ts';
+import { skinSourceOf } from './skin-source.ts';
 import type {
   ElementClock,
   ElementShown,
@@ -159,9 +160,15 @@ interface Shown {
   readonly anchor: Anchor;
 }
 
-/** What decides which parts the HUD makes, how they look and how they are stacked. */
+/**
+ * What decides which parts the HUD makes, how they look and how they are stacked: the looks, and
+ * which loaded skin each part that draws the skin's pictures is made with (`skinSourceOf`).
+ */
 function structureOf(look: Readonly<VideoLook>): string {
-  return JSON.stringify(look.looks ?? []);
+  return JSON.stringify([
+    look.looks ?? [],
+    (look.looks ?? []).map((part) => skinSourceOf(part, look)?.token ?? null),
+  ]);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -201,8 +208,9 @@ export class Hud {
     this.structure = structureOf(look);
     this.clock = look.clock ?? null;
     this.timeline = look.shown ?? null;
+    const own = { textures, ini };
     const context = {
-      skin: { textures, ini },
+      skin: own,
       hitWindows,
       media: look.media ?? windowAssetMedia(),
       background,
@@ -218,9 +226,10 @@ export class Hud {
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
-      // Each element is drawn with its own theme, player values and rows.
-      const own = {
+      // Each element is drawn with its own theme, player values and rows, and the skin of its clip.
+      const given = {
         ...context,
+        skin: skinSourceOf(clipLook, look) ?? own,
         theme: clipLook.theme,
         colours: widgetColours(clipLook.theme),
         player: clipLook.player,
@@ -230,8 +239,8 @@ export class Hud {
       };
       const part =
         style.placement === 'box'
-          ? style.create(own, options, style.defaultBox)
-          : style.create(own, options);
+          ? style.create(given, options, style.defaultBox)
+          : style.create(given, options);
       if (style.placement === 'fill') {
         (part as FillingElement).resize(style.defaultBox.width, style.defaultBox.height);
       }

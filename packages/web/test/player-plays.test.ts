@@ -9,7 +9,8 @@ import { builtinSceneLooks } from '@ord/core';
 import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayerPlays } from '../src/play/player-plays.ts';
-import type { GameRenderer, PlayRoute } from '../src/render/renderer.ts';
+import type { GameRenderer } from '../src/render/renderer.ts';
+import type { PlayRoute } from '../src/render/play-route.ts';
 import { editContext, loadProject } from './project-fixtures.ts';
 
 const hoisted = vi.hoisted(() => ({
@@ -95,6 +96,7 @@ function plays(
     setPlayRouting: vi.fn((next: typeof routing) => {
       routing = next;
     }),
+    setFailurePlay: vi.fn(),
   } as unknown as GameRenderer;
   const onSkins = vi.fn();
   const made = new PlayerPlays(host, {

@@ -29,6 +29,7 @@ import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import type { FailPlan } from './playback-controller.ts';
 import { AutoOptions } from './auto-options.ts';
+import { PlayerSounds } from './player-sounds.ts';
 import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
@@ -198,6 +199,18 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   }
   // What of the layout preset's tracks the new time line could not have as the layout preset does.
   if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
+  // Each game sound clip of the project hears its own skin's sounds, from the first moment: the
+  // sample sets its clips need are loaded before the playback starts.
+  const sounds = new PlayerSounds({
+    bank,
+    data,
+    skinId: target.skinId,
+    own: setup.hitSounds,
+    timeline: () => project.state?.timeline ?? null,
+    onProblem: (message) => showToast(message, 'warning'),
+  });
+  setup.routeHitSounds((time, part) => sounds.at(time, part));
+  await sounds.follow();
   const loaded: Loaded = {
     data,
     replay,
@@ -205,6 +218,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     rules,
     notices,
     bank,
+    sounds,
     range,
     audioMissing,
     panel,
@@ -222,6 +236,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       target,
       markers,
       frameMs: () => project.frameMs(),
+      skinOf: (environment) => ctx.skinOf(environment),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {
         ctx.volume = { ...ctx.volume, listen };
@@ -272,6 +287,7 @@ export function releasePlayback(
   live.session.stop();
   target.auto?.options.dispose();
   target.auto?.generator.dispose();
+  target.sounds.dispose();
   target.studio.destroy();
   target.panel.destroy();
   target.bank.dispose();
@@ -304,7 +320,7 @@ export function showLoadedPlayback(
   });
   // The time line is there now: the renderer draws the video by it (the playfield, the
   // elements), which it was made without.
-  setup.renderer.setVideo(projectVideoLook(project.video, ctx.timing));
+  setup.renderer.setVideo(projectVideoLook(project.video, ctx.timing, ctx.skinOf));
   exposeProjectHook(() => project.snapshot());
   exposeEditHook((edit) => {
     const result = project.editOpen(edit);
