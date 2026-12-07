@@ -8,11 +8,11 @@
  * it is let go.
  */
 
-import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
+import { primaryPlayfieldLook } from '@ord/core/edit';
 import type { ElementClip, GameplayAudioClip, PlayfieldLook } from '@ord/core/edit';
-import { skinTargetsOf } from '../../project/skin-selection.ts';
-import type { SelectionSkin } from '../../project/skin-selection.ts';
+import { panelSkinOf } from '../../project/skin-selection.ts';
+import type { PanelSkin, SelectionSkin } from '../../project/skin-selection.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
@@ -57,7 +57,7 @@ const SELECTION_SKIN_TIP =
  */
 function heading(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state, seed } = ctx;
-  const same = allHaveLook(clips, seed.look);
+  const same = allHaveLook(clips, seed.look, primaryPlayfieldLook(state.timeline));
   const reset = el('button', {
     class: 'icon-btn icon-btn--sm',
     attrs: {
@@ -128,25 +128,33 @@ function skinPicker(
   return shared === null ? markMixed(row) : withTip(row, tip);
 }
 
-/** The clips a Skin edit in the panel of `ids` writes (see `skinTargetsOf`). */
-function linkedTargets(state: StudioState, ids: readonly string[]): string[] {
-  return skinTargetsOf(state.timeline, state.selected.clips, ids, currentStyles());
+/** What the Skin rows in the panel of the clips `ids` show and write (see `panelSkinOf`). */
+function panelSkin(state: StudioState, ids: readonly string[]): PanelSkin {
+  return panelSkinOf(
+    state.timeline,
+    state.selected.clips,
+    ids,
+    currentStyles(),
+    primaryPlayfieldLook(state.timeline),
+  );
 }
 
-/** The Skin row of playfield clips and failure effects: the skin of the clips, `Mixed` when they differ. */
+/**
+ * The Skin row of playfield clips and failure effects: the skin of the clips (and of the clips of
+ * their link, see `panelSkinOf`), `Mixed` when they differ.
+ */
 function skinRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state } = ctx;
-  const ids = clips.map((clip) => clip.id);
+  const panel = panelSkin(
+    state,
+    clips.map((clip) => clip.id),
+  );
   return skinPicker(
-    sharedValue(clips.map((clip) => lookOf(clip).skinId)),
+    panel.skinId,
     'playfield:skinId',
     'Built-in skins and those of your osu! folders and library.',
     (skinId) => {
-      // A clicked link is selected whole: its failure effect and game sound take the skin too.
-      const targets = linkedTargets(state, ids);
-      if (targets.length === ids.length) {
-        void state.edit({ op: 'setPlayfieldLook', clips: ids, patch: { skinId } });
-      } else void state.edit({ op: 'setClipSkin', clips: targets, skinId });
+      void state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId });
     },
   );
 }
@@ -155,7 +163,8 @@ function skinRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
 function cursorRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state } = ctx;
   const ids = clips.map((clip) => clip.id);
-  const shared = sharedValue(clips.map((clip) => lookOf(clip).cursorSize));
+  const base = primaryPlayfieldLook(state.timeline);
+  const shared = sharedValue(clips.map((clip) => lookOf(clip, base).cursorSize));
   const row = formRow(
     'Cursor size',
     slider({
@@ -181,7 +190,10 @@ function cursorRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
 function switchRow(ctx: PanelContext, clips: readonly LookClip[], row: SwitchRow): HTMLElement {
   const { state } = ctx;
   const ids = clips.map((clip) => clip.id);
-  const shown = switchShown(clips, row);
+  // `Ignore beatmap skin` goes with the skin: it follows the link as the Skin row does.
+  const linked = row.key === 'ignoreBeatmapSkin' ? panelSkin(state, ids).ignoreBeatmapSkin : null;
+  const shown =
+    linked === null ? switchShown(clips, row, primaryPlayfieldLook(state.timeline)) : linked.value;
   const control = createSwitch({
     label: row.label,
     stateText: { on: '', off: '' },
@@ -189,6 +201,10 @@ function switchRow(ctx: PanelContext, clips: readonly LookClip[], row: SwitchRow
     checked: shown === true,
     mixed: shown === null,
     onChange: (on) => {
+      if (linked !== null) {
+        void state.edit({ op: 'setClipSkin', clips: [...linked.clips], ignoreBeatmapSkin: on });
+        return;
+      }
       const patch: Partial<PlayfieldLook> = switchPatch(row, on);
       void state.edit({ op: 'setPlayfieldLook', clips: ids, patch });
     },
@@ -237,38 +253,37 @@ function ignoreRow(state: StudioState, ids: string[], shown: boolean | null): HT
   return shown === null ? markMixed(line) : withTip(line, tip);
 }
 
-/** The `Skin` row of the game sound clips `clips`: the skin whose sounds they play. */
+/** The `Skin` row of the game sound clips `clips`: the skin whose sounds they play (and that of the clips of their link). */
 export function gameSoundSkinRow(
   ctx: PanelContext,
   clips: readonly GameplayAudioClip[],
 ): HTMLElement {
   const { state } = ctx;
-  const ids = clips.map((clip) => clip.id);
-  return skinPicker(
-    sharedValue(clips.map((clip) => clip.skinId ?? DEFAULT_SKIN_ID)),
-    'skin',
-    GAME_SOUND_SKIN_TIP,
-    (skinId) => {
-      void state.edit({ op: 'setClipSkin', clips: linkedTargets(state, ids), skinId });
-    },
+  const panel = panelSkin(
+    state,
+    clips.map((clip) => clip.id),
   );
+  return skinPicker(panel.skinId, 'skin', GAME_SOUND_SKIN_TIP, (skinId) => {
+    void state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId });
+  });
 }
 
 /** The `Skin` and `Ignore beatmap skin` rows of the skin elements `clips` (the Style section's, after the options). */
 export function elementSkinRows(state: StudioState, clips: readonly ElementClip[]): HTMLElement[] {
   if (clips.length === 0) return [];
-  const ids = clips.map((clip) => clip.id);
-  const shown = sharedValue(clips.map((clip) => clip.ignoreBeatmapSkin ?? false));
+  const panel = panelSkin(
+    state,
+    clips.map((clip) => clip.id),
+  );
   return [
-    skinPicker(
-      sharedValue(clips.map((clip) => clip.skinId ?? DEFAULT_SKIN_ID)),
-      'skin',
-      CLIP_SKIN_TIP,
-      (skinId) => {
-        void state.edit({ op: 'setClipSkin', clips: linkedTargets(state, ids), skinId });
-      },
+    skinPicker(panel.skinId, 'skin', CLIP_SKIN_TIP, (skinId) => {
+      void state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId });
+    }),
+    ignoreRow(
+      state,
+      [...(panel.ignoreBeatmapSkin?.clips ?? panel.targets)],
+      panel.ignoreBeatmapSkin?.value ?? false,
     ),
-    ignoreRow(state, ids, shown),
   ];
 }
 

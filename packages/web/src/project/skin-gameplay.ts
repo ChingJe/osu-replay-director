@@ -11,9 +11,12 @@ import type { FailClip, PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
 /** A clip that draws the play with a look of its own: a playfield clip, or a failure effect holding the play still. */
 export type LookClip = PlayfieldClip | FailClip;
 
-/** The look of `clip` (a failure effect of a time line that was not read has none: the default look). */
-export function lookOf(clip: Readonly<LookClip>): Readonly<PlayfieldLook> {
-  return clip.look ?? DEFAULT_PLAYFIELD_LOOK;
+/** The look of `clip` (a failure effect of a time line that was not read has none: `fallback`, the look of the first gameplay clip). */
+export function lookOf(
+  clip: Readonly<LookClip>,
+  fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
+): Readonly<PlayfieldLook> {
+  return clip.look ?? fallback;
 }
 
 /** The switches of a playfield clip's look, in the order the section lists them. */
@@ -72,8 +75,12 @@ export function sharedValue<T>(values: readonly T[]): T | null {
 }
 
 /** What the switch `row` shows for `clips`: on or off, or null when they differ. */
-export function switchShown(clips: readonly LookClip[], row: SwitchRow): boolean | null {
-  const value = sharedValue(clips.map((clip) => lookOf(clip)[row.key]));
+export function switchShown(
+  clips: readonly LookClip[],
+  row: SwitchRow,
+  fallback?: Readonly<PlayfieldLook>,
+): boolean | null {
+  const value = sharedValue(clips.map((clip) => lookOf(clip, fallback)[row.key]));
   return value === null ? null : row.inverted === true ? !value : value;
 }
 
@@ -83,6 +90,10 @@ export function switchPatch(row: SwitchRow, on: boolean): Partial<PlayfieldLook>
 }
 
 /** Whether every one of `clips` already has `look` (the reset has nothing to do). */
-export function allHaveLook(clips: readonly LookClip[], look: Readonly<PlayfieldLook>): boolean {
-  return clips.every((clip) => sameData(lookOf(clip), look));
+export function allHaveLook(
+  clips: readonly LookClip[],
+  look: Readonly<PlayfieldLook>,
+  fallback?: Readonly<PlayfieldLook>,
+): boolean {
+  return clips.every((clip) => sameData(lookOf(clip, fallback), look));
 }

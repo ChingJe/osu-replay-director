@@ -79,6 +79,23 @@ export function clipSkinOf(
   }
 }
 
+/**
+ * The skin `clip` has, or, for one whose skin an earlier version did not store (a time line that
+ * was not read through `withClipSkins`), `fallback`'s: the one rule for what a clip's skin is.
+ */
+export function clipSkinOrFallback(
+  clip: Readonly<SkinClip>,
+  fallback: Readonly<PlayfieldLook>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): ClipSkin {
+  return (
+    clipSkinOf(clip, styles) ?? {
+      skinId: fallback.skinId,
+      ignoreBeatmapSkin: clip.kind === 'gameplayAudio' ? null : fallback.ignoreBeatmapSkin,
+    }
+  );
+}
+
 /** Every clip of `timeline` that has a `Skin`, video clips then sound clips, track by track. */
 export function skinClipsOf(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,

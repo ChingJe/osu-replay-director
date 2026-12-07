@@ -5,11 +5,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '@ord/core';
-import { clipSkinOf, linkOf, skinClipsOf } from '@ord/core/edit';
+import { applyEdit, clipSkinOf, linkOf, skinClipsOf } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
-import { acrossSkinOf, selectionSkinOf, skinTargetsOf } from '../src/project/skin-selection.ts';
+import { acrossSkinOf, panelSkinOf, selectionSkinOf } from '../src/project/skin-selection.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
-import { newState } from './project-fixtures.ts';
+import { editContext, newState } from './project-fixtures.ts';
 
 const clipsOf = (timeline: EditTimeline): (AudioClip | VideoClip)[] => [
   ...timeline.video.flatMap((track) => track.clips),
@@ -107,34 +107,66 @@ describe('the Skin row of a selection of several kinds of clip', () => {
   });
 });
 
+/** `timeline` with the clips of `ids` set to the skin `skinId` (and the switch, when given). */
+function withSkin(
+  timeline: EditTimeline,
+  ids: readonly string[],
+  skinId: string,
+  ignoreBeatmapSkin?: boolean,
+): EditTimeline {
+  const made = applyEdit(
+    timeline,
+    {
+      op: 'setClipSkin',
+      clips: [...ids],
+      skinId,
+      ...(ignoreBeatmapSkin === undefined ? {} : { ignoreBeatmapSkin }),
+    },
+    editContext(FAILED),
+  );
+  if (!made.ok) throw new Error(made.reason);
+  return made.timeline;
+}
+
 describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
   const project = wholeProject();
   const all = clipsOf(project.timeline);
   const playfield = all.find((clip) => clip.kind === 'playfield')!;
+  const fail = all.find((clip) => clip.kind === 'fail')!;
   const link = linkOf(project.timeline, playfield.id);
+  const failLink = linkOf(project.timeline, fail.id);
 
   it('are the clips of its link that have a skin when the link is selected whole', () => {
     expect(link).toBeDefined();
-    const targets = skinTargetsOf(project.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
-    expect(targets.sort()).toEqual([...link!.clips].sort());
-    // The game sound clip and the failure effect come with the gameplay clip.
-    expect(targets.length).toBeGreaterThan(1);
+    const panel = panelSkinOf(project.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect([...panel.targets].sort()).toEqual([...link!.clips].sort());
+    // The game sound clip comes with the gameplay clip; the failure effect is a link of its own.
+    expect(panel.targets.length).toBeGreaterThan(1);
+    expect(panel.targets).not.toContain(fail.id);
+  });
+
+  it('are the failure effect and its sound for the failure effect', () => {
+    expect(failLink).toBeDefined();
+    const panel = panelSkinOf(project.timeline, failLink!.clips, [fail.id], BUILTIN_STYLES);
+    expect([...panel.targets].sort()).toEqual([...failLink!.clips].sort());
+    expect(panel.targets).not.toContain(playfield.id);
   });
 
   it('are the clip alone when it is selected alone (Alt-click), or with clips that are no link', () => {
-    expect(skinTargetsOf(project.timeline, [playfield.id], [playfield.id], BUILTIN_STYLES)).toEqual(
-      [playfield.id],
-    );
+    expect(
+      panelSkinOf(project.timeline, [playfield.id], [playfield.id], BUILTIN_STYLES).targets,
+    ).toEqual([playfield.id]);
     const other = all.find((clip) => clip.kind === 'element')!;
     expect(
-      skinTargetsOf(project.timeline, [playfield.id, other.id], [playfield.id], BUILTIN_STYLES),
+      panelSkinOf(project.timeline, [playfield.id, other.id], [playfield.id], BUILTIN_STYLES)
+        .targets,
     ).toEqual([playfield.id]);
   });
 
   it('write the skin to the whole link as one step and leave the elements as they are', () => {
     const state = newState(project, FAILED);
-    const targets = skinTargetsOf(state.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
-    expect(state.edit({ op: 'setClipSkin', clips: targets, skinId: 'imported:neon' }).ok).toBe(
+    const { targets } = panelSkinOf(state.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect(state.edit({ op: 'setClipSkin', clips: [...targets], skinId: 'imported:neon' }).ok).toBe(
       true,
     );
     for (const id of link!.clips) {
@@ -145,5 +177,145 @@ describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
     for (const clip of skinClipsOf(state.timeline).filter((c) => c.kind === 'element')) {
       expect(clipSkinOf(clip)?.skinId).toBe('builtin:clean');
     }
+    // The failure effect and its sound are not in that link.
+    for (const id of failLink!.clips) {
+      expect(clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!)?.skinId).toBe(
+        'builtin:clean',
+      );
+    }
+  });
+
+  it('leave out a member of the link on a locked track, as the menu does', () => {
+    const sound = all.find((clip) => clip.kind === 'gameplayAudio')!;
+    const timeline: EditTimeline = {
+      ...project.timeline,
+      audio: project.timeline.audio.map((track) =>
+        track.clips.some((clip) => clip.id === sound.id) ? { ...track, locked: true } : track,
+      ),
+    };
+    const panel = panelSkinOf(timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect(panel.targets).not.toContain(sound.id);
+    expect(panel.targets).toContain(playfield.id);
+    // What it shows is over the targets only: the locked clip's own skin does not make it Mixed.
+    const odd = withSkin(project.timeline, [sound.id], 'imported:neon');
+    const oddLocked: EditTimeline = {
+      ...odd,
+      audio: odd.audio.map((track) =>
+        track.clips.some((clip) => clip.id === sound.id) ? { ...track, locked: true } : track,
+      ),
+    };
+    expect(panelSkinOf(oddLocked, link!.clips, [playfield.id], BUILTIN_STYLES).skinId).toBe(
+      'builtin:clean',
+    );
+  });
+
+  it('show Mixed when the clips of the link differ, and the shared skin when they do not', () => {
+    const sound = all.find((clip) => clip.kind === 'gameplayAudio')!;
+    expect(panelSkinOf(project.timeline, link!.clips, [playfield.id], BUILTIN_STYLES).skinId).toBe(
+      'builtin:clean',
+    );
+    const odd = withSkin(project.timeline, [sound.id], 'imported:neon');
+    const whole = panelSkinOf(odd, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect(whole.skinId).toBeNull();
+    // The gameplay clip alone still shows its own skin.
+    expect(panelSkinOf(odd, [playfield.id], [playfield.id], BUILTIN_STYLES).skinId).toBe(
+      'builtin:clean',
+    );
+  });
+
+  it('follow Ignore beatmap skin along the link, and write nothing but that switch', () => {
+    const state = newState(project, FAILED);
+    const panel = panelSkinOf(state.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    // The gameplay clip has the switch; the game sound clip does not.
+    expect(panel.ignoreBeatmapSkin!.clips).toEqual([playfield.id]);
+    const before = clipsOf(state.timeline);
+    const outcome = state.edit({
+      op: 'setClipSkin',
+      clips: [...panel.ignoreBeatmapSkin!.clips],
+      ignoreBeatmapSkin: true,
+    });
+    expect(outcome.ok).toBe(true);
+    for (const clip of clipsOf(state.timeline)) {
+      const was = before.find((entry) => entry.id === clip.id)!;
+      if (clip.id === playfield.id) {
+        expect(clipSkinOf(clip)?.ignoreBeatmapSkin).toBe(true);
+        expect(clipSkinOf(clip)?.skinId).toBe(clipSkinOf(was)?.skinId);
+      } else {
+        expect(clip, `${clip.kind} ${clip.id}`).toEqual(was);
+      }
+    }
+  });
+
+  it('follow a link the user made of a gameplay clip, a failure effect and an element', () => {
+    const element = skinClipsOf(project.timeline).find((clip) => clip.kind === 'element')!;
+    const made = applyEdit(
+      project.timeline,
+      { op: 'link', clips: [playfield.id, fail.id, element.id] },
+      editContext(FAILED),
+    );
+    expect(made.ok, JSON.stringify(made)).toBe(true);
+    if (!made.ok) return;
+    const joined = linkOf(made.timeline, playfield.id)!;
+    expect(joined.clips).toEqual(expect.arrayContaining([playfield.id, fail.id, element.id]));
+    const panel = panelSkinOf(made.timeline, joined.clips, [element.id], BUILTIN_STYLES);
+    expect([...panel.targets].sort()).toEqual(
+      joined.clips.filter((id) => clipsOf(made.timeline).some((c) => c.id === id)).sort(),
+    );
+    expect(panel.targets).toEqual(expect.arrayContaining([playfield.id, fail.id, element.id]));
+    // The switch goes to the clips among them that have one, and only those.
+    for (const id of panel.ignoreBeatmapSkin!.clips) {
+      expect(panel.targets).toContain(id);
+    }
+    expect(panel.ignoreBeatmapSkin!.clips).toContain(playfield.id);
+  });
+});
+
+describe("a selection with a skin element and a leaderboard on a skin's mod icons", () => {
+  const project = wholeProject();
+  const all = clipsOf(project.timeline);
+  const element = skinClipsOf(project.timeline).find((clip) => clip.kind === 'element')!;
+  const board = all.find(
+    (clip) =>
+      clip.kind === 'element' &&
+      clip.styleId === 'builtin:leaderboard.arc' &&
+      clip.skinId !== undefined,
+  )!;
+
+  it('writes the element and leaves the leaderboard as it is, with one step', () => {
+    const state = newState(project, FAILED);
+    const skins = selectionSkinOf([element, board], BUILTIN_STYLES)!;
+    expect(skins.clips.map((clip) => clip.id)).toEqual([element.id]);
+    const was = clipsOf(state.timeline).find((clip) => clip.id === board.id);
+    expect(
+      state.edit({
+        op: 'setClipSkin',
+        clips: skins.clips.map((clip) => clip.id),
+        skinId: 'imported:neon',
+      }).ok,
+    ).toBe(true);
+    expect(
+      clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === element.id)!)?.skinId,
+    ).toBe('imported:neon');
+    expect(clipsOf(state.timeline).find((clip) => clip.id === board.id)).toEqual(was);
+    const rows = state.edit({
+      op: 'setClipSkin',
+      clips: [...(skins.ignoreBeatmapSkin?.clips ?? [])],
+      ignoreBeatmapSkin: true,
+    });
+    expect(rows.ok).toBe(true);
+    expect(clipsOf(state.timeline).find((clip) => clip.id === board.id)).toEqual(was);
+  });
+
+  it('has no common value for the switch when the clips that have it differ', () => {
+    const playfield = all.find((clip) => clip.kind === 'playfield')!;
+    const fail = all.find((clip) => clip.kind === 'fail')!;
+    const timeline = withSkin(project.timeline, [fail.id], 'builtin:clean', true);
+    const now = clipsOf(timeline);
+    const skins = selectionSkinOf(
+      [playfield, fail, board].map((clip) => now.find((c) => c.id === clip.id)!),
+      BUILTIN_STYLES,
+    )!;
+    expect([...skins.ignoreBeatmapSkin!.clips].sort()).toEqual([fail.id, playfield.id].sort());
+    expect(skins.ignoreBeatmapSkin!.value).toBeNull();
   });
 });

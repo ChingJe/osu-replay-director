@@ -6,11 +6,16 @@
  * are left out; the skin of mod icons is not part of it. Pure.
  */
 
-import { DEFAULT_SKIN_ID } from '@ord/core';
-import { clipHasSkin, clipPlaces, isWholeLink } from '@ord/core/edit';
-import type { AudioClip, EditTimeline, SkinClip, VideoClip } from '@ord/core/edit';
 import type { StyleRegistry } from '@ord/core';
-import { lookOf, sharedValue } from './skin-gameplay.ts';
+import {
+  DEFAULT_PLAYFIELD_LOOK,
+  clipHasSkin,
+  clipPlaces,
+  clipSkinOrFallback,
+  isWholeLink,
+} from '@ord/core/edit';
+import type { AudioClip, EditTimeline, PlayfieldLook, SkinClip, VideoClip } from '@ord/core/edit';
+import { sharedValue } from './skin-gameplay.ts';
 
 export interface SelectionSkin {
   /** The clips with a skin, all of which the `Skin` row writes. */
@@ -24,31 +29,20 @@ export interface SelectionSkin {
   } | null;
 }
 
-/** The skin and the switch of `clip`: what the rows show (a clip an old file gave none shows the default's). */
-function skinOf(clip: SkinClip): { skinId: string; ignore: boolean | null } {
-  switch (clip.kind) {
-    case 'playfield':
-    case 'fail': {
-      const look = lookOf(clip);
-      return { skinId: look.skinId, ignore: look.ignoreBeatmapSkin };
-    }
-    case 'gameplayAudio':
-      return { skinId: clip.skinId ?? DEFAULT_SKIN_ID, ignore: null };
-    default:
-      return { skinId: clip.skinId ?? DEFAULT_SKIN_ID, ignore: clip.ignoreBeatmapSkin ?? false };
-  }
-}
-
-/** The skin rows' view of `clips`, drawn in `styles`; null when none of them has a skin. */
+/**
+ * The skin rows' view of `clips`, drawn in `styles`; null when none of them has a skin. A clip an
+ * earlier version stored no skin for shows `fallback`'s (the one rule of `clipSkinOrFallback`).
+ */
 export function selectionSkinOf(
   clips: readonly (VideoClip | AudioClip)[],
   styles?: StyleRegistry,
+  fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
 ): SelectionSkin | null {
   const skinned = clips.filter((clip): clip is SkinClip => clipHasSkin(clip, styles));
   if (skinned.length === 0) return null;
-  const skins = skinned.map((clip) => ({ clip, ...skinOf(clip) }));
-  const switched = skins.flatMap(({ clip, ignore }) =>
-    ignore === null ? [] : [{ id: clip.id, value: ignore }],
+  const skins = skinned.map((clip) => ({ clip, ...clipSkinOrFallback(clip, fallback, styles) }));
+  const switched = skins.flatMap(({ clip, ignoreBeatmapSkin }) =>
+    ignoreBeatmapSkin === null ? [] : [{ id: clip.id, value: ignoreBeatmapSkin }],
   );
   return {
     clips: skinned,
@@ -73,33 +67,71 @@ export function acrossSkinOf(
   clips: readonly (VideoClip | AudioClip)[],
   styles: StyleRegistry | undefined,
   styled: boolean,
+  fallback?: Readonly<PlayfieldLook>,
 ): SelectionSkin | null {
   const kinds = new Set(clips.map((clip) => clip.kind));
   const own =
     [...kinds].every((kind) => kind === 'playfield' || kind === 'fail') ||
     (kinds.size === 1 && kinds.has('gameplayAudio')) ||
     (styled && kinds.size === 1 && kinds.has('element'));
-  return own ? null : selectionSkinOf(clips, styles);
+  return own ? null : selectionSkinOf(clips, styles, fallback);
 }
 
 /**
- * The clips a `Skin` edit made in the panel of the clips `own` writes. Clicking a linked clip
- * selects the whole link (Alt-click only the clip), and the panel shows the clip that was clicked:
- * its `Skin` is then written to every clip of the link that has a skin, the failure effect and the
- * game sound clip with the gameplay clip. In any other selection it is `own`.
+ * What the `Skin` and `Ignore beatmap skin` rows in the panel of the clips `own` show and write.
+ * Clicking a linked clip selects the whole link (Alt-click only the clip), and the panel shows the
+ * clip that was clicked: the rows then stand for every clip of the link that has a skin (the game
+ * sound clip with the gameplay clip; a locked clip is left out, as the menu leaves it out), so the
+ * skin shown is `Mixed` (null) when they differ and a change is written to each. In any other
+ * selection they stand for `own`.
  */
-export function skinTargetsOf(
+export interface PanelSkin {
+  /** The clips a change is written to. */
+  readonly targets: readonly string[];
+  /** Their skin; null when they differ. */
+  readonly skinId: string | null;
+  /** The clips among them that have the switch, and its value (null when they differ); null when none has it. */
+  readonly ignoreBeatmapSkin: {
+    readonly clips: readonly string[];
+    readonly value: boolean | null;
+  } | null;
+}
+
+/** The rows' view of the panel of `own` with `selected` selected in `timeline` (see `PanelSkin`). */
+export function panelSkinOf(
   timeline: Readonly<EditTimeline>,
   selected: readonly string[],
   own: readonly string[],
   styles?: StyleRegistry,
-): string[] {
-  if (selected.length <= own.length || !own.every((id) => selected.includes(id))) return [...own];
-  if (!isWholeLink(timeline, selected)) return [...own];
+  fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
+): PanelSkin {
   const places = clipPlaces(timeline);
-  const linked = selected.filter((id) => {
-    const place = places.get(id);
-    return place !== undefined && clipHasSkin(place.clip, styles);
-  });
-  return linked.length === 0 ? [...own] : linked;
+  const whole =
+    selected.length > own.length &&
+    own.every((id) => selected.includes(id)) &&
+    isWholeLink(timeline, selected);
+  const linked = whole
+    ? selected.filter((id) => {
+        const place = places.get(id);
+        return (
+          place !== undefined &&
+          clipHasSkin(place.clip, styles) &&
+          (own.includes(id) || !place.track.locked)
+        );
+      })
+    : [];
+  const targets = linked.length === 0 ? [...own] : linked;
+  const view = selectionSkinOf(
+    targets.flatMap((id) => {
+      const place = places.get(id);
+      return place === undefined ? [] : [place.clip];
+    }),
+    styles,
+    fallback,
+  );
+  return {
+    targets,
+    skinId: view?.skinId ?? null,
+    ignoreBeatmapSkin: view?.ignoreBeatmapSkin ?? null,
+  };
 }

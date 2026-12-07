@@ -3,7 +3,7 @@
  * ("N items", with Disable all, Delete all, Link and Unlink), tracks (a track's name, flags, volume), and a stretch of empty time on a track.
  */
 
-import { clipPlaces, linkOf } from '@ord/core/edit';
+import { clipPlaces, linkOf, primaryPlayfieldLook } from '@ord/core/edit';
 import { acrossSkinOf } from '../../project/skin-selection.ts';
 import type {
   AudioTrack,
@@ -105,6 +105,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     found.map((place) => place.clip),
     currentStyles(),
     styled,
+    primaryPlayfieldLook(state.timeline),
   );
   const across = skinSelection !== null;
   if (skinSelection !== null) {

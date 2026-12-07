@@ -28,7 +28,13 @@ export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { withSkinIds } from './preset-tracks-skins.ts';
 export type { SkinFallback } from './preset-tracks-skins.ts';
-export { clipHasSkin, clipSkinOf, skinClipsOf, withClipSkins } from './clip-skins.ts';
+export {
+  clipHasSkin,
+  clipSkinOf,
+  clipSkinOrFallback,
+  skinClipsOf,
+  withClipSkins,
+} from './clip-skins.ts';
 export type { SkinClip } from './clip-skins.ts';
 export { withSceneSkinIds, withSceneSkinNames } from './preset-scenes-skins.ts';
 export { timelineRulesOf, withFailureStyleAndMix } from './apply-rules.ts';
