@@ -282,7 +282,7 @@ export function elementSkinRows(state: StudioState, clips: readonly ElementClip[
     ignoreRow(
       state,
       [...(panel.ignoreBeatmapSkin?.clips ?? panel.targets)],
-      panel.ignoreBeatmapSkin?.value ?? false,
+      panel.ignoreBeatmapSkin === null ? false : panel.ignoreBeatmapSkin.value,
     ),
   ];
 }
