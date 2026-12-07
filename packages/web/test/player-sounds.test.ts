@@ -1,0 +1,126 @@
+/**
+ * The hit sounds the playback screen plays follow the game sound clip of each moment: its skin's
+ * samples, its choice to leave the beatmap's samples out. A skin no clip chose is never loaded,
+ * and one that fails is told once and heard in the playback's own.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EditTimeline } from '@ord/core/edit';
+import { PlayerSounds } from '../src/play/player-sounds.ts';
+import type { HitSoundPlayer } from '../src/audio/hitsound-player.ts';
+import { newTimeline } from './project-fixtures.ts';
+
+const loaded = vi.hoisted(() => [] as string[]);
+const fails = vi.hoisted(() => new Set<string>());
+vi.mock('../src/playback/load.ts', () => ({
+  loadSoundSkin: async (skinId: string) => {
+    loaded.push(skinId);
+    if (fails.has(skinId)) throw new Error('no such skin');
+    return { name: skinId, ini: { general: { spinnerFrequencyModulate: skinId === 'builtin:flat' } } };
+  },
+}));
+vi.mock('../src/audio/hitsound-player.ts', () => ({
+  HitSoundPlayer: class {
+    preload = async (): Promise<string[]> => [];
+  },
+}));
+vi.mock('../src/audio/hitsounds.ts', () => ({ createSampleSources: () => ({}) }));
+vi.mock('../src/playback/beatmap-overrides.ts', () => ({ playedSampleFolder: () => ({}) }));
+
+/** The game sound of a new project split in two halves, each with the skin and choice given. */
+function twoSounds(first: [string, boolean], second: [string, boolean]): EditTimeline {
+  const line = newTimeline();
+  const track = line.audio.find((each) => each.clips.some((c) => c.kind === 'gameplayAudio'));
+  const whole = track?.clips.find((c) => c.kind === 'gameplayAudio');
+  if (track === undefined || whole === undefined) throw new Error('A new project has game sound');
+  const middle = Math.round((whole.inPoint + whole.outPoint) / 2);
+  const one = { ...whole, outPoint: middle, skinId: first[0], ignoreBeatmapHitsounds: first[1] };
+  const two = {
+    ...whole,
+    id: `${whole.id}-2`,
+    start: whole.start + (middle - whole.inPoint),
+    inPoint: middle,
+    skinId: second[0],
+    ignoreBeatmapHitsounds: second[1],
+  };
+  track.clips.splice(track.clips.indexOf(whole), 1, one, two);
+  return line;
+}
+
+function make(line: EditTimeline | null, problems: string[] = []) {
+  const own = { name: 'own' } as unknown as HitSoundPlayer;
+  const sounds = new PlayerSounds({
+    bank: {} as never,
+    data: {
+      manifest: {} as never,
+      beatmap: {} as never,
+      skin: { ini: { general: { spinnerFrequencyModulate: false } } } as never,
+    },
+    skinId: 'builtin:clean',
+    own,
+    timeline: () => line,
+    onProblem: (message) => problems.push(message),
+  });
+  return { sounds, own };
+}
+
+describe('the hit sounds of the playback screen', () => {
+  beforeEach(() => {
+    loaded.length = 0;
+    fails.clear();
+  });
+
+  it('is the playback’s own where there is no project, and for the skin it was loaded with', async () => {
+    const none = make(null);
+    expect(none.sounds.at(1000, 'play')).toBeNull();
+    const same = make(twoSounds(['builtin:clean', false], ['builtin:clean', false]));
+    await same.sounds.follow();
+    expect(same.sounds.at(1000, 'play')?.player).toBe(same.own);
+    expect(loaded).toEqual([]);
+  });
+
+  it('plays each moment with the player of its clip’s skin, loading only the manifests', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', true]);
+    const { sounds, own } = make(line);
+    const [first, second] = line.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio');
+    await sounds.follow();
+    expect(loaded).toEqual(['builtin:flat']);
+    const heardFirst = sounds.at(first!.inPoint + 1, 'play');
+    const heardSecond = sounds.at(second!.inPoint + 1, 'play');
+    expect(heardFirst?.player).toBe(own);
+    expect(heardSecond?.player).not.toBe(own);
+    expect(heardSecond?.spinnerFrequencyModulate).toBe(true);
+  });
+
+  it('does not load a skin again for the same choice', async () => {
+    const line = twoSounds(['builtin:flat', false], ['builtin:flat', false]);
+    const { sounds } = make(line);
+    await sounds.follow();
+    await sounds.follow();
+    expect(loaded).toEqual(['builtin:flat']);
+  });
+
+  it('tells once of a skin that cannot be loaded and keeps the playback’s own for it', async () => {
+    fails.add('builtin:flat');
+    const problems: string[] = [];
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', false]);
+    const { sounds } = make(line, problems);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await sounds.follow();
+    await sounds.follow();
+    expect(problems).toHaveLength(1);
+    const [, second] = line.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio');
+    expect(sounds.at(second!.inPoint + 1, 'play')).toBeNull();
+  });
+
+  it('makes nothing after it is disposed', async () => {
+    const line = twoSounds(['builtin:flat', false], ['builtin:flat', false]);
+    const { sounds } = make(line);
+    sounds.dispose();
+    await sounds.follow();
+    expect(loaded).toEqual([]);
+  });
+});
