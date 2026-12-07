@@ -219,6 +219,17 @@ export interface SkinEnvironments {
    */
   readonly drawn: readonly SkinEnvironment[];
   /**
+   * The skins whose samples game sound has to have: the distinct skins of the game sound clips
+   * `all` counts (enabled clips of tracks that are not muted), the first met first. A clip that is
+   * not counted is not mixed either, so its skin is not loaded.
+   */
+  readonly sounds: readonly string[];
+  /**
+   * The game sound clips `all` counts (enabled, on tracks that are not muted), whether they store
+   * a skin or not: the clips whose sound is mixed.
+   */
+  readonly soundClips: readonly GameplayAudioClip[];
+  /**
    * The environment `clip` uses (an element of `all`, or, for a clip that is disabled or on a
    * track that is, the one it would use); null for a clip that has no skin.
    */
@@ -278,12 +289,17 @@ export function skinEnvironmentsOf(
     .flatMap((track) => (track.muted ? [] : track.clips))
     .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled)
     .sort((a, b) => a.start - b.start);
+  const soundSkins = new Set<string>();
   for (const clip of sounds) {
-    if (clip.skinId !== undefined) add(soundEnvironment(clip.skinId));
+    if (clip.skinId === undefined) continue;
+    add(soundEnvironment(clip.skinId));
+    soundSkins.add(clip.skinId);
   }
   return {
     all: [...found.values()],
     drawn: drawing,
+    sounds: [...soundSkins],
+    soundClips: sounds,
     of(clip) {
       if (!clipHasSkin(clip, styles)) return null;
       switch (clip.kind) {
@@ -310,22 +326,13 @@ export function usedSkinEnvironments(
 }
 
 /**
- * The skins the game sound clips of `timeline` play: each enabled clip's `skinId`, from the
- * environment `skinEnvironmentsOf` gives it, so that what is loaded is what was counted. Only the
- * skin's samples are needed for these, not its images.
+ * The skins the game sound clips of `timeline` play (`skinEnvironmentsOf(...).sounds`): the ones the
+ * limit counted, so that what is loaded is what was counted. Only the skin's samples are needed for
+ * these, not its images.
  */
 export function gameSoundSkinIds(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): string[] {
-  const { of } = skinEnvironmentsOf(timeline, styles);
-  const ids = new Set<string>();
-  for (const track of timeline.audio) {
-    for (const clip of track.clips) {
-      if (clip.kind !== 'gameplayAudio' || clip.disabled) continue;
-      const environment = of(clip);
-      if (environment !== null) ids.add(environment.skinId);
-    }
-  }
-  return [...ids];
+  return [...skinEnvironmentsOf(timeline, styles).sounds];
 }

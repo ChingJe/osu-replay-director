@@ -4,7 +4,12 @@
  * ask `skinEnvironmentsOf`, so what is counted is what is loaded.
  */
 import { describe, expect, it } from 'vitest';
-import { skinEnvironmentsOf, skinClipsOf, usedSkinEnvironments } from '../src/edit/clip-skins.ts';
+import {
+  gameSoundSkinIds,
+  skinEnvironmentsOf,
+  skinClipsOf,
+  usedSkinEnvironments,
+} from '../src/edit/clip-skins.ts';
 import { skinEnvironmentKey } from '../src/edit/playfield-look.ts';
 import type {
   AudioClip,
@@ -154,6 +159,34 @@ describe('the environment a clip uses', () => {
     for (const each of skinClipsOf(line, BUILTIN_STYLES)) {
       expect(counted.has(skinEnvironmentKey(found.of(each)!)), each.id).toBe(true);
     }
+  });
+});
+
+describe('the game sound that is counted is the game sound that is loaded', () => {
+  it('leaves out the clips of a muted track and the disabled clips, in `sounds` and in the count', () => {
+    const line = mixed();
+    const muted = playAudio('snd3', 0, 1000, 21_000);
+    muted.skinId = 'builtin:neon';
+    const off = playAudio('snd4', 0, 1000, 21_000);
+    off.skinId = 'builtin:line';
+    off.disabled = true;
+    line.audio.push(audioTrack('muted', [muted], { muted: true }), audioTrack('off', [off]));
+    const found = skinEnvironmentsOf(line, BUILTIN_STYLES);
+    // Neon is the failure effect's, so only its sound use is in question: Line is in neither.
+    expect(found.sounds).toEqual(['builtin:flat', 'builtin:arcade']);
+    expect(found.soundClips.map((c) => c.id)).toEqual(['snd1', 'snd2']);
+    expect(found.all.map((e) => e.skinId)).not.toContain('builtin:line');
+    expect(gameSoundSkinIds(line, BUILTIN_STYLES)).toEqual(['builtin:flat', 'builtin:arcade']);
+  });
+
+  it('does not count a skin only a muted track plays, so a fifth one there is allowed and never loaded', () => {
+    const line = mixed();
+    expect(usedSkinEnvironments(line, BUILTIN_STYLES)).toHaveLength(5);
+    const muted = playAudio('snd3', 0, 1000, 21_000);
+    muted.skinId = 'imported:fifth';
+    line.audio.push(audioTrack('muted', [muted], { muted: true }));
+    expect(usedSkinEnvironments(line, BUILTIN_STYLES)).toHaveLength(5);
+    expect(gameSoundSkinIds(line, BUILTIN_STYLES)).not.toContain('imported:fifth');
   });
 });
 
