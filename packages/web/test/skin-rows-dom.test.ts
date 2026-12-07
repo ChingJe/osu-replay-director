@@ -275,3 +275,20 @@ describe('the Skin rows of skin elements', () => {
     expect(skinOf(state, b.id)?.ignoreBeatmapSkin).toBe(true);
   });
 });
+
+describe('the tips of the Skin rows of clips that keep a skin of their own', () => {
+  it('say the skin is the clip’s own, and what it changes with', () => {
+    const { state, sound, link } = studio();
+    state.select({ clips: [...link.clips] });
+    expect(gameSoundSkinRow(contextOf(state), [sound]).dataset.tip).toBe(
+      'The skin whose hit sounds and effects this clip plays. It is this clip’s own; it changes with the clip it is linked to (Alt-click selects one clip).',
+    );
+    const [element] = skinClipsOf(state.timeline).filter(
+      (clip): clip is ElementClip => clip.kind === 'element',
+    );
+    state.select({ clips: [element!.id] });
+    expect(rowOf(elementSkinRows(state, [element!]), 'skin').dataset.tip).toBe(
+      'The skin this clip draws with. It is this clip’s own; to change other clips too, select them together.',
+    );
+  });
+});
