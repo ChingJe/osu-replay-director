@@ -178,7 +178,8 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
       type,
       ...look,
       theme,
-      ...(drawsSkin ? newElementSkin(draft.tl, run.start, draft.ctx.fallbackSkin.look) : {}),
+      // There is always a playfield here (an element but a text one is refused without one).
+      ...(drawsSkin ? newElementSkin(draft.tl, run.start) : {}),
       anchor: 'auto',
       duration: run.duration,
       replay: run.replay,

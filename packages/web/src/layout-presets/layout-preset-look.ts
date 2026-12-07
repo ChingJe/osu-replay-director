@@ -411,9 +411,10 @@ export function projectFromParts(
   // A skin the library lacks is told once for the tracks, the cards and the thumbnail together;
   // the tracks' names were told as they were laid (see above).
   for (const name of missingSkins) warn(missingSkinNotice(name));
-  const forElements = missingElementSkins as { names: string[]; used: string } | null;
-  for (const name of forElements?.names ?? []) {
-    warn(missingElementSkinNotice(name, forElements!.used));
+  if (missingElementSkins !== null) {
+    for (const name of missingElementSkins.names) {
+      warn(missingElementSkinNotice(name, missingElementSkins.used));
+    }
   }
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {

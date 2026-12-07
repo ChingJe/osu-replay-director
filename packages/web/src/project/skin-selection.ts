@@ -77,14 +77,7 @@ export function acrossSkinOf(
   return own ? null : selectionSkinOf(clips, styles, fallback);
 }
 
-/**
- * What the `Skin` and `Ignore beatmap skin` rows in the panel of the clips `own` show and write.
- * Clicking a linked clip selects the whole link (Alt-click only the clip), and the panel shows the
- * clip that was clicked: the rows then stand for every clip of the link that has a skin (the game
- * sound clip with the gameplay clip; a locked clip is left out, as the menu leaves it out), so the
- * skin shown is `Mixed` (null) when they differ and a change is written to each. In any other
- * selection they stand for `own`.
- */
+/** What the `Skin` and `Ignore beatmap skin` rows of a panel show and write (see `panelSkinOf`). */
 export interface PanelSkin {
   /** The clips a change is written to. */
   readonly targets: readonly string[];
@@ -97,7 +90,14 @@ export interface PanelSkin {
   } | null;
 }
 
-/** The rows' view of the panel of `own` with `selected` selected in `timeline` (see `PanelSkin`). */
+/**
+ * What the `Skin` and `Ignore beatmap skin` rows in the panel of the clips `own` show and write.
+ * Clicking a linked clip selects the whole link (Alt-click only the clip), and the panel shows the
+ * clip that was clicked: the rows then stand for every clip of the link that has a skin (the game
+ * sound clip with the gameplay clip; a locked clip is left out, as the menu leaves it out), so the
+ * skin shown is `Mixed` (null) when they differ and a change is written to each. In any other
+ * selection they stand for `own`.
+ */
 export function panelSkinOf(
   timeline: Readonly<EditTimeline>,
   selected: readonly string[],
