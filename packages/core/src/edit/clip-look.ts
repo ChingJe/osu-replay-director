@@ -26,8 +26,10 @@ export interface StyledLook {
   rows?: BoardRows | undefined;
   /** The best scores a results card changed; part of what is drawn. */
   topPlays?: TopPlays | undefined;
-  /** The skin whose mod icons it draws; part of what is drawn. */
+  /** The skin whose mod icons it draws, or the skin it is drawn with; part of what is drawn. */
   skinId?: string | undefined;
+  /** Whether the beatmap's skin elements are left out; set on a clip drawn in a style of the skin's images. */
+  ignoreBeatmapSkin?: boolean | undefined;
 }
 
 /**
@@ -73,7 +75,7 @@ export function styleKey(
 
 /**
  * The look of a clip as a string: its type, its style, its options, its theme, the player values it
- * shows, the rows and the best scores it changed, and the skin of its mod icons. Clips with the same key are drawn by one part. A card's type is
+ * shows, the rows and the best scores it changed, and its skin (the skin of its mod icons, or the skin and switch it is drawn with). Clips with the same key are drawn by one part. A card's type is
  * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
  * equals an element's. A clip with neither player values nor rows has no part for them in its key.
  */
@@ -83,7 +85,13 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   if (clip.player !== undefined) own.push(pairsKey(clip.player));
   if (clip.rows !== undefined) own.push(rowsKey(clip.rows));
   if (clip.topPlays !== undefined) own.push(rowsKey(clip.topPlays));
-  if (clip.skinId !== undefined) own.push(JSON.stringify({ modIcons: clip.skinId }));
+  // A clip drawn with a skin's images (it has the switch) is another look for each skin and
+  // switch; any other clip's skin is the one of its mod icons.
+  if (clip.ignoreBeatmapSkin !== undefined) {
+    own.push(
+      JSON.stringify({ skin: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin }),
+    );
+  } else if (clip.skinId !== undefined) own.push(JSON.stringify({ modIcons: clip.skinId }));
   return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 

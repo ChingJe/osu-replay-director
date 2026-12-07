@@ -296,6 +296,7 @@ export {
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';
+export { clipDrawsSkin, styleDrawsSkin } from './styles/skin-reads.ts';
 export {
   STYLE_ENTRY_LIMITS,
   STYLE_PACK_FILE_EXTENSION,

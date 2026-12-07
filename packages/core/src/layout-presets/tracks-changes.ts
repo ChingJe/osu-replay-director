@@ -21,6 +21,10 @@ import type {
   LayoutPresetVideoTrack,
   TimelineStructure,
 } from '../edit/preset-tracks.ts';
+import { primaryPlayfieldLook } from '../edit/playfield-look.ts';
+import { withSkinFallback } from '../edit/preset-tracks-skins.ts';
+import type { SkinFallback } from '../edit/preset-tracks-skins.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { sameData } from './same-data.ts';
 
 /**
@@ -31,6 +35,15 @@ export interface TracksContext {
   structure: Readonly<TimelineStructure>;
   frameMs: number;
   timeline?: Pick<EditTimeline, 'video'>;
+  /**
+   * The skin (by name) and the switch the layout preset's clips that draw a skin's images
+   * without a skin of their own are compared as having: what applying the layout preset would
+   * give them (see `withSkinFallback`). Absent: the switch of the first playfield clip of
+   * `timeline` and no name, when there is a time line.
+   */
+  skinFallback?: Readonly<SkinFallback>;
+  /** The styles the clips are drawn in; absent: the application's own. */
+  styles?: StyleRegistry;
 }
 
 type SavedTrack = LayoutPresetVideoTrack | LayoutPresetAudioTrack;
@@ -118,10 +131,17 @@ function sameTrack(
  * preset's), told in words ("2 tracks changed, 1 added"); null when it does not.
  */
 export function tracksChange(
-  saved: Readonly<LayoutPresetTracks>,
+  given: Readonly<LayoutPresetTracks>,
   now: Readonly<LayoutPresetTracks>,
   context: TracksContext,
 ): string | null {
+  // A layout preset that names no skin for a skin element is compared as giving it the one its
+  // playfield clips get.
+  const first = context.timeline === undefined ? null : primaryPlayfieldLook(context.timeline);
+  const fallback =
+    context.skinFallback ??
+    (first === null ? null : { ignoreBeatmapSkin: first.ignoreBeatmapSkin });
+  const saved = fallback === null ? given : withSkinFallback(given, fallback, context.styles);
   const after = savedTracks(now);
   // A track of what is seen only at times (the skip button, the countdown) is not made on a play
   // that never shows it: its absence is the play's, not a change.

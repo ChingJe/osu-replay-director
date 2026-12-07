@@ -336,6 +336,13 @@ export interface FailClip extends ClipBase {
   style: FailureStyle;
   /** The component theme the stamp and its line are drawn with (the clip's own). */
   theme: ComponentTheme;
+  /**
+   * How the play it holds still is drawn: the clip's own skin and gameplay look (it starts as a
+   * copy of the look of the playfield clip it follows), as a playfield clip has. Absent in a
+   * project or layout preset an earlier version stored: it is then read as the look of the
+   * playfield clip that starts first (`withClipSkins`), which is how it was drawn.
+   */
+  look?: PlayfieldLook;
   /** `FAIL_CLIP_LIMITS`: 500–3,000 ms. */
   duration: number;
   transform: ClipTransform;
@@ -374,12 +381,20 @@ export interface ElementClip extends ClipBase {
   /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
   player?: PlayerOverrides;
   /**
-   * The skin whose mod icons this element draws (a library id, as a playfield's `look.skinId`);
-   * absent: text badges. Its own, like its options: changing the skin of a gameplay clip does
-   * not change it, and it is kept when the style changes. Only a style that reads the icons of
-   * mods draws it.
+   * The skin the element takes (a library id, as a playfield's `look.skinId`); its own, like its
+   * options: changing the skin of a gameplay clip does not change it, and it is kept when the
+   * style changes. For a style that draws the skin's images (`clipDrawsSkin`) it is the skin the
+   * element is drawn with; for a style that reads the icons of mods it is the skin whose mod
+   * icons are drawn, absent meaning text badges.
    */
   skinId?: string;
+  /**
+   * Whether the beatmap's own skin elements are left out when the clip draws the skin's images
+   * (osu!'s "ignore beatmap skin", as a playfield look has). Only a style that draws the skin's
+   * images has it (`clipDrawsSkin`); for those `skinId` is the skin it draws with instead of the
+   * skin of mod icons. Absent in what an earlier version stored (see `withClipSkins`).
+   */
+  ignoreBeatmapSkin?: boolean;
   /**
    * The rows this leaderboard changed (a leaderboard only): rows left off or listed, values typed
    * for a row, rows of its own. Its own: no other leaderboard follows them, and a layout preset does
@@ -510,6 +525,12 @@ export type GameplayAudioClip = AudioClipBase & {
    * folder's samples are left out). The clip's own.
    */
   ignoreBeatmapHitsounds: boolean;
+  /**
+   * The skin whose hit sounds, combo break and fail sounds this clip plays (a library id, as a
+   * playfield's `look.skinId`); the clip's own, so changing a playfield clip's skin does not
+   * change it. Absent in what an earlier version stored (see `withClipSkins`).
+   */
+  skinId?: string;
 } & (
     | {
         /** The sound of the beatmap range `[inPoint, outPoint)`, at the playfield clips' rate and pitch. */

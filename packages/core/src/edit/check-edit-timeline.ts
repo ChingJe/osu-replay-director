@@ -14,6 +14,7 @@ import type { Fields } from '../field-checks.ts';
 import { checkAudioClip, checkId, checkVideoClip } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import { readsReplay, replayClipOrigin, replaySession } from './replay.ts';
 import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
@@ -37,7 +38,8 @@ import {
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
-import { drawnSkinEnvironments, MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
+import { usedSkinEnvironments } from './clip-skins.ts';
+import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
 import { trackTransitions } from './transition-windows.ts';
 
 function checkTrackVolume(value: unknown, path: string): void {
@@ -112,7 +114,10 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     clockRate,
     { start: extentStart, end: extentEnd },
   );
-  const environments = drawnSkinEnvironments(timeline).length;
+  const environments = usedSkinEnvironments(
+    timeline,
+    context.looks === 'resolved' ? context.styles : BUILTIN_STYLES,
+  ).length;
   if (environments > MAX_SKIN_ENVIRONMENTS) {
     fail(
       path,

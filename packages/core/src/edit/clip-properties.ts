@@ -23,12 +23,14 @@ import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
+import { clipHasSkin } from './clip-skins.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from './clips.ts';
 import { hasSpeed } from './clip-speed.ts';
 import type {
   AudioClip,
   AudioTrack,
   ElementClip,
+  FailClip,
   GameplayAudioClip,
   GameStems,
   PlayfieldClip,
@@ -193,6 +195,7 @@ const AUDIO_OWNERS: readonly PropertyOwner[] = ['gameplayAudio', 'song', 'media'
 const STYLED_OWNERS = PROPERTY_OWNERS.filter(
   (owner) => owner.startsWith('scene:') || owner.startsWith('element:'),
 );
+const ELEMENT_OWNERS = PROPERTY_OWNERS.filter((owner) => owner.startsWith('element:'));
 
 // ---- The fixed properties -----------------------------------------------------------------
 
@@ -584,13 +587,15 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
-    // How the playfield draws the play, and the game sound's choice of hit sounds, are the clip's own.
+    // How the playfield draws the play, and how the failure effect draws the play it holds still,
+    // are the clip's own.
     ...PLAYFIELD_FIELDS.map(({ key, samples }) =>
       fixed({
         id: `playfield:${key}`,
-        owners: ['playfield'],
-        applies: (clip) => clip.kind === 'playfield',
-        samples: (clip) => samples.filter((value) => value !== (clip as PlayfieldClip).look[key]),
+        owners: ['playfield', 'fail'],
+        applies: (clip) => clip.kind === 'playfield' || clip.kind === 'fail',
+        samples: (clip) =>
+          samples.filter((value) => value !== (clip as PlayfieldClip | FailClip).look?.[key]),
         edit: (target, value) => ({
           op: 'setPlayfieldLook',
           clips: [target.clip.id],
@@ -598,6 +603,34 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
+    // The skin a game sound clip plays and a skin element is drawn with, and the element's
+    // `Ignore beatmap skin`: each clip's own (the playfield clip's skin is not followed).
+    fixed({
+      id: 'skin',
+      owners: [...ELEMENT_OWNERS, 'gameplayAudio'],
+      applies: (clip, styles) =>
+        clip.kind === 'gameplayAudio' || (clip.kind === 'element' && clipHasSkin(clip, styles)),
+      samples: (clip) =>
+        ['builtin:flat', 'builtin:neon'].filter(
+          (value) => value !== (clip as ElementClip | GameplayAudioClip).skinId,
+        ),
+      edit: (target, value) => ({
+        op: 'setClipSkin',
+        clips: [target.clip.id],
+        skinId: value as string,
+      }),
+    }),
+    fixed({
+      id: 'skin:ignoreBeatmapSkin',
+      owners: ELEMENT_OWNERS,
+      applies: (clip, styles) => clip.kind === 'element' && clipHasSkin(clip, styles),
+      samples: (clip) => [!((clip as ElementClip).ignoreBeatmapSkin ?? false)],
+      edit: (target, value) => ({
+        op: 'setClipSkin',
+        clips: [target.clip.id],
+        ignoreBeatmapSkin: value as boolean,
+      }),
+    }),
     fixed({
       id: 'hitsounds:ignoreBeatmapHitsounds',
       owners: ['gameplayAudio'],

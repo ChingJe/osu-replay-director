@@ -9,6 +9,8 @@
 import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
+import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
+import { newElementSkin } from '../clip-skins.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
@@ -73,8 +75,15 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
     clip.transform.rect =
       box === 'keep' ? rect : box === 'own' || rect === null ? null : resizedInPlace(rect, box);
   }
+  const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
   clip.options = freshOptions(draft, clip, styleId);
   clip.styleId = styleId;
+  // An element that comes to a style that draws the skin's images takes the skin and the switch
+  // of the playfield clip it covers, as one put in does; it keeps them when the style changes
+  // again (the value is the clip's own).
+  if (clip.kind === 'element' && !drewSkin && styleDrawsSkin(style)) {
+    Object.assign(clip, newElementSkin(draft.tl, clip.start));
+  }
 }
 
 export function setLook(draft: Draft, edit: SetLook): Outcome {

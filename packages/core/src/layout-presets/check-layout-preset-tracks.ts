@@ -84,10 +84,13 @@ function checkElementClip(
     value,
     path,
     [...CLIP_KEYS, 'type', 'styleId', 'options', 'theme', 'anchor', 'replay', 'media', 'transform'],
-    ['skinName'],
+    ['skinName', 'ignoreBeatmapSkin'],
   );
   oneOf(fields.kind, `${path}.kind`, ['element']);
   if (fields.skinName !== undefined) text(fields.skinName, `${path}.skinName`, SKIN_NAME_LENGTH, 1);
+  if (fields.ignoreBeatmapSkin !== undefined) {
+    boolean(fields.ignoreBeatmapSkin, `${path}.ignoreBeatmapSkin`);
+  }
   checkClipShared(fields, path);
   checkElementIdentity(fields, path);
   if (fields.replay !== null) {

@@ -4,7 +4,9 @@
  * converted.
  */
 
+import { withClipSkins } from '../edit/clip-skins.ts';
 import { isPlainObject } from '../field-checks.ts';
+import { jobStyles } from './job-packs.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportJob } from './job.ts';
 import { checkExportJob } from './validate.ts';
@@ -40,5 +42,9 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
   if (JSON.stringify(value).length > MAX_EXPORT_JOB_LENGTH) {
     return { error: `job must be at most ${MAX_EXPORT_JOB_LENGTH / 1024 / 1024} MB as JSON` };
   }
-  return { job: value as ExportJob };
+  // A job made before the clips kept a skin of their own draws and plays as it was made: the
+  // failure effects, game sound clips and skin elements take the skin of the first playfield clip.
+  const job = value as ExportJob;
+  const timeline = withClipSkins(job.timeline, jobStyles(job.look.stylePacks));
+  return { job: timeline === job.timeline ? job : { ...job, timeline } };
 }

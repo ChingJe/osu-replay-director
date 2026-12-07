@@ -25,8 +25,12 @@ import type {
 import { withoutClips } from './links.ts';
 import { PRESET_LOOK_FIELDS } from './preset-clip-look.ts';
 import type { PresetLookField } from './preset-clip-look.ts';
+import { primaryPlayfieldLook } from './playfield-look.ts';
 import { spanOf } from './preset-tracks-fill.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
+import { withSkinFallback } from './preset-tracks-skins.ts';
+import type { SkinFallback } from './preset-tracks-skins.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import type {
   LayoutPresetElementClip,
@@ -39,6 +43,14 @@ import { replaceableTrack, structureTracks } from './structure-tracks.ts';
 /** What applying tracks needs to know of the play. */
 export interface ApplyTracksContext {
   appears: Appearances;
+  /**
+   * The skin the saved clips that draw a skin's images take when the layout preset names none
+   * for them (see `withSkinFallback`): what its skin part gives the playfield clips. Absent: the
+   * skin and the switch of the playfield clip of the time line that starts first.
+   */
+  skinFallback?: Readonly<SkinFallback>;
+  /** The styles the clips are drawn in; absent: the application's own. */
+  styles?: StyleRegistry;
 }
 
 /** What applying the tracks of a layout preset gave. */
@@ -104,10 +116,13 @@ const TAKERS: Record<
     element.anchor = saved.anchor;
     return false;
   },
-  // The saved clip's choice of skin for the mod icons, as `withSkinIds` made it.
+  // The saved clip's skin (the one it draws with, or that of its mod icons) and its beatmap-skin
+  // switch, as `withSkinIds` and `withSkinFallback` made them.
   skin: (element, saved) => {
     if (saved.skinId === undefined) delete element.skinId;
     else element.skinId = saved.skinId;
+    if (saved.ignoreBeatmapSkin === undefined) delete element.ignoreBeatmapSkin;
+    else element.ignoreBeatmapSkin = saved.ignoreBeatmapSkin;
     return false;
   },
   transform: (element, saved) => takeTransform(element.transform, saved.transform),
@@ -186,10 +201,16 @@ function onlyHudAndInfo(track: Readonly<VideoTrack>): boolean {
  */
 export function applyLayoutPresetTracks(
   timeline: Readonly<EditTimeline>,
-  tracks: Readonly<LayoutPresetTracks>,
+  given: Readonly<LayoutPresetTracks>,
   context: ApplyTracksContext,
 ): AppliedTracks {
   const result = copyData(timeline) as EditTimeline;
+  const first = primaryPlayfieldLook(timeline);
+  const tracks = withSkinFallback(
+    given,
+    context.skinFallback ?? { skinId: first.skinId, ignoreBeatmapSkin: first.ignoreBeatmapSkin },
+    context.styles,
+  );
   const structure = structureTracks(result);
   const where = timelineStructure(result);
   const rate = result.clockRate;

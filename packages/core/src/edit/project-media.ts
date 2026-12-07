@@ -16,7 +16,14 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BackgroundLook } from './build-timeline.ts';
-import type { AudioClip, EditTimeline, VideoClip } from './edit-timeline.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  PlayfieldClip,
+  PlayfieldLook,
+  VideoClip,
+} from './edit-timeline.ts';
 import {
   backgroundClip,
   failClip,
@@ -30,6 +37,7 @@ import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
+import { playfieldClipsOf } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
 
@@ -154,6 +162,27 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
   return count;
 }
 
+/**
+ * The look of the playfield clip a clip put in at video time `at` follows: the one that ends
+ * last at or before `at` (the first met of several that end together); null when no playfield
+ * clip ends there.
+ */
+function followedLook(
+  timeline: Readonly<EditTimeline>,
+  at: number,
+): Readonly<PlayfieldLook> | null {
+  let found: PlayfieldClip | null = null;
+  let foundEnd = Number.NEGATIVE_INFINITY;
+  for (const clip of playfieldClipsOf(timeline)) {
+    const end = clipEnd(clip, timeline.clockRate);
+    if (end <= at + TIME_EPSILON && end > foundEnd + TIME_EPSILON) {
+      found = clip;
+      foundEnd = end;
+    }
+  }
+  return found?.look ?? null;
+}
+
 /** The clips of an item, with video and sound apart (the failure effect has both). */
 export interface ProjectMediaClips {
   video: NewClip[];
@@ -215,6 +244,7 @@ export function projectMediaClips(
             { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
             rules.mix.gameplay.stems,
             seed.ignoreBeatmapHitsounds,
+            seed.look.skinId,
           ),
         ],
       };
@@ -238,14 +268,17 @@ export function projectMediaClips(
     }
     default: {
       const { style, effectMs } = rules.failure;
+      // The effect holds the play of the playfield clip it follows still, drawn as that clip is.
+      const look = followedLook(timeline, at) ?? seed.look;
       return {
-        video: [failClip(at, style, effectMs, theme)],
+        video: [failClip(at, style, effectMs, theme, look)],
         audio: [
           gameplayAudioClip(
             at,
             { part: 'fail', duration: effectMs },
             rules.mix.gameplay.stems,
             seed.ignoreBeatmapHitsounds,
+            look.skinId,
           ),
         ],
       };

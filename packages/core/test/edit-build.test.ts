@@ -7,6 +7,7 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { DEFAULT_SKIN_ID } from '../src/library/ids.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -434,6 +435,8 @@ describe('buildEditTimeline', () => {
         volume: [],
         stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
         ignoreBeatmapHitsounds: false,
+        // The skin whose sounds it plays: a copy of the playfield's.
+        skinId: DEFAULT_SKIN_ID,
         part: 'play',
         inPoint: 1000,
         outPoint: 61_000,

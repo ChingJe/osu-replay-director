@@ -35,6 +35,8 @@ import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
+import { withSkinFallback } from './preset-tracks-skins.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
@@ -85,6 +87,12 @@ export interface BuildInput {
    * default skin and the cursor as it is (`DEFAULT_PLAYFIELD_SEED`).
    */
   seed?: Readonly<PlayfieldSeed>;
+  /**
+   * The styles the clips are drawn in, which say what draws a skin's images (a skin element
+   * starts with the seed's skin unless the layout preset names its own). Absent: the application's
+   * own.
+   */
+  styles?: StyleRegistry;
 }
 
 /**
@@ -118,7 +126,7 @@ function sequenceClips(
   if (failed) {
     const { style, effectMs } = rules.failure;
     // The stamp is drawn with the theme of the results card that follows it.
-    clips.push({ id: 'fail', ...failClip(at, style, effectMs, cards.results.theme) });
+    clips.push({ id: 'fail', ...failClip(at, style, effectMs, cards.results.theme, seed.look) });
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);
@@ -217,6 +225,7 @@ export function buildEditTimeline(
           { part: 'play', inPoint, outPoint },
           mix.gameplay.stems,
           seed.ignoreBeatmapHitsounds,
+          seed.look.skinId,
         ),
       };
       gameplaySounds.push(sound);
@@ -230,6 +239,7 @@ export function buildEditTimeline(
           { part: 'fail', duration: clip.duration },
           mix.gameplay.stems,
           seed.ignoreBeatmapHitsounds,
+          seed.look.skinId,
         ),
       };
       gameplaySounds.push(sound);
@@ -316,7 +326,13 @@ export function buildEditTimeline(
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  const laid = layLayoutPresetTracks(built, input.tracks, facts.appears);
+  // A skin element the tracks give no skin of its own starts with the seed's.
+  const tracks = withSkinFallback(
+    input.tracks,
+    { skinId: seed.look.skinId, ignoreBeatmapSkin: seed.look.ignoreBeatmapSkin },
+    input.styles,
+  );
+  const laid = layLayoutPresetTracks(built, tracks, facts.appears);
   // The play's picture and sound follow the cards' transitions: after the tracks are laid, which
   // are the ones the play's picture is on.
   setPlaySide(laid.timeline, rules.transitions);
