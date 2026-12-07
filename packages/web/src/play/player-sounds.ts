@@ -29,6 +29,12 @@ export interface PlayerSoundsInput {
   readonly own: HitSoundPlayer;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
+  /**
+   * The ids of the skins the library has; null when it cannot be read (then every skin is tried).
+   * A skin it lacks is not loaded and not warned of, as for the skins that are drawn: the studio's
+   * opening says so and repairs it, and its clips are heard with the playback's own meanwhile.
+   */
+  skins(): Promise<ReadonlySet<string> | null>;
   /** Told once for each skin that could not be loaded (its clips are heard with the playback's own). */
   onProblem(message: string): void;
 }
@@ -47,6 +53,9 @@ export class PlayerSounds {
   private readonly skins = new Map<string, Promise<SkinResolver>>();
   /** The sets that could not be made: not tried again. */
   private readonly failed = new Set<string>();
+  /** The skins that were told of, once each whatever the switch of the clips. */
+  private readonly told = new Set<string>();
+  private library: Promise<ReadonlySet<string> | null> | null = null;
   private disposed = false;
 
   constructor(input: PlayerSoundsInput) {
@@ -81,22 +90,24 @@ export class PlayerSounds {
   async follow(): Promise<void> {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    // The skin each clip plays is the one `skinEnvironmentsOf` gives it, as everywhere.
-    const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
+    // The clips are the ones the count has (`soundClips`: a muted track's are not mixed, so they
+    // are not loaded), and the skin each plays is the one `skinEnvironmentsOf` gives it.
+    const { of: environmentOf, soundClips } = skinEnvironmentsOf(timeline, currentStyles());
     const wanted = new Map<string, { skinId: string; ignore: boolean }>();
-    for (const track of timeline.audio) {
-      for (const clip of track.clips) {
-        if (clip.kind !== 'gameplayAudio' || clip.disabled) continue;
-        const skinId = environmentOf(clip)?.skinId ?? this.input.skinId;
-        wanted.set(keyOf(skinId, clip.ignoreBeatmapHitsounds), {
-          skinId,
-          ignore: clip.ignoreBeatmapHitsounds,
-        });
-      }
+    for (const clip of soundClips) {
+      const skinId = environmentOf(clip)?.skinId ?? this.input.skinId;
+      wanted.set(keyOf(skinId, clip.ignoreBeatmapHitsounds), {
+        skinId,
+        ignore: clip.ignoreBeatmapHitsounds,
+      });
     }
+    this.library ??= this.input.skins();
+    const known = await this.library;
+    if (this.disposed) return;
     const waiting: Promise<void>[] = [];
     for (const [key, { skinId, ignore }] of wanted) {
       if (this.made.has(key) || this.failed.has(key)) continue;
+      if (known !== null && skinId !== this.input.skinId && !known.has(skinId)) continue;
       let load = this.making.get(key);
       if (load === undefined) {
         load = this.make(key, skinId, ignore).finally(() => this.making.delete(key));
@@ -138,9 +149,12 @@ export class PlayerSounds {
     } catch (error) {
       console.warn('A skin of the game sound could not be loaded:', error);
       this.failed.add(key);
-      this.input.onProblem(
-        `The skin “${skinId}” could not be loaded; its game sound is heard in another skin.`,
-      );
+      if (!this.told.has(skinId)) {
+        this.told.add(skinId);
+        this.input.onProblem(
+          `The skin “${skinId}” could not be loaded; its game sound plays in another skin.`,
+        );
+      }
     }
   }
 

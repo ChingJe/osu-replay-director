@@ -53,7 +53,11 @@ function twoSounds(first: [string, boolean], second: [string, boolean]): EditTim
   return line;
 }
 
-function make(line: EditTimeline | null, problems: string[] = []) {
+function make(
+  line: EditTimeline | null,
+  problems: string[] = [],
+  library: ReadonlySet<string> | null = null,
+) {
   const own = { name: 'own' } as unknown as HitSoundPlayer;
   const sounds = new PlayerSounds({
     bank: {} as never,
@@ -65,6 +69,7 @@ function make(line: EditTimeline | null, problems: string[] = []) {
     skinId: 'builtin:clean',
     own,
     timeline: () => line,
+    skins: async () => library,
     onProblem: (message) => problems.push(message),
   });
   return { sounds, own };
@@ -129,5 +134,36 @@ describe('the hit sounds of the playback screen', () => {
     sounds.dispose();
     await sounds.follow();
     expect(loaded).toEqual([]);
+  });
+  it('does not load the skin of a clip on a muted track, which is not mixed', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', false]);
+    const track = line.audio.find((each) => each.clips.some((c) => c.kind === 'gameplayAudio'))!;
+    track.muted = true;
+    const { sounds } = make(line);
+    await sounds.follow();
+    expect(loaded).toEqual([]);
+  });
+
+  it('tells once of a broken skin whatever the switch of the clips that use it', async () => {
+    fails.add('builtin:flat');
+    const problems: string[] = [];
+    const line = twoSounds(['builtin:flat', false], ['builtin:flat', true]);
+    const { sounds } = make(line, problems);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await sounds.follow();
+    await sounds.follow();
+    expect(loaded).toEqual(['builtin:flat']);
+    expect(problems).toEqual([
+      'The skin “builtin:flat” could not be loaded; its game sound plays in another skin.',
+    ]);
+  });
+
+  it('neither loads nor warns of a skin the library does not have (the studio repairs it)', async () => {
+    const problems: string[] = [];
+    const line = twoSounds(['builtin:clean', false], ['imported:deleted', false]);
+    const { sounds } = make(line, problems, new Set(['builtin:clean', 'builtin:flat']));
+    await sounds.follow();
+    expect(loaded).toEqual([]);
+    expect(problems).toEqual([]);
   });
 });

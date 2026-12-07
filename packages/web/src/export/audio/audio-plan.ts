@@ -40,11 +40,12 @@ export interface PlaySounds extends SampleSet {
    */
   readonly skins: ReadonlyMap<string, SampleSet>;
   /**
-   * Makes the sample sets of the skins `skinIds` that are not made yet: the play's own skin has
-   * one already, and loads nothing. A set is the skin's samples and settings only, never its
-   * images, so a skin that only a game sound clip uses costs a manifest and a few lookups. `load`
-   * gives the skin's samples (see `loadSoundSkin`); a skin that fails to load is left out, so that
-   * its clips play the play's own set, and told to `onProblem`.
+   * Makes the sample sets of the skins `skinIds` that are not made yet. The play's own skin
+   * (`data.skinId`) has one already and is not loaded again, and a skin that failed to load is not
+   * tried again by this object (it is told once, to `onProblem`; its clips play the play's own
+   * set). A set is the skin's samples and settings only, never its images, so a skin that only a
+   * game sound clip uses costs a manifest and a few lookups. `load` gives the skin's samples (see
+   * `loadSoundSkin`).
    */
   ensureSkins(
     skinIds: Iterable<string>,
@@ -105,6 +106,7 @@ export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlayS
   );
   const skins = new Map<string, SampleSet>();
   const loading = new Map<string, Promise<void>>();
+  const failed = new Set<string>();
   return {
     ...own,
     sounds: soundTimeline(events, beatmap),
@@ -113,7 +115,7 @@ export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlayS
     async ensureSkins(skinIds, load, onProblem) {
       const waiting: Promise<void>[] = [];
       for (const skinId of new Set(skinIds)) {
-        if (skins.has(skinId)) continue;
+        if (skinId === data.skinId || skins.has(skinId) || failed.has(skinId)) continue;
         let started = loading.get(skinId);
         if (started === undefined) {
           started = load(skinId)
@@ -127,7 +129,10 @@ export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlayS
                 ),
               );
             })
-            .catch((error: unknown) => onProblem?.(skinId, error))
+            .catch((error: unknown) => {
+              failed.add(skinId);
+              onProblem?.(skinId, error);
+            })
             .finally(() => loading.delete(skinId));
           loading.set(skinId, started);
         }

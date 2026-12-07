@@ -207,6 +207,11 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     skinId: target.skinId,
     own: setup.hitSounds,
     timeline: () => project.state?.timeline ?? null,
+    skins: () =>
+      call('library.listSkins', {}).then(
+        (list) => new Set(list.map((skin) => skin.id)),
+        (): null => null,
+      ),
     onProblem: (message) => showToast(message, 'warning'),
   });
   setup.routeHitSounds((time, part) => sounds.at(time, part));

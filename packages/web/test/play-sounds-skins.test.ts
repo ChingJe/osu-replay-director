@@ -5,9 +5,17 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { GameEvent } from '@ord/core';
+import { gameSoundSkinIds } from '@ord/core/edit';
 import { playSounds } from '../src/export/audio/audio-plan.ts';
 import type { PlayParts } from '../src/playback/playback-setup.ts';
 import type { SkinResolver } from '../src/skin/types.ts';
+import {
+  audioTrack,
+  gameplay,
+  playAudio,
+  timeline,
+  videoTrack,
+} from '../../core/test/edit-fixtures.ts';
 
 const spans = vi.hoisted(() => ({ asked: [] as boolean[] }));
 vi.mock('@ord/core', async (original) => ({
@@ -41,7 +49,7 @@ const skinOf = (modulate: boolean): SkinResolver =>
 
 function sounds() {
   const play = {
-    data: { beatmap: {}, manifest: {}, skin: skinOf(false) },
+    data: { beatmap: {}, manifest: {}, skin: skinOf(false), skinId: 'own' },
     rules: { mods: [] },
     frames: [],
   } as unknown as PlayParts;
@@ -86,5 +94,47 @@ describe('the sample sets of the skins of the game sound', () => {
     );
     expect(told).toEqual(['broken']);
     expect([...found.skins.keys()]).toEqual(['fine']);
+  });
+  it('does not load the play’s own skin: it has its set already', async () => {
+    const found = sounds();
+    const load = vi.fn(async (_id: string) => skinOf(false));
+    await found.ensureSkins(['own', 'other'], load);
+    expect(load.mock.calls.map(([id]) => id)).toEqual(['other']);
+    expect(found.skins.has('own')).toBe(false);
+  });
+
+  it('tries a skin that failed once, however often it is asked for, and tells of it once', async () => {
+    const found = sounds();
+    const load = vi.fn(async (): Promise<SkinResolver> => {
+      throw new Error('missing');
+    });
+    const told: string[] = [];
+    for (let k = 0; k < 3; k++) {
+      await found.ensureSkins(['broken'], load, (id) => told.push(id));
+    }
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(told).toEqual(['broken']);
+  });
+
+  it('loads only the skins of the game sound clips that are mixed (what the export asks for)', async () => {
+    const found = sounds();
+    const line = timeline({
+      video: [videoTrack('playfield', [gameplay('g', 0, 0, 1000)])],
+      audio: [
+        audioTrack('game', [playAudio('a', 0, 0, 1000)]),
+        audioTrack('muted', [playAudio('b', 0, 0, 1000)], { muted: true }),
+      ],
+    });
+    const clips = line.audio.flatMap((track) => track.clips);
+    Object.assign(clips[0]!, { skinId: 'builtin:flat' });
+    Object.assign(clips[1]!, { skinId: 'imported:broken' });
+    const load = vi.fn(async (id: string) => {
+      if (id === 'imported:broken') throw new Error('missing');
+      return skinOf(false);
+    });
+    const told: string[] = [];
+    await found.ensureSkins(gameSoundSkinIds(line), load, (id) => told.push(id));
+    expect(load.mock.calls.map(([id]) => id)).toEqual(['builtin:flat']);
+    expect(told).toEqual([]);
   });
 });
