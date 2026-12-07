@@ -21,6 +21,7 @@ import { toneWav } from '../test-support/sounds.ts';
 import { exportEnd, renderWindowOf } from './export-run.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
 import { answerImportDialog, invoke, until } from './launch.ts';
+import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -167,6 +168,65 @@ describe('the skin of one of two skin elements', () => {
     await clearSelection();
     expect(await previewHash(page, inSecond())).not.toBe(secondBefore);
     expect(await previewHash(page, inFirst())).toBe(firstBefore);
+  });
+});
+
+describe('the playback screen', () => {
+  /** The pixels of the picture the playback screen shows. */
+  const picture = (): Promise<Buffer> =>
+    page.locator('.playback-stage canvas:visible').first().screenshot();
+
+  /** The picture of the moment `offset` ms after the play starts, the playback screen paused there. */
+  async function pictureAt(offset: number): Promise<Buffer> {
+    const [clip] = playfieldClipsOf(await timelineNow());
+    const state = await waitForPlayback(page, () => true);
+    await clickTimeline(page, clip!.inPoint + (from + offset - clip!.start), state.range);
+    return picture();
+  }
+
+  /** Shows the playback screen (paused) for `show`, and back to the studio. */
+  async function onPlaybackScreen<T>(show: () => Promise<T>): Promise<T> {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+    try {
+      return await show();
+    } finally {
+      await page.keyboard.press('KeyE');
+      await page.waitForSelector('.playback[data-studio]');
+    }
+  }
+
+  it('draws each skin element in its own clip’s skin', async () => {
+    const [first, second] = scores(await timelineNow());
+    const inFirst = CUT_MS / 2;
+    const inSecond = CUT_MS + CUT_MS / 2;
+    const skinOfSecond = async (skinId: string): Promise<void> => {
+      await edit({ op: 'setClipSkin', clips: [second!.id], skinId });
+      await savedWhen(page, (t) => scores(t)[1]?.skinId === skinId);
+      await settled();
+    };
+    // Both parts in the skin of the playfield …
+    await skinOfSecond(first!.skinId!);
+    const [sameFirst, sameSecond] = await onPlaybackScreen(async () => [
+      await pictureAt(inFirst),
+      await pictureAt(inSecond),
+    ]);
+    // … then the second part in another skin: its picture changes, the first part's does not.
+    await skinOfSecond('builtin:flat');
+    const [otherFirst, otherSecond] = await onPlaybackScreen(async () => {
+      // The skin is loaded for the screen a moment after it is ready: wait for the picture to change.
+      const changed = await until(
+        () => pictureAt(inSecond),
+        (now) => !now.equals(sameSecond),
+        { timeoutMs: 60_000, intervalMs: 500 },
+      );
+      return [await pictureAt(inFirst), changed];
+    });
+    expect(otherFirst.equals(sameFirst)).toBe(true);
+    expect(otherSecond.equals(sameSecond)).toBe(false);
   });
 });
 
