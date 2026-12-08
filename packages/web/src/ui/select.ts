@@ -187,7 +187,9 @@ export class Select<T extends string> {
   /** Makes the option items of `options`, keeping what an open list has: where it is scrolled and the item the keys are on. */
   private rebuild(options: readonly SelectOption<T>[]): void {
     const held = this.isOpen ? document.activeElement : null;
-    const heldValue = this.list.contains(held) ? (held as HTMLElement).dataset.value : undefined;
+    const inList = this.list.contains(held);
+    const heldValue = inList ? (held as HTMLElement).dataset.value : undefined;
+    const onFooter = inList && (held as HTMLElement).dataset.footer !== undefined;
     const scrollTop = this.list.scrollTop;
     this.options = options;
     this.items.length = 0;
@@ -209,9 +211,12 @@ export class Select<T extends string> {
     });
     this.optionNodes = children;
     this.fill();
-    if (heldValue === undefined) return;
+    if (!inList) return;
     this.list.scrollTop = scrollTop;
-    this.items.find((item) => item.dataset.value === heldValue)?.focus({ preventScroll: true });
+    const item = onFooter
+      ? this.footerItem
+      : this.items.find((entry) => entry.dataset.value === heldValue);
+    item?.focus({ preventScroll: true });
   }
 
   /** The list's children: the options, then a separator and the footer's checkbox when there is one. */
@@ -260,7 +265,7 @@ export class Select<T extends string> {
     });
   }
 
-  private open(): void {
+  private open(focusCurrent = true): void {
     if (this.isOpen) return;
     const rect = this.button.getBoundingClientRect();
     this.list.style.minWidth = `${rect.width}px`;
@@ -279,7 +284,7 @@ export class Select<T extends string> {
       this.options.findIndex((option) => option.value === this.current),
     );
     this.list.scrollTop = 0;
-    focusItem(this.list, this.items[index]);
+    if (focusCurrent) focusItem(this.list, this.items[index]);
     this.dismiss = new AbortController();
     closeWhenLeft(
       (target) => this.element.contains(target),
@@ -347,7 +352,8 @@ export class Select<T extends string> {
   /** Opens the list as `view` left it, scrolled to the same place with the same item on (for `openSelectIn`). */
   resume(view: OpenList): void {
     if (this.button.disabled || JSON.stringify(this.options) !== view.options) return;
-    this.open();
+    // With the keys on none of its items (the window had lost the focus) it opens on none either.
+    this.open(view.focused >= 0);
     this.list.scrollTop = view.scrollTop;
     // Not `focusItem`: it would scroll the item into view, and the list is where it was.
     this.navItems[view.focused]?.focus({ preventScroll: true });

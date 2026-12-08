@@ -197,3 +197,55 @@ describe('the options of a Select that are set again', () => {
     expect(isOpen(select(container, 'anchor'))).toBe(true);
   });
 });
+
+describe('the focus of a list that is open when it is redrawn or gets other options', () => {
+  const withFooter = (): Select<string> => {
+    const picked = new Select<string>({
+      label: 'Skin',
+      name: 'skin',
+      options: SKINS,
+      value: 'flat',
+      onChange: () => undefined,
+    });
+    picked.setFooter({
+      label: 'Ignore',
+      checked: false,
+      name: 'ignore',
+      onToggle: () => undefined,
+    });
+    return picked;
+  };
+  const footerOf = (element: FakeElement): FakeElement => allOf(element, '[data-footer]')[0]!;
+
+  it('stays on the footer when other options arrive', () => {
+    const made = withFooter();
+    const element = made.element as unknown as FakeElement;
+    button(element).click();
+    footerOf(element).focus();
+    made.setOptions([...SKINS, { value: 'zebra', label: 'Skin zebra' }]);
+    expect(FakeElement.focused).toBe(footerOf(element));
+  });
+
+  it('stays on the footer through a redraw', () => {
+    const container = new FakeElement('div');
+    const first = withFooter();
+    container.replaceChildren(first.element as unknown as FakeElement);
+    button(container).click();
+    footerOf(container).focus();
+    const next = withFooter();
+    keep(container, () => container.replaceChildren(next.element as unknown as FakeElement));
+    expect(isOpen(container)).toBe(true);
+    expect(FakeElement.focused).toBe(footerOf(container));
+  });
+
+  it('is on no item when it was on none', () => {
+    const container = new FakeElement('div');
+    shown(container, panel(['anchor']).rows);
+    button(select(container, 'anchor')).click();
+    // The window lost the focus, say: the list is open, the keys are not in it.
+    FakeElement.focused = null;
+    keep(container, () => container.replaceChildren(...panel(['anchor']).rows));
+    expect(isOpen(select(container, 'anchor'))).toBe(true);
+    expect(FakeElement.focused).toBeNull();
+  });
+});
