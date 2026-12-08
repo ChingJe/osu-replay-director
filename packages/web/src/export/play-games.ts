@@ -33,6 +33,16 @@ export interface PlayGamesInput {
   readonly onProblem?: (message: string, skinId: string) => void;
 }
 
+/** What `PlayGames.of` answered for one look object: what it asked with and the answer. */
+interface Found {
+  skinId: string;
+  ignoreBeatmapSkin: boolean;
+  ignoreBeatmapColours: boolean;
+  /** The `PlayGames.version` it was made at. */
+  version: number;
+  game: GameRenderer;
+}
+
 export class PlayGames {
   /** The renderer of the environment the playback was loaded with: the video's first playfield. */
   readonly host: GameRenderer;
@@ -40,6 +50,10 @@ export class PlayGames {
   private readonly input: PlayGamesInput;
   /** The environments loaded, by key (the host's included). */
   private readonly loaded = new Map<string, GameRenderer>();
+  /** Counts the changes of `loaded`: an answer of `of` made at another count is out of date. */
+  private version = 0;
+  /** What `of` answered for each look object it was asked with (the clips keep theirs), so that asking every frame makes no key. */
+  private readonly found = new WeakMap<object, Found>();
   /** Loads under way, by key. */
   private readonly loading = new Map<string, Promise<void>>();
   /** The environments that could not be loaded: not tried again until no clip needs them. */
@@ -63,7 +77,36 @@ export class PlayGames {
    * host's (an environment under way, or one that could not be loaded, shows in the host's skin).
    */
   of(look: Readonly<PlayfieldLook>): GameRenderer {
-    return this.loaded.get(skinEnvironmentKey(skinEnvironmentOf(look))) ?? this.host;
+    const { skinId, ignoreBeatmapSkin, ignoreBeatmapColours } = look;
+    const known = this.found.get(look);
+    if (
+      known !== undefined &&
+      known.version === this.version &&
+      known.skinId === skinId &&
+      known.ignoreBeatmapSkin === ignoreBeatmapSkin &&
+      known.ignoreBeatmapColours === ignoreBeatmapColours
+    ) {
+      return known.game;
+    }
+    const game = this.loaded.get(skinEnvironmentKey(skinEnvironmentOf(look))) ?? this.host;
+    // A look object that was asked with before is answered again in place, so that a look edited
+    // in place (or a renderer loaded since) makes no new record either.
+    if (known === undefined) {
+      this.found.set(look, {
+        skinId,
+        ignoreBeatmapSkin,
+        ignoreBeatmapColours,
+        version: this.version,
+        game,
+      });
+    } else {
+      known.skinId = skinId;
+      known.ignoreBeatmapSkin = ignoreBeatmapSkin;
+      known.ignoreBeatmapColours = ignoreBeatmapColours;
+      known.version = this.version;
+      known.game = game;
+    }
+    return game;
   }
 
   /** Whether a play with `look` is drawn in its own environment. */
@@ -111,6 +154,7 @@ export class PlayGames {
     for (const [key, game] of this.loaded) {
       if (key === this.hostKey || this.wanted.has(key)) continue;
       this.loaded.delete(key);
+      this.version++;
       game.destroy();
       changed = true;
     }
@@ -147,6 +191,7 @@ export class PlayGames {
         return;
       }
       this.loaded.set(key, game);
+      this.version++;
     } catch (error) {
       console.warn('A skin of the video could not be loaded:', error);
       this.failed.add(key);
@@ -168,5 +213,6 @@ export class PlayGames {
     this.disposed = true;
     for (const [key, game] of this.loaded) if (key !== this.hostKey) game.destroy();
     this.loaded.clear();
+    this.version++;
   }
 }
