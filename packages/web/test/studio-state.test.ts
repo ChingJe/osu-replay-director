@@ -106,6 +106,66 @@ describe('the edits of the time line', () => {
     expect(state.status).toBe('Loop on');
   });
 
+  it('end the line of what a drag showed when it is taken back (Esc)', () => {
+    const state = newState(project());
+    const move: TimelineEdit = { op: 'move', clips: ['results'], delta: 100, alone: false };
+    state.previewEdit(move);
+    expect(state.status).not.toBeNull();
+    state.cancel();
+    expect(state.status).toBeNull();
+    // A drag refused all along has no edit to take back; its reason goes too.
+    state.previewEdit({ ...move, delta: -1_000_000 });
+    expect(state.status).not.toBeNull();
+    state.cancel();
+    expect(state.status).toBeNull();
+  });
+
+  it('end the line of what a drag showed when it ends on what the project has', () => {
+    const state = newState(project());
+    // An edit in progress that is the project as it is: no step comes of it.
+    state.preview({});
+    state.say('Move ‘Results’');
+    state.finish('Move');
+    expect(state.undoLabel).toBeNull();
+    expect(state.status).toBeNull();
+    // A drag refused all along has no draft: its reason stays.
+    state.previewEdit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    const reason = state.status;
+    expect(reason).not.toBeNull();
+    state.finish('Move');
+    expect(state.status).toBe(reason);
+  });
+
+  it('keep what a drag said once it ends as a step', () => {
+    const state = newState(project());
+    state.previewEdit({ op: 'move', clips: ['results'], delta: 100, alone: false });
+    const said = state.status;
+    state.finish('Move');
+    expect(state.undoLabel).not.toBeNull();
+    expect(state.status).toBe(said);
+  });
+
+  it('end the line of a step when it is undone or redone, and of every step when the history starts again', () => {
+    const state = newState(project());
+    const move: TimelineEdit = { op: 'move', clips: ['results'], delta: 100, alone: false };
+    expect(state.edit(move).ok).toBe(true);
+    expect(state.status).not.toBeNull();
+    state.undo();
+    expect(state.status).toBeNull();
+    state.say('Loop on');
+    state.redo();
+    expect(state.status).toBeNull();
+    // Nothing to undo changes nothing said.
+    state.undo();
+    state.say('Select a clip to move');
+    expect(state.undo()).toBeNull();
+    expect(state.status).toBe('Select a clip to move');
+    state.edit(move);
+    expect(state.status).not.toBeNull();
+    state.reset(project());
+    expect(state.status).toBeNull();
+  });
+
   it('make a drag one step, and a refused step keeps the last accepted one', () => {
     const state = newState(project());
     const before = playStart(state);

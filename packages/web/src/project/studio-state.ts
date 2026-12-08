@@ -124,6 +124,8 @@ export class StudioState {
     this.marks = project.inOut;
     this.stored = project.loudness;
     this.dropMissingSelection();
+    // What the line said was about a step of the history that is gone.
+    this.say(null);
     this.notify('project');
   }
 
@@ -406,6 +408,8 @@ export class StudioState {
     const made = (project: StudioProject): string =>
       JSON.stringify([project.scenes, project.timeline, project.thumbnail, project.youtube]);
     if (made(draft.project) === made(this.history.current)) {
+      // The drag ended on what the project has: what it showed (the step it would have been) is not true.
+      this.say(null);
       this.notify('project');
       return;
     }
@@ -414,8 +418,12 @@ export class StudioState {
     this.notify('project');
   }
 
-  /** Takes back the edit in progress (Esc); returns whether there was one. */
+  /**
+   * Takes back the edit in progress (Esc); returns whether there was one. The line, which said
+   * what the edit showed (or why it was refused), says nothing.
+   */
   cancel(): boolean {
+    this.say(null);
     if (this.draft === null) return false;
     this.draft = null;
     this.notify('project');
@@ -428,6 +436,8 @@ export class StudioState {
     const label = this.history.undo();
     if (label !== null) {
       this.dropMissingSelection();
+      // The line said what the step did, which is undone now.
+      this.say(null);
       this.notify('project');
     }
     return label;
@@ -439,6 +449,8 @@ export class StudioState {
     const label = this.history.redo();
     if (label !== null) {
       this.dropMissingSelection();
+      // Said by the step before it was undone, and not true of the project in between.
+      this.say(null);
       this.notify('project');
     }
     return label;
