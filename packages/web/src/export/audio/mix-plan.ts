@@ -34,11 +34,12 @@ import type { MixSoundAction } from './samples.ts';
 /** Fade at the edges of a media sound, ms. */
 export const MEDIA_FADE_MS = 40;
 
-/** What the plan needs about the play and its audio besides the schedule. */
-export interface MixSources {
-  schedule: AudioSchedule;
-  /** The play's sounds in beatmap time (`soundTimeline` of one run of the whole play). */
-  sounds: readonly TimedSound[];
+/** What one skin's samples give the mix: which files its sounds play, and the loops it decides. */
+export interface SampleSet {
+  /**
+   * The slide loops of sliders and the spin loops of spinners (the spin's rates follow the skin's
+   * `SpinnerFrequencyModulate`).
+   */
   loops: readonly LoopSpan[];
   /**
    * Resolves a sound to its sample files and gains (the `HitSoundPlayer`'s lookup, without
@@ -47,8 +48,6 @@ export interface MixSources {
    * an empty list.
    */
   samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
-  /** The music's speed in gameplay (rate = clock rate, pitch = `musicPitch`). */
-  speed: MusicSpeed;
   /** The URL of the `failsound`, or null. */
   failSound: string | null;
   /**
@@ -59,11 +58,31 @@ export interface MixSources {
     samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
     failSound: string | null;
   };
+}
+
+/**
+ * What the plan needs about the play and its audio besides the schedule. The sample set it has
+ * itself (`loops`, `samplesOf`, `failSound`, `skinOnly`) is the play's own skin's, which a clip that
+ * stores no skin, or one whose skin is not in `skins`, plays.
+ */
+export interface MixSources extends SampleSet {
+  schedule: AudioSchedule;
+  /** The play's sounds in beatmap time (`soundTimeline` of one run of the whole play). */
+  sounds: readonly TimedSound[];
+  /** The music's speed in gameplay (rate = clock rate, pitch = `musicPitch`). */
+  speed: MusicSpeed;
+  /** The sample sets of the skins game sound clips chose, by skin id: each clip plays its own skin's. */
+  skins?: ReadonlyMap<string, SampleSet>;
   /**
    * The sound tracks of the time line's media clips (by `mediaKey`): the key of the decoded sound
    * and the file's duration, ms (where a looping file's time wraps). A track without one is silent.
    */
   files: ReadonlyMap<string, { sample: string; durationMs: number }>;
+}
+
+/** The sample set of the skin `skinId` (the play's own for none, or a skin that has no set of its own). */
+function sampleSetOf(sources: MixSources, skinId: string | null): SampleSet {
+  return (skinId === null ? undefined : sources.skins?.get(skinId)) ?? sources;
 }
 
 /** `level` times each of `extra` (the constants multiplied, the curves after its own). */
@@ -103,8 +122,13 @@ type Gameplay = AudioSchedule['gameplay'][number];
 
 /** The hit sounds and loops of one gameplay item, on its levels. */
 function planGameplaySounds(item: Gameplay, all: MixSources, out: SoundCue[]): void {
-  // Each game sound clip chooses its hit sound source.
-  const sources = item.ignoreBeatmapHitsounds ? { ...all, ...all.skinOnly } : all;
+  // Each game sound clip chooses its skin, and whether the beatmap folder's samples play.
+  const set = sampleSetOf(all, item.skinId);
+  const sources = {
+    sounds: all.sounds,
+    loops: set.loops,
+    samplesOf: item.ignoreBeatmapHitsounds ? set.skinOnly.samplesOf : set.samplesOf,
+  };
   const { rate } = item.source;
   const from = item.source.from;
   const to = from + item.duration * rate;
@@ -225,7 +249,8 @@ export function planMix(sources: MixSources): MixPlan {
     });
   }
   for (const shot of schedule.oneShots) {
-    const failSound = shot.ignoreBeatmapHitsounds ? sources.skinOnly.failSound : sources.failSound;
+    const set = sampleSetOf(sources, shot.skinId);
+    const failSound = shot.ignoreBeatmapHitsounds ? set.skinOnly.failSound : set.failSound;
     if (failSound !== null) {
       sounds.push({
         track: shot.track,

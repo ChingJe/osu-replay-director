@@ -54,6 +54,8 @@ export interface PlayData {
   parsed: Beatmap;
   beatmap: ProcessedBeatmap;
   skin: SkinResolver;
+  /** The id of `skin`: the skin the play was loaded with. */
+  skinId: string;
   /** Whether the set's folder has skin elements the renderer would draw, whether or not they are ignored. */
   hasBeatmapSkin: boolean;
   /** Null when the set has no audio file of that name: the playback is silent then. */
@@ -84,6 +86,16 @@ function resolvePlaySkin(
     played === null ? createSkinResolver(selected, fallback, manifest) : skin,
   );
   return { skin, hasBeatmapSkin };
+}
+
+/**
+ * The samples and settings of the skin `skinId` (and the default skin behind it), for a game sound
+ * clip that plays it: no images are loaded and the beatmap's folder is left out (it has no say in
+ * which sample a skin has). Throws what loading a skin throws.
+ */
+export async function loadSoundSkin(skinId: string): Promise<SkinResolver> {
+  const [selected, fallback] = await loadSkins(skinId);
+  return createSkinResolver(selected, fallback, null);
 }
 
 /**
@@ -138,5 +150,14 @@ export async function loadPlayData(
   const backgroundUrl =
     background === null ? null : beatmapSetFileUrlByName(manifest, background.filename);
 
-  return { manifest, parsed, beatmap, skin, hasBeatmapSkin, audioUrl, backgroundUrl };
+  return {
+    manifest,
+    parsed,
+    beatmap,
+    skin,
+    skinId: target.skinId,
+    hasBeatmapSkin,
+    audioUrl,
+    backgroundUrl,
+  };
 }

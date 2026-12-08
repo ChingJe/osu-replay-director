@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, NO_KEYS, defaultOptions, defaultSkinIni } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
-import type { EditTimeline, ElementClip } from '@ord/core/edit';
+import { elementClipsOf, skinEnvironmentOf } from '@ord/core/edit';
+import type { EditTimeline, ElementClip, PlayfieldClip } from '@ord/core/edit';
 import { partsOf } from '../src/export/plan-renderer.ts';
 import { clipLooks } from '../src/playback/video-look.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
@@ -107,6 +107,57 @@ describe('the looks of the element clips', () => {
     expect(new Set(clipLooks(other).map((look) => look.look)).size).toBe(
       new Set(clipLooks(timeline).map((look) => look.look)).size + 1,
     );
+  });
+});
+
+describe('the environment of the looks of skin elements', () => {
+  /** `timeline` with the first score counter drawn in the skin `skinId` (the skin style needs it). */
+  function withScoreSkin(skinId: string): EditTimeline {
+    const copy = structuredClone(newTimeline()) as EditTimeline;
+    const score = elementClipsOf(copy).find((clip) => clip.type === 'score')!;
+    score.styleId = 'builtin:score.skin';
+    score.skinId = skinId;
+    score.ignoreBeatmapSkin = false;
+    return copy;
+  }
+
+  it('is the one the core gives the clip: the player’s looks and the export’s parts ask the same', () => {
+    const timeline = withScoreSkin('builtin:flat');
+    const score = clipLooks(timeline).find((look) => look.type === 'score')!;
+    expect(score.environment).toEqual({
+      skinId: 'builtin:flat',
+      ignoreBeatmapSkin: false,
+      ignoreBeatmapColours: false,
+    });
+    // A skin element with the skin and switch of the playfield takes the playfield's environment.
+    const plain = newTimeline();
+    const playfield = plain.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'playfield')!;
+    const clean = clipLooks(plain).find((look) => look.type === 'score')!;
+    expect(clean.environment).toEqual(skinEnvironmentOf((playfield as PlayfieldClip).look));
+    // An element that draws no skin has none.
+    expect(clipLooks(plain).find((look) => look.type === 'pp')!.environment).toBeUndefined();
+  });
+
+  it('makes the parts again when the skin an element is made with is loaded or let go of, and not for other skins', () => {
+    const timeline = withScoreSkin('builtin:flat');
+    const none = partsOf({ timeline, absent: new Set() });
+    const loaded = (token: string) => ({
+      skinOf: (environment: { skinId: string }) =>
+        environment.skinId === 'builtin:flat' ? { token } : null,
+    });
+    const first = partsOf({ timeline, absent: new Set() }, loaded('a') as never);
+    expect(first).not.toBe(none);
+    expect(partsOf({ timeline, absent: new Set() }, loaded('b') as never)).not.toBe(first);
+    expect(partsOf({ timeline, absent: new Set() }, loaded('a') as never)).toBe(first);
+    // A skin only a playfield clip draws with changes no part.
+    expect(
+      partsOf({ timeline, absent: new Set() }, {
+        skinOf: (environment: { skinId: string }) =>
+          environment.skinId === 'builtin:neon' ? { token: 'x' } : null,
+      } as never),
+    ).toBe(none);
   });
 });
 

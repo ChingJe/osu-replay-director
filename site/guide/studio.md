@@ -70,7 +70,8 @@ With several playfield clips selected the section edits all of them: a row where
 different skin settings (a skin, with or without the beatmap's skin and colours) at once, because each
 is kept on the graphics card (the skins after the first count against **Media memory limit** in
 **Settings → Performance**, so the preview keeps less video cached); an edit that would need a fifth is
-refused with a message.
+refused with a message. A skin that only a game sound clip uses counts among the four, but only its
+sounds are loaded, never its pictures.
 
 Every other clip that draws or plays with a skin has a **Skin** of its own too: an element that draws
 the skin's images (the score, the combo, the accuracy and the like, in a skin style) has **Skin** and
@@ -81,10 +82,9 @@ the game sound clip linked to it too, so one **Skin** change there writes both (
 playfield clip alone); the skin elements and the failure effect are not in that link and stay as they
 are. A failure effect is linked to its own sound the same way: change it by selecting the failure
 effect (its **Skin** writes its sound too), by selecting it together with the playfield clip, or with
-the **Skin** menu of the top bar. The picture and the sound still use the skin of the **first
-playfield clip** that is drawn for the skin HUD elements, the failure effect and the skin's own sound
-effects: the clips' own skins are stored and shown, but drawing each clip in its own skin is not done
-yet.
+the **Skin** menu of the top bar. Every clip is drawn and heard with its own skin: a skin HUD
+element in its skin, a failure effect with its own look, a game sound clip with its skin's hit
+sounds.
 
 With clips of several kinds selected a **Skin** row appears that writes the skin to each clip that
 has one, says **Mixed** when they differ, and is one step you can undo; the **Mod icons** are not

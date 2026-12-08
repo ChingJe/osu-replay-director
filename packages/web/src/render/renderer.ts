@@ -43,13 +43,16 @@ import { createObjectLayers, createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
+import { lookPair } from './look-pair.ts';
+import type { PlayDrawLook, PlayRoute } from './play-route.ts';
 import { PlayLook } from './play-look.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
 import type { DrawnPart } from './hud/hud.ts';
-import { OUTPUT_FRAME, computeLayout, fitFrame, playfieldBox } from './layout.ts';
-import type { FrameFit, FrameSize, Layout } from './layout.ts';
+import { OUTPUT_FRAME, computeLayout, playfieldBox } from './layout.ts';
+import type { FrameSize, Layout } from './layout.ts';
+import { deviceResolution, hostFit, sameLayout } from './frame-fit.ts';
 import { ObjectViews } from './object-views.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
@@ -63,30 +66,13 @@ import type {
   PlayfieldAt,
   RenderFrame,
   RendererConfig,
+  SkinSource,
   StageLook,
   VideoLook,
 } from './types.ts';
 
-/** Device pixel ratios above this are not worth their fill-rate cost. */
-const MAX_RESOLUTION = 2;
-
-/** How a play is drawn at one moment: the cursor's size and whether 300s show. */
-export type PlayDrawLook = Pick<LookOptions, 'cursorSize' | 'automaticCursorSize'> & {
-  hideHit300: boolean;
-};
-
-/** What a live renderer draws a moment of the play with (see `GameRenderer.setPlayRouting`). */
-export interface PlayRoute {
-  /**
-   * The renderer that draws the play in the skin the moment has: one sharing this renderer's WebGL
-   * context (`RendererConfig.sharedRenderer`, not fixed-size); null: this one draws it.
-   */
-  readonly game: GameRenderer | null;
-  /** How the play is drawn: its cursor and its 300s. */
-  readonly look: PlayDrawLook;
-  /** The background's dimming (0–1) and blur (frame pixels). */
-  readonly background: { readonly dim: number; readonly blur: number };
-}
+/** The number the next loaded skin's token gets (`SkinSource.token`). */
+let nextSkinToken = 0;
 
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
@@ -99,6 +85,8 @@ export class GameRenderer {
   private readonly textures: SkinTextures;
   /** What the skin's textures take decoded, bytes. */
   readonly skinBytes: number;
+  /** The skin as loaded: what a part of another renderer's HUD that is to draw this skin's pictures is made with. */
+  readonly skin: SkinSource;
   private readonly backgroundTexture: Texture | null;
   /** What a style pack that shows the background reads it with. */
   private readonly background = (): Texture | null => this.backgroundTexture;
@@ -137,6 +125,11 @@ export class GameRenderer {
   private blurAmount = 0;
   /** What a live frame is drawn with at each time; null: this renderer's own skin and `setLook`. */
   private routing: ((time: number) => PlayRoute | null) | null = null;
+  /** How the play is drawn while the failure effect shows (see `setFailurePlay`). */
+  private failurePlay: { readonly game: GameRenderer | null; readonly look: PlayDrawLook } | null =
+    null;
+  /** The picture of this renderer and the failure's, as the effect is given it. */
+  private failureLook: { readonly game: GameRenderer; readonly look: StageLook } | null = null;
   /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for this one, for `reset`. */
@@ -251,6 +244,7 @@ export class GameRenderer {
     this.ownsRenderer = config.sharedRenderer === undefined;
     this.textures = textures;
     this.skinBytes = textures.bytes;
+    this.skin = { token: `skin-${nextSkinToken++}`, textures, ini: skin.ini };
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
     this.frame = config.frame ?? OUTPUT_FRAME;
@@ -485,12 +479,14 @@ export class GameRenderer {
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
     const route = this.routing === null ? null : this.routing(frame.time);
-    // The failure effect works on this renderer's stage alone: a frame under it is drawn here.
-    const drawer = route?.game != null && this.overlay === null ? route.game : this;
-    if (route !== null) {
-      this.setBackground(route.background.dim, route.background.blur);
-      drawer.setPlayLook(route.look);
-    }
+    // While the failure effect shows it works on the stage of the renderer that draws the play: a
+    // frame under it is drawn by the failure's own renderer, or here when it has none.
+    const failure = this.overlay === null ? null : this.failurePlay;
+    const game = this.overlay === null ? (route?.game ?? null) : (failure?.game ?? null);
+    const drawer = game ?? this;
+    if (route !== null) this.setBackground(route.background.dim, route.background.blur);
+    const look = failure?.look ?? route?.look;
+    if (look !== undefined) drawer.setPlayLook(look);
     if (drawer !== this.lastDrawer && this.lastDrawer !== null) drawer.reset();
     this.lastDrawer = drawer;
     this.followPlayfield(frame.time);
@@ -520,22 +516,28 @@ export class GameRenderer {
       this.shots.layer,
       above,
     ]);
+    // The failure effect's own layers (the tint, the stamp) go over the play, with the HUD.
+    const overlay = this.overlay;
+    const overlayShown = overlay?.visible ?? false;
     try {
       // The background and what lies behind the playfield.
       children.forEach((child, i) => {
         child.visible = shown[i]! && !play.has(child);
       });
+      if (overlay !== null) overlay.visible = false;
       this.renderer.render(this.root);
       other.drawPlayOver(frame, this.layout, this.fit);
       // The HUD over the play, as it is when it is not hidden.
       children.forEach((child, i) => {
         child.visible = shown[i]! && child === above;
       });
+      if (overlay !== null) overlay.visible = overlayShown;
       this.renderer.render({ container: this.root, clear: false });
     } finally {
       children.forEach((child, i) => {
         child.visible = shown[i]!;
       });
+      if (overlay !== null) overlay.visible = overlayShown;
     }
   }
 
@@ -667,7 +669,23 @@ export class GameRenderer {
    * (which the failure effect sinks and fades); nothing else of the scene.
    */
   get stageLook(): StageLook {
-    return this.look;
+    const other = this.overlay === null ? null : (this.failurePlay?.game ?? null);
+    if (other === null) return this.look;
+    // The play of another skin is drawn by `other`: the effect changes its picture alike.
+    if (this.failureLook?.game !== other) {
+      this.failureLook = { game: other, look: lookPair(this.look, other.stageLook) };
+    }
+    return this.failureLook.look;
+  }
+
+  /**
+   * How the play is drawn while the failure effect shows: in the skin of `game` (a renderer
+   * sharing this one's WebGL context; null draws it here) with the cursor and 300s of `look`. Null
+   * leaves it as the routing says (`setPlayRouting`). The effect is given the picture of both
+   * renderers (`stageLook`).
+   */
+  setFailurePlay(play: { game: GameRenderer | null; look: PlayDrawLook } | null): void {
+    this.failurePlay = play;
   }
 
   /** Draws `overlay` over the picture (the player's failure effect), or nothing over it (null). */
@@ -779,22 +797,4 @@ export class GameRenderer {
     // stays: its owner is still drawing with it.
     if (this.ownsRenderer) this.renderer.destroy({ removeView: true });
   }
-}
-
-/** Whether two layouts put everything in the same place. */
-function sameLayout(a: Readonly<Layout>, b: Readonly<Layout>): boolean {
-  return (Object.keys(a) as (keyof Layout)[]).every((key) => a[key] === b[key]);
-}
-
-function deviceResolution(): number {
-  return Math.min(window.devicePixelRatio || 1, MAX_RESOLUTION);
-}
-
-/**
- * Where `frame` is shown in `host`: as large as fits, centred by the host's CSS; for a
- * fixed-size renderer, at its own size.
- */
-function hostFit(host: HTMLElement, frame: FrameSize, fixed: boolean): FrameFit {
-  if (fixed) return { width: frame.width, height: frame.height, scale: 1 };
-  return fitFrame(host.clientWidth, host.clientHeight, frame);
 }

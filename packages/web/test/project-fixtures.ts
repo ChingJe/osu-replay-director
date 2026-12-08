@@ -23,7 +23,6 @@ export const LOAD_LOOK: LoadLook = {
   skinId: DEFAULT_PREFS.skinId,
   ignoreBeatmapSkin: DEFAULT_PREFS.playback.ignoreBeatmapSkin,
   ignoreBeatmapColours: DEFAULT_PREFS.playback.ignoreBeatmapColours,
-  ignoreBeatmapHitsounds: DEFAULT_PREFS.playback.ignoreBeatmapHitsounds,
   skipIntro: DEFAULT_PREFS.playback.skipIntro,
   autoMods: [],
 };

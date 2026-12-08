@@ -36,6 +36,8 @@ function sounds(): PlaySounds {
     failSound: null,
     skinOnly: { samplesOf: () => [{ url: 'click', gain: 0.7 }], failSound: null },
     speed: { rate: 1, pitch: 1 },
+    skins: new Map(),
+    ensureSkins: async () => undefined,
   };
 }
 

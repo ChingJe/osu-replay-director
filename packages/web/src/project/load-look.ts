@@ -1,7 +1,7 @@
 /** What a playback is loaded with besides its beatmap, and comparing two of them. */
 
 import type { AppliedMod } from '@ord/core';
-import { primaryIgnoresHitsounds, primaryPlayfieldLook } from '@ord/core/edit';
+import { primaryPlayfieldLook } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook } from '@ord/core/edit';
 
 /**
@@ -16,8 +16,6 @@ export interface LoadLook {
   readonly skinId: string;
   readonly ignoreBeatmapSkin: boolean;
   readonly ignoreBeatmapColours: boolean;
-  /** Whether the live player's hit sounds leave out the beatmap's samples. */
-  readonly ignoreBeatmapHitsounds: boolean;
   readonly skipIntro: boolean;
   /** The mods an Auto play is played with; none for a replay (whose file says). */
   readonly autoMods: readonly AppliedMod[];
@@ -29,7 +27,6 @@ export function sameLook(a: LoadLook, b: LoadLook): boolean {
     a.skinId === b.skinId &&
     a.ignoreBeatmapSkin === b.ignoreBeatmapSkin &&
     a.ignoreBeatmapColours === b.ignoreBeatmapColours &&
-    a.ignoreBeatmapHitsounds === b.ignoreBeatmapHitsounds &&
     a.skipIntro === b.skipIntro &&
     JSON.stringify(a.autoMods) === JSON.stringify(b.autoMods)
   );
@@ -39,19 +36,16 @@ export function sameLook(a: LoadLook, b: LoadLook): boolean {
 export interface ProjectLook {
   /** How the first drawn playfield clip draws the play: what the playback is loaded with. */
   readonly primary: Readonly<PlayfieldLook>;
-  /** Whether the video's hit sounds leave out the beatmap's samples (the first game sound clip's choice). */
-  readonly ignoreHitsounds: boolean;
   readonly skipIntro: boolean;
 }
 
 /** The look of the project whose time line is `timeline`, with the intro skip it has. */
 export function projectLookOf(
-  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  timeline: Pick<EditTimeline, 'video'>,
   skipIntro: boolean,
 ): ProjectLook {
   return {
     primary: primaryPlayfieldLook(timeline),
-    ignoreHitsounds: primaryIgnoresHitsounds(timeline),
     skipIntro,
   };
 }

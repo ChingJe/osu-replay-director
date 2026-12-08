@@ -15,6 +15,7 @@ import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
   BackgroundClip,
   EditTimeline,
+  FailClip,
   GameplayAudioClip,
   PlayfieldClip,
   PlayfieldLook,
@@ -97,20 +98,6 @@ function drawnPlayfields(timeline: Pick<EditTimeline, 'video'>): PlayfieldClip[]
 }
 
 /**
- * The distinct skin environments the time line draws, the first one met (by the start of the
- * clip that uses it) first.
- */
-export function drawnSkinEnvironments(timeline: Pick<EditTimeline, 'video'>): SkinEnvironment[] {
-  const found = new Map<string, SkinEnvironment>();
-  for (const clip of [...drawnPlayfields(timeline)].sort((a, b) => a.start - b.start)) {
-    const environment = skinEnvironmentOf(clip.look);
-    const key = skinEnvironmentKey(environment);
-    if (!found.has(key)) found.set(key, environment);
-  }
-  return [...found.values()];
-}
-
-/**
  * The look the video is loaded and heard with as a whole: that of the playfield clip that starts
  * first among those drawn (else among all), the skin that shows the video's pieces that belong to
  * no playfield (a failure effect, a HUD element, the skin's own sounds); `DEFAULT_PLAYFIELD_LOOK`
@@ -153,14 +140,57 @@ export function playfieldLookAt(
 }
 
 /**
- * Whether the video's own hit sounds leave out the beatmap's samples: the choice of the game
- * sound clip that starts first among those drawn (else among all); the beatmap's samples are used
- * when there is no such clip.
+ * The look the play of the failure effect is drawn with: that of the failure effect clip that
+ * starts first among those drawn, which is its own and not the playfield clips'. Null for a time
+ * line with no failure effect (the play is drawn as it is where it fails), and for an effect an
+ * earlier version stored with no look.
  */
-export function primaryIgnoresHitsounds(timeline: Pick<EditTimeline, 'audio'>): boolean {
-  const sounds = gameSoundClipsOf(timeline);
-  const drawn = sounds.filter((clip) => !clip.disabled);
-  return (earliest(drawn) ?? earliest(sounds))?.ignoreBeatmapHitsounds ?? false;
+export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<PlayfieldLook> | null {
+  const effects = timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter((clip): clip is FailClip => clip.kind === 'fail' && !clip.disabled),
+  );
+  return earliest(effects)?.look ?? null;
+}
+
+/** What the game sound plays with at a moment: the skin's samples (null: the playback's own skin) and whether the beatmap folder's are left out. */
+export interface GameSoundChoice {
+  readonly skinId: string | null;
+  readonly ignoreBeatmapHitsounds: boolean;
+}
+
+/**
+ * What the game sound plays with at beatmap time `time`: the choice of the game sound clip that
+ * plays it (of `part`: `play` for the hit sounds and the combo break, `fail` for the failsound);
+ * among several, the one on the topmost track. Where none does (a part cut out, the moment
+ * of a failure the play clip ended before), that of the clip of that part that starts first, else
+ * of any game sound clip that starts first, else no skin of its own and the beatmap's samples.
+ * `clips` are the game sound clips that are mixed (`skinEnvironmentsOf(...).soundClips`: enabled,
+ * on tracks that are not muted, track by track from the lowest): a clip that is not mixed does not
+ * hide one that is. This is what a live playback (the playback screen) hears each moment with.
+ */
+export function gameSoundAt(
+  clips: readonly GameplayAudioClip[],
+  time: number,
+  part: 'play' | 'fail' = 'play',
+): GameSoundChoice {
+  const choice = (clip: GameplayAudioClip | null): GameSoundChoice | null =>
+    clip === null
+      ? null
+      : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
+  if (part === 'play') {
+    let found: GameplayAudioClip | null = null;
+    // Tracks run bottom to top, so a later match is over an earlier one.
+    for (const clip of clips) {
+      if (clip.part === 'play' && time >= clip.inPoint && time < clip.outPoint) found = clip;
+    }
+    if (found !== null) return choice(found)!;
+  }
+  return (
+    choice(earliest(clips.filter((clip) => clip.part === part))) ??
+    choice(earliest(clips)) ?? { skinId: null, ignoreBeatmapHitsounds: false }
+  );
 }
 
 /** How dark and how blurred the video's background is at a moment of the play. */

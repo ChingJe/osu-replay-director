@@ -51,6 +51,17 @@ vi.mock('../src/play/auto-options.ts', () => ({
   },
 }));
 vi.mock('../src/play/mount-studio.ts', () => ({ mountStudio: () => ({}) }));
+vi.mock('../src/play/player-sounds.ts', () => ({
+  PlayerSounds: class {
+    follow(): Promise<void> {
+      return Promise.resolve();
+    }
+    at(): null {
+      return null;
+    }
+    dispose(): void {}
+  },
+}));
 vi.mock('../src/play/player-panel.ts', () => ({ PlayerPanel: class {} }));
 vi.mock('../src/play/timeline-data.ts', () => ({ breakSpans: () => [], objectDensity: () => [] }));
 vi.mock('../src/play/new-project-video.ts', () => ({ addBeatmapVideoToNewProject: () => {} }));
@@ -124,6 +135,8 @@ beforeEach(() => {
       rules: { mods: options.autoMods },
       notices: [],
       bank: { dispose: () => {} },
+      hitSounds: {},
+      routeHitSounds: () => {},
       range: { start: 0, end: 1000 },
       audioMissing: false,
       songLength: 60_000,
@@ -162,6 +175,7 @@ describe('the play context', () => {
       changeAuto: sent,
       syncLook: () => {},
       repairSkin: () => Promise.resolve(),
+      skinOf: () => null,
       dispose: () => {},
     });
     ctx.loaded = { studio } as never;

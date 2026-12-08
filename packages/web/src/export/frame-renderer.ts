@@ -9,9 +9,9 @@ import type { CardChanges, SceneChoice, SceneKind, YuvLayout } from '@ord/core';
 import {
   cardClipsOf,
   cardLookKey,
-  drawnSkinEnvironments,
   primaryPlayfieldLook,
   skinEnvironmentOf,
+  skinEnvironmentsOf,
 } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -198,9 +198,10 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       container: host,
       play,
       size: job.video,
-      onProblem: (message) => problems.push(message),
+      // The export stops (a video must not be drawn in another skin than the clip's).
+      onProblem: (_message, skinId) => problems.push(`The skin “${skinId}” could not be loaded.`),
     });
-    await games.ensure(drawnSkinEnvironments(job.timeline));
+    await games.ensure(skinEnvironmentsOf(job.timeline, currentStyles()).drawn);
     if (problems.length > 0) throw new ExportFailure(problems[0]!);
     const scenes = await createScenes(loaded);
     return new ExportFrameRenderer(loaded, host, games, scenes);

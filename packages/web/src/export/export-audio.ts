@@ -9,6 +9,9 @@
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
+import { gameSoundSkinIds } from '@ord/core/edit';
+import { loadSoundSkin } from '../playback/load.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -161,6 +164,17 @@ export async function exportAudio(
   const { job, play, facts, offline } = loaded;
   const { data } = play.play;
   const sounds = playSounds(play.play, play.events);
+  // Every skin a game sound clip chose has its samples ready; one that cannot be loaded fails the
+  // export, as a skin the picture needs does (a video must not be made with its sound in another skin).
+  let skinProblem: string | null = null;
+  await sounds.ensureSkins(
+    gameSoundSkinIds(job.timeline, currentStyles()),
+    loadSoundSkin,
+    (skinId) => {
+      skinProblem ??= `The skin “${skinId}” could not be loaded.`;
+    },
+  );
+  if (skinProblem !== null) throw new ExportFailure(skinProblem);
   const problems: string[] = [];
   const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
   options.signal?.throwIfAborted();

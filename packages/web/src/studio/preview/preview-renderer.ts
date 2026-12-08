@@ -27,9 +27,9 @@ import type {
 import {
   cardLookKey,
   clipLayers,
-  drawnSkinEnvironments,
   skinEnvironmentKey,
   skinEnvironmentOf,
+  skinEnvironmentsOf,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
@@ -258,7 +258,7 @@ export class PreviewRenderer {
    * when a clip first uses one, let go of when none does. Never in the middle of a draw (see `apply`).
    */
   private followSkins(timeline: Readonly<EditTimeline>): void {
-    const environments = drawnSkinEnvironments(timeline);
+    const environments = [...skinEnvironmentsOf(timeline, currentStyles()).drawn];
     const key = JSON.stringify(environments.map(skinEnvironmentKey));
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
@@ -266,7 +266,12 @@ export class PreviewRenderer {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
-      if (changed) this.onSkins();
+      if (changed) {
+        // The skin elements are made from the skins that are loaded (`partsOf` says which), so the
+        // next draw makes the parts again from the project it has.
+        this.pending ??= { project: this.current, scenes: this.currentScenes };
+        this.onSkins();
+      }
     });
   }
 
@@ -291,7 +296,7 @@ export class PreviewRenderer {
       }
     }
     const built = {
-      parts: partsOf(project),
+      parts: partsOf(project, this.games),
       look: planKey(project),
       scenes,
       views,

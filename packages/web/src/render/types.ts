@@ -24,13 +24,15 @@ import type {
   ProcessedBeatmap,
   Rgb,
   RulesClient,
+  SkinIni,
   SliderState,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import type { ElementLook, Placement } from '@ord/core/edit';
+import type { ElementLook, Placement, SkinEnvironment } from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
 import type { Filter, WebGLRenderer } from 'pixi.js';
+import type { SkinTextures } from './skin-textures.ts';
 import type { SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
 import type { FrameSize } from './layout.ts';
@@ -416,6 +418,23 @@ export interface RendererConfig {
 /** One look the video's element clips have: what a part is made of. `key` is the part's key. */
 export interface PartLook extends ElementLook {
   readonly key: string;
+  /**
+   * The skin environment whose images a part that draws the skin's pictures is made with (the
+   * clip's own skin and `Ignore beatmap skin`, as `skinEnvironmentsOf` gives it); absent for a part
+   * that draws none. Which renderer holds that environment is `VideoLook.skinOf`'s to say.
+   */
+  readonly environment?: SkinEnvironment;
+}
+
+/**
+ * The skin a renderer has loaded: what a part that draws its pictures is made with. `token` names
+ * the loaded skin (not the skin: the same skin loaded twice has two), so that a part made with it
+ * is made again when it is let go of and loaded anew.
+ */
+export interface SkinSource {
+  readonly token: string;
+  readonly textures: SkinTextures;
+  readonly ini: SkinIni;
 }
 
 /**
@@ -435,6 +454,12 @@ export interface StackedLook extends PartLook {
  */
 export interface VideoLook {
   readonly looks?: readonly (PartLook | StackedLook)[];
+  /**
+   * The loaded skin of an environment a look has (`PartLook.environment`); null where none is
+   * loaded (it is on its way, or could not be loaded): the part is made with the renderer's own
+   * skin. Without it every part is.
+   */
+  readonly skinOf?: (environment: SkinEnvironment) => SkinSource | null;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
   /**

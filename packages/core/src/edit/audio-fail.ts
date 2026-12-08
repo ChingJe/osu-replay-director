@@ -90,6 +90,7 @@ export function addFail(
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
     stems: stemsOf(clip),
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
+    skinId: clip.skinId ?? null,
   });
   // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape,
   // and it plays to its own end: the clip's fade out would cut it off where the failure effect
@@ -103,5 +104,6 @@ export function addFail(
     sample: 'failsound',
     level: { constant: plain.constant * dbGain(clip.stems.effectsDb), curves: plain.curves },
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
+    skinId: clip.skinId ?? null,
   });
 }

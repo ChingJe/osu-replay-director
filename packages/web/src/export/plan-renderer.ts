@@ -32,7 +32,13 @@ import {
   subframePlans,
 } from '@ord/core';
 import type { FrameKeys, LayoutRect, MotionBlurSettings, SceneData } from '@ord/core';
-import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
+import {
+  FramePlanner,
+  clipLayers,
+  elementClipFile,
+  lookKey,
+  skinEnvironmentsOf,
+} from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
@@ -137,11 +143,14 @@ export class PlanRenderer {
     // them (a part would ask for the file), their clips draw the placeholder.
     const looks = new Map<string, PartLook>();
     const lost = new Map<string, PartLook>();
+    // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
+    const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
     for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind !== 'element') continue;
         const key = lookKey(clip);
         const file = elementClipFile(clip, currentStyles());
+        const environment = environmentOf(clip);
         const look: PartLook = {
           key,
           type: clip.type,
@@ -151,12 +160,16 @@ export class PlanRenderer {
           ...(clip.player === undefined ? {} : { player: clip.player }),
           ...(clip.rows === undefined ? {} : { rows: clip.rows }),
           ...(clip.skinId === undefined ? {} : { skinId: clip.skinId }),
+          ...(environment === null ? {} : { environment }),
         };
         if (file === null || !project.absent.has(file)) looks.set(key, look);
         else lost.set(key, look);
       }
     }
-    const elements = game.elementLayers({ looks: [...looks.values()] });
+    const elements = game.elementLayers({
+      looks: [...looks.values()],
+      skinOf: (environment) => setup.games.skinOf(environment),
+    });
     this.elements = elements;
     elements.layout(game.frameLayout);
     this.warnings = elements.warnings.map(describeStyleWarning);
@@ -470,16 +483,25 @@ function modIconSkinsOf(timeline: Readonly<Pick<EditTimeline, 'video'>>): Set<st
 
 /**
  * What the parts a `PlanRenderer` makes for a project depend on besides the project's look: the
- * looks the time line's clips have (each once, whatever number of clips have it), and which of
- * those are missing (as a string, to compare).
+ * looks the time line's clips have (each once, whatever number of clips have it), which of
+ * those are missing and, with `games`, which loaded skin each skin element is made with (as a
+ * string, to compare: a part is made again when its skin finishes loading or is let go of).
  */
-export function partsOf(project: Pick<PlanProject, 'timeline' | 'absent'>): string {
+export function partsOf(
+  project: Pick<PlanProject, 'timeline' | 'absent'>,
+  games?: Pick<PlayGames, 'skinOf'>,
+): string {
   const shown = new Set<string>();
+  const { of: environmentOf } = skinEnvironmentsOf(project.timeline, currentStyles());
   for (const track of project.timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
       const file = elementClipFile(clip, currentStyles());
-      shown.add(`${lookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}`);
+      const environment = environmentOf(clip);
+      const token = environment === null ? undefined : games?.skinOf(environment)?.token;
+      shown.add(
+        `${lookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}${token === undefined ? '' : `@${token}`}`,
+      );
     }
   }
   return [...shown].sort().join('\n');

@@ -4,13 +4,15 @@
  */
 
 import type { SceneLooks } from '@ord/core';
-import { lookKey } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import { lookKey, skinEnvironmentsOf } from '@ord/core/edit';
+import type { EditTimeline, SkinEnvironment } from '@ord/core/edit';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
   StackedLook,
   ElementClock,
   ElementsShown,
   PlayfieldAt,
+  SkinSource,
   VideoLook,
 } from '../render/types.ts';
 
@@ -43,7 +45,11 @@ export interface VideoTiming {
  * The distinct looks of the element clips of `timeline` on each track, bottom track first: what
  * the player's HUD makes a part of. A look is `below` when its track is under the playfield's.
  */
-export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): StackedLook[] {
+export function clipLooks(
+  timeline: Readonly<Pick<EditTimeline, 'video' | 'audio'>>,
+): StackedLook[] {
+  // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
+  const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
   const playfieldAt = timeline.video.findIndex((track) =>
     track.clips.some((clip) => clip.kind === 'playfield'),
   );
@@ -54,6 +60,7 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
       const look = lookKey(clip);
       const key = `${look}@${index}`;
       if (looks.has(key)) continue;
+      const environment = environmentOf(clip);
       looks.set(key, {
         key,
         look,
@@ -65,6 +72,7 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
         ...(clip.player === undefined ? {} : { player: clip.player }),
         ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         ...(clip.skinId === undefined ? {} : { skinId: clip.skinId }),
+        ...(environment === null ? {} : { environment }),
         below: playfieldAt >= 0 && index < playfieldAt,
       });
     }
@@ -79,8 +87,13 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
  * videos on `timing.clock` (see `VideoLook.clock`). Without a time line (the play is not loaded
  * yet) only the playfield is drawn.
  */
-export function projectVideoLook(project: ProjectVideo, timing?: VideoTiming): VideoLook {
+export function projectVideoLook(
+  project: ProjectVideo,
+  timing?: VideoTiming,
+  skinOf?: (environment: SkinEnvironment) => SkinSource | null,
+): VideoLook {
   return {
+    ...(skinOf === undefined ? {} : { skinOf }),
     ...(project.timeline === null ? {} : { looks: clipLooks(project.timeline) }),
     ...(timing === undefined
       ? {}

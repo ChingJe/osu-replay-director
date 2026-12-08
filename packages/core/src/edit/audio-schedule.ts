@@ -68,6 +68,11 @@ export interface AudioSchedule {
     stems: { music: Level; hitsounds: Level; effects: Level };
     /** The clip's own choice: every hit sound is the skin's, the beatmap folder's samples left out. */
     ignoreBeatmapHitsounds: boolean;
+    /**
+     * The skin whose samples the clip's hit sounds and effects are: the clip's own `skinId`; null
+     * for a clip an earlier version stored (the skin the play was loaded with is meant).
+     */
+    skinId: string | null;
   }[];
   /**
    * One-off sounds: the skin's failsound. A sample has `duration` 0 (it plays whole, to its own
@@ -84,6 +89,8 @@ export interface AudioSchedule {
     level: Level;
     /** The clip's own choice: the failsound is the skin's, not one the beatmap's folder has. */
     ignoreBeatmapHitsounds: boolean;
+    /** The skin whose failsound it is: the clip's own `skinId` (null as for `gameplay`). */
+    skinId: string | null;
   }[];
   songs: {
     clipId: string;

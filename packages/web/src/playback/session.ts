@@ -118,6 +118,15 @@ export type SessionHitSounds = Pick<
   | 'loopSkinSound'
 >;
 
+/**
+ * The hit sounds a moment is heard with (see `SessionOptions.hitSoundsAt`): the player that plays
+ * them, and whether the spin sound of that skin rises in pitch (the skin's `SpinnerFrequencyModulate`).
+ */
+export interface ChosenHitSounds {
+  readonly player: SessionHitSounds;
+  readonly spinnerFrequencyModulate: boolean;
+}
+
 export interface SessionOptions {
   beatmap: ProcessedBeatmap;
   /**
@@ -143,6 +152,12 @@ export interface SessionOptions {
   renderer: SessionRenderer;
   music: SessionMusic;
   hitSounds: SessionHitSounds;
+  /**
+   * The hit sounds of beatmap time `time` when each moment is heard with its own (a project whose
+   * game sound clips chose other skins): `part` is `fail` for the failsound. Null, or a function
+   * that returns null, plays with `hitSounds`.
+   */
+  hitSoundsAt?(time: number, part: 'play' | 'fail'): ChosenHitSounds | null;
   /**
    * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
    * pitch as the spinner fills up. True when absent, as in stable.
@@ -185,6 +200,10 @@ export class PlaybackSession {
   private readonly notifications: RenderNotification[] = [];
   private readonly frame: RenderFrame;
   private spinLoop: SoundHandle | null = null;
+  /** Whether the spin sound that is looping rises in pitch (the skin it was started with). */
+  private spinModulates = true;
+  /** The player whose slide sound is looping, so that it is stopped by the one that started it. */
+  private slidePlayer: SessionHitSounds | null = null;
   /** Every sound of the playback, in time order. */
   private readonly sounds: readonly TimedSound[];
   /** The next sound of `sounds` to schedule. */
@@ -569,7 +588,10 @@ export class PlaybackSession {
       const sound = sounds[this.soundIndex++]!;
       if (now - sound.time > STALE_SOUND_MS) continue;
       const when = music.contextTimeAt(sound.time) ?? undefined;
-      const handle = playSoundAction(hitSounds, sound.action, when);
+      const failing = sound.action.type === 'skin' && sound.action.name === 'failsound';
+      const player =
+        this.options.hitSoundsAt?.(sound.time, failing ? 'fail' : 'play')?.player ?? hitSounds;
+      const handle = playSoundAction(player, sound.action, when);
       this.scheduled.push({
         time: sound.time,
         handle,
@@ -624,30 +646,43 @@ export class PlaybackSession {
 
   /** Keeps the looping sounds in step with what is being tracked and spun. */
   private updateLoops(now: number): void {
-    const { hitSounds } = this.options;
+    const chosen = this.options.hitSoundsAt?.(now, 'play') ?? null;
+    const hitSounds = chosen?.player ?? this.options.hitSounds;
     const sliding = this.states.slidingSlider;
     const slider = sliding === null ? undefined : this.beatmap.hitObjects[sliding];
     // Asked for on every frame of tracking: the player starts it once its samples are there.
-    if (slider) hitSounds.startSliderSlide(slider.hitSound);
-    else hitSounds.stopSliderSlide();
+    if (slider) {
+      // A slide that goes on into a moment heard with another player is stopped where it started.
+      if (this.slidePlayer !== null && this.slidePlayer !== hitSounds) {
+        this.slidePlayer.stopSliderSlide();
+      }
+      this.slidePlayer = hitSounds;
+      hitSounds.startSliderSlide(slider.hitSound);
+    } else this.stopSlide();
 
     const spinning = this.states.spinningSpinner(this.engine.objects, now);
     if (spinning !== null && this.spinLoop === null) {
       this.spinLoop = hitSounds.loopSkinSound('spinnerspin');
+      this.spinModulates =
+        chosen?.spinnerFrequencyModulate ?? this.options.spinnerFrequencyModulate !== false;
     } else if (spinning === null && this.spinLoop !== null) {
       this.spinLoop.stop();
       this.spinLoop = null;
     }
     const state = spinning === null ? undefined : this.engine.objects[spinning];
     if (this.spinLoop !== null && state?.kind === 'spinner') {
-      this.spinLoop.setRate(
-        this.options.spinnerFrequencyModulate === false ? 1 : spinnerSpinRate(state),
-      );
+      this.spinLoop.setRate(this.spinModulates ? spinnerSpinRate(state) : 1);
     }
   }
 
+  /** Stops the slide sound, wherever it was started. */
+  private stopSlide(): void {
+    (this.slidePlayer ?? this.options.hitSounds).stopSliderSlide();
+    this.slidePlayer = null;
+  }
+
   private stopLoops(): void {
-    this.options.hitSounds.stopSliderSlide();
+    this.stopSlide();
     this.spinLoop?.stop();
     this.spinLoop = null;
   }

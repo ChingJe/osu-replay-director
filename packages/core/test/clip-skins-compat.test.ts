@@ -118,8 +118,21 @@ describe.each(PROJECTS)('the stored project %s', (_name, stored) => {
     for (const t of [0, end * 0.25, end * 0.5, end * 0.75, end]) {
       expect(plan(read, t), `frame at ${t}`).toBe(plan(stored, t));
     }
-    expect(JSON.stringify(schedule(read, {}, play))).toBe(
-      JSON.stringify(schedule(stored, {}, play)),
+    // A sound clip that stores no skin is heard with the skin of the first playfield clip: the
+    // schedule names that skin for the clip that was read, and none for the stored one.
+    const heardWith = (value: Json): Json => ({
+      ...value,
+      gameplay: (value.gameplay as Json[]).map((item) => ({
+        ...item,
+        skinId: item.skinId ?? first.skinId,
+      })),
+      oneShots: (value.oneShots as Json[]).map((item) => ({
+        ...item,
+        skinId: item.skinId ?? first.skinId,
+      })),
+    });
+    expect(heardWith(schedule(read, {}, play) as Json)).toEqual(
+      heardWith(schedule(stored, {}, play) as Json),
     );
   });
 });

@@ -416,8 +416,8 @@ export class ProjectHost {
   }
 
   /**
-   * What of the project the playback is loaded with: the look of its first drawn playfield clip,
-   * its hit sound choice and its intro skip. It is known before the playback loads (a stored
+   * What of the project the playback is loaded with: the look of its first drawn playfield clip
+   * and its intro skip. It is known before the playback loads (a stored
    * project's time line is read, a new project starts with its seed) and is the state's once
    * there is one.
    */
@@ -431,7 +431,6 @@ export class ProjectHost {
       opened.kept === null ? opened.seed : storedPlayfieldSeed(opened.kept.timeline, opened.seed);
     return {
       primary: seed.look,
-      ignoreHitsounds: seed.ignoreBeatmapHitsounds,
       skipIntro: opened.look.skipIntro,
     };
   }

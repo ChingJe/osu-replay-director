@@ -205,23 +205,71 @@ export function withClipSkins(
   return result;
 }
 
+/** The skin environments a time line's clips use, and which each clip uses (`skinEnvironmentsOf`). */
+export interface SkinEnvironments {
+  /**
+   * Every distinct environment the clips use, the first met first: what the limit of
+   * `MAX_SKIN_ENVIRONMENTS` counts.
+   */
+  readonly all: readonly SkinEnvironment[];
+  /**
+   * The ones of `all` a renderer has to load to draw: those of the playfield clips, the failure
+   * effects and the skin elements. The rest are only game sound clips', which need the skin's
+   * samples and nothing of what is drawn.
+   */
+  readonly drawn: readonly SkinEnvironment[];
+  /**
+   * The skins whose samples game sound has to have: the distinct skins of the game sound clips
+   * `all` counts (enabled clips of tracks that are not muted), the first met first. A clip that is
+   * not counted is not mixed either, so its skin is not loaded.
+   */
+  readonly sounds: readonly string[];
+  /**
+   * The game sound clips `all` counts (enabled, on tracks that are not muted), whether they store
+   * a skin or not: the clips whose sound is mixed, track by track from the lowest.
+   */
+  readonly soundClips: readonly GameplayAudioClip[];
+  /**
+   * The environment `clip` uses (an element of `all`, or, for a clip that is disabled or on a
+   * track that is, the one it would use); null for a clip that has no skin.
+   */
+  of(clip: Readonly<VideoClip | AudioClip>): SkinEnvironment | null;
+}
+
 /**
- * The distinct skin environments the clips of `timeline` that draw or play with a skin use, the
- * first met first: a playfield clip's and a failure effect's own, a skin element's skin with its
- * own `Ignore beatmap skin`, a game sound clip's skin. A skin element or game sound clip that
+ * The skin environments the clips of `timeline` that draw or play with a skin use, the first met
+ * first: a playfield clip's and a failure effect's own, a skin element's skin with its own
+ * `Ignore beatmap skin`, a game sound clip's skin. A skin element or game sound clip that
  * a playfield's or a failure effect's environment already has the skin of (and the switch) adds
  * none: it takes that one. Disabled clips and the clips of disabled tracks (and muted ones, for
- * sound) are left out. This is what the limit of `MAX_SKIN_ENVIRONMENTS` counts.
+ * sound) are left out. This is the one place that says which environment a clip uses: the limit
+ * counts `all`, and the preview, the export and the playback screen load `drawn` and give each
+ * clip the renderer of `of(clip)`, so what is counted is what is loaded.
  */
-export function usedSkinEnvironments(
+export function skinEnvironmentsOf(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
   styles: StyleRegistry = BUILTIN_STYLES,
-): SkinEnvironment[] {
+): SkinEnvironments {
   const found = new Map<string, SkinEnvironment>();
   const add = (environment: SkinEnvironment): void => {
     const key = skinEnvironmentKey(environment);
     if (!found.has(key)) found.set(key, environment);
   };
+  /** The first environment met that has the skin (and the switch, when asked). */
+  const takenBy = (skinId: string, ignoreBeatmapSkin?: boolean): SkinEnvironment | undefined =>
+    [...found.values()].find(
+      (environment) =>
+        environment.skinId === skinId &&
+        (ignoreBeatmapSkin === undefined || environment.ignoreBeatmapSkin === ignoreBeatmapSkin),
+    );
+  const elementEnvironment = (skinId: string, ignoreBeatmapSkin: boolean): SkinEnvironment =>
+    takenBy(skinId, ignoreBeatmapSkin) ?? {
+      skinId,
+      ignoreBeatmapSkin,
+      ignoreBeatmapColours: false,
+    };
+  const soundEnvironment = (skinId: string): SkinEnvironment =>
+    takenBy(skinId) ?? { skinId, ignoreBeatmapSkin: false, ignoreBeatmapColours: false };
   const drawn = timeline.video
     .flatMap((track) => (track.disabled ? [] : track.clips))
     .filter((clip) => !clip.disabled)
@@ -230,29 +278,61 @@ export function usedSkinEnvironments(
     if (clip.kind === 'playfield') add(skinEnvironmentOf(clip.look));
     else if (clip.kind === 'fail' && clip.look !== undefined) add(skinEnvironmentOf(clip.look));
   }
-  const taken = (skinId: string, ignoreBeatmapSkin?: boolean): boolean =>
-    [...found.values()].some(
-      (environment) =>
-        environment.skinId === skinId &&
-        (ignoreBeatmapSkin === undefined || environment.ignoreBeatmapSkin === ignoreBeatmapSkin),
-    );
   for (const clip of drawn) {
     if (clip.kind !== 'element' || clip.skinId === undefined || !clipHasSkin(clip, styles)) {
       continue;
     }
-    const ignoreBeatmapSkin = clip.ignoreBeatmapSkin ?? false;
-    if (!taken(clip.skinId, ignoreBeatmapSkin)) {
-      add({ skinId: clip.skinId, ignoreBeatmapSkin, ignoreBeatmapColours: false });
-    }
+    add(elementEnvironment(clip.skinId, clip.ignoreBeatmapSkin ?? false));
   }
+  const drawing = [...found.values()];
+  // Track by track from the lowest, as the time line has them: the topmost clip is the last.
   const sounds = timeline.audio
     .flatMap((track) => (track.muted ? [] : track.clips))
-    .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled)
-    .sort((a, b) => a.start - b.start);
-  for (const clip of sounds) {
-    if (clip.skinId !== undefined && !taken(clip.skinId)) {
-      add({ skinId: clip.skinId, ignoreBeatmapSkin: false, ignoreBeatmapColours: false });
-    }
+    .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled);
+  const soundSkins = new Set<string>();
+  for (const clip of [...sounds].sort((a, b) => a.start - b.start)) {
+    if (clip.skinId === undefined) continue;
+    add(soundEnvironment(clip.skinId));
+    soundSkins.add(clip.skinId);
   }
-  return [...found.values()];
+  return {
+    all: [...found.values()],
+    drawn: drawing,
+    sounds: [...soundSkins],
+    soundClips: sounds,
+    of(clip) {
+      if (!clipHasSkin(clip, styles)) return null;
+      switch (clip.kind) {
+        case 'playfield':
+        case 'fail':
+          return clip.look === undefined ? null : skinEnvironmentOf(clip.look);
+        case 'gameplayAudio':
+          return clip.skinId === undefined ? null : soundEnvironment(clip.skinId);
+        default:
+          return clip.skinId === undefined
+            ? null
+            : elementEnvironment(clip.skinId, clip.ignoreBeatmapSkin ?? false);
+      }
+    },
+  };
+}
+
+/** The distinct skin environments the clips of `timeline` use: `skinEnvironmentsOf(...).all`, what the limit counts. */
+export function usedSkinEnvironments(
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): SkinEnvironment[] {
+  return [...skinEnvironmentsOf(timeline, styles).all];
+}
+
+/**
+ * The skins the game sound clips of `timeline` play (`skinEnvironmentsOf(...).sounds`): the ones the
+ * limit counted, so that what is loaded is what was counted. Only the skin's samples are needed for
+ * these, not its images.
+ */
+export function gameSoundSkinIds(
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): string[] {
+  return [...skinEnvironmentsOf(timeline, styles).sounds];
 }

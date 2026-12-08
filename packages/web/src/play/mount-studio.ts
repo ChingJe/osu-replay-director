@@ -6,7 +6,8 @@
 
 import { beatmapFacts, beatmapTempo, lastObjectEnd, sceneFacts } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import type { PlayFacts } from '@ord/core/edit';
+import type { PlayFacts, SkinEnvironment } from '@ord/core/edit';
+import type { SkinSource } from '../render/types.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
@@ -45,6 +46,8 @@ export interface StudioHost {
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
+  /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
+  skinOf(environment: SkinEnvironment): SkinSource | null;
   /** The player's settings now. */
   prefs(): Prefs;
   /** Keeps `percent` as the studio's listening volume. */
@@ -157,7 +160,9 @@ export function mountStudio(host: StudioHost): Studio {
     },
     thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
-      controller.current?.renderer.setVideo(projectVideoLook(project.project, made?.timing)),
+      controller.current?.renderer.setVideo(
+        projectVideoLook(project.project, made?.timing, host.skinOf),
+      ),
     boxes: (): ReadonlyMap<string, LayoutRect> =>
       controller.current?.renderer.elementBoxes() ?? new Map(),
     range,

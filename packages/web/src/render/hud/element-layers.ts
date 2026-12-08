@@ -22,6 +22,7 @@ import { resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
+import { skinSourceOf } from './skin-source.ts';
 import { widgetColours } from './widget.ts';
 
 /** The style whose element the front of an underlaid element goes in front of. */
@@ -63,8 +64,9 @@ export class ElementLayers {
     look: Readonly<VideoLook>,
     background: () => Texture | null = () => null,
   ) {
+    const own = { textures, ini };
     const context = {
-      skin: { textures, ini },
+      skin: own,
       hitWindows,
       media: look.media ?? windowAssetMedia(),
       background,
@@ -75,9 +77,10 @@ export class ElementLayers {
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
-      // Each element is drawn with its own theme, player values and rows.
-      const own = {
+      // Each element is drawn with its own theme, player values and rows, and the skin of its clip.
+      const given = {
         ...context,
+        skin: skinSourceOf(clipLook, look) ?? own,
         theme: clipLook.theme,
         colours: widgetColours(clipLook.theme),
         player: clipLook.player,
@@ -87,8 +90,8 @@ export class ElementLayers {
       };
       const part =
         style.placement === 'box'
-          ? style.create(own, options, style.defaultBox)
-          : style.create(own, options);
+          ? style.create(given, options, style.defaultBox)
+          : style.create(given, options);
       part.setVisible(true);
       const front = new Container();
       front.addChild(part.display);
