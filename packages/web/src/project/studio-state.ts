@@ -408,6 +408,8 @@ export class StudioState {
     const made = (project: StudioProject): string =>
       JSON.stringify([project.scenes, project.timeline, project.thumbnail, project.youtube]);
     if (made(draft.project) === made(this.history.current)) {
+      // The drag ended on what the project has: what it showed (the step it would have been) is not true.
+      this.say(null);
       this.notify('project');
       return;
     }

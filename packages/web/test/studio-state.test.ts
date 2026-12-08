@@ -120,6 +120,22 @@ describe('the edits of the time line', () => {
     expect(state.status).toBeNull();
   });
 
+  it('end the line of what a drag showed when it ends on what the project has', () => {
+    const state = newState(project());
+    // An edit in progress that is the project as it is: no step comes of it.
+    state.preview({});
+    state.say('Move ‘Results’');
+    state.finish('Move');
+    expect(state.undoLabel).toBeNull();
+    expect(state.status).toBeNull();
+    // A drag refused all along has no draft: its reason stays.
+    state.previewEdit({ op: 'move', clips: ['results'], delta: -1_000_000, alone: false });
+    const reason = state.status;
+    expect(reason).not.toBeNull();
+    state.finish('Move');
+    expect(state.status).toBe(reason);
+  });
+
   it('keep what a drag said once it ends as a step', () => {
     const state = newState(project());
     state.previewEdit({ op: 'move', clips: ['results'], delta: 100, alone: false });
