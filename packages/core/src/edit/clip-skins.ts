@@ -226,7 +226,7 @@ export interface SkinEnvironments {
   readonly sounds: readonly string[];
   /**
    * The game sound clips `all` counts (enabled, on tracks that are not muted), whether they store
-   * a skin or not: the clips whose sound is mixed.
+   * a skin or not: the clips whose sound is mixed, track by track from the lowest.
    */
   readonly soundClips: readonly GameplayAudioClip[];
   /**
@@ -285,12 +285,12 @@ export function skinEnvironmentsOf(
     add(elementEnvironment(clip.skinId, clip.ignoreBeatmapSkin ?? false));
   }
   const drawing = [...found.values()];
+  // Track by track from the lowest, as the time line has them: the topmost clip is the last.
   const sounds = timeline.audio
     .flatMap((track) => (track.muted ? [] : track.clips))
-    .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled)
-    .sort((a, b) => a.start - b.start);
+    .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled);
   const soundSkins = new Set<string>();
-  for (const clip of sounds) {
+  for (const clip of [...sounds].sort((a, b) => a.start - b.start)) {
     if (clip.skinId === undefined) continue;
     add(soundEnvironment(clip.skinId));
     soundSkins.add(clip.skinId);

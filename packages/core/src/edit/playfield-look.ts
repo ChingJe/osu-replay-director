@@ -160,24 +160,18 @@ export interface GameSoundChoice {
   readonly ignoreBeatmapHitsounds: boolean;
 }
 
-/** The game sound clips of one part that are heard: enabled ones. */
-function enabledSounds(
-  timeline: Pick<EditTimeline, 'audio'>,
-  part: 'play' | 'fail',
-): GameplayAudioClip[] {
-  return gameSoundClipsOf(timeline).filter((clip) => clip.part === part && !clip.disabled);
-}
-
 /**
  * What the game sound plays with at beatmap time `time`: the choice of the game sound clip that
  * plays it (of `part`: `play` for the hit sounds and the combo break, `fail` for the failsound);
  * among several, the one on the topmost track. Where none does (a part cut out, the moment
  * of a failure the play clip ended before), that of the clip of that part that starts first, else
  * of any game sound clip that starts first, else no skin of its own and the beatmap's samples.
- * This is what a live playback (the playback screen) hears each moment with.
+ * `clips` are the game sound clips that are mixed (`skinEnvironmentsOf(...).soundClips`: enabled,
+ * on tracks that are not muted, track by track from the lowest): a clip that is not mixed does not
+ * hide one that is. This is what a live playback (the playback screen) hears each moment with.
  */
 export function gameSoundAt(
-  timeline: Pick<EditTimeline, 'audio'>,
+  clips: readonly GameplayAudioClip[],
   time: number,
   part: 'play' | 'fail' = 'play',
 ): GameSoundChoice {
@@ -188,19 +182,14 @@ export function gameSoundAt(
   if (part === 'play') {
     let found: GameplayAudioClip | null = null;
     // Tracks run bottom to top, so a later match is over an earlier one.
-    for (const clip of enabledSounds(timeline, 'play')) {
+    for (const clip of clips) {
       if (clip.part === 'play' && time >= clip.inPoint && time < clip.outPoint) found = clip;
     }
     if (found !== null) return choice(found)!;
   }
-  const own = earliest(enabledSounds(timeline, part));
-  const all = gameSoundClipsOf(timeline);
   return (
-    choice(own) ??
-    choice(earliest(all.filter((clip) => !clip.disabled)) ?? earliest(all)) ?? {
-      skinId: null,
-      ignoreBeatmapHitsounds: false,
-    }
+    choice(earliest(clips.filter((clip) => clip.part === part))) ??
+    choice(earliest(clips)) ?? { skinId: null, ignoreBeatmapHitsounds: false }
   );
 }
 

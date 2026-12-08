@@ -9,7 +9,7 @@
  */
 
 import { gameSoundAt, skinEnvironmentsOf } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import type { SampleBank } from '../audio/sample-bank.ts';
@@ -56,6 +56,10 @@ export class PlayerSounds {
   /** The skins that were told of, once each whatever the switch of the clips. */
   private readonly told = new Set<string>();
   private library: Promise<ReadonlySet<string> | null> | null = null;
+  private mixedOf: {
+    timeline: Readonly<EditTimeline>;
+    clips: readonly GameplayAudioClip[];
+  } | null = null;
   private disposed = false;
 
   constructor(input: PlayerSoundsInput) {
@@ -75,11 +79,22 @@ export class PlayerSounds {
   at(time: number, part: 'play' | 'fail'): ChosenHitSounds | null {
     const timeline = this.input.timeline();
     if (timeline === null) return null;
-    const choice = gameSoundAt(timeline, time, part);
+    const choice = gameSoundAt(this.mixed(timeline), time, part);
     return (
       this.made.get(keyOf(choice.skinId ?? this.input.skinId, choice.ignoreBeatmapHitsounds)) ??
       null
     );
+  }
+
+  /** The game sound clips of `timeline` that are mixed, worked out once for each version of it. */
+  private mixed(timeline: Readonly<EditTimeline>): readonly GameplayAudioClip[] {
+    if (this.mixedOf?.timeline !== timeline) {
+      this.mixedOf = {
+        timeline,
+        clips: skinEnvironmentsOf(timeline, currentStyles()).soundClips,
+      };
+    }
+    return this.mixedOf.clips;
   }
 
   /**

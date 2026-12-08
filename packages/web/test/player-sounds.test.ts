@@ -144,6 +144,28 @@ describe('the hit sounds of the playback screen', () => {
     expect(loaded).toEqual([]);
   });
 
+  it('hears a moment with the clip that is mixed, not with a muted clip over it', async () => {
+    const line = twoSounds(['builtin:flat', true], ['builtin:flat', true]);
+    const track = line.audio.find((each) => each.clips.some((c) => c.kind === 'gameplayAudio'))!;
+    const over = track.clips.map((clip) => ({
+      ...clip,
+      id: `${clip.id}-over`,
+      skinId: 'builtin:clean',
+      ignoreBeatmapHitsounds: false,
+    }));
+    line.audio.push({ ...track, id: 'over', muted: true, clips: over } as typeof track);
+    const { sounds, own } = make(line);
+    await sounds.follow();
+    const at = over[0]!.start + 1;
+    expect(sounds.at(at, 'play')?.player).not.toBe(own);
+    expect(sounds.at(at, 'play')?.spinnerFrequencyModulate).toBe(true);
+    // Where only muted clips cover the moment, the playback's own is heard.
+    track.muted = true;
+    const muted = make(line);
+    await muted.sounds.follow();
+    expect(muted.sounds.at(at, 'play')?.player).toBe(muted.own);
+  });
+
   it('tells once of a broken skin whatever the switch of the clips that use it', async () => {
     fails.add('builtin:flat');
     const problems: string[] = [];
