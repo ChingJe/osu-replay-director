@@ -8,7 +8,7 @@ import { until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { quietFor } from './timing.ts';
+import { playFor } from './timing.ts';
 
 const LAST_MS = 60_000;
 /** What the output carries while hit sounds play (the quietest hit is far above this) and when nothing does. */
@@ -44,7 +44,7 @@ async function edit(change: unknown): Promise<void> {
 
 /** Lets what a hit sound left ringing die down before the next recording. */
 async function settle(): Promise<void> {
-  await quietFor(600);
+  await playFor(600);
 }
 
 beforeAll(async () => {
