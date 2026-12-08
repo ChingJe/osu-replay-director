@@ -74,7 +74,7 @@ export class ThroughSkins {
 
   /**
    * The renderer that draws a frame (the host when none else does): while the failure effect shows
-   * (`overlaid`) it works on the stage of the renderer that draws the play, so a frame under it is
+   * (the host has an overlay) it works on the stage of the renderer that draws the play, so a frame under it is
    * drawn by the failure's own renderer, or by the host when it has none. The play is given its
    * look, and the cursor's trail starts over when another renderer draws than the last time.
    */
