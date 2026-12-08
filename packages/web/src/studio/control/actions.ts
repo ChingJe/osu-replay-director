@@ -117,6 +117,12 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
   }
 }
 
+/** What the studio says of an undo or a redo that gave back the step `label` (null: there was none). */
+export function historyMessage(type: 'undo' | 'redo', label: string | null): string {
+  if (label === null) return `Nothing to ${type}`;
+  return `${type === 'undo' ? 'Undid' : 'Redid'}: ${label}`;
+}
+
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
 export function studioKey(press: KeyPress): StudioAction | null {
   if (press.ctrlKey && !press.metaKey && !press.altKey) {
