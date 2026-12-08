@@ -43,7 +43,6 @@ import { createObjectLayers, createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
-import { lookPair } from './look-pair.ts';
 import type { PlayDrawLook, PlayRoute } from './play-route.ts';
 import { PlayLook } from './play-look.ts';
 import type { FrameLayout } from './hud/element.ts';
@@ -57,9 +56,9 @@ import { ObjectViews } from './object-views.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { RendererShots } from './shots.ts';
-import { DrawerSet } from './drawer-set.ts';
 import type { ShotIndex } from './shots.ts';
 import { SliderBodyFactory } from './slider-body.ts';
+import { ThroughSkins } from './through-skin.ts';
 import { useSoftwareTextCanvases } from './text-canvas.ts';
 import type {
   LookOptions,
@@ -109,12 +108,7 @@ export class GameRenderer {
   /** See {@link GameRenderer.stageLook}. */
   private readonly look: StageLook = {
     stage: this.stage,
-    play: new PlayLook(this.stage, () => [
-      this.playfield,
-      this.spinnerLayer,
-      this.flashlight.container,
-      this.shots.layer,
-    ]),
+    play: new PlayLook(this.stage, () => this.playLayers()),
   };
   private hud: Hud;
   private readonly skinIni: SkinIni;
@@ -123,17 +117,8 @@ export class GameRenderer {
   private readonly shots: RendererShots;
   private dimAmount: number;
   private blurAmount = 0;
-  /** What a live frame is drawn with at each time; null: this renderer's own skin and `setLook`. */
-  private routing: ((time: number) => PlayRoute | null) | null = null;
-  /** How the play is drawn while the failure effect shows (see `setFailurePlay`). */
-  private failurePlay: { readonly game: GameRenderer | null; readonly look: PlayDrawLook } | null =
-    null;
-  /** The picture of this renderer and the failure's, as the effect is given it. */
-  private failureLook: { readonly game: GameRenderer; readonly look: StageLook } | null = null;
-  /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
-  private lastDrawer: GameRenderer | null = null;
-  /** The renderers that drew a frame for this one, for `reset`. */
-  private readonly drawers = new DrawerSet<GameRenderer>();
+  /** The frames whose play another renderer (of another skin) draws. */
+  private readonly through: ThroughSkins;
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
   /** Size of the output frame: fixed for the renderer's lifetime. */
@@ -322,7 +307,23 @@ export class GameRenderer {
     };
     this.canvas.addEventListener('webglcontextlost', this.onContextLost);
 
+    this.through = new ThroughSkins(this, {
+      renderer,
+      root: this.root,
+      stage: this.stage,
+      playLayers: () => this.playLayers(),
+      hudLayer: () => this.hud.container,
+      overlay: () => this.overlay,
+      updateHud: (frame) => this.hud.update(frame.hud, frame.time),
+      drawPlayOver: (other, frame) => other.drawPlayOver(frame, this.layout, this.fit),
+    });
+
     this.resize();
+  }
+
+  /** The layers of the play (not the background or the HUD): the objects, the spinners, the flashlight's darkness, the cursor. */
+  private playLayers(): readonly Container[] {
+    return [this.playfield, this.spinnerLayer, this.flashlight.container, this.shots.layer];
   }
 
   /** The layout of the frame with the playfield in its own place (the time line moves it, see `VideoLook.playfield`). */
@@ -478,67 +479,16 @@ export class GameRenderer {
    */
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
-    const route = this.routing === null ? null : this.routing(frame.time);
-    // While the failure effect shows it works on the stage of the renderer that draws the play: a
-    // frame under it is drawn by the failure's own renderer, or here when it has none.
-    const failure = this.overlay === null ? null : this.failurePlay;
-    const game = this.overlay === null ? (route?.game ?? null) : (failure?.game ?? null);
-    const drawer = game ?? this;
+    const route = this.through.routeAt(frame.time);
     if (route !== null) this.setBackground(route.background.dim, route.background.blur);
-    const look = failure?.look ?? route?.look;
-    if (look !== undefined) drawer.setPlayLook(look);
-    if (drawer !== this.lastDrawer && this.lastDrawer !== null) drawer.reset();
-    this.lastDrawer = drawer;
+    const drawer = this.through.choose(route);
     this.followPlayfield(frame.time);
     if (drawer === this) {
       this.prepare(frame);
       this.renderer.render(this.root);
       return;
     }
-    this.drawers.add(drawer);
-    this.renderThrough(frame, drawer);
-  }
-
-  /**
-   * Draws the frame with the play drawn by `other` (a renderer of another skin sharing this one's
-   * WebGL context): the background and the HUD behind the playfield, the play, then the rest of
-   * the HUD over it, as this renderer's own frame is layered.
-   */
-  private renderThrough(frame: RenderFrame, other: GameRenderer): void {
-    const above = this.hud.container;
-    this.hud.update(frame.hud, frame.time);
-    const children = [...this.stage.children];
-    const shown = children.map((child) => child.visible);
-    const play = new Set<Container>([
-      this.playfield,
-      this.spinnerLayer,
-      this.flashlight.container,
-      this.shots.layer,
-      above,
-    ]);
-    // The failure effect's own layers (the tint, the stamp) go over the play, with the HUD.
-    const overlay = this.overlay;
-    const overlayShown = overlay?.visible ?? false;
-    try {
-      // The background and what lies behind the playfield.
-      children.forEach((child, i) => {
-        child.visible = shown[i]! && !play.has(child);
-      });
-      if (overlay !== null) overlay.visible = false;
-      this.renderer.render(this.root);
-      other.drawPlayOver(frame, this.layout, this.fit);
-      // The HUD over the play, as it is when it is not hidden.
-      children.forEach((child, i) => {
-        child.visible = shown[i]! && child === above;
-      });
-      if (overlay !== null) overlay.visible = overlayShown;
-      this.renderer.render({ container: this.root, clear: false });
-    } finally {
-      children.forEach((child, i) => {
-        child.visible = shown[i]!;
-      });
-      if (overlay !== null) overlay.visible = overlayShown;
-    }
+    this.through.draw(frame, drawer);
   }
 
   /**
@@ -569,8 +519,7 @@ export class GameRenderer {
    * this renderer's own skin and `setLook`.
    */
   setPlayRouting(routing: ((time: number) => PlayRoute | null) | null): void {
-    this.routing = routing;
-    this.lastDrawer = null;
+    this.through.setRouting(routing);
   }
 
   /** Dims the background by `dim` (0–1) and blurs it by `blur` (frame pixels), when that changed. */
@@ -669,13 +618,7 @@ export class GameRenderer {
    * (which the failure effect sinks and fades); nothing else of the scene.
    */
   get stageLook(): StageLook {
-    const other = this.overlay === null ? null : (this.failurePlay?.game ?? null);
-    if (other === null) return this.look;
-    // The play of another skin is drawn by `other`: the effect changes its picture alike.
-    if (this.failureLook?.game !== other) {
-      this.failureLook = { game: other, look: lookPair(this.look, other.stageLook) };
-    }
-    return this.failureLook.look;
+    return this.through.stageLook(this.look);
   }
 
   /**
@@ -685,7 +628,7 @@ export class GameRenderer {
    * renderers (`stageLook`).
    */
   setFailurePlay(play: { game: GameRenderer | null; look: PlayDrawLook } | null): void {
-    this.failurePlay = play;
+    this.through.setFailurePlay(play);
   }
 
   /** Draws `overlay` over the picture (the player's failure effect), or nothing over it (null). */
@@ -769,8 +712,7 @@ export class GameRenderer {
   reset(): void {
     if (this.destroyed) return;
     this.shots.resetAll();
-    this.lastDrawer = null;
-    this.drawers.resetAll();
+    this.through.reset();
   }
 
   /**
