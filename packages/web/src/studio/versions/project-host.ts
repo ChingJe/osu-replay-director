@@ -515,7 +515,7 @@ export class ProjectHost {
    * new edit). `started` says which step the load began for: that step is fitted wherever it is
    * now, and the step the project is at now only when it wants this very play. One that wants
    * another is left as it is, since the play fits the step that began the load and not it; the
-   * playback is loaded again for it once this one is up. Without `started` nothing moved: the
+   * playback is loaded again for it once this one is up (edits meanwhile read this play's facts). Without `started` nothing moved: the
    * project is at the step the load began for and wants the look it loaded with.
    */
   attach(
@@ -603,12 +603,15 @@ export class ProjectHost {
         return made.origin === 'fitted' ? made.project : earlier;
       });
     }
+    // The play is the one that was loaded whichever step the project is at: a step it is moved to
+    // before the playback is shown (a redo while the sounds load) is edited against these facts.
+    this.facts = facts;
+    state.rebase(edit);
     if (!sameLook(started.wanted(), loadedWith)) {
+      this.attachedLook = loadedWith;
       return { state, origin: 'kept', notes: [] };
     }
-    this.facts = facts;
     const { project, origin, notes } = fitted(state.committed);
-    state.rebase(edit);
     if (origin !== 'kept') {
       // The play changed because the last step changed the skin or the gameplay look (Skip intro
       // moves where the gameplay starts): the step keeps the history and takes the fitted time

@@ -145,6 +145,23 @@ describe('a play that loads while the history moves', () => {
     expect(state.undoLabel).toBe('Skip intro');
   });
 
+  it('edits the step it is redone to with the facts of the play that loaded', () => {
+    const { projects, state } = opened();
+    state.commit({ skipIntro: false }, 'Skip intro');
+    const begun = loadStart(projects);
+    state.undo();
+    projects.attach(SKIPPED, context, SKIPPED_LOOK, begun);
+    // A redo before the playback is shown (it still loads sounds): the playback and the step are
+    // the intro skipped, and no load follows.
+    expect(state.redo()).toBe('Skip intro');
+    expect(state.editContext().facts).toBe(SKIPPED);
+    // That play is what the project was last fitted to: the same look with another play is a play
+    // that changed by itself, which starts the history anew.
+    const longer = { ...SKIPPED, play: { ...SKIPPED.play, end: SKIPPED.play.end + 3000 } };
+    projects.attach(longer, context, SKIPPED_LOOK, loadStart(projects));
+    expect(state.undoLabel).toBeNull();
+  });
+
   it('copes with the step the load began for being dropped by a new edit after an undo', () => {
     const { projects, state } = opened();
     state.commit({ skipIntro: false }, 'Skip intro');
