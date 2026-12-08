@@ -11,6 +11,9 @@ import { openProject as openStoredProject, projectOf } from '../src/project/proj
 import type { LoadLook } from '../src/project/load-look.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+import { lookOfOptions, withProjectAuto, withProjectLook } from '../src/play/project-look.ts';
+import type { PlaybackOptions } from '../src/play/playback-types.ts';
+import type { LoadStart, ProjectHost } from '../src/studio/versions/project-host.ts';
 
 /**
  * What a project made with the default settings keeps besides its time line (the skin and gameplay
@@ -26,6 +29,27 @@ export const LOAD_LOOK: LoadLook = {
   skipIntro: DEFAULT_PREFS.playback.skipIntro,
   autoMods: [],
 };
+
+/**
+ * What a load of the playback begun at `step` of the project's history (by default the step it is
+ * at now) tells `ProjectHost.attach`: the look the project wants when the load ends is read from
+ * the project then, as the loader reads it.
+ */
+export function loadStart(projects: ProjectHost, step: object | null = projects.step): LoadStart {
+  return {
+    step,
+    // As the playback screen reads it: the options a playback is loaded with, made from the project.
+    wanted: () => {
+      const options = {
+        target: { skinId: DEFAULT_PREFS.skinId },
+        playback: DEFAULT_PREFS.playback,
+        replay: projects.play.kind === 'auto' ? null : {},
+        auto: DEFAULT_PREFS.auto,
+      } as unknown as PlaybackOptions;
+      return lookOfOptions(withProjectAuto(withProjectLook(options, projects.look), projects));
+    },
+  };
+}
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */
 export const FACTS: PlayFacts = {

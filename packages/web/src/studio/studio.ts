@@ -29,7 +29,7 @@ import { askRename, askSaveAs } from './versions/version-actions.ts';
 import type { VersionMenu } from './versions/version-menu.ts';
 import type { Inspector } from './panel/inspector.ts';
 import type { StudioPlayhead } from './control/playhead.ts';
-import { runStudioAction } from './control/actions.ts';
+import { historyMessage, runStudioAction } from './control/actions.ts';
 import type { PlanSource } from './preview/plan-source.ts';
 import { addAndReport } from './library/library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
@@ -487,12 +487,7 @@ export class Studio {
         return;
       case 'undo':
       case 'redo': {
-        const label = action.type === 'undo' ? state.undo() : state.redo();
-        toast(
-          label === null
-            ? `Nothing to ${action.type}`
-            : `${action.type === 'undo' ? 'Undid' : 'Redid'}: ${label}`,
-        );
+        toast(historyMessage(action.type, action.type === 'undo' ? state.undo() : state.redo()));
         return;
       }
       case 'nudge':

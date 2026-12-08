@@ -38,6 +38,7 @@ import { createPlaybackRenderer } from '../playback/playback-setup.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { AutoCommit } from './auto-commit.ts';
+import { followHistoryKeys } from './history-keys.ts';
 import { createPlayContext } from './playback-context.ts';
 import { exportVideoOf } from './export-video.ts';
 import { buildChrome } from './playback-chrome.ts';
@@ -359,6 +360,17 @@ function mountOnce(
     });
   };
   follow();
+  // The studio's keys come with the playback it is part of: until this one has loaded, Ctrl+Z
+  // and Ctrl+Y still take the project's history, which is the project's and not the playback's.
+  if (resume?.studio === true) {
+    followHistoryKeys({
+      signal: lifetime.signal,
+      state: () => project.state,
+      // Also after a load that failed: an undo then loads again, as a skin chosen does.
+      withoutStudio: () => ctx.loaded === null,
+      toast: (message) => showToast(message, 'info'),
+    });
+  }
   loadPlayback(ctx).then(
     ({ loaded, setup, look, environment: drawn }) => {
       if (ctx.disposed) {

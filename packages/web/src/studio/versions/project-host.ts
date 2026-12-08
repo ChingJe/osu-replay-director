@@ -118,6 +118,14 @@ export interface Attached {
   readonly notes: readonly string[];
 }
 
+/** What a load of the playback began from, which `attach` needs to put its play to the right step. */
+export interface LoadStart {
+  /** The step of the project's history when the load read the project's look (`ProjectHost.step`). */
+  readonly step: object | null;
+  /** The look the project wants now, read when the load has finished. */
+  readonly wanted: () => LoadLook;
+}
+
 /** Gives a new project the look of the layout preset it starts from (see `startNewProject`). */
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
 
@@ -490,6 +498,11 @@ export class ProjectHost {
     return this.current;
   }
 
+  /** The step of the project's history now (by identity, see `LoadStart`); null before the playback has loaded. */
+  get step(): object | null {
+    return this.current?.step ?? null;
+  }
+
   /**
    * The state for a play with `facts`. A first time it is made from the stored project (or a new
    * one); later the state is kept and its time line fitted to the facts; when that changed anything the
@@ -497,14 +510,22 @@ export class ProjectHost {
    * look: that step then keeps the history and takes the fitted time line with it (`loadedWith` is
    * the look the play was loaded with). `context` gives what edits need of the page (the drawn
    * boxes, the lengths of files), read at every edit.
+   *
+   * The play takes a while to load, and the history may have moved meanwhile (an undo, a redo, a
+   * new edit). `started` says which step the load began for: that step is fitted wherever it is
+   * now, and the step the project is at now only when it wants this very play. One that wants
+   * another is left as it is, since the play fits the step that began the load and not it; the
+   * playback is loaded again for it once this one is up (edits meanwhile read this play's facts).
+   * Without `started` nothing moved: the project is at the step the load began for and wants the
+   * look it loaded with.
    */
   attach(
     facts: Readonly<PlayFacts>,
     context: () => PageEditContext,
     loadedWith: LoadLook,
+    started: LoadStart = { step: null, wanted: () => loadedWith },
   ): Attached {
     this.context = context;
-    this.facts = facts;
     const edit = (): EditContext => ({
       ...this.context!(),
       styles: currentStyles(),
@@ -520,6 +541,7 @@ export class ProjectHost {
       fallbackSkin: this.startSeed(),
     });
     if (this.current === null) {
+      this.facts = facts;
       const { project, origin, notes } = projectOf(
         this.opened,
         this.rules(),
@@ -551,27 +573,46 @@ export class ProjectHost {
       return { state, origin, notes };
     }
     const state = this.current;
-    const { project, origin, notes } = projectOf(
-      {
-        look: state.committed,
-        rules: null,
-        tracks: null,
-        // A time line made again keeps the look of the playfields it has.
-        seed: newPlayfieldSeed(state.committed.timeline, this.startSeed()),
-        auto: state.committed.auto,
-        notice: null,
-        kept: {
-          timeline: state.committed.timeline,
-          inOut: state.committed.inOut,
-          loudness: state.committed.loudness,
-          media: state.committed.media,
+    // The project fitted to the play, with what a time line made again needs of the project.
+    const fitted = (of: StudioProject) =>
+      projectOf(
+        {
+          look: of,
+          rules: null,
+          tracks: null,
+          // A time line made again keeps the look of the playfields it has.
+          seed: newPlayfieldSeed(of.timeline, this.startSeed()),
+          auto: of.auto,
+          notice: null,
+          kept: {
+            timeline: of.timeline,
+            inOut: of.inOut,
+            loudness: of.loudness,
+            media: of.media,
+          },
         },
-      },
-      this.rules(),
-      facts,
-      playerBackgroundDim(),
-    );
+        this.rules(),
+        facts,
+        playerBackgroundDim(),
+      );
+    // The step the load began for was undone (or has a step after it): it is fitted where it is, so
+    // that a redo gives the step as it is fitted to this play. A time line made again is not put
+    // in a step the user is not at.
+    if (started.step !== null && started.step !== state.step) {
+      state.refitStep(started.step, (earlier) => {
+        const made = fitted(earlier);
+        return made.origin === 'fitted' ? made.project : earlier;
+      });
+    }
+    // The play is the one that was loaded whichever step the project is at: a step it is moved to
+    // before the playback is shown (a redo while the sounds load) is edited against these facts.
+    this.facts = facts;
     state.rebase(edit);
+    if (!sameLook(started.wanted(), loadedWith)) {
+      this.attachedLook = loadedWith;
+      return { state, origin: 'kept', notes: [] };
+    }
+    const { project, origin, notes } = fitted(state.committed);
     if (origin !== 'kept') {
       // The play changed because the last step changed the skin or the gameplay look (Skip intro
       // moves where the gameplay starts): the step keeps the history and takes the fitted time

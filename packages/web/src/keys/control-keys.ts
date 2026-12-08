@@ -31,6 +31,19 @@ export function controlUsesKey(target: Element | null, key: string): boolean {
   return false;
 }
 
+/** Whether a dialog has the keyboard: `target` is in one, or one is open. */
+export function dialogHasKeys(target: Element | null): boolean {
+  return Boolean(target?.closest?.('dialog')) || document.querySelector('dialog[open]') !== null;
+}
+
+/**
+ * Whether the control or popup `target` is in acts on `key` itself: an open listbox or menu takes
+ * every key, and the rest are as `controlUsesKey` says.
+ */
+export function popupOrControlUsesKey(target: Element | null, key: string): boolean {
+  return Boolean(target?.closest?.('select, .menu')) || controlUsesKey(target, key);
+}
+
 /**
  * Whether `target` is somewhere to type text (a text-like field, a text area, an editable
  * element): the keys that move its caret are its own then.
