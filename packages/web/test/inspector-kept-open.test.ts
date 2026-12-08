@@ -113,18 +113,24 @@ function openIt(made: InspectorType): void {
 }
 
 describe('a select of the inspector whose panel is drawn again while its list is open', () => {
-  it('stays open, scrolled, on its item, when the playhead moves (a redraw of the panel)', () => {
+  it('is not drawn again as the playhead moves while its list is open, and is when it closes', () => {
     const { made, clock } = inspector();
     openIt(made);
     const before = select(made);
     for (const frame of [1, 2, 3]) {
       clock.playhead = frame * 100;
       made.update();
-      expect(select(made), `frame ${frame}`).not.toBe(before);
+      // The very items a press began on are still on the page.
+      expect(select(made), `frame ${frame}`).toBe(before);
       expect(isOpen(made), `frame ${frame}`).toBe(true);
       expect(list(made).scrollTop).toBe(29);
       expect(FakeElement.focused).toBe(option(made, 'neon'));
     }
+    option(made, 'neon').click();
+    expect(isOpen(made)).toBe(false);
+    // The first update after it closes draws what was missed.
+    made.update();
+    expect(select(made)).not.toBe(before);
   });
 
   it('stays open when the panel is made to draw again (a skin loaded, files arrived)', () => {

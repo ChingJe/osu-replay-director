@@ -135,7 +135,9 @@ export class Inspector {
   /** Draws it again even when what it shows did not change (the files' names became known). */
   redraw(): void {
     this.shown = null;
-    this.update();
+    // Not held back by an open list: what made it draw again (a skin answered, files arrived)
+    // is carried over by `keepingOpenMenu`.
+    if (!isScrubbing()) this.refresh();
   }
 
   /** The things the panel is drawn from: it is drawn again when one of them is another. */
@@ -176,6 +178,17 @@ export class Inspector {
   update(): void {
     // A field being dragged is not drawn over: it would end the drag.
     if (isScrubbing()) return;
+    // The panel is drawn again every few frames as the playhead moves, and the items of a list
+    // that is open would be made anew each time: a press on one that a drawing falls in the middle
+    // of is lost, because the item it began on is gone when the pointer is let go. Nothing of
+    // `shown` changes meanwhile, so the first update after the list closes draws what was missed
+    // (a choice closes the list before it is made, so its own drawing follows).
+    if (this.body.querySelector('.menu--listbox.is-open') !== null) return;
+    this.refresh();
+  }
+
+  /** Draws it again when what it is drawn from is other than it was (see `update`). */
+  private refresh(): void {
     const shown = this.inputs();
     // A field being typed in keeps its text: nothing is drawn while what it shows is the same,
     // and when it is drawn again for another change (a field committed just before, drawn on

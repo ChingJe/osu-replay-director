@@ -8,11 +8,11 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
 import { waitForInspector } from './inspector.ts';
-import { launchApp } from './launch.ts';
+import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
-import { quietFor } from './timing.ts';
+import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -36,8 +36,8 @@ const OSU = osuFile({
 });
 
 const SKIN = '[data-select="clip-skin"]';
-/** How many times the panel must be seen drawn again with the list open. */
-const REDRAWS = 4;
+/** How far the playhead must move while the list is open: several of the panel's 120 ms drawings. */
+const MOVED_MS = 800;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -61,8 +61,17 @@ function listNow(): Promise<{ open: boolean; on: string | null }> {
   }, SKIN);
 }
 
+/** The playhead of the studio's preview, video ms. */
+const playhead = (): Promise<number> => page.evaluate(() => window.__ordTestPreview!.time());
+
+/** The skin the selected gameplay clip has now. */
+async function skinNow(): Promise<string> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return playfieldClipsOf((live!.project as { timeline: EditTimeline }).timeline)[0]!.look.skinId!;
+}
+
 describe('a list open in a select of the inspector while the playback plays', () => {
-  it('stays open, on the same item, through the redraws of the panel', async () => {
+  it('is left as it is while the playhead moves, and the panel catches up when it closes', async () => {
     const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
     const [playfield] = playfieldClipsOf((live!.project as { timeline: EditTimeline }).timeline);
     await clickClip(page, playfield!.id);
@@ -76,23 +85,40 @@ describe('a list open in a select of the inspector while the playback plays', ()
     await page.keyboard.press('ArrowDown');
     const chosen = (await listNow()).on;
     expect(chosen).not.toBeNull();
-
-    for (let redraw = 1; redraw <= REDRAWS; redraw++) {
-      // Marks the select on the page; the panel drawing again replaces it with one that has no mark.
-      await page.evaluate((selector) => {
-        document.querySelector(selector)?.setAttribute('data-seen', '');
-      }, SKIN);
-      await page.waitForSelector(`${SKIN}:not([data-seen])`, { timeout: 10_000 });
-      expect(await listNow(), `redraw ${redraw}`).toEqual({ open: true, on: chosen });
-    }
-    // The playback was playing all along: the panel was drawn for its moving playhead.
+    // Marks the select on the page; a drawing of the panel would replace it with one without.
+    await page.evaluate((selector) => {
+      document.querySelector(selector)?.setAttribute('data-seen', '');
+    }, SKIN);
+    const from = await playhead();
+    await until(playhead, (now) => now >= from + MOVED_MS, { timeoutMs: 30_000 });
+    expect(await page.locator(`${SKIN}[data-seen]`).count()).toBe(1);
+    expect(await listNow()).toEqual({ open: true, on: chosen });
     expect((await waitForPreview(page, () => true)).playing).toBe(true);
-    // Not closed by a redraw some time later either.
-    await quietFor(500);
-    expect((await listNow()).open).toBe(true);
 
     await page.keyboard.press('Escape');
     await page.waitForSelector(`${SKIN} .menu--listbox:not(.is-open)`, { state: 'attached' });
+    // The panel is drawn again, for the playhead's place now, by the next tick.
+    await page.waitForSelector(`${SKIN}:not([data-seen])`, { timeout: 10_000 });
+  });
+
+  it('takes the choice of a press that lasts longer than the panel’s drawing interval', async () => {
+    const before = await skinNow();
+    await page.click(`${SKIN} .select__btn`);
+    await page.waitForSelector(`${SKIN} .menu--listbox.is-open`);
+    const values = await page.$$eval(`${SKIN} [role="option"]`, (items) =>
+      items.map((item) => item.getAttribute('data-value')!),
+    );
+    const wanted = values.find((value) => value !== before)!;
+    expect(wanted).toBeDefined();
+    const box = (await page
+      .locator(`${SKIN} [role="option"][data-value="${wanted}"]`)
+      .boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    // Longer than two drawings of the panel: a drawing that replaced the item would lose the click.
+    await spacedBy(300);
+    await page.mouse.up();
+    await until(skinNow, (now) => now === wanted, { timeoutMs: 30_000 });
     expect((await listNow()).open).toBe(false);
   });
 });
