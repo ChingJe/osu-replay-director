@@ -4,7 +4,7 @@
 // clip, a failure, two tracks and a faster clock.
 import { describe, expect, it } from 'vitest';
 import { audioSchedule, gameSoundIndex } from '@ord/core/edit';
-import type { EditTimeline, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
+import type { EditTimeline, GameSoundIndex, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
 import type { HitSoundInfo } from '@ord/core';
 import { planMix } from '../src/export/audio/mix-plan.ts';
 import type { SampleSet } from '../src/export/audio/mix-plan.ts';
@@ -112,7 +112,45 @@ function split(
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 5000 } };
 const FAST: PlayFacts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
 
-const CASES: { name: string; facts: PlayFacts; line: () => EditTimeline }[] = [
+/** What a case looks at besides the agreement over every moment. */
+interface Seen {
+  readonly value: EditTimeline;
+  readonly sounds: readonly TimedSound[];
+  readonly heard: readonly ReadonlySet<string>[];
+  readonly index: GameSoundIndex;
+}
+
+/** The play clips of `value`, in the order of their tracks. */
+function playClips(value: EditTimeline): PlaySound[] {
+  return value.audio
+    .flatMap((track) => track.clips)
+    .filter((c): c is PlaySound => c.kind === 'gameplayAudio' && c.part === 'play');
+}
+
+/**
+ * Asserts that some moment outside every clip's `[inPoint, outPoint)` is heard by the export (the
+ * schedule's range is wider than the clip's: a cut's borrowed sound, a failure's tail) and by the
+ * playback screen with the same choice.
+ */
+function expectHeardOutsideClips({ value, sounds, heard, index }: Seen): void {
+  const clips = playClips(value);
+  const outside = sounds.flatMap((sound, k) =>
+    heard[k]!.size > 0 && !clips.some((c) => sound.time >= c.inPoint && sound.time < c.outPoint)
+      ? [k]
+      : [],
+  );
+  expect(outside.length).toBeGreaterThan(0);
+  for (const k of outside) {
+    expect(heard[k]!.has(keyOf(index.at(sounds[k]!.time, 'play'))!)).toBe(true);
+  }
+}
+
+const CASES: {
+  name: string;
+  facts: PlayFacts;
+  line: () => EditTimeline;
+  check?: (seen: Seen) => void;
+}[] = [
   { name: 'a new project', facts: FACTS, line: () => newTimeline() },
   {
     name: 'a split of two skins',
@@ -122,6 +160,20 @@ const CASES: { name: string; facts: PlayFacts; line: () => EditTimeline }[] = [
       split(line, ['builtin:flat', false], ['builtin:neon', true]);
       return line;
     },
+  },
+  {
+    name: 'a cut between two clips of different origin',
+    facts: FACTS,
+    line: () => {
+      const line = newTimeline();
+      const [, two] = split(line, ['builtin:flat', false], ['builtin:neon', true]);
+      // The second clip plays on from 2 s later in the beatmap: the two touch, but are no one
+      // source, so they cross over and each borrows sound past its own end.
+      two!.inPoint += 2000;
+      two!.outPoint += 2000;
+      return line;
+    },
+    check: expectHeardOutsideClips,
   },
   {
     name: 'a gap in the game sound',
@@ -156,6 +208,7 @@ const CASES: { name: string; facts: PlayFacts; line: () => EditTimeline }[] = [
   {
     name: 'a failed play',
     facts: FAILED,
+    check: expectHeardOutsideClips,
     line: () => {
       const line = newTimeline(undefined, FAILED);
       for (const track of line.audio) {
@@ -204,6 +257,17 @@ const CASES: { name: string; facts: PlayFacts; line: () => EditTimeline }[] = [
       });
       return line;
     },
+    check: ({ value, sounds, index }) => {
+      // Over the upper track's clip the choice is the upper track's, not the lower one's.
+      const over = playClips(value).find((c) => c.id === 'over-clip')!;
+      const inside = sounds.filter(
+        (sound) => sound.time >= over.inPoint && sound.time < over.outPoint,
+      );
+      expect(inside.length).toBeGreaterThan(0);
+      for (const sound of inside) {
+        expect(keyOf(index.at(sound.time, 'play'))).toBe('builtin:arcade|ignore');
+      }
+    },
   },
   {
     name: 'a faster clock',
@@ -217,7 +281,7 @@ const CASES: { name: string; facts: PlayFacts; line: () => EditTimeline }[] = [
 ];
 
 describe('the playback screen hears what the export hears', () => {
-  for (const { name, facts, line } of CASES) {
+  for (const { name, facts, line, check } of CASES) {
     it(`for ${name}`, () => {
       const value = line();
       const sounds = soundsOf(facts);
@@ -237,6 +301,7 @@ describe('the playback screen hears what the export hears', () => {
           audible++;
         }
       });
+      check?.({ value, sounds, heard, index });
       // The failsound is heard exactly where the export plays one.
       const fail = keyOf(index.at(FAILED.play.failTime!, 'fail'));
       if (fail === null) expect([...failed]).toEqual([]);
