@@ -515,8 +515,9 @@ export class ProjectHost {
    * new edit). `started` says which step the load began for: that step is fitted wherever it is
    * now, and the step the project is at now only when it wants this very play. One that wants
    * another is left as it is, since the play fits the step that began the load and not it; the
-   * playback is loaded again for it once this one is up (edits meanwhile read this play's facts). Without `started` nothing moved: the
-   * project is at the step the load began for and wants the look it loaded with.
+   * playback is loaded again for it once this one is up (edits meanwhile read this play's facts).
+   * Without `started` nothing moved: the project is at the step the load began for and wants the
+   * look it loaded with.
    */
   attach(
     facts: Readonly<PlayFacts>,

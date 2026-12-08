@@ -2,8 +2,9 @@
  * Undo and redo while the studio's playback loads again. The studio is part of the mounted
  * playback, so its keys are gone from the moment the playback is mounted again (a skin chosen, an
  * undo that changes the look) until the new one has loaded; the project and its history stay. A
- * Ctrl+Z pressed then (or after a load that failed, which has no studio either) is not lost: it takes the project's last step as it does in the studio, and
- * the playback loaded for the step before is loaded again for the one the project is at.
+ * Ctrl+Z pressed then (or after a load that failed, which has no studio either) is not lost: it
+ * takes the project's last step as it does in the studio, and the playback loaded for the step
+ * before is loaded again for the one the project is at.
  */
 
 import { dialogHasKeys, popupOrControlUsesKey } from '../keys/control-keys.ts';
