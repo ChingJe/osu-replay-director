@@ -21,7 +21,7 @@ export interface ThroughHost {
   readonly root: Container;
   readonly stage: Container;
   /** The layers of the play: the objects, the spinners, the flashlight's darkness, the cursor. */
-  playLayers(): readonly Container[];
+  readonly playLayers: readonly Container[];
   /** The HUD's layer over the play. */
   hudLayer(): Container;
   /** The failure effect's layers, drawn over the play with the HUD; null without an effect. */
@@ -46,6 +46,9 @@ export class ThroughSkins {
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for the host, for `reset`. */
   private readonly drawers = new DrawerSet<GameRenderer>();
+  /** The stage's children and whether each showed, noted by `draw` (kept to be filled again each frame). */
+  private readonly children: Container[] = [];
+  private readonly shown: boolean[] = [];
 
   /** `self` is the host as a renderer: the one that draws when no other does. */
   constructor(self: GameRenderer, host: ThroughHost) {
@@ -114,34 +117,37 @@ export class ThroughSkins {
    */
   draw(frame: RenderFrame, other: GameRenderer): void {
     this.drawers.add(other);
-    const { host } = this;
+    const { host, children, shown } = this;
     const above = host.hudLayer();
     host.updateHud(frame);
-    const children = [...host.stage.children];
-    const shown = children.map((child) => child.visible);
-    const play = new Set<Container>([...host.playLayers(), above]);
+    // Drawn for every frame: the lists are the same ones each time.
+    children.length = 0;
+    shown.length = 0;
+    for (const child of host.stage.children) {
+      children.push(child);
+      shown.push(child.visible);
+    }
     // The failure effect's own layers (the tint, the stamp) go over the play, with the HUD.
     const overlay = host.overlay();
     const overlayShown = overlay?.visible ?? false;
     try {
       // The background and what lies behind the playfield.
-      children.forEach((child, i) => {
-        child.visible = shown[i]! && !play.has(child);
-      });
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i]!;
+        child.visible = shown[i]! && child !== above && !host.playLayers.includes(child);
+      }
       if (overlay !== null) overlay.visible = false;
       host.renderer.render(host.root);
       host.drawPlayOver(other, frame);
       // The HUD over the play, as it is when it is not hidden.
-      children.forEach((child, i) => {
-        child.visible = shown[i]! && child === above;
-      });
+      for (let i = 0; i < children.length; i++)
+        children[i]!.visible = shown[i]! && children[i] === above;
       if (overlay !== null) overlay.visible = overlayShown;
       host.renderer.render({ container: host.root, clear: false });
     } finally {
-      children.forEach((child, i) => {
-        child.visible = shown[i]!;
-      });
+      for (let i = 0; i < children.length; i++) children[i]!.visible = shown[i]!;
       if (overlay !== null) overlay.visible = overlayShown;
+      children.length = 0;
     }
   }
 }

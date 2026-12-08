@@ -108,8 +108,10 @@ export class GameRenderer {
   /** See {@link GameRenderer.stageLook}. */
   private readonly look: StageLook = {
     stage: this.stage,
-    play: new PlayLook(this.stage, () => this.playLayers()),
+    play: new PlayLook(this.stage, () => this.playLayers),
   };
+  /** The layers of the play (not the background or the HUD): the objects, the spinners, the flashlight's darkness, the cursor. */
+  private readonly playLayers: readonly Container[];
   private hud: Hud;
   private readonly skinIni: SkinIni;
   private readonly hitWindows: Readonly<HitWindows>;
@@ -238,6 +240,12 @@ export class GameRenderer {
       this.cursorSize(config.options),
     );
     this.stage.addChild(this.flashlight.container, this.hud.container, this.shots.layer);
+    this.playLayers = [
+      this.playfield,
+      this.spinnerLayer,
+      this.flashlight.container,
+      this.shots.layer,
+    ];
 
     const difficulty = beatmap.difficulty;
     this.views = new ObjectViews(this.context, this.objects, {
@@ -258,7 +266,7 @@ export class GameRenderer {
       renderer,
       root: this.root,
       stage: this.stage,
-      playLayers: () => this.playLayers(),
+      playLayers: this.playLayers,
       hudLayer: () => this.hud.container,
       overlay: () => this.overlay,
       updateHud: (frame) => this.hud.update(frame.hud, frame.time),
@@ -266,11 +274,6 @@ export class GameRenderer {
     });
 
     this.resize();
-  }
-
-  /** The layers of the play (not the background or the HUD): the objects, the spinners, the flashlight's darkness, the cursor. */
-  private playLayers(): readonly Container[] {
-    return [this.playfield, this.spinnerLayer, this.flashlight.container, this.shots.layer];
   }
 
   /** The layout of the frame with the playfield in its own place (the time line moves it, see `VideoLook.playfield`). */
