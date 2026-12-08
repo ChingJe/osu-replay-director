@@ -4,10 +4,11 @@
  * and one that fails is told once and heard in the playback's own.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import type { EditTimeline, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
 import { PlayerSounds } from '../src/play/player-sounds.ts';
+import type { ChosenHitSounds } from '../src/playback/session.ts';
 import type { HitSoundPlayer } from '../src/audio/hitsound-player.ts';
-import { newTimeline } from './project-fixtures.ts';
+import { FACTS, newTimeline } from './project-fixtures.ts';
 
 const loaded = vi.hoisted(() => [] as string[]);
 const fails = vi.hoisted(() => new Set<string>());
@@ -30,6 +31,12 @@ vi.mock('../src/audio/hitsounds.ts', () => ({ createSampleSources: () => ({}) })
 vi.mock('../src/playback/beatmap-overrides.ts', () => ({ playedSampleFolder: () => ({}) }));
 
 type PlaySound = Extract<GameplayAudioClip, { part: 'play' }>;
+
+/** A moment that is heard: its player (or null where it is not made yet); a moment with no game sound is a failure here. */
+function chosen(heard: ReturnType<PlayerSounds['at']>): ChosenHitSounds | null {
+  if (heard === 'none') throw new Error('The moment has no game sound');
+  return heard;
+}
 
 /** The game sound of a new project split in two halves, each with the skin and choice given. */
 function twoSounds(first: [string, boolean], second: [string, boolean]): EditTimeline {
@@ -57,6 +64,7 @@ function make(
   line: EditTimeline | null,
   problems: string[] = [],
   library: ReadonlySet<string> | null = null,
+  facts: PlayFacts = FACTS,
 ) {
   const own = { name: 'own' } as unknown as HitSoundPlayer;
   const sounds = new PlayerSounds({
@@ -68,6 +76,8 @@ function make(
     },
     skinId: 'builtin:clean',
     own,
+    facts,
+    frameMs: () => 1000 / 60,
     timeline: () => line,
     skins: async () => library,
     onProblem: (message) => problems.push(message),
@@ -86,7 +96,7 @@ describe('the hit sounds of the playback screen', () => {
     expect(none.sounds.at(1000, 'play')).toBeNull();
     const same = make(twoSounds(['builtin:clean', false], ['builtin:clean', false]));
     await same.sounds.follow();
-    expect(same.sounds.at(1000, 'play')?.player).toBe(same.own);
+    expect(chosen(same.sounds.at(1000, 'play'))?.player).toBe(same.own);
     expect(loaded).toEqual([]);
   });
 
@@ -98,8 +108,8 @@ describe('the hit sounds of the playback screen', () => {
       .filter((clip): clip is PlaySound => clip.kind === 'gameplayAudio' && clip.part === 'play');
     await sounds.follow();
     expect(loaded).toEqual(['builtin:flat']);
-    const heardFirst = sounds.at(first!.inPoint + 1, 'play');
-    const heardSecond = sounds.at(second!.inPoint + 1, 'play');
+    const heardFirst = chosen(sounds.at(first!.inPoint + 1, 'play'));
+    const heardSecond = chosen(sounds.at(second!.inPoint + 1, 'play'));
     expect(heardFirst?.player).toBe(own);
     expect(heardSecond?.player).not.toBe(own);
     expect(heardSecond?.spinnerFrequencyModulate).toBe(true);
@@ -156,14 +166,14 @@ describe('the hit sounds of the playback screen', () => {
     line.audio.push({ ...track, id: 'over', muted: true, clips: over } as typeof track);
     const { sounds, own } = make(line);
     await sounds.follow();
-    const at = over[0]!.start + 1;
-    expect(sounds.at(at, 'play')?.player).not.toBe(own);
-    expect(sounds.at(at, 'play')?.spinnerFrequencyModulate).toBe(true);
-    // Where only muted clips cover the moment, the playback's own is heard.
+    const at = (over[0] as PlaySound).inPoint + 1;
+    expect(chosen(sounds.at(at, 'play'))?.player).not.toBe(own);
+    expect(chosen(sounds.at(at, 'play'))?.spinnerFrequencyModulate).toBe(true);
+    // Where only muted clips cover the moment, nothing is heard.
     track.muted = true;
     const muted = make(line);
     await muted.sounds.follow();
-    expect(muted.sounds.at(at, 'play')?.player).toBe(muted.own);
+    expect(muted.sounds.at(at, 'play')).toBe('none');
   });
 
   it('tells once of a broken skin whatever the switch of the clips that use it', async () => {
@@ -187,6 +197,113 @@ describe('the hit sounds of the playback screen', () => {
     await sounds.follow();
     expect(loaded).toEqual([]);
     expect(problems).toEqual([]);
+  });
+});
+
+/** The first play sound of `line` and its track. */
+function firstSound(line: EditTimeline) {
+  const track = line.audio.find((each) => each.clips.some((c) => c.kind === 'gameplayAudio'))!;
+  const clip = track.clips.find(
+    (c): c is PlaySound => c.kind === 'gameplayAudio' && c.part === 'play',
+  )!;
+  return { track, clip };
+}
+
+describe('where the project has no game sound', () => {
+  beforeEach(() => {
+    loaded.length = 0;
+    fails.clear();
+  });
+
+  it('plays nothing inside a gap cut out of the game sound, and the clip’s own at either side', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', true]);
+    const { track } = firstSound(line);
+    const [one, two] = track.clips as PlaySound[];
+    // Cut a gap of 2 s out of the middle: the second clip starts 2 s later in the video.
+    const hole = one!.outPoint;
+    two!.start += 2000;
+    two!.inPoint += 2000;
+    const { sounds, own } = make(line);
+    await sounds.follow();
+    expect(chosen(sounds.at(hole - 10, 'play'))?.player).toBe(own);
+    expect(sounds.at(hole + 500, 'play')).toBe('none');
+    expect(sounds.at(hole + 2500, 'play')).not.toBe('none');
+    expect(chosen(sounds.at(hole + 2500, 'play'))?.spinnerFrequencyModulate).toBe(true);
+  });
+
+  it('plays nothing where the game sound clip is disabled', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', false]);
+    const [one, two] = firstSound(line).track.clips as PlaySound[];
+    two!.disabled = true;
+    const { sounds, own } = make(line);
+    await sounds.follow();
+    expect(chosen(sounds.at(one!.inPoint + 10, 'play'))?.player).toBe(own);
+    expect(sounds.at(two!.inPoint + 10, 'play')).toBe('none');
+  });
+
+  it('plays nothing on a muted track, and again once it is not muted', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:clean', false]);
+    const { track, clip } = firstSound(line);
+    track.muted = true;
+    const muted = make(line);
+    await muted.sounds.follow();
+    expect(muted.sounds.at(clip.inPoint + 10, 'play')).toBe('none');
+    expect(muted.sounds.at(clip.inPoint + 10, 'fail')).toBe('none');
+    track.muted = false;
+    const heard = make(line);
+    await heard.sounds.follow();
+    expect(chosen(heard.sounds.at(clip.inPoint + 10, 'play'))?.player).toBe(heard.own);
+  });
+
+  it('plays nothing before the first clip and after the last, and loads no skin for a part it does not hear', async () => {
+    const line = twoSounds(['builtin:flat', false], ['builtin:flat', false]);
+    const { track } = firstSound(line);
+    const [one, two] = track.clips as PlaySound[];
+    // Only the first half is kept.
+    track.clips.splice(1, 1);
+    const { sounds } = make(line);
+    await sounds.follow();
+    expect(sounds.at(one!.inPoint - 500, 'play')).toBe('none');
+    expect(sounds.at(two!.inPoint + 500, 'play')).toBe('none');
+    expect(sounds.at(one!.inPoint + 500, 'play')).not.toBe('none');
+  });
+
+  it('plays no failsound without a failure sound clip, whatever the play clips are', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', false]);
+    const { sounds } = make(line);
+    await sounds.follow();
+    expect(sounds.at(firstSound(line).clip.inPoint + 10, 'fail')).toBe('none');
+  });
+
+  it('plays the failsound of the failure sound clip, with its own skin', async () => {
+    const failed: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 4000 } };
+    const line = newTimeline(undefined, failed);
+    const failing = line.audio
+      .flatMap((track) => track.clips)
+      .find(
+        (clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && clip.part === 'fail',
+      )!;
+    expect(failing).toBeDefined();
+    failing.skinId = 'builtin:flat';
+    const { sounds, own } = make(line, [], null, failed);
+    await sounds.follow();
+    const heard = sounds.at(4000, 'fail');
+    expect(heard).not.toBe('none');
+    expect(heard).not.toBeNull();
+    expect((heard as { player: unknown }).player).not.toBe(own);
+    // With the failure sound disabled there is none.
+    failing.disabled = true;
+    const without = make(line, [], null, failed);
+    await without.sounds.follow();
+    expect(without.sounds.at(4000, 'fail')).toBe('none');
+  });
+
+  it('loads nothing for a project that plays nothing', async () => {
+    const line = twoSounds(['builtin:flat', true], ['builtin:neon', true]);
+    firstSound(line).track.muted = true;
+    const { sounds } = make(line);
+    await sounds.follow();
+    expect(loaded).toEqual([]);
   });
 });
 
