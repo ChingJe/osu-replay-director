@@ -8,7 +8,7 @@
  * Until a clip's player is loaded its moments are heard with the playback's own.
  */
 
-import { gameSoundAt, skinEnvironmentsOf } from '@ord/core/edit';
+import { gameSoundClipAt, skinEnvironmentsOf } from '@ord/core/edit';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
@@ -56,6 +56,8 @@ export class PlayerSounds {
   /** The skins that were told of, once each whatever the switch of the clips. */
   private readonly told = new Set<string>();
   private library: Promise<ReadonlySet<string> | null> | null = null;
+  /** The keys of the players of each skin (`keyFor`), made once. */
+  private readonly keys = new Map<string, { readonly kept: string; readonly ignored: string }>();
   private mixedOf: {
     timeline: Readonly<EditTimeline>;
     clips: readonly GameplayAudioClip[];
@@ -65,7 +67,7 @@ export class PlayerSounds {
   constructor(input: PlayerSoundsInput) {
     this.input = input;
     // The playback's own player is the loaded skin with the beatmap folder's samples.
-    this.made.set(keyOf(input.skinId, false), {
+    this.made.set(this.keyFor(input.skinId, false), {
       player: input.own,
       spinnerFrequencyModulate: input.data.skin.ini.general.spinnerFrequencyModulate,
     });
@@ -79,11 +81,23 @@ export class PlayerSounds {
   at(time: number, part: 'play' | 'fail'): ChosenHitSounds | null {
     const timeline = this.input.timeline();
     if (timeline === null) return null;
-    const choice = gameSoundAt(this.mixed(timeline), time, part);
-    return (
-      this.made.get(keyOf(choice.skinId ?? this.input.skinId, choice.ignoreBeatmapHitsounds)) ??
-      null
-    );
+    // Asked for every frame (the loops follow what is tracked), so nothing is made while the clip is the same.
+    const clip = gameSoundClipAt(this.mixed(timeline), time, part);
+    const key =
+      clip === null
+        ? this.keyFor(this.input.skinId, false)
+        : this.keyFor(clip.skinId ?? this.input.skinId, clip.ignoreBeatmapHitsounds);
+    return this.made.get(key) ?? null;
+  }
+
+  /** The key of the player of `skinId` that leaves out the beatmap's samples (`ignore`) or keeps them. */
+  private keyFor(skinId: string, ignore: boolean): string {
+    let keys = this.keys.get(skinId);
+    if (keys === undefined) {
+      keys = { kept: keyOf(skinId, false), ignored: keyOf(skinId, true) };
+      this.keys.set(skinId, keys);
+    }
+    return ignore ? keys.ignored : keys.kept;
   }
 
   /** The game sound clips of `timeline` that are mixed, worked out once for each version of it. */
@@ -111,7 +125,7 @@ export class PlayerSounds {
     const wanted = new Map<string, { skinId: string; ignore: boolean }>();
     for (const clip of soundClips) {
       const skinId = environmentOf(clip)?.skinId ?? this.input.skinId;
-      wanted.set(keyOf(skinId, clip.ignoreBeatmapHitsounds), {
+      wanted.set(this.keyFor(skinId, clip.ignoreBeatmapHitsounds), {
         skinId,
         ignore: clip.ignoreBeatmapHitsounds,
       });

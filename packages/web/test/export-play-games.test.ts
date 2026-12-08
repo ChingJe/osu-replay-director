@@ -252,3 +252,50 @@ describe('the memory the skins take', () => {
     expect(set.extraBytes).toBe(0);
   });
 });
+
+describe('asking for the renderer of a look every frame', () => {
+  it('makes no key while the look and the loaded renderers stay the same', async () => {
+    const { host, set } = games();
+    const own = look('imported:a');
+    const other = look('imported:b');
+    expect(set.of(own)).toBe(host);
+    expect(set.of(other)).toBe(host);
+    const json = vi.spyOn(JSON, 'stringify');
+    for (let frame = 0; frame < 200; frame++) {
+      expect(set.of(own)).toBe(host);
+      expect(set.of(other)).toBe(host);
+    }
+    expect(json).not.toHaveBeenCalled();
+    json.mockRestore();
+  });
+
+  it('answers again when a renderer is loaded or let go of', async () => {
+    const { host, set } = games();
+    const asked = look('imported:a');
+    expect(set.of(asked)).toBe(host);
+    await set.ensure([env('imported:a')]);
+    const loaded = set.of(asked);
+    expect(loaded).not.toBe(host);
+    expect(set.of(asked)).toBe(loaded);
+    await set.ensure([]);
+    expect(set.of(asked)).toBe(host);
+    await set.ensure([env('imported:a')]);
+    expect(set.of(asked)).not.toBe(loaded);
+    set.dispose();
+    expect(set.of(asked)).toBe(host);
+  });
+
+  it('answers by what the look says now when the look object is edited in place', async () => {
+    const { host, set } = games();
+    await set.ensure([env('imported:a')]);
+    const edited = look('imported:a');
+    const loaded = set.of(edited);
+    expect(loaded).not.toBe(host);
+    edited.ignoreBeatmapSkin = true;
+    expect(set.of(edited)).toBe(host);
+    edited.ignoreBeatmapSkin = false;
+    expect(set.of(edited)).toBe(loaded);
+    edited.skinId = 'builtin:clean';
+    expect(set.of(edited)).toBe(host);
+  });
+});

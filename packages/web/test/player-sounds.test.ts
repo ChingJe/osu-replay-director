@@ -189,3 +189,32 @@ describe('the hit sounds of the playback screen', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('asking for the hit sounds of a moment every frame', () => {
+  it('makes no list and no key while the clip stays the same', async () => {
+    const line = twoSounds(['builtin:clean', false], ['builtin:flat', true]);
+    const { sounds } = make(line);
+    const [first, second] = line.audio
+      .flatMap((track) => track.clips)
+      .filter((clip): clip is PlaySound => clip.kind === 'gameplayAudio' && clip.part === 'play');
+    await sounds.follow();
+    // The first ask of each clip works its list of mixed clips out (once for each time line).
+    const times = [first!.inPoint + 1, second!.inPoint + 1];
+    const heard = times.map((time) => sounds.at(time, 'play'));
+    const lists = [
+      vi.spyOn(Array.prototype, 'filter'),
+      vi.spyOn(Array.prototype, 'map'),
+      vi.spyOn(Array.prototype, 'slice'),
+    ];
+    const json = vi.spyOn(JSON, 'stringify');
+    for (let frame = 0; frame < 100; frame++) {
+      expect(sounds.at(times[0]!, 'play')).toBe(heard[0]);
+      expect(sounds.at(times[1]!, 'play')).toBe(heard[1]);
+      sounds.at(times[1]!, 'fail');
+    }
+    for (const spy of lists) expect(spy).not.toHaveBeenCalled();
+    expect(json).not.toHaveBeenCalled();
+    json.mockRestore();
+    for (const spy of lists) spy.mockRestore();
+  });
+});
