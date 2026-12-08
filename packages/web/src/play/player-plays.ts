@@ -9,7 +9,13 @@
  * moment (`GameRenderer.setPlayRouting`).
  */
 
-import { backgroundLookAt, failureLook, playfieldLookAt, skinEnvironmentsOf } from '@ord/core/edit';
+import {
+  NO_BACKGROUND,
+  backgroundClipAt,
+  failureLook,
+  playfieldLookAt,
+  skinEnvironmentsOf,
+} from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -50,6 +56,8 @@ export class PlayerPlays {
   private environmentsKey = '';
   private readonly memoryOwner = `player-skins-${nextOwner++}`;
   private disposed = false;
+  /** The route made last, given again while nothing it says changed (see `routeAt`). */
+  private route: PlayRoute | null = null;
   /** The problems already told. */
   private readonly told = new Set<string>();
   private library: Promise<ReadonlySet<string> | null> | null = null;
@@ -71,22 +79,43 @@ export class PlayerPlays {
     host.setPlayRouting((time) => this.routeAt(time));
   }
 
-  /** How the moment `time` of the replay is drawn. */
+  /**
+   * How the moment `time` of the replay is drawn. Asked for every frame, so it makes nothing
+   * while the answer stays the same: the route made last is given again when the renderer, the
+   * cursor and 300s and the background it says are the same ones.
+   */
   private routeAt(time: number): PlayRoute | null {
     const timeline = this.input.timeline();
     // Before there is a project nothing is routed: the renderer's own look stands.
     if (timeline === null) return null;
     const look = playfieldLookAt(timeline, time);
-    const game = this.games.of(look);
-    return {
-      game: game === this.host ? null : game,
+    const found = this.games.of(look);
+    const game = found === this.host ? null : found;
+    const background = backgroundClipAt(timeline, time);
+    const dim = background === null ? NO_BACKGROUND.dim : background.dim;
+    const blur = background === null ? NO_BACKGROUND.blur : background.blur;
+    const last = this.route;
+    if (
+      last !== null &&
+      last.game === game &&
+      last.look.cursorSize === look.cursorSize &&
+      last.look.automaticCursorSize === look.automaticCursorSize &&
+      last.look.hideHit300 === look.hideHit300 &&
+      last.background.dim === dim &&
+      last.background.blur === blur
+    ) {
+      return last;
+    }
+    this.route = {
+      game,
       look: {
         cursorSize: look.cursorSize,
         automaticCursorSize: look.automaticCursorSize,
         hideHit300: look.hideHit300,
       },
-      background: backgroundLookAt(timeline, time),
+      background: { dim, blur },
     };
+    return this.route;
   }
 
   /**
@@ -169,6 +198,7 @@ export class PlayerPlays {
     this.disposed = true;
     this.host.setPlayRouting(null);
     this.host.setFailurePlay(null);
+    this.route = null;
     this.games.dispose();
     mediaMemory.reserve(this.memoryOwner, 0);
   }
