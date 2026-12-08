@@ -18,7 +18,12 @@ import type {
   RuleSet,
   WidgetSources,
 } from '@ord/core';
-import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/playback/session.ts';
+import {
+  NO_HIT_SOUNDS,
+  PlaybackSession,
+  SOUND_LOOKAHEAD_MS,
+  STALE_SOUND_MS,
+} from '../src/playback/session.ts';
 import type { SessionHitSounds, SessionMusic, SessionOptions } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
@@ -764,6 +769,61 @@ describe('the hit sounds of each moment', () => {
     run(1200);
     expect(asked).toContain('play');
     expect(hitSounds.calls).toContain('hit 8');
+  });
+});
+
+describe('the moments the project has no game sound at', () => {
+  /** Silent from `from` to `to` (beatmap ms), the playback's own sounds elsewhere. */
+  const silentBetween = (from: number, to: number): SessionOptions['hitSoundsAt'] => {
+    return (time) => (time >= from && time < to ? NO_HIT_SOUNDS : null);
+  };
+
+  it('plays no hit sound, tick, combo break, failsound or loop where there is none', () => {
+    const { session, run, hitSounds } = setup({ hitSoundsAt: () => NO_HIT_SOUNDS });
+    session.start(-1000);
+    run(13000);
+    expect(session.game.counts.count300).toBe(3);
+    expect(hitSounds.played).toEqual([]);
+    expect(hitSounds.sliding).toBe(false);
+    expect(hitSounds.loops).toBe(0);
+    expect(hitSounds.spinRates).toEqual([]);
+  });
+
+  it('plays the sounds on either side of a gap and none inside it', () => {
+    // The gap holds the whole slider: its head, ticks, repeats and tail.
+    const { session, run, hitSounds } = setup({ hitSoundsAt: silentBetween(1500, 5900) });
+    session.start(-1000);
+    run(13000);
+    const hits = hitSounds.calls.filter((call) => call.startsWith('hit'));
+    // The circle and the spinner are heard; the slider's four hits are not.
+    expect(hits).toEqual(['hit 8', 'hit 4']);
+    expect(hitSounds.calls).not.toContain('tick');
+  });
+
+  it('stops the slide and the spin that are on when the game sound ends, and starts neither inside the gap', () => {
+    let silent = false;
+    const { session, run, hitSounds } = setup({
+      hitSoundsAt: () => (silent ? NO_HIT_SOUNDS : null),
+    });
+    session.start(-1000);
+    run(2500);
+    expect(hitSounds.sliding).toBe(true);
+    silent = true;
+    run(2600);
+    expect(hitSounds.sliding).toBe(false);
+    silent = false;
+    run(2700);
+    expect(hitSounds.sliding).toBe(true);
+    run(7000);
+    expect(hitSounds.loops).toBe(1);
+    silent = true;
+    run(7100);
+    expect(hitSounds.loops).toBe(0);
+    run(9000);
+    expect(hitSounds.loops).toBe(0);
+    silent = false;
+    run(9100);
+    expect(hitSounds.loops).toBe(1);
   });
 });
 

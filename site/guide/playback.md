@@ -55,7 +55,9 @@ The playback screen draws the project: each moment of the replay looks as the pl
 plays it looks, with that clip's skin, cursor size and 300s, over the dimming of the Background
 clip, so the picture is the same after **Playback view** and in the studio, and matches the exported
 video: the skin HUD elements, the failure effect and the hit sounds each use the skin of their own
-clip. The settings in
+clip. The hit sounds follow the project's game sound as the export does: where a game sound clip is
+cut out, disabled or on a muted track, the playback screen plays no hit sounds there (nor the slider
+and spinner loops, the combo break or the failsound). The settings in
 **Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
 starts with; a project keeps its own, which you change on each playfield clip in the studio (see
 [the studio](/guide/studio#skin-gameplay)).

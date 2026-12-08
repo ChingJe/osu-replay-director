@@ -1,23 +1,26 @@
 /**
  * The hit sounds the playback screen plays. The screen plays the project, so each moment of the
- * replay is heard as the game sound clip that plays it chose: with that clip's skin's samples and,
- * as the clip says, with or without the beatmap folder's. The playback was loaded with its first
- * playfield clip's skin and the beatmap's samples (its own player); a clip that chose another skin,
- * or to ignore the beatmap's samples, has a player of its own, made from the skin's manifest alone
- * (no image of that skin is loaded for a sound) with its samples loaded into the same bank.
- * Until a clip's player is loaded its moments are heard with the playback's own.
+ * replay is heard as the export hears it: the game sound the project's audio schedule has there
+ * (`audioSchedule`, the export's), with that clip's skin's samples and, as the clip says, with or
+ * without the beatmap folder's. Where the schedule has no game sound (the clip cut out, disabled,
+ * or on a muted track) nothing is heard. The playback was loaded with its first playfield clip's
+ * skin and the beatmap's samples (its own player); a clip that chose another skin, or to ignore
+ * the beatmap's samples, has a player of its own, made from the skin's manifest alone (no image
+ * of that skin is loaded for a sound) with its samples loaded into the same bank. Until a clip's
+ * player is loaded its moments are heard with the playback's own; before there is a project, all
+ * of them are.
  */
 
-import { gameSoundClipAt, skinEnvironmentsOf } from '@ord/core/edit';
-import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
+import { audioSchedule, gameSoundIndex } from '@ord/core/edit';
+import type { EditTimeline, GameSoundIndex, PlayFacts } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import type { SampleBank } from '../audio/sample-bank.ts';
 import { loadSoundSkin } from '../playback/load.ts';
 import type { PlayData } from '../playback/load.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
+import { NO_HIT_SOUNDS } from '../playback/session.ts';
 import type { ChosenHitSounds } from '../playback/session.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { SkinResolver } from '../skin/types.ts';
 
 export interface PlayerSoundsInput {
@@ -27,6 +30,10 @@ export interface PlayerSoundsInput {
   readonly skinId: string;
   /** The playback's own player: `data.skin` with the beatmap folder's samples. */
   readonly own: HitSoundPlayer;
+  /** The facts of the play the project's time line is cut from (what its audio schedule is made with). */
+  readonly facts: Readonly<PlayFacts>;
+  /** The project's frame length now, ms (what its audio schedule is made with). */
+  frameMs(): number;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
   /**
@@ -38,6 +45,10 @@ export interface PlayerSoundsInput {
   /** Told once for each skin that could not be loaded (its clips are heard with the playback's own). */
   onProblem(message: string): void;
 }
+
+/** The export's schedule has no solo; which media files are missing does not touch the game sound. */
+const NO_SOLO: ReadonlySet<string> = new Set();
+const NOTHING_OFFLINE: ReadonlySet<string> = new Set();
 
 /** A player of one skin and one choice of the beatmap's samples. */
 interface Made {
@@ -58,9 +69,9 @@ export class PlayerSounds {
   private library: Promise<ReadonlySet<string> | null> | null = null;
   /** The keys of the players of each skin (`keyFor`), made once. */
   private readonly keys = new Map<string, { readonly kept: string; readonly ignored: string }>();
-  private mixedOf: {
+  private heardOf: {
     timeline: Readonly<EditTimeline>;
-    clips: readonly GameplayAudioClip[];
+    index: GameSoundIndex;
   } | null = null;
   private disposed = false;
 
@@ -75,19 +86,19 @@ export class PlayerSounds {
 
   /**
    * The hit sounds of beatmap time `time` (`part` `fail`: the failsound): those of the game sound
-   * clip that plays it. Null where the clip's player is not made yet, and where there is no
-   * project: the playback's own is heard.
+   * the project's schedule has there. `NO_HIT_SOUNDS` where it has none. Null where the clip's
+   * player is not made yet, and where there is no project: the playback's own is heard.
    */
-  at(time: number, part: 'play' | 'fail'): ChosenHitSounds | null {
+  at(time: number, part: 'play' | 'fail'): ChosenHitSounds | typeof NO_HIT_SOUNDS | null {
     const timeline = this.input.timeline();
     if (timeline === null) return null;
-    // Asked for every frame (the loops follow what is tracked), so nothing is made while the clip is the same.
-    const clip = gameSoundClipAt(this.mixed(timeline), time, part);
-    const key =
-      clip === null
-        ? this.keyFor(this.input.skinId, false)
-        : this.keyFor(clip.skinId ?? this.input.skinId, clip.ignoreBeatmapHitsounds);
-    return this.made.get(key) ?? null;
+    // Asked for every frame (the loops follow what is tracked), so nothing is made while the time line is the same.
+    const sound = this.heard(timeline).at(time, part);
+    if (sound === null) return NO_HIT_SOUNDS;
+    return (
+      this.made.get(this.keyFor(sound.skinId ?? this.input.skinId, sound.ignoreBeatmapHitsounds)) ??
+      null
+    );
   }
 
   /** The key of the player of `skinId` that leaves out the beatmap's samples (`ignore`) or keeps them. */
@@ -100,15 +111,22 @@ export class PlayerSounds {
     return ignore ? keys.ignored : keys.kept;
   }
 
-  /** The game sound clips of `timeline` that are mixed, worked out once for each version of it. */
-  private mixed(timeline: Readonly<EditTimeline>): readonly GameplayAudioClip[] {
-    if (this.mixedOf?.timeline !== timeline) {
-      this.mixedOf = {
-        timeline,
-        clips: skinEnvironmentsOf(timeline, currentStyles()).soundClips,
-      };
+  /**
+   * The game sound the export hears in `timeline` (its schedule, with no solo: the export has
+   * none), worked out once for each version of the time line.
+   */
+  private heard(timeline: Readonly<EditTimeline>): GameSoundIndex {
+    if (this.heardOf?.timeline !== timeline) {
+      const schedule = audioSchedule(timeline, this.input.facts, {
+        preview: false,
+        solo: NO_SOLO,
+        range: null,
+        offline: NOTHING_OFFLINE,
+        frameMs: this.input.frameMs(),
+      });
+      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline) };
     }
-    return this.mixedOf.clips;
+    return this.heardOf.index;
   }
 
   /**
@@ -119,15 +137,14 @@ export class PlayerSounds {
   async follow(): Promise<void> {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    // The clips are the ones the count has (`soundClips`: a muted track's are not mixed, so they
-    // are not loaded), and the skin each plays is the one `skinEnvironmentsOf` gives it.
-    const { of: environmentOf, soundClips } = skinEnvironmentsOf(timeline, currentStyles());
+    // The game sounds the schedule has: a clip that is muted, disabled or cut out is not heard, so
+    // its skin is not loaded.
     const wanted = new Map<string, { skinId: string; ignore: boolean }>();
-    for (const clip of soundClips) {
-      const skinId = environmentOf(clip)?.skinId ?? this.input.skinId;
-      wanted.set(this.keyFor(skinId, clip.ignoreBeatmapHitsounds), {
+    for (const sound of this.heard(timeline).all) {
+      const skinId = sound.skinId ?? this.input.skinId;
+      wanted.set(this.keyFor(skinId, sound.ignoreBeatmapHitsounds), {
         skinId,
-        ignore: clip.ignoreBeatmapHitsounds,
+        ignore: sound.ignoreBeatmapHitsounds,
       });
     }
     this.library ??= this.input.skins();

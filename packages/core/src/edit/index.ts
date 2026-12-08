@@ -59,7 +59,6 @@ export {
   NO_BACKGROUND,
   backgroundClipAt,
   failureLook,
-  gameSoundClipAt,
   newPlayfieldSeed,
   storedPlayfieldSeed,
   playfieldClipsOf,
@@ -88,6 +87,8 @@ export {
 export { CURVE_PRESETS } from './edit-timeline.ts';
 export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
+export { gameSoundIndex } from './audio-game-sound.ts';
+export type { GameSoundIndex } from './audio-game-sound.ts';
 export { masterGain } from './audio-levels.ts';
 export { clipLayers, framePlanAt } from './frame-plan.ts';
 export { FramePlanner } from './plan/planner.ts';

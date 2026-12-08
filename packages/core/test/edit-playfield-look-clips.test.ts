@@ -1,10 +1,9 @@
 // The selectors of the playfield look module that the live player asks for every frame: they find
 // the clip that decides without making lists.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { backgroundClipAt, gameSoundClipAt } from '../src/edit/playfield-look.ts';
+import { backgroundClipAt } from '../src/edit/playfield-look.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import { failAudio } from './edit-audio-fixtures.ts';
-import { background, gameplay, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
+import { background, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -41,30 +40,9 @@ describe('the background clip behind the play', () => {
   });
 });
 
-describe('the game sound clip of a moment', () => {
-  const clips = [
-    playAudio('first', 0, 0, 1000),
-    playAudio('second', 1000, 1000, 2000),
-    failAudio('fail', 2000, 500),
-  ];
-
-  it('is the clip that plays the moment, or the failsound’s', () => {
-    expect(gameSoundClipAt(clips, 500, 'play')?.id).toBe('first');
-    expect(gameSoundClipAt(clips, 1500, 'play')?.id).toBe('second');
-    expect(gameSoundClipAt(clips, 0, 'fail')?.id).toBe('fail');
-  });
-
-  it('is the clip of the part that starts first where none covers the moment, then any clip', () => {
-    expect(gameSoundClipAt(clips, 50_000, 'play')?.id).toBe('first');
-    expect(gameSoundClipAt([clips[0]!, clips[1]!], 0, 'fail')?.id).toBe('first');
-    expect(gameSoundClipAt([], 0, 'play')).toBeNull();
-  });
-});
-
 describe('asking every frame', () => {
   it('makes no list', () => {
     const value = twoBackgrounds();
-    const clips = [playAudio('first', 0, 0, 1000), failAudio('fail', 2000, 500)];
     const lists = [
       vi.spyOn(Array.prototype, 'filter'),
       vi.spyOn(Array.prototype, 'map'),
@@ -73,8 +51,6 @@ describe('asking every frame', () => {
     ];
     for (let ms = 0; ms < 4000; ms += 16) {
       backgroundClipAt(value, ms);
-      gameSoundClipAt(clips, ms, 'play');
-      gameSoundClipAt(clips, ms, 'fail');
     }
     for (const spy of lists) expect(spy).not.toHaveBeenCalled();
   });

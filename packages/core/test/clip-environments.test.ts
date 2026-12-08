@@ -174,7 +174,6 @@ describe('the game sound that is counted is the game sound that is loaded', () =
     const found = skinEnvironmentsOf(line, BUILTIN_STYLES);
     // Neon is the failure effect's, so only its sound use is in question: Line is in neither.
     expect(found.sounds).toEqual(['builtin:flat', 'builtin:arcade']);
-    expect(found.soundClips.map((c) => c.id)).toEqual(['snd1', 'snd2']);
     expect(found.all.map((e) => e.skinId)).not.toContain('builtin:line');
     expect(gameSoundSkinIds(line, BUILTIN_STYLES)).toEqual(['builtin:flat', 'builtin:arcade']);
   });

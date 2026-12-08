@@ -20,21 +20,14 @@ import {
   playfieldClipsOf,
   playfieldLookAt,
   failureLook,
-  gameSoundClipAt,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
   storedPlayfieldSeed,
   withPlayfieldSeed,
 } from '../src/edit/playfield-look.ts';
-import type {
-  EditTimeline,
-  FailClip,
-  GameplayAudioClip,
-  PlayfieldLook,
-} from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, FailClip, PlayfieldLook } from '../src/edit/edit-timeline.ts';
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
-import { failAudio } from './edit-audio-fixtures.ts';
 import {
   audioTrack,
   background,
@@ -44,14 +37,6 @@ import {
   timeline,
   videoTrack,
 } from './edit-fixtures.ts';
-
-/** What the game sound plays with at `time`, as the clip `gameSoundClipAt` names gives it (none: no skin of its own, the beatmap's samples). */
-const gameSoundAt = (clips: readonly GameplayAudioClip[], time: number, part?: 'play' | 'fail') => {
-  const clip = gameSoundClipAt(clips, time, part);
-  return clip === null
-    ? { skinId: null, ignoreBeatmapHitsounds: false }
-    : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
-};
 
 /** The dim and blur behind the play at `time`, as the clip `backgroundClipAt` names gives them (none: black). */
 const backgroundLookAt = (value: EditTimeline, time: number) => {
@@ -419,88 +404,6 @@ describe('the look the video draws the play with at a time', () => {
     expect(playfieldLookAt(timeline({ video: [videoTrack('t', [])] }), 100)).toEqual(
       DEFAULT_PLAYFIELD_LOOK,
     );
-  });
-});
-
-describe('the game sound the video is heard with at a time', () => {
-  /** The game sound clips that are mixed (enabled, on tracks that are not muted), track by track from the lowest. */
-  const heard = (value: EditTimeline) => skinEnvironmentsOf(value).soundClips;
-
-  /** Two play sounds one after another (beatmap 1000–2000, 2000–3000), each with its own skin and switch, and a failure's. */
-  const twoSounds = (): EditTimeline => {
-    const first = { ...playAudio('s1', 0, 1000, 2000), skinId: 'builtin:flat' };
-    const second = {
-      ...playAudio('s2', 1000, 2000, 3000),
-      skinId: 'builtin:neon',
-      ignoreBeatmapHitsounds: true,
-    };
-    const failing = { ...failAudio('sf', 2000, 1500), skinId: 'builtin:arcade' };
-    return timeline({ audio: [audioTrack('game', [first, second, failing])] });
-  };
-
-  it('is the choice of the game sound clip that plays the moment', () => {
-    const value = twoSounds();
-    expect(gameSoundAt(heard(value), 1500)).toEqual({
-      skinId: 'builtin:flat',
-      ignoreBeatmapHitsounds: false,
-    });
-    expect(gameSoundAt(heard(value), 2500)).toEqual({
-      skinId: 'builtin:neon',
-      ignoreBeatmapHitsounds: true,
-    });
-  });
-
-  it('is the choice of the topmost clip when several play the moment', () => {
-    const value = twoSounds();
-    const over = { ...playAudio('s3', 0, 1000, 3000), skinId: 'builtin:clean' };
-    value.audio.push(audioTrack('over', [over]));
-    expect(gameSoundAt(heard(value), 1500).skinId).toBe('builtin:clean');
-    value.audio[1]!.clips[0]!.disabled = true;
-    expect(gameSoundAt(heard(value), 1500).skinId).toBe('builtin:flat');
-  });
-
-  it('is that of the clip that starts first where no clip plays the moment', () => {
-    const value = twoSounds();
-    expect(gameSoundAt(heard(value), 500).skinId).toBe('builtin:flat');
-    expect(gameSoundAt(heard(value), 9000).skinId).toBe('builtin:flat');
-  });
-
-  it('is the failure sound clip’s choice for the failure sound', () => {
-    expect(gameSoundAt(heard(twoSounds()), 2500, 'fail').skinId).toBe('builtin:arcade');
-  });
-
-  it('leaves the clips that are not mixed out: a muted topmost clip does not hide the one below', () => {
-    const value = twoSounds();
-    const over = { ...playAudio('s3', 0, 1000, 3000), skinId: 'builtin:clean' };
-    value.audio.push(audioTrack('over', [over], { muted: true }));
-    expect(gameSoundAt(heard(value), 1500).skinId).toBe('builtin:flat');
-    expect(gameSoundAt(heard(value), 2500)).toEqual({
-      skinId: 'builtin:neon',
-      ignoreBeatmapHitsounds: true,
-    });
-    // A muted track over a clip that has no switch of its own does not lend its switch either.
-    over.ignoreBeatmapHitsounds = true;
-    expect(gameSoundAt(heard(value), 1500).ignoreBeatmapHitsounds).toBe(false);
-  });
-
-  it('is what no clip gives where only muted clips cover the moment', () => {
-    const muted = { ...playAudio('s', 0, 1000, 2000), skinId: 'builtin:flat' };
-    const value = timeline({ audio: [audioTrack('game', [muted], { muted: true })] });
-    expect(gameSoundAt(heard(value), 1500)).toEqual(gameSoundAt(heard(timeline()), 1500));
-    expect(gameSoundAt(heard(value), 1500)).toEqual({
-      skinId: null,
-      ignoreBeatmapHitsounds: false,
-    });
-    expect(gameSoundAt(heard(value), 1500, 'fail').skinId).toBeNull();
-  });
-
-  it('is no skin and the beatmap’s samples for a time line without a game sound clip, a clip that stores no skin', () => {
-    expect(gameSoundAt(heard(timeline()), 100)).toEqual({
-      skinId: null,
-      ignoreBeatmapHitsounds: false,
-    });
-    const stored = timeline({ audio: [audioTrack('game', [playAudio('s', 0, 1000, 2000)])] });
-    expect(gameSoundAt(heard(stored), 1500).skinId).toBeNull();
   });
 });
 

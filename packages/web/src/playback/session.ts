@@ -127,6 +127,9 @@ export interface ChosenHitSounds {
   readonly spinnerFrequencyModulate: boolean;
 }
 
+/** What `SessionOptions.hitSoundsAt` says of a moment the project has no game sound at: nothing plays. */
+export const NO_HIT_SOUNDS = 'none';
+
 export interface SessionOptions {
   beatmap: ProcessedBeatmap;
   /**
@@ -153,11 +156,13 @@ export interface SessionOptions {
   music: SessionMusic;
   hitSounds: SessionHitSounds;
   /**
-   * The hit sounds of beatmap time `time` when each moment is heard with its own (a project whose
-   * game sound clips chose other skins): `part` is `fail` for the failsound. Null, or a function
-   * that returns null, plays with `hitSounds`.
+   * The hit sounds of beatmap time `time` when each moment is heard as the project says (its game
+   * sound clips: their skins, and where they are cut out, disabled or muted): `part` is `fail`
+   * for the failsound. `NO_HIT_SOUNDS` where the project has no game sound: no hit sound, loop,
+   * combo break or failsound plays there. Null, or a function that returns null, plays with
+   * `hitSounds` (there is no project).
    */
-  hitSoundsAt?(time: number, part: 'play' | 'fail'): ChosenHitSounds | null;
+  hitSoundsAt?(time: number, part: 'play' | 'fail'): ChosenHitSounds | typeof NO_HIT_SOUNDS | null;
   /**
    * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
    * pitch as the spinner fills up. True when absent, as in stable.
@@ -589,8 +594,9 @@ export class PlaybackSession {
       if (now - sound.time > STALE_SOUND_MS) continue;
       const when = music.contextTimeAt(sound.time) ?? undefined;
       const failing = sound.action.type === 'skin' && sound.action.name === 'failsound';
-      const player =
-        this.options.hitSoundsAt?.(sound.time, failing ? 'fail' : 'play')?.player ?? hitSounds;
+      const chosen = this.options.hitSoundsAt?.(sound.time, failing ? 'fail' : 'play') ?? null;
+      if (chosen === NO_HIT_SOUNDS) continue;
+      const player = chosen?.player ?? hitSounds;
       const handle = playSoundAction(player, sound.action, when);
       this.scheduled.push({
         time: sound.time,
@@ -646,12 +652,15 @@ export class PlaybackSession {
 
   /** Keeps the looping sounds in step with what is being tracked and spun. */
   private updateLoops(now: number): void {
-    const chosen = this.options.hitSoundsAt?.(now, 'play') ?? null;
+    const heard = this.options.hitSoundsAt?.(now, 'play') ?? null;
+    // Where the project has no game sound the loops do not play, and a loop that is on stops.
+    const silent = heard === NO_HIT_SOUNDS;
+    const chosen = silent ? null : heard;
     const hitSounds = chosen?.player ?? this.options.hitSounds;
     const sliding = this.states.slidingSlider;
     const slider = sliding === null ? undefined : this.beatmap.hitObjects[sliding];
     // Asked for on every frame of tracking: the player starts it once its samples are there.
-    if (slider) {
+    if (slider && !silent) {
       // A slide that goes on into a moment heard with another player is stopped where it started.
       if (this.slidePlayer !== null && this.slidePlayer !== hitSounds) {
         this.slidePlayer.stopSliderSlide();
@@ -660,7 +669,7 @@ export class PlaybackSession {
       hitSounds.startSliderSlide(slider.hitSound);
     } else this.stopSlide();
 
-    const spinning = this.states.spinningSpinner(this.engine.objects, now);
+    const spinning = silent ? null : this.states.spinningSpinner(this.engine.objects, now);
     if (spinning !== null && this.spinLoop === null) {
       this.spinLoop = hitSounds.loopSkinSound('spinnerspin');
       this.spinModulates =

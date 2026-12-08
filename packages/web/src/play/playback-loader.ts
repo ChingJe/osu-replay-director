@@ -209,6 +209,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     data,
     skinId: target.skinId,
     own: setup.hitSounds,
+    facts,
+    frameMs: () => project.frameMs(),
     timeline: () => project.state?.timeline ?? null,
     skins: () =>
       call('library.listSkins', {}).then(
