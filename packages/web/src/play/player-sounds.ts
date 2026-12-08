@@ -71,7 +71,6 @@ export class PlayerSounds {
   private readonly keys = new Map<string, { readonly kept: string; readonly ignored: string }>();
   private heardOf: {
     timeline: Readonly<EditTimeline>;
-    frameMs: number;
     index: GameSoundIndex;
   } | null = null;
   private disposed = false;
@@ -117,16 +116,15 @@ export class PlayerSounds {
    * none), worked out once for each version of the time line.
    */
   private heard(timeline: Readonly<EditTimeline>): GameSoundIndex {
-    const frameMs = this.input.frameMs();
-    if (this.heardOf?.timeline !== timeline || this.heardOf.frameMs !== frameMs) {
+    if (this.heardOf?.timeline !== timeline) {
       const schedule = audioSchedule(timeline, this.input.facts, {
         preview: false,
         solo: NO_SOLO,
         range: null,
         offline: NOTHING_OFFLINE,
-        frameMs,
+        frameMs: this.input.frameMs(),
       });
-      this.heardOf = { timeline, frameMs, index: gameSoundIndex(schedule, timeline) };
+      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline) };
     }
     return this.heardOf.index;
   }
