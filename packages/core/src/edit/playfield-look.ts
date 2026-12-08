@@ -168,48 +168,6 @@ export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<Pla
   return earliest(effects)?.look ?? null;
 }
 
-/**
- * The game sound clip that decides what the game sound plays with at beatmap time `time` (its
- * skin's samples, and whether the beatmap folder's are left out): the clip that plays it (of
- * `part`: `play` for the hit sounds and the combo break, `fail` for the failsound); among several,
- * the one on the topmost track. Where none does (a part cut out, the moment of a failure the play
- * clip ended before), the clip of that part that starts first, else any game sound clip that
- * starts first; null when there is none (no skin of its own, and the beatmap's samples).
- * `clips` are the game sound clips that are mixed (`skinEnvironmentsOf(...).soundClips`: enabled,
- * on tracks that are not muted, track by track from the lowest): a clip that is not mixed does not
- * hide one that is. The live playback (the playback screen) asks for every frame, so this makes
- * no list and no object.
- */
-export function gameSoundClipAt(
-  clips: readonly GameplayAudioClip[],
-  time: number,
-  part: 'play' | 'fail' = 'play',
-): GameplayAudioClip | null {
-  if (part === 'play') {
-    let found: GameplayAudioClip | null = null;
-    // Tracks run bottom to top, so a later match is over an earlier one.
-    for (const clip of clips) {
-      if (clip.part === 'play' && time >= clip.inPoint && time < clip.outPoint) found = clip;
-    }
-    if (found !== null) return found;
-  }
-  const ofPart = earliestOf(clips, part);
-  return ofPart ?? earliestOf(clips, null);
-}
-
-/** The clip of `clips` that starts first (of two that start together, the one met first), among those of `part` when it is given. */
-function earliestOf(
-  clips: readonly GameplayAudioClip[],
-  part: 'play' | 'fail' | null,
-): GameplayAudioClip | null {
-  let first: GameplayAudioClip | null = null;
-  for (const clip of clips) {
-    if (part !== null && clip.part !== part) continue;
-    if (first === null || clip.start < first.start) first = clip;
-  }
-  return first;
-}
-
 /** How dark and how blurred the video's background is at a moment of the play. */
 export interface BackgroundDimming {
   /** 0–1: how dark the picture is under black. */
