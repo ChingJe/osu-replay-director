@@ -11,6 +11,22 @@ export class EditHistory<T> {
     return this.entries[this.index]!.state;
   }
 
+  /** The step the history is at now, told by identity (it stays the same through `mapAll` and `replaceCurrent`). */
+  get step(): object {
+    return this.entries[this.index]!;
+  }
+
+  /**
+   * Replaces the state of `step` (an identity `step` gave) by `change` of it, wherever that step is
+   * in the history; false when a `push` has dropped it since.
+   */
+  replaceStep(step: object, change: (state: T) => T): boolean {
+    const entry = this.entries.find((candidate) => candidate === step);
+    if (entry === undefined) return false;
+    entry.state = change(entry.state);
+    return true;
+  }
+
   /** Every state it holds, undone or not. */
   get states(): T[] {
     return this.entries.map((entry) => entry.state);

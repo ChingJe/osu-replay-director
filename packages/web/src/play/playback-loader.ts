@@ -136,6 +136,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   // its intro skip, and for an Auto play its mods (its time line is laid out for that play) and
   // cursor.
   const wanted = ctx.wanted();
+  // The step of the history this load is for: the project may be at another one when it ends.
+  const step = project.step;
   ctx.look = wanted.playback;
   const { auto } = wanted;
   const { setup, skinId } = await setUpWithSkinFallback(
@@ -188,6 +190,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       resolvedRects: studioBoxes(ctx),
     }),
     look,
+    { step, wanted: () => lookOfOptions(ctx.wanted()) },
   );
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');

@@ -141,6 +141,20 @@ export class StudioState {
     this.notify('project');
   }
 
+  /** The step the history is at now, by identity: it is the same object whatever is undone or redone after. */
+  get step(): object {
+    return this.history.step;
+  }
+
+  /**
+   * Replaces the project of `step` by `fit` of it, wherever that step is in the history (a step
+   * that is not the current one: it was undone while the play it changed loaded). Nothing is shown
+   * or written for it. False when a new edit has dropped the step.
+   */
+  refitStep(step: object, fit: (project: StudioProject) => StudioProject): boolean {
+    return this.history.replaceStep(step, fit);
+  }
+
   /** Edits read the play's facts and the frame length from `context` from now on (a playback reloaded). */
   rebase(context: EditContextSource): void {
     this.context = context;
