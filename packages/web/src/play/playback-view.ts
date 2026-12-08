@@ -366,7 +366,8 @@ function mountOnce(
     followHistoryKeys({
       signal: lifetime.signal,
       state: () => project.state,
-      loading: () => ctx.loaded === null && !failed,
+      // Also after a load that failed: an undo then loads again, as a skin chosen does.
+      withoutStudio: () => ctx.loaded === null,
       toast: (message) => showToast(message, 'info'),
     });
   }

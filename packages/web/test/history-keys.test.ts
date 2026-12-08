@@ -33,7 +33,7 @@ function rig(dialog = false) {
   followHistoryKeys({
     signal: new AbortController().signal,
     state: () => held,
-    loading: () => studio.gone,
+    withoutStudio: () => studio.gone,
     toast: (message) => toasts.push(message),
   });
   expect(listeners).toHaveLength(1);

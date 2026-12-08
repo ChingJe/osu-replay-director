@@ -106,6 +106,43 @@ describe('an undo while the playback loads again for a skin', () => {
     expect(stepsOf(await savedProject(page))).toBe(stepsOf(before));
   });
 
+  it('is taken after a load that failed too: it gives back the skin that could not be loaded', async () => {
+    await page.keyboard.press('Escape');
+    const before = await savedProject(page);
+    const [first] = playfieldClipsOf(before.project.timeline);
+    // Neither the chosen skin nor the default one loads: the playback ends on its error screen.
+    await page.evaluate(() => {
+      window.__ordTestFailSkins = ['builtin:clean', 'builtin:neon', 'builtin:flat'];
+    });
+    expect(
+      await page.evaluate(
+        (id) =>
+          window.__ordTestEdit!({
+            op: 'setPlayfieldLook',
+            clips: [id],
+            patch: { skinId: 'builtin:flat' },
+          }),
+        first!.id,
+      ),
+    ).toBeNull();
+    await page.waitForSelector('.playback[data-state="error"]', { timeout: 60_000 });
+    // The failure was asked for: the page says so on the console, which is not an error here.
+    const asked = launched.consoleErrors.filter((text) => text.includes('made to fail by a test'));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const text of asked)
+      launched.consoleErrors.splice(launched.consoleErrors.indexOf(text), 1);
+    await page.evaluate(() => {
+      window.__ordTestFailSkins = [];
+    });
+    await undoAtOnce(1);
+    await ready();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-select="player-skin"] .val')?.textContent?.startsWith('Clean'),
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    expect(stepsOf(await savedProject(page))).toBe(stepsOf(before));
+  });
+
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
   });

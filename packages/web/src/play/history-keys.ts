@@ -2,7 +2,7 @@
  * Undo and redo while the studio's playback loads again. The studio is part of the mounted
  * playback, so its keys are gone from the moment the playback is mounted again (a skin chosen, an
  * undo that changes the look) until the new one has loaded; the project and its history stay. A
- * Ctrl+Z pressed then is not lost: it takes the project's last step as it does in the studio, and
+ * Ctrl+Z pressed then (or after a load that failed, which has no studio either) is not lost: it takes the project's last step as it does in the studio, and
  * the playback loaded for the step before is loaded again for the one the project is at.
  */
 
@@ -16,8 +16,8 @@ export interface HistoryKeysHost {
   readonly signal: AbortSignal;
   /** The project's state (null before the playback has loaded for the first time). */
   state(): StudioState | null;
-  /** Whether the playback is loading, with no studio to take the keys. */
-  loading(): boolean;
+  /** Whether there is no studio to take the keys: the playback is loading, or its load failed. */
+  withoutStudio(): boolean;
   toast(message: string): void;
 }
 
@@ -29,7 +29,7 @@ export function followHistoryKeys(host: HistoryKeysHost): void {
       const action = studioKey(event);
       if (action?.type !== 'undo' && action?.type !== 'redo') return;
       const state = host.state();
-      if (state === null || !host.loading()) return;
+      if (state === null || !host.withoutStudio()) return;
       // A dialog, an open menu or a field typed into has the key, as it has it in the studio.
       const target = event.target as Element | null;
       if (dialogHasKeys(target) || popupOrControlUsesKey(target, event.key)) return;
