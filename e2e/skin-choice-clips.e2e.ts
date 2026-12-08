@@ -70,8 +70,9 @@ afterAll(async () => {
 
 /**
  * Waits until the skins of the saved clips are `skins`, and the playback made again for them is
- * ready: a change of the first clip's skin loads the playback again and fits the project to it,
- * and an undo pressed before that is done is lost to it (a person's comes after).
+ * ready: a change of the first clip's skin loads the playback again, and the studio with its
+ * keys is made again only when that is done. A Ctrl+Z pressed before then would find no studio
+ * to take it (the studio's keys are gone during the reload), so the tests wait here first.
  */
 async function savedSkinsAre(skins: readonly string[]): Promise<SavedProject> {
   const saved = await savedProjectWhen(
