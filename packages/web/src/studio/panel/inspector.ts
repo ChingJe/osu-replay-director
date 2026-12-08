@@ -18,6 +18,7 @@ import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
+import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
@@ -290,7 +291,9 @@ export class Inspector {
     // A field of the section being typed in keeps its text and focus, as in a full redraw.
     const held = typing !== null && host.contains(typing) ? typing : null;
     if (held !== null) held.dataset.replaced = '';
-    host.replaceChildren(...drawRows(this.context(), clips));
+    // A list the user has open in a row of the section stays open (see `keepingOpenMenu`).
+    const rows = drawRows(this.context(), clips);
+    keepingOpenMenu(host, () => host.replaceChildren(...rows));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
     if (held !== null) keepTyping(held, this.body);
@@ -322,7 +325,8 @@ export class Inspector {
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
-    this.body.replaceChildren(...rows);
+    // A list the user has open (a select, a menu) stays open when its row is drawn again.
+    keepingOpenMenu(this.body, () => this.body.replaceChildren(...rows));
     // What the list just put on the page was made from.
     this.rowsDrawn = this.drawnRowsNow();
     this.body.dataset.shows = key;

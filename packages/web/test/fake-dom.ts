@@ -1,9 +1,10 @@
 /**
  * Just enough of a document for the tests that build the inspector's rows: elements with
  * attributes, `data-*`, classes, children, listeners, the `disabled` and `hidden` flags, and
- * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists. It is
- * installed as the global `document` with `installFakeDom()`; it checks nothing about what the
- * markup means, only what the code under test reads and writes.
+ * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists, `contains`,
+ * the element that has the focus, and a fixed box for an element's size and place. It is installed
+ * as the global `document` with `installFakeDom()`; it checks nothing about what the markup
+ * means, only what the code under test reads and writes.
  */
 import { vi } from 'vitest';
 
@@ -74,6 +75,15 @@ export class FakeElement {
 
   readonly tagName: string;
 
+  /** The element that has the focus; null for none (it goes when the children of the element it is in are replaced). */
+  static focused: FakeElement | null = null;
+  /** What a list is scrolled to, and the box every element has. */
+  scrollTop = 0;
+  offsetTop = 0;
+  offsetWidth = 120;
+  offsetHeight = 90;
+  clientHeight = 90;
+
   constructor(tagName: string) {
     this.tagName = tagName.toUpperCase();
     // `dataset.fooBar` is the attribute `data-foo-bar`.
@@ -142,6 +152,8 @@ export class FakeElement {
     this.children.unshift(...nodes);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
+    if (FakeElement.focused !== null && this.contains(FakeElement.focused))
+      FakeElement.focused = null;
     for (const child of this.children) child.parent = null;
     this.children.length = 0;
     this.text = '';
@@ -175,7 +187,25 @@ export class FakeElement {
   click(): void {
     this.dispatch('click');
   }
-  focus(): void {}
+  focus(): void {
+    FakeElement.focused = this;
+  }
+  /** Whether `node` is this element or inside it. */
+  contains(node: unknown): boolean {
+    for (let at = node as FakeElement | null; at != null; at = at.parent)
+      if (at === this) return true;
+    return false;
+  }
+  getBoundingClientRect(): {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width: number;
+    height: number;
+  } {
+    return { left: 10, right: 110, top: 10, bottom: 30, width: 100, height: 20 };
+  }
 
   querySelectorAll(selector: string): FakeElement[] {
     return this.children.flatMap((child) => [
@@ -188,11 +218,22 @@ export class FakeElement {
   }
 }
 
+/** The listeners put on the document since `installFakeDom`, with the signal that ends each. */
+export const documentListeners: { type: string; signal: AbortSignal | undefined }[] = [];
+
 /** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
+  FakeElement.focused = null;
+  documentListeners.length = 0;
   vi.stubGlobal('document', {
+    addEventListener: (type: string, _: unknown, options?: { signal?: AbortSignal }) => {
+      documentListeners.push({ type, signal: options?.signal });
+    },
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
+    get activeElement() {
+      return FakeElement.focused;
+    },
   });
 }
 

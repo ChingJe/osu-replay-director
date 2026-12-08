@@ -47,6 +47,18 @@ export interface SelectConfig<T extends string> {
   onChange(value: T): void;
 }
 
+/** What an open list shows, to be shown again by the Select drawn in its place (see `openSelectIn`). */
+interface OpenList {
+  /** The options the list had: a list with other options is another list. */
+  readonly options: string;
+  readonly scrollTop: number;
+  /** The position of the item that had the focus among the list's items; -1 for none. */
+  readonly focused: number;
+}
+
+/** The Select each of its elements belongs to, so that a redraw can hand an open list over. */
+const selectOf = new WeakMap<Element, Select<string>>();
+
 export class Select<T extends string> {
   readonly element: HTMLElement;
   private readonly button: HTMLButtonElement;
@@ -55,6 +67,8 @@ export class Select<T extends string> {
   private readonly items: HTMLButtonElement[] = [];
   private options: readonly SelectOption<T>[] = [];
   private optionNodes: HTMLElement[] = [];
+  /** Whether the options were set once (the constructor does). */
+  private built = false;
   private footer: SelectFooter | null = null;
   private footerItem: HTMLButtonElement | null = null;
   private current: T | null;
@@ -123,6 +137,7 @@ export class Select<T extends string> {
     });
     this.list.addEventListener('keydown', (event) => this.onListKey(event));
     this.setOptions(config.options);
+    selectOf.set(this.element, this as unknown as Select<string>);
   }
 
   get value(): T | null {
@@ -144,8 +159,36 @@ export class Select<T extends string> {
     return this.footerItem === null ? this.items : [...this.items, this.footerItem];
   }
 
-  /** Replaces the options; the value stays when it is still one of them, else the first is taken. */
+  /**
+   * Replaces the options; the value stays when it is still one of them, else the first is taken.
+   * The same options again change nothing on the page, and an open list that gets other ones keeps
+   * its scroll and the item it had the keys on.
+   */
   setOptions(options: readonly SelectOption<T>[]): void {
+    const same =
+      this.built &&
+      options.length === this.options.length &&
+      options.every(
+        (option, at) =>
+          option.value === this.options[at]!.value && option.label === this.options[at]!.label,
+      );
+    this.built = true;
+    if (!same) this.rebuild(options);
+    if (
+      this.current !== null &&
+      !options.some((option) => option.value === this.current) &&
+      options[0]
+    ) {
+      this.current = options[0].value;
+    }
+    this.render();
+  }
+
+  /** Makes the option items of `options`, keeping what an open list has: where it is scrolled and the item the keys are on. */
+  private rebuild(options: readonly SelectOption<T>[]): void {
+    const held = this.isOpen ? document.activeElement : null;
+    const heldValue = this.list.contains(held) ? (held as HTMLElement).dataset.value : undefined;
+    const scrollTop = this.list.scrollTop;
     this.options = options;
     this.items.length = 0;
     const children = options.map((option) => {
@@ -166,14 +209,9 @@ export class Select<T extends string> {
     });
     this.optionNodes = children;
     this.fill();
-    if (
-      this.current !== null &&
-      !options.some((option) => option.value === this.current) &&
-      options[0]
-    ) {
-      this.current = options[0].value;
-    }
-    this.render();
+    if (heldValue === undefined) return;
+    this.list.scrollTop = scrollTop;
+    this.items.find((item) => item.dataset.value === heldValue)?.focus({ preventScroll: true });
   }
 
   /** The list's children: the options, then a separator and the footer's checkbox when there is one. */
@@ -295,4 +333,52 @@ export class Select<T extends string> {
     this.dismiss?.abort();
     this.dismiss = null;
   }
+
+  /** What the open list shows; null while it is closed (for `openSelectIn`). */
+  openList(): OpenList | null {
+    if (!this.isOpen) return null;
+    return {
+      options: JSON.stringify(this.options),
+      scrollTop: this.list.scrollTop,
+      focused: this.navItems.indexOf(document.activeElement as HTMLButtonElement),
+    };
+  }
+
+  /** Opens the list as `view` left it, scrolled to the same place with the same item on (for `openSelectIn`). */
+  resume(view: OpenList): void {
+    if (this.button.disabled || JSON.stringify(this.options) !== view.options) return;
+    this.open();
+    this.list.scrollTop = view.scrollTop;
+    // Not `focusItem`: it would scroll the item into view, and the list is where it was.
+    this.navItems[view.focused]?.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * Called before `container` is drawn again: when a Select in it has its list open, returns what
+ * hands that list over, once `container` is drawn, to the Select drawn in its place (the same
+ * name, the same place among those of that name, the same options); with another one, or none,
+ * the list is closed. Null when no list is open there or the Select is still in `container`.
+ * The list is opened anew in the new Select, not carried over, so that its choices act on what
+ * the panel shows now.
+ */
+export function openSelectIn(container: Element): (() => void) | null {
+  const named = (name: string): Element[] =>
+    [...container.querySelectorAll('[data-select]')].filter(
+      (element) => element.getAttribute('data-select') === name,
+    );
+  for (const element of container.querySelectorAll('[data-select]')) {
+    const select = selectOf.get(element);
+    const view = select?.openList();
+    if (select === undefined || !view) continue;
+    const name = element.getAttribute('data-select')!;
+    const place = named(name).indexOf(element);
+    return () => {
+      if (container.contains(element)) return;
+      select.destroy();
+      const successor = named(name)[place];
+      if (successor !== undefined) selectOf.get(successor)?.resume(view);
+    };
+  }
+  return null;
 }
