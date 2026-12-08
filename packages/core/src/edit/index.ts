@@ -56,9 +56,10 @@ export { withClipTheme } from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
-  backgroundLookAt,
+  NO_BACKGROUND,
+  backgroundClipAt,
   failureLook,
-  gameSoundAt,
+  gameSoundClipAt,
   newPlayfieldSeed,
   storedPlayfieldSeed,
   playfieldClipsOf,

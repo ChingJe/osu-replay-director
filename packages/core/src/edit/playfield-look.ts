@@ -86,15 +86,25 @@ function earliest<T extends { start: number }>(clips: readonly T[]): T | null {
   return first;
 }
 
-/** The playfield clips that are drawn: enabled, on a track that is. */
-function drawnPlayfields(timeline: Pick<EditTimeline, 'video'>): PlayfieldClip[] {
-  return timeline.video.flatMap((track) =>
-    track.disabled
-      ? []
-      : track.clips.filter(
-          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
-        ),
-  );
+/**
+ * The playfield clip that starts first (of two that start together, the one met first): among
+ * those drawn (enabled, on a track that is), or among all when `drawnOnly` is false. These
+ * selectors run for every frame the player draws, so they walk the time line without making
+ * lists.
+ */
+function earliestPlayfield(
+  timeline: Pick<EditTimeline, 'video'>,
+  drawnOnly: boolean,
+): PlayfieldClip | null {
+  let first: PlayfieldClip | null = null;
+  for (const track of timeline.video) {
+    if (drawnOnly && track.disabled) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield' || (drawnOnly && clip.disabled)) continue;
+      if (first === null || clip.start < first.start) first = clip;
+    }
+  }
+  return first;
 }
 
 /**
@@ -106,7 +116,7 @@ function drawnPlayfields(timeline: Pick<EditTimeline, 'video'>): PlayfieldClip[]
 export function primaryPlayfieldLook(
   timeline: Pick<EditTimeline, 'video'>,
 ): Readonly<PlayfieldLook> {
-  const first = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
+  const first = earliestPlayfield(timeline, true) ?? earliestPlayfield(timeline, false);
   return first?.look ?? DEFAULT_PLAYFIELD_LOOK;
 }
 
@@ -121,8 +131,12 @@ export function playfieldClipAt(
 ): PlayfieldClip | null {
   let found: PlayfieldClip | null = null;
   // Tracks run bottom to top, so a later match is drawn over an earlier one.
-  for (const clip of drawnPlayfields(timeline)) {
-    if (time >= clip.inPoint && time < clip.outPoint) found = clip;
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield' || clip.disabled) continue;
+      if (time >= clip.inPoint && time < clip.outPoint) found = clip;
+    }
   }
   return found;
 }
@@ -168,29 +182,55 @@ export interface GameSoundChoice {
  * of any game sound clip that starts first, else no skin of its own and the beatmap's samples.
  * `clips` are the game sound clips that are mixed (`skinEnvironmentsOf(...).soundClips`: enabled,
  * on tracks that are not muted, track by track from the lowest): a clip that is not mixed does not
- * hide one that is. This is what a live playback (the playback screen) hears each moment with.
+ * hide one that is. The live playback (the playback screen) asks for every frame, so it uses
+ * `gameSoundClipAt`, which makes no object.
+ *
+ * @internal The tests are its only users; `gameSoundClipAt` is what the playback reads.
  */
 export function gameSoundAt(
   clips: readonly GameplayAudioClip[],
   time: number,
   part: 'play' | 'fail' = 'play',
 ): GameSoundChoice {
-  const choice = (clip: GameplayAudioClip | null): GameSoundChoice | null =>
-    clip === null
-      ? null
-      : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
+  const clip = gameSoundClipAt(clips, time, part);
+  return clip === null
+    ? { skinId: null, ignoreBeatmapHitsounds: false }
+    : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
+}
+
+/**
+ * The game sound clip whose choice `gameSoundAt` gives at beatmap time `time` (see there for
+ * which); null when there is none. The live playback asks for every frame, so this makes no list
+ * and no object.
+ */
+export function gameSoundClipAt(
+  clips: readonly GameplayAudioClip[],
+  time: number,
+  part: 'play' | 'fail' = 'play',
+): GameplayAudioClip | null {
   if (part === 'play') {
     let found: GameplayAudioClip | null = null;
     // Tracks run bottom to top, so a later match is over an earlier one.
     for (const clip of clips) {
       if (clip.part === 'play' && time >= clip.inPoint && time < clip.outPoint) found = clip;
     }
-    if (found !== null) return choice(found)!;
+    if (found !== null) return found;
   }
-  return (
-    choice(earliest(clips.filter((clip) => clip.part === part))) ??
-    choice(earliest(clips)) ?? { skinId: null, ignoreBeatmapHitsounds: false }
-  );
+  const ofPart = earliestOf(clips, part);
+  return ofPart ?? earliestOf(clips, null);
+}
+
+/** The clip of `clips` that starts first (of two that start together, the one met first), among those of `part` when it is given. */
+function earliestOf(
+  clips: readonly GameplayAudioClip[],
+  part: 'play' | 'fail' | null,
+): GameplayAudioClip | null {
+  let first: GameplayAudioClip | null = null;
+  for (const clip of clips) {
+    if (part !== null && clip.part !== part) continue;
+    if (first === null || clip.start < first.start) first = clip;
+  }
+  return first;
 }
 
 /** How dark and how blurred the video's background is at a moment of the play. */
@@ -202,40 +242,47 @@ export interface BackgroundDimming {
 }
 
 /** The background of a video that has none: nothing is drawn behind the play, which is black. */
-const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 });
+export const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 });
 
-/** The background clips that are drawn: enabled, on a track that is. */
-function drawnBackgrounds(timeline: Pick<EditTimeline, 'video'>): BackgroundClip[] {
-  return timeline.video.flatMap((track) =>
-    track.disabled
-      ? []
-      : track.clips.filter(
-          (clip): clip is BackgroundClip => clip.kind === 'background' && !clip.disabled,
-        ),
-  );
+/**
+ * The background clip behind the play at beatmap time `time`: the one that covers the moment the
+ * play is shown at (the topmost one), else the one that starts first among those drawn; null for
+ * a video with no background clip. Makes no list and no object (the player asks for every frame).
+ */
+export function backgroundClipAt(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  time: number,
+): BackgroundClip | null {
+  const play = playfieldClipAt(timeline, time);
+  const at = play === null ? null : play.start + (time - play.inPoint) / timeline.clockRate;
+  let covering: BackgroundClip | null = null;
+  let first: BackgroundClip | null = null;
+  // Tracks run bottom to top, so a later match is drawn over an earlier one.
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'background' || clip.disabled) continue;
+      if (at !== null && at >= clip.start && at < clip.start + clip.duration) covering = clip;
+      if (first === null || clip.start < first.start) first = clip;
+    }
+  }
+  return covering ?? first;
 }
 
 /**
  * The background the video draws behind the play at beatmap time `time`: the dimming and blur of
  * the background clip that covers the moment the play is shown at (the topmost one), else of the
  * background clip that starts first; a video with no background clip draws none, so it is black.
+ *
+ * @internal The tests are its only users; the player reads `backgroundClipAt`, which makes no
+ * object.
  */
 export function backgroundLookAt(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
   time: number,
 ): BackgroundDimming {
-  const backgrounds = drawnBackgrounds(timeline);
-  const play = playfieldClipAt(timeline, time);
-  if (play !== null) {
-    const at = play.start + (time - play.inPoint) / timeline.clockRate;
-    let covering: BackgroundClip | null = null;
-    for (const clip of backgrounds) {
-      if (at >= clip.start && at < clip.start + clip.duration) covering = clip;
-    }
-    if (covering !== null) return { dim: covering.dim, blur: covering.blur };
-  }
-  const first = earliest(backgrounds);
-  return first === null ? NO_BACKGROUND : { dim: first.dim, blur: first.blur };
+  const clip = backgroundClipAt(timeline, time);
+  return clip === null ? NO_BACKGROUND : { dim: clip.dim, blur: clip.blur };
 }
 
 /** What a playfield clip and a game sound clip start with when they are put in. */
@@ -259,7 +306,7 @@ export function newPlayfieldSeed(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
   fallback: Readonly<PlayfieldSeed>,
 ): PlayfieldSeed {
-  const play = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
+  const play = earliestPlayfield(timeline, true) ?? earliestPlayfield(timeline, false);
   const sound = earliest(gameSoundClipsOf(timeline));
   return {
     look: copyData(play?.look ?? fallback.look) as PlayfieldLook,
