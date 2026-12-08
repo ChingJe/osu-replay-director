@@ -245,6 +245,10 @@ describeWithFfmpeg('the picture of the player', () => {
     const flat = [await monitor('a-flat', IN_FIRST), await monitor('b-flat', IN_SECOND)];
     await undo();
     await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+    // The skin changed, so the playback is made again and the project fitted to it: the next
+    // Ctrl+Z comes after that, as a person's does, not in the middle of it.
+    await settled();
+    expect(await shownSkin()).toBe('Clean (built-in)');
     await undo();
     await savedSkinsAre(['builtin:clean', 'builtin:flat']);
     await settled();
