@@ -10,7 +10,8 @@ import { skinEnvironmentsOf } from '../src/edit/clip-skins.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import {
   DEFAULT_PLAYFIELD_LOOK,
-  backgroundLookAt,
+  NO_BACKGROUND,
+  backgroundClipAt,
   DEFAULT_PLAYFIELD_SEED,
   MAX_SKIN_ENVIRONMENTS,
   gameSoundClipsOf,
@@ -19,14 +20,19 @@ import {
   playfieldClipsOf,
   playfieldLookAt,
   failureLook,
-  gameSoundAt,
+  gameSoundClipAt,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
   storedPlayfieldSeed,
   withPlayfieldSeed,
 } from '../src/edit/playfield-look.ts';
-import type { EditTimeline, FailClip, PlayfieldLook } from '../src/edit/edit-timeline.ts';
+import type {
+  EditTimeline,
+  FailClip,
+  GameplayAudioClip,
+  PlayfieldLook,
+} from '../src/edit/edit-timeline.ts';
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { failAudio } from './edit-audio-fixtures.ts';
 import {
@@ -38,6 +44,20 @@ import {
   timeline,
   videoTrack,
 } from './edit-fixtures.ts';
+
+/** What the game sound plays with at `time`, as the clip `gameSoundClipAt` names gives it (none: no skin of its own, the beatmap's samples). */
+const gameSoundAt = (clips: readonly GameplayAudioClip[], time: number, part?: 'play' | 'fail') => {
+  const clip = gameSoundClipAt(clips, time, part);
+  return clip === null
+    ? { skinId: null, ignoreBeatmapHitsounds: false }
+    : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
+};
+
+/** The dim and blur behind the play at `time`, as the clip `backgroundClipAt` names gives them (none: black). */
+const backgroundLookAt = (value: EditTimeline, time: number) => {
+  const clip = backgroundClipAt(value, time);
+  return clip === null ? NO_BACKGROUND : { dim: clip.dim, blur: clip.blur };
+};
 
 /** The skin environments the playfield clips of `value` draw. */
 const drawnEnvironments = (value: EditTimeline) => [...skinEnvironmentsOf(value).drawn];

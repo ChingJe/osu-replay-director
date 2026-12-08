@@ -1,13 +1,7 @@
 // The selectors of the playfield look module that the live player asks for every frame: they find
-// the clip that decides without making lists, and agree with the functions that give its values.
+// the clip that decides without making lists.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  NO_BACKGROUND,
-  backgroundClipAt,
-  backgroundLookAt,
-  gameSoundAt,
-  gameSoundClipAt,
-} from '../src/edit/playfield-look.ts';
+import { backgroundClipAt, gameSoundClipAt } from '../src/edit/playfield-look.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { failAudio } from './edit-audio-fixtures.ts';
 import { background, gameplay, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
@@ -30,14 +24,13 @@ function twoBackgrounds(): EditTimeline {
 }
 
 describe('the background clip behind the play', () => {
-  it('is the clip that covers the moment, and agrees with the background look', () => {
+  it('is the clip that covers the moment', () => {
     const value = twoBackgrounds();
     expect(backgroundClipAt(value, 1000)?.id).toBe('b1');
     expect(backgroundClipAt(value, 2500)?.id).toBe('b2');
-    for (const time of [0, 1000, 1999, 2000, 3999, 9000]) {
-      const clip = backgroundClipAt(value, time);
-      expect(backgroundLookAt(value, time)).toEqual({ dim: clip!.dim, blur: clip!.blur });
-    }
+    // The end of a clip is not its own.
+    expect(backgroundClipAt(value, 1999)?.id).toBe('b1');
+    expect(backgroundClipAt(value, 2000)?.id).toBe('b2');
   });
 
   it('is the clip that starts first where none covers the moment, and none without a clip', () => {
@@ -45,7 +38,6 @@ describe('the background clip behind the play', () => {
     expect(backgroundClipAt(value, 9000)?.id).toBe('b1');
     const bare = timeline({ video: [videoTrack('main', [gameplay('g', 0, 0, 4000)])] });
     expect(backgroundClipAt(bare, 1000)).toBeNull();
-    expect(backgroundLookAt(bare, 1000)).toBe(NO_BACKGROUND);
   });
 });
 
@@ -56,21 +48,16 @@ describe('the game sound clip of a moment', () => {
     failAudio('fail', 2000, 500),
   ];
 
-  it('is the clip whose choice the game sound gives', () => {
+  it('is the clip that plays the moment, or the failsound’s', () => {
     expect(gameSoundClipAt(clips, 500, 'play')?.id).toBe('first');
     expect(gameSoundClipAt(clips, 1500, 'play')?.id).toBe('second');
     expect(gameSoundClipAt(clips, 0, 'fail')?.id).toBe('fail');
-    expect(gameSoundAt(clips, 1500, 'play')).toEqual({
-      skinId: clips[1]!.skinId ?? null,
-      ignoreBeatmapHitsounds: clips[1]!.ignoreBeatmapHitsounds,
-    });
   });
 
   it('is the clip of the part that starts first where none covers the moment, then any clip', () => {
     expect(gameSoundClipAt(clips, 50_000, 'play')?.id).toBe('first');
     expect(gameSoundClipAt([clips[0]!, clips[1]!], 0, 'fail')?.id).toBe('first');
     expect(gameSoundClipAt([], 0, 'play')).toBeNull();
-    expect(gameSoundAt([], 0, 'play')).toEqual({ skinId: null, ignoreBeatmapHitsounds: false });
   });
 });
 

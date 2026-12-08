@@ -168,40 +168,17 @@ export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<Pla
   return earliest(effects)?.look ?? null;
 }
 
-/** What the game sound plays with at a moment: the skin's samples (null: the playback's own skin) and whether the beatmap folder's are left out. */
-export interface GameSoundChoice {
-  readonly skinId: string | null;
-  readonly ignoreBeatmapHitsounds: boolean;
-}
-
 /**
- * What the game sound plays with at beatmap time `time`: the choice of the game sound clip that
- * plays it (of `part`: `play` for the hit sounds and the combo break, `fail` for the failsound);
- * among several, the one on the topmost track. Where none does (a part cut out, the moment
- * of a failure the play clip ended before), that of the clip of that part that starts first, else
- * of any game sound clip that starts first, else no skin of its own and the beatmap's samples.
+ * The game sound clip that decides what the game sound plays with at beatmap time `time` (its
+ * skin's samples, and whether the beatmap folder's are left out): the clip that plays it (of
+ * `part`: `play` for the hit sounds and the combo break, `fail` for the failsound); among several,
+ * the one on the topmost track. Where none does (a part cut out, the moment of a failure the play
+ * clip ended before), the clip of that part that starts first, else any game sound clip that
+ * starts first; null when there is none (no skin of its own, and the beatmap's samples).
  * `clips` are the game sound clips that are mixed (`skinEnvironmentsOf(...).soundClips`: enabled,
  * on tracks that are not muted, track by track from the lowest): a clip that is not mixed does not
- * hide one that is. The live playback (the playback screen) asks for every frame, so it uses
- * `gameSoundClipAt`, which makes no object.
- *
- * @internal The tests are its only users; `gameSoundClipAt` is what the playback reads.
- */
-export function gameSoundAt(
-  clips: readonly GameplayAudioClip[],
-  time: number,
-  part: 'play' | 'fail' = 'play',
-): GameSoundChoice {
-  const clip = gameSoundClipAt(clips, time, part);
-  return clip === null
-    ? { skinId: null, ignoreBeatmapHitsounds: false }
-    : { skinId: clip.skinId ?? null, ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds };
-}
-
-/**
- * The game sound clip whose choice `gameSoundAt` gives at beatmap time `time` (see there for
- * which); null when there is none. The live playback asks for every frame, so this makes no list
- * and no object.
+ * hide one that is. The live playback (the playback screen) asks for every frame, so this makes
+ * no list and no object.
  */
 export function gameSoundClipAt(
   clips: readonly GameplayAudioClip[],
@@ -247,7 +224,8 @@ export const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 
 /**
  * The background clip behind the play at beatmap time `time`: the one that covers the moment the
  * play is shown at (the topmost one), else the one that starts first among those drawn; null for
- * a video with no background clip. Makes no list and no object (the player asks for every frame).
+ * a video with no background clip (it draws none, so its background is black: `NO_BACKGROUND`).
+ * Makes no list and no object (the player asks for every frame).
  */
 export function backgroundClipAt(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
@@ -267,22 +245,6 @@ export function backgroundClipAt(
     }
   }
   return covering ?? first;
-}
-
-/**
- * The background the video draws behind the play at beatmap time `time`: the dimming and blur of
- * the background clip that covers the moment the play is shown at (the topmost one), else of the
- * background clip that starts first; a video with no background clip draws none, so it is black.
- *
- * @internal The tests are its only users; the player reads `backgroundClipAt`, which makes no
- * object.
- */
-export function backgroundLookAt(
-  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
-  time: number,
-): BackgroundDimming {
-  const clip = backgroundClipAt(timeline, time);
-  return clip === null ? NO_BACKGROUND : { dim: clip.dim, blur: clip.blur };
 }
 
 /** What a playfield clip and a game sound clip start with when they are put in. */
