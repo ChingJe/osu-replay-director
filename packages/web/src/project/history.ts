@@ -11,7 +11,10 @@ export class EditHistory<T> {
     return this.entries[this.index]!.state;
   }
 
-  /** The step the history is at now, told by identity (it stays the same through `mapAll` and `replaceCurrent`). */
+  /**
+   * The step the history is at now, told by identity (it stays the same through `mapAll` and
+   * `replaceCurrent`); unlike `undoStep` it names the first step too.
+   */
   get step(): object {
     return this.entries[this.index]!;
   }
@@ -52,7 +55,7 @@ export class EditHistory<T> {
    * It stays the same through `mapAll`, and a `push` makes a new one.
    */
   get undoStep(): object | null {
-    return this.index > 0 ? this.entries[this.index]! : null;
+    return this.index > 0 ? this.step : null;
   }
 
   /** The label of the action a redo would do again; null when there is none. */

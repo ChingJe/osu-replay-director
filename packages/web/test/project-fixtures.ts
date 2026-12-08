@@ -11,6 +11,8 @@ import { openProject as openStoredProject, projectOf } from '../src/project/proj
 import type { LoadLook } from '../src/project/load-look.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+import { lookOfOptions, withProjectAuto, withProjectLook } from '../src/play/project-look.ts';
+import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { LoadStart, ProjectHost } from '../src/studio/versions/project-host.ts';
 
 /**
@@ -36,15 +38,15 @@ export const LOAD_LOOK: LoadLook = {
 export function loadStart(projects: ProjectHost, step: object | null = projects.step): LoadStart {
   return {
     step,
+    // As the playback screen reads it: the options a playback is loaded with, made from the project.
     wanted: () => {
-      const { primary, skipIntro } = projects.look;
-      return {
-        skinId: primary.skinId,
-        ignoreBeatmapSkin: primary.ignoreBeatmapSkin,
-        ignoreBeatmapColours: primary.ignoreBeatmapColours,
-        skipIntro,
-        autoMods: projects.play.kind === 'auto' ? (projects.auto?.mods ?? []) : [],
-      };
+      const options = {
+        target: { skinId: DEFAULT_PREFS.skinId },
+        playback: DEFAULT_PREFS.playback,
+        replay: projects.play.kind === 'auto' ? null : {},
+        auto: DEFAULT_PREFS.auto,
+      } as unknown as PlaybackOptions;
+      return lookOfOptions(withProjectAuto(withProjectLook(options, projects.look), projects));
     },
   };
 }
