@@ -6,7 +6,7 @@
  * the playback loaded for the step before is loaded again for the one the project is at.
  */
 
-import { controlUsesKey } from '../keys/control-keys.ts';
+import { dialogHasKeys, popupOrControlUsesKey } from '../keys/control-keys.ts';
 import { historyMessage, studioKey } from '../studio/control/actions.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
@@ -30,10 +30,9 @@ export function followHistoryKeys(host: HistoryKeysHost): void {
       if (action?.type !== 'undo' && action?.type !== 'redo') return;
       const state = host.state();
       if (state === null || !host.loading()) return;
-      // A dialog or a field typed into has the key.
+      // A dialog, an open menu or a field typed into has the key, as it has it in the studio.
       const target = event.target as Element | null;
-      if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
-      if (controlUsesKey(target, event.key)) return;
+      if (dialogHasKeys(target) || popupOrControlUsesKey(target, event.key)) return;
       event.preventDefault();
       event.stopPropagation();
       host.toast(historyMessage(action.type, action.type === 'undo' ? state.undo() : state.redo()));

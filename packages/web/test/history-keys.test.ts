@@ -11,7 +11,7 @@ type Listener = (event: KeyboardEvent) => void;
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** A state with two steps, and keys that follow it while `loading.on`. */
+/** A state with two steps, and keys that follow it while `studio.gone`. */
 function rig(dialog = false) {
   const state = newState(
     {
@@ -27,13 +27,13 @@ function rig(dialog = false) {
     addEventListener: (_type: string, listener: Listener) => listeners.push(listener),
     querySelector: () => (dialog ? {} : null),
   });
-  const loading = { on: true };
+  const studio = { gone: true };
   const toasts: string[] = [];
   let held: typeof state | null = state;
   followHistoryKeys({
     signal: new AbortController().signal,
     state: () => held,
-    loading: () => loading.on,
+    loading: () => studio.gone,
     toast: (message) => toasts.push(message),
   });
   expect(listeners).toHaveLength(1);
@@ -54,7 +54,7 @@ function rig(dialog = false) {
     listeners[0]!(event as unknown as KeyboardEvent);
     return event.preventDefault.mock.calls.length > 0;
   };
-  return { state, loading, toasts, press, forget: () => (held = null) };
+  return { state, studio, toasts, press, forget: () => (held = null) };
 }
 
 describe('the history keys while the playback loads', () => {
@@ -78,11 +78,11 @@ describe('the history keys while the playback loads', () => {
   });
 
   it('leave the keys alone once the playback has loaded, or before it has a project', () => {
-    const { state, loading, toasts, press, forget } = rig();
-    loading.on = false;
+    const { state, studio, toasts, press, forget } = rig();
+    studio.gone = false;
     expect(press('KeyZ')).toBe(false);
     expect(state.undoLabel).toBe('Second');
-    loading.on = true;
+    studio.gone = true;
     forget();
     expect(press('KeyZ')).toBe(false);
     expect(state.undoLabel).toBe('Second');
@@ -99,6 +99,13 @@ describe('the history keys while the playback loads', () => {
     expect(press('KeyZ', { altKey: true })).toBe(false);
     expect(press('KeyZ', { ctrlKey: false })).toBe(false);
     expect(press('KeyA')).toBe(false);
+    expect(state.undoLabel).toBe('Second');
+    // An open listbox or menu (the Skin menu that began this load) has the key too.
+    const menu = {
+      matches: () => false,
+      closest: (selector: string) => (selector === 'select, .menu' ? {} : null),
+    };
+    expect(press('KeyZ', {}, menu)).toBe(false);
     expect(state.undoLabel).toBe('Second');
     const inDialog = rig(true);
     expect(inDialog.press('KeyZ')).toBe(false);

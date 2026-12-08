@@ -7,7 +7,7 @@
 import { matchTimelineKey } from '../../keys/shortcuts.ts';
 import type { StudioAction } from '../../keys/shortcuts.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
-import { controlUsesKey } from '../../keys/control-keys.ts';
+import { dialogHasKeys, popupOrControlUsesKey } from '../../keys/control-keys.ts';
 import { studioKey } from './actions.ts';
 import type { MonitorNudge } from '../monitor/monitor-nudge.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -45,8 +45,8 @@ export class StudioKeys {
 
   key(event: KeyboardEvent): void {
     const target = event.target as Element | null;
-    if (target?.closest?.('dialog') || document.querySelector('dialog[open]')) return;
-    if (target?.closest?.('select, .menu') || controlUsesKey(target, event.key)) {
+    if (dialogHasKeys(target)) return;
+    if (popupOrControlUsesKey(target, event.key)) {
       // The control acts on the key itself. Over the thumbnail, the player's own shortcuts on
       // the window must not act on it too: the playback under the workspace is paused and
       // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
