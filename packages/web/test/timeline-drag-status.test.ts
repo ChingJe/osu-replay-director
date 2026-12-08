@@ -70,6 +70,18 @@ describe('a drag taken back with Esc', () => {
   });
 });
 
+describe('a drag that was refused all along', () => {
+  it('keeps the reason in the status line when the pointer is let go', () => {
+    const { state, host } = setUp();
+    const drag = moveDrag(host, at(0), 'results', ['results'], false, false);
+    drag.move(at(-1e7));
+    const reason = state.status;
+    expect(reason).not.toBeNull();
+    expect(drag.finish(at(-1e7))).toBe(false);
+    expect(state.status).toBe(reason);
+  });
+});
+
 describe('the drag of a track header in the list', () => {
   /** The list of the two audio tracks, 40 px high each, and a drag of the second from its place. */
   function rows() {
@@ -111,6 +123,14 @@ describe('the drag of a track header in the list', () => {
     expect(drag.finish(at(0, 5))).toBe(true);
     expect(state.status).not.toBeNull();
     expect(state.status).not.toMatch(/^Drop/);
+  });
+
+  it('says that it was cancelled, which stays', () => {
+    const { state, drag } = rows();
+    drag.move(at(0, 5));
+    expect(state.status).toMatch(/^Drop outside groups/);
+    drag.cancel();
+    expect(state.status).toBe('Drag cancelled');
   });
 
   it('says nothing when it was not moved', () => {

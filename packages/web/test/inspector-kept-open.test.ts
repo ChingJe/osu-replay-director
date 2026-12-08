@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playfieldClipsOf } from '@ord/core/edit';
 import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
-import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { FakeElement, allOf, documentListeners, installFakeDom } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
 
@@ -151,21 +151,24 @@ describe('a select of the inspector whose panel is drawn again while its list is
     expect(isOpen(made)).toBe(false);
   });
 
-  it('closes when the panel is drawn for something that has no such select', () => {
-    const { made, state } = inspector();
+  it('closes when the panel is drawn for something that has no such select, and lets go of the document', () => {
+    const { made } = inspector();
     openIt(made);
-    state.deselectAll();
-    made.update();
+    const opened = documentListeners.filter((entry) => entry.type === 'pointerdown');
+    expect(opened).toHaveLength(1);
     panel.withSelect = false;
     made.redraw();
     expect(select(made)).toBeNull();
+    expect(opened[0]!.signal!.aborted).toBe(true);
   });
 
   it('closes when the options of the select changed', () => {
     const { made } = inspector();
     openIt(made);
+    const opened = documentListeners.find((entry) => entry.type === 'pointerdown')!;
     panel.options = SKINS.slice(0, 2);
     made.redraw();
+    expect(opened.signal!.aborted).toBe(true);
     expect(select(made)).not.toBeNull();
     expect(isOpen(made)).toBe(false);
   });
