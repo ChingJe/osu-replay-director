@@ -12,7 +12,7 @@ import type { RowId, SceneData } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
-import { coverCanvasSize, decodeWidth, useCoverLoader } from '../src/studio/panel/cover-thumb.ts';
+import { coverRect, decodeWidth, useCoverLoader } from '../src/studio/panel/cover-thumb.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
 import { RowsListCache } from '../src/studio/panel/rows-list-cache.ts';
 import { clipTopPlayRows } from '../src/studio/panel/top-plays-list.ts';
@@ -82,6 +82,41 @@ function lines(data: SceneData, mutate?: (clip: SceneClip) => SceneClip) {
 
 const coverOf = (row: FakeElement): FakeElement => row.querySelector('.studio-rows__cover')!;
 
+describe('where a cover is drawn', () => {
+  const canvas = { w: 40, h: 28 };
+  const still = { x: 0, y: 0, scale: 1 };
+
+  it('fills the box with the centre of the card frame’s region of a typed picture', () => {
+    // A 16:9 frame over a 16:9 picture: the frame (cover-fitted to the box) is 49.8 x 28, so the
+    // picture is as large and is cut equally at both sides.
+    const at = coverRect(canvas, { w: 160, h: 90 }, { frame: { w: 16, h: 9 }, framing: still });
+    expect(at.h).toBeCloseTo(28);
+    expect(at.w).toBeCloseTo((28 * 16) / 9);
+    expect(at.x).toBeCloseTo((40 - at.w) / 2);
+    expect(at.y).toBeCloseTo(0);
+    for (const rect of [at]) {
+      expect(rect.x).toBeLessThanOrEqual(0);
+      expect(rect.x + rect.w).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it('follows the user’s framing inside the frame, then crops to the box', () => {
+    const zoomed = coverRect(
+      canvas,
+      { w: 160, h: 90 },
+      { frame: { w: 16, h: 9 }, framing: { x: 0, y: 0, scale: 2 } },
+    );
+    expect(zoomed.h).toBeCloseTo(56);
+    expect(zoomed.y).toBeCloseTo(-14);
+  });
+
+  it('fills the box with a picture that has no crop', () => {
+    const at = coverRect(canvas, { w: 160, h: 90 }, undefined);
+    expect(at.h).toBeCloseTo(28);
+    expect(at.w).toBeGreaterThanOrEqual(40);
+  });
+});
+
 describe('the covers of the Top plays list', () => {
   const entries = topPlayEntries(withCovers());
 
@@ -124,13 +159,9 @@ describe('the covers of the Top plays list', () => {
     const cell = coverOf(rows(entries[0]!.id));
     expect(cell.dataset.cover).toBe(`ord://asset/${TYPED}`);
     expect(asked).toEqual([{ url: `ord://asset/${TYPED}`, width: decodeWidth(2) }]);
-    // 16:9 where the look draws it nowhere, fitted into the 20 x 14 box.
-    expect(coverCanvasSize({ frame: { w: 16, h: 9 }, framing: { x: 0, y: 0, scale: 1 } })).toEqual({
-      w: 20,
-      h: 11.25,
-    });
+    // Fills the 20 x 14 box (40 x 28 pixels): a 16:9 frame is cropped at its sides.
     expect(cell.querySelector('canvas')!.style.width).toBe('20px');
-    expect(cell.querySelector('canvas')!.style.height).toBe('11.25px');
+    expect(cell.querySelector('canvas')!.style.height).toBe('14px');
   });
 
   it('shows no picture for a score whose cover was switched off', () => {

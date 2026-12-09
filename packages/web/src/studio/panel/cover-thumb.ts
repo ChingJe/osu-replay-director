@@ -11,7 +11,7 @@ import type { PictureFrame } from '@ord/core';
 import { el } from '../../dom.ts';
 import { Thumbnails, decodeThumbnail } from '../../library/thumbnails.ts';
 
-/** The box a cover has in the list, in CSS pixels: the same as the demo's. */
+/** The box a cover has in the list, in CSS pixels: 20 × 14, the size of a list row's cover. */
 const COVER_BOX = { w: 20, h: 14 } as const;
 
 /** Device pixels per CSS pixel the cover is painted at (it stays sharp on a high-density screen). */
@@ -76,30 +76,41 @@ export function decodeWidth(scale: number): number {
 }
 
 /**
- * The size of the canvas a cover is painted on, in CSS pixels: the box for a picture that fills
- * it, else the frame's proportions fitted into the box.
+ * Where a picture of `picture` pixels is drawn in a canvas of `canvas` pixels. A picture with a
+ * crop is framed as the card frames it (the frame's region of it, with the user's framing), and
+ * that region is then centre-cropped to fill the canvas; one without fills the canvas.
  */
-export function coverCanvasSize(crop: CoverCrop | undefined): { w: number; h: number } {
-  if (crop === undefined) return COVER_BOX;
-  const ratio = crop.frame.w / crop.frame.h;
-  if (!(ratio > 0) || !Number.isFinite(ratio)) return COVER_BOX;
-  return ratio >= COVER_BOX.w / COVER_BOX.h
-    ? { w: COVER_BOX.w, h: COVER_BOX.w / ratio }
-    : { w: COVER_BOX.h * ratio, h: COVER_BOX.h };
+export function coverRect(
+  canvas: Readonly<{ w: number; h: number }>,
+  picture: Readonly<{ w: number; h: number }>,
+  crop: CoverCrop | undefined,
+): { x: number; y: number; w: number; h: number } {
+  const ratio = crop === undefined ? 0 : crop.frame.w / crop.frame.h;
+  if (crop === undefined || !(ratio > 0) || !Number.isFinite(ratio)) {
+    return framedPictureRect(canvas, picture, crop?.framing ?? { x: 0, y: 0, scale: 1 });
+  }
+  // The frame, scaled up to cover the canvas and centred on it.
+  const factor = Math.max(canvas.w / crop.frame.w, canvas.h / crop.frame.h);
+  const frame = { w: crop.frame.w * factor, h: crop.frame.h * factor };
+  const inFrame = framedPictureRect(frame, picture, crop.framing);
+  return {
+    x: inFrame.x + (canvas.w - frame.w) / 2,
+    y: inFrame.y + (canvas.h - frame.h) / 2,
+    w: inFrame.w,
+    h: inFrame.h,
+  };
 }
 
-/** Paints `bitmap` into `canvas` as the crop says (centred and filling the canvas without one). */
+/** Paints `bitmap` into `canvas` as the crop says. */
 function paint(canvas: HTMLCanvasElement, bitmap: ImageBitmap, crop: CoverCrop | undefined): void {
-  const size = coverCanvasSize(crop);
-  canvas.width = Math.max(1, Math.round(size.w * DENSITY));
-  canvas.height = Math.max(1, Math.round(size.h * DENSITY));
-  const at = framedPictureRect(
+  canvas.width = COVER_BOX.w * DENSITY;
+  canvas.height = COVER_BOX.h * DENSITY;
+  const at = coverRect(
     { w: canvas.width, h: canvas.height },
     { w: bitmap.width, h: bitmap.height },
-    crop?.framing ?? { x: 0, y: 0, scale: 1 },
+    crop,
   );
   canvas.getContext('2d')?.drawImage(bitmap, at.x, at.y, at.w, at.h);
-  canvas.classList.add('is-in');
 }
 
 /**
@@ -116,9 +127,8 @@ export function coverCell(source: CoverSource): HTMLElement {
   const loader = sharedLoader();
   cell.dataset.cover = url;
   const canvas = el('canvas');
-  const size = coverCanvasSize(crop);
-  canvas.style.width = `${size.w}px`;
-  canvas.style.height = `${size.h}px`;
+  canvas.style.width = `${COVER_BOX.w}px`;
+  canvas.style.height = `${COVER_BOX.h}px`;
   cell.append(canvas);
   const width = decodeWidth(crop?.framing.scale ?? 1);
   const ready = loader.cached(url, width);

@@ -119,10 +119,10 @@ describe('the covers of the Top plays list of a results card clip', () => {
       { timeoutMs: 30_000 },
     );
     expect(colour).toEqual(TYPED_MAGENTA);
-    // Cropped in a frame no taller than the cell (16:9 where the look draws it nowhere).
+    // Filling the whole cell, like a website cover.
     const box = await page.locator(`${LINE('s:9000')} .studio-rows__cover canvas`).boundingBox();
-    expect(box!.width).toBeLessThanOrEqual(20.5);
-    expect(box!.height).toBeLessThanOrEqual(14.5);
+    expect(box!.width).toBeCloseTo(20, 0);
+    expect(box!.height).toBeCloseTo(14, 0);
   });
 
   it('cuts a long title in its own cell, short of the cover, the mods and the pp', async () => {
