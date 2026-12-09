@@ -394,6 +394,11 @@ export interface Comparison {
  * What the glow of a text drawn with a canvas shadow blur may differ by between the preview and
  * the export. On a real GPU (Windows, or the host GPU under WSL) the two are bit for bit equal;
  * on the software renderer a few pixels of a glow are one level off.
+ *
+ * The choice is made from the platform and the request for the host GPU, not from the renderer in
+ * use: strict assumes that the GPU is in use on Windows and when the host GPU is requested. The
+ * e2e preflight warns when the renderer is software; a run on a software renderer (Windows with
+ * graphics acceleration off, or a fallback of the host GPU) should use the tolerance.
  */
 export function glowTolerance(pixels: number): Pick<Comparison, 'tolerance'> {
   return process.platform === 'win32' || onHostGpu() ? {} : { tolerance: { pixels, worst: 1 } };
