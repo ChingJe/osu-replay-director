@@ -10,7 +10,7 @@ import {
 } from '../src/shell/lists/list-layout.ts';
 import type { ListMetrics } from '../src/shell/lists/list-layout.ts';
 import { LruCache } from '../src/library/lru-cache.ts';
-import { ThumbnailCancelled, Thumbnails, thumbnailDelay } from '../src/shell/lists/thumbnails.ts';
+import { ThumbnailCancelled, Thumbnails, thumbnailDelay } from '../src/library/thumbnails.ts';
 
 const ROWS: ListMetrics = {
   rowHeight: 64,
