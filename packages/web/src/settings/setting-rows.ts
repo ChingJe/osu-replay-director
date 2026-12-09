@@ -300,6 +300,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'online-leaderboard',
     wide: true,
   },
+  {
+    id: 'api-refresh',
+    category: 'api',
+    label: 'Refresh online data',
+    description:
+      'How long leaderboards, player profiles and top plays are kept before they are fetched again. Beatmaps, scores and avatars change rarely and keep their own times.',
+    keywords:
+      'cache lifetime refresh fetch again online data leaderboard player top plays requests rate limit',
+    help: 'settings-api',
+  },
   // ---- Appearance
   {
     id: 'theme',

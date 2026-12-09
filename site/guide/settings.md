@@ -61,10 +61,11 @@ How the files you add in the studio are brought in. See [Media](/guide/media).
 
 Optional. Setting it up is in [Getting started](/guide/getting-started#the-osu-api-optional).
 
-| Row                         | What it does                                                                                      | Default |
-| --------------------------- | ------------------------------------------------------------------------------------------------- | ------- |
-| **Connect to the osu! API** | A three-step wizard for your own OAuth application. The secret is kept in the system's keychain.  |         |
-| **Auto-load leaderboards**  | On: the library's Online leaderboard tab loads by itself. Off: it waits for **Load leaderboard**. | Off     |
+| Row                         | What it does                                                                                                                                                                                                    | Default |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Connect to the osu! API** | A three-step wizard for your own OAuth application. The secret is kept in the system's keychain.                                                                                                                |         |
+| **Auto-load leaderboards**  | On: the library's Online leaderboard tab loads by itself. Off: it waits for **Load leaderboard**.                                                                                                               | Off     |
+| **Refresh online data**     | How long leaderboards, player profiles and top plays are kept before they are fetched again: 15 minutes, 1 hour, 6 hours, 1 day or 1 week. Beatmaps, scores and avatars change rarely and keep their own times. | 1 hour  |
 
 ## Appearance
 

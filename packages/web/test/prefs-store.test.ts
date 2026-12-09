@@ -39,6 +39,7 @@ describe('the two halves of the prefs', () => {
       ].sort(),
     );
     expect(keys(machine)).toEqual([
+      'apiRefreshMs',
       'export',
       'library',
       'performance',
