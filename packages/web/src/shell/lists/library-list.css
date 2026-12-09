@@ -256,6 +256,7 @@
 :root[data-theme='c'] .rcount,
 :root[data-theme='c'] .match-count {
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
 }
 

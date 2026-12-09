@@ -60,6 +60,19 @@ describe('the shipped fonts', () => {
     ]);
   });
 
+  it('declare JetBrains Mono, the first font of the interface monospace stack, in both subsets', () => {
+    const mono = faces().filter((face) => face.family === 'JetBrains Mono');
+    expect(mono.map((face) => face.file).sort()).toEqual([
+      'JetBrainsMono-latin-ext.woff2',
+      'JetBrainsMono-latin.woff2',
+    ]);
+    const tokens = readFileSync(
+      fileURLToPath(new URL('../src/ui/tokens.css', import.meta.url)),
+      'utf8',
+    );
+    expect(/--font-mono:\s*'JetBrains Mono'/.test(tokens)).toBe(true);
+  });
+
   it('load files that exist, and use every font file there is (Inter by script)', () => {
     const used = new Set(faces().map((face) => face.file));
     for (const file of used) expect(WOFF2, file).toContain(file);
@@ -75,7 +88,14 @@ describe('the shipped fonts', () => {
   });
 
   it('have a licence file for each family, which is the SIL Open Font License 1.1', () => {
-    for (const name of ['Inter', 'Outfit', 'SairaSemiCondensed', 'Nunito', 'Newsreader']) {
+    for (const name of [
+      'Inter',
+      'JetBrainsMono',
+      'Outfit',
+      'SairaSemiCondensed',
+      'Nunito',
+      'Newsreader',
+    ]) {
       const file = `${name}-LICENSE.txt`;
       expect(LICENSES, file).toContain(file);
       expect(readFileSync(`${FONTS}${file}`, 'utf8'), file).toContain(
@@ -90,7 +110,14 @@ describe('the shipped fonts', () => {
   });
 
   it('are listed in the third-party notices with their source and files', () => {
-    for (const heading of ['Inter', 'Outfit', 'Saira Semi Condensed', 'Nunito', 'Newsreader']) {
+    for (const heading of [
+      'Inter',
+      'JetBrains Mono',
+      'Outfit',
+      'Saira Semi Condensed',
+      'Nunito',
+      'Newsreader',
+    ]) {
       expect(NOTICES, heading).toContain(`### ${heading}\n`);
     }
     const newsreader = NOTICES.slice(NOTICES.indexOf('### Newsreader\n'));

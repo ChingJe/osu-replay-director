@@ -265,6 +265,7 @@
 .tl-clip__tag {
   color: var(--clip, var(--color-text-3));
   font: 700 9px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 .tl-edge {
   position: absolute;
@@ -333,6 +334,7 @@
 }
 .tl-transition__label b {
   font: 700 9px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 .tl-transition__label em {
   color: var(--color-warning);
@@ -522,6 +524,7 @@
   background: var(--color-surface-2);
   color: var(--chip);
   font: 600 9.5px/12px var(--font-mono);
+  font-variant-ligatures: none;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -537,6 +540,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, currentColor 12%, transparent);
   font: 600 10px/1 var(--font-mono);
+  font-variant-ligatures: none;
   opacity: 0.8;
 }
 
@@ -549,4 +553,5 @@
   background: color-mix(in srgb, var(--color-warning) 10%, transparent);
   color: var(--color-warning);
   font: 600 10px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }

@@ -245,6 +245,19 @@ Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fo
 Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
 ```
 
+### JetBrains Mono
+
+- Source: <https://github.com/JetBrains/JetBrainsMono>, as subset by Fontsource
+  (`@fontsource-variable/jetbrains-mono` 5.3.1, Latin and Latin Extended, variable weight)
+- License: SIL Open Font License 1.1 (the same text as Inter's above)
+- Used in: `packages/web/src/fonts/JetBrainsMono-latin.woff2`, `JetBrainsMono-latin-ext.woff2`
+  (the monospace text of the interface); the license text is also next to the font, in
+  `JetBrainsMono-LICENSE.txt`
+
+```
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+```
+
 ### Nunito
 
 - Source: <https://github.com/googlefonts/nunito>, as subset by Fontsource
