@@ -219,8 +219,10 @@ export function removalWarning(use: PackUse): string | null {
     );
   }
   if (use.layoutPresets.length > 0) {
+    // Removing a pack only takes its id out of the installed list: the layout presets keep it.
+    const one = use.layoutPresets.length === 1;
     parts.push(
-      `${use.layoutPresets.join(', ')} ${use.layoutPresets.length === 1 ? 'carries' : 'carry'} it, and will have no pack file to export`,
+      `${use.layoutPresets.join(', ')} ${one ? 'carries' : 'carry'} it and ${one ? 'is' : 'are'} not affected: the pack file stays with ${one ? 'it' : 'them'}`,
     );
   }
   return parts.length === 0 ? null : `${parts.join('; ')}.`;
