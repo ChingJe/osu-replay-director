@@ -106,7 +106,8 @@ describe('a project of an earlier version, imported', () => {
     await page.waitForSelector('dialog[data-dialog="import-project"]');
     await page.click('dialog[data-dialog="import-project"] [data-action="import"]');
     await page.waitForSelector('#project-list[data-count="1"]');
-    const [{ id }] = (await invoke(page, 'projects.list', {})) as [{ id: string }];
+    const [listed] = await invoke(page, 'projects.list', {});
+    const id = listed!.id;
     // Nothing has opened it: the file is the project of format 1, untouched.
     const imported = await fileOf(id);
     expect(imported.version).toBe(1);
