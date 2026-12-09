@@ -18,6 +18,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
+import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { spacedBy } from './timing.ts';
@@ -387,6 +388,15 @@ export interface Comparison {
   readonly tolerance?: { readonly pixels: number; readonly worst: number };
   /** How long the preview may take to show a compared frame exactly, ms; the default of `previewHash` without it. */
   readonly exactWaitMs?: number;
+}
+
+/**
+ * What the glow of a text drawn with a canvas shadow blur may differ by between the preview and
+ * the export. On a real GPU (Windows, or the host GPU under WSL) the two are bit for bit equal;
+ * on the software renderer a few pixels of a glow are one level off.
+ */
+export function glowTolerance(pixels: number): Pick<Comparison, 'tolerance'> {
+  return process.platform === 'win32' || onHostGpu() ? {} : { tolerance: { pixels, worst: 1 } };
 }
 
 /** The scenarios of the time line `scenarioTimeline` makes. */

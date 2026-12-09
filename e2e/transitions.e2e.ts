@@ -16,10 +16,10 @@ import {
   onFrameGrid,
   playStart,
   previewHash,
+  glowTolerance,
   previewLevel,
   waitForPreview,
 } from './preview-rig.ts';
-import { onHostGpu } from '../test-support/e2e-display.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
@@ -135,13 +135,13 @@ describe('the studio’s preview of a transition', () => {
     from: number,
     scenarios: { name: string; at: number }[],
     span: number,
-    tolerance?: { pixels: number; worst: number },
+    glow = false,
   ) {
     await openMarked(from, span);
     const { unequal } = await comparePreviewWithExport(page, from, {
       span,
       scenarios,
-      ...(tolerance === undefined ? {} : { tolerance }),
+      ...(glow ? glowTolerance(4) : {}),
     });
     expect(unequal).toEqual([]);
     expect(render.errors).toEqual([]);
@@ -168,12 +168,12 @@ describe('the studio’s preview of a transition', () => {
     // half way between the blurred and the clear picture, no playfield yet.
     await expectSame(onFrameGrid(playStart(timeline) - 500), [{ name: 'dissolve', at: 250 }], 1000);
     // The results card's dissolve in, and the dip out at the end of the video.
-    // The glow of the rank letter differs by one level in a few pixels, as on the results card in
-    // `preview-compare.e2e.ts` (text drawn with a canvas shadow blur): that much is allowed here.
-    await expectSame(onFrameGrid(results.start), [{ name: 'results dissolve', at: 250 }], 1000, {
-      pixels: process.platform === 'win32' || onHostGpu() ? 100 : 4,
-      worst: 1,
-    });
+    await expectSame(
+      onFrameGrid(results.start),
+      [{ name: 'results dissolve', at: 250 }],
+      1000,
+      true,
+    );
   }, 900_000);
 
   it('covers the track and the tracks below with a Dip to Black but not the tracks above', async () => {
