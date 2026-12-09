@@ -63,6 +63,11 @@ describe('prefs saved before the settings screen', () => {
 });
 
 describe('reading stored settings', () => {
+  it('reads settings saved without a shutter as the full frame interval', () => {
+    const prefs = parseExportPrefs({ video: { motionBlur: { enabled: true, frames: 4 } } });
+    expect(prefs.video.motionBlur).toEqual({ enabled: true, frames: 4, shutter: 1 });
+  });
+
   it('keeps what is valid and replaces each bad field by its default alone', () => {
     const prefs = parseExportPrefs({
       video: {

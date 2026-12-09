@@ -124,6 +124,8 @@ describeWithFfmpeg('exporting a part of the video', () => {
     await page.click('[data-select="export-fps"] .select__btn');
     await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
     await page.click('[data-switch="export-motion-blur"]');
+    await page.click('[data-select="export-blur-shutter"] .select__btn');
+    await page.click('[data-select="export-blur-shutter"] [role="option"][data-value="50"]');
     await shot('export-range');
     // The summary counts the range's frames, not the video's.
     expect(await page.textContent('[data-export-summary]')).toContain('60 frames');
@@ -134,6 +136,7 @@ describeWithFfmpeg('exporting a part of the video', () => {
     // The marks are on the frame grid (60 fps): the end carries the grid's rounding.
     expect(queued.job.output.range!.start).toBeCloseTo(IN, 3);
     expect(queued.job.output.range!.end).toBeCloseTo(OUT, 3);
+    expect(queued.job.video.motionBlur.shutter).toBe(0.5);
     expect(queued.fileName).toBe('part 0m11s-0m13s.mp4');
     const item = await exportEnd(page, queued.id);
     expect(item.state).toBe('done');
