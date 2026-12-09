@@ -10,6 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { clipEnd } from './clips.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
@@ -139,6 +140,28 @@ export function playfieldClipAt(
     }
   }
   return found;
+}
+
+/**
+ * How the video draws the play at video time `time` (the time line's own clock): the look of the
+ * topmost drawn playfield clip whose span `[start, end)` holds it, else, where none does,
+ * `primaryPlayfieldLook`. What a text that is drawn at that moment takes the skin from, whatever
+ * replay range the text itself reads.
+ */
+export function playfieldLookAtVideoTime(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  time: number,
+): Readonly<PlayfieldLook> {
+  let found: PlayfieldClip | null = null;
+  // Tracks run bottom to top, so a later match is drawn over an earlier one.
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield' || clip.disabled) continue;
+      if (time >= clip.start && time < clipEnd(clip, timeline.clockRate)) found = clip;
+    }
+  }
+  return found?.look ?? primaryPlayfieldLook(timeline);
 }
 
 /**

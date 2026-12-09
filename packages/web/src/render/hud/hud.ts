@@ -416,9 +416,17 @@ export class Hud {
   update(state: Readonly<HudState>, time: number): void {
     this.follow(time);
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
-    const clockedState = clocked === null ? state : { ...state, videoTime: clocked };
-    const skinId = this.skinAt?.(time) ?? null;
-    const timed = skinId === null ? clockedState : { ...clockedState, skinId };
+    // The video time the frame is at: the skin is the one drawn there (`VideoLook.skinAt`).
+    const at = state.videoTime ?? clocked;
+    const skinId = at === null ? null : (this.skinAt?.(at) ?? null);
+    // One copy for both, as the clock alone made one before.
+    let timed: Readonly<HudState> = state;
+    if (clocked !== null || skinId !== null) {
+      const copy = { ...state };
+      if (clocked !== null) copy.videoTime = clocked;
+      if (skinId !== null) copy.skinId = skinId;
+      timed = copy;
+    }
     for (const placed of this.parts) {
       // A picture or video plays its file from where its own clip starts.
       const { fileClock } = placed;

@@ -63,6 +63,7 @@ export {
   storedPlayfieldSeed,
   playfieldClipsOf,
   playfieldLookAt,
+  playfieldLookAtVideoTime,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,

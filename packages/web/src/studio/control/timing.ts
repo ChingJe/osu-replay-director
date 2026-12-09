@@ -46,7 +46,7 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       return shown;
     },
     // The skin the play is drawn with then (the `{skin}` of a text).
-    skinAt: (time) => skinIdAt(state.timeline, time),
+    skinAt: (videoTime) => skinIdAt(state.timeline, videoTime),
     // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (time): LayoutRect | null => {
       const at = videoTimeOfBeatmap(state.timeline, time);

@@ -591,18 +591,18 @@ export class Compositor {
     time: number,
   ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
+    let found: { state: Readonly<HudState>; beatmapTime: number };
     if (data.kind === 'result') {
-      return { state: this.input.result, beatmapTime: this.input.facts.play.end };
+      found = { state: this.input.result, beatmapTime: this.input.facts.play.end };
+    } else {
+      const shot = this.shotsOfSession.get(data.session);
+      if (shot === undefined) return null;
+      found = { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
     }
-    const shot = this.shotsOfSession.get(data.session);
-    if (shot === undefined) return null;
-    const state = capturedFrame(shot.captured, time).hud;
-    // A text writes the skin drawn at its moment; the other elements do not read it.
-    const shown =
-      layer.type === 'text'
-        ? { ...state, skinId: skinIdAt(this.input.timeline, data.time) }
-        : state;
-    return { state: shown, beatmapTime: data.time };
+    // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
+    // elements do not read it.
+    if (layer.type !== 'text') return found;
+    return { ...found, state: { ...found.state, skinId: skinIdAt(this.input.timeline, time) } };
   }
 
   private drawElement(

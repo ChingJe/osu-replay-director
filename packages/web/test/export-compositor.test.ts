@@ -989,7 +989,7 @@ describe('the clips fades', () => {
 });
 
 describe('the skin a text writes', () => {
-  /** A time line whose play is cut at beatmap time 2000: the first part Clean, the second Flat. */
+  /** A play cut at video time 1000: the first part Clean, the second Flat (beatmap 1000-2000 and 2000-3000). */
   const split = () =>
     timeline({
       video: [
@@ -1003,16 +1003,36 @@ describe('the skin a text writes', () => {
         ]),
       ],
     });
-  const textAt = (time: number): Layer =>
-    element('words', { type: 'text', data: { kind: 'replay', session: 'a', time } });
+  const skinsOf = (rigged: Rig): (string | undefined)[] =>
+    rigged.states.map((state) => (state as { skinId?: string }).skinId);
+  /** Draws `layers` at video time `at`. */
+  const drawAt = (rigged: Rig, at: number, ...layers: Layer[]): void => {
+    rigged.compositor.beginFrame();
+    rigged.compositor.compose(planOf(...layers), at, null);
+    rigged.compositor.endFrame();
+  };
 
-  it('is the skin drawn at the beatmap time of the text, and the other elements are not given one', () => {
+  it('is the skin drawn at the video time of the text, and the other elements are not given one', () => {
     const rigged = rig({ timeline: split() }, ['words', 'score']);
-    frame(rigged, planOf(play(), textAt(1500), textAt(2500), element('score')));
-    expect(rigged.states.map((state) => (state as { skinId?: string }).skinId)).toEqual([
-      'builtin:clean',
-      'builtin:flat',
-      undefined,
-    ]);
+    const words = element('words', {
+      type: 'text',
+      data: { kind: 'replay', session: 'a', time: 1500 },
+    });
+    drawAt(rigged, 500, play(), words, element('score'));
+    drawAt(rigged, 1500, play(), words);
+    expect(skinsOf(rigged)).toEqual(['builtin:clean', undefined, 'builtin:flat']);
+  });
+
+  it('does not depend on the replay range the text reads, nor on its source being the result', () => {
+    const rigged = rig({ timeline: split() }, ['words']);
+    // Reads the beatmap time of the first part while the second part is drawn, and the result.
+    const other = element('words', {
+      type: 'text',
+      data: { kind: 'replay', session: 'a', time: 1500 },
+    });
+    const result = element('words', { type: 'text', data: { kind: 'result' } });
+    drawAt(rigged, 1500, play(), other, result);
+    drawAt(rigged, 500, play(), result);
+    expect(skinsOf(rigged)).toEqual(['builtin:flat', 'builtin:flat', 'builtin:clean']);
   });
 });

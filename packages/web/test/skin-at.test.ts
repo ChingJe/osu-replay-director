@@ -10,7 +10,7 @@ import { gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts
 
 const look = (skinId: string): PlayfieldLook => ({ ...DEFAULT_PLAYFIELD_LOOK, skinId });
 
-/** One play cut at beatmap time 2000: the first part in Clean, the second in Flat. */
+/** One play cut at video time 1000: the first part in Clean, the second in Flat. */
 const split = (): EditTimeline =>
   timeline({
     video: [
@@ -22,11 +22,11 @@ const split = (): EditTimeline =>
   });
 
 describe('the skin drawn at a moment', () => {
-  it('is that of the clip that plays the moment, and the first clip’s where none does', () => {
+  it('is that of the clip drawn at the video time, and the first clip’s where none does', () => {
     const value = split();
-    expect(skinIdAt(value, 1500)).toBe('builtin:clean');
-    expect(skinIdAt(value, 2000)).toBe('builtin:flat');
-    expect(skinIdAt(value, 2999)).toBe('builtin:flat');
+    expect(skinIdAt(value, 500)).toBe('builtin:clean');
+    expect(skinIdAt(value, 1000)).toBe('builtin:flat');
+    expect(skinIdAt(value, 1999)).toBe('builtin:flat');
     // A gap, before the first clip and after the last: the first clip's skin.
     expect(skinIdAt(value, 0)).toBe('builtin:clean');
     expect(skinIdAt(value, 9000)).toBe('builtin:clean');

@@ -6,11 +6,12 @@
 import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { ImageInfo } from '@ord/core';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
 import { elementTime } from '../src/render/hud/custom-picture.ts';
+import { PackElement } from '../src/render/pack/pack-element.ts';
 import { liveTextValues } from '../src/render/hud/live-text.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -276,7 +277,7 @@ describe('the time of an element', () => {
 });
 
 describe('the text the user adds', () => {
-  it('writes the name of the skin drawn at the frame, the first skin’s where none is given', () => {
+  it('writes the name of the skin drawn at the frame, the first skin’s where none is given or listed', () => {
     const sources = {
       playText: { skin: 'First' },
       skinNames: new Map([
@@ -288,8 +289,8 @@ describe('the text the user adds', () => {
     expect(liveTextValues(state).skin).toBe('First');
     expect(liveTextValues({ ...state, skinId: 'a' }).skin).toBe('Name A');
     expect(liveTextValues({ ...state, skinId: 'b' }).skin).toBe('Name B');
-    // A skin the library does not list writes nothing.
-    expect(liveTextValues({ ...state, skinId: 'gone' }).skin).toBe('');
+    // A skin the library does not list (yet) keeps the first skin's name, not an empty one.
+    expect(liveTextValues({ ...state, skinId: 'gone' }).skin).toBe('First');
   });
 
   it('fills in the tokens of the play as it goes', () => {
@@ -466,5 +467,54 @@ describe("the first frame of an export's pictures", () => {
     expect(walker!.visible && label(walker!)).toBe('frame 0');
     hud.destroy();
     release();
+  });
+});
+
+describe('the skin the HUD gives its parts', () => {
+  /** The `skinId` each update gave the parts of a HUD of one picture element. */
+  function given(
+    look: Partial<Parameters<typeof videoLook>[1]>,
+    when: (hud: Hud) => void,
+  ): (string | undefined)[] {
+    const seen: (string | undefined)[] = [];
+    const spy = vi.spyOn(PackElement.prototype, 'update').mockImplementation(function (state) {
+      seen.push(state.skinId);
+    });
+    try {
+      const all = [added('custom-2', 'image', 'builtin:image.plain', { file: '' })];
+      const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(all, look));
+      hud.layout(FULL_HD);
+      when(hud);
+      hud.destroy();
+    } finally {
+      spy.mockRestore();
+    }
+    return seen;
+  }
+
+  it('is the skin of the look at the video time the frame is at, and none without one', () => {
+    const clock = (time: number): number => time * 2;
+    const skinAt = (video: number): string => `at ${video}`;
+    expect(given({ clock, skinAt }, (hud) => hud.update(STATE, 100))).toEqual(['at 200']);
+    // An export's own video time is the one asked for.
+    expect(given({ clock, skinAt }, (hud) => hud.update({ ...STATE, videoTime: 7 }, 100))).toEqual([
+      'at 7',
+    ]);
+    expect(given({ clock }, (hud) => hud.update(STATE, 100))).toEqual([undefined]);
+    // No video time (nothing plays then): the first skin's name stays.
+    expect(given({ clock: () => null, skinAt }, (hud) => hud.update(STATE, 100))).toEqual([
+      undefined,
+    ]);
+  });
+
+  it('follows a look given by retarget', () => {
+    const clock = (time: number): number => time;
+    const seen = given({ clock, skinAt: () => 'a' }, (hud) => {
+      hud.update(STATE, 100);
+      const all = [added('custom-2', 'image', 'builtin:image.plain', { file: '' })];
+      expect(hud.retarget(videoLook(all, { clock, skinAt: () => 'b' }))).toBe(true);
+      hud.update(STATE, 100);
+    });
+    expect(seen).toEqual(['a', 'b']);
   });
 });
