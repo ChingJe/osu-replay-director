@@ -4,7 +4,7 @@
  * packs installed), as no edit of the user's.
  */
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, readdir, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,9 +14,9 @@ import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
 import { makeTempRoot, removeTempRoot, testStylePacks } from './helpers.ts';
 
-const fixture = (name: string): string =>
+const fixture = (name: string, folder = 'v1-hand-made'): string =>
   readFileSync(
-    fileURLToPath(new URL(`../../core/test/fixtures/v0.2.2/${name}`, import.meta.url)),
+    fileURLToPath(new URL(`../../core/test/fixtures/${folder}/${name}`, import.meta.url)),
     'utf-8',
   );
 
@@ -64,7 +64,7 @@ describe('layout presets of the earlier format that use a style pack', () => {
     const text = fixture('layout-preset-style-pack.json');
     const file = await keep('pack', text);
     // One that uses no pack is written in the new format as soon as it is read, as before.
-    await keep('plain', fixture('layout-preset.json'));
+    await keep('plain', fixture('layout-preset.json', 'v0.2.2'));
     const layoutPresets = service();
     const listed = await layoutPresets.list();
     expect(listed.map((entry) => entry.id).sort()).toEqual(['pack', 'plain']);
@@ -117,5 +117,46 @@ describe('layout presets of the earlier format that use a style pack', () => {
     await keep('now', JSON.stringify(sampleLayoutPreset()));
     expect(await layoutPresets.writeUpgraded('now', sampleLayoutPreset())).toBe(false);
     expect(await readdir(folder)).toEqual(['now.json']);
+  });
+});
+
+describe('a write of the upgraded preset that other changes race', () => {
+  it('loses to a save of the same preset asked for meanwhile', async () => {
+    const text = fixture('layout-preset-style-pack.json');
+    const file = await keep('pack', text);
+    const layoutPresets = service();
+    const saved = sampleLayoutPreset('Saved by the user');
+    const [written] = await Promise.all([
+      layoutPresets.writeUpgraded('pack', upgraded(text)),
+      layoutPresets.save('pack', saved),
+    ]);
+    expect(written).toBe(true);
+    // The save came last: it is what is there, with its own time, not the old one.
+    const now = JSON.parse(await readFile(file, 'utf-8'));
+    expect(now.manifest.name).toBe('Saved by the user');
+    expect((await stat(file)).mtime.getTime()).toBeGreaterThan(OLD_TIME.getTime());
+  });
+
+  it('does not bring back a preset deleted meanwhile, and a save first is kept', async () => {
+    const text = fixture('layout-preset-style-pack.json');
+    const file = await keep('pack', text);
+    const layoutPresets = service();
+    const [, written] = await Promise.all([
+      layoutPresets.delete('pack', async (target) => {
+        await rm(target);
+      }),
+      layoutPresets.writeUpgraded('pack', upgraded(text)),
+    ]);
+    expect(written).toBe(false);
+    expect(await readdir(folder)).toEqual([]);
+    // A save asked for first makes the file of the new format: nothing is written over it.
+    await keep('again', text);
+    await layoutPresets.save('again', sampleLayoutPreset('Newer'));
+    const second = await layoutPresets.writeUpgraded('again', upgraded(text));
+    expect(second).toBe(false);
+    expect(JSON.parse(await readFile(path.join(folder, 'again.json'), 'utf-8')).manifest.name).toBe(
+      'Newer',
+    );
+    expect(file).toContain('pack');
   });
 });

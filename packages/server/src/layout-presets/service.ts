@@ -260,23 +260,24 @@ export class LayoutPresetService {
   }
 
   async rename(id: string, name: string): Promise<StoredLayoutPreset> {
-    const { layoutPreset } = await this.#store.get(id);
-    const renamed = {
+    const wanted = layoutPresetName(name);
+    const saved = await this.#store.modify(id, (layoutPreset) => ({
       ...layoutPreset,
-      manifest: { ...layoutPreset.manifest, name: layoutPresetName(name) },
-    };
-    const saved = await this.#store.save(id, renamed);
+      manifest: { ...layoutPreset.manifest, name: wanted },
+    }));
     this.#options.onChange();
     return saved;
   }
 
   async duplicate(id: string): Promise<StoredLayoutPreset> {
-    const { layoutPreset } = await this.#store.get(id);
-    const name = `${layoutPreset.manifest.name.slice(0, LAYOUT_PRESET_LIMITS.name - 5).trimEnd()} copy`;
-    const saved = await this.#store.save(null, {
-      ...layoutPreset,
-      manifest: { ...layoutPreset.manifest, name },
-    });
+    const saved = await this.#store.modify(
+      id,
+      (layoutPreset) => {
+        const name = `${layoutPreset.manifest.name.slice(0, LAYOUT_PRESET_LIMITS.name - 5).trimEnd()} copy`;
+        return { ...layoutPreset, manifest: { ...layoutPreset.manifest, name } };
+      },
+      true,
+    );
     this.#options.onChange();
     return saved;
   }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { rename, rm, writeFile } from 'node:fs/promises';
+import { rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
 
@@ -71,6 +71,11 @@ interface AtomicWriteOptions {
    * the process's umask; Windows keeps only the read-only bit. The default is `0o666`.
    */
   mode?: number;
+  /**
+   * The modification time the new file has: set on the temporary file before the rename, so
+   * that no reader (or later writer) ever sees the file with another time.
+   */
+  modifiedAt?: Date;
 }
 
 async function writeNow(
@@ -85,6 +90,9 @@ async function writeNow(
       encoding: typeof data === 'string' ? 'utf-8' : null,
       ...(options.mode === undefined ? {} : { mode: options.mode }),
     });
+    if (options.modifiedAt !== undefined) {
+      await utimes(temporary, options.modifiedAt, options.modifiedAt);
+    }
     await renameWithRetry(temporary, target);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
