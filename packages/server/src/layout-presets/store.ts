@@ -15,7 +15,7 @@ import {
   LAYOUT_PRESET_LIMITS,
   readLayoutPresetJson,
 } from '@ord/core';
-import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPreset, PendingLayoutPresetUpgrade, StoredLayoutPreset } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { layoutPresetText } from './preset-json.ts';
@@ -41,11 +41,24 @@ function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
 export class LayoutPresetStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
+  /** The last change of the files asked for; each change waits for it (see {@link #serial}). */
+  #lastChange: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
   constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
     this.#folder = folder;
     this.#warn = warn;
+  }
+
+  /**
+   * Runs `task` (a change of the files, or a read that goes with one) after those asked for
+   * before it, so that a save, a deletion and the write of an upgraded preset never interleave:
+   * the one asked for last is the one that stays.
+   */
+  #serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#lastChange.then(task, task);
+    this.#lastChange = run.catch(() => undefined);
+    return run;
   }
 
   #file(id: string): string {
@@ -66,7 +79,7 @@ export class LayoutPresetStore {
   }
 
   /** The layout preset `id`, or null when there is no readable one. */
-  async #read(id: string): Promise<StoredLayoutPreset | null> {
+  async #read(id: string, inChain = false): Promise<StoredLayoutPreset | null> {
     const file = this.#file(id);
     let modifiedAt: number;
     let json: string;
@@ -90,15 +103,21 @@ export class LayoutPresetStore {
       this.#warn(`The layout preset ${id} cannot be read (${read.error}); it is not listed.`);
       return null;
     }
-    // A preset that uses styles of installed packs is not written again: the upgrade knows only the
-    // application's own styles here, so those clips would not get their board data. It is upgraded
-    // as it is read until the preset is saved.
+    // A preset that uses styles of installed packs is not written again here: the upgrade knows
+    // only the application's own styles, so those clips would not get their board data. The page
+    // upgrades it with the installed packs and has it written (`writeUpgraded`); until then it is
+    // upgraded as it is read.
     if (read.upgraded && read.layoutPreset.stylePacks.length === 0) {
       // The first time a file of the format before is read it is written again in the current one
       // (the same preset), and the file it replaces stays beside it.
       try {
-        await this.#rewriteUpgraded(file, read.layoutPreset);
-        modifiedAt = (await stat(file)).mtimeMs;
+        const rewrite = async (): Promise<number> => {
+          // Written meanwhile (a save, a deletion): that is what stays.
+          if ((await this.#readRaw(id))?.version !== 1) return modifiedAt;
+          await this.#rewriteUpgraded(file, read.layoutPreset);
+          return (await stat(file)).mtimeMs;
+        };
+        modifiedAt = await (inChain ? rewrite() : this.#serial(rewrite));
       } catch (error) {
         // Read as it is this time and tried again the next: nothing is lost.
         this.#warn(`The layout preset ${id} could not be written in the new format.`, error);
@@ -112,13 +131,81 @@ export class LayoutPresetStore {
    * after keeping the old one as `<name>.v1-backup`. A backup that is there already is the first
    * one's and stays.
    */
-  async #rewriteUpgraded(file: string, preset: Readonly<LayoutPreset>): Promise<void> {
+  async #rewriteUpgraded(
+    file: string,
+    preset: Readonly<LayoutPreset>,
+    modifiedAt?: Date,
+  ): Promise<void> {
     try {
       await copyFile(file, `${file}${V1_BACKUP_SUFFIX}`, constants.COPYFILE_EXCL);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
-    await writeFileAtomic(file, `${JSON.stringify(preset, null, 2)}\n`);
+    await writeFileAtomic(file, `${JSON.stringify(preset, null, 2)}\n`, {
+      ...(modifiedAt === undefined ? {} : { modifiedAt }),
+    });
+  }
+
+  /**
+   * The presets of the format before that use styles of style packs, as the files hold them
+   * (not upgraded): what the page upgrades by the packs installed, to have it written back with
+   * {@link writeUpgraded}.
+   */
+  async pendingUpgrades(): Promise<PendingLayoutPresetUpgrade[]> {
+    const pending: PendingLayoutPresetUpgrade[] = [];
+    for (const id of await this.#ids()) {
+      const raw = await this.#readRaw(id);
+      if (raw === null) continue;
+      const read = readLayoutPresetJson(raw.text);
+      if ('error' in read || !read.upgraded || read.layoutPreset.stylePacks.length === 0) continue;
+      pending.push({ id, layoutPreset: raw.value });
+    }
+    return pending;
+  }
+
+  /**
+   * The file of the preset `id` as text, parsed, with its format version and modification time;
+   * null when it is not there (or no longer, as a deletion meanwhile) or not JSON.
+   */
+  async #readRaw(
+    id: string,
+  ): Promise<{ text: string; value: unknown; version: unknown; modified: Date } | null> {
+    try {
+      const file = this.#file(id);
+      const info = await stat(file);
+      if (!info.isFile() || info.size > LAYOUT_PRESET_LIMITS.jsonBytes) return null;
+      const text = await readFile(file, 'utf-8');
+      const value = JSON.parse(text) as unknown;
+      const version = (value as { version?: unknown } | null)?.version;
+      return { text, value, version, modified: info.mtime };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Writes `upgraded` (the preset `id` upgraded by the page, with the installed packs) in place
+   * of the file of the format before, which stays beside it as `<name>.v1-backup` (the first
+   * one's, as for any upgrade). It is no edit: the file keeps the time it was saved last, which is
+   * what the list shows and orders by (set on the new file before it replaces the old one).
+   * It runs in turn with every other change, and looks at the file again then: resolves false,
+   * writing nothing, when the file is not of the format before any more or is gone (it was
+   * written or deleted meanwhile, which stays); BAD_REQUEST when `upgraded` is not the file's
+   * preset (the page only changes what the upgrade changes).
+   */
+  writeUpgraded(id: string, upgraded: Readonly<LayoutPreset>): Promise<boolean> {
+    return this.#serial(async () => {
+      const raw = await this.#readRaw(id);
+      if (raw === null || raw.version !== 1) return false;
+      const old = raw.value as Record<string, unknown>;
+      for (const key of ['manifest', 'assets', 'stylePacks'] as const) {
+        if (JSON.stringify(old[key]) !== JSON.stringify(upgraded[key])) {
+          throw new OrdError('BAD_REQUEST', 'That is not the upgraded layout preset of the file.');
+        }
+      }
+      await this.#rewriteUpgraded(this.#file(id), upgraded, raw.modified);
+      return true;
+    });
   }
 
   /** Every readable layout preset, by name. */
@@ -170,7 +257,31 @@ export class LayoutPresetStore {
    * Writes `layoutPreset` (already checked) under `id`, or under a new id when `id` is null (BAD_REQUEST
    * when the library already has `MAX_LAYOUT_PRESETS`).
    */
-  async save(id: string | null, layoutPreset: Readonly<LayoutPreset>): Promise<StoredLayoutPreset> {
+  save(id: string | null, layoutPreset: Readonly<LayoutPreset>): Promise<StoredLayoutPreset> {
+    return this.#serial(() => this.#saveNow(id, layoutPreset));
+  }
+
+  /**
+   * Changes the layout preset `id` with `change` in one turn of the changes (nothing written
+   * between the read and the write): saved in place, or as a new layout preset with `asNew`.
+   * NOT_FOUND when there is no readable one.
+   */
+  modify(
+    id: string,
+    change: (layoutPreset: LayoutPreset) => LayoutPreset,
+    asNew = false,
+  ): Promise<StoredLayoutPreset> {
+    return this.#serial(async () => {
+      const found = await this.#read(id, true);
+      if (found === null) throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
+      return this.#saveNow(asNew ? null : id, change(found.layoutPreset));
+    });
+  }
+
+  async #saveNow(
+    id: string | null,
+    layoutPreset: Readonly<LayoutPreset>,
+  ): Promise<StoredLayoutPreset> {
     const ids = await this.#ids();
     if ((id === null || !ids.includes(id)) && ids.length >= MAX_LAYOUT_PRESETS) {
       throw new OrdError(
@@ -191,11 +302,13 @@ export class LayoutPresetStore {
   }
 
   /** Moves the layout preset `id`'s file to the trash; NOT_FOUND when there is none. */
-  async delete(id: string, trash: TrashItem): Promise<void> {
+  delete(id: string, trash: TrashItem): Promise<void> {
     const file = this.#file(id);
-    if (!(await this.#ids()).includes(id)) {
-      throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
-    }
-    await trash(file);
+    return this.#serial(async () => {
+      if (!(await this.#ids()).includes(id)) {
+        throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
+      }
+      await trash(file);
+    });
   }
 }

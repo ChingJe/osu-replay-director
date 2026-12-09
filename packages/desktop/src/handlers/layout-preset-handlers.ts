@@ -57,6 +57,9 @@ export function createLayoutPresetHandlers(
     'layoutPresets.list': () => layoutPresets.list(),
     'layoutPresets.get': ({ id }) => layoutPresets.get(id),
     'layoutPresets.save': ({ id, layoutPreset }) => layoutPresets.save(id, layoutPreset),
+    'layoutPresets.pendingUpgrades': () => layoutPresets.pendingUpgrades(),
+    'layoutPresets.writeUpgraded': ({ id, layoutPreset }) =>
+      layoutPresets.writeUpgraded(id, layoutPreset),
     'layoutPresets.rename': ({ id, name }) => layoutPresets.rename(id, name),
     'layoutPresets.duplicate': ({ id }) => layoutPresets.duplicate(id),
     'layoutPresets.delete': async ({ id }) => {

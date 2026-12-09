@@ -59,6 +59,8 @@ import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './studio/style/style-packs.ts';
+import { onInstalledPacksChanged } from './render/pack/installed-packs.ts';
+import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-types.ts';
@@ -380,6 +382,9 @@ async function start(): Promise<void> {
   onEvent(window.ord, 'stylePacks.changed', () => {
     void refreshStylePacks().catch((error: unknown) => console.error(error));
   });
+  // Saved layout presets that use packs are upgraded by the packs installed, now and when they change.
+  onInstalledPacksChanged(() => void upgradeSavedLayoutPresets());
+  void upgradeSavedLayoutPresets();
   installTooltips();
   setVolumeHost({ volume: () => prefs.volume, apply: applyVolume });
   mountVolumeOverlay();
