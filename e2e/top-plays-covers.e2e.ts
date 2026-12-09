@@ -52,11 +52,8 @@ function coverColour(id: string): Promise<number[] | null> {
 function isEmptyFrame(id: string): Promise<boolean> {
   return page.evaluate((selector) => {
     const cover = document.querySelector(`${selector} .studio-rows__cover`);
-    return (
-      cover !== null &&
-      cover.classList.contains('is-empty') &&
-      cover.querySelector('canvas') === null
-    );
+    if (cover === null) return false;
+    return cover.classList.contains('is-empty') && cover.querySelector('canvas') === null;
   }, LINE(id));
 }
 
