@@ -33,6 +33,11 @@ export function avatarAddress(userId: number): string {
   return `https://a.ppy.sh/${userId}?1700000000.png`;
 }
 
+/** Where the cover of the best score `index` of the made-up player is, on the image host. */
+export function coverAddress(index: number): string {
+  return `https://assets.ppy.sh/beatmaps/${500 + index}/covers/card.jpg`;
+}
+
 /**
  * The made-up records of a difficulty, by the mods they were set with (their acronyms written
  * together: `DT`, `DTHD`, `DTSD`, `DTCL`): players and their pp. Like the website, a request for
@@ -82,6 +87,12 @@ export async function fakeOnlineAnswers(
      */
     topPlays?: readonly (readonly [string, number])[];
     /**
+     * Every best score of `topPlays` but the last names a beatmap cover on the image host
+     * (`coverAddress`), which `fakeImageHost` serves for the pictures it is given; the last
+     * names none.
+     */
+    covers?: boolean;
+    /**
      * The made-up player's badges (their descriptions) and plays per month (`YYYY-MM` and a
      * count, oldest first) on their profile; none when left out.
      */
@@ -109,6 +120,7 @@ export async function fakeOnlineAnswers(
         withoutPp,
         playPpFails,
         best,
+        covers,
         profile,
       },
     ) => {
@@ -294,7 +306,14 @@ export async function fakeOnlineAnswers(
                 avatarUrl: null,
               },
               beatmapId: 500 + index,
-              beatmap: { title, version: 'Hard', coverUrl: null },
+              beatmap: {
+                title,
+                version: 'Hard',
+                coverUrl:
+                  covers && index < best.length - 1
+                    ? `https://assets.ppy.sh/beatmaps/${500 + index}/covers/card.jpg`
+                    : null,
+              },
               mods: index === 1 ? [{ acronym: 'HD' }] : [],
               statistics,
               maxCombo: 300,
@@ -359,6 +378,7 @@ export async function fakeOnlineAnswers(
       withoutPp: options.withoutPp ?? false,
       playPpFails: options.playPpFails ?? false,
       best: [...(options.topPlays ?? [])],
+      covers: options.covers ?? false,
       profile: {
         badges: [...(options.profile?.badges ?? [])],
         monthly: (options.profile?.monthly ?? []).map(([month, count]) => [month, count]),
@@ -450,8 +470,8 @@ export function onlineAsks(launchedApp: LaunchedApp): Promise<string[]> {
 }
 
 /**
- * Stands in for the website's image host in the main process: its downloads of `https://a.ppy.sh/`
- * get the pictures of `pictures` (by address; a 404 for others), and nothing else changes.
+ * Stands in for the website's image hosts in the main process: its downloads from `https://a.ppy.sh/`
+ * and `https://assets.ppy.sh/` get the pictures of `pictures` (by address; a 404 for others), and nothing else changes.
  * Resolves to a function listing the addresses asked for, in order.
  */
 export async function fakeImageHost(
@@ -467,7 +487,12 @@ export async function fakeImageHost(
     const original = net.fetch.bind(net);
     const fake: typeof net.fetch = async (input, init) => {
       const address = typeof input === 'string' ? input : input.url;
-      if (!address.startsWith('https://a.ppy.sh/')) return original(input, init);
+      if (
+        !address.startsWith('https://a.ppy.sh/') &&
+        !address.startsWith('https://assets.ppy.sh/')
+      ) {
+        return original(input, init);
+      }
       asked.push(address);
       const picture = bytes[address];
       return picture === undefined
