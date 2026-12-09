@@ -105,4 +105,3 @@ describe('where a repeated replay time is shown', () => {
     expect(timing.clock(1500)).toBeCloseTo(1500);
   });
 });
-
