@@ -13,7 +13,7 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
-import { cardPlacesOfPlay } from './play-card-places.ts';
+import { cardPlacesOfPlay } from '../export/play-card-places.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
 import type { PlayContext, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
 
@@ -57,6 +57,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       clock: (time) => ctx.loaded?.studio.timing.clock(time) ?? null,
       shown: (time) => ctx.loaded?.studio.timing.shown(time) ?? null,
       playfield: (time) => ctx.loaded?.studio.timing.playfield(time) ?? null,
+      skinAt: (time) => ctx.loaded?.studio.timing.skinAt(time) ?? null,
     },
     // The renderer's first 300s setting is the project's, read when a renderer is made.
     get rendererSettings(): PlayContext['rendererSettings'] {

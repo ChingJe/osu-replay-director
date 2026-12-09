@@ -7,6 +7,7 @@ import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
+import { gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
 
 interface Call {
@@ -180,6 +181,8 @@ interface Rig {
   /** The looks the renderers were set to draw a play with, in order (`setPlayLook`), and which environment's renderer drew. */
   setLooks: unknown[];
   shown: string[];
+  /** The state each element was shown with, in order. */
+  states: unknown[];
   /** How many shots a frame that was only gone through took the cursor trail and shakes of. */
   tracked: number[];
   /** The sessions' steps, in order: `update` for a drawn frame, `advance` for one gone through. */
@@ -192,6 +195,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stage = { y: 5, alpha: 0.8, filters: null as unknown };
   const playLook = { y: 0, alpha: 1 };
   const shown: string[] = [];
+  const states: unknown[] = [];
   const tracked: number[] = [];
   const steps: string[] = [];
   const setLooks: unknown[] = [];
@@ -234,8 +238,9 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     has: (id: string) => known.includes(id),
     box: (_id: string, rect: unknown) => rect ?? { x: 100, y: 100, width: 400, height: 200 },
     styleOf: (id: string) => (id === 'health' ? SKIN_HEALTH_STYLE : 'style'),
-    show: (id: string, _rect: unknown, anchor: string) => {
+    show: (id: string, _rect: unknown, anchor: string, state: unknown) => {
       shown.push(id);
+      states.push(state);
       return parts(id, anchor);
     },
     textLines: () => null,
@@ -272,7 +277,18 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, play: playLook, game, setLooks, shown, tracked, steps };
+  return {
+    compositor,
+    stages,
+    stage,
+    play: playLook,
+    game,
+    setLooks,
+    shown,
+    states,
+    tracked,
+    steps,
+  };
 }
 
 /** What going through `plan`'s frame needs of it: the playbacks it reads and its plays and failure effects. */
@@ -969,5 +985,59 @@ describe('the clips fades', () => {
     frame(rigged, planOf(play({ placement: faded }), element('hud', { placement: faded })));
     expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 0.25 });
     expect(callsOf('drawMapped').map((call) => call.opacity)).toEqual([0.25]);
+  });
+});
+
+describe('the skin a text writes', () => {
+  const CLEAN = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'builtin:clean' };
+  const FLAT = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'builtin:flat' };
+  /** A play cut in two clips: the first Clean, the second Flat. */
+  const split = () =>
+    timeline({
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 2000, { look: CLEAN }),
+          gameplay('b', 1000, 2000, 3000, { look: FLAT }),
+        ]),
+      ],
+    });
+  const skinsOf = (rigged: Rig): (string | undefined)[] =>
+    rigged.states.map((state) => (state as { skinId?: string }).skinId);
+  const text = (data: Record<string, unknown>): Layer => element('words', { type: 'text', data });
+  const readsReplay = text({ kind: 'replay', session: 'a', time: 1500 });
+  const readsResult = text({ kind: 'result' });
+  /** Draws `layers` at video time `at`. */
+  const drawAt = (rigged: Rig, at: number, ...layers: Layer[]): void => {
+    rigged.compositor.beginFrame();
+    rigged.compositor.compose(planOf(...layers), at, null);
+    rigged.compositor.endFrame();
+  };
+
+  it('is the skin of the play the frame’s picture draws, and the other elements are not given one', () => {
+    const rigged = rig({ timeline: split() }, ['words', 'score']);
+    drawAt(rigged, 500, play({ look: CLEAN }), readsReplay, element('score'));
+    drawAt(rigged, 1500, play({ look: FLAT }), readsReplay);
+    expect(skinsOf(rigged)).toEqual(['builtin:clean', undefined, 'builtin:flat']);
+  });
+
+  it('does not depend on the replay range the text reads, nor on its source being the result', () => {
+    const rigged = rig({ timeline: split() }, ['words']);
+    drawAt(rigged, 1500, play({ look: FLAT }), readsReplay, readsResult);
+    drawAt(rigged, 500, play({ look: CLEAN }), readsResult);
+    expect(skinsOf(rigged)).toEqual(['builtin:flat', 'builtin:flat', 'builtin:clean']);
+  });
+
+  it('follows the frame’s picture, not the subframe’s time, across a cut in a motion-blurred frame', () => {
+    const rigged = rig({ timeline: split() }, ['words']);
+    // The frame starts in the first clip; its subframe at 1200 is past the cut at 1000, but the
+    // plan (chosen by the frame's own time) still shows the first clip.
+    drawAt(rigged, 1200, play({ look: CLEAN }), readsReplay);
+    expect(skinsOf(rigged)).toEqual(['builtin:clean']);
+  });
+
+  it('is the first clip’s skin where no play is drawn', () => {
+    const rigged = rig({ timeline: split() }, ['words']);
+    drawAt(rigged, 9000, readsReplay);
+    expect(skinsOf(rigged)).toEqual(['builtin:clean']);
   });
 });

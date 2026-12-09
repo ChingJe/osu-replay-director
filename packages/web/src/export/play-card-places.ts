@@ -7,7 +7,7 @@
 
 import type { CardPlaceJudge } from '@ord/core';
 import type { CardPlacesInput } from '../playback/playback-setup.ts';
-import { playSceneInput } from '../export/scene-play.ts';
+import { playSceneInput } from './scene-play.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { cardPlaceJudge } from '../scenes/card-places.ts';
 

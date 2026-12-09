@@ -22,7 +22,7 @@
  *   starts in the middle of a video comes to draw the same frames.
  */
 
-import { playEnd, primaryPlayfieldLook } from '@ord/core/edit';
+import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
 import { referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
@@ -108,6 +108,8 @@ export class Compositor {
   private shotsOfSession = new Map<string, Shot>();
   /** The look a failure effect that stores none draws its play with (an earlier version's): the video's first playfield's. */
   private fallbackLook: Readonly<PlayfieldLook>;
+  /** The plan being composed. */
+  private plan: Readonly<FramePlan> | null = null;
   private disposed = false;
 
   constructor(input: CompositorInput) {
@@ -194,6 +196,7 @@ export class Compositor {
    */
   compose(plan: Readonly<FramePlan>, time: number, output: RenderTexture | null): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
+    this.plan = plan;
     const { layers } = plan;
     const clips = clipLayers(layers);
     // A failure effect that takes the colour out of everything below it needs a texture to read
@@ -585,17 +588,28 @@ export class Compositor {
   // ---- elements -------------------------------------------------------------------------------
 
   /** The state an element layer shows, and the beatmap time it shows. */
+  /** The skin of the play the picture of the plan being composed draws (its own layers decide). */
+  private drawnSkin(): string {
+    return drawnPlayfieldLook(this.input.timeline, this.plan?.layers ?? []).skinId;
+  }
+
   private dataOf(
     layer: ElementLayer,
     time: number,
   ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
+    let found: { state: Readonly<HudState>; beatmapTime: number };
     if (data.kind === 'result') {
-      return { state: this.input.result, beatmapTime: this.input.facts.play.end };
+      found = { state: this.input.result, beatmapTime: this.input.facts.play.end };
+    } else {
+      const shot = this.shotsOfSession.get(data.session);
+      if (shot === undefined) return null;
+      found = { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
     }
-    const shot = this.shotsOfSession.get(data.session);
-    if (shot === undefined) return null;
-    return { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
+    // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
+    // elements do not read it.
+    if (layer.type !== 'text') return found;
+    return { ...found, state: { ...found.state, skinId: this.drawnSkin() } };
   }
 
   private drawElement(

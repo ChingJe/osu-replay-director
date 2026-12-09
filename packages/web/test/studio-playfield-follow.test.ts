@@ -113,7 +113,7 @@ describe('the look of the plain player', () => {
     const playfield = (): LayoutRect | null => ({ x: 1, y: 2, width: 3, height: 4 });
     const look = projectVideoLook(
       { timeline: state.timeline },
-      { clock: () => null, shown: () => null, playfield },
+      { clock: () => null, shown: () => null, playfield, skinAt: () => null },
     );
     // The looks are those of the time line's clips.
     expect(look.looks).toEqual(clipLooks(state.timeline));
