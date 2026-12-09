@@ -12,7 +12,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { LEADERBOARD, PP_PER_OBJECT, fakeOnlineAnswers } from './fake-online.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { clickTimeline, waitForPlayback } from './player.ts';
+import { clickTimeline, waitForPlayback, waitForSeek } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
@@ -101,7 +101,7 @@ describe('the information widgets', () => {
     const { range } = await waitForPlayback(page, (state) => !state.playing);
     for (const time of [2300, 1200]) {
       await clickTimeline(page, time, range);
-      const state = await waitForPlayback(page, (snapshot) => !snapshot.playing);
+      const state = await waitForSeek(page, time);
       const widgets = state.widgets!;
       expect(widgets.time).toBe(state.time);
       // Every judged object adds its made-up pp.

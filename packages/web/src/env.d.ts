@@ -44,6 +44,8 @@ interface OrdPlaybackSnapshot {
    * options) and a checksum of the latest frames' cursor path.
    */
   readonly autoGenerations: { readonly count: number; readonly checksum: number } | null;
+  /** The beatmap time of the last drawn frame whose values `hud` shows; null before the first. */
+  readonly hudTime: number | null;
   /** What the HUD widgets show, as of the last drawn frame. */
   readonly hud: {
     readonly unstableRate: number | null;
