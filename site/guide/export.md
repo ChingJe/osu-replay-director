@@ -26,6 +26,7 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | **Frame rate**          | 30, 60, 120 or 240 fps.                                                                                                           |
 | **Quality**             | Draft, Balanced, High or Archive: the bitrate, from small to very large.                                                          |
 | **Blend** (motion blur) | Averages several frames into each frame. **Frames blended** sets how many, 2 to 16; rendering takes about that many times longer. |
+| **Shutter**             | With Blend: the part of each frame's time it covers, 10 % to 100 %. Smaller looks sharper, same cost.                             |
 | **Range**               | **Whole video**, or **In to Out** for the part marked in the studio.                                                              |
 | **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
 | **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |

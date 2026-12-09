@@ -50,7 +50,7 @@ export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
-export { isFinishedItem } from './export/queue-item.ts';
+export { isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
   BT709_LUMA,

@@ -52,7 +52,7 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import type { ImportedPlay } from './export-run.ts';
+import type { ExportedItem, ImportedPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
@@ -468,7 +468,7 @@ describeWithLocalData(
      * PNGs.
      */
     function checkFile(
-      item: ExportQueueItem,
+      item: ExportedItem,
       snapshot: ExportSnapshot,
       programMs: number,
       seconds: number[],

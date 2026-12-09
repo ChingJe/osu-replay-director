@@ -10,7 +10,17 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
-import type { ExportProgress, ExportQueueItem, ExportState, PeakLimitedLoudness } from '@ord/core';
+import { isFinishedItem } from '@ord/core';
+import type {
+  ExportFinishedItem,
+  ExportItemFields,
+  ExportJob,
+  ExportProgress,
+  ExportQueueItem,
+  ExportState,
+  ExportUnfinishedItem,
+  PeakLimitedLoudness,
+} from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 
@@ -30,9 +40,40 @@ const PHASES: readonly string[] = ['preparing', 'audio', 'video', 'finishing'];
 /** The end of every `.part` file the queue writes (see `OutputFile`). */
 const PART_FILE_SUFFIX = '.mp4.part';
 
+/**
+ * An item as the queue keeps it while it changes state: the job is there until the item ends,
+ * and `settle` takes it away. (`ExportQueueItem` says it in the type for what leaves the queue.)
+ */
+export interface StoredItem extends ExportItemFields {
+  state: ExportState;
+  job?: ExportJob;
+}
+
+/** `item` as the protocol shows it: a copy, which carries the job only while it is unfinished. */
+export function toQueueItem(item: StoredItem): ExportQueueItem {
+  const copy = {
+    ...item,
+    progress: item.progress && { ...item.progress },
+    warnings: [...item.warnings],
+    peakLimited: item.peakLimited && { ...item.peakLimited },
+  };
+  if (isFinishedItem(item)) {
+    delete copy.job;
+    return copy as ExportFinishedItem;
+  }
+  if (copy.job === undefined) throw new Error(`Export ${item.id} has lost its job.`);
+  return copy as ExportUnfinishedItem;
+}
+
+/** Ends `item` in `state`: it no longer needs its job, which is about 27 KB. */
+export function settle(item: StoredItem, state: ExportFinishedItem['state']): void {
+  item.state = state;
+  delete item.job;
+}
+
 /** One item of the queue with its files. */
 export interface QueueEntry {
-  item: ExportQueueItem;
+  item: StoredItem;
   /** The folder the video is written to (absolute); null until the job starts. */
   folder: string | null;
   /** The `.part` file the job may have left (absolute); null when there is none. */
@@ -87,12 +128,10 @@ function isUnfinishedOldJob(value: unknown): boolean {
   );
 }
 
-function readItem(value: unknown): ExportQueueItem | null {
+function readItem(value: unknown): StoredItem | null {
   if (!isRecord(value)) return null;
   const { id, job, title, state, fileName, error, queuedAt, startedAt, finishedAt, bytes } = value;
   if (!isString(id) || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
-  const parsed = parseExportJob(job);
-  if (!('job' in parsed)) return null;
   if (!isString(title) || !isString(fileName) || !STATES.includes(state as ExportState)) {
     return null;
   }
@@ -100,11 +139,9 @@ function readItem(value: unknown): ExportQueueItem | null {
   if (!nullableNumber(startedAt) || !nullableNumber(finishedAt) || !nullableNumber(bytes)) {
     return null;
   }
-  return {
+  const fields = {
     id,
-    job: parsed.job,
     title,
-    state: state as ExportState,
     progress: readProgress(value.progress),
     fileName,
     error,
@@ -116,6 +153,16 @@ function readItem(value: unknown): ExportQueueItem | null {
     warnings: readWarnings(value.warnings),
     peakLimited: readPeakLimited(value.peakLimited),
   };
+  // A job in the file is read by the same check as ever, for a finished item too: one this
+  // version cannot read drops the item, as before. A finished item is then kept without it
+  // (files written by earlier versions hold it), and an unfinished one needs it.
+  const parsed = job === undefined ? null : parseExportJob(job);
+  if (parsed !== null && !('job' in parsed)) return null;
+  const item: StoredItem = { ...fields, state: state as ExportState };
+  if (isFinishedItem(item)) return item;
+  if (parsed === null || !('job' in parsed)) return null;
+  item.job = parsed.job;
+  return item;
 }
 
 /** The peak-limited loudness of a stored item; null when absent or damaged. */

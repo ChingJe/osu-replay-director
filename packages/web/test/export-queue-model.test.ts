@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { BeatmapSetInfo, ExportQueueItem, ReplayInfo } from '@ord/core';
+import { isFinishedItem } from '@ord/core';
+import type { BeatmapSetInfo, ExportQueueItem, ExportUnfinishedItem, ReplayInfo } from '@ord/core';
 import { fileNameValues } from '../src/export-ui/job-names.ts';
 import { formatBytes } from '../src/text-format.ts';
 import {
@@ -26,8 +27,9 @@ const progress = {
   etaSeconds: 65,
 };
 
+/** An item as the queue sends it: the job only while it has not ended. */
 function item(patch: Partial<ExportQueueItem>): ExportQueueItem {
-  return {
+  const { job, ...fields } = {
     id: 'a',
     job: sampleExportJob(),
     title: 'Auto – Song [Hard]',
@@ -42,7 +44,8 @@ function item(patch: Partial<ExportQueueItem>): ExportQueueItem {
     warnings: [],
     peakLimited: null,
     ...patch,
-  };
+  } as ExportUnfinishedItem;
+  return (isFinishedItem({ state: fields.state }) ? fields : { ...fields, job }) as ExportQueueItem;
 }
 
 describe('the queue panel’s words', () => {

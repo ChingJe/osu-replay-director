@@ -41,8 +41,8 @@ import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
-import { readQueue, writeQueue } from './queue-store.ts';
-import type { QueueEntry } from './queue-store.ts';
+import { readQueue, settle, toQueueItem, writeQueue } from './queue-store.ts';
+import type { QueueEntry, StoredItem } from './queue-store.ts';
 
 /** Why a job that was rendering when the application closed failed. */
 export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
@@ -58,15 +58,6 @@ function isFinished(entry: QueueEntry): boolean {
 
 function isRunning(entry: QueueEntry): boolean {
   return isRunningItem(entry.item);
-}
-
-function copyItem(item: ExportQueueItem): ExportQueueItem {
-  return {
-    ...item,
-    progress: item.progress && { ...item.progress },
-    warnings: [...item.warnings],
-    peakLimited: item.peakLimited && { ...item.peakLimited },
-  };
 }
 
 /** The message of a failure for the user: an `OrdError`'s own, else a general one. */
@@ -166,7 +157,7 @@ export class ExportQueue {
       }
       if (!isRunning(entry)) continue;
       interrupted = true;
-      entry.item.state = 'failed';
+      settle(entry.item, 'failed');
       entry.item.error = INTERRUPTED_MESSAGE;
       entry.item.finishedAt = now;
       if (await removeQuietly(entry.partFile)) entry.partFile = null;
@@ -189,7 +180,7 @@ export class ExportQueue {
     const running = this.entries.filter(isRunning);
     const queued = this.entries.filter((entry) => entry.item.state === 'queued');
     return {
-      items: [...finished, ...running, ...queued].map((entry) => copyItem(entry.item)),
+      items: [...finished, ...running, ...queued].map((entry) => toQueueItem(entry.item)),
       paused: this.paused,
       ...(this.droppedOldJobs > 0 ? { droppedOldJobs: this.droppedOldJobs } : {}),
     };
@@ -211,7 +202,7 @@ export class ExportQueue {
       await this.checkOutputFolder(job);
       const { title, fileNameValues } = await this.options.describe(job);
       if (job.video.encoder.kind === 'ffmpeg') await this.ffmpegExecutable(job);
-      const item: ExportQueueItem = {
+      const item: StoredItem = {
         id: randomUUID(),
         job,
         title,
@@ -231,7 +222,7 @@ export class ExportQueue {
       this.log(item.id, `online data: ${onlineSummary(job.online)}`);
       await this.changed();
       if (!this.paused) this.options.wake();
-      return copyItem(item);
+      return toQueueItem(item);
     });
   }
 
@@ -239,7 +230,7 @@ export class ExportQueue {
     return this.change(async () => {
       const entry = this.entry(id);
       if (entry.item.state === 'queued') {
-        entry.item.state = 'cancelled';
+        settle(entry.item, 'cancelled');
         entry.item.finishedAt = this.now();
         this.log(id, 'cancelled before it started');
         await this.changed();
@@ -335,7 +326,7 @@ export class ExportQueue {
       if (this.closed || this.paused || this.entries.some(isRunning)) return;
       const entry = this.entries.find((candidate) => candidate.item.state === 'queued');
       if (!entry) return;
-      entry.item.state = 'failed';
+      settle(entry.item, 'failed');
       entry.item.error = message;
       entry.item.finishedAt = this.now();
       await this.changed();
@@ -429,7 +420,7 @@ export class ExportQueue {
           : new OrdError('BAD_REQUEST', 'The export is not running.');
       }
       this.active = null;
-      entry.item.state = 'done';
+      settle(entry.item, 'done');
       entry.item.fileName = active.output.fileName;
       entry.item.bytes = bytes;
       entry.item.warnings = [...warnings];
@@ -445,7 +436,7 @@ export class ExportQueue {
       );
       await this.changed();
       this.wakeIfDue();
-      return copyItem(entry.item);
+      return toQueueItem(entry.item);
     });
   }
 
@@ -568,6 +559,7 @@ export class ExportQueue {
   /** Starts `entry`: settles its file name and creates its file; null when that failed. */
   private async start(entry: QueueEntry): Promise<ExportWork | null> {
     const { job } = entry.item;
+    if (job === undefined) throw new Error(`Export ${entry.item.id} has no job to start.`);
     entry.item.state = 'running';
     entry.item.startedAt = this.now();
     entry.item.progress = null;
@@ -591,7 +583,7 @@ export class ExportQueue {
       entry.audioFile = job.video.encoder.kind === 'ffmpeg' ? active.audioFile : null;
       entry.item.fileName = output.fileName;
     } catch (error) {
-      entry.item.state = 'failed';
+      settle(entry.item, 'failed');
       entry.item.error = userMessage(error, 'The video file could not be created.');
       entry.item.finishedAt = this.now();
       this.log(entry.item.id, `failed to start: ${entry.item.error}`);
@@ -634,7 +626,7 @@ export class ExportQueue {
     if (!left.partLeft) entry.partFile = null;
     if (!left.audioLeft) entry.audioFile = null;
     const cancelled = entry.item.state === 'cancelling';
-    entry.item.state = cancelled ? 'cancelled' : 'failed';
+    settle(entry.item, cancelled ? 'cancelled' : 'failed');
     entry.item.error = cancelled ? null : (message ?? 'The export failed.');
     entry.item.finishedAt = this.now();
     this.log(entry.item.id, cancelled ? 'cancelled' : `failed: ${entry.item.error}`);

@@ -36,7 +36,7 @@ import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import type { ExportSettingsChoice } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
-import { ENCODER_HELP, describeError } from '../messages.ts';
+import { ENCODER_HELP, MOTION_BLUR_HELP, describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
 import { markedRange, rangeOnGrid } from './export-range.ts';
@@ -47,6 +47,7 @@ import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
+import { shutterChoices, shutterFraction, shutterPercent } from '../prefs/shutter-choices.ts';
 import { fileNameValues } from './job-names.ts';
 import { formatLength } from '../ui/time-format.ts';
 import { exportRow } from './export-row.ts';
@@ -295,6 +296,20 @@ function pictureSection({ draft, update }: DialogContext) {
       update();
     },
   });
+  const blurShutter = new Select<string>({
+    label: 'Shutter',
+    name: 'export-blur-shutter',
+    options: shutterChoices(draft.video.motionBlur.shutter).map((percent) => ({
+      value: String(percent),
+      label: `${percent} %`,
+    })),
+    value: String(shutterPercent(draft.video.motionBlur.shutter)),
+    prefix: 'Shutter',
+    onChange: (value) => {
+      draft.video.motionBlur.shutter = shutterFraction(Number(value));
+      update();
+    },
+  });
   const blur = createSwitch({
     label: 'Blend',
     name: 'export-motion-blur',
@@ -309,13 +324,20 @@ function pictureSection({ draft, update }: DialogContext) {
       row('Size', resolution.element),
       row('Frame rate', fps.element),
       row('Quality', quality.element, bitrateNote),
-      row('Motion blur', blur, blurFrames.element),
+      helpRow(
+        'Motion blur',
+        helpButton('export-motion-blur', 'Motion blur', MOTION_BLUR_HELP, 'export-video'),
+        blur,
+        blurFrames.element,
+        blurShutter.element,
+      ),
     ],
     refresh(): void {
       const { video } = draft;
       const bitrate = videoBitrate(video.quality, video.width, video.height, video.fps);
       bitrateNote.textContent = `≈ ${(bitrate / 1_000_000).toFixed(1)} Mbit/s`;
       blurFrames.element.hidden = !video.motionBlur.enabled;
+      blurShutter.element.hidden = !video.motionBlur.enabled;
     },
   };
 }

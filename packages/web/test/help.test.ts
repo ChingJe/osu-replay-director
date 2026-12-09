@@ -213,7 +213,7 @@ describe('the help topics', () => {
     );
     expect(names.length).toBeGreaterThan(0);
     // These buttons are given their own title and text, and link to the topic of the dialog.
-    const withOwnText = new Set(['export-encoder', 'export-range']);
+    const withOwnText = new Set(['export-encoder', 'export-motion-blur', 'export-range']);
     for (const name of names) {
       if (!withOwnText.has(name)) expect(helpTopic(name), name).toBeDefined();
     }

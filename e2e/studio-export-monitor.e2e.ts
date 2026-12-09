@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { exportEnd, videoFile, watchRenderWindow } from './export-run.ts';
+import { exportEnd, queuedJob, videoFile, watchRenderWindow } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
@@ -132,7 +132,7 @@ describeWithFfmpeg('the monitor while an export runs', () => {
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-    expect(queued.job.output.range).not.toBeNull();
+    expect(queuedJob(queued).output.range).not.toBeNull();
     // The preview is made again for the new frame rate and blur, and its exact frame is drawn.
     await waitForPreview(page, (now) => now.ready && now.exact, 300_000);
     const item = await exportEnd(page, queued.id);
@@ -155,7 +155,7 @@ describeWithFfmpeg('the monitor while an export runs', () => {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.setViewportSize({ width: 1700, height: 940 });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-    expect(queued.job.output.range).not.toBeNull();
+    expect(queuedJob(queued).output.range).not.toBeNull();
     await waitForPreview(page, (now) => now.ready && now.exact, 300_000);
     await exportEnd(page, queued.id);
     expect((await watched()).wrong).toEqual([]);

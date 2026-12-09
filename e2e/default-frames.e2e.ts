@@ -38,11 +38,12 @@ import { playReplayPath, stableSongsFolder } from '../test-support/plays-manifes
 import { cutEveryTrack } from '../test-support/program-settings.ts';
 import {
   drawnFrameHashes,
-  exportEnd,
   exportedExtent,
   exportedPicture,
+  exportEnd,
   importRealPlays,
   keepExportFrames,
+  queuedJob,
   renderWindowOf,
   runExport,
   videoFile,
@@ -186,7 +187,7 @@ async function jobOfStudio(name: string): Promise<ExportJob> {
   await invoke(page, 'export.cancel', { id: item.id });
   await exportEnd(page, item.id);
   await invoke(page, 'export.remove', { ids: [item.id] });
-  return structuredClone(item.job);
+  return structuredClone(queuedJob(item));
 }
 
 /** `job` as the case wants it exported: its size, rate and blur, its failure effect, a fresh name. */

@@ -189,6 +189,14 @@ export function performanceText(progress: PerformanceProgress): string {
   return `Computing ${what}… ${formatCount(progress.done)}/${formatCount(progress.total)}`;
 }
 
+/** The hint under Shutter in the settings. */
+export const SHUTTER_HELP =
+  'How much of each frame’s time the blur covers. A smaller shutter blurs over less, so motion looks sharper; rendering takes the same time.';
+
+/** The "?" beside Motion blur in the export dialog. */
+export const MOTION_BLUR_HELP =
+  'Blends several rendered frames into each frame of the video. Shutter is the share of the frame’s time they cover: smaller looks sharper, at the same cost.';
+
 /**
  * The line under the choice of encoder, in the export dialog and in the settings: which one is
  * usually faster, and what the other has to offer.

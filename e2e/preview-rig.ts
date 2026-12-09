@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_STYLES, CLASSIC_THEME } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type {
   EditContext,
@@ -17,7 +18,14 @@ import type {
 } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
-import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  exportedPicture,
+  exportEnd,
+  keepExportFrames,
+  rememberQueuedJobs,
+  rememberedJob,
+} from './export-run.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
@@ -429,6 +437,8 @@ export async function comparePreviewWithExport(
   identical: number;
   /** Where each frame that differs at all differs, by its scenario's name (null when the sizes differ). */
   differing: { scenario: string; bounds: Bounds | null }[];
+  /** The job the export was queued with (the queue no longer keeps it once the export ended). */
+  job: ExportJob;
 }> {
   const { scenarios, span } = comparison;
   const first = Math.round(start / FRAME_MS);
@@ -436,6 +446,7 @@ export async function comparePreviewWithExport(
     page,
     scenarios.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
   );
+  await rememberQueuedJobs(page);
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
@@ -455,8 +466,10 @@ export async function comparePreviewWithExport(
     });
   }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + span) {
-    throw new Error(`The job exports ${JSON.stringify(queued.job.output.range)}`);
+  const job = await rememberedJob(page, queued.id);
+  const { range } = job.output;
+  if (range?.start !== start || range.end !== start + span) {
+    throw new Error(`The job exports ${JSON.stringify(range)}`);
   }
   const item = await exportEnd(page, queued.id);
   if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
@@ -489,7 +502,7 @@ export async function comparePreviewWithExport(
     }
     await saveShot(page, `preview-${scenario.name.replaceAll(' ', '-')}`);
   }
-  return { unequal, identical, differing };
+  return { unequal, identical, differing, job };
 }
 
 /**

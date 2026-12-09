@@ -22,6 +22,7 @@ import {
   exportFramesDir,
   extractFrame,
   mixedAudioHash,
+  queuedJob,
   runExport,
 } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
@@ -42,6 +43,7 @@ import {
 } from './test-videos.ts';
 import { layoutPresetNamed, savedProject } from './saved.ts';
 import { saveShot, keepShot } from './shots.ts';
+import type { ExportedItem } from './export-run.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -94,7 +96,7 @@ async function playerJob(target: Page): Promise<ExportJob> {
   const item = state.items.at(-1)!;
   await invoke(target, 'export.cancel', { id: item.id });
   // The video's box is not an inspector field: the export shows it in `BOX`.
-  const job = structuredClone(item.job);
+  const job = structuredClone(queuedJob(item));
   for (const clip of elementClipsOf(job.timeline)) {
     if (clip.type === 'video') clip.transform.rect = { ...BOX };
   }
@@ -132,7 +134,7 @@ function gameplayStart(job: ExportJob): number {
 }
 
 /** Where video ms `at` is in the file of export `item`, seconds (the file begins at its range). */
-function fileSeconds(item: ExportQueueItem, at: number): number {
+function fileSeconds(item: ExportedItem, at: number): number {
   return (at - item.job.output.range!.start) / 1000;
 }
 
@@ -141,7 +143,7 @@ function fileSeconds(item: ExportQueueItem, at: number): number {
  * (video ms since the gameplay began).
  */
 async function coloursAt(
-  item: ExportQueueItem,
+  item: ExportedItem,
   folder: string,
   times: readonly number[],
 ): Promise<string[]> {

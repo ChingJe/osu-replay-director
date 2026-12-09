@@ -542,6 +542,9 @@ describe('the settings screen', () => {
     expect(await page.getAttribute('[data-switch="motion-blur"]', 'aria-checked')).toBe('true');
     expect(await page.textContent(blurText)).toBe('On');
     await slide('blur-frames', 4);
+    expect(await page.textContent('[data-setting-slider="blur-shutter"] + output')).toBe('100 %');
+    await slide('blur-shutter', 40);
+    expect(await page.textContent('[data-setting-slider="blur-shutter"] + output')).toBe('40 %');
     expect(await page.textContent('[data-field="blur-estimate"]')).toContain('480');
     expect(await page.textContent('[data-field="blur-estimate"]')).toContain('estimate');
     await page.click('[data-switch="loudness"]');
@@ -575,13 +578,17 @@ describe('the settings screen', () => {
       'Characters not allowed in file names (such as / \\ : * ? " < > |) are removed.',
     ]);
     const prefs = (await stored()).export as {
-      video: { fps: number; quality: string; motionBlur: { enabled: boolean; frames: number } };
+      video: {
+        fps: number;
+        quality: string;
+        motionBlur: { enabled: boolean; frames: number; shutter: number };
+      };
       timeline: { mix: { master: { normalize: boolean } } };
       output: { folder: string; fileNameTemplate: string };
     };
     expect(prefs.video.fps).toBe(120);
     expect(prefs.video.quality).toBe('archive');
-    expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4 });
+    expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4, shutter: 0.4 });
     expect(prefs.timeline.mix.master.normalize).toBe(false);
     // Only the rules the page can change are kept; the others are the program's defaults.
     expect(prefs.timeline).toEqual({ mix: { master: { normalize: false } } });

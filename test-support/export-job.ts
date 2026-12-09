@@ -18,7 +18,12 @@ import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
-import type { ExportJob, SceneKind, StylePackManifest } from '../packages/core/src/index.ts';
+import type {
+  ExportJob,
+  ExportQueueItem,
+  SceneKind,
+  StylePackManifest,
+} from '../packages/core/src/index.ts';
 import { scenePackManifest } from './scene-pack.ts';
 import type { ScenePackOptions } from './scene-pack.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
@@ -139,4 +144,10 @@ export function sampleJobWithScenePack(
   options: Record<string, number | string | boolean> = {},
 ): ExportJob {
   return withScenePack(sampleExportJob(), kind, options);
+}
+
+/** The job of a queue item that has not ended; an error for one that has (it no longer has it). */
+export function queuedJob(item: ExportQueueItem): ExportJob {
+  if (!('job' in item)) throw new Error(`The ${item.state} item ${item.id} carries no job`);
+  return item.job;
 }

@@ -52,13 +52,12 @@ export interface ExportProgress {
   softwareRetry?: true;
 }
 
-export interface ExportQueueItem {
+/** What every item of the queue has, whatever its state. */
+export interface ExportItemFields {
   /** Assigned by the queue; unique while the item is listed. */
   id: string;
-  job: ExportJob;
   /** What the video is, for the queue's list: "Sample Player – Velvet Horizon [Crimson Insane]". */
   title: string;
-  state: ExportState;
   /** Present while running (and kept as it was when the job ended). */
   progress: ExportProgress | null;
   /**
@@ -87,6 +86,22 @@ export interface ExportQueueItem {
    */
   peakLimited: PeakLimitedLoudness | null;
 }
+
+/** An item whose video is still to be made or being made: it carries its job. */
+export interface ExportUnfinishedItem extends ExportItemFields {
+  state: 'queued' | 'running' | 'cancelling';
+  job: ExportJob;
+}
+
+/**
+ * An item that has ended. It no longer carries its job (a job is about 27 KB and nothing reads
+ * it again): the list shows what the item itself holds.
+ */
+export interface ExportFinishedItem extends ExportItemFields {
+  state: 'done' | 'failed' | 'cancelled';
+}
+
+export type ExportQueueItem = ExportUnfinishedItem | ExportFinishedItem;
 
 /** What a peak-limited normalisation reached against its target. */
 export interface PeakLimitedLoudness {

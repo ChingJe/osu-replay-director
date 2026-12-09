@@ -34,6 +34,8 @@ import type {
 import { el } from '../dom.ts';
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
+import { SHUTTER_HELP } from '../messages.ts';
+import { SHUTTER_STEP_PERCENT, shutterFraction, shutterPercent } from '../prefs/shutter-choices.ts';
 import { icon } from '../ui/icons.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
@@ -359,11 +361,34 @@ export function motionBlurControl(ctx: SettingsContext): HTMLElement {
     },
   });
   showEstimate(motionBlur.frames);
+  const shutter = slider({
+    name: 'blur-shutter',
+    label: 'Shutter',
+    min: shutterPercent(MOTION_BLUR_LIMITS.shutter.min),
+    max: shutterPercent(MOTION_BLUR_LIMITS.shutter.max),
+    step: SHUTTER_STEP_PERCENT,
+    value: shutterPercent(motionBlur.shutter),
+    format: (value) => `${value} %`,
+    onInput: (value) => {
+      setVideo(ctx, {
+        motionBlur: { ...exportPrefs(ctx).video.motionBlur, shutter: shutterFraction(value) },
+      });
+    },
+  });
   const details = el('div', { class: 'setting-stack', attrs: { 'data-field': 'blur-details' } }, [
     el('div', { class: 'setting-labelled' }, [
       el('span', { class: 'setting-labelled__label', text: 'Frames blended' }),
       frames,
     ]),
+    el('div', { class: 'setting-labelled' }, [
+      el('span', { class: 'setting-labelled__label', text: 'Shutter' }),
+      shutter,
+    ]),
+    el('span', {
+      class: 'setting-detail',
+      attrs: { 'data-field': 'blur-shutter-hint' },
+      text: SHUTTER_HELP,
+    }),
     note('info', [icon('clock'), estimate]),
   ]);
   details.hidden = !motionBlur.enabled;
