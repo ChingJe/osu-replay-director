@@ -10,6 +10,7 @@ import type { VideoTiming } from '../../playback/video-look.ts';
 import type { ElementShown } from '../../render/types.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { skinIdAt } from '../../playback/skin-at.ts';
 import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
 
 /** What the timing reads: the project and the frame plans. */
@@ -44,6 +45,8 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       }
       return shown;
     },
+    // The skin the play is drawn with then (the `{skin}` of a text).
+    skinAt: (videoTime) => skinIdAt(state.timeline, videoTime),
     // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (time): LayoutRect | null => {
       const at = videoTimeOfBeatmap(state.timeline, time);

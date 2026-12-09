@@ -233,6 +233,7 @@ export {
   keptBoardId,
   drawnBoardOwners,
   needsLocalRows,
+  placeCardIds,
   timelineBoardQueries,
   websiteQueries,
 } from './export/job-boards.ts';

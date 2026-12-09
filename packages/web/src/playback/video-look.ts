@@ -12,6 +12,7 @@ import type {
   ElementClock,
   ElementsShown,
   PlayfieldAt,
+  SkinAt,
   SkinSource,
   VideoLook,
 } from '../render/types.ts';
@@ -39,6 +40,8 @@ export interface VideoTiming {
   readonly clock: ElementClock;
   readonly shown: ElementsShown;
   readonly playfield: PlayfieldAt;
+  /** The skin drawn at a beatmap time (`VideoLook.skinAt`); null where not known. */
+  readonly skinAt: SkinAt;
 }
 
 /**
@@ -97,6 +100,11 @@ export function projectVideoLook(
     ...(project.timeline === null ? {} : { looks: clipLooks(project.timeline) }),
     ...(timing === undefined
       ? {}
-      : { clock: timing.clock, shown: timing.shown, playfield: timing.playfield }),
+      : {
+          clock: timing.clock,
+          shown: timing.shown,
+          playfield: timing.playfield,
+          skinAt: timing.skinAt,
+        }),
   };
 }

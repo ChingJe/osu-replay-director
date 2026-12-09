@@ -12,7 +12,7 @@ import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER } from '../../../test-support/scene-data.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import type { CardPlacesInput } from '../src/playback/playback-setup.ts';
-import { cardPlacesOfPlay } from '../src/play/play-card-places.ts';
+import { cardPlacesOfPlay } from '../src/export/play-card-places.ts';
 import { clipsOf, contextFor, pairOf } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 

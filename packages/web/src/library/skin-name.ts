@@ -3,14 +3,44 @@
  * thumbnail writes, the same in the preview and in the export.
  */
 
-import { call } from '../ipc.ts';
+import { call, onLibraryChanged } from '../ipc.ts';
+
+/** The names of the library's skins by id, kept up to date; the one map every caller is given. */
+const names = new Map<string, string>();
+let watching = false;
+
+/**
+ * Reads the library's skins again into the shared map. A list that cannot be had leaves what is
+ * known (a name that is missing then keeps the text's fallback, not an empty name).
+ */
+async function refresh(): Promise<void> {
+  try {
+    const skins = await call('library.listSkins', {});
+    names.clear();
+    for (const skin of skins) names.set(skin.id, skin.name);
+  } catch {
+    // Keep the names known.
+  }
+}
+
+/**
+ * The names of the library's skins by id: the same map every time, read now and read again
+ * whenever the library announces its skins changed (a skin imported while a project is open).
+ */
+export async function skinNames(): Promise<ReadonlyMap<string, string>> {
+  const ord = typeof window === 'undefined' ? undefined : window.ord;
+  // A bridge that cannot listen (a partial one in a test) announces nothing.
+  if (!watching && ord !== undefined && typeof ord.on === 'function') {
+    watching = true;
+    onLibraryChanged(ord, (kinds) => {
+      if (kinds.includes('skins')) void refresh();
+    });
+  }
+  await refresh();
+  return names;
+}
 
 /** The name of the skin `skinId`; empty when the library does not list it or cannot be asked. */
 export async function skinName(skinId: string): Promise<string> {
-  try {
-    const skins = await call('library.listSkins', {});
-    return skins.find((skin) => skin.id === skinId)?.name ?? '';
-  } catch {
-    return '';
-  }
+  return (await skinNames()).get(skinId) ?? '';
 }

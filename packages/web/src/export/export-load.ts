@@ -23,7 +23,7 @@ import type {
 } from '@ord/core';
 import { isAudioType } from '../assets/audio-files.ts';
 import { call } from '../ipc.ts';
-import { skinName } from '../library/skin-name.ts';
+import { skinNames } from '../library/skin-name.ts';
 import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { preparePacks } from '../render/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
@@ -286,6 +286,7 @@ async function loadExportParts(
     rules.client,
   );
   boards.seed(online.boards, job.local ?? null);
+  const names = await skinNames();
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
     beatmapKey: job.source.beatmap,
@@ -302,7 +303,8 @@ async function loadExportParts(
     playedAt:
       replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
     utcOffset: job.source.utcOffset,
-    skinName: await skinName(primaryPlayfieldLook(timeline).skinId),
+    skinName: names.get(primaryPlayfieldLook(timeline).skinId) ?? '',
+    skinNames: names,
     online,
     performance: exportNeedsPerformance(timeline),
     boards,

@@ -89,7 +89,11 @@ export const TEXT_TOKENS = [
     purposes: NOT_FILE_NAMES,
   },
   { name: 'grade', description: 'Grade letter (SS, S, A…)', purposes: NOT_FILE_NAMES },
-  { name: 'skin', description: "The skin's name", purposes: NOT_FILE_NAMES },
+  {
+    name: 'skin',
+    description: "The skin's name (in the video's text: the skin drawn at that moment)",
+    purposes: NOT_FILE_NAMES,
+  },
   {
     name: 'date',
     description: "Date of the play, YYYY-MM-DD (the export's for Auto)",

@@ -153,6 +153,11 @@ export interface WidgetSources {
    */
   playText?: TextValues;
   /**
+   * The library's names of the skins by id: what `{skin}` writes for the skin drawn at the moment
+   * of the text (`HudState.skinId`); absent when not known (the text then writes `playText.skin`).
+   */
+  skinNames?: ReadonlyMap<string, string>;
+  /**
    * When the play was marked failed (its grade is F): where the player failed, whether the
    * play stopped there or went on (lazer's multiplayer); null when it did not fail. The pp and
    * the stars stop here, since the website gives a failed play none.
