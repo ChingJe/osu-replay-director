@@ -20,6 +20,7 @@ import {
   classicThemeWithAccent,
 } from '@ord/core';
 import type {
+  CardPlaceJudge,
   ExportLocal,
   ExportOnline,
   ExportPageApi,
@@ -38,6 +39,8 @@ import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
 import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
+import type { ExportPlay } from './export-play.ts';
+import { judgeCardsOfExportPlay } from './job-card-places.ts';
 import { openJobProject } from './job-project.ts';
 import {
   projectFromParts,
@@ -283,25 +286,45 @@ async function runJob(work: ExportWork): Promise<void> {
  */
 async function replayOnline(
   replayId: string,
-  md5: string,
+  beatmap: { setId: string; md5: string },
   timeline: Readonly<EditTimeline>,
-): Promise<{ online: ExportOnline; local: ExportLocal | null }> {
+  played: ExportPlay,
+): Promise<{
+  online: ExportOnline;
+  local: ExportLocal | null;
+  drawsPlace: CardPlaceJudge | undefined;
+}> {
+  const { md5 } = beatmap;
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
     call('osuApi.status', {}).catch(() => null),
   ]);
   const replay = replays.find((candidate) => candidate.id === replayId);
-  return loadPlayOnline(askThrough(bridge()), {
+  const playerName = replay?.playerName ?? '';
+  let drawsPlace: CardPlaceJudge | undefined;
+  const loaded = await loadPlayOnline(askThrough(bridge()), {
     md5,
-    playerName: replay?.playerName ?? '',
+    playerName,
     replayMods: (replay?.mods ?? []).map((mod) => mod.acronym),
     client: replay?.client ?? 'lazer',
-    queries: projectBoardQueries(timeline),
+    // The boards of the cards that draw no place are not asked for: the cards are judged from
+    // the play's data, as the playback does when it starts.
+    queries: async (parts) => {
+      drawsPlace = await judgeCardsOfExportPlay(timeline, {
+        bridge: bridge(),
+        played,
+        beatmapKey: beatmap,
+        online: parts,
+        playerName,
+      });
+      return projectBoardQueries(timeline, null, undefined, drawsPlace);
+    },
     online: status?.state === 'connected',
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,
     replayId,
   });
+  return { ...loaded, drawsPlace };
 }
 
 /** Starts the export page; resolves when the page is ready for jobs. */
@@ -377,9 +400,9 @@ export async function startExportPage(): Promise<void> {
           ),
         };
       }
-      const [assets, { online, local }] = await Promise.all([
+      const [assets, { online, local, drawsPlace }] = await Promise.all([
         refreshAssets(),
-        replayOnline(replayId, beatmap.md5, project.timeline),
+        replayOnline(replayId, beatmap, project.timeline, played),
       ]);
       try {
         return buildExportJob({
@@ -390,6 +413,7 @@ export async function startExportPage(): Promise<void> {
           assets,
           online,
           local,
+          drawsPlace,
         });
       } catch (error) {
         // The command line shows the reason; other errors are the page's bugs and reject.

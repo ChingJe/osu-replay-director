@@ -283,6 +283,17 @@ describe('applyLayoutPresetToJob', () => {
     expect(checkExportJob(made)).toBeNull();
   });
 
+  it('forgets which cards draw the play’s place when it gives the cards other looks, and keeps it otherwise', () => {
+    const base = sampleReplayJob();
+    base.placeCards = [cardClipsOf(base.timeline)[0]!.id];
+    const withCards = layoutPresetWithParts(sampleLayoutPreset(), ['scenes']);
+    const changed = applyLayoutPresetToJob(base, withCards, 'unused');
+    expect(Object.hasOwn(changed, 'placeCards')).toBe(false);
+    expect(checkExportJob(changed)).toBeNull();
+    const cursorOnly = layoutPresetWithParts(sampleLayoutPreset(), ['cursor']);
+    expect(applyLayoutPresetToJob(base, cursorOnly, 'unused').placeCards).toEqual(base.placeCards);
+  });
+
   it('leaves what the layout preset lacks, and a replay its cursor', () => {
     const base = sampleReplayJob();
     const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['cursor']);

@@ -155,7 +155,10 @@ export function loadTopPlays(ask: Ask, player: OsuUser | null): Promise<OsuScore
 export async function loadPlayOnline(
   ask: Ask,
   input: OnlinePlayInput & {
-    queries: readonly Readonly<BoardQuery>[];
+    /** The boards to load: a list, or a function of what the website told (when which boards are needed depends on it). */
+    queries:
+      | readonly Readonly<BoardQuery>[]
+      | ((parts: OnlineParts) => Promise<readonly Readonly<BoardQuery>[]>);
     topPlays: boolean;
     avatars: boolean;
     replayId: string | null;
@@ -169,15 +172,16 @@ export async function loadPlayOnline(
     ask,
     isMd5Hex(input.md5) ? { md5: input.md5, playedId: input.replayId } : null,
   );
-  await pool.ensure(input.queries);
+  const queries = typeof input.queries === 'function' ? await input.queries(parts) : input.queries;
+  await pool.ensure(queries);
   const [topPlays, avatars] = await Promise.all([
     input.topPlays ? loadTopPlays(ask, parts.player) : Promise.resolve(null),
     input.avatars
-      ? loadAvatars(ask, { player: parts.player, scores: pool.knownScores(input.queries) })
+      ? loadAvatars(ask, { player: parts.player, scores: pool.knownScores(queries) })
       : Promise.resolve([]),
   ]);
   return {
-    online: { ...parts, boards: pool.exported(input.queries), topPlays, avatars, pictures: [] },
-    local: pool.exportedLocal(input.queries),
+    online: { ...parts, boards: pool.exported(queries), topPlays, avatars, pictures: [] },
+    local: pool.exportedLocal(queries),
   };
 }

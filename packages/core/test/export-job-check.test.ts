@@ -8,12 +8,15 @@ import {
   builtinSceneChoices,
   checkExportJob,
   parseExportJob,
+  placeCardIds,
   readExportLoudness,
 } from '../src/index.ts';
 import type { ExportJob, OsuScore } from '../src/index.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import type { ElementClipType } from '../src/edit/edit-timeline.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
+import { cardClipsOf } from '../src/edit/card-look.ts';
+import { elementClipsOf } from '../src/edit/element-look.ts';
 import { playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
 
@@ -622,5 +625,53 @@ describe('checkExportJob', () => {
         JSON.stringify(value),
       ).toBe(valid || value === null);
     }
+  });
+});
+
+describe('the cards a job records as drawing the play’s place', () => {
+  const cardIds = (job: ExportJob): string[] => cardClipsOf(job.timeline).map((card) => card.id);
+
+  it('is accepted when it lists cards of the time line once each, or none, or is left out', () => {
+    const job = sampleReplayJob();
+    const [first, ...rest] = cardIds(job);
+    expect(first).toBeDefined();
+    expect(checkExportJob(job)).toBeNull();
+    for (const placeCards of [[], [first!], [first!, ...rest]]) {
+      expect(checkExportJob({ ...job, placeCards })).toBeNull();
+    }
+  });
+
+  it('is refused when malformed: not a list, an entry that is no card of the time line, a repeat', () => {
+    const job = sampleReplayJob();
+    const [first] = cardIds(job);
+    const element = elementClipsOf(job.timeline)[0]!.id;
+    const mistake = 'the id of a card clip of the timeline, listed once';
+    expect(checkExportJob({ ...job, placeCards: first })).toBe(
+      'placeCards must be a list of at most 2000 entries',
+    );
+    expect(checkExportJob({ ...job, placeCards: [7] })).toBe(`placeCards[0] must be ${mistake}`);
+    expect(checkExportJob({ ...job, placeCards: ['nothing'] })).toBe(
+      `placeCards[0] must be ${mistake}`,
+    );
+    // An element clip is not a card.
+    expect(checkExportJob({ ...job, placeCards: [element] })).toBe(
+      `placeCards[0] must be ${mistake}`,
+    );
+    expect(checkExportJob({ ...job, placeCards: [first, first] })).toBe(
+      `placeCards[1] must be ${mistake}`,
+    );
+    expect(checkExportJob({ ...job, placeCards: null })).not.toBeNull();
+  });
+});
+
+describe('the cards a job records', () => {
+  it('are those a judgement says draw the play’s place', () => {
+    const job = sampleReplayJob();
+    const [a] = cardClipsOf(job.timeline);
+    expect(placeCardIds(job.timeline, (card) => card.id !== a!.id)).not.toContain(a!.id);
+    expect(placeCardIds(job.timeline, () => true)).toEqual(
+      cardClipsOf(job.timeline).map((card) => card.id),
+    );
+    expect(placeCardIds(job.timeline, () => false)).toEqual([]);
   });
 });

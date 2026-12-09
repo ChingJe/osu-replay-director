@@ -7,7 +7,7 @@
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION, needsLocalRows, timelineBoardQueries } from '@ord/core';
+import { EXPORT_JOB_VERSION, needsLocalRows, placeCardIds, timelineBoardQueries } from '@ord/core';
 import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
@@ -92,6 +92,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     ...(needsLocalRows(timelineBoardQueries(timeline, currentStyles(), input.drawsPlace))
       ? { local: input.local ?? { rows: [] } }
       : {}),
+    // Which cards draw the play's place, where the maker could tell: a command-line export reads
+    // it, and a job without it (an earlier version's) asks for every card's board.
+    ...(input.drawsPlace === undefined
+      ? {}
+      : { placeCards: placeCardIds(timeline, input.drawsPlace) }),
     ...(project.loudness == null ? {} : { loudness: project.loudness }),
   });
 }

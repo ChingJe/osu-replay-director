@@ -5,6 +5,7 @@
 
 import { boardQueriesOf } from '../edit/stored-options.ts';
 import type { BoardOwner } from '../edit/stored-options.ts';
+import { cardClipsOf } from '../edit/card-look.ts';
 import type { EditTimeline, SceneClip } from '../edit/edit-timeline.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
@@ -45,6 +46,16 @@ export function drawnBoardOwners(
           return [];
         }),
   );
+}
+
+/** The ids of the card clips of `timeline` that `drawsPlace` says draw the play's place (what a job records as `placeCards`). */
+export function placeCardIds(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  drawsPlace: CardPlaceJudge,
+): string[] {
+  return cardClipsOf(timeline)
+    .filter((card) => drawsPlace(card))
+    .map((card) => card.id);
 }
 
 /** The boards the drawn clips of `timeline` ask for, each once (those of the cards `drawsPlace` leaves out excepted). */

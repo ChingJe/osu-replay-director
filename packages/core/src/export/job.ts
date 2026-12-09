@@ -375,6 +375,13 @@ export interface ExportJob {
    * otherwise.
    */
   local?: ExportLocal | null;
+  /**
+   * The ids of the card clips of the timeline that draw the play's place, when the maker of the job
+   * could tell (it had the play's data); the others draw none and need no leaderboard. Absent in a
+   * job made by an earlier version, or by a maker that could not tell: every card then counts as
+   * drawing it. Each id is that of a card clip of the timeline.
+   */
+  placeCards?: string[];
   /** What the preview measured of the whole video's loudness; absent or null when it has not. */
   loudness?: ExportLoudness | null;
 }

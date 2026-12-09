@@ -16,9 +16,9 @@ import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
-import { styledClipsOf } from '../edit/card-look.ts';
-import { MAX_VIDEO_MS } from '../edit/limits.ts';
-import { fail, firstProblem, number, object, text } from '../field-checks.ts';
+import { cardClipsOf, styledClipsOf } from '../edit/card-look.ts';
+import { EDIT_LIMITS, MAX_VIDEO_MS } from '../edit/limits.ts';
+import { fail, firstProblem, list, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
 import {
@@ -180,6 +180,23 @@ function checkLocalKept(
 }
 
 /**
+ * `placeCards`: each entry the id of a different card clip of the time line (a job made by an
+ * earlier version has none). The cards listed are not required to have a board: see
+ * `checkBoardsCovered`.
+ */
+function checkPlaceCards(value: unknown, path: string, timeline: Readonly<EditTimeline>): void {
+  const cards = new Set(cardClipsOf(timeline).map((card) => card.id));
+  const listed = list(value, path, EDIT_LIMITS.clips);
+  const seen = new Set<unknown>();
+  listed.forEach((entry, index) => {
+    if (typeof entry !== 'string' || !cards.has(entry) || seen.has(entry)) {
+      fail(`${path}[${index}]`, 'the id of a card clip of the timeline, listed once');
+    }
+    seen.add(entry);
+  });
+}
+
+/**
  * Null when `value` is a valid `ExportJob`; otherwise what is wrong with the first bad field,
  * in English, starting with its path (for example `video.fps must be one of 30, 60, 120, 240`),
  * for the command line and the log. The main process also requires `output.folder` to be an
@@ -191,7 +208,7 @@ export function checkExportJob(value: unknown): string | null {
       value,
       'job',
       ['version', 'source', 'look', 'timeline', 'video', 'output', 'online'],
-      ['loudness', 'local'],
+      ['loudness', 'local', 'placeCards'],
     );
     if (fields.version !== EXPORT_JOB_VERSION) {
       fail('job.version', String(EXPORT_JOB_VERSION));
@@ -212,6 +229,9 @@ export function checkExportJob(value: unknown): string | null {
     if (fields.local !== undefined && fields.local !== null)
       checkExportLocal(fields.local, 'local');
     checkLocalKept(fields.timeline as EditTimeline, styles, fields.local);
+    if (fields.placeCards !== undefined) {
+      checkPlaceCards(fields.placeCards, 'placeCards', fields.timeline as EditTimeline);
+    }
     if (fields.loudness !== undefined && fields.loudness !== null) {
       checkExportLoudness(fields.loudness, 'loudness');
     }

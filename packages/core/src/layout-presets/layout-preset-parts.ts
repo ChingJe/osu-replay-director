@@ -224,6 +224,8 @@ export function applyLayoutPresetToJob(
         if (clip.kind === 'fail') take(clip, stamp);
     }
     carryWhatCardsNeed(result, styles);
+    // The cards now have other looks: which of them draw a place is no longer what was recorded.
+    delete result.placeCards;
   }
   if (parts.skin !== undefined) {
     // Each playfield and game sound clip takes a copy; the intro skip is the source's.
