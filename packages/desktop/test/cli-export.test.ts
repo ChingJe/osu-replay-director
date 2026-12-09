@@ -269,7 +269,7 @@ describe('CliExport', () => {
 
   it('has the page make a replay’s job at --fps, before its time line is cut', async () => {
     files['job.json'] = jobFile();
-    const { run, queue, jobs } = await harness(
+    const { run, jobs } = await harness(
       [path.join(root, 'play.osr'), path.join(root, 'job.json')],
       { fps: 120 },
     );
@@ -430,7 +430,7 @@ describe('--layout-preset', () => {
     const layoutPreset = sampleLayoutPreset('Channel');
     layoutPresets.Channel = layoutPreset;
     files['job.json'] = jobFile();
-    const { run, queue, jobs } = await harness(
+    const { run, jobs } = await harness(
       [path.join(root, 'play.osr'), path.join(root, 'job.json')],
       { layoutPreset: 'Channel', fps: 60 },
     );
@@ -473,7 +473,7 @@ describe('--layout-preset', () => {
 
   it('has the page make the job at --fps, so its time line is cut at that rate, whatever the layout preset says', async () => {
     layoutPresets.Channel = sampleLayoutPreset('Channel');
-    const { run, queue, jobs } = await harness([path.join(root, 'play.osr')], {
+    const { run, jobs } = await harness([path.join(root, 'play.osr')], {
       layoutPreset: 'Channel',
       fps: 120,
     });
@@ -495,7 +495,7 @@ describe('--layout-preset', () => {
 
   it('is ignored, with a warning, when every input is a job file', async () => {
     files['job.json'] = jobFile();
-    const { run, queue, jobs } = await harness([path.join(root, 'job.json')], {
+    const { run, jobs } = await harness([path.join(root, 'job.json')], {
       layoutPreset: 'Nothing',
     });
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
