@@ -12,12 +12,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
-import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke } from './launch.ts';
 import { exportFramesDir, extractFrame } from './export-run.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
+  glowTolerance,
   onFrameGrid,
   playStart,
   rgba,
@@ -109,16 +109,9 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
         { name: 'beatmap card', at: 5500 },
       ],
     });
-    // The glow of the rank letter on the results card differs by one level in a few pixels, the
-    // same pixels in every run, and in a scene view made anew as in a long-lived one (so it is not
-    // the view's state); the glows of the failure stamp differ the same way. All are text drawn
-    // with a canvas shadow blur; what causes it is not known. That much is allowed here and
-    // nowhere else. A GPU gives more of them than the software renderer does (24 and 16 pixels on
-    // the one tried, none more than a level off); the export itself draws the same pixels every
-    // time on both.
     await expectSame(onFrameGrid(results.start), {
       span: 4000,
-      tolerance: { pixels: process.platform === 'win32' || onHostGpu() ? 100 : 4, worst: 1 },
+      ...glowTolerance(4),
       scenarios: [
         { name: 'results card start', at: 500 },
         { name: 'results card', at: 3000 },
