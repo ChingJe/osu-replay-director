@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { clickTimeline, waitForPlayback } from './player.ts';
+import { clickTimeline, waitForPlayback, waitForSeek } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { SYNTHETIC_REPLAY_RESULT, syntheticReplayFile } from './synthetic-replay.ts';
@@ -151,7 +151,7 @@ describe('the HUD widgets', () => {
     const { range } = await waitForPlayback(page, (state) => !state.playing);
     for (const expected of [EXPECTED.afterThirdCircle, EXPECTED.afterFirstCircle]) {
       await clickTimeline(page, expected.time, range);
-      const state = await waitForPlayback(page, (snapshot) => !snapshot.playing);
+      const state = await waitForSeek(page, expected.time);
       // The timeline lands within a few ms of the time asked for.
       expect(Math.abs(state.time - expected.time)).toBeLessThan(60);
       expect(widgetsOf(state)).toEqual(expected.hud);
@@ -160,7 +160,7 @@ describe('the HUD widgets', () => {
     await screenshotFrame('hud-replay');
     // K1 is held from 1000 to 1040 ms.
     await clickTimeline(page, 1020, range);
-    const held = await waitForPlayback(page, (snapshot) => !snapshot.playing);
+    const held = await waitForSeek(page, 1020);
     const down = held.time >= 1000 && held.time < 1040;
     expect(held.hud.keys.down).toEqual([down, false]);
     expect(held.hud.keys.counts).toEqual(held.time >= 1000 ? [1, 0] : [0, 0]);

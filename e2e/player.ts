@@ -26,6 +26,25 @@ export async function waitForPlayback(
   return state!;
 }
 
+/** How far from the asked time the timeline may land (ms; a click lands on a pixel of the bar). */
+const SEEK_TOLERANCE_MS = 60;
+
+/**
+ * Waits until the playback is paused at `time` and the HUD and the widgets show the values of
+ * that time. The values are drawn by a later frame than the one that moved the clock, and the
+ * playback is already paused before a click, so the pause alone says nothing about them.
+ */
+export function waitForSeek(page: Page, time: number): Promise<PlaybackSnapshot> {
+  return waitForPlayback(
+    page,
+    (state) =>
+      !state.playing &&
+      Math.abs(state.time - time) < SEEK_TOLERANCE_MS &&
+      state.hudTime !== null &&
+      Math.abs(state.hudTime - time) < SEEK_TOLERANCE_MS,
+  );
+}
+
 /** Moves the playhead to `time` by clicking the timeline (the playback is paused). */
 export async function clickTimeline(
   page: Page,
@@ -35,7 +54,7 @@ export async function clickTimeline(
   const box = await stillBox(page.locator('[data-player="timeline"]'));
   const fraction = (time - range.start) / (range.end - range.start);
   await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
-  await waitForPlayback(page, (state) => !state.playing && Math.abs(state.time - time) < 60);
+  await waitForSeek(page, time);
   // Let frames draw the new time.
   await waitForStableLayout(page, ['.playback-stage canvas']);
 }

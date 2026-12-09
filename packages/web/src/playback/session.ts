@@ -204,6 +204,8 @@ export class PlaybackSession {
   private completedEarly = false;
   private readonly notifications: RenderNotification[] = [];
   private readonly frame: RenderFrame;
+  /** The beatmap time the HUD's values were last worked out for (null before the first frame). */
+  private hudDrawnTime: number | null = null;
   private spinLoop: SoundHandle | null = null;
   /** Whether the spin sound that is looping rises in pitch (the skin it was started with). */
   private spinModulates = true;
@@ -331,6 +333,11 @@ export class PlaybackSession {
   /** What the HUD shows, as of the last drawn frame. */
   get hud(): Readonly<HudState> {
     return this.frame.hud;
+  }
+
+  /** The beatmap time of the frame whose values the HUD shows; null before the first frame. */
+  get hudTime(): number | null {
+    return this.hudDrawnTime;
   }
 
   /** Whether the clock runs (also after everything is judged, while the music plays on). */
@@ -709,6 +716,7 @@ export class PlaybackSession {
     const frame = this.frame;
     const hud = frame.hud;
     frame.time = now;
+    this.hudDrawnTime = now;
     hud.score = engine.score;
     hud.combo = engine.combo;
     hud.maxCombo = engine.maxCombo;
