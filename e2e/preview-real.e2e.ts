@@ -10,6 +10,7 @@ import {
   SCENARIOS,
   onFrameGrid,
   SPAN,
+  glowTolerance,
   comparePreviewWithExport,
   exactAfterMs,
   playStart,
@@ -66,12 +67,9 @@ describeWithLocalData(
   () => {
     let real: Real;
     let start = 0;
-    // The glow of the FAILED stamp (text drawn with a canvas shadow blur), on the effect and on the
-    // results of a failed play, differs by one level in about a hundred pixels: what causes it is not known. A
-    // different picture is far beyond it.
     const effect: Comparison = {
       span: 6000,
-      tolerance: { pixels: 200, worst: 1 },
+      ...glowTolerance(200),
       scenarios: [
         { name: 'failure effect', at: 1000 },
         { name: 'failure effect later', at: 2200 },
@@ -79,7 +77,7 @@ describeWithLocalData(
     };
     const results: Comparison = {
       span: 6000,
-      tolerance: { pixels: 200, worst: 1 },
+      ...glowTolerance(200),
       scenarios: [
         { name: 'failed results entering', at: 3000 },
         { name: 'failed results', at: 5000 },
