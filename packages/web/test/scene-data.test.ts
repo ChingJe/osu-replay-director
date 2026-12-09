@@ -306,7 +306,10 @@ describe('sceneOnline', () => {
       it('keeps the local pp for a play the website does not have', () => {
         const input = onlineInput({
           pp: 300.7,
-          topPlays: [sampleScore(301, { beatmapId: 8000 }), sampleScore(300.5, { beatmapId: 8001 })],
+          topPlays: [
+            sampleScore(301, { beatmapId: 8000 }),
+            sampleScore(300.5, { beatmapId: 8001 }),
+          ],
         });
         const online = sceneOnline(input)!;
         expect(online.countsAs).toEqual({ pp: 300.7, supersededPp: null });
@@ -316,7 +319,11 @@ describe('sceneOnline', () => {
       it('goes after the website’s scores of the same pp, as a tie does', () => {
         const input = onlineInput({
           pp: 300.55,
-          topPlays: [sampleScore(300.5, { beatmapId: 8000 }), own(300.5), sampleScore(300.5, { beatmapId: 8001 })],
+          topPlays: [
+            sampleScore(300.5, { beatmapId: 8000 }),
+            own(300.5),
+            sampleScore(300.5, { beatmapId: 8001 }),
+          ],
         });
         const online = sceneOnline(input)!;
         expect(online.topPlayIndex).toBe(1);
