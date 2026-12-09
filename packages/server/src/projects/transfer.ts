@@ -20,11 +20,7 @@ import path from 'node:path';
 import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
-  BUILTIN_STYLES,
-  CLASSIC_THEME,
-  DEFAULT_AUTO_PLAY,
   PROJECT_ARCHIVE_VERSION,
-  upgradeStoredProject,
   assetKeysIn,
   isSafeSegment,
   freeVersionName,
@@ -316,14 +312,25 @@ export class ProjectTransfer {
    * before the store checks it in its turn, so a version made in between takes it first: the
    * name is chosen again, a few times, before the refusal is told.
    */
-  async #addVersion(meta: ProjectMeta, project: unknown): Promise<{ id: string; name: string }> {
+  async #addVersion(
+    meta: ProjectMeta,
+    project: unknown,
+    version: number,
+  ): Promise<{ id: string; name: string }> {
     const { store } = this.#options;
     const play = meta.plays[0]!;
     for (let attempt = 1; ; attempt++) {
       const id = newProjectId();
       const name = freeVersionName(meta.name, versionNames(await store.list(), play));
       try {
-        await store.save(id, { ...meta, name, createdAt: Date.now() }, project, true);
+        await store.save(
+          id,
+          { ...meta, name, createdAt: Date.now() },
+          project,
+          true,
+          false,
+          version,
+        );
         return { id, name };
       } catch (error) {
         if (!(error instanceof OrdError) || error.code !== 'CONFLICT' || attempt >= 5) throw error;
@@ -432,16 +439,11 @@ export class ProjectTransfer {
           // The archive holds every file of the set, its video too, which the project's clip uses.
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
         }
-        // A project of an earlier format is upgraded as it comes in, by the application's own styles
-        // (the styles of the packs installed here are the page's to know), with the classic
-        // theme's own accent and the application's own Auto play (the accent chosen in the export
-        // settings and the settings' Auto are the page's too).
-        const project = upgradeStoredProject(archive.project, archive.version, {
-          styles: BUILTIN_STYLES,
-          accent: CLASSIC_THEME.accent,
-          auto: play.kind === 'auto' ? DEFAULT_AUTO_PLAY : null,
-        });
-        const { id, name } = await this.#addVersion(archive.meta, project);
+        // A project of an earlier format is kept as it came: the page upgrades it the first time
+        // it opens it, as it does a project of the library (the styles of the packs installed
+        // here, the accent chosen in the export settings and the Auto play of the settings are
+        // the page's to know).
+        const { id, name } = await this.#addVersion(archive.meta, archive.project, archive.version);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;
         return {

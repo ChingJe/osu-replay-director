@@ -3,13 +3,16 @@
  * imported by another (two libraries, each with its own folders), and the files the importer
  * refuses.
  */
+import { readFileSync } from 'node:fs';
 import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectExportPlan, ProjectMeta, ProjectPack, ProjectPlay } from '@ord/core';
 import { PROJECT_ARCHIVE_LIMITS, newProjectId, projectArchiveProblem } from '@ord/core';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
+import { readProjectArchive } from '../src/projects/archive.ts';
 import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { osrFile } from '../../../test-support/osr.ts';
@@ -877,5 +880,75 @@ describe('a project file that is not usable', () => {
     });
     expect(await b.projects.list()).toEqual([]);
     expect(await b.library.listReplays()).toEqual([]);
+  });
+});
+
+describe('a project that an earlier version saved, taken to another computer', () => {
+  const KEY = `auto:${'a'.repeat(32)}`;
+  /** A format 1 project that has a style pack's leaderboard, as 0.2.2 wrote it. */
+  const OLD_PROJECT: unknown = JSON.parse(
+    readFileSync(
+      fileURLToPath(
+        new URL('../../core/test/fixtures/v0.2.2/project-style-pack.json', import.meta.url),
+      ),
+      'utf-8',
+    ),
+  );
+
+  /** Imports a format 1 archive of that project on a new computer; the computer and the new id. */
+  async function importOld(): Promise<{ b: AppServices; id: string; file: string }> {
+    const b = await start('b');
+    const file = path.join(root, 'files', 'old.ordproject');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(
+      file,
+      projectArchiveBytes(sampleProjectArchive(KEY, { version: 1, project: OLD_PROJECT })),
+    );
+    const { sha256 } = await b.projects.previewImport(file);
+    const { id } = await b.projects.import(file, sha256);
+    return { b, id, file };
+  }
+
+  it('is left as it came: the page upgrades it by the packs and settings of the computer', async () => {
+    const { b, id } = await importOld();
+    // Version 1 on disk, the project untouched (the upgrade needs what only the page knows).
+    expect(await b.projects.get(id)).toMatchObject({ status: 'ok', version: 1 });
+    const stored = await b.projects.get(id);
+    expect(stored.status === 'ok' && stored.project).toEqual(OLD_PROJECT);
+    expect(await b.projects.list()).toEqual([
+      expect.objectContaining({
+        id,
+        meta: expect.objectContaining({ name: 'Artist - Song [Hard]' }),
+      }),
+    ]);
+  });
+
+  it('is written as version 2 with its first file kept, when the page saves what it upgraded', async () => {
+    const { b, id } = await importOld();
+    const folder = path.join(root, 'b', 'library', 'projects');
+    const before = await readFile(path.join(folder, `${id}.json`), 'utf-8');
+    const stored = await b.projects.get(id);
+    if (stored.status !== 'ok') throw new Error('the import is not there');
+    // What the page does the first time it opens the project: no edit of the user's.
+    await b.projects.save(id, stored.meta, { upgraded: true }, false, true);
+    expect(await b.projects.get(id)).toMatchObject({
+      status: 'ok',
+      version: 2,
+      project: { upgraded: true },
+    });
+    expect(await readFile(path.join(folder, `${id}.json.v1-backup`), 'utf-8')).toBe(before);
+  });
+
+  it('is renamed, copied and exported again as it is, a version 1 project', async () => {
+    const { b, id } = await importOld();
+    await b.projects.rename(id, 'Renamed');
+    expect(await b.projects.get(id)).toMatchObject({ status: 'ok', version: 1 });
+    const copy = await b.projects.duplicate(id, 'Copy');
+    expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', version: 1 });
+    const out = path.join(root, 'files', 'again.ordproject');
+    await b.projects.exportFile(id, { assets: [], replay: false, beatmapSet: false }, out);
+    const again = await readProjectArchive(out);
+    expect(again.version).toBe(1);
+    expect(again.project).toEqual(OLD_PROJECT);
   });
 });

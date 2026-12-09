@@ -67,8 +67,13 @@ function headerLine(id: string, meta: ProjectMeta, version = PROJECT_VERSION): s
 }
 
 /** The file text of a project: the header on the first line, then the project. */
-function projectFileText(id: string, meta: ProjectMeta, project: unknown): string {
-  return `${headerLine(id, meta)}\n${JSON.stringify(project)}}\n`;
+function projectFileText(
+  id: string,
+  meta: ProjectMeta,
+  project: unknown,
+  version = PROJECT_VERSION,
+): string {
+  return `${headerLine(id, meta, version)}\n${JSON.stringify(project)}}\n`;
 }
 
 interface Header {
@@ -280,6 +285,8 @@ export class ProjectStore {
    * file has them (another window may have renamed it), and the rest of `meta` and the project
    * are replaced. With `keepTime` (and no `create`) the file keeps the time it was saved last:
    * the change is no edit of the user's, so it does not make the version the play opens with.
+   * `version` is the format of `project`: the page's own writes are the current one; an imported
+   * project of version 1 is written as it came, for the page to upgrade when it first opens it.
    */
   async save(
     id: string,
@@ -287,8 +294,11 @@ export class ProjectStore {
     project: unknown,
     create: boolean,
     keepTime = false,
+    version = PROJECT_VERSION,
   ): Promise<void> {
-    if (Buffer.byteLength(projectFileText(id, meta, project), 'utf-8') > MAX_PROJECT_BYTES) {
+    if (
+      Buffer.byteLength(projectFileText(id, meta, project, version), 'utf-8') > MAX_PROJECT_BYTES
+    ) {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     await this.#serial(async () => {
@@ -310,7 +320,7 @@ export class ProjectStore {
       await mkdir(this.#folder(), { recursive: true });
       const timeBefore = keepTime && !create ? await this.#modifiedMs(id) : null;
       if (!create) await this.#keepVersion1(id);
-      await writeFileAtomic(this.#file(id), projectFileText(id, written, project));
+      await writeFileAtomic(this.#file(id), projectFileText(id, written, project, version));
       if (timeBefore !== null) await this.#setModifiedMs(id, timeBefore);
     });
   }
