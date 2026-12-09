@@ -38,13 +38,11 @@ describe('ApiCache', () => {
   it('forgets each kind after its lifetime', async () => {
     expect(CACHE_LIFETIMES).toEqual({
       beatmap: 7 * DAY,
-      leaderboard: 3600_000,
-      user: 3600_000,
-      userBest: 3600_000,
       picture: 30 * DAY,
       score: DAY,
     });
     const start = time;
+    // The three kinds the setting decides are tested below.
     for (const kind of Object.keys(CACHE_LIFETIMES) as (keyof typeof CACHE_LIFETIMES)[]) {
       time = start;
       await cache.set(kind, 'k', { status: 'pending' });

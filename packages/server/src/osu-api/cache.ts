@@ -23,20 +23,21 @@ import { folderSize } from '../storage-usage.ts';
 /** The kinds of cached answers. */
 export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'picture' | 'score';
 
+/** The kinds whose lifetime is the user's setting: what changes as people play. */
+type SettingKind = 'leaderboard' | 'user' | 'userBest';
+
 /**
- * How long each kind stays fresh, ms. A beatmap that is ranked, loved or approved is kept 30
+ * How long each other kind stays fresh, ms (the {@link SettingKind}s have no entry: the setting
+ * decides them). A beatmap that is ranked, loved or approved is kept 30
  * days. A picture's address changes whenever the player changes their picture (the website adds
  * its date), so what was downloaded from one address stays right; it is kept 30 days too (an address with no picture, a day).
  */
-export const CACHE_LIFETIMES: Readonly<Record<CacheKind, number>> = Object.freeze({
-  beatmap: 7 * 24 * 3600_000,
-  // The user's setting replaces these three; they are what it is when nothing is set.
-  leaderboard: DEFAULT_API_REFRESH_MS,
-  user: DEFAULT_API_REFRESH_MS,
-  userBest: DEFAULT_API_REFRESH_MS,
-  picture: 30 * 24 * 3600_000,
-  score: 24 * 3600_000,
-});
+export const CACHE_LIFETIMES: Readonly<Record<Exclude<CacheKind, SettingKind>, number>> =
+  Object.freeze({
+    beatmap: 7 * 24 * 3600_000,
+    picture: 30 * 24 * 3600_000,
+    score: 24 * 3600_000,
+  });
 
 export interface CacheEntry<T> {
   value: T;
@@ -66,8 +67,11 @@ const SETTLED_BEATMAP_LIFETIME = 30 * 24 * 3600_000;
  */
 const MISSING_PICTURE_LIFETIME = 24 * 3600_000;
 
-/** The kinds whose lifetime is the user's setting: what changes as people play. */
-const SETTING_KINDS: ReadonlySet<CacheKind> = new Set(['leaderboard', 'user', 'userBest']);
+const SETTING_KINDS: ReadonlySet<CacheKind> = new Set<SettingKind>([
+  'leaderboard',
+  'user',
+  'userBest',
+]);
 
 /** How long `value` of `kind` stays fresh; `refreshMs` is the user's choice for the rankings. */
 function lifetimeOf(kind: CacheKind, value: unknown, refreshMs: number): number {
@@ -76,7 +80,7 @@ function lifetimeOf(kind: CacheKind, value: unknown, refreshMs: number): number 
     return SETTLED_BEATMAP_LIFETIME;
   }
   if (kind === 'picture' && value === null) return MISSING_PICTURE_LIFETIME;
-  return CACHE_LIFETIMES[kind];
+  return CACHE_LIFETIMES[kind as Exclude<CacheKind, SettingKind>];
 }
 
 export class ApiCache {
