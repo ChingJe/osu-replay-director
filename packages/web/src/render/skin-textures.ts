@@ -158,6 +158,7 @@ export interface SkinTextures {
 }
 
 const EMPTY: readonly Texture[] = Object.freeze([]);
+const NO_GLYPHS: GlyphMap = new Map();
 
 /**
  * Fetches and decodes one image into a texture whose size is in skin pixels
@@ -183,12 +184,59 @@ export function destroyImageTexture(texture: Texture): void {
   if (resource instanceof ImageBitmap) resource.close();
 }
 
+/** Which of a skin's elements to load: the whole playfield's (the default), or only some. */
+interface TextureSelection {
+  readonly images: readonly ImageName[];
+  readonly animations: readonly AnimationName[];
+  readonly fonts: readonly FontName[];
+}
+
+const ALL_TEXTURES: TextureSelection = {
+  images: IMAGE_NAMES,
+  animations: [...ANIMATION_NAMES, 'sliderb'],
+  fonts: Object.keys(FONT_CHARS) as FontName[],
+};
+
+/**
+ * What the HUD's parts draw from a skin: the health bar, the input overlay, the skip button and
+ * the score, combo and accuracy fonts. What `ElementLayers` makes parts from, so that a skin only
+ * skin elements use is loaded with these and not with the playfield's own pictures.
+ */
+const HUD_TEXTURES: TextureSelection = {
+  images: [
+    'scorebar-bg',
+    'scorebar-ki',
+    'scorebar-kidanger',
+    'scorebar-kidanger2',
+    'scorebar-marker',
+    'inputoverlay-background',
+    'inputoverlay-key',
+  ],
+  animations: ['scorebar-colour', 'play-skip'],
+  fonts: ['score', 'combo', 'scoreEntry'],
+};
+
 /**
  * Loads all gameplay textures of a skin. A file that fails to load is treated
  * like a missing element (logged, not fatal), so one broken image does not
  * prevent playing.
  */
-export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures> {
+export function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures> {
+  return loadSelectedTextures(skin, ALL_TEXTURES);
+}
+
+/**
+ * Loads only the textures the HUD's parts draw (`HUD_TEXTURES`); every other element answers as
+ * missing. For a skin that only skin elements use.
+ */
+export function loadHudSkinTextures(skin: SkinResolver): Promise<SkinTextures> {
+  return loadSelectedTextures(skin, HUD_TEXTURES);
+}
+
+async function loadSelectedTextures(
+  skin: SkinResolver,
+  selection: TextureSelection,
+): Promise<SkinTextures> {
   const byUrl = new Map<string, Promise<Texture | null>>();
   const load = (image: SkinImage): Promise<Texture | null> => {
     let pending = byUrl.get(image.url);
@@ -208,7 +256,7 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
   const fonts = new Map<FontName, Map<string, Texture>>();
   const jobs: Promise<void>[] = [];
 
-  for (const name of IMAGE_NAMES) {
+  for (const name of selection.images) {
     const image = skin.image(name);
     if (image === null) continue;
     jobs.push(load(image).then((texture) => void images.set(name, texture)));
@@ -233,10 +281,9 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
       }),
     );
   };
-  for (const name of ANIMATION_NAMES) loadAnimation(name, '-');
-  loadAnimation('sliderb', '');
+  for (const name of selection.animations) loadAnimation(name, name === 'sliderb' ? '' : '-');
 
-  for (const fontName of Object.keys(FONT_CHARS) as FontName[]) {
+  for (const fontName of selection.fonts) {
     const glyphs = new Map<string, Texture>();
     fonts.set(fontName, glyphs);
     for (const [char, image] of fontGlyphImages(skin, fontName)) {
@@ -261,7 +308,7 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
     animation: (name) => animations.get(name) ?? EMPTY,
     frameDuration: (name) =>
       durations.get(name) ?? frameDuration(0, skin.ini.general.animationFramerate),
-    font: (name) => fonts.get(name)!,
+    font: (name) => fonts.get(name) ?? NO_GLYPHS,
     sources: textures.map((texture) => texture.source as ImageSource),
     bytes: textures.reduce(
       (sum, texture) => sum + texture.source.pixelWidth * texture.source.pixelHeight * 4,

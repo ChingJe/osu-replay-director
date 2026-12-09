@@ -11,6 +11,7 @@ import {
   usedSkinEnvironments,
 } from '../src/edit/clip-skins.ts';
 import { skinEnvironmentKey } from '../src/edit/playfield-look.ts';
+import type { SkinEnvironment } from '../src/edit/playfield-look.ts';
 import type {
   AudioClip,
   EditTimeline,
@@ -130,19 +131,47 @@ describe('the environment a clip uses', () => {
       'builtin:flat',
       'builtin:arcade',
     ]);
-    // Arcade is only a sound: counted against the limit, never drawn.
-    expect(skins(found.drawn)).toEqual([
-      'builtin:flat',
-      'builtin:neon',
-      'builtin:clean',
-      'builtin:flat',
-    ]);
+    // Arcade is only a sound: counted against the limit, never drawn. Clean and Flat with the
+    // beatmap's skin ignored are only skin elements': they need the skin's pictures, not a play.
+    expect(skins(found.drawn)).toEqual(['builtin:flat', 'builtin:neon']);
+    expect(skins(found.elementsOnly)).toEqual(['builtin:clean', 'builtin:flat']);
     expect(found.of(clip(line, 'snd1'))?.skinId).toBe('builtin:flat');
     expect(found.of(clip(line, 'snd2'))).toEqual({
       skinId: 'builtin:arcade',
       ignoreBeatmapSkin: false,
       ignoreBeatmapColours: false,
     });
+  });
+
+  it('marks a skin only skin elements use, and not one a playfield clip or a failure effect also uses', () => {
+    const line = mixed();
+    const found = skinEnvironmentsOf(line, BUILTIN_STYLES);
+    const keys = (list: readonly SkinEnvironment[]): string[] => list.map(skinEnvironmentKey);
+    // The score takes the first play's environment, so it adds none of its own.
+    expect(keys(found.elementsOnly)).toEqual(
+      keys([found.of(clip(line, 'combo'))!, found.of(clip(line, 'health'))!]),
+    );
+    expect(keys(found.drawn)).not.toContain(skinEnvironmentKey(found.of(clip(line, 'combo'))!));
+    // Give the combo's skin to a play as well: it is then a full environment.
+    line.video[0]!.clips.push(
+      gameplay('g3', 40_000, 41_000, 50_000, { look: lookOf('builtin:clean') }),
+    );
+    const both = skinEnvironmentsOf(line, BUILTIN_STYLES);
+    expect(both.drawn.map((e) => e.skinId)).toContain('builtin:clean');
+    expect(both.elementsOnly.map((e) => e.skinId)).toEqual(['builtin:flat']);
+  });
+
+  it('counts an element-only skin against the limit exactly as before', () => {
+    const line = mixed();
+    const found = skinEnvironmentsOf(line, BUILTIN_STYLES);
+    expect(found.all).toHaveLength(5);
+    expect(found.all.map(skinEnvironmentKey)).toEqual(
+      expect.arrayContaining(found.elementsOnly.map(skinEnvironmentKey)),
+    );
+    // Drawn and element-only environments never overlap, and with the sound-only ones make `all`.
+    const drawnKeys = new Set(found.drawn.map(skinEnvironmentKey));
+    expect(found.elementsOnly.some((e) => drawnKeys.has(skinEnvironmentKey(e)))).toBe(false);
+    expect(found.drawn.length + found.elementsOnly.length).toBe(4);
   });
 
   it('is null for a clip that has no skin', () => {

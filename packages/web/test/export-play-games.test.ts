@@ -11,6 +11,10 @@ const hoisted = vi.hoisted(() => ({
   /** The skins loaded, in order, and the renderers made with them. */
   skinsLoaded: [] as string[],
   made: [] as { skinId: string; destroyed: boolean; resets: number[] }[],
+  /** The skins loaded for their pictures only (no renderer), and whether each was destroyed. */
+  pictures: [] as { skinId: string; destroyed: boolean }[],
+  /** The sources uploaded to the GPU. */
+  uploaded: [] as unknown[],
   /** A load that has not finished: the test finishes it. */
   held: new Map<string, () => void>(),
   failing: new Set<string>(),
@@ -19,10 +23,24 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('../src/playback/load.ts', () => ({
   loadPlaySkin: async (skinId: string) => {
     hoisted.skinsLoaded.push(skinId);
-    if (hoisted.failing.has(skinId)) throw new Error(`no skin ${skinId}`);
     const hold = hoisted.held.get(skinId);
     if (hold !== undefined) await new Promise<void>((resolve) => hoisted.held.set(skinId, resolve));
-    return { skin: { name: skinId }, hasBeatmapSkin: false };
+    if (hoisted.failing.has(skinId)) throw new Error(`no skin ${skinId}`);
+    return { skin: { name: skinId, ini: { of: skinId } }, hasBeatmapSkin: false };
+  },
+}));
+vi.mock('../src/render/skin-textures.ts', () => ({
+  // The pictures alone: one source and 512 KiB for each skin.
+  loadHudSkinTextures: async (skin: { name: string }) => {
+    const entry = { skinId: skin.name, destroyed: false };
+    hoisted.pictures.push(entry);
+    return {
+      sources: [{ skin: skin.name }],
+      bytes: 512 * 1024,
+      destroy: () => {
+        entry.destroyed = true;
+      },
+    };
   },
 }));
 vi.mock('../src/render/hud/font.ts', () => ({ loadHudFont: async () => undefined }));
@@ -64,6 +82,7 @@ function games(onProblem?: (message: string, skinId: string) => void) {
     host: true,
     skinBytes: 5 * 1024 * 1024,
     skin: { token: 'host' },
+    pixiRenderer: { texture: { initSource: (source: unknown) => hoisted.uploaded.push(source) } },
     destroy: vi.fn(),
     resetShot: vi.fn(),
   } as unknown as GameRenderer;
@@ -79,6 +98,8 @@ function games(onProblem?: (message: string, skinId: string) => void) {
 beforeEach(() => {
   hoisted.skinsLoaded.length = 0;
   hoisted.made.length = 0;
+  hoisted.pictures.length = 0;
+  hoisted.uploaded.length = 0;
   hoisted.held.clear();
   hoisted.failing.clear();
 });
@@ -297,5 +318,138 @@ describe('asking for the renderer of a look every frame', () => {
     expect(set.of(edited)).toBe(loaded);
     edited.skinId = 'builtin:clean';
     expect(set.of(edited)).toBe(host);
+  });
+});
+
+describe('a skin only skin elements use', () => {
+  it('loads the skin’s pictures and no renderer, and hands them to the parts', async () => {
+    const { set } = games();
+    expect(await set.ensure([], [env('imported:a')])).toBe(true);
+    expect(hoisted.skinsLoaded).toEqual(['imported:a']);
+    expect(hoisted.made).toEqual([]);
+    expect(hoisted.pictures.map((entry) => entry.skinId)).toEqual(['imported:a']);
+    expect(hoisted.uploaded).toEqual([{ skin: 'imported:a' }]);
+    const skin = set.skinOf(env('imported:a'));
+    expect(skin?.token).toMatch(/^skin-\d+$/);
+    expect(skin?.ini).toEqual({ of: 'imported:a' });
+    // No renderer: a play in that skin is still drawn by the host, and the count is of renderers.
+    expect(set.ready(look('imported:a'))).toBe(false);
+    expect(set.size).toBe(1);
+    expect(set.imageSkins).toBe(1);
+  });
+
+  it('makes nothing for the host’s environment or one a renderer has, once however often it is asked', async () => {
+    const { set } = games();
+    await set.ensure([env('imported:a')], [HOST_ENV, env('imported:a')]);
+    expect(hoisted.pictures).toEqual([]);
+    expect(await set.ensure([env('imported:a')], [HOST_ENV, env('imported:a')])).toBe(false);
+    await set.ensure([], [env('imported:b')]);
+    expect(await set.ensure([], [env('imported:b')])).toBe(false);
+    expect(hoisted.pictures.map((entry) => entry.skinId)).toEqual(['imported:b']);
+  });
+
+  it('lets go of the pictures when no element needs them, and again when disposed', async () => {
+    const { set } = games();
+    await set.ensure([], [env('imported:a'), env('imported:b')]);
+    expect(await set.ensure([], [env('imported:b')])).toBe(true);
+    expect(hoisted.pictures.map((entry) => entry.destroyed)).toEqual([true, false]);
+    expect(set.skinOf(env('imported:a'))).toBeNull();
+    set.dispose();
+    expect(hoisted.pictures.map((entry) => entry.destroyed)).toEqual([true, true]);
+    expect(set.extraBytes).toBe(0);
+  });
+
+  it('counts the pictures in the memory the skins take, far less than a renderer’s', async () => {
+    const { set } = games();
+    await set.ensure([env('imported:a')], [env('imported:b')]);
+    expect(set.extraBytes).toBe(1024 * 1024 + 512 * 1024);
+  });
+
+  it('keeps the pictures while the renderer that replaces them loads, and lets go of them after the swap', async () => {
+    const { set } = games();
+    await set.ensure([], [env('imported:a')]);
+    const pictures = set.skinOf(env('imported:a'));
+    hoisted.held.set('imported:a', () => undefined);
+    const swapping = set.ensure([env('imported:a')], []);
+    await Promise.resolve();
+    // Under way: the parts made with the pictures still draw with them, and nothing is destroyed.
+    expect(set.skinOf(env('imported:a'))).toBe(pictures);
+    expect(hoisted.pictures[0]!.destroyed).toBe(false);
+    hoisted.held.get('imported:a')!();
+    await swapping;
+    expect(set.skinOf(env('imported:a'))?.token).toContain('loaded-');
+    // The parts are made again from the renderer's skin before the pictures go.
+    expect(hoisted.pictures[0]!.destroyed).toBe(false);
+    await set.ensure([env('imported:a')], []);
+    expect(hoisted.pictures[0]!.destroyed).toBe(true);
+    expect(hoisted.made[0]!.destroyed).toBe(false);
+  });
+
+  it('keeps the renderer while the pictures that replace it load, and lets go of it after the swap', async () => {
+    const { set } = games();
+    await set.ensure([env('imported:a')], []);
+    const rendered = set.skinOf(env('imported:a'));
+    hoisted.held.set('imported:a', () => undefined);
+    const swapping = set.ensure([], [env('imported:a')]);
+    await Promise.resolve();
+    expect(set.skinOf(env('imported:a'))).toBe(rendered);
+    expect(hoisted.made[0]!.destroyed).toBe(false);
+    hoisted.held.get('imported:a')!();
+    await swapping;
+    expect(set.skinOf(env('imported:a'))).not.toBe(rendered);
+    expect(hoisted.made[0]!.destroyed).toBe(false);
+    await set.ensure([], [env('imported:a')]);
+    expect(hoisted.made[0]!.destroyed).toBe(true);
+    expect(hoisted.pictures[0]!.destroyed).toBe(false);
+    set.dispose();
+    expect(hoisted.pictures[0]!.destroyed).toBe(true);
+  });
+
+  it('still loads and tells a skin as a renderer when its pictures failed', async () => {
+    const skins: string[] = [];
+    const { set } = games((_message, skinId) => skins.push(skinId));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    hoisted.failing.add('imported:bad');
+    await set.ensure([], [env('imported:bad')]);
+    expect(skins).toEqual(['imported:bad']);
+    hoisted.failing.clear();
+    await set.ensure([env('imported:bad')], []);
+    expect(hoisted.made.map((entry) => entry.skinId)).toEqual(['imported:bad']);
+  });
+
+  it('says nothing of pictures that failed after no element needed them', async () => {
+    const skins: string[] = [];
+    const { set } = games((_message, skinId) => skins.push(skinId));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    hoisted.failing.add('imported:late');
+    hoisted.held.set('imported:late', () => undefined);
+    const loading = set.ensure([], [env('imported:late')]);
+    await Promise.resolve();
+    await set.ensure([]);
+    hoisted.held.get('imported:late')!();
+    await loading;
+    expect(skins).toEqual([]);
+  });
+
+  it('tells when the skin cannot be loaded and draws its elements in the host’s skin', async () => {
+    const skins: string[] = [];
+    const { set } = games((_message, skinId) => skins.push(skinId));
+    hoisted.failing.add('imported:bad');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await set.ensure([], [env('imported:bad')]);
+    expect(skins).toEqual(['imported:bad']);
+    expect(set.skinOf(env('imported:bad'))).toBeNull();
+  });
+
+  it('lets go of pictures that finished loading after no element needed them', async () => {
+    const { set } = games();
+    hoisted.held.set('imported:late', () => undefined);
+    const loading = set.ensure([], [env('imported:late')]);
+    await Promise.resolve();
+    await set.ensure([]);
+    hoisted.held.get('imported:late')!();
+    await loading;
+    expect(hoisted.pictures.map((entry) => entry.destroyed)).toEqual([true]);
+    expect(set.skinOf(env('imported:late'))).toBeNull();
   });
 });

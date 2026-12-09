@@ -15,6 +15,8 @@ import { editContext, loadProject } from './project-fixtures.ts';
 
 const hoisted = vi.hoisted(() => ({
   ensured: [] as string[][],
+  /** The skins asked for only for their pictures (skin elements'), asked with each of `ensured`. */
+  ensuredPictures: [] as string[][],
   /** The skins whose renderer is loaded (the host's is always). */
   loaded: new Set<string>(['builtin:clean']),
   disposed: 0,
@@ -41,8 +43,12 @@ vi.mock('../src/export/play-games.ts', () => ({
     get size(): number {
       return hoisted.loaded.size;
     }
-    async ensure(environments: SkinEnvironment[]): Promise<boolean> {
+    async ensure(
+      environments: SkinEnvironment[],
+      elementsOnly: SkinEnvironment[] = [],
+    ): Promise<boolean> {
       hoisted.ensured.push(environments.map((env) => env.skinId));
+      hoisted.ensuredPictures.push(elementsOnly.map((env) => env.skinId));
       return true;
     }
     dispose(): void {
@@ -119,6 +125,7 @@ function plays(
 
 beforeEach(() => {
   hoisted.ensured.length = 0;
+  hoisted.ensuredPictures.length = 0;
   hoisted.loaded = new Set(['builtin:clean', 'builtin:flat']);
   hoisted.disposed = 0;
 });
@@ -211,9 +218,9 @@ describe('the player drawing the project', () => {
     const { made } = plays(() => withOthers);
     made.follow();
     await settle();
-    expect(hoisted.ensured).toEqual([
-      ['builtin:clean', 'builtin:flat', 'builtin:arcade', 'builtin:neon'],
-    ]);
+    // Neon is only the score's: its pictures are loaded, not a playfield renderer.
+    expect(hoisted.ensured).toEqual([['builtin:clean', 'builtin:flat', 'builtin:arcade']]);
+    expect(hoisted.ensuredPictures).toEqual([['builtin:neon']]);
   });
 
   it('tells the host to draw the failure’s play in the failure effect’s own skin and cursor', () => {
@@ -265,6 +272,21 @@ describe('the player drawing the project', () => {
     made.follow();
     await settle();
     expect(hoisted.ensured).toEqual([['builtin:clean']]);
+  });
+
+  it('does not ask for the pictures of a skin the library lacks either', async () => {
+    const { timeline } = twoClips();
+    const withScore = structuredClone(timeline) as EditTimeline;
+    const score = withScore.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.styleId === 'builtin:score.skin');
+    if (score?.kind !== 'element') throw new Error('no skin score');
+    score.skinId = 'builtin:neon';
+    score.ignoreBeatmapSkin = false;
+    const { made } = plays(() => withScore, new Set(['builtin:clean', 'builtin:flat']));
+    made.follow();
+    await settle();
+    expect(hoisted.ensuredPictures).toEqual([[]]);
   });
 
   it('tells a skin that could not be loaded once, whatever else changes', () => {
