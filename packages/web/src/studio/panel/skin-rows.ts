@@ -15,7 +15,6 @@ import { panelSkinOf } from '../../project/skin-selection.ts';
 import type { PanelSkin, SelectionSkin } from '../../project/skin-selection.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { el } from '../../dom.ts';
-import { call } from '../../ipc.ts';
 import {
   HITSOUNDS_TIP,
   allHaveLook,
@@ -35,6 +34,7 @@ import { Select } from '../../ui/select.ts';
 import { slider } from '../../ui/slider.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { withTip } from './parts.ts';
+import { knownSkins, listSkins } from './skin-list.ts';
 import type { PanelContext } from './context.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
@@ -92,6 +92,13 @@ function markMixed(row: HTMLElement): HTMLElement {
   return row;
 }
 
+/** The options of a `Skin` row that shows `shared` (null: `Mixed`, which lists the skins only). */
+function optionsOf(skins: readonly SkinInfo[], shared: string | null) {
+  return shared === null
+    ? skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }))
+    : skinOptions(skins, shared);
+}
+
 /**
  * A `Skin` row that shows `shared` (null: `Mixed`) and calls `onChange` with the skin chosen; the
  * list of skins is the library's, the same for every clip that has a skin.
@@ -106,20 +113,16 @@ function skinPicker(
     label: 'Skin',
     name: 'clip-skin',
     small: true,
-    options: shared === null ? [] : skinOptions([], shared),
+    options: optionsOf(knownSkins(), shared),
     value: shared,
     emptyLabel: 'Mixed',
     onChange,
   });
   // The list of skins comes from the library; the row names the skin meanwhile.
-  void call('library.listSkins', {}).then(
-    (skins: SkinInfo[]) => {
+  void listSkins().then(
+    (skins) => {
       if (!select.element.isConnected) return;
-      select.setOptions(
-        shared === null
-          ? skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }))
-          : skinOptions(skins, shared),
-      );
+      select.setOptions(optionsOf(skins, shared));
       select.setValue(shared);
     },
     () => undefined,

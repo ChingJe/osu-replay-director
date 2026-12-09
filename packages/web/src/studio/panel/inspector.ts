@@ -18,6 +18,7 @@ import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
+import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
@@ -134,7 +135,9 @@ export class Inspector {
   /** Draws it again even when what it shows did not change (the files' names became known). */
   redraw(): void {
     this.shown = null;
-    this.update();
+    // Not held back by an open list: what made it draw again (a skin answered, files arrived)
+    // is carried over by `keepingOpenMenu`.
+    if (!isScrubbing()) this.refresh();
   }
 
   /** The things the panel is drawn from: it is drawn again when one of them is another. */
@@ -175,6 +178,17 @@ export class Inspector {
   update(): void {
     // A field being dragged is not drawn over: it would end the drag.
     if (isScrubbing()) return;
+    // The panel is drawn again every few frames as the playhead moves, and the items of a list
+    // that is open would be made anew each time: a press on one that a drawing falls in the middle
+    // of is lost, because the item it began on is gone when the pointer is let go. Nothing of
+    // `shown` changes meanwhile, so the first update after the list closes draws what was missed
+    // (a choice closes the list before it is made, so its own drawing follows).
+    if (this.body.querySelector('.menu--listbox.is-open') !== null) return;
+    this.refresh();
+  }
+
+  /** Draws it again when what it is drawn from is other than it was (see `update`). */
+  private refresh(): void {
     const shown = this.inputs();
     // A field being typed in keeps its text: nothing is drawn while what it shows is the same,
     // and when it is drawn again for another change (a field committed just before, drawn on
@@ -290,7 +304,9 @@ export class Inspector {
     // A field of the section being typed in keeps its text and focus, as in a full redraw.
     const held = typing !== null && host.contains(typing) ? typing : null;
     if (held !== null) held.dataset.replaced = '';
-    host.replaceChildren(...drawRows(this.context(), clips));
+    // A list the user has open in a row of the section stays open (see `keepingOpenMenu`).
+    const rows = drawRows(this.context(), clips);
+    keepingOpenMenu(host, () => host.replaceChildren(...rows));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
     if (held !== null) keepTyping(held, this.body);
@@ -322,7 +338,8 @@ export class Inspector {
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
-    this.body.replaceChildren(...rows);
+    // A list the user has open (a select, a menu) stays open when its row is drawn again.
+    keepingOpenMenu(this.body, () => this.body.replaceChildren(...rows));
     // What the list just put on the page was made from.
     this.rowsDrawn = this.drawnRowsNow();
     this.body.dataset.shows = key;

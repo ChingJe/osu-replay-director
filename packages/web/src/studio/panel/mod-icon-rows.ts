@@ -9,7 +9,6 @@ import { clipReadsModIcons } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { call } from '../../ipc.ts';
 import { sharedValue, MIXED_TIP } from '../../project/skin-gameplay.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { windowModIcons } from '../../render/media/mod-icon-store.ts';
@@ -17,6 +16,7 @@ import { skinOptionLabel, skinOptions } from '../../skin/skin-options.ts';
 import { formRow } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
 import { withTip } from './parts.ts';
+import { knownSkins, listSkins } from './skin-list.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /** What the row says on hover. */
@@ -71,7 +71,7 @@ export function modIconRows(
     label: 'Mod icons',
     name: 'clip-mod-icons',
     small: true,
-    options: options([]),
+    options: options(knownSkins()),
     value: shared,
     emptyLabel: 'Mixed',
     onChange: (value) => {
@@ -83,8 +83,8 @@ export function modIconRows(
     },
   });
   // The skins are the library's, the list the gameplay clip's Skin has.
-  void call('library.listSkins', {}).then(
-    (skins: SkinInfo[]) => {
+  void listSkins().then(
+    (skins) => {
       if (!select.element.isConnected) return;
       select.setOptions(options(skins));
       select.setValue(shared);

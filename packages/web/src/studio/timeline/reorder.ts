@@ -119,7 +119,12 @@ export function reorderDrag(
     },
     finish: () => {
       unlight();
-      if (!moved || edit === null) return false;
+      if (!moved) return false;
+      if (edit === null) {
+        // The line told where the drop would go; the drop is no change, and the line is not true now.
+        state.say(null);
+        return false;
+      }
       state.edit(edit as TimelineEdit);
       return true;
     },

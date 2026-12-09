@@ -10,6 +10,7 @@ import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
 import { focusItem, overlayHost, placeVertically } from './popup-place.ts';
+import { openSelectIn } from './select.ts';
 
 export interface DropdownItem {
   label: string;
@@ -206,11 +207,14 @@ export function openContextMenu(
  * button in it: the redrawn button with the same key is replaced by the open one, before the
  * menu could notice its button leaving the page. Lists are redrawn whenever values computed in
  * the background arrive, which would otherwise close a menu the user just opened. A menu whose
- * item is gone after the redraw closes.
+ * item is gone after the redraw closes. The list of a Select in `container` is kept the same
+ * way (see `openSelectIn`).
  */
 export function keepingOpenMenu(container: Element, redraw: () => void): void {
+  const carry = openSelectIn(container);
   const open = container.querySelector<HTMLElement>('[data-menu-key][aria-expanded="true"]');
   redraw();
+  carry?.();
   if (open === null || open.isConnected) return;
   const key = open.dataset.menuKey;
   const successor = [...container.querySelectorAll<HTMLElement>('[data-menu-key]')].find(
