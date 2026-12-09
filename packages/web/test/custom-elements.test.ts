@@ -477,7 +477,7 @@ describe('the skin the HUD gives its parts', () => {
     when: (hud: Hud) => void,
   ): (string | undefined)[] {
     const seen: (string | undefined)[] = [];
-    const spy = vi.spyOn(PackElement.prototype, 'update').mockImplementation(function (state) {
+    const spy = vi.spyOn(PackElement.prototype, 'update').mockImplementation((state) => {
       seen.push(state.skinId);
     });
     try {
