@@ -28,9 +28,11 @@ async function refresh(): Promise<void> {
  * whenever the library announces its skins changed (a skin imported while a project is open).
  */
 export async function skinNames(): Promise<ReadonlyMap<string, string>> {
-  if (!watching) {
+  const ord = typeof window === 'undefined' ? undefined : window.ord;
+  // A bridge that cannot listen (a partial one in a test) announces nothing.
+  if (!watching && (ord === undefined || typeof ord.on === 'function')) {
     watching = true;
-    onLibraryChanged(typeof window === 'undefined' ? undefined : window.ord, (kinds) => {
+    onLibraryChanged(ord, (kinds) => {
       if (kinds.includes('skins')) void refresh();
     });
   }
