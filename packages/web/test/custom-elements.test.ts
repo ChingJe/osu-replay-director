@@ -494,7 +494,7 @@ describe('the skin the HUD gives its parts', () => {
 
   it('is the skin of the look at the video time the frame is at, and none without one', () => {
     const clock = (time: number): number => time * 2;
-    const skinAt = (video: number): string => `at ${video}`;
+    const skinAt = (video: number | null): string => `at ${video}`;
     expect(given({ clock, skinAt }, (hud) => hud.update(STATE, 100))).toEqual(['at 200']);
     // An export's own video time is the one asked for.
     expect(given({ clock, skinAt }, (hud) => hud.update({ ...STATE, videoTime: 7 }, 100))).toEqual([
