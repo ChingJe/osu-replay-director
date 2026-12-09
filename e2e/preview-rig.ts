@@ -23,7 +23,8 @@ import {
   exportedPicture,
   exportEnd,
   keepExportFrames,
-  queuedJob,
+  rememberQueuedJobs,
+  rememberedJob,
 } from './export-run.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke, screenshotDir, until } from './launch.ts';
@@ -445,6 +446,7 @@ export async function comparePreviewWithExport(
     page,
     scenarios.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
   );
+  await rememberQueuedJobs(page);
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
@@ -464,7 +466,7 @@ export async function comparePreviewWithExport(
     });
   }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  const job = queuedJob(queued);
+  const job = await rememberedJob(page, queued.id);
   const { range } = job.output;
   if (range?.start !== start || range.end !== start + span) {
     throw new Error(`The job exports ${JSON.stringify(range)}`);

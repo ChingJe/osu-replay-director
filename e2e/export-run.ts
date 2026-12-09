@@ -184,6 +184,38 @@ export type ExportedItem = ExportFinishedItem & { job: ExportJob };
 
 export { queuedJob } from '../test-support/export-job.ts';
 
+/** The jobs the page was told of, by item id (see `rememberQueuedJobs`). */
+interface RememberedJobs {
+  __ordRememberedJobs?: Record<string, ExportJob>;
+}
+
+/**
+ * Makes the page keep the job of every item it is told of from now on, so that a test can have
+ * the job of an export that ended before the test could read it (the queue drops the job of an
+ * item that ended). Call it before the export is queued.
+ */
+export async function rememberQueuedJobs(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const memory = window as unknown as RememberedJobs;
+    if (memory.__ordRememberedJobs !== undefined) return;
+    const jobs: Record<string, ExportJob> = {};
+    memory.__ordRememberedJobs = jobs;
+    window.ord!.on('export.changed', (state) => {
+      for (const item of state.items) if ('job' in item) jobs[item.id] = item.job;
+    });
+  });
+}
+
+/** The job of item `id` as `rememberQueuedJobs` kept it. */
+export async function rememberedJob(page: Page, id: string): Promise<ExportJob> {
+  const job = await page.evaluate(
+    (wanted) => (window as unknown as RememberedJobs).__ordRememberedJobs?.[wanted] ?? null,
+    id,
+  );
+  if (job === null) throw new Error(`The page was not told of the job of ${id}`);
+  return job;
+}
+
 /**
  * Queues `job` and waits for it to end; resolves to its finished queue item, with `job`.
  */
