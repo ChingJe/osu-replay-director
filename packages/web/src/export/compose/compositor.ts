@@ -53,6 +53,7 @@ import { DrawKit } from './draw-kit.ts';
 import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
+import { skinIdAt } from '../../playback/skin-at.ts';
 
 type BackgroundLayer = Extract<ClipLayer, { kind: 'background' }>;
 type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
@@ -595,7 +596,13 @@ export class Compositor {
     }
     const shot = this.shotsOfSession.get(data.session);
     if (shot === undefined) return null;
-    return { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
+    const state = capturedFrame(shot.captured, time).hud;
+    // A text writes the skin drawn at its moment; the other elements do not read it.
+    const shown =
+      layer.type === 'text'
+        ? { ...state, skinId: skinIdAt(this.input.timeline, data.time) }
+        : state;
+    return { state: shown, beatmapTime: data.time };
   }
 
   private drawElement(

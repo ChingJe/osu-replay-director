@@ -57,7 +57,7 @@ import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
-import { skinName } from '../library/skin-name.ts';
+import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
 import { markedFailTime } from './timeline-markers.ts';
@@ -92,6 +92,11 @@ export interface WidgetSourceInput {
   utcOffset: number | null;
   /** The name of the skin the video is drawn with (the `{skin}` token). */
   skinName: string;
+  /**
+   * The library's names of its skins by id (`skinNames`): the `{skin}` of a text is the name of
+   * the skin drawn at its moment. A skin it does not list writes nothing.
+   */
+  skinNames?: ReadonlyMap<string, string>;
   /**
    * What the website tells of the play (`askOnlineParts`, or an export job's `online`), which
    * may still be coming: the pp are asked for meanwhile.
@@ -181,6 +186,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     avatars: online.avatars.map((avatar) => ({ ...avatar })),
     // The page of the beatmap when the `.osu` does not say: the website's.
     playText: playText(input, online.beatmap),
+    ...(input.skinNames === undefined ? {} : { skinNames: input.skinNames }),
     markedFailTime: markedFailTime(input.events),
     sliderBreakTimes: sliderBreaksUntilFail(input.events)
       .map((info) => info.time)
@@ -598,13 +604,13 @@ export function feedWidgets(
   watchLibraryReplays(window.ord);
   const { data, rules, replay } = play;
   void (async () => {
-    const [md5, online, skin] = await Promise.all([
+    const [md5, online, names] = await Promise.all([
       replay?.beatmapMd5 ?? difficultyMd5(play.target),
       call('osuApi.status', {}).then(
         (status) => status.state === 'connected',
         () => false,
       ),
-      skinName(play.target.skinId),
+      skinNames(),
     ]);
     const playerName = replay === null ? 'Auto' : (replay.playerName ?? '');
     const replayMods = rules.mods.map((mod) => mod.acronym);
@@ -636,7 +642,8 @@ export function feedWidgets(
         playerName,
         playedAt: play.playedAt,
         utcOffset: null,
-        skinName: skin,
+        skinName: names.get(play.target.skinId) ?? '',
+        skinNames: names,
         online: parts,
         boards: pool,
       });

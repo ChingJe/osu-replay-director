@@ -276,6 +276,22 @@ describe('the time of an element', () => {
 });
 
 describe('the text the user adds', () => {
+  it('writes the name of the skin drawn at the frame, the first skin’s where none is given', () => {
+    const sources = {
+      playText: { skin: 'First' },
+      skinNames: new Map([
+        ['a', 'Name A'],
+        ['b', 'Name B'],
+      ]),
+    } as unknown as HudState['widgetSources'];
+    const state = { ...STATE, widgetSources: sources } as HudState;
+    expect(liveTextValues(state).skin).toBe('First');
+    expect(liveTextValues({ ...state, skinId: 'a' }).skin).toBe('Name A');
+    expect(liveTextValues({ ...state, skinId: 'b' }).skin).toBe('Name B');
+    // A skin the library does not list writes nothing.
+    expect(liveTextValues({ ...state, skinId: 'gone' }).skin).toBe('');
+  });
+
   it('fills in the tokens of the play as it goes', () => {
     const sources = {
       playText: { player: 'Someone', artist: 'Artist', title: 'Song', diff: 'Hard', mods: 'HD' },

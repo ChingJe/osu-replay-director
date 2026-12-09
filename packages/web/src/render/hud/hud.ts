@@ -26,6 +26,7 @@ import { placedBox } from '../../geometry/affine.ts';
 import { skinSourceOf } from './skin-source.ts';
 import type {
   ElementClock,
+  SkinAt,
   ElementShown,
   ElementsShown,
   HudState,
@@ -193,6 +194,8 @@ export class Hud {
   private readonly structure: string;
   /** The look's clock (replaced by `retarget`); null without one. */
   private clock: ElementClock | null;
+  /** The skin drawn at a beatmap time (replaced by `retarget`); null without. */
+  private skinAt: SkinAt | null;
   /** What the time line shows of each clip at a beatmap time (replaced by `retarget`); null without. */
   private timeline: ElementsShown | null;
   /** Where the parts were last laid out; null before the first `layout`. */
@@ -207,6 +210,7 @@ export class Hud {
   ) {
     this.structure = structureOf(look);
     this.clock = look.clock ?? null;
+    this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     const own = { textures, ini };
     const context = {
@@ -289,6 +293,7 @@ export class Hud {
   retarget(look: Readonly<VideoLook>): boolean {
     if (structureOf(look) !== this.structure) return false;
     this.clock = look.clock ?? null;
+    this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     // Worked out again by the next `update`.
     for (const placed of this.parts) placed.shown = null;
@@ -411,7 +416,9 @@ export class Hud {
   update(state: Readonly<HudState>, time: number): void {
     this.follow(time);
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
-    const timed = clocked === null ? state : { ...state, videoTime: clocked };
+    const clockedState = clocked === null ? state : { ...state, videoTime: clocked };
+    const skinId = this.skinAt?.(time) ?? null;
+    const timed = skinId === null ? clockedState : { ...clockedState, skinId };
     for (const placed of this.parts) {
       // A picture or video plays its file from where its own clip starts.
       const { fileClock } = placed;

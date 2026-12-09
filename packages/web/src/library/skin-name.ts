@@ -5,12 +5,17 @@
 
 import { call } from '../ipc.ts';
 
-/** The name of the skin `skinId`; empty when the library does not list it or cannot be asked. */
-export async function skinName(skinId: string): Promise<string> {
+/** The names of the skins the library lists, by id; empty when it cannot be asked. */
+export async function skinNames(): Promise<ReadonlyMap<string, string>> {
   try {
     const skins = await call('library.listSkins', {});
-    return skins.find((skin) => skin.id === skinId)?.name ?? '';
+    return new Map(skins.map((skin) => [skin.id, skin.name]));
   } catch {
-    return '';
+    return new Map();
   }
+}
+
+/** The name of the skin `skinId`; empty when the library does not list it or cannot be asked. */
+export async function skinName(skinId: string): Promise<string> {
+  return (await skinNames()).get(skinId) ?? '';
 }

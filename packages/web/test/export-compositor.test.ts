@@ -7,6 +7,7 @@ import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
+import { gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
 
 interface Call {
@@ -180,6 +181,8 @@ interface Rig {
   /** The looks the renderers were set to draw a play with, in order (`setPlayLook`), and which environment's renderer drew. */
   setLooks: unknown[];
   shown: string[];
+  /** The state each element was shown with, in order. */
+  states: unknown[];
   /** How many shots a frame that was only gone through took the cursor trail and shakes of. */
   tracked: number[];
   /** The sessions' steps, in order: `update` for a drawn frame, `advance` for one gone through. */
@@ -192,6 +195,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stage = { y: 5, alpha: 0.8, filters: null as unknown };
   const playLook = { y: 0, alpha: 1 };
   const shown: string[] = [];
+  const states: unknown[] = [];
   const tracked: number[] = [];
   const steps: string[] = [];
   const setLooks: unknown[] = [];
@@ -234,8 +238,9 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     has: (id: string) => known.includes(id),
     box: (_id: string, rect: unknown) => rect ?? { x: 100, y: 100, width: 400, height: 200 },
     styleOf: (id: string) => (id === 'health' ? SKIN_HEALTH_STYLE : 'style'),
-    show: (id: string, _rect: unknown, anchor: string) => {
+    show: (id: string, _rect: unknown, anchor: string, state: unknown) => {
       shown.push(id);
+      states.push(state);
       return parts(id, anchor);
     },
     textLines: () => null,
@@ -272,7 +277,18 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, play: playLook, game, setLooks, shown, tracked, steps };
+  return {
+    compositor,
+    stages,
+    stage,
+    play: playLook,
+    game,
+    setLooks,
+    shown,
+    states,
+    tracked,
+    steps,
+  };
 }
 
 /** What going through `plan`'s frame needs of it: the playbacks it reads and its plays and failure effects. */
@@ -969,5 +985,34 @@ describe('the clips fades', () => {
     frame(rigged, planOf(play({ placement: faded }), element('hud', { placement: faded })));
     expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 0.25 });
     expect(callsOf('drawMapped').map((call) => call.opacity)).toEqual([0.25]);
+  });
+});
+
+describe('the skin a text writes', () => {
+  /** A time line whose play is cut at beatmap time 2000: the first part Clean, the second Flat. */
+  const split = () =>
+    timeline({
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 2000, {
+            look: { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'builtin:clean' },
+          }),
+          gameplay('b', 1000, 2000, 3000, {
+            look: { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'builtin:flat' },
+          }),
+        ]),
+      ],
+    });
+  const textAt = (time: number): Layer =>
+    element('words', { type: 'text', data: { kind: 'replay', session: 'a', time } });
+
+  it('is the skin drawn at the beatmap time of the text, and the other elements are not given one', () => {
+    const rigged = rig({ timeline: split() }, ['words', 'score']);
+    frame(rigged, planOf(play(), textAt(1500), textAt(2500), element('score')));
+    expect(rigged.states.map((state) => (state as { skinId?: string }).skinId)).toEqual([
+      'builtin:clean',
+      'builtin:flat',
+      undefined,
+    ]);
   });
 });

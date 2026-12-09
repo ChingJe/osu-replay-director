@@ -3,7 +3,7 @@
  * text of a play fills in as the play goes.
  *
  * In the gameplay the tokens take what is known at the frame's instant: the beatmap's metadata,
- * the player, the mods, the date of the play, the skin and the beatmap's page are fixed; the
+ * the player, the mods, the date of the play and the beatmap's page are fixed, and the skin is the one the video draws the play with at that instant; the
  * accuracy, the combo (the highest so far), the misses, the status (FC or the misses), the pp,
  * the stars, the grade and the leaderboard place are those so far. In the other scenes they are
  * the play's result. A token without a value (the pp without the calculator) writes nothing.
@@ -66,6 +66,10 @@ export function liveTextValues(
   const frame = state.widgets ?? null;
   const values: Record<string, string> = { ...sources?.playText };
   if (player?.name !== undefined) values.player = player.name;
+  // The skin drawn at the frame's moment; a skin the library does not list writes nothing.
+  if (state.skinId !== undefined && sources?.skinNames !== undefined) {
+    values.skin = sources.skinNames.get(state.skinId) ?? '';
+  }
   values.acc = formatAccuracy(state.accuracy, state.client);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);
