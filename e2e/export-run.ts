@@ -3,14 +3,20 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseOsr } from '@ord/core';
-import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/core';
+import { isFinishedItem, parseOsr } from '@ord/core';
+import type {
+  ExportFinishedItem,
+  ExportJob,
+  ExportQueueItem,
+  PlayExtent,
+  ReplayInfo,
+} from '@ord/core';
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
-import { answerImportDialog, invoke, screenshotDir, until } from './launch.ts';
+import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /**
@@ -171,50 +177,83 @@ export function watchRenderWindow(launched: LaunchedApp): { log: string[]; error
 }
 
 /**
- * Queues `job` and waits for it to end; resolves to its finished queue item.
+ * A finished queue item with the job the test queued for it (the queue itself no longer keeps
+ * the job of an item that has ended).
+ */
+export type ExportedItem = ExportFinishedItem & { job: ExportJob };
+
+export { queuedJob } from '../test-support/export-job.ts';
+
+/**
+ * Queues `job` and waits for it to end; resolves to its finished queue item, with `job`.
  */
 export async function runExport(
   page: Page,
   job: ExportJob,
   timeoutMs = 600_000,
-): Promise<ExportQueueItem> {
+): Promise<ExportedItem> {
   if (process.env.ORD_FINGERPRINT_DIR) {
     // The sound is kept as samples too, for the comparison (the storage the two windows share).
     await page.evaluate(() => localStorage.setItem('ordTestKeepAudio', '1'));
   }
   const queued = await invoke(page, 'export.enqueue', { job });
-  return exportEnd(page, queued.id, timeoutMs);
+  return { ...(await exportEnd(page, queued.id, timeoutMs)), job };
 }
 
 /**
- * How often the queue is read while a job is waited for, ms. Short, because the test waits for each
- * job and a short job (a second or two) would otherwise end up to a poll late; a read is a cheap call.
+ * How often the queue is read as well while a job is waited for, ms: only a safety net in case an
+ * `export.changed` event is missed; the wait itself follows the events.
  */
-const EXPORT_POLL_MS = 100;
+const EXPORT_RECHECK_MS = 5000;
 
-/** Waits for the queued job `id` to end; resolves to its finished queue item. */
+/**
+ * Waits for the queued job `id` to end; resolves to its finished queue item. The wait runs in the
+ * page, on its `export.changed` events: the queue (its other items and their jobs) is not
+ * carried to the test again and again, only the finished item of `id` is.
+ */
 export async function exportEnd(
   page: Page,
   id: string,
   timeoutMs = 600_000,
-): Promise<ExportQueueItem> {
-  let last = 'queued';
-  const item = await until(
-    async () => {
-      const state = await invoke(page, 'export.queue', {});
-      const found = state.items.find((candidate) => candidate.id === id);
-      if (!found) throw new Error('The job left the queue');
-      last = found.state;
-      return found;
-    },
-    (found) => found.state === 'done' || found.state === 'failed' || found.state === 'cancelled',
-    { timeoutMs, intervalMs: EXPORT_POLL_MS },
-  ).catch((error: unknown) => {
-    if (error instanceof Error && error.message.startsWith('Never matched')) {
-      throw new Error(`The export did not end in time (${last})`, { cause: error });
-    }
-    throw error;
-  });
+): Promise<ExportFinishedItem> {
+  const item = await page.evaluate(
+    ({ wanted, limit, recheck }) =>
+      new Promise<ExportQueueItem>((resolve, reject) => {
+        const bridge = window.ord!;
+        let last = 'queued';
+        const stop = (): void => {
+          clearTimeout(timer);
+          clearInterval(again);
+          unsubscribe();
+        };
+        const look = (items: readonly ExportQueueItem[]): void => {
+          const found = items.find((candidate) => candidate.id === wanted);
+          if (!found) {
+            stop();
+            reject(new Error('The job left the queue'));
+            return;
+          }
+          last = found.state;
+          if (found.state === 'done' || found.state === 'failed' || found.state === 'cancelled') {
+            stop();
+            resolve(found);
+          }
+        };
+        const read = async (): Promise<void> => {
+          const result = await bridge.invoke('export.queue', {});
+          if (result.ok) look(result.value.items);
+        };
+        const timer = setTimeout(() => {
+          stop();
+          reject(new Error(`The export did not end in time (${last})`));
+        }, limit);
+        const unsubscribe = bridge.on('export.changed', (state) => look(state.items));
+        const again = setInterval(() => void read(), recheck);
+        void read();
+      }),
+    { wanted: id, limit: timeoutMs, recheck: EXPORT_RECHECK_MS },
+  );
+  if (!isFinishedItem(item)) throw new Error(`The export ${id} is ${item.state}, not ended`);
   if (item.state === 'done') await keepFingerprint(page, item);
   return item;
 }

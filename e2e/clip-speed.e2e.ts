@@ -22,7 +22,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
 import { dragField } from './field-drag.ts';
-import { runExport } from './export-run.ts';
+import { queuedJob, runExport } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
@@ -227,7 +227,7 @@ describeWithFfmpeg('the clip speed', () => {
     const queue = await invoke(page, 'export.queue', {});
     const queued = queue.items.at(-1)!;
     await invoke(page, 'export.cancel', { id: queued.id });
-    const copy = structuredClone(queued.job);
+    const copy = structuredClone(queuedJob(queued));
     copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
     copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
     copy.timeline.master.normalize = false;

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportQueueItem } from '@ord/core';
 import { readQueue, writeQueue } from '../src/export/queue-store.ts';
+import type { StoredItem } from '../src/export/queue-store.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -16,7 +17,7 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-function item(id: string): ExportQueueItem {
+function item(id: string): StoredItem {
   return {
     id,
     job: sampleExportJob(),
@@ -55,6 +56,73 @@ describe('the export queue file', () => {
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['a']);
     expect(read.entries[0]!.item.job).toEqual(sampleExportJob());
+  });
+
+  it('reads a queue file of an earlier version, which kept the job of every item, without the jobs of the finished', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const states = ['done', 'failed', 'cancelled', 'queued', 'running', 'cancelling'] as const;
+    const entries = states.map((state, index) => ({
+      item: {
+        ...item(`old${index}`),
+        job: sampleExportJob(),
+        state: state as ExportQueueItem['state'],
+        fileName: `video ${index}.mp4`,
+        bytes: state === 'done' ? 5000 : null,
+        error: state === 'failed' ? 'The GPU stopped answering.' : null,
+        finishedAt: ['done', 'failed', 'cancelled'].includes(state) ? 9 : null,
+      },
+      folder: '/videos',
+      partFile: null,
+      audioFile: null,
+    }));
+    await writeFile(file, JSON.stringify({ version: 1, paused: true, entries }));
+    const read = await readQueue(file);
+    expect(read.droppedOldJobs).toBe(0);
+    expect(
+      read.entries.map(({ item: stored }) => [stored.id, stored.state, 'job' in stored]),
+    ).toEqual([
+      ['old0', 'done', false],
+      ['old1', 'failed', false],
+      ['old2', 'cancelled', false],
+      ['old3', 'queued', true],
+      ['old4', 'running', true],
+      ['old5', 'cancelling', true],
+    ]);
+    // What a row shows stays: the title, the file, its size and the reason.
+    expect(read.entries[0]!.item).toMatchObject({
+      title: 'A – T [D]',
+      fileName: 'video 0.mp4',
+      bytes: 5000,
+    });
+    expect(read.entries[1]!.item.error).toBe('The GPU stopped answering.');
+    // The next save writes the slim form.
+    await writeQueue(file, read);
+    const saved = JSON.parse(await readFile(file, 'utf8')) as { entries: { item: object }[] };
+    expect(saved.entries.map(({ item: stored }) => 'job' in stored)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('reads a finished item saved without a job, and drops an unfinished one saved without', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const slim = (id: string, state: string) => {
+      const { job: _job, ...rest } = item(id);
+      return { item: { ...rest, state }, folder: null, partFile: null, audioFile: null };
+    };
+    await writeFile(
+      file,
+      JSON.stringify({
+        version: 1,
+        paused: false,
+        entries: [slim('a', 'done'), slim('b', 'queued')],
+      }),
+    );
+    expect((await readQueue(file)).entries.map((entry) => entry.item.id)).toEqual(['a']);
   });
 
   it('drops the jobs of format 1 and counts the ones that had not finished', async () => {

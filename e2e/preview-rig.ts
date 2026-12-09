@@ -17,7 +17,13 @@ import type {
 } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
-import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  exportedPicture,
+  exportEnd,
+  keepExportFrames,
+  queuedJob,
+} from './export-run.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
@@ -455,8 +461,9 @@ export async function comparePreviewWithExport(
     });
   }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  if (queued.job.output.range?.start !== start || queued.job.output.range.end !== start + span) {
-    throw new Error(`The job exports ${JSON.stringify(queued.job.output.range)}`);
+  const { range } = queuedJob(queued).output;
+  if (range?.start !== start || range.end !== start + span) {
+    throw new Error(`The job exports ${JSON.stringify(range)}`);
   }
   const item = await exportEnd(page, queued.id);
   if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);

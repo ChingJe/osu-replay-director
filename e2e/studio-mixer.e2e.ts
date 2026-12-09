@@ -8,13 +8,19 @@
 // levels in the inspector for one clip or several; the meters
 // moving with the sound being played; and the mix an export writes not changing with a track
 // soloed or with the listening volume. Screenshots go to test-results/e2e.
-import type { ExportQueueItem } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import path from 'node:path';
-import { exportEnd, mixedAudioHash, videoFile, watchRenderWindow } from './export-run.ts';
+import {
+  exportEnd,
+  mixedAudioHash,
+  queuedJob,
+  videoFile,
+  watchRenderWindow,
+} from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { loudness } from './loudness.ts';
@@ -31,6 +37,8 @@ const QUIET_MS = 500;
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
+/** The job the studio queued for the whole video (the queue keeps it only while the item lasts). */
+let studioJob: ExportJob | undefined;
 
 const MIXER = '[data-studio="mixer"]';
 const TAB = (view: 'timeline' | 'mixer') => `[data-tl-tab="${view}"]`;
@@ -631,6 +639,8 @@ describeWithFfmpeg('what an export mixes', () => {
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    // The queue drops a job when its item ends: the next test needs this one.
+    studioJob = structuredClone(queuedJob(queued));
     const item: ExportQueueItem = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
     const made = loudness(videoFile(path.join(launched.tempDir, 'videos'), item));
@@ -642,22 +652,21 @@ describeWithFfmpeg('what an export mixes', () => {
 
   it('mixes the same sound whether the job carries the loudness the preview measured or the export measures it', async () => {
     const queue = await invoke(page, 'export.queue', {});
-    const item = queue.items.findLast((entry) => entry.job.output.fileNameTemplate === 'whole')!;
+    const item = queue.items.findLast((entry) => entry.fileName === 'whole.mp4')!;
     // The studio's own job carries what the preview measured, and the export took it.
-    expect(item.job.loudness).toEqual({
+    expect(studioJob!.loudness).toEqual({
       key: expect.stringMatching(/^[0-9a-f]{64}$/),
       lufs: expect.any(Number),
       peak: expect.any(Number),
     });
     const reused = await mixedAudioHash(page, item);
     // The same job without it: the export measures its own mix.
-    const without = structuredClone(item.job);
+    const without = structuredClone(studioJob!);
     delete without.loudness;
     without.output.fileNameTemplate = 'whole-measured';
     const second = await invoke(page, 'export.enqueue', { job: without });
     const done: ExportQueueItem = await exportEnd(page, second.id);
     expect(done.error).toBeNull();
-    expect(done.job.loudness).toBeUndefined();
     expect(await mixedAudioHash(page, done)).toBe(reused);
     expect(render.errors).toEqual([]);
   }, 600_000);

@@ -10,7 +10,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { exportEnd, probe, videoFile, watchRenderWindow } from './export-run.ts';
+import { exportEnd, probe, queuedJob, videoFile, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -134,9 +134,9 @@ describeWithFfmpeg('exporting a part of the video', () => {
     const queue = await invoke(page, 'export.queue', {});
     const queued = queue.items.at(-1)!;
     // The marks are on the frame grid (60 fps): the end carries the grid's rounding.
-    expect(queued.job.output.range!.start).toBeCloseTo(IN, 3);
-    expect(queued.job.output.range!.end).toBeCloseTo(OUT, 3);
-    expect(queued.job.video.motionBlur.shutter).toBe(0.5);
+    expect(queuedJob(queued).output.range!.start).toBeCloseTo(IN, 3);
+    expect(queuedJob(queued).output.range!.end).toBeCloseTo(OUT, 3);
+    expect(queuedJob(queued).video.motionBlur.shutter).toBe(0.5);
     expect(queued.fileName).toBe('part 0m11s-0m13s.mp4');
     const item = await exportEnd(page, queued.id);
     expect(item.state).toBe('done');
@@ -165,7 +165,7 @@ describeWithFfmpeg('a range whose start is not on the output’s frame grid', ()
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
     expect(queued.state).not.toBe('failed');
-    const frames = (queued.job.output.range!.start * 30) / 1000;
+    const frames = (queuedJob(queued).output.range!.start * 30) / 1000;
     expect(Math.abs(frames - Math.round(frames))).toBeLessThan(1e-6);
     await invoke(page, 'export.cancel', { id: queued.id });
     // The mark goes back to where it was for what follows.
@@ -246,7 +246,7 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     // The only file is replaced: the job is queued without asking again.
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queue = await invoke(page, 'export.queue', {});
-    const queued: ExportJob = queue.items.at(-1)!.job;
+    const queued: ExportJob = queuedJob(queue.items.at(-1)!);
     expect(queued.look.assets.some((asset) => asset.name === 'banner.png')).toBe(true);
     expect(queue.items.at(-1)!.state).not.toBe('failed');
   });

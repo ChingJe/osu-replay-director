@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   ExportJob,
   ExportProgress,
+  ExportQueueItem,
   ExportQueueState,
   FfmpegInfo,
   FileNameValues,
@@ -12,7 +13,7 @@ import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
 import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
 import type { ExportQueueOptions } from '../src/export/queue.ts';
-import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { queuedJob, sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** The fake ffmpeg: records what it was given, writes the output when finished. */
@@ -172,7 +173,7 @@ describe('ExportQueue: queueing and rendering', () => {
     expect(states(changes.at(-1)!)).toEqual(['queued']);
 
     const work = await queue.next();
-    expect(work).toEqual({ id: item.id, job: item.job, fileName: 'Auto Song.mp4' });
+    expect(work).toEqual({ id: item.id, job: queuedJob(item), fileName: 'Auto Song.mp4' });
     expect(await readdir(videos())).toEqual(['Auto Song.mp4.part']);
     expect(await queue.next()).toBeNull();
 
@@ -328,6 +329,58 @@ describe('ExportQueue: queueing and rendering', () => {
 });
 
 describe('ExportQueue: cancelling and failing', () => {
+  it('sends and saves an item without its job once it has ended, and the others with it', async () => {
+    const queue = await openQueue();
+    const finished = await queue.enqueue(jobNamed('finished'));
+    const failed = await queue.enqueue(jobNamed('failed'));
+    const cancelled = await queue.enqueue(jobNamed('cancelled'));
+    const running = await queue.enqueue(jobNamed('running'));
+    const waiting = await queue.enqueue(jobNamed('waiting'));
+    await queue.cancel(cancelled.id);
+    await queue.next();
+    await queue.writeFile(finished.id, 0, new Uint8Array([1]));
+    expect((await queue.finish(finished.id)).state).toBe('done');
+    await queue.next();
+    await queue.fail(failed.id, 'The GPU stopped answering.');
+    await queue.next();
+    expect(running.id).not.toBe(finished.id);
+
+    const hasJob = (list: ExportQueueState) =>
+      list.items.map((item) => [item.id, item.state, 'job' in item]);
+    const expected = [
+      [cancelled.id, 'cancelled', false],
+      [finished.id, 'done', false],
+      [failed.id, 'failed', false],
+      [running.id, 'running', true],
+      [waiting.id, 'queued', true],
+    ];
+    expect(hasJob(queue.state())).toEqual(expect.arrayContaining(expected));
+    expect(queue.state().items).toHaveLength(5);
+    // What the window is told on every change.
+    expect(hasJob(changes.at(-1)!)).toEqual(expect.arrayContaining(expected));
+    // What the file keeps: no job in the items that ended (nor anything else under their keys).
+    const saved = JSON.parse(await readFile(options().file, 'utf8')) as {
+      entries: { item: { id: string; state: string; job?: unknown } }[];
+    };
+    expect(saved.entries.map(({ item }) => [item.id, item.state, 'job' in item])).toEqual(
+      expect.arrayContaining(expected),
+    );
+    // And it reads back as it was: the rows of the ended items are the same, with no job (the
+    // running one is a failed one after a restart).
+    const rows = ({ id, state, title, fileName, bytes, error }: ExportQueueItem) => ({
+      id,
+      state,
+      title,
+      fileName,
+      bytes,
+      error,
+    });
+    const again = await ExportQueue.open(options());
+    expect(again.state().items.slice(0, 3).map(rows)).toEqual(
+      queue.state().items.slice(0, 3).map(rows),
+    );
+  });
+
   it('cancels a queued job at once', async () => {
     const queue = await openQueue();
     const a = await queue.enqueue(jobNamed('a'));

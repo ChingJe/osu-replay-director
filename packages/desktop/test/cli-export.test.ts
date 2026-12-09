@@ -73,6 +73,8 @@ interface Harness {
   queue: ExportQueue;
   /** Jobs the fake render window was handed. */
   rendered: string[];
+  /** The jobs queued, in order: the queue drops a job when its item ends, so they are kept here. */
+  jobs(): ExportJob[];
 }
 
 async function harness(
@@ -84,6 +86,7 @@ async function harness(
   let run: CliExport | null = null;
   let rendering = false;
   const rendered: string[] = [];
+  const queuedJobs = new Map<string, ExportJob>();
   let worker: (() => Promise<void>) | null = null;
   const queue: ExportQueue = await ExportQueue.open({
     file: path.join(root, 'queue.json'),
@@ -99,7 +102,12 @@ async function harness(
     ffmpeg: async () => {
       throw new Error('not used');
     },
-    onChange: (state) => run?.changed(state),
+    onChange: (state) => {
+      for (const item of state.items) {
+        if ('job' in item && !queuedJobs.has(item.id)) queuedJobs.set(item.id, item.job);
+      }
+      run?.changed(state);
+    },
     onProgress: (id, progress) => run?.progress(id, progress),
     wake: () => void worker?.(),
   });
@@ -206,7 +214,7 @@ async function harness(
       })(),
     },
   );
-  return { run, queue, rendered };
+  return { run, queue, rendered, jobs: () => [...queuedJobs.values()] };
 }
 
 /** The job the render window's page would make of a replay. */
@@ -261,14 +269,14 @@ describe('CliExport', () => {
 
   it('has the page make a replay’s job at --fps, before its time line is cut', async () => {
     files['job.json'] = jobFile();
-    const { run, queue } = await harness(
+    const { run, queue, jobs } = await harness(
       [path.join(root, 'play.osr'), path.join(root, 'job.json')],
       { fps: 120 },
     );
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     // Only the replay is made by the page; a job file keeps its own rate.
     expect(fpsAsked).toEqual([120]);
-    const [replay, own] = queue.state().items.map((item) => item.job);
+    const [replay, own] = jobs();
     expect(replay!.video.fps).toBe(120);
     expect(own!.video.fps).toBe(sampleExportJob().video.fps);
   });
@@ -422,12 +430,12 @@ describe('--layout-preset', () => {
     const layoutPreset = sampleLayoutPreset('Channel');
     layoutPresets.Channel = layoutPreset;
     files['job.json'] = jobFile();
-    const { run, queue } = await harness(
+    const { run, queue, jobs } = await harness(
       [path.join(root, 'play.osr'), path.join(root, 'job.json')],
       { layoutPreset: 'Channel', fps: 60 },
     );
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
-    const [replay, own] = queue.state().items.map((item) => item.job);
+    const [replay, own] = jobs();
     const cards = cardClipsOf(replay!.timeline);
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) expect(card.theme.accent).toBe(SAMPLE_ACCENT);
@@ -465,13 +473,13 @@ describe('--layout-preset', () => {
 
   it('has the page make the job at --fps, so its time line is cut at that rate, whatever the layout preset says', async () => {
     layoutPresets.Channel = sampleLayoutPreset('Channel');
-    const { run, queue } = await harness([path.join(root, 'play.osr')], {
+    const { run, queue, jobs } = await harness([path.join(root, 'play.osr')], {
       layoutPreset: 'Channel',
       fps: 120,
     });
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     expect(fpsAsked).toEqual([120]);
-    expect(queue.state().items[0]!.job.video.fps).toBe(120);
+    expect(jobs()[0]!.video.fps).toBe(120);
   });
 
   it('exits 2, queueing nothing, when the job was made at another frame rate than the layout preset’s', async () => {
@@ -487,7 +495,7 @@ describe('--layout-preset', () => {
 
   it('is ignored, with a warning, when every input is a job file', async () => {
     files['job.json'] = jobFile();
-    const { run, queue } = await harness([path.join(root, 'job.json')], {
+    const { run, queue, jobs } = await harness([path.join(root, 'job.json')], {
       layoutPreset: 'Nothing',
     });
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
@@ -495,7 +503,7 @@ describe('--layout-preset', () => {
     expect(err.join('\n')).toContain(
       '--layout-preset Nothing is ignored: job files keep their own look.',
     );
-    expect(queue.state().items[0]!.job.look).toEqual(sampleExportJob().look);
+    expect(jobs()[0]!.look).toEqual(sampleExportJob().look);
   });
 });
 

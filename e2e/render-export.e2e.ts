@@ -23,13 +23,14 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   drawnFrameHashes,
-  exportEnd,
   exportedExtent,
+  exportEnd,
   exportFramesDir,
   extractFrame,
   frameHashes,
   greyFrame,
   probe,
+  queuedJob,
   regionDifference,
   runExport,
   videoFile,
@@ -623,22 +624,23 @@ describeWithFfmpeg('Exporting real videos', () => {
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.find(
-      (item) => item.job.output.fileNameTemplate === 'player-segments',
+      (item) => 'job' in item && item.job.output.fileNameTemplate === 'player-segments',
     );
     if (!queued) throw new Error('The dialog did not queue the job with the stored defaults');
     const item = await exportEnd(page, queued.id);
+    const queuedWith = queuedJob(queued);
     expect(item.error).toBeNull();
 
     // The queue holds the job the studio's project makes: its time line has the clip and the
     // elements' tracks are off.
-    const kept = item.job.timeline.video
+    const kept = queuedWith.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
     expect(kept).toHaveLength(1);
     const segment = { start: kept[0]!.inPoint, end: kept[0]!.outPoint };
     expect(segment.start).toBeGreaterThan(1300);
     expect(segment.end).toBeLessThan(4700);
-    const drawn = item.job.timeline.video.flatMap((track) =>
+    const drawn = queuedWith.timeline.video.flatMap((track) =>
       track.disabled ? [] : track.clips.filter((clip) => clip.kind === 'element' && !clip.disabled),
     );
     expect(drawn).toEqual([]);

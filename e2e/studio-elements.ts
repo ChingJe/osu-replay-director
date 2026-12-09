@@ -19,6 +19,7 @@ import { syntheticReplayFile } from './synthetic-replay.ts';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { queuedJob } from './export-run.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -366,7 +367,7 @@ export async function playerJob(target: Page): Promise<ExportJob> {
   const state = await invoke(target, 'export.queue', {});
   const item = state.items.at(-1)!;
   await invoke(target, 'export.cancel', { id: item.id });
-  return item.job;
+  return queuedJob(item);
 }
 
 /** The frame rate of the jobs `quickJob` makes. */

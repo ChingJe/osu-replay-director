@@ -9,7 +9,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, savedElementClips } from '@ord/core';
-import type { ExportJob, ExportQueueItem, SceneKind } from '@ord/core';
+import type { ExportJob, SceneKind } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +17,14 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
-import { drawnFrameHashes, exportEnd, runExport, watchRenderWindow } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  exportEnd,
+  queuedJob,
+  runExport,
+  watchRenderWindow,
+} from './export-run.ts';
+import type { ExportedItem } from './export-run.ts';
 import {
   LEADERBOARD,
   PLAYER_ID,
@@ -245,7 +252,7 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     expect([...(await imageRequests())].sort()).toEqual([...ADDRESSES].sort());
   });
 
-  let first: ExportQueueItem;
+  let first: ExportedItem;
   /** The parts of the video the exports write (see `placesOf`). */
   let places: ReturnType<typeof placesOf>;
 
@@ -260,14 +267,14 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     const queued = queue.items.at(-1)!;
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
-    expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
-    expect(queued.job.online!.boards[0]!.scores).toHaveLength(LEADERBOARD.length);
+    expect(byId(queuedJob(queued).online!.avatars)).toEqual(byId(preview.avatars!));
+    expect(queuedJob(queued).online!.boards[0]!.scores).toHaveLength(LEADERBOARD.length);
     // The job is what the dialog queued; its video is not needed whole: the part where the
     // leaderboard is on show is written instead (the cards' parts are checked in the next test).
     await cancelled(queued.id);
-    places = placesOf(queued.job);
+    places = placesOf(queuedJob(queued));
     const asked = (await onlineAsks()).length;
-    first = await runExport(page, writing(queued.job, 'avatars-first', places.play));
+    first = await runExport(page, writing(queuedJob(queued), 'avatars-first', places.play));
     expect(first.error).toBeNull();
     expect(first.warnings).toEqual([]);
     // The export asked the website nothing: its job keeps what the preview was told.
@@ -321,16 +328,16 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-    const board = queued.job.timeline.video
-      .flatMap((track) => track.clips)
+    const board = queuedJob(queued)
+      .timeline.video.flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard');
     expect(board).toMatchObject({ styleId: 'builtin:leaderboard.arc' });
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
-    expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
+    expect(byId(queuedJob(queued).online!.avatars)).toEqual(byId(preview.avatars!));
     await cancelled(queued.id);
     // Without its pictures the same job draws other pixels: the pictures are in the video.
-    await expectPicturesDrawn(queued.job, 'avatars-arc', placesOf(queued.job).play);
+    await expectPicturesDrawn(queuedJob(queued), 'avatars-arc', placesOf(queuedJob(queued)).play);
     expect(await imageRequests()).toHaveLength(ADDRESSES.length);
   });
 });

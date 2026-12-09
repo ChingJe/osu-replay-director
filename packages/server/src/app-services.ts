@@ -8,7 +8,7 @@
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem, isLinkKey } from '@ord/core';
+import { OSU_API_REQUESTS_PER_MINUTE, isLinkKey, isUnfinishedItem } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
@@ -358,7 +358,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     .prune(async () =>
       exports
         .state()
-        .items.flatMap((item) => [
+        .items.filter(isUnfinishedItem)
+        .flatMap((item) => [
           ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
           ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
         ]),
@@ -395,13 +396,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
       ...(await settings.hashes()),
-      ...exports.state().items.flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
+      // A finished item no longer keeps its job, so what it drew is not held for it.
+      ...exports
+        .state()
+        .items.filter(isUnfinishedItem)
+        .flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
     ],
     // What a render under way reads must not be moved to the trash.
     reading: () =>
       exports
         .state()
-        .items.filter(isRunningItem)
+        .items.filter(isUnfinishedItem)
+        .filter(isRunningItem)
         .flatMap((item) => item.job.look.assets.map((asset) => asset.sha256)),
   });
   const imports = new ImportJobs({
@@ -504,7 +510,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
           queuedJobs: () =>
             exports
               .state()
-              .items.filter((item) => !isFinishedItem(item))
+              .items.filter(isUnfinishedItem)
               .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
           places: (kind, id, hashes) =>
             kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
