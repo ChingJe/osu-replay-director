@@ -2,7 +2,12 @@
  * The settings screen's data: its rows, their "?" topics, the search over them, the file name
  * template's preview and the motion blur's render-time estimate.
  */
-import { FILE_NAME_TOKENS, MAX_FILE_NAME_LENGTH, MAX_TEMPLATE_LENGTH } from '@ord/core';
+import {
+  API_REFRESH_CHOICES_MS,
+  FILE_NAME_TOKENS,
+  MAX_FILE_NAME_LENGTH,
+  MAX_TEMPLATE_LENGTH,
+} from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { queryWords } from '../src/help/search.ts';
 import { helpTopic } from '../src/help/topics.ts';
@@ -17,6 +22,7 @@ import {
   SETTING_ROWS,
   rowMatches,
 } from '../src/settings/setting-rows.ts';
+import { refreshLabel } from '../src/settings/online-rows.ts';
 import { lastingMoveProblem } from '../src/settings/system-rows.ts';
 import { renderEstimate } from '../src/settings/video-estimate.ts';
 import { IpcCallError } from '../src/ipc.ts';
@@ -79,6 +85,19 @@ describe('the setting rows', () => {
     expect(row('background-dim').description).toBe(
       'The Dim a new project’s Background clip starts with.',
     );
+  });
+
+  it('give the osu! API a row for how long online data is kept, with the choices named', () => {
+    const row = SETTING_ROWS.find((r) => r.id === 'api-refresh');
+    expect(row?.category).toBe('api');
+    expect(row?.label).toBe('Refresh online data');
+    expect(API_REFRESH_CHOICES_MS.map(refreshLabel)).toEqual([
+      '15 minutes',
+      '1 hour',
+      '6 hours',
+      '1 day',
+      '1 week',
+    ]);
   });
 
   it('each have a "?" with a manual topic', () => {

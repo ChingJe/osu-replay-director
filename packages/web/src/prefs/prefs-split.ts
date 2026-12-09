@@ -22,7 +22,7 @@
  * changed that value. Reading takes the default for what is missing.
  */
 
-import { UPDATE_CHECK_SETTING, isPlainObject, sameData } from '@ord/core';
+import { API_REFRESH_SETTING, UPDATE_CHECK_SETTING, isPlainObject, sameData } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
 import { DEFAULT_PREFS } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
@@ -65,6 +65,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     studio: prefs.studio,
     performance: prefs.performance,
     [UPDATE_CHECK_SETTING]: prefs.updateCheck,
+    [API_REFRESH_SETTING]: prefs.apiRefreshMs,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
       video: { encoder: exported.video.encoder },

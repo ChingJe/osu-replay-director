@@ -167,6 +167,7 @@ describe('remembered choices', () => {
       studio: DEFAULT_STUDIO_LAYOUT,
       performance: DEFAULT_PERFORMANCE_PREFS,
       updateCheck: true,
+      apiRefreshMs: 3600_000,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -344,6 +345,7 @@ describe('remembered choices', () => {
         previewRate: 60,
       },
       updateCheck: false,
+      apiRefreshMs: 15 * 60_000,
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.

@@ -47,6 +47,12 @@ export type * from './api-thumbnail.ts';
 export { MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_NAME, THUMBNAIL_SIZES } from './api-thumbnail.ts';
 export type * from './api-updates.ts';
 export { UPDATE_CHECK_SETTING } from './api-updates.ts';
+export {
+  API_REFRESH_CHOICES_MS,
+  API_REFRESH_SETTING,
+  DEFAULT_API_REFRESH_MS,
+  parseApiRefreshMs,
+} from './api-refresh.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';

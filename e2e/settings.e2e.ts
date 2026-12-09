@@ -324,6 +324,20 @@ describe('the settings screen', () => {
     await page.waitForSelector('.settings__page[data-category="api"]');
   });
 
+  it('chooses how long online data is kept and saves it', async () => {
+    await openSettings('api');
+    const select = '[data-setting="api-refresh"] [data-select="api-refresh"]';
+    expect(await page.textContent(`${select} .select__btn`)).toContain('1 hour (default)');
+    await page.click(`${select} .select__btn`);
+    await page.click(`${select} [role="option"][data-value="900000"]`);
+    expect(await page.textContent(`${select} .select__btn`)).toContain('15 minutes');
+    expect((await stored()).apiRefreshMs).toBe(900_000);
+    await page.click(`${select} .select__btn`);
+    await page.click(`${select} [role="option"][data-value="3600000"]`);
+    // The default is not written: the setting is back to what an old settings file means.
+    expect((await stored()).apiRefreshMs).toBeUndefined();
+  });
+
   it('changes and saves the appearance', async () => {
     await openSettings('appearance');
     await page.click('[data-segmented="theme"] [data-value="b"]');

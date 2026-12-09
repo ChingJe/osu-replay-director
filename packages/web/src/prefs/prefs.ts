@@ -15,7 +15,10 @@ import {
   NATURAL_PRESET_IDS,
   normalizeAutoCursor,
   parseLibraryId,
+  API_REFRESH_SETTING,
+  DEFAULT_API_REFRESH_MS,
   UPDATE_CHECK_SETTING,
+  parseApiRefreshMs,
 } from '@ord/core';
 import type { AutoCursorStyle, AutoPlay, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from '../audio/volume.ts';
@@ -86,6 +89,12 @@ export interface Prefs {
    * reads it from the settings of this computer, `UPDATE_CHECK_SETTING`).
    */
   updateCheck: boolean;
+  /**
+   * How long leaderboards, player profiles and best scores from the osu! API are kept before
+   * they are asked for again, ms (Settings > osu! API; the server's cache reads it from the
+   * settings of this computer, `API_REFRESH_SETTING`).
+   */
+  apiRefreshMs: number;
 }
 
 /**
@@ -119,6 +128,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   studio: DEFAULT_STUDIO_LAYOUT,
   performance: DEFAULT_PERFORMANCE_PREFS,
   updateCheck: true,
+  apiRefreshMs: DEFAULT_API_REFRESH_MS,
 });
 
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
@@ -187,5 +197,6 @@ export function parsePrefs(raw: unknown): Prefs {
       typeof source[UPDATE_CHECK_SETTING] === 'boolean'
         ? source[UPDATE_CHECK_SETTING]
         : DEFAULT_PREFS.updateCheck,
+    apiRefreshMs: parseApiRefreshMs(source[API_REFRESH_SETTING]),
   };
 }

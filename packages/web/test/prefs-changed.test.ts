@@ -47,6 +47,20 @@ describe('the settings written', () => {
     expect(parsePrefs({ updateCheck: 'off' }).updateCheck).toBe(true);
   });
 
+  it('keep how long online data is kept on this computer, written only when it is not an hour', () => {
+    const sixHours = changed(() => ({ apiRefreshMs: 6 * 3600_000 }));
+    expect(changedHalves(sixHours)).toEqual({
+      portable: {},
+      machine: { apiRefreshMs: 21_600_000 },
+    });
+    expect(readBack(sixHours).apiRefreshMs).toBe(6 * 3600_000);
+    expect(changedHalves(DEFAULT_PREFS).machine).not.toHaveProperty('apiRefreshMs');
+    // Settings saved before the choice existed, and values that are not a choice, read as an hour.
+    for (const stored of [undefined, 'x', 0, 60_000, 1e12]) {
+      expect(parsePrefs({ apiRefreshMs: stored }).apiRefreshMs).toBe(3600_000);
+    }
+  });
+
   it('are not changed back by a default that is different later', () => {
     // A value the user left alone is not stored, so a file written now says nothing about it: the
     // reading takes whatever the default is then.

@@ -41,7 +41,7 @@ import {
   usageControl,
   versionControl,
 } from './system-rows.ts';
-import { autoLoadLeaderboardControl } from './online-rows.ts';
+import { apiRefreshControl, autoLoadLeaderboardControl } from './online-rows.ts';
 import { updateCheckControl } from './update-rows.ts';
 import {
   ffmpegFramesControl,
@@ -118,6 +118,7 @@ export const BUILDERS: Readonly<
   'cache-folder': { build: cacheFolderControl },
   'logs-folder': { build: logsFolderControl },
   'update-check': { build: updateCheckControl },
+  'api-refresh': { build: apiRefreshControl },
   stable: { build: (ctx) => sourceControl(ctx, 'stable') },
   lazer: { build: (ctx) => sourceControl(ctx, 'lazer') },
   'read-only': {

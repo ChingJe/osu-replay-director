@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -219,6 +220,32 @@ describe('createAppServices', () => {
     await writeFile(path.join(temp, 'left.f32'), new Uint8Array(5));
     expect((await storage.usage()).exportTemp).toBe(5);
     expect((await storage.clear('exportTemp')).exportTemp).toBe(0);
+  });
+
+  it('keeps leaderboards for the time the saved setting gives, and an hour without one', async () => {
+    const hour = 3600_000;
+    // Entries stored two hours ago, written as the cache writes them.
+    const folder = path.join(root, 'cache', 'osu-api');
+    await mkdir(folder, { recursive: true });
+    for (const kind of ['leaderboard', 'beatmap']) {
+      const key = `${kind}:k`;
+      const entry = { version: 1, key, storedAt: Date.now() - 2 * hour, value: { scores: [] } };
+      await writeFile(
+        path.join(folder, createHash('sha256').update(key).digest('hex')),
+        JSON.stringify(entry),
+      );
+    }
+    // Settings saved before the choice existed: an hour.
+    expect(await services.apiCache.get('leaderboard', 'k')).toBeNull();
+    await services.settings.write('machine', { apiRefreshMs: 6 * hour });
+    expect(await services.apiCache.get('leaderboard', 'k')).not.toBeNull();
+    // Not one of the choices: an hour again.
+    await services.settings.write('machine', { apiRefreshMs: 5 });
+    expect(await services.apiCache.get('leaderboard', 'k')).toBeNull();
+    await services.settings.write('machine', { apiRefreshMs: 15 * 60_000 });
+    expect(await services.apiCache.get('leaderboard', 'k')).toBeNull();
+    // A beatmap keeps its own time.
+    expect(await services.apiCache.get('beatmap', 'k')).not.toBeNull();
   });
 
   it('measures and clears the one API cache', async () => {
