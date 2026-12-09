@@ -55,6 +55,51 @@ describe('ApiCache', () => {
     }
   });
 
+  it('keeps leaderboards, players and best scores for the time the setting gives', async () => {
+    let refreshMs = 6 * 3600_000;
+    const settable = new ApiCache({ folder, now: () => time, refreshMs: () => refreshMs });
+    const start = time;
+    for (const kind of ['leaderboard', 'user', 'userBest'] as const) {
+      time = start;
+      await settable.set(kind, 'k', { a: 1 });
+      // Two hours old with 6 hours: still served.
+      time = start + 2 * 3600_000;
+      expect(await settable.get(kind, 'k'), kind).not.toBeNull();
+      // Twenty minutes old with 15 minutes: asked again. The setting applies to what is stored.
+      refreshMs = 15 * 60_000;
+      time = start + 20 * 60_000;
+      expect(await settable.get(kind, 'k'), kind).toBeNull();
+      time = start + 14 * 60_000;
+      expect(await settable.get(kind, 'k'), kind).not.toBeNull();
+      refreshMs = 6 * 3600_000;
+    }
+  });
+
+  it('keeps beatmaps, scores and pictures for their own times whatever the setting says', async () => {
+    const settable = new ApiCache({ folder, now: () => time, refreshMs: () => 15 * 60_000 });
+    const start = time;
+    for (const kind of ['beatmap', 'score', 'picture'] as const) {
+      time = start;
+      await settable.set(kind, 'k', { status: 'pending' });
+      time = start + 3600_000;
+      expect(await settable.get(kind, 'k'), kind).not.toBeNull();
+    }
+  });
+
+  it('uses one hour when the setting cannot be read', async () => {
+    const broken = new ApiCache({
+      folder,
+      now: () => time,
+      refreshMs: () => Promise.reject(new Error('no settings')),
+    });
+    const start = time;
+    await broken.set('user', 'k', { a: 1 });
+    time = start + 3600_000 - 1;
+    expect(await broken.get('user', 'k')).not.toBeNull();
+    time = start + 3600_000;
+    expect(await broken.get('user', 'k')).toBeNull();
+  });
+
   it('keeps ranked, loved and approved beatmaps for 30 days', async () => {
     const start = time;
     for (const status of ['ranked', 'loved', 'approved']) {

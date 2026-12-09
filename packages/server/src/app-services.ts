@@ -8,7 +8,13 @@
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { OSU_API_REQUESTS_PER_MINUTE, isLinkKey, isUnfinishedItem } from '@ord/core';
+import {
+  API_REFRESH_SETTING,
+  OSU_API_REQUESTS_PER_MINUTE,
+  isLinkKey,
+  isUnfinishedItem,
+  parseApiRefreshMs,
+} from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
@@ -290,7 +296,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
-  const apiCache = new ApiCache({ folder: apiCacheDir(cacheDir) });
+  // How long rankings are kept is a setting of this computer, read each time an entry is looked at
+  // (`settings` is made below; the cache is not asked before the app runs).
+  const apiCache = new ApiCache({
+    folder: apiCacheDir(cacheDir),
+    refreshMs: async () =>
+      parseApiRefreshMs((await settings.read(true)).machine?.[API_REFRESH_SETTING]),
+  });
   // The osu! API, when the user has set it up; the keychain is asked only when it is needed.
   const osuApi = new OsuApiClient({
     credentials: new EncryptedFileCredentialStore({
