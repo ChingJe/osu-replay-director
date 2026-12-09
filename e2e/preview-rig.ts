@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_STYLES, CLASSIC_THEME } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type {
   EditContext,
@@ -435,6 +436,8 @@ export async function comparePreviewWithExport(
   identical: number;
   /** Where each frame that differs at all differs, by its scenario's name (null when the sizes differ). */
   differing: { scenario: string; bounds: Bounds | null }[];
+  /** The job the export was queued with (the queue no longer keeps it once the export ended). */
+  job: ExportJob;
 }> {
   const { scenarios, span } = comparison;
   const first = Math.round(start / FRAME_MS);
@@ -461,7 +464,8 @@ export async function comparePreviewWithExport(
     });
   }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-  const { range } = queuedJob(queued).output;
+  const job = queuedJob(queued);
+  const { range } = job.output;
   if (range?.start !== start || range.end !== start + span) {
     throw new Error(`The job exports ${JSON.stringify(range)}`);
   }
@@ -496,7 +500,7 @@ export async function comparePreviewWithExport(
     }
     await saveShot(page, `preview-${scenario.name.replaceAll(' ', '-')}`);
   }
-  return { unequal, identical, differing };
+  return { unequal, identical, differing, job };
 }
 
 /**

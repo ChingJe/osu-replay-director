@@ -30,7 +30,6 @@ import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { savedElementClips, selectClip } from './studio-elements.ts';
-import { queuedJob } from './export-run.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -214,7 +213,7 @@ describeWithFfmpeg('an export of the project', () => {
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal } = await comparePreviewWithExport(page, from, {
+    const { unequal, job } = await comparePreviewWithExport(page, from, {
       span: 3000,
       scenarios: [
         { name: 'packs early', at: 500 },
@@ -225,12 +224,9 @@ describeWithFfmpeg('an export of the project', () => {
     expect(unequal).toEqual([]);
     expect(render.errors).toEqual([]);
     // The job carries the packs it draws.
-    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
-    expect(
-      queuedJob(queued)
-        .look.stylePacks.map((pack) => pack.manifest.id)
-        .sort(),
-    ).toEqual([COMBO.id, HEALTH.id, HIT_ERROR.id].sort());
+    expect(job.look.stylePacks.map((pack) => pack.manifest.id).sort()).toEqual(
+      [COMBO.id, HEALTH.id, HIT_ERROR.id].sort(),
+    );
   }, 900_000);
 });
 
