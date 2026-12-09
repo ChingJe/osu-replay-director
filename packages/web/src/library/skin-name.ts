@@ -30,7 +30,7 @@ async function refresh(): Promise<void> {
 export async function skinNames(): Promise<ReadonlyMap<string, string>> {
   const ord = typeof window === 'undefined' ? undefined : window.ord;
   // A bridge that cannot listen (a partial one in a test) announces nothing.
-  if (!watching && (ord === undefined || typeof ord.on === 'function')) {
+  if (!watching && ord !== undefined && typeof ord.on === 'function') {
     watching = true;
     onLibraryChanged(ord, (kinds) => {
       if (kinds.includes('skins')) void refresh();

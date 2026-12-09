@@ -20,6 +20,7 @@ import {
   playfieldClipsOf,
   playfieldLookAt,
   failureLook,
+  drawnPlayfieldLook,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
@@ -493,5 +494,39 @@ describe('the background the video draws behind the play at a time', () => {
       dim: 1,
       blur: 0,
     });
+  });
+});
+
+describe('the look the picture of a frame draws the play with', () => {
+  const clean = look({ skinId: 'builtin:clean' });
+  const flat = look({ skinId: 'builtin:flat' });
+  const value = timeline({
+    video: [
+      videoTrack('main', [
+        gameplay('a', 0, 1000, 2000, { look: clean }),
+        gameplay('b', 1000, 2000, 3000, { look: flat }),
+      ]),
+    ],
+  });
+  const layer = (clip: { look: PlayfieldLook }) =>
+    ({ kind: 'play', clipId: 'x', session: 's', track: 0, time: 0, look: clip.look }) as never;
+
+  it('is that of the front-most play layer, the clip a dissolve goes to, and the first clip’s where none is', () => {
+    expect(drawnPlayfieldLook(value, [layer({ look: clean })]).skinId).toBe('builtin:clean');
+    expect(drawnPlayfieldLook(value, [layer({ look: clean }), layer({ look: flat })]).skinId).toBe(
+      'builtin:flat',
+    );
+    const dissolve = {
+      kind: 'dissolve',
+      track: 0,
+      from: layer({ look: clean }),
+      to: layer({ look: flat }),
+      amount: 0.5,
+    } as never;
+    expect(drawnPlayfieldLook(value, [dissolve]).skinId).toBe('builtin:flat');
+    expect(drawnPlayfieldLook(value, [{ kind: 'cover', track: 0, black: 1 }]).skinId).toBe(
+      'builtin:clean',
+    );
+    expect(drawnPlayfieldLook(value, []).skinId).toBe('builtin:clean');
   });
 });

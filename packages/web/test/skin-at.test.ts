@@ -59,4 +59,37 @@ describe('the skin drawn at a moment', () => {
       DEFAULT_PLAYFIELD_LOOK.skinId,
     );
   });
+
+  it('leaves no gap between clips that touch within rounding (speed-changed clips)', () => {
+    // At 1.5x a clip of 1000 ms of play lasts 666.67 ms: the second starts where the first ends,
+    // to within the rounding of the time line.
+    const touching = timeline({
+      clockRate: 1.5,
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 2000, { look: look('builtin:neon') }),
+          gameplay('b', 666.666_666_666_7, 2000, 3000, { look: look('builtin:flat') }),
+          gameplay('c', 1333.333_333_334, 3000, 4000, { look: look('builtin:clean') }),
+        ]),
+      ],
+    });
+    // Past b's own end by less than the rounding: still b, not the first clip's fallback (neon).
+    expect(skinIdAt(touching, 1333.333_333_333_7)).toBe('builtin:flat');
+    expect(skinIdAt(touching, 1400)).toBe('builtin:clean');
+    expect(skinIdAt(touching, 700)).toBe('builtin:flat');
+  });
+
+  it('is the first clip’s skin as the time line has it now where the video time is not known', () => {
+    const value = split();
+    expect(skinIdAt(value, null)).toBe('builtin:clean');
+    const changed = timeline({
+      video: [
+        videoTrack('main', [
+          gameplay('a', 0, 1000, 2000, { look: look('builtin:neon') }),
+          gameplay('b', 1000, 2000, 3000, { look: look('builtin:flat') }),
+        ]),
+      ],
+    });
+    expect(skinIdAt(changed, null)).toBe('builtin:neon');
+  });
 });

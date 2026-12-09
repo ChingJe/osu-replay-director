@@ -488,13 +488,13 @@ export interface VideoLook {
   readonly playfield?: PlayfieldAt;
   /**
    * The id of the skin of the playfield clip drawn at video time `time` (`HudState.skinId`).
-   * Absent, or null where none is known: a text writes the name of the video's first skin.
+   * The video time is null where the video shows no play then. Absent, or null where none is known: a text writes the name of the video's first skin.
    */
   readonly skinAt?: SkinAt;
 }
 
 /** See `VideoLook.skinAt`. */
-export type SkinAt = (videoTime: number) => string | null;
+export type SkinAt = (videoTime: number | null) => string | null;
 
 /** See `VideoLook.playfield`. */
 export type PlayfieldAt = (time: number) => LayoutRect | null;

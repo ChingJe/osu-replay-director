@@ -64,6 +64,7 @@ export {
   playfieldClipsOf,
   playfieldLookAt,
   playfieldLookAtVideoTime,
+  drawnPlayfieldLook,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,

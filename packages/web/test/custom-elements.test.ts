@@ -501,10 +501,16 @@ describe('the skin the HUD gives its parts', () => {
       'at 7',
     ]);
     expect(given({ clock }, (hud) => hud.update(STATE, 100))).toEqual([undefined]);
-    // No video time (nothing plays then): the first skin's name stays.
-    expect(given({ clock: () => null, skinAt }, (hud) => hud.update(STATE, 100))).toEqual([
-      undefined,
-    ]);
+    // No video time (nothing plays then): the look says what it draws, here the first skin's.
+    expect(
+      given({ clock: () => null, skinAt: (video) => (video === null ? 'first' : 'x') }, (hud) =>
+        hud.update(STATE, 100),
+      ),
+    ).toEqual(['first']);
+    // A look that has no skin to give leaves the text's own name.
+    expect(
+      given({ clock: () => null, skinAt: () => null }, (hud) => hud.update(STATE, 100)),
+    ).toEqual([undefined]);
   });
 
   it('follows a look given by retarget', () => {

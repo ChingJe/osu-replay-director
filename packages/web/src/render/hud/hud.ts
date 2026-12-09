@@ -418,7 +418,7 @@ export class Hud {
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
     // The video time the frame is at: the skin is the one drawn there (`VideoLook.skinAt`).
     const at = state.videoTime ?? clocked;
-    const skinId = at === null ? null : (this.skinAt?.(at) ?? null);
+    const skinId = this.skinAt?.(at) ?? null;
     // One copy for both, as the clock alone made one before.
     let timed: Readonly<HudState> = state;
     if (clocked !== null || skinId !== null) {

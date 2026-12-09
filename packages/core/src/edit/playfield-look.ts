@@ -10,7 +10,8 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { clipEnd } from './clips.ts';
+import type { ClipLayer, Layer } from './frame-plan.ts';
+import { clipAt } from './plan/presence.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
@@ -144,9 +145,10 @@ export function playfieldClipAt(
 
 /**
  * How the video draws the play at video time `time` (the time line's own clock): the look of the
- * topmost drawn playfield clip whose span `[start, end)` holds it, else, where none does,
- * `primaryPlayfieldLook`. What a text that is drawn at that moment takes the skin from, whatever
- * replay range the text itself reads.
+ * topmost drawn playfield clip shown there, chosen as the picture chooses a track's clip
+ * (`clipAt`: clips that touch within rounding leave no gap); else, where none is,
+ * `primaryPlayfieldLook`. A transition window is not looked at: the clip's span decides (the
+ * export reads the frame's own layers instead, see `drawnPlayfieldLook`).
  */
 export function playfieldLookAtVideoTime(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
@@ -156,12 +158,33 @@ export function playfieldLookAtVideoTime(
   // Tracks run bottom to top, so a later match is drawn over an earlier one.
   for (const track of timeline.video) {
     if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' || clip.disabled) continue;
-      if (time >= clip.start && time < clipEnd(clip, timeline.clockRate)) found = clip;
-    }
+    const clip = clipAt(track, timeline.clockRate, time);
+    if (clip?.kind === 'playfield') found = clip;
   }
   return found?.look ?? primaryPlayfieldLook(timeline);
+}
+
+/**
+ * How the picture of a frame draws the play: the look of the last (front-most) play layer of its
+ * `layers` (of a dissolve, the clip it goes to), else, with no play layer, `primaryPlayfieldLook`.
+ * The layers are what the plan chose by the frame's own time, so this is the picture's rule
+ * itself: touching clips, transition windows and motion-blur subframes included.
+ */
+export function drawnPlayfieldLook(
+  timeline: Pick<EditTimeline, 'video'>,
+  layers: readonly Layer[],
+): Readonly<PlayfieldLook> {
+  let found: Readonly<PlayfieldLook> | null = null;
+  const take = (layer: ClipLayer): void => {
+    if (layer.kind === 'play') found = layer.look;
+  };
+  for (const layer of layers) {
+    if (layer.kind === 'dissolve') {
+      take(layer.from);
+      take(layer.to);
+    } else if (layer.kind !== 'cover') take(layer);
+  }
+  return found ?? primaryPlayfieldLook(timeline);
 }
 
 /**
