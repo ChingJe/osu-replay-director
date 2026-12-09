@@ -72,6 +72,10 @@ export class PlayGames {
   private readonly loadingImages = new Map<string, Promise<void>>();
   /** The environments that could not be loaded: not tried again until no clip needs them. */
   private readonly failed = new Set<string>();
+  /** The skins whose pictures could not be loaded (apart from `failed`: a renderer may still be made). */
+  private readonly failedImages = new Set<string>();
+  /** What a swap replaced, to be destroyed once the parts that were made with it are made again. */
+  private readonly retired: (() => void)[] = [];
   private wanted = new Set<string>();
   private disposed = false;
 
@@ -182,18 +186,27 @@ export class PlayGames {
     );
     this.wanted = new Set(keys.keys());
     this.wantedImages = new Set(imageKeys.keys());
-    for (const key of this.failed) {
-      if (!this.wanted.has(key) && !this.wantedImages.has(key)) this.failed.delete(key);
-    }
+    for (const key of this.failed) if (!this.wanted.has(key)) this.failed.delete(key);
+    for (const key of this.failedImages)
+      if (!this.wantedImages.has(key)) this.failedImages.delete(key);
+    // What a swap replaced last time is no one's any more: the parts were made again since.
+    this.flushRetired();
     let changed = false;
     for (const [key, each] of this.images) {
       if (this.wantedImages.has(key)) continue;
+      // The pictures of an environment a renderer is on its way to replace stay until it is
+      // loaded: the parts made with them are still drawn.
+      if (this.wanted.has(key) && !this.loaded.has(key) && !this.failed.has(key)) continue;
       this.images.delete(key);
       each.destroy();
       changed = true;
     }
     for (const [key, game] of this.loaded) {
       if (key === this.hostKey || this.wanted.has(key)) continue;
+      // The same the other way: the renderer stays until the pictures that replace it are loaded.
+      if (this.wantedImages.has(key) && !this.images.has(key) && !this.failedImages.has(key)) {
+        continue;
+      }
       this.loaded.delete(key);
       this.version++;
       game.destroy();
@@ -211,7 +224,7 @@ export class PlayGames {
       making.push(load);
     }
     for (const [key, environment] of imageKeys) {
-      if (this.images.has(key) || this.failed.has(key)) continue;
+      if (this.images.has(key) || this.failedImages.has(key)) continue;
       let load = this.loadingImages.get(key);
       if (load === undefined) {
         load = this.loadImages(key, environment).finally(() => this.loadingImages.delete(key));
@@ -222,6 +235,10 @@ export class PlayGames {
     }
     await Promise.all(making);
     return changed;
+  }
+
+  private flushRetired(): void {
+    for (const destroy of this.retired.splice(0)) destroy();
   }
 
   /** Loads the pictures a skin element draws from `environment`'s skin, without a renderer. */
@@ -242,10 +259,18 @@ export class PlayGames {
         bytes: textures.bytes,
         destroy: () => textures.destroy(),
       });
+      // A renderer of this environment that these pictures replace is let go of after the parts
+      // are made from the pictures (`retired`), not under them.
+      const replaced = this.loaded.get(key);
+      if (replaced !== undefined && key !== this.hostKey && !this.wanted.has(key)) {
+        this.loaded.delete(key);
+        this.retired.push(() => replaced.destroy());
+      }
       this.version++;
     } catch (error) {
+      if (this.disposed || !this.wantedImages.has(key)) return;
       console.warn('A skin of the video could not be loaded:', error);
-      this.failed.add(key);
+      this.failedImages.add(key);
       this.input.onProblem?.(
         `The skin “${environment.skinId}” could not be loaded; its elements are drawn in another skin.`,
         environment.skinId,
@@ -271,6 +296,13 @@ export class PlayGames {
         return;
       }
       this.loaded.set(key, game);
+      // Pictures of this environment that the renderer replaces: let go of after the parts are
+      // made from the renderer's skin.
+      const replaced = this.images.get(key);
+      if (replaced !== undefined) {
+        this.images.delete(key);
+        this.retired.push(() => replaced.destroy());
+      }
       this.version++;
     } catch (error) {
       console.warn('A skin of the video could not be loaded:', error);
@@ -295,6 +327,7 @@ export class PlayGames {
     this.loaded.clear();
     for (const each of this.images.values()) each.destroy();
     this.images.clear();
+    this.flushRetired();
     this.version++;
   }
 }
