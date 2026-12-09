@@ -11,7 +11,12 @@ import { sceneDataForCard, shownTopPlays, topPlayEntries, topPlayRank } from '@o
 import type { RowId, ShownTopPlay, TopPlayEntry } from '@ord/core';
 import type { SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { pictureUrl } from '../../render/media/pictures.ts';
+import { assetPictureUrl } from '../../thumbnail/pictures.ts';
 import type { PanelContext } from './context.ts';
+import { coverCell } from './cover-thumb.ts';
+import type { CoverSource } from './cover-thumb.ts';
+import { drawnFrameOf } from './player-data.ts';
 import { nextSelection } from './row-selection.ts';
 import { withLive } from './rows-list-cache.ts';
 import { scoreFields } from './score-fields.ts';
@@ -54,6 +59,33 @@ function scoreTip(entry: TopPlayEntry): string {
   return entry.edited ? `${note} Edited.` : note;
 }
 
+/** The frame a typed cover is cropped in while the card draws it nowhere: that of a beatmap's cover. */
+const COVER_FRAME = { w: 16, h: 9 } as const;
+
+/**
+ * The picture a score's line shows: the one typed for it (cropped in the frame the card draws it
+ * in), else the website's cover when the card has downloaded it; no picture otherwise. Nothing is
+ * requested for the list: a row the card did not download a cover for has the empty frame.
+ */
+function coverSourceOf(view: TopPlaysView, entry: TopPlayEntry): CoverSource {
+  const { cover, coverUrl } = entry.row;
+  if (cover !== undefined) {
+    if (cover.asset === null) return { url: null };
+    return {
+      url: assetPictureUrl(cover.asset.sha256),
+      crop: {
+        frame: drawnFrameOf(view.clip, cover.asset.sha256) ?? COVER_FRAME,
+        framing: cover.frame,
+      },
+    };
+  }
+  const pictures = view.data?.pictures;
+  if (coverUrl === null || pictures === undefined || !Object.hasOwn(pictures, coverUrl)) {
+    return { url: null };
+  }
+  return { url: pictureUrl(pictures[coverUrl]!) };
+}
+
 /** One line of the list. */
 function listRow(
   ctx: PanelContext,
@@ -62,7 +94,7 @@ function listRow(
   selected: boolean,
   pick: (id: RowId, event: MouseEvent) => void,
 ): HTMLElement {
-  const { entry: first } = row.per[0]!;
+  const { entry: first, view } = row.per[0]!;
   const shown = row.per.map(({ entry }) => entry.shown);
   const mixed = shown.some((value) => value !== shown[0]);
   const off = !mixed && !shown[0];
@@ -79,6 +111,7 @@ function listRow(
     [
       tickBox(ctx, TOP_PLAYS_KIND, row),
       el('span', { class: 'studio-rows__place', text: place }),
+      coverCell(coverSourceOf(view, first)),
       el('span', { class: 'studio-rows__name', text: first.row.title ?? 'A score' }),
       el('span', {
         class: 'studio-rows__origin',
@@ -96,7 +129,7 @@ function listRow(
  * This play's own line: always listed (its tick is on and cannot be changed), with the place its
  * pp gives it among the card's scores. It cannot be selected: it is the play.
  */
-function liveLine(place: number | null, pp: number | null): HTMLElement {
+function liveLine(place: number | null, pp: number | null, background: string | null): HTMLElement {
   const box = el('input', {
     attrs: { type: 'checkbox', 'aria-label': 'List this play', 'data-field': 'top-shown-live' },
   });
@@ -108,6 +141,7 @@ function liveLine(place: number | null, pp: number | null): HTMLElement {
     [
       box,
       el('span', { class: 'studio-rows__place', text: place === null ? '' : String(place) }),
+      coverCell({ url: background }),
       el('span', { class: 'studio-rows__name', text: 'This play' }),
       el('span', { class: 'studio-rows__origin', text: 'play' }),
       el('span', { class: 'studio-rows__value', text: ppText(pp) }),
@@ -176,7 +210,11 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
           pick,
         ),
       );
-      const own = liveLine(livePlace, first.data === null ? null : first.data.play.pp);
+      const own = liveLine(
+        livePlace,
+        first.data === null ? null : first.data.play.pp,
+        first.data?.beatmap.backgroundUrl ?? null,
+      );
       return el(
         'div',
         {
