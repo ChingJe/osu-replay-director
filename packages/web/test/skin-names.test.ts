@@ -24,6 +24,8 @@ vi.mock('../src/ipc.ts', () => ({
 import { skinNames } from '../src/library/skin-name.ts';
 
 beforeEach(() => {
+  // A bridge that can listen: the names listen to the library only once there is one.
+  vi.stubGlobal('window', { ord: { on: () => () => {} } });
   hoisted.fail = false;
 });
 
