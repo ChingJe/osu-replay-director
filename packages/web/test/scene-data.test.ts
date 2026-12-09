@@ -6,7 +6,14 @@ import { describe, expect, it } from 'vitest';
 import type { LeaderboardSource, OsuScore, PlayIdentity, WidgetSources } from '@ord/core';
 import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
-import { DEFAULT_BOARD_QUERY, LEADERBOARD_SIZE, sceneText, widgetFrameAt } from '@ord/core';
+import {
+  DEFAULT_BOARD_QUERY,
+  LEADERBOARD_SIZE,
+  playerValues,
+  sceneText,
+  shownTopPlaysFrom,
+  widgetFrameAt,
+} from '@ord/core';
 import { leaderboardSource } from '../src/playback/board-pool.ts';
 import { sceneOnline } from '../src/scenes/scene-online.ts';
 import type { SceneOnlineInput } from '../src/scenes/scene-online.ts';
@@ -260,6 +267,63 @@ describe('sceneOnline', () => {
       expect(online.topPlays.some((score) => score.beatmapId === 9001)).toBe(false);
       expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
       expect(online.totalPpAfter).toBe(SAMPLE_USER.pp!);
+    });
+
+    describe('is placed among best scores of the card by the website’s pp', () => {
+      // The website has this play at 300.9, between 301 and 300.5; the local calculation gives
+      // 300.45 (within the tolerance of the same play), which alone would put it below 300.5.
+      const among = (localPp: number | null) =>
+        onlineInput({
+          pp: localPp,
+          topPlays: [
+            sampleScore(301, { beatmapId: 8000 }),
+            own(300.9),
+            sampleScore(300.5, { beatmapId: 8001 }),
+          ],
+        });
+      const placed = (online: ReturnType<typeof sceneOnline>, added: boolean) =>
+        shownTopPlaysFrom({
+          online,
+          own: added
+            ? {
+                edits: {},
+                added: [{ id: 'n', title: 't', mods: '', accuracy: 0.9, pp: 100 }],
+              }
+            : undefined,
+          playPp: 300.45,
+          player: playerValues(undefined, { name: 'p', online: SAMPLE_USER }),
+          typedPp: false,
+        }).index;
+
+      it('keeps the place before and after the list is edited', () => {
+        const online = sceneOnline(among(300.45))!;
+        expect(online.topPlayIndex).toBe(1);
+        expect(online.countsAs).toEqual({ pp: 300.9, supersededPp: 300.9 });
+        expect(placed(online, false)).toBe(1);
+        expect(placed(online, true)).toBe(1);
+      });
+
+      it('keeps the local pp for a play the website does not have', () => {
+        const input = onlineInput({
+          pp: 300.7,
+          topPlays: [sampleScore(301, { beatmapId: 8000 }), sampleScore(300.5, { beatmapId: 8001 })],
+        });
+        const online = sceneOnline(input)!;
+        expect(online.countsAs).toEqual({ pp: 300.7, supersededPp: null });
+        expect(placed(online, true)).toBe(1);
+      });
+
+      it('goes after the website’s scores of the same pp, as a tie does', () => {
+        const input = onlineInput({
+          pp: 300.55,
+          topPlays: [sampleScore(300.5, { beatmapId: 8000 }), own(300.5), sampleScore(300.5, { beatmapId: 8001 })],
+        });
+        const online = sceneOnline(input)!;
+        expect(online.topPlayIndex).toBe(1);
+        // An edited list places the play after the website's scores of its pp (the website's row of
+        // this play is not among them), as the rule for a tie says.
+        expect(placed(online, true)).toBe(2);
+      });
     });
 
     describe('is a new top play', () => {

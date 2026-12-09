@@ -170,7 +170,11 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       fits && (!uploaded || existing.endedAt >= Math.max(...before.map((score) => score.endedAt))),
     totalPpBefore,
     totalPpAfter,
-    // What a card needs to place this play again among best scores of its own.
-    countsAs: { pp, supersededPp: uploaded ? pp : existing === null ? null : (existing.pp ?? 0) },
+    // What a card needs to place this play again among best scores of its own. A play that is
+    // already on the website counts by the website's pp, as the website ranks it, so that it
+    // keeps its row when the list is edited; the local figure differs from it in the decimals.
+    countsAs: uploaded
+      ? { pp: existing.pp ?? pp, supersededPp: existing.pp ?? pp }
+      : { pp, supersededPp: existing === null ? null : (existing.pp ?? 0) },
   };
 }
