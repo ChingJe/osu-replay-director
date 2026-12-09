@@ -7,7 +7,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_LAYOUT_PRESETS,
@@ -301,7 +301,10 @@ export class LayoutPresetStore {
     return { id: target, modifiedAt: Math.floor((await stat(file)).mtimeMs), layoutPreset };
   }
 
-  /** Moves the layout preset `id`'s file to the trash; NOT_FOUND when there is none. */
+  /**
+   * Moves the layout preset `id`'s file to the trash, and removes the copy kept of a version 1
+   * file (none is not an error); NOT_FOUND when there is none. In order with the writes.
+   */
   delete(id: string, trash: TrashItem): Promise<void> {
     const file = this.#file(id);
     return this.#serial(async () => {
@@ -309,6 +312,7 @@ export class LayoutPresetStore {
         throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
       }
       await trash(file);
+      await rm(`${file}${V1_BACKUP_SUFFIX}`, { force: true });
     });
   }
 }
