@@ -1,6 +1,6 @@
 /**
  * What upgrading a project and a layout preset of format version 1 does when a style pack is
- * installed. The files in `fixtures/v0.2.2` are the ones of that version, with the first
+ * installed. The files in `fixtures/v1-hand-made` are the sample files of 0.2.2 edited, with the first
  * leaderboard in the style of a pack and a later one in a built-in style that ranks differently:
  * the upgrade writes what the first leaderboard asked for into every clip, which it can only
  * read when it knows the pack's style.
@@ -68,7 +68,7 @@ function savedOptions(preset: Json, id: string): Json {
 }
 
 describe('a layout preset of format 1 that uses a style pack', () => {
-  const stored = fixture('v0.2.2', 'layout-preset-style-pack.json');
+  const stored = fixture('v1-hand-made', 'layout-preset-style-pack.json');
 
   it('is upgraded by the pack: the clips rank the play as the pack leaderboard asked', () => {
     const upgraded = upgradeLayoutPreset(JSON.parse(stored), WITH_PACK) as Json;
@@ -89,7 +89,7 @@ describe('a layout preset of format 1 that uses a style pack', () => {
 });
 
 describe('a project of format 1 that uses a style pack', () => {
-  const stored = JSON.parse(fixture('v0.2.2', 'project-style-pack.json')) as Json;
+  const stored = JSON.parse(fixture('v1-hand-made', 'project-style-pack.json')) as Json;
   const upgrade = (styles: typeof WITH_PACK, accent: string): Json =>
     upgradeStoredProject(stored, 1, { styles, accent, auto: null }) as Json;
   const orders = (project: Json): unknown[] =>

@@ -889,7 +889,7 @@ describe('a project that an earlier version saved, taken to another computer', (
   const OLD_PROJECT: unknown = JSON.parse(
     readFileSync(
       fileURLToPath(
-        new URL('../../core/test/fixtures/v0.2.2/project-style-pack.json', import.meta.url),
+        new URL('../../core/test/fixtures/v1-hand-made/project-style-pack.json', import.meta.url),
       ),
       'utf-8',
     ),

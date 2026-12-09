@@ -1,8 +1,8 @@
 /**
  * A project an earlier version saved is upgraded by the page the first time it opens it, by the
- * style packs installed, the accent and Auto's settings of that moment, and saved at once: the
- * same whether the file was saved here or came in an imported `.ordproject` file (the main
- * process keeps both as they were written).
+ * style packs installed, the accent and Auto's settings of that moment, and saved at once. An imported
+ * file is kept as it came, so the main process hands it over like a project saved here; that it
+ * is kept as it came is checked with the import (the server's project transfer tests).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -125,7 +125,7 @@ describe('opening a project of format 1 that uses a style pack', () => {
 
   it('upgrades it by the installed pack and the accent of the user, and saves it at once', async () => {
     files.set('aaaaaaaaaaaa', {
-      project: fixture('v0.2.2', 'project-style-pack.json'),
+      project: fixture('v1-hand-made', 'project-style-pack.json'),
       meta: META,
       version: 1,
     });
@@ -139,14 +139,5 @@ describe('opening a project of format 1 that uses a style pack', () => {
     expect(saves).toHaveLength(1);
     expect(saves[0]!.keepTime).toBe(true);
     expect(saves[0]!.project).toEqual(read.project);
-  });
-
-  it('gives a project that came in an imported file what the same file saved here gets', async () => {
-    const stored = fixture('v0.2.2', 'project-style-pack.json');
-    files.set('aaaaaaaaaaaa', { project: stored, meta: META, version: 1 });
-    files.set('bbbbbbbbbbbb', { project: structuredClone(stored), meta: META, version: 1 });
-    const here = (await loadStoredProject('aaaaaaaaaaaa')) as { project: unknown };
-    const imported = (await loadStoredProject('bbbbbbbbbbbb')) as { project: unknown };
-    expect(imported.project).toEqual(here.project);
   });
 });

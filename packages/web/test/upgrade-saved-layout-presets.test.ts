@@ -60,7 +60,7 @@ vi.mock('../src/ipc.ts', () => ({
     calls.push({ channel, request });
     if (channel === 'layoutPresets.pendingUpgrades') {
       return Promise.resolve([
-        { id: 'pack', layoutPreset: fixture('v0.2.2', 'layout-preset-style-pack.json') },
+        { id: 'pack', layoutPreset: fixture('v1-hand-made', 'layout-preset-style-pack.json') },
       ]);
     }
     if (channel === 'layoutPresets.writeUpgraded') {
