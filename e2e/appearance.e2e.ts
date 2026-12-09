@@ -138,33 +138,36 @@ describe('the appearance', () => {
   it('loads JetBrains Mono for the monospace text, with ligatures off', async () => {
     // No network is needed: the file is part of the application, so the face loads under the
     // strict policy. A probe in the monospace stack shows `->`, `!=` and `==` as typed.
-    const result = await page.evaluate(async () => {
-      await document.fonts.load("500 12px 'JetBrains Mono'", '00:12.345 ->');
-      const probe = document.createElement('div');
-      probe.className = 'mono';
-      probe.dataset['probe'] = 'mono';
-      probe.style.cssText =
-        'position:fixed;left:24px;bottom:24px;z-index:9999;padding:8px 12px;font-size:16px;' +
-        'background:#111;color:#eee';
-      probe.textContent = '00:12.345  -> != == <= >= =>';
-      document.body.append(probe);
-      const faces = [...document.fonts]
-        .filter((face) => face.family.replace(/["']/g, '') === 'JetBrains Mono')
-        .map((face) => face.status);
-      return {
-        check: document.fonts.check("500 12px 'JetBrains Mono'", '00:12.345 ->'),
-        faces,
-        ligatures: getComputedStyle(probe).fontVariantLigatures,
-        family: getComputedStyle(probe).fontFamily,
-      };
-    });
-    expect(result.check).toBe(true);
-    expect(result.faces).toHaveLength(2);
-    expect(result.faces).toContain('loaded');
-    expect(result.ligatures).toBe('none');
-    expect(result.family).toMatch(/^["']?JetBrains Mono/);
-    await saveShot(page, 'monospace-jetbrains-mono');
-    await page.evaluate(() => document.querySelector('[data-probe="mono"]')?.remove());
+    try {
+      const result = await page.evaluate(async () => {
+        await document.fonts.load("500 12px 'JetBrains Mono'", '00:12.345 ->');
+        const probe = document.createElement('div');
+        probe.className = 'mono';
+        probe.dataset['probe'] = 'mono';
+        probe.style.cssText =
+          'position:fixed;left:24px;bottom:24px;z-index:9999;padding:8px 12px;font-size:16px;' +
+          'background:#111;color:#eee';
+        probe.textContent = '00:12.345  -> != == <= >= =>';
+        document.body.append(probe);
+        const faces = [...document.fonts]
+          .filter((face) => face.family.replace(/["']/g, '') === 'JetBrains Mono')
+          .map((face) => face.status);
+        return {
+          check: document.fonts.check("500 12px 'JetBrains Mono'", '00:12.345 ->'),
+          faces,
+          ligatures: getComputedStyle(probe).fontVariantLigatures,
+          family: getComputedStyle(probe).fontFamily,
+        };
+      });
+      expect(result.check).toBe(true);
+      expect(result.faces).toHaveLength(2);
+      expect(result.faces).toContain('loaded');
+      expect(result.ligatures).toBe('none');
+      expect(result.family).toMatch(/^["']?JetBrains Mono/);
+      await saveShot(page, 'monospace-jetbrains-mono');
+    } finally {
+      await page.evaluate(() => document.querySelector('[data-probe="mono"]')?.remove());
+    }
   });
 
   it('remembers the choice after a reload', async () => {
