@@ -66,10 +66,10 @@ export function liveTextValues(
   const frame = state.widgets ?? null;
   const values: Record<string, string> = { ...sources?.playText };
   if (player?.name !== undefined) values.player = player.name;
-  // The skin drawn at the frame's moment; a skin the library does not list writes nothing.
-  if (state.skinId !== undefined && sources?.skinNames !== undefined) {
-    values.skin = sources.skinNames.get(state.skinId) ?? '';
-  }
+  // The skin drawn at the frame's moment; one the library does not (yet) list keeps the name of
+  // the video's first skin.
+  const drawn = state.skinId === undefined ? undefined : sources?.skinNames?.get(state.skinId);
+  if (drawn !== undefined) values.skin = drawn;
   values.acc = formatAccuracy(state.accuracy, state.client);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);

@@ -75,4 +75,16 @@ describe('the judgement a command-line export makes of its cards', () => {
     const without = { ...WITH_CARD, video: WITH_CARD.video.map((t) => ({ ...t, clips: [] })) };
     expect(await judge(without, SAMPLE_USER)).toBeUndefined();
   });
+
+  it('judges nothing, so every board is asked for, when the judgement cannot be made', async () => {
+    const broken = judgeCardsOfExportPlay(WITH_CARD, {
+      bridge: BRIDGE,
+      // A play with no beatmap data to judge from.
+      played: { ...played(SAMPLE_USER), play: {} } as unknown as ExportPlay,
+      beatmapKey: { setId: 'imported:set', md5: 'ab'.repeat(16) },
+      online: { beatmap: null, player: SAMPLE_USER, avatars: [] },
+      playerName: SAMPLE_USER.username,
+    });
+    expect(await broken).toBeUndefined();
+  });
 });
