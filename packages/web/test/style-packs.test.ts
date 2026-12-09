@@ -258,10 +258,13 @@ describe('removing a pack', () => {
   it('says what falls back, and nothing for an unused pack', () => {
     expect(removalWarning({ elements: [], layoutPresets: [] })).toBeNull();
     expect(removalWarning({ elements: ['Combo'], layoutPresets: ['Mine'] })).toBe(
-      'Combo is drawn in it and will fall back to the default style; Mine carries it, and will have no pack file to export.',
+      'Combo is drawn in it and will fall back to the default style; Mine carries it and is not affected: the pack file stays with it.',
     );
     expect(removalWarning({ elements: ['A', 'B'], layoutPresets: [] })).toContain(
       'are drawn in it',
+    );
+    expect(removalWarning({ elements: [], layoutPresets: ['A', 'B'] })).toBe(
+      'A, B carry it and are not affected: the pack file stays with them.',
     );
   });
 });

@@ -220,6 +220,7 @@
   border-bottom-width: 2px;
   color: var(--color-text-2);
   font: var(--weight-semibold) var(--text-xs)/1 var(--font-keys);
+  font-variant-ligatures: none;
   white-space: nowrap;
   vertical-align: 1px;
 }
@@ -230,6 +231,7 @@
 }
 .shortcut {
   font: var(--text-sm)/1 var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--color-text-3);
 }
 /* Select (custom listbox) */

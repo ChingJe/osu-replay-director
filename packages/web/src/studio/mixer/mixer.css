@@ -81,6 +81,7 @@
 }
 .mx-strip__tn {
   font: var(--weight-semibold) 10px/1 var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--color-accent);
 }
 .mx-strip__name {
@@ -97,6 +98,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--weight-medium) 10px/1 var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-3);
@@ -133,6 +135,7 @@
   background: var(--color-surface-2);
   color: var(--color-text-3);
   font: var(--weight-semibold) 10.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
   cursor: pointer;
 }
 .mx-ms:hover {
@@ -167,6 +170,7 @@
   color: var(--color-text);
   text-align: center;
   font: var(--weight-medium) 11px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 .mx-db:focus {
   border-color: var(--color-accent);
@@ -228,6 +232,7 @@
   top: 0;
   transform: translateY(-50%);
   font: var(--weight-medium) 8.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--color-text-3);
 }
 .mx-fader__range {
@@ -343,6 +348,7 @@
   overflow: hidden;
   white-space: nowrap;
   font: var(--weight-medium) 9.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-text-3);
@@ -368,6 +374,7 @@
 }
 .mx-stem__name {
   font: var(--weight-semibold) 9.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--color-text-2);
@@ -375,6 +382,7 @@
 .mx-stem__value {
   height: 14px;
   font: var(--weight-medium) 10.5px/14px var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--color-text);
 }
 .mx-stem__value--mixed {
@@ -407,6 +415,7 @@
 }
 .mx-loudness__title {
   font: var(--weight-medium) 9.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--color-text-3);

@@ -57,6 +57,7 @@
 :root[data-theme='c'] .sr {
   border-radius: 3px;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 11px;
 }
 

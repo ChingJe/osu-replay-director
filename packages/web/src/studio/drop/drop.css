@@ -52,6 +52,7 @@
   background: var(--color-accent-soft);
   color: var(--color-text);
   font: var(--weight-semibold) 10px/20px var(--font-mono);
+  font-variant-ligatures: none;
   text-align: center;
   overflow: hidden;
   pointer-events: none;
@@ -90,6 +91,7 @@
   );
   color: var(--color-text);
   font: var(--weight-semibold) 10.5px/20px var(--font-mono);
+  font-variant-ligatures: none;
   pointer-events: none;
 }
 .tl-pending__bar {

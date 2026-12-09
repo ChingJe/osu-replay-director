@@ -72,6 +72,7 @@
   border-radius: var(--radius-xs, 3px);
   color: var(--color-text-3);
   font: var(--weight-medium) 11px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 .layout-preset-parts {
   display: grid;
@@ -144,6 +145,7 @@
 .layout-preset-file__type {
   color: var(--color-text-3);
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   text-transform: uppercase;
 }
 .layout-preset-file__name {

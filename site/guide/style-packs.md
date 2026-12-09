@@ -59,8 +59,8 @@ before installing.
 
 Select an element that uses the pack and choose **Remove pack** in its **Style** section. If the
 project or a saved layout preset uses the pack, the dialog lists them first: those elements and cards
-(each card clip that is drawn in it) fall back to the default style, and a layout preset that carries the pack will have no pack file to
-export. Confirm in the dialog that asks.
+(each card clip that is drawn in it) fall back to the default style. A layout preset that carries the pack is not affected: removing
+a pack only takes it off your list, and the preset keeps the pack and exports it. Confirm in the dialog that asks.
 
 ## Packs in layout presets
 

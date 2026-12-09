@@ -547,6 +547,7 @@ dialog.dialog--xl .dialog__body {
   background: var(--color-field);
   color: var(--color-text);
   font: 500 12px/1 var(--font-mono);
+  font-variant-ligatures: none;
 }
 .speed-dialog__field:focus {
   border-color: var(--color-accent-border);
