@@ -57,12 +57,17 @@ export default defineConfig({
       },
       {
         text: 'Reference',
-        items: [{ text: 'Style pack catalogue', link: '/reference/style-pack-catalogue' }],
+        items: [
+          { text: 'Style pack catalogue', link: '/reference/style-pack-catalogue' },
+          { text: 'Third-party licences', link: '/reference/third-party-licences' },
+        ],
       },
     ],
     search: { provider: 'local' },
     outline: { level: [2, 3] },
     socialLinks: [{ icon: 'github', link: REPO_URL }],
-    footer: { message: 'Released under the MIT licence.' },
+    footer: {
+      message: `Released under the MIT licence. <a href="${SITE_BASE}reference/third-party-licences">Third-party licences</a>`,
+    },
   },
 });

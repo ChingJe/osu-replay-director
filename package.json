@@ -40,6 +40,7 @@
     "dist": "node scripts/dist.mjs",
     "format": "prettier --write .",
     "generate:catalogue": "node scripts/generate-catalogue-reference.mjs",
+    "generate:site-licences": "node scripts/generate-site-licences.mjs",
     "site:dev": "vitepress dev site",
     "site:build": "vitepress build site",
     "site:preview": "vitepress preview site",
