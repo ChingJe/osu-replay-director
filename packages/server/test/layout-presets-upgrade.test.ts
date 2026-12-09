@@ -137,9 +137,9 @@ describe('a write of the upgraded preset that other changes race', () => {
     expect((await stat(file)).mtime.getTime()).toBeGreaterThan(OLD_TIME.getTime());
   });
 
-  it('does not bring back a preset deleted meanwhile, and a save first is kept', async () => {
+  it('does not bring back a preset deleted meanwhile', async () => {
     const text = fixture('layout-preset-style-pack.json');
-    const file = await keep('pack', text);
+    await keep('pack', text);
     const layoutPresets = service();
     const [, written] = await Promise.all([
       layoutPresets.delete('pack', async (target) => {
@@ -149,14 +149,39 @@ describe('a write of the upgraded preset that other changes race', () => {
     ]);
     expect(written).toBe(false);
     expect(await readdir(folder)).toEqual([]);
-    // A save asked for first makes the file of the new format: nothing is written over it.
+  });
+
+  it('is not written over a save asked for first', async () => {
+    const text = fixture('layout-preset-style-pack.json');
     await keep('again', text);
+    const layoutPresets = service();
     await layoutPresets.save('again', sampleLayoutPreset('Newer'));
     const second = await layoutPresets.writeUpgraded('again', upgraded(text));
     expect(second).toBe(false);
     expect(JSON.parse(await readFile(path.join(folder, 'again.json'), 'utf-8')).manifest.name).toBe(
       'Newer',
     );
-    expect(file).toContain('pack');
+  });
+});
+
+describe('deleting a layout preset that was rewritten in the new format', () => {
+  const trashed = async (target: string): Promise<void> => {
+    await rm(target);
+  };
+
+  it('removes the copy kept of the file of the format before', async () => {
+    const text = fixture('layout-preset-style-pack.json');
+    await keep('pack', text);
+    const layoutPresets = service();
+    expect(await layoutPresets.writeUpgraded('pack', upgraded(text))).toBe(true);
+    expect(await readdir(folder)).toContain('pack.json.v1-backup');
+    await layoutPresets.delete('pack', trashed);
+    expect(await readdir(folder)).toEqual([]);
+  });
+
+  it('is no error when there is no copy', async () => {
+    await keep('plain', JSON.stringify(sampleLayoutPreset('Plain')));
+    await service().delete('plain', trashed);
+    expect(await readdir(folder)).toEqual([]);
   });
 });

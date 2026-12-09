@@ -5,7 +5,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { clipLayers, drawnPlayfieldLook } from '@ord/core/edit';
 import type { VideoTiming } from '../../playback/video-look.ts';
 import type { ElementShown } from '../../render/types.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
@@ -45,8 +45,14 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       }
       return shown;
     },
-    // The skin the play is drawn with then (the `{skin}` of a text).
-    skinAt: (videoTime) => skinIdAt(state.timeline, videoTime),
+    // The skin the play is drawn with then (the `{skin}` of a text): the picture's own rule, the
+    // front-most play layer of the frame at that video time, as the preview and the export read it.
+    skinAt: (videoTime) => {
+      const plan = videoTime === null ? null : plans.at(videoTime);
+      return plan === null
+        ? skinIdAt(state.timeline, videoTime)
+        : drawnPlayfieldLook(state.timeline, plan.layers).skinId;
+    },
     // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (time): LayoutRect | null => {
       const at = videoTimeOfBeatmap(state.timeline, time);
