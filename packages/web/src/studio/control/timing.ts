@@ -17,33 +17,17 @@ import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
 export interface TimingSources {
   readonly state: StudioState;
   readonly plans: PlanSource;
-  /** The studio's playhead, video ms: where the player's playback stands when the studio opens or closes. */
-  playhead(): number;
 }
 
 /** The timing of the video the studio edits. */
-export function studioTiming({ state, plans, playhead }: TimingSources): VideoTiming {
-  // Where the playback is in video time: a beatmap time that the video shows more than once is
-  // taken in the appearance the playhead is in, then in the one the playback has been in.
-  let seenPlayhead = Number.NaN;
-  let clocked: number | null = null;
-  const videoTimeOf = (time: number): number | null => {
-    const head = playhead();
-    if (head !== seenPlayhead) {
-      seenPlayhead = head;
-      clocked = null;
-    }
-    const at = videoTimeOfBeatmap(state.timeline, time, clocked ?? head);
-    if (at !== null) clocked = at;
-    return at;
-  };
+export function studioTiming({ state, plans }: TimingSources): VideoTiming {
   return {
     // The element clock: the video time that beatmap time `time` is shown at.
-    clock: videoTimeOf,
+    clock: (time) => videoTimeOfBeatmap(state.timeline, time),
     // What the video shows of each element then (the player's renderer draws the elements so, as
     // the monitor does); null where the time line has no play at `time` or cannot be planned.
     shown: (time): ReadonlyMap<string, ElementShown> | null => {
-      const at = videoTimeOf(time);
+      const at = videoTimeOfBeatmap(state.timeline, time);
       const plan = at === null ? null : plans.at(at);
       if (plan === null) return null;
       const shown = new Map<string, ElementShown>();
@@ -71,7 +55,7 @@ export function studioTiming({ state, plans, playhead }: TimingSources): VideoTi
     },
     // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (time): LayoutRect | null => {
-      const at = videoTimeOf(time);
+      const at = videoTimeOfBeatmap(state.timeline, time);
       return at === null ? null : plans.playfieldAt(at);
     },
   };

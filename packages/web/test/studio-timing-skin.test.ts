@@ -1,7 +1,7 @@
 /**
  * The skin the player's HUD names with `{skin}` while the studio is closed: the one the video
  * draws at the video time the playback is at (the front-most play layer of that frame's plan, as
- * the preview and the export read it), also where one stretch of the replay is shown twice.
+ * the preview and the export read it).
  */
 import { DEFAULT_PLAYFIELD_LOOK, drawnPlayfieldLook } from '@ord/core/edit';
 import type { PlayfieldLook } from '@ord/core/edit';
@@ -14,17 +14,11 @@ import { FACTS } from './project-fixtures.ts';
 
 const look = (skinId: string): PlayfieldLook => ({ ...DEFAULT_PLAYFIELD_LOOK, skinId });
 
-/**
- * The replay's 1 s to 2 s shown twice: first in Clean (video 0 to 1 s), then in Flat (video 1 s
- * to 2 s), joined by a cross dissolve centred on the cut.
- */
-function twice(withDissolve: boolean) {
+/** Two clips, `a` (Clean) and `b` (Flat), one after the other, optionally joined by a cross dissolve. */
+function setup(clips: ReturnType<typeof gameplay>[], withDissolve = false) {
   const track = videoTrack(
     'main',
-    [
-      gameplay('a', 0, 1000, 2000, { look: look('builtin:clean') }),
-      gameplay('b', 1000, 1000, 2000, { look: look('builtin:flat') }),
-    ],
+    clips,
     withDissolve
       ? {
           transitions: [
@@ -47,61 +41,41 @@ function twice(withDissolve: boolean) {
     frameMs: () => 1000 / 60,
     boxes: () => new Map(),
   });
-  let playhead = 0;
-  const timing = studioTiming({ state, plans, playhead: () => playhead });
-  return {
-    state,
-    plans,
-    timing,
-    moveTo: (ms: number) => {
-      playhead = ms;
-    },
-  };
+  return { state, plans, timing: studioTiming({ state, plans }) };
 }
 
+const clean = (start: number, from: number, to: number) =>
+  gameplay('a', start, from, to, { look: look('builtin:clean') });
+const flat = (start: number, from: number, to: number) =>
+  gameplay('b', start, from, to, { look: look('builtin:flat') });
+
 describe('the skin the player names while the studio is closed', () => {
-  it('names the second skin in the second appearance of a replay range', () => {
-    const { timing, moveTo } = twice(false);
-    // The studio closed with the playhead in the second appearance, the playback goes on from there.
-    moveTo(1200);
+  it('names the first appearance’s skin for a replay range shown twice, as the playfield is drawn', () => {
+    // The replay's 1 s to 2 s: video 0 to 1 s in Clean, 1 s to 2 s in Flat.
+    const { timing } = setup([clean(0, 1000, 2000), flat(1000, 1000, 2000)]);
     const at = timing.clock(1500);
-    expect(at).toBeCloseTo(1500);
-    expect(timing.skinAt(at)).toBe('builtin:flat');
-    // It plays on within that appearance.
-    expect(timing.skinAt(timing.clock(1900))).toBe('builtin:flat');
+    expect(at).toBeCloseTo(500);
+    expect(timing.skinAt(at)).toBe('builtin:clean');
+    expect(timing.skinAt(timing.clock(1900))).toBe('builtin:clean');
   });
 
-  it('names the first skin in the first appearance, and the playhead’s appearance after a seek', () => {
-    const { timing, moveTo } = twice(false);
-    moveTo(300);
-    expect(timing.skinAt(timing.clock(1500))).toBe('builtin:clean');
-    moveTo(1700);
-    expect(timing.skinAt(timing.clock(1500))).toBe('builtin:flat');
-  });
-
-  it('names what the export draws in a frame inside the dissolve', () => {
-    const { state, plans, timing, moveTo } = twice(true);
-    for (const video of [850, 950, 1000, 1050, 1150]) {
-      moveTo(video);
+  it('names what the export draws in a frame inside a cross dissolve', () => {
+    const { state, plans, timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)], true);
+    // Window [800, 1200) of video time: the picture is the dissolve, which goes to Flat. The
+    // clip span rule alone would name Clean before 1000.
+    for (const video of [850, 950, 1050, 1150]) {
       const plan = plans.at(video)!;
       expect(plan.layers.some((layer) => layer.kind === 'dissolve')).toBe(true);
       const drawn = drawnPlayfieldLook(state.timeline, plan.layers).skinId;
       expect(drawn).toBe('builtin:flat');
-      // The playback at that video time (its beatmap time 1000 + the time into the first
-      // appearance, or into the second).
-      const beatmap = video < 1000 ? 1000 + video : 1000 + (video - 1000);
-      expect(timing.skinAt(timing.clock(beatmap))).toBe(drawn);
+      expect(timing.skinAt(video)).toBe(drawn);
     }
   });
-});
 
-describe('where a repeated replay time is shown', () => {
-  it('stays in the appearance the playback is in, and takes the nearest one after a jump', () => {
-    const { timing, moveTo } = twice(false);
-    moveTo(100);
-    expect(timing.clock(1100)).toBeCloseTo(100);
-    expect(timing.clock(1900)).toBeCloseTo(900);
-    moveTo(1100);
-    expect(timing.clock(1500)).toBeCloseTo(1500);
+  it('names the clip’s own skin outside a dissolve, and the first clip’s where none is drawn', () => {
+    const { timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)]);
+    expect(timing.skinAt(timing.clock(1500))).toBe('builtin:clean');
+    expect(timing.skinAt(timing.clock(2500))).toBe('builtin:flat');
+    expect(timing.skinAt(null)).toBe('builtin:clean');
   });
 });

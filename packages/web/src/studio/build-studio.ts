@@ -385,7 +385,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     frameMs: () => config.frameMs(),
     boxes: () => preview.boxes(),
   });
-  const timing = studioTiming({ state, plans, playhead: () => playhead.time });
+  const timing = studioTiming({ state, plans });
   const playhead = new StudioPlayhead({
     state,
     plans,
