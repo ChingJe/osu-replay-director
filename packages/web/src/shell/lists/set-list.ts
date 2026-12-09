@@ -17,7 +17,12 @@ import { arcOffset } from './list-layout.ts';
 import { difficultyDots, replayCount } from './library-parts.ts';
 import type { Selection } from '../screen/library-state.ts';
 import { itemBadges } from './source-badges.ts';
-import { ThumbnailCancelled, Thumbnails, decodeThumbnail, thumbnailDelay } from './thumbnails.ts';
+import {
+  ThumbnailCancelled,
+  Thumbnails,
+  decodeThumbnail,
+  thumbnailDelay,
+} from '../../library/thumbnails.ts';
 import { VirtualList } from './virtual-list-view.ts';
 
 /** The background of a set: that of its first difficulty that names one, as an `ord://` URL. */

@@ -9,8 +9,8 @@
  * the decoding started; a few decode at a time.
  */
 
-import { fetchCheckedImage } from '../../fetch-image.ts';
-import { LruCache } from '../../library/lru-cache.ts';
+import { fetchCheckedImage } from '../fetch-image.ts';
+import { LruCache } from './lru-cache.ts';
 
 /** Decodes the image at `url` scaled to `width` device pixels wide. */
 export type ThumbnailDecoder<T> = (url: string, width: number, signal: AbortSignal) => Promise<T>;
