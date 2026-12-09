@@ -194,6 +194,8 @@ export const REFUSED_WHILE_MOVING = [
   'layoutPresets.list',
   'layoutPresets.get',
   'layoutPresets.save',
+  'layoutPresets.pendingUpgrades',
+  'layoutPresets.writeUpgraded',
   'layoutPresets.rename',
   'layoutPresets.duplicate',
   'layoutPresets.delete',

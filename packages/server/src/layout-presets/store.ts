@@ -7,7 +7,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_LAYOUT_PRESETS,
@@ -15,7 +15,7 @@ import {
   LAYOUT_PRESET_LIMITS,
   readLayoutPresetJson,
 } from '@ord/core';
-import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPreset, PendingLayoutPresetUpgrade, StoredLayoutPreset } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { layoutPresetText } from './preset-json.ts';
@@ -90,9 +90,10 @@ export class LayoutPresetStore {
       this.#warn(`The layout preset ${id} cannot be read (${read.error}); it is not listed.`);
       return null;
     }
-    // A preset that uses styles of installed packs is not written again: the upgrade knows only the
-    // application's own styles here, so those clips would not get their board data. It is upgraded
-    // as it is read until the preset is saved.
+    // A preset that uses styles of installed packs is not written again here: the upgrade knows
+    // only the application's own styles, so those clips would not get their board data. The page
+    // upgrades it with the installed packs and has it written (`writeUpgraded`); until then it is
+    // upgraded as it is read.
     if (read.upgraded && read.layoutPreset.stylePacks.length === 0) {
       // The first time a file of the format before is read it is written again in the current one
       // (the same preset), and the file it replaces stays beside it.
@@ -119,6 +120,60 @@ export class LayoutPresetStore {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
     await writeFileAtomic(file, `${JSON.stringify(preset, null, 2)}\n`);
+  }
+
+  /**
+   * The presets of the format before that use styles of style packs, as the files hold them
+   * (not upgraded): what the page upgrades by the packs installed, to have it written back with
+   * {@link writeUpgraded}.
+   */
+  async pendingUpgrades(): Promise<PendingLayoutPresetUpgrade[]> {
+    const pending: PendingLayoutPresetUpgrade[] = [];
+    for (const id of await this.#ids()) {
+      const raw = await this.#readRaw(id);
+      if (raw === null) continue;
+      const read = readLayoutPresetJson(raw.text);
+      if ('error' in read || !read.upgraded || read.layoutPreset.stylePacks.length === 0) continue;
+      pending.push({ id, layoutPreset: raw.value });
+    }
+    return pending;
+  }
+
+  /** The file of the preset `id` as text and parsed; null when it is not there or not JSON. */
+  async #readRaw(id: string): Promise<{ text: string; value: unknown } | null> {
+    try {
+      const file = this.#file(id);
+      const info = await stat(file);
+      if (!info.isFile() || info.size > LAYOUT_PRESET_LIMITS.jsonBytes) return null;
+      const text = await readFile(file, 'utf-8');
+      return { text, value: JSON.parse(text) as unknown };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Writes `upgraded` (the preset `id` upgraded by the page, with the installed packs) in place
+   * of the file of the format before, which stays beside it as `<name>.v1-backup` (the first
+   * one's, as for any upgrade). It is no edit: the file keeps the time it was saved last, which is
+   * what the list shows and orders by. Resolves false, writing nothing, when the file is not of
+   * the format before any more (it was written meanwhile); BAD_REQUEST when `upgraded` is
+   * not the file's preset (the page only changes what the upgrade changes).
+   */
+  async writeUpgraded(id: string, upgraded: Readonly<LayoutPreset>): Promise<boolean> {
+    const raw = await this.#readRaw(id);
+    const old = raw?.value as Partial<Record<string, unknown>> | undefined;
+    if (raw === null || old?.version !== 1) return false;
+    for (const key of ['manifest', 'assets', 'stylePacks'] as const) {
+      if (JSON.stringify(old[key]) !== JSON.stringify(upgraded[key])) {
+        throw new OrdError('BAD_REQUEST', 'That is not the upgraded layout preset of the file.');
+      }
+    }
+    const file = this.#file(id);
+    const { atime, mtime } = await stat(file);
+    await this.#rewriteUpgraded(file, upgraded);
+    await utimes(file, atime, mtime);
+    return true;
   }
 
   /** Every readable layout preset, by name. */

@@ -1,0 +1,876 @@
+{
+  "format": "osu-replay-director/layout-preset",
+  "version": 1,
+  "manifest": {
+    "name": "Sample with a style pack",
+    "author": "Tester",
+    "createdAt": "2026-01-01T00:00:00Z",
+    "appVersion": "0.2.2",
+    "description": null,
+    "baseLayoutPreset": null
+  },
+  "parts": {
+    "tracks": {
+      "video": [
+        {
+          "role": "background",
+          "id": "background"
+        },
+        {
+          "role": "playfield",
+          "id": "playfield",
+          "transform": {
+            "rect": null,
+            "position": {
+              "value": [0, 0],
+              "keys": []
+            },
+            "scale": {
+              "value": 1,
+              "keys": []
+            },
+            "rotation": {
+              "value": 0,
+              "keys": []
+            },
+            "opacity": {
+              "value": 1,
+              "keys": []
+            },
+            "crop": {
+              "value": [0, 0, 0, 0],
+              "keys": []
+            }
+          }
+        },
+        {
+          "id": "skip",
+          "name": "Skip button",
+          "group": null,
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "skip-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "skip",
+              "styleId": "builtin:skip.skin",
+              "options": {},
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "countdown",
+          "name": "Countdown",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "countdown-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "countdown",
+              "styleId": "builtin:countdown.classic",
+              "options": {},
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "map-info",
+          "name": "Map info bar",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "map-info-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "mapInfo",
+              "styleId": "builtin:mapInfo.broadcast",
+              "options": {
+                "corners": true,
+                "player": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 460,
+                  "y": 0,
+                  "width": 1000,
+                  "height": 120
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "strain-graph",
+          "name": "Strain graph",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "strain-graph-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "strainGraph",
+              "styleId": "builtin:strainGraph.area",
+              "options": {
+                "aim": "accent",
+                "speed": "muted",
+                "progress": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 0,
+                  "y": 161,
+                  "width": 280,
+                  "height": 175
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "leaderboard",
+          "name": "Leaderboard",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "leaderboard-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "leaderboard",
+              "styleId": "example:leaderboard.follow",
+              "options": {
+                "rows": 8,
+                "order": "pp",
+                "boardSize": "50",
+                "anchor": "bottom",
+                "scrollTime": 300,
+                "modsMode": "global",
+                "modsCombos": "",
+                "modsHd": true,
+                "modsSd": true,
+                "modsPf": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 0,
+                  "y": 350,
+                  "width": 297.5,
+                  "height": 385
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            },
+            {
+              "id": "lb-second",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "leaderboard",
+              "styleId": "builtin:leaderboard.avatar",
+              "options": {
+                "rows": 7,
+                "order": "score",
+                "boardSize": "100",
+                "listMode": "follow",
+                "anchor": "bottom",
+                "scrollTime": 300,
+                "avatar": true,
+                "stats": true,
+                "footer": true,
+                "modsMode": "global",
+                "modsCombos": "",
+                "modsHd": true,
+                "modsSd": true,
+                "modsPf": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 0,
+                  "y": 350,
+                  "width": 297.5,
+                  "height": 385
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "combo",
+          "name": "Combo",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "combo-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "combo",
+              "styleId": "builtin:combo.box",
+              "options": {
+                "max": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 580,
+                  "y": 996,
+                  "width": 220,
+                  "height": 64
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "hit-error",
+          "name": "Hit error",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "hit-error-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "hitError",
+              "styleId": "builtin:hitError.ur",
+              "options": {
+                "counts": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 820,
+                  "y": 972,
+                  "width": 280,
+                  "height": 92
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "pp",
+          "name": "pp counter",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "pp-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "pp",
+              "styleId": "builtin:pp.box",
+              "options": {
+                "label": "PP",
+                "fc": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 1120,
+                  "y": 996,
+                  "width": 220,
+                  "height": 64
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "keys",
+          "name": "Key overlay",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "keys-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "keys",
+              "styleId": "builtin:keys.trail",
+              "options": {
+                "speed": 600,
+                "k1": "accent",
+                "k2": "muted",
+                "fade": 60,
+                "counts": true
+              },
+              "anchor": "auto",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 1612,
+                  "y": 410,
+                  "width": 288,
+                  "height": 76.8
+                },
+                "position": {
+                  "value": [0, 0],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [0, 0, 0, 0],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "role": "cards",
+          "id": "cards"
+        }
+      ],
+      "audio": [
+        {
+          "role": "gameplayAudio",
+          "id": "gameplay-audio"
+        },
+        {
+          "role": "cardMusic",
+          "id": "card-music"
+        }
+      ],
+      "groups": [
+        {
+          "id": "widgets",
+          "kind": "video",
+          "name": "Widgets",
+          "collapsed": true
+        }
+      ],
+      "links": []
+    },
+    "scenes": {
+      "playerCard": [
+        {
+          "styleId": "builtin:playerCard.arc",
+          "options": {
+            "accent": "accent",
+            "cover": true,
+            "badges": true,
+            "playCount": true,
+            "facts": true
+          }
+        }
+      ],
+      "beatmapCard": [
+        {
+          "styleId": "builtin:beatmapCard.arc",
+          "options": {
+            "accent": "accent",
+            "chart": true,
+            "facts": true
+          }
+        }
+      ],
+      "results": [
+        {
+          "styleId": "builtin:results.arc",
+          "options": {
+            "accent": "accent",
+            "topPlays": true,
+            "ppSource": true
+          }
+        }
+      ]
+    },
+    "theme": {
+      "baseId": "director",
+      "accent": "#8e9aff",
+      "colours": {
+        "text": "#ededf0",
+        "muted": "#93939d",
+        "surface": "#141416",
+        "surfaceAlpha": 0.86,
+        "border": "#2f2f35",
+        "borderAlpha": 1,
+        "judgement": {
+          "great": "#62b8ff",
+          "ok": "#7fdc8a",
+          "meh": "#efc659",
+          "miss": "#ff6b78"
+        }
+      },
+      "fonts": {
+        "display": "saira-semi-condensed",
+        "body": "saira-semi-condensed",
+        "numbers": "saira-semi-condensed"
+      },
+      "plate": "solid",
+      "card": {
+        "radius": 4,
+        "plate": "solid",
+        "shadow": 0
+      },
+      "text": {
+        "shadow": 0,
+        "letterSpacing": 0.08,
+        "uppercaseLabels": true
+      },
+      "motion": {
+        "enterMs": 450,
+        "stagger": 1,
+        "easing": "out-cubic"
+      }
+    },
+    "youtube": {
+      "title": "{?{player} | ?}{?{artist} - {title} [{diff}]?}{? +{mods}?}{? {acc}%?}{? {pp}pp?}{? {status}?}",
+      "description": "{?{player} plays {artist} - {title} [{diff}]?}{? ({stars}\u2605)?}{? +{mods}?}\n{?{acc}%?}{? \u00b7 {pp}pp?}{? \u00b7 {combo}/{maxcombo}x?}{? \u00b7 {status}?}\n\n{?Beatmap: {beatmap_url}\n?}{?Mapped by {mapper}\n?}{?Skin: {skin}\n?}\nMade with osu-replay-director: https://github.com/ChingJe/osu-replay-director"
+    },
+    "thumb": {
+      "styleId": "builtin:thumbnail.arc",
+      "options": {
+        "accent": "accent"
+      },
+      "styleHidden": false,
+      "layers": [],
+      "fields": {
+        "player": {
+          "kind": "manual",
+          "value": "Typed name"
+        }
+      }
+    }
+  },
+  "assets": [],
+  "stylePacks": [
+    {
+      "id": "example:leaderboard.follow",
+      "version": "1.0.0",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

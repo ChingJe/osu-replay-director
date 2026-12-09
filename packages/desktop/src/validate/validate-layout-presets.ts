@@ -71,6 +71,11 @@ export const LAYOUT_PRESET_VALIDATORS: {
     hasExactKeys(value, ['id', 'layoutPreset']) &&
     (value.id === null || isLayoutPresetId(value.id)) &&
     checkLayoutPreset(value.layoutPreset) === null,
+  'layoutPresets.pendingUpgrades': isEmptyRequest,
+  'layoutPresets.writeUpgraded': (value) =>
+    hasExactKeys(value, ['id', 'layoutPreset']) &&
+    isLayoutPresetId(value.id) &&
+    checkLayoutPreset(value.layoutPreset) === null,
   'layoutPresets.rename': (value) =>
     hasExactKeys(value, ['id', 'name']) && isLayoutPresetId(value.id) && isName(value.name),
   'layoutPresets.duplicate': idRequest(isLayoutPresetId),

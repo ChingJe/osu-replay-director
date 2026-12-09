@@ -21,6 +21,15 @@ export const LAYOUT_PRESET_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Most layout presets the library keeps. */
 export const MAX_LAYOUT_PRESETS = 200;
 
+/**
+ * A layout preset of the library that an earlier version saved and that uses style packs, as the
+ * file holds it (format version 1, not upgraded): the page upgrades it by the packs installed.
+ */
+export interface PendingLayoutPresetUpgrade {
+  id: string;
+  layoutPreset: unknown;
+}
+
 /** A layout preset of the library. */
 export interface StoredLayoutPreset {
   id: string;
@@ -98,6 +107,25 @@ export interface LayoutPresetChannels {
     request: { id: string | null; layoutPreset: LayoutPreset };
     response: StoredLayoutPreset;
   };
+  /**
+   * The layout presets that an earlier version saved and that use style packs, as the files hold
+   * them: the main process upgrades them as it reads them but knows only its own styles, so the
+   * page upgrades them with the packs installed and has them written back (`writeUpgraded`).
+   */
+  'layoutPresets.pendingUpgrades': {
+    request: EmptyRequest;
+    response: PendingLayoutPresetUpgrade[];
+  };
+  /**
+   * Writes `layoutPreset` (the upgraded preset `id`; it must pass `checkLayoutPreset`) in place of
+   * the file of the earlier format, which stays beside it as `<id>.json.v1-backup`. It is no edit:
+   * the file keeps the time it was saved last. Resolves false, writing nothing, when the file is
+   * no longer of the earlier format; BAD_REQUEST when it is not that file's preset.
+   */
+  'layoutPresets.writeUpgraded': {
+    request: { id: string; layoutPreset: LayoutPreset };
+    response: boolean;
+  };
   /** Renames a layout preset (1–80 characters). */
   'layoutPresets.rename': { request: { id: string; name: string }; response: StoredLayoutPreset };
   /** Saves a copy of a layout preset as a new one, named "<name> copy". */
@@ -158,6 +186,8 @@ export const LAYOUT_PRESET_IPC_CHANNELS = [
   'layoutPresets.list',
   'layoutPresets.get',
   'layoutPresets.save',
+  'layoutPresets.pendingUpgrades',
+  'layoutPresets.writeUpgraded',
   'layoutPresets.rename',
   'layoutPresets.duplicate',
   'layoutPresets.delete',

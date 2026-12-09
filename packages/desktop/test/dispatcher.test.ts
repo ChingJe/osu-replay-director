@@ -156,6 +156,8 @@ function rejectingServiceHandlers() {
     'layoutPresets.list': reject,
     'layoutPresets.get': reject,
     'layoutPresets.save': reject,
+    'layoutPresets.pendingUpgrades': reject,
+    'layoutPresets.writeUpgraded': reject,
     'layoutPresets.rename': reject,
     'layoutPresets.duplicate': reject,
     'layoutPresets.delete': reject,

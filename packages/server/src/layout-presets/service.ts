@@ -29,6 +29,7 @@ import type {
   LayoutPresetImportPreview,
   LayoutPresetImportStylePack,
   LayoutPresetStylePack,
+  PendingLayoutPresetUpgrade,
   StylePackChoice,
   LayoutPresetImportResult,
   LayoutPresetPart,
@@ -159,6 +160,21 @@ export class LayoutPresetService {
 
   get(id: string): Promise<StoredLayoutPreset> {
     return this.#store.get(id);
+  }
+
+  /** The presets of the format before that use style packs, for the page to upgrade (see the store). */
+  pendingUpgrades(): Promise<PendingLayoutPresetUpgrade[]> {
+    return this.#store.pendingUpgrades();
+  }
+
+  /** Writes the preset `id` upgraded by the page (see the store); the lists are told when it was. */
+  async writeUpgraded(id: string, upgraded: LayoutPreset): Promise<boolean> {
+    const problem = checkLayoutPreset(upgraded);
+    if (problem !== null)
+      throw new OrdError('BAD_REQUEST', `The layout preset is not valid: ${problem}`);
+    const written = await this.#store.writeUpgraded(id, upgraded);
+    if (written) this.#options.onChange();
+    return written;
   }
 
   /**

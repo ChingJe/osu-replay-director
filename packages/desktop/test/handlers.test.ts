@@ -702,6 +702,8 @@ describe('library files', () => {
       'layoutPresets.list': {},
       'layoutPresets.get': { id: 'a1' },
       'layoutPresets.save': { id: null, layoutPreset: sampleLayoutPreset() },
+      'layoutPresets.pendingUpgrades': {},
+      'layoutPresets.writeUpgraded': { id: 'a1', layoutPreset: sampleLayoutPreset() },
       'layoutPresets.rename': { id: 'a1', name: 'New' },
       'layoutPresets.duplicate': { id: 'a1' },
       'layoutPresets.delete': { id: 'a1' },

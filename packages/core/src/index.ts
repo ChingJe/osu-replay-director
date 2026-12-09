@@ -386,6 +386,7 @@ export type {
 export { checkLayoutPreset } from './layout-presets/check-layout-preset.ts';
 export { packingBlock, packingBlockText, planPacking } from './layout-presets/packing.ts';
 export { readLayoutPresetJson } from './layout-presets/read-layout-preset.ts';
+export { upgradeLayoutPreset } from './layout-presets/upgrade.ts';
 export { withFollowedAccent } from './layout-presets/followed-accent.ts';
 export {
   LAYOUT_PRESET_FILE_EXTENSION,
