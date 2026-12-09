@@ -16,6 +16,8 @@
 import { skinEnvironmentKey, skinEnvironmentOf } from '@ord/core/edit';
 import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { loadHudFont } from '../render/hud/font.ts';
+import { createSkinSource } from '../render/skin-source.ts';
+import { loadHudSkinTextures } from '../render/skin-textures.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { SkinSource } from '../render/types.ts';
 import { loadPlaySkin } from '../playback/load.ts';
@@ -31,6 +33,14 @@ export interface PlayGamesInput {
   readonly size?: { readonly width: number; readonly height: number } | undefined;
   /** Told why an environment could not be loaded (its plays are drawn in the host's skin). */
   readonly onProblem?: (message: string, skinId: string) => void;
+}
+
+/** A skin only skin elements use: what their parts draw from it, and nothing of a playfield. */
+interface LoadedImages {
+  readonly skin: SkinSource;
+  /** What the textures take decoded, bytes. */
+  readonly bytes: number;
+  destroy(): void;
 }
 
 /** What `PlayGames.of` answered for one look object: what it asked with and the answer. */
@@ -54,8 +64,12 @@ export class PlayGames {
   private version = 0;
   /** What `of` answered for each look object it was asked with (the clips keep theirs), so that asking every frame makes no key. */
   private readonly found = new WeakMap<object, Found>();
+  /** The skins only skin elements use, by environment key: their pictures, no renderer. */
+  private readonly images = new Map<string, LoadedImages>();
+  private wantedImages = new Set<string>();
   /** Loads under way, by key. */
   private readonly loading = new Map<string, Promise<void>>();
+  private readonly loadingImages = new Map<string, Promise<void>>();
   /** The environments that could not be loaded: not tried again until no clip needs them. */
   private readonly failed = new Set<string>();
   private wanted = new Set<string>();
@@ -120,8 +134,10 @@ export class PlayGames {
    * that is on its way, or could not be loaded, shows in the host's skin).
    */
   skinOf(environment: Readonly<SkinEnvironment>): SkinSource | null {
-    const game = this.loaded.get(skinEnvironmentKey(environment));
-    return game === undefined || game === this.host ? null : game.skin;
+    const key = skinEnvironmentKey(environment);
+    const game = this.loaded.get(key);
+    if (game !== undefined) return game === this.host ? null : game.skin;
+    return this.images.get(key)?.skin ?? null;
   }
 
   /**
@@ -131,6 +147,7 @@ export class PlayGames {
   get extraBytes(): number {
     let sum = 0;
     for (const [key, game] of this.loaded) if (key !== this.hostKey) sum += game.skinBytes;
+    for (const each of this.images.values()) sum += each.bytes;
     return sum;
   }
 
@@ -139,18 +156,42 @@ export class PlayGames {
     return this.loaded.size;
   }
 
+  /** How many skins are loaded for their pictures only (no renderer, host's excluded). */
+  get imageSkins(): number {
+    return this.images.size;
+  }
+
   /**
    * Makes the renderers of `environments` that are not there, and lets go of the others (the
-   * host's stays). Resolves to whether anything was made or let go of, once the loads started
-   * have ended; an environment that cannot be loaded is told (`onProblem`) and drawn in the
-   * host's skin.
+   * host's stays); loads the pictures of the skins `elementsOnly` names (those only skin elements
+   * use: no renderer) the same way. Resolves to whether anything was made or let go of, once the
+   * loads started have ended; an environment that cannot be loaded is told (`onProblem`) and
+   * drawn in the host's skin.
    */
-  async ensure(environments: readonly SkinEnvironment[]): Promise<boolean> {
+  async ensure(
+    environments: readonly SkinEnvironment[],
+    elementsOnly: readonly SkinEnvironment[] = [],
+  ): Promise<boolean> {
     if (this.disposed) return false;
     const keys = new Map(environments.map((env) => [skinEnvironmentKey(env), env]));
+    const imageKeys = new Map(
+      elementsOnly
+        .map((env): [string, SkinEnvironment] => [skinEnvironmentKey(env), env])
+        // A renderer of the environment, or the host's, already has the pictures.
+        .filter(([key]) => !keys.has(key) && key !== this.hostKey),
+    );
     this.wanted = new Set(keys.keys());
-    for (const key of this.failed) if (!this.wanted.has(key)) this.failed.delete(key);
+    this.wantedImages = new Set(imageKeys.keys());
+    for (const key of this.failed) {
+      if (!this.wanted.has(key) && !this.wantedImages.has(key)) this.failed.delete(key);
+    }
     let changed = false;
+    for (const [key, each] of this.images) {
+      if (this.wantedImages.has(key)) continue;
+      this.images.delete(key);
+      each.destroy();
+      changed = true;
+    }
     for (const [key, game] of this.loaded) {
       if (key === this.hostKey || this.wanted.has(key)) continue;
       this.loaded.delete(key);
@@ -169,8 +210,47 @@ export class PlayGames {
       }
       making.push(load);
     }
+    for (const [key, environment] of imageKeys) {
+      if (this.images.has(key) || this.failed.has(key)) continue;
+      let load = this.loadingImages.get(key);
+      if (load === undefined) {
+        load = this.loadImages(key, environment).finally(() => this.loadingImages.delete(key));
+        this.loadingImages.set(key, load);
+        changed = true;
+      }
+      making.push(load);
+    }
     await Promise.all(making);
     return changed;
+  }
+
+  /** Loads the pictures a skin element draws from `environment`'s skin, without a renderer. */
+  private async loadImages(key: string, environment: SkinEnvironment): Promise<void> {
+    const { play } = this.input;
+    try {
+      const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
+      const textures = await loadHudSkinTextures(skin);
+      // Nothing wants it any more (the clips changed while it loaded), or the video is down.
+      if (this.disposed || !this.wantedImages.has(key)) {
+        textures.destroy();
+        return;
+      }
+      // On the GPU now, as a renderer's are: the first draw costs nothing.
+      for (const source of textures.sources) this.host.pixiRenderer.texture.initSource(source);
+      this.images.set(key, {
+        skin: createSkinSource(textures, skin.ini),
+        bytes: textures.bytes,
+        destroy: () => textures.destroy(),
+      });
+      this.version++;
+    } catch (error) {
+      console.warn('A skin of the video could not be loaded:', error);
+      this.failed.add(key);
+      this.input.onProblem?.(
+        `The skin “${environment.skinId}” could not be loaded; its elements are drawn in another skin.`,
+        environment.skinId,
+      );
+    }
   }
 
   private async load(key: string, environment: SkinEnvironment): Promise<void> {
@@ -213,6 +293,8 @@ export class PlayGames {
     this.disposed = true;
     for (const [key, game] of this.loaded) if (key !== this.hostKey) game.destroy();
     this.loaded.clear();
+    for (const each of this.images.values()) each.destroy();
+    this.images.clear();
     this.version++;
   }
 }

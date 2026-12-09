@@ -58,6 +58,7 @@ import type { SkinTextures } from './skin-textures.ts';
 import { loadRendererParts } from './renderer-load.ts';
 import { RendererShots } from './shots.ts';
 import type { ShotIndex } from './shots.ts';
+import { createSkinSource } from './skin-source.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
 import type {
@@ -69,9 +70,6 @@ import type {
   StageLook,
   VideoLook,
 } from './types.ts';
-
-/** The number the next loaded skin's token gets (`SkinSource.token`). */
-let nextSkinToken = 0;
 
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
@@ -178,7 +176,7 @@ export class GameRenderer {
     this.ownsRenderer = config.sharedRenderer === undefined;
     this.textures = textures;
     this.skinBytes = textures.bytes;
-    this.skin = { token: `skin-${nextSkinToken++}`, textures, ini: skin.ini };
+    this.skin = createSkinSource(textures, skin.ini);
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
     this.frame = config.frame ?? OUTPUT_FRAME;

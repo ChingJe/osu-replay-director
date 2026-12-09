@@ -127,15 +127,15 @@ export class PlayerPlays {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
     this.followFailure();
-    const drawn = [...skinEnvironmentsOf(timeline, currentStyles()).drawn];
-    const key = JSON.stringify(drawn);
+    const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
+    const key = JSON.stringify([drawn, elementsOnly]);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
     void this.known().then(async (known) => {
       if (this.disposed) return;
-      const environments =
-        known === null ? drawn : drawn.filter((environment) => known.has(environment.skinId));
-      const changed = await this.games.ensure(environments);
+      const inLibrary = (list: readonly SkinEnvironment[]): readonly SkinEnvironment[] =>
+        known === null ? list : list.filter((environment) => known.has(environment.skinId));
+      const changed = await this.games.ensure(inLibrary(drawn), inLibrary(elementsOnly));
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);

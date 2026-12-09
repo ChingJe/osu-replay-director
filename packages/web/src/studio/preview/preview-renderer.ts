@@ -254,15 +254,19 @@ export class PreviewRenderer {
   }
 
   /**
-   * Has the renderers of the skin environments the time line draws (and none of the others): made
-   * when a clip first uses one, let go of when none does. Never in the middle of a draw (see `apply`).
+   * Has the renderers of the skin environments the time line plays with, and the pictures of the
+   * skins only its skin elements use (and none of the others): made when a clip first uses one,
+   * let go of when none does. Never in the middle of a draw (see `apply`).
    */
   private followSkins(timeline: Readonly<EditTimeline>): void {
-    const environments = [...skinEnvironmentsOf(timeline, currentStyles()).drawn];
-    const key = JSON.stringify(environments.map(skinEnvironmentKey));
+    const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
+    const key = JSON.stringify([
+      drawn.map(skinEnvironmentKey),
+      elementsOnly.map(skinEnvironmentKey),
+    ]);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
-    void this.games.ensure(environments).then((changed) => {
+    void this.games.ensure(drawn, elementsOnly).then((changed) => {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);

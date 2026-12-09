@@ -201,7 +201,8 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       // The export stops (a video must not be drawn in another skin than the clip's).
       onProblem: (_message, skinId) => problems.push(`The skin “${skinId}” could not be loaded.`),
     });
-    await games.ensure(skinEnvironmentsOf(job.timeline, currentStyles()).drawn);
+    const { drawn, elementsOnly } = skinEnvironmentsOf(job.timeline, currentStyles());
+    await games.ensure(drawn, elementsOnly);
     if (problems.length > 0) throw new ExportFailure(problems[0]!);
     const scenes = await createScenes(loaded);
     return new ExportFrameRenderer(loaded, host, games, scenes);
