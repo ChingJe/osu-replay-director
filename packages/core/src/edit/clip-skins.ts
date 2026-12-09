@@ -213,11 +213,18 @@ export interface SkinEnvironments {
    */
   readonly all: readonly SkinEnvironment[];
   /**
-   * The ones of `all` a renderer has to load to draw: those of the playfield clips, the failure
-   * effects and the skin elements. The rest are only game sound clips', which need the skin's
-   * samples and nothing of what is drawn.
+   * The ones of `all` that need a whole playfield renderer (the skin's textures, hit object views
+   * and the rest): those of the playfield clips and the failure effects, and no other. A skin
+   * element's skin that one of these has is theirs too.
    */
   readonly drawn: readonly SkinEnvironment[];
+  /**
+   * The ones of `all` only skin elements use (no playfield clip or failure effect has them): a
+   * renderer needs the skin's HUD pictures and settings for these, not a playfield. Never in
+   * `drawn`. The rest of `all` is only game sound clips', which need the skin's samples and
+   * nothing that is drawn.
+   */
+  readonly elementsOnly: readonly SkinEnvironment[];
   /**
    * The skins whose samples game sound has to have: the distinct skins of the game sound clips
    * `all` counts (enabled clips of tracks that are not muted), the first met first. A clip that is
@@ -238,8 +245,9 @@ export interface SkinEnvironments {
  * a playfield's or a failure effect's environment already has the skin of (and the switch) adds
  * none: it takes that one. Disabled clips and the clips of disabled tracks (and muted ones, for
  * sound) are left out. This is the one place that says which environment a clip uses: the limit
- * counts `all`, and the preview, the export and the playback screen load `drawn` and give each
- * clip the renderer of `of(clip)`, so what is counted is what is loaded.
+ * counts `all`, and the preview, the export and the playback screen load `drawn` (renderers) and
+ * `elementsOnly` (the pictures of skin elements) and give each clip the one of `of(clip)`, so what
+ * is counted is what is loaded.
  */
 export function skinEnvironmentsOf(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
@@ -273,13 +281,14 @@ export function skinEnvironmentsOf(
     if (clip.kind === 'playfield') add(skinEnvironmentOf(clip.look));
     else if (clip.kind === 'fail' && clip.look !== undefined) add(skinEnvironmentOf(clip.look));
   }
+  const drawing = [...found.values()];
   for (const clip of drawn) {
     if (clip.kind !== 'element' || clip.skinId === undefined || !clipHasSkin(clip, styles)) {
       continue;
     }
     add(elementEnvironment(clip.skinId, clip.ignoreBeatmapSkin ?? false));
   }
-  const drawing = [...found.values()];
+  const elementsOnly = [...found.values()].filter((environment) => !drawing.includes(environment));
   const sounds = timeline.audio
     .flatMap((track) => (track.muted ? [] : track.clips))
     .filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio' && !clip.disabled);
@@ -292,6 +301,7 @@ export function skinEnvironmentsOf(
   return {
     all: [...found.values()],
     drawn: drawing,
+    elementsOnly,
     sounds: [...soundSkins],
     of(clip) {
       if (!clipHasSkin(clip, styles)) return null;
