@@ -6,7 +6,7 @@
 
 import { copyData } from '../field-checks.ts';
 import { themeAfterStyleChange } from '../theme/style-themes.ts';
-import { ARC_THEME, CLASSIC_THEME } from '../theme/theme.ts';
+import { ARC_THEME } from '../theme/theme.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { BOARD_DATA_KEYS } from '../widgets/board-query.ts';
