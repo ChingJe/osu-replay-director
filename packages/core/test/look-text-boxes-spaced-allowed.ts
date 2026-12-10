@@ -1,10 +1,9 @@
 /**
  * What the text box checks find when a theme has its letters spaced by 0.5 em (the most a theme can
- * ask for) and its labels in capitals, in any of the five fonts (`look-text-boxes-fonts.test.ts`),
- * and let pass. It is the list of `look-text-boxes-allowed.ts` for the themes a person can set;
- * the problems of the built-in themes are not repeated here. Every place an entry names must still
- * find the problem, or the entry is stale and the check fails: fixing a problem deletes its entry.
- * The unit measurers do not know fonts, so an entry holds for every font.
+ * ask for) and its labels in capitals (`look-text-boxes-spaced.test.ts`), and let pass. It is the
+ * list of `look-text-boxes-allowed.ts` for the themes a person can set; the problems of the
+ * built-in themes are not repeated here. Every place an entry names must still find the problem,
+ * or the entry is stale and the check fails: fixing a problem deletes its entry.
  */
 import type { Allowed, MeasurerName, Tier } from '../../../test-support/look-allowlist.ts';
 import type { TextRule } from '../../../test-support/frame-text-boxes.ts';
@@ -151,7 +150,7 @@ const ROWS: readonly Row[] = [
   ['builtin:strainGraph.arcade', 'outside-pack', 'title-skills', null, 'pessimistic', 'extreme'],
 ];
 
-export const ALLOWED_WITH_OTHER_THEMES: readonly Allowed[] = ROWS.map(
+export const ALLOWED_SPACED: readonly Allowed[] = ROWS.map(
   ([pack, rule, a, b, measurer, tier]) => ({
     pack,
     rule,
