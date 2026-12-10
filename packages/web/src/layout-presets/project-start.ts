@@ -12,6 +12,7 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
+  thumbnailWithSetValues,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
@@ -75,7 +76,9 @@ function startFromLayoutPreset(
     look: {
       ...base,
       ...made,
-      ...(parts.thumb === undefined ? { thumbnail: themed(base.thumbnail) } : {}),
+      ...(parts.thumb === undefined
+        ? { thumbnail: thumbnailWithSetValues(themed(base.thumbnail)) }
+        : {}),
       scenes:
         parts.scenes !== undefined
           ? structuredClone(parts.scenes)

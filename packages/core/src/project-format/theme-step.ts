@@ -7,6 +7,7 @@
  */
 
 import { copyData, isPlainObject } from '../field-checks.ts';
+import { thumbnailWithSetValues } from '../thumbnail/set-values.ts';
 import { CLASSIC_THEME, classicThemeWithAccent } from '../theme/theme.ts';
 
 /**
@@ -102,4 +103,27 @@ export function partsWithThemes(parts: Readonly<Record<string, unknown>>): Recor
   const complete = isPlainObject(parts.tracks) && 'scenes' in parts && isPlainObject(parts.thumb);
   if (own !== undefined && !complete) next.theme = own;
   return next;
+}
+
+/**
+ * `project` (a version 1 project that has its themes in the clips, see `projectWithThemes`) with
+ * its thumbnail's theme written with the values the thumbnail's style drew with, so that the
+ * four sets' thumbnails, which read their text, plate colours and fonts from the theme, look as
+ * they did (`thumbnail/set-values.ts`).
+ */
+export function projectWithThumbnailValues(
+  project: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return 'thumbnail' in project
+    ? { ...project, thumbnail: thumbnailWithSetValues(project.thumbnail) }
+    : { ...project };
+}
+
+/** `parts` (themes written in, see `partsWithThemes`) with the thumbnail's theme written the same way. */
+export function partsWithThumbnailValues(
+  parts: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return isPlainObject(parts.thumb)
+    ? { ...parts, thumb: thumbnailWithSetValues(parts.thumb) }
+    : { ...parts };
 }

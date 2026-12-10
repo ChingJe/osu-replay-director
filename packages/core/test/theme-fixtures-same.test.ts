@@ -11,12 +11,20 @@ import { BUILTIN_STYLES, CLASSIC_THEME, upgradeStoredProject } from '../src/inde
 const read = (path: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/${path}`, import.meta.url)), 'utf-8'));
 
-/** Every theme (an object with a `baseId`) inside `value`, in the order found. */
+/**
+ * Every theme (an object with a `baseId`) inside `value`, in the order found, but the thumbnail's:
+ * the upgrade writes what the thumbnail's style drew with into its theme (its own test is
+ * `thumbnail-upgrade-before.test.ts`), so that theme is not what it was.
+ */
 function themesIn(value: unknown, found: unknown[] = []): unknown[] {
   if (Array.isArray(value)) for (const entry of value) themesIn(entry, found);
   else if (typeof value === 'object' && value !== null) {
     if ('baseId' in value && 'colours' in value) found.push(value);
-    else for (const entry of Object.values(value)) themesIn(entry, found);
+    else {
+      for (const [key, entry] of Object.entries(value)) {
+        if (key !== 'thumbnail' && key !== 'thumb') themesIn(entry, found);
+      }
+    }
   }
   return found;
 }
@@ -31,17 +39,17 @@ const upgraded = (path: string): unknown =>
     auto: null,
   });
 
-/** What the themes of each sample digested to before the change: the number found and their digest. */
+/** What the themes of each sample digested to before the change (the thumbnail's left out): the number found and their digest. */
 const RECORDED: Readonly<Record<string, readonly [number, string]>> = {
-  'v0.2.2/project-filtered-by-replay-mods.json': [21, '44420f8bced87e25'],
-  'v0.2.2/project-game-sound-levels.json': [21, '44420f8bced87e25'],
-  'v0.2.2/project-leaderboard-on-second-track.json': [22, '37d0ef28af20d757'],
-  'v0.2.2/project-no-leaderboard.json': [20, '5d5322ef550b9d62'],
-  'v0.2.2/project-stored-by-0-1-0.json': [21, '44420f8bced87e25'],
-  'v0.2.2/project-two-leaderboards.json': [22, '37d0ef28af20d757'],
-  'v1-hand-made/project-style-pack.json': [22, '37d0ef28af20d757'],
-  'format-2/project.json': [24, 'ec619c9618e5700c'],
-  'format-2/layout-preset.json': [20, 'c01046b949e7f759'],
+  'v0.2.2/project-filtered-by-replay-mods.json': [20, '5d5322ef550b9d62'],
+  'v0.2.2/project-game-sound-levels.json': [20, '5d5322ef550b9d62'],
+  'v0.2.2/project-leaderboard-on-second-track.json': [21, '44420f8bced87e25'],
+  'v0.2.2/project-no-leaderboard.json': [19, 'a30730f6e639062b'],
+  'v0.2.2/project-stored-by-0-1-0.json': [20, '5d5322ef550b9d62'],
+  'v0.2.2/project-two-leaderboards.json': [21, '44420f8bced87e25'],
+  'v1-hand-made/project-style-pack.json': [21, '44420f8bced87e25'],
+  'format-2/project.json': [23, '92192f503f8177ea'],
+  'format-2/layout-preset.json': [19, 'd1bf455e0152e86d'],
   'v0.2.2/layout-preset.json': [1, 'fd85e0bb4174a15e'],
 };
 

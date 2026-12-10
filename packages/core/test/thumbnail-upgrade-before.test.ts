@@ -21,6 +21,7 @@ import {
   ARC_THEME,
   ARCADE_THEME,
   BLOCK_THEME,
+  BUILTIN_THEMES,
   CLASSIC_THEME,
   DIRECTOR_THEME,
   HAIRLINE_THEME,
@@ -118,9 +119,29 @@ function digestOf(design: ThumbnailDesign): string {
   return hash.digest('hex').slice(0, 16);
 }
 
+/**
+ * The digests the sets' thumbnails had before they read their theme, one line for each sample, set,
+ * theme and `Accent` (`__snapshots__/thumbnails-upgrade/before.txt`, made from the program as it
+ * was then and kept as it is).
+ */
+const BEFORE = new Map(
+  readFileSync(
+    fileURLToPath(new URL('./__snapshots__/thumbnails-upgrade/before.txt', import.meta.url)),
+    'utf-8',
+  )
+    .trimEnd()
+    .split('\n')
+    .map((line): [string, string] => {
+      const at = line.lastIndexOf(': ');
+      return [line.slice(0, at), line.slice(at + 2)];
+    }),
+);
+
 describe('the thumbnails of the released samples', () => {
-  it('draw as they did before they read the fonts and colours of their theme', async () => {
-    const lines: string[] = [];
+  it('draw as they did before they read the fonts and colours of their theme', () => {
+    const different: string[] = [];
+    let compared = 0;
+    let exceptions = 0;
     const sample = (name: string, kind: 'project' | 'preset'): void => {
       // Every theme for the samples chosen to have them; the others, the theme they were saved with.
       const themes: readonly [string, ComponentTheme | null, string][] = ALL_THEMES.includes(name)
@@ -134,16 +155,33 @@ describe('the thumbnails of the released samples', () => {
               kind === 'project'
                 ? projectThumbnail(name, styleId, accent, theme, settingsAccent)
                 : presetThumbnail(name, styleId, accent, theme);
-            lines.push(`${name} | ${themeName} | ${set} | ${accent}: ${digestOf(design)}`);
+            const key = `${name} | ${themeName} | ${set} | ${accent}`;
+            const old = theme ?? CLASSIC_THEME;
+            if (
+              accent === 'surface' &&
+              old.colours.surfaceAlpha < 1 &&
+              old.colours.surface !== BUILTIN_THEMES[set].colours.surface
+            ) {
+              // The one thing that cannot stay as it was: when the style's surface colour is not the
+              // theme's, the accent that is the surface colour was
+              // drawn with the surface's opacity, and a colour an option holds has none. It is the
+              // surface colour of the theme it was, opaque (see `thumbnail-set-values.test.ts`).
+              expect(design.options.accent, key).toBe(old.colours.surface);
+              exceptions += 1;
+              continue;
+            }
+            compared += 1;
+            if (digestOf(design) !== BEFORE.get(key)) different.push(key);
           }
         }
       }
     };
     for (const name of PROJECTS) sample(name, 'project');
     for (const name of PRESETS) sample(name, 'preset');
-    await expect(`${lines.join('\n')}\n`).toMatchFileSnapshot(
-      '__snapshots__/thumbnails-upgrade/before.txt',
-    );
+    expect(different).toEqual([]);
+    // Nothing was left out: every line of the record is compared or is the exception.
+    expect(compared + exceptions).toBe(BEFORE.size);
+    expect(exceptions).toBeLessThan(compared / 5);
   }, 120_000);
 
   it('has a state of every result in the thumbnails it draws', () => {

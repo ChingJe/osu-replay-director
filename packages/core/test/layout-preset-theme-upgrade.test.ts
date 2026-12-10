@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkLayoutPreset, readLayoutPresetJson } from '../src/index.ts';
+import { checkLayoutPreset, readLayoutPresetJson, thumbnailWithSetValues } from '../src/index.ts';
 import type { LayoutPreset } from '../src/index.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -30,16 +30,32 @@ function readOf(json: Json): { layoutPreset: LayoutPreset; upgraded: boolean } {
   return result;
 }
 
-/** Every theme of the parts that carry one now. */
+/** Every theme of the parts that carry one now, but the thumbnail's (see `thumbThemeOf`). */
 function themesOf(layoutPreset: LayoutPreset) {
-  const { tracks, scenes, thumb } = layoutPreset.parts;
+  const { tracks, scenes } = layoutPreset.parts;
   return [
     ...(tracks === undefined ? [] : savedElementClips(tracks).map((clip) => clip.theme)),
     ...(scenes === undefined
       ? []
       : SCENE_KINDS.flatMap((kind) => scenes[kind].map((look) => look.theme))),
-    ...(thumb === undefined ? [] : [thumb.theme]),
   ];
+}
+
+/**
+ * The theme the thumbnail has after the upgrade: the theme the preset had, with what the
+ * thumbnail's Arc style drew with written into it (`thumbnailWithSetValues`).
+ */
+function thumbThemeOf(layoutPreset: LayoutPreset) {
+  return layoutPreset.parts.thumb?.theme;
+}
+
+/** `theme` as the Arc thumbnail of the samples has it after the upgrade. */
+function arcThumbnailTheme(theme: unknown) {
+  return thumbnailWithSetValues({
+    styleId: 'builtin:thumbnail.arc',
+    options: { accent: 'accent' },
+    theme,
+  }).theme;
 }
 
 describe('reading a layout preset of version 1', () => {
@@ -52,10 +68,11 @@ describe('reading a layout preset of version 1', () => {
     const themes = themesOf(layoutPreset);
     expect(themes.length).toBeGreaterThan(10);
     for (const theme of themes) expect(theme).toEqual(own);
+    expect(thumbThemeOf(layoutPreset)).toEqual(arcThumbnailTheme(own));
     expect(layoutPreset.parts).not.toHaveProperty('theme');
     expect(checkLayoutPreset(layoutPreset)).toBeNull();
     // Each has a copy.
-    expect(new Set(themes).size).toBe(themes.length);
+    expect(new Set([...themes, thumbThemeOf(layoutPreset)]).size).toBe(themes.length + 1);
   });
 
   it('gives a preset that has no theme part the classic theme, which follows the accent when applied', () => {
@@ -63,6 +80,7 @@ describe('reading a layout preset of version 1', () => {
     delete json.parts.theme;
     const { layoutPreset } = readOf(json);
     for (const theme of themesOf(layoutPreset)) expect(theme).toEqual(CLASSIC_THEME);
+    expect(thumbThemeOf(layoutPreset)).toEqual(arcThumbnailTheme(CLASSIC_THEME));
   });
 
   it('keeps the theme of a preset that has only that part, to be pasted into the clips when it is applied', () => {

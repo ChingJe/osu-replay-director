@@ -573,6 +573,7 @@ export type { ComponentTheme, FontId } from './theme/theme.ts';
 export type * from './thumbnail/design.ts';
 export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-design.ts';
 export { fitElement } from './thumbnail/ranges.ts';
+export { thumbnailWithSetValues } from './thumbnail/set-values.ts';
 export { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from './thumbnail/design.ts';
 export {
   THUMBNAIL_TYPE_NAMES,

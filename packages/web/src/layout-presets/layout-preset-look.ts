@@ -17,6 +17,7 @@ import {
   LAYOUT_PRESET_PARTS,
   layoutPresetWithParts,
   legacyThemePaste,
+  thumbnailWithSetValues,
   SCENE_KINDS,
   packStyleIds,
   sameData,
@@ -432,7 +433,12 @@ export function projectFromParts(
       ) as ProjectScenes;
     }
     if (legacy.thumbnail && project.thumbnail !== undefined) {
-      change.thumbnail = { ...project.thumbnail, theme: structuredClone(legacy.theme) };
+      // The thumbnail was drawn with what its style drew with, whatever this theme says: the
+      // theme goes in as an older version's thumbnail has it (`thumbnailWithSetValues`).
+      change.thumbnail = thumbnailWithSetValues({
+        ...project.thumbnail,
+        theme: structuredClone(legacy.theme),
+      });
     }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
