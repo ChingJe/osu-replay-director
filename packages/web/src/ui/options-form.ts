@@ -11,6 +11,8 @@
 
 import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
+import { colourControls } from './colour-pair.ts';
+import { whenDone } from './when-done.ts';
 import { el } from '../dom.ts';
 import { Segmented } from './segmented.ts';
 import { Select } from './select.ts';
@@ -29,30 +31,6 @@ export function formRow(label: string, control: HTMLElement, prop?: string): HTM
     { class: 'studio-row', ...(prop === undefined ? {} : { attrs: { 'data-prop': prop } }) },
     [el('span', { class: 'studio-row__label', text: label }), control],
   );
-}
-
-/**
- * Calls `commit` when the user is done with `field` (it lost the focus, the browser told of a
- * change, or the caller calls the function returned, on Enter) and its text is not the one last
- * committed or drawn. The browser's change event alone would miss text the inspector gave back to a field drawn again while it was typed in (it does
- * not report a value set by the page), and would leave it uncommitted.
- */
-export function whenDone(
-  field: HTMLInputElement | HTMLTextAreaElement,
-  commit: () => void,
-): () => void {
-  let last = field.value;
-  const done = (): void => {
-    // A field drawn over (its text given to the field that replaced it) commits nothing. The
-    // browser tells it of the lost focus before it is out of the page, so it is marked
-    // (`keepTyping`) as well.
-    if (!field.isConnected || 'replaced' in field.dataset || field.value === last) return;
-    last = field.value;
-    commit();
-  };
-  field.addEventListener('change', done);
-  field.addEventListener('blur', done);
-  return done;
 }
 
 /**
@@ -323,19 +301,12 @@ function control(
       const shown = custom
         ? (value as string)
         : (roles[value as keyof RoleColours] ?? roles.accent);
-      // A fixed colour may carry an opacity (`#rrggbbaa`): the picker has the colour alone and
-      // keeps the opacity the colour has, and the swatch shows the colour as it is drawn.
-      let opacity = shown.length === 9 ? shown.slice(7) : '';
-      const picker = el('input', {
-        attrs: { type: 'color', value: shown.slice(0, 7), 'aria-label': `${spec.label} colour` },
-      });
-      // The swatch is the picker: the colour input lies over it, unseen.
-      const swatch = el('span', { class: 'studio-swatch' }, [picker]);
-      swatch.style.background = shown;
-      picker.addEventListener('input', () => {
-        swatch.style.background = `${picker.value}${opacity}`;
-      });
-      picker.addEventListener('change', () => onChange(`${picker.value}${opacity}`));
+      // A fixed colour may carry an opacity (`#rrggbbaa`): the picker keeps the opacity the colour
+      // has, and the swatch shows the colour as it is drawn.
+      const { swatch, field } = colourControls(
+        { value: shown, name: spec.label, opacity: true, onChange },
+        `${name}-hex`,
+      );
       const select = new Select<string>({
         label: spec.label,
         name,
@@ -345,40 +316,10 @@ function control(
         onChange(role) {
           // A role keeps the colour that was on show until the form is drawn again; a custom
           // colour starts as that colour too.
-          if (role === 'custom') onChange(picker.value);
-          else onChange(role);
+          onChange(role === 'custom' ? shown.slice(0, 7) : role);
         },
       });
-      const parts = [swatch, select.element];
-      if (custom && !blank) {
-        const field = el('input', {
-          attrs: {
-            type: 'text',
-            value: shown,
-            maxlength: '9',
-            'aria-label': `${spec.label} colour as text`,
-            'data-field': `${name}-hex`,
-            spellcheck: 'false',
-          },
-        });
-        const done = whenDone(field, () => {
-          const colour = hexColourOf(field.value, true);
-          // Text that is no colour goes back to the colour on show.
-          if (colour === null) field.value = shown;
-          else {
-            opacity = colour.length === 9 ? colour.slice(7) : '';
-            field.value = colour;
-            if (colour !== shown) onChange(colour);
-          }
-        });
-        field.addEventListener('keydown', (event) => {
-          event.stopPropagation();
-          if (event.key !== 'Enter') return;
-          done();
-          field.blur();
-        });
-        parts.push(el('label', { class: 'input input--sm' }, [field]));
-      }
+      const parts = custom && !blank ? [swatch, select.element, field] : [swatch, select.element];
       return el('div', { class: 'studio-colour-pair' }, parts);
     }
     case 'enum':
@@ -484,20 +425,6 @@ function control(
 }
 
 const NO_MIXED: ReadonlySet<string> = new Set();
-
-/**
- * The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null
- * for any other text. With `opacity`, `#rrggbbaa` is a colour too and comes out as it is.
- */
-export function hexColourOf(text: string, opacity = false): string | null {
-  const found = (
-    opacity ? /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i : /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
-  ).exec(text.trim());
-  if (found === null) return null;
-  const digits = found[1]!.toLowerCase();
-  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
-  return `#${full}`;
-}
 
 /**
  * Empties the parts of a control that shows no one value that the control itself does not

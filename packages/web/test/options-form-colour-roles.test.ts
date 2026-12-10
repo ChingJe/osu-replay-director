@@ -2,7 +2,8 @@
  * The choices of a colour option name the theme they are of: a clip's or the thumbnail's own.
  */
 import { describe, expect, it } from 'vitest';
-import { colourRoles, hexColourOf } from '../src/ui/options-form.ts';
+import { hexColourOf } from '../src/ui/colour-pair.ts';
+import { colourRoles } from '../src/ui/options-form.ts';
 
 describe('the theme roles a colour option offers', () => {
   it('are those of the clip for a clip’s style', () => {
