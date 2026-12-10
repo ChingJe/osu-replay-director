@@ -40,6 +40,7 @@ import {
   withRange,
 } from './library-state.ts';
 import type { FilterConditionId } from '../../library/filter.ts';
+import { formatCount } from '../../text-format.ts';
 
 const SOURCE_LABELS: Readonly<Record<BeatmapSource, string>> = {
   stable: 'stable',
@@ -409,7 +410,7 @@ export class FilterPanel {
       const source = chip.dataset.sourceChip as BeatmapSource;
       chip.setAttribute('aria-pressed', String(filter.sources.includes(source)));
       const count = counts ? counts[source][this.tab === 'replays' ? 'replays' : 'sets'] : 0;
-      chip.querySelector('b')!.textContent = count.toLocaleString('en-US');
+      chip.querySelector('b')!.textContent = formatCount(count);
     }
     setSegment(this.element.querySelector('[data-fseg="date"]'), filter.date);
     setSegment(this.element.querySelector('[data-fseg="client"]'), filter.client);

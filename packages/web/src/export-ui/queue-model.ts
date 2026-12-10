@@ -4,7 +4,7 @@
  */
 
 import { formatClockTime } from '@ord/core';
-import { formatBytes } from '../text-format.ts';
+import { formatBytes, formatCount } from '../text-format.ts';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({
@@ -50,7 +50,7 @@ export function progressText(progress: ExportProgress): string {
   }
   const parts = [PHASE_LABELS[progress.phase]];
   if (progress.phase === 'video' && progress.frames > 0) {
-    parts[0] = `${parts[0]} ${progress.frame.toLocaleString('en-US')} / ${progress.frames.toLocaleString('en-US')} frames`;
+    parts[0] = `${parts[0]} ${formatCount(progress.frame)} / ${formatCount(progress.frames)} frames`;
   }
   if (retry) parts.push('software encoding');
   if (progress.renderFps !== null) parts.push(`${progress.renderFps.toFixed(1)} fps`);

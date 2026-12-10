@@ -36,6 +36,7 @@ import { replayRows } from '../lists/replay-rows.ts';
 import type { ReplayActions } from '../lists/replay-rows.ts';
 import { difficultyBackgroundUrl } from '../lists/set-list.ts';
 import { itemBadges } from '../lists/source-badges.ts';
+import { formatCount } from '../../text-format.ts';
 
 type DetailTab = 'local' | 'online' | 'auto';
 
@@ -468,14 +469,14 @@ function statCells(difficulty: IndexedDifficulty, stats: DifficultyStats | null)
     return low === high ? String(low) : `${low}–${high}`;
   };
   const number = (value: number | undefined): string =>
-    value === undefined ? UNKNOWN : value.toLocaleString('en-US');
+    value === undefined ? UNKNOWN : formatCount(value);
   const cells: [string, string][] = [
     ['Length', formatLength(difficulty.info.lengthMs)],
     ['BPM', bpm()],
-    ['Objects', difficulty.info.objectCount.toLocaleString('en-US')],
+    ['Objects', formatCount(difficulty.info.objectCount)],
     ['Circles', number(stats?.circles)],
     ['Sliders', number(stats?.sliders)],
-    ['Max combo', stats === null ? UNKNOWN : `${stats.maxCombo.toLocaleString('en-US')}x`],
+    ['Max combo', stats === null ? UNKNOWN : `${formatCount(stats.maxCombo)}x`],
   ];
   return cells.map(([key, value]) =>
     el('div', { attrs: { 'data-stat': key } }, [

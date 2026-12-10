@@ -103,3 +103,18 @@ export function zonedDateToken(timestamp: number, utcOffset: number | null): str
   const date = new Date(timestamp + utcOffset * 60_000);
   return dateToken(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
+
+/** The digits of a whole number with a comma between its thousands: `1284` as `1,284`. */
+export function groupThousands(digits: string): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/**
+ * A number rounded to a whole one with thousands separators: `1,284`, `-1,284` (`-0` is `0`).
+ * Written by hand, not by `Intl`, so that it is the same on every computer.
+ */
+export function formatWholeNumber(value: number): string {
+  const rounded = Math.round(value);
+  const digits = groupThousands(String(Math.abs(rounded)));
+  return rounded < 0 ? `-${digits}` : digits;
+}

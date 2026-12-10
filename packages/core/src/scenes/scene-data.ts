@@ -22,7 +22,7 @@ import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import { formatStars } from '../star-colors.ts';
 import type { HitCounts } from '../rules/results.ts';
-import { formatClockTime, localDateToken, zonedDateToken } from '../text.ts';
+import { formatClockTime, formatWholeNumber, localDateToken, zonedDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
 
 // ---------------------------------------------------------------------------
@@ -272,15 +272,15 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.accuracy':
       return shown.accuracy === null ? null : `${formatAccuracy(shown.accuracy, play.client)}%`;
     case 'player.playCount':
-      return shown.playCount === null ? null : formatCount(shown.playCount);
+      return shown.playCount === null ? null : formatWholeNumber(shown.playCount);
     case 'player.playTime':
       return shown.playTimeSeconds === null
         ? null
-        : `${formatCount(Math.floor(shown.playTimeSeconds / 3600))} h`;
+        : `${formatWholeNumber(Math.floor(shown.playTimeSeconds / 3600))} h`;
     case 'player.level':
-      return shown.level === null ? null : formatCount(Math.floor(shown.level));
+      return shown.level === null ? null : formatWholeNumber(Math.floor(shown.level));
     case 'player.badges':
-      return shown.badges === null ? null : formatCount(shown.badges.total);
+      return shown.badges === null ? null : formatWholeNumber(shown.badges.total);
     case 'beatmap.title':
       return beatmap.title;
     case 'beatmap.artist':
@@ -306,11 +306,11 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.hp':
       return formatDifficulty(beatmap.hp);
     case 'beatmap.arMs':
-      return `${formatCount(beatmap.arMs)} ms`;
+      return `${formatWholeNumber(beatmap.arMs)} ms`;
     case 'beatmap.odMs':
-      return `±${formatCount(beatmap.odMs)} ms`;
+      return `±${formatWholeNumber(beatmap.odMs)} ms`;
     case 'beatmap.csPx':
-      return `${formatCount(beatmap.csPx)} px`;
+      return `${formatWholeNumber(beatmap.csPx)} px`;
     case 'beatmap.base.cs':
       return formatDifficulty(beatmap.base.cs);
     case 'beatmap.base.ar':
@@ -324,9 +324,9 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.base.length':
       return formatDuration(beatmap.base.lengthMs);
     case 'beatmap.favourites':
-      return website ? formatCount(website.favouriteCount) : null;
+      return website ? formatWholeNumber(website.favouriteCount) : null;
     case 'beatmap.playCount':
-      return website ? formatCount(website.playCount) : null;
+      return website ? formatWholeNumber(website.playCount) : null;
     case 'beatmap.passRate':
       return website && website.playCount > 0
         ? formatPercent(website.passCount / website.playCount)
@@ -336,7 +336,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.status':
       return website ? RANK_STATUS_NAMES[website.status] : null;
     case 'play.score':
-      return formatCount(play.score);
+      return formatWholeNumber(play.score);
     case 'play.accuracy':
       return `${formatAccuracy(play.accuracy, play.client)}%`;
     case 'play.maxCombo':
@@ -352,13 +352,13 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.ssPp':
       return play.ssPp === null ? null : formatPp(play.ssPp);
     case 'play.count300':
-      return formatCount(play.counts.count300);
+      return formatWholeNumber(play.counts.count300);
     case 'play.count100':
-      return formatCount(play.counts.count100);
+      return formatWholeNumber(play.counts.count100);
     case 'play.count50':
-      return formatCount(play.counts.count50);
+      return formatWholeNumber(play.counts.count50);
     case 'play.countMiss':
-      return formatCount(play.counts.countMiss);
+      return formatWholeNumber(play.counts.countMiss);
     case 'play.failedAt':
       return play.failed ? formatDuration(play.failed.atMs) : null;
     case 'play.failedFraction':
@@ -373,7 +373,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       const total = shownTopPlays(data);
       return total.totalBefore === null || total.totalAfter === null
         ? null
-        : `${formatCount(total.totalBefore)} → ${formatPp(total.totalAfter)}`;
+        : `${formatWholeNumber(total.totalBefore)} → ${formatPp(total.totalAfter)}`;
     }
   }
 }
@@ -388,23 +388,16 @@ const RANK_STATUS_NAMES: Readonly<Record<OsuRankStatus, string>> = {
   loved: 'Loved',
 };
 
-/** A whole number with thousands separators: `1,284` (rounded; `-0` is `0`). */
-function formatCount(value: number): string {
-  const rounded = Math.round(value);
-  const digits = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return rounded < 0 ? `-${digits}` : digits;
-}
-
 function formatPp(pp: number): string {
-  return `${formatCount(pp)}pp`;
+  return `${formatWholeNumber(pp)}pp`;
 }
 
 function formatCombo(combo: number): string {
-  return `${formatCount(combo)}x`;
+  return `${formatWholeNumber(combo)}x`;
 }
 
 function formatRank(rank: number | null): string | null {
-  return rank === null ? null : `#${formatCount(rank)}`;
+  return rank === null ? null : `#${formatWholeNumber(rank)}`;
 }
 
 /** A 0–1 ratio as a percentage with two decimals, rounded. */

@@ -28,6 +28,7 @@ import type { ApiAccess } from '../online/api-access.ts';
 import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from '../lists/library-parts.ts';
 import { describeError } from '../../messages.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
+import { formatCount } from '../../text-format.ts';
 
 /** The website's states whose beatmaps have a global leaderboard. */
 const WITH_LEADERBOARD: readonly OsuRankStatus[] = ['ranked', 'approved', 'qualified', 'loved'];
@@ -412,7 +413,7 @@ export class LeaderboardTab {
         modBadges(score.mods),
         // The website's accuracies are lazer's (its statistics count slider ticks and ends).
         el('span', { class: 'r', text: formatAccuracyPercent(score.accuracy, 'lazer') }),
-        el('span', { class: 'r combo', text: `${score.maxCombo.toLocaleString('en-US')}x` }),
+        el('span', { class: 'r combo', text: `${formatCount(score.maxCombo)}x` }),
         el('span', {
           class: `r miss${statistics.miss > 0 ? ' bad' : ''}`,
           text: String(statistics.miss),

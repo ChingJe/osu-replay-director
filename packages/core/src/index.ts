@@ -105,7 +105,7 @@ export * from './export/frame-clock.ts';
 export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
 export { clampUnit, lastIndexAtOrBefore } from './math.ts';
-export { formatClockTime, localDateToken } from './text.ts';
+export { formatClockTime, formatWholeNumber, localDateToken } from './text.ts';
 export { countToken, placeToken, ppToken, starsToken } from './play-tokens.ts';
 export { STATUS_TEXT, statusKind, statusToken } from './text-status.ts';
 export type { StatusFacts, StatusKind } from './text-status.ts';

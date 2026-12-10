@@ -9,6 +9,7 @@ import { clockRate, frameCount, jobDifficulty, jobReplay } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { BeatmapSetInfo, ExportJob, ReplayInfo } from '@ord/core';
 import { formatDuration } from './queue-model.ts';
+import { formatCount } from '../text-format.ts';
 
 /** What the listing tells of the play: the difficulty's length, ms, and the clock rate. */
 export interface PlayEstimate {
@@ -38,7 +39,7 @@ export function videoSummary(job: ExportJob, play: PlayEstimate | null): string 
   const durationMs = range === null ? total : Math.max(0, Math.min(range.end, total) - range.start);
   const parts = [
     `About ${formatDuration(durationMs / 1000)}`,
-    `${frameCount(durationMs, fps).toLocaleString('en-US')} frames`,
+    `${formatCount(frameCount(durationMs, fps))} frames`,
   ];
   if (motionBlur.enabled) parts.push(`rendering takes about ×${motionBlur.frames}`);
   return parts.join(' · ');

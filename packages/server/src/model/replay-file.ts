@@ -1,6 +1,6 @@
 /** Reading and validating an `.osr` replay file before it is imported. */
 
-import { ReplayParseError, parseOsr } from '@ord/core';
+import { ReplayParseError, formatWholeNumber, parseOsr } from '@ord/core';
 import type { Replay } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { readFileWithin } from './capped-read.ts';
@@ -11,7 +11,7 @@ export function replayTooLarge(maxBytes: number): OrdError {
   const limit =
     maxBytes % megabyte === 0
       ? `${maxBytes / megabyte} MB`
-      : `${maxBytes.toLocaleString('en')} bytes`;
+      : `${formatWholeNumber(maxBytes)} bytes`;
   return new OrdError('FILE_TOO_LARGE', `Replay files larger than ${limit} are not imported.`);
 }
 

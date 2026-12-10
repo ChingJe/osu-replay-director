@@ -18,6 +18,7 @@ import {
 } from './library-parts.ts';
 import { formatReplayDate, playerLabel } from '../../library/replay-model.ts';
 import { replayBadges } from './source-badges.ts';
+import { formatCount } from '../../text-format.ts';
 
 export interface ReplayActions {
   /** The items of a replay's "…" menu. */
@@ -89,7 +90,7 @@ export function replayRows(
         ]),
         modBadges(info.mods),
         el('span', { class: 'r', text: formatAccuracyPercent(replay.accuracy, info.client) }),
-        el('span', { class: 'r combo', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
+        el('span', { class: 'r combo', text: `${formatCount(info.maxCombo)}x` }),
         el('span', { class: `r miss${miss > 0 ? ' bad' : ''}`, text: String(miss) }),
         withPp ? el('span', { class: 'r', text: formatPp(replay.pp) }) : null,
         el('span', { class: 'date', text: formatReplayDate(info.timestamp) }),
