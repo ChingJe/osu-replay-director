@@ -212,6 +212,7 @@
         "packages/core/src/scene-kinds.ts",
         "packages/core/src/field-checks.ts",
         "packages/core/src/text-template.ts",
+        "packages/core/src/text-status.ts",
         "packages/core/src/asset-refs.ts",
         "packages/core/src/asset-magic.ts",
         "packages/core/src/star-colors.ts",

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { localUtcOffset } from '../src/export/play-file-name.ts';
 import { zonedDateToken } from '../src/text.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
+import { statusKind, statusToken, statusTokens } from '../src/text-status.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {
   badgeState,
@@ -11,9 +12,6 @@ import {
   fixedPlayTokens,
   modsOf,
   sceneFacts,
-  statusKind,
-  statusToken,
-  statusTokens,
   thumbnailData,
 } from '../src/thumbnail/thumbnail-data.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';

@@ -106,6 +106,8 @@ export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
 export { clampUnit, lastIndexAtOrBefore } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
+export { statusKind, statusToken } from './text-status.ts';
+export type { StatusFacts, StatusKind } from './text-status.ts';
 export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
@@ -533,17 +535,9 @@ export {
   beatmapFacts,
   fixedPlayTokens,
   sceneFacts,
-  statusKind,
-  statusToken,
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
-export type {
-  BadgeState,
-  StatusFacts,
-  StatusKind,
-  ThumbnailData,
-  ThumbnailFacts,
-} from './thumbnail/thumbnail-data.ts';
+export type { BadgeState, ThumbnailData, ThumbnailFacts } from './thumbnail/thumbnail-data.ts';
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,
