@@ -3,13 +3,19 @@
  * design whose style is not installed, the changes act on the style it is drawn in.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { newThumbnailDesign, thumbnailData } from '@ord/core';
+import {
+  BUILTIN_THEMES,
+  newThumbnailDesign,
+  themeItemOf,
+  thumbnailData,
+  withThemeItem,
+} from '@ord/core';
 import type { ThumbnailDesign } from '@ord/core';
 import { thumbnailStyleInput } from '../src/thumbnail/style-input.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
 
-function host(styleId: string) {
-  const design: ThumbnailDesign = { ...newThumbnailDesign(), styleId, options: {} };
+function host(styleId: string, theme = newThumbnailDesign().theme) {
+  const design: ThumbnailDesign = { ...newThumbnailDesign(), styleId, options: {}, theme };
   const commit = vi.fn();
   const scene: ThumbnailScene = {
     design,
@@ -25,6 +31,9 @@ function host(styleId: string) {
       scene: () => scene,
       committed: () => design,
       commit,
+      preview: () => undefined,
+      finish: () => undefined,
+      cancel: () => undefined,
       replayMods: () => [],
     }),
   };
@@ -57,5 +66,47 @@ describe('the thumbnail style rows', () => {
       styleId: 'builtin:thumbnail.arc',
       options: { accent: '#336699' },
     });
+  });
+
+  it('give the Theme section the thumbnail’s own theme and what its style draws from', () => {
+    const { input } = host('builtin:thumbnail.arc');
+    expect(input.themeSection.themes).toHaveLength(1);
+    // The built-in thumbnails read the accent (through the Accent option) of the theme for now.
+    expect([...input.themeSection.used]).toContain('accent');
+    expect(input.themeSection.used.has('card.radius')).toBe(false);
+  });
+
+  it('commit a change of the theme as one step named after the row and the thumbnail', () => {
+    const { input, commit } = host('builtin:thumbnail.arc');
+    input.themeSection.edits.set(themeItemOf('text')!, '#123456');
+    expect(commit.mock.calls[0]![1]).toBe('Theme text of Thumbnail');
+    expect(commit.mock.calls[0]![0].theme.colours.text).toBe('#123456');
+    input.themeSection.edits.setBase('block');
+    expect(commit.mock.calls[1]![1]).toBe('Theme of Thumbnail');
+    expect(commit.mock.calls[1]![0].theme).toEqual(BUILTIN_THEMES.block);
+  });
+
+  it('put an item, the judgement colours or the whole theme back, and nothing for a theme that is not built in', () => {
+    const edited = withThemeItem(
+      withThemeItem(BUILTIN_THEMES.arc, 'accent', '#ff00ff'),
+      'judgement.miss',
+      '#000001',
+    );
+    const { input, commit } = host('builtin:thumbnail.arc', edited);
+    input.themeSection.edits.reset(themeItemOf('accent')!);
+    expect(commit.mock.calls[0]![1]).toBe('Reset Theme accent of Thumbnail');
+    expect(commit.mock.calls[0]![0].theme.accent).toBe(BUILTIN_THEMES.arc.accent);
+    expect(commit.mock.calls[0]![0].theme.colours.judgement.miss).toBe('#000001');
+    input.themeSection.edits.reset('judgements');
+    expect(commit.mock.calls[1]![1]).toBe('Reset Judgements of Thumbnail');
+    expect(commit.mock.calls[1]![0].theme.colours.judgement).toEqual(
+      BUILTIN_THEMES.arc.colours.judgement,
+    );
+    input.themeSection.edits.reset(null);
+    expect(commit.mock.calls[2]![1]).toBe('Reset theme of Thumbnail');
+    expect(commit.mock.calls[2]![0].theme).toEqual(BUILTIN_THEMES.arc);
+    const own = host('builtin:thumbnail.arc', { ...BUILTIN_THEMES.arc, baseId: 'mine' });
+    own.input.themeSection.edits.reset(null);
+    expect(own.commit).not.toHaveBeenCalled();
   });
 });

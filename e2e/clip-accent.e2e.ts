@@ -1,4 +1,4 @@
-// End-to-end check of the Theme accent row of the inspector and of the thumbnail's own accent, on a
+// End-to-end check of the Theme accent row of the inspector's Theme section (open) and of the thumbnail's own accent, on a
 // synthetic map played by Auto: a card clip shows the accent of its own theme and sets it for that
 // clip alone (the monitor draws the card in the new colour, no other clip changes); two cards that
 // differ read Mixed and a colour set goes to both; one undo gives both accents back; and the
@@ -15,6 +15,7 @@ import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { setThemeOpen } from './theme-section.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -70,10 +71,10 @@ async function typeAccent(colour: string): Promise<void> {
 describe('the Theme accent row of the inspector', () => {
   it('shows the accent of the clip selected and sets it for that clip alone', async () => {
     await selectClipAndShow(page, '[data-clip="player-card"]');
+    await setThemeOpen(page, true);
     await page.waitForSelector(ROW);
     expect(await page.inputValue(FIELD)).toBe(CLASSIC_THEME.accent);
     expect(await page.getAttribute(ROW, 'data-mixed')).toBeNull();
-    expect(await page.getAttribute(ROW, 'data-tip')).toBe('The accent colour of this clip’s theme');
     const before = await monitorHash();
     const untouched = accentsOf(await savedWhen(() => true));
     expect(new Set(Object.values(untouched))).toEqual(new Set([CLASSIC_THEME.accent]));
@@ -101,13 +102,14 @@ describe('the Theme accent row of the inspector', () => {
     await page.locator('[data-clip="player-card"]').click({ modifiers: ['Alt'] });
     await page.locator('[data-clip="beatmap-card"]').click({ modifiers: ['Control', 'Alt'] });
     await waitForInspector(page);
+    await setThemeOpen(page, true);
     await page.waitForSelector(ROW);
     expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
     expect(await page.getAttribute(ROW, 'data-mixed')).toBe('true');
     expect(await page.inputValue(FIELD)).toBe('');
     expect(await page.getAttribute(FIELD, 'placeholder')).toBe('Mixed');
     expect(await page.getAttribute(ROW, 'data-tip')).toBe(
-      'The selected clips differ: setting a colour sets it for all of them',
+      'The selected clips differ: setting a value sets it for all of them',
     );
     await saveShot(page, 'clip-accent-mixed');
     const before = accentsOf(await savedWhen(() => true));

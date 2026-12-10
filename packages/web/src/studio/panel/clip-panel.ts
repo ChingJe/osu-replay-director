@@ -43,7 +43,7 @@ import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
 import { gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
-import { accentRowOf } from './look-edits.ts';
+import { themeSectionOf } from './look-edits.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note } from './parts.ts';
 import { transformRows } from './transform-rows.ts';
@@ -278,7 +278,7 @@ function videoRows(
         }).element,
         'failStyle',
       ),
-      accentRowOf(state, [clip]),
+      themeSectionOf(state, [clip], ctx.styleFolds),
     );
   }
   if (clip.kind === 'playfield') {

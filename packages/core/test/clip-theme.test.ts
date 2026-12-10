@@ -287,6 +287,27 @@ describe('resetThemeItems', () => {
     expect(theme(whole.timeline, 'two').colours.text).toBe('#222222');
   });
 
+  it('puts the four judgement colours back together, in one step named for the row', () => {
+    const base = edited();
+    const colours = ['great', 'ok', 'meh', 'miss'] as const;
+    for (const colour of colours) {
+      (clipOf(base, 'one') as SceneClip).theme = withThemeItem(
+        (clipOf(base, 'one') as SceneClip).theme,
+        `judgement.${colour}`,
+        '#123456',
+      );
+    }
+    const { timeline: next, label } = ok(base, {
+      op: 'resetThemeItems',
+      clips: ['one'],
+      item: 'judgements',
+    });
+    expect(theme(next, 'one').colours.judgement).toEqual(ARC_THEME.colours.judgement);
+    // Nothing else of the theme is put back.
+    expect(theme(next, 'one').card.radius).toBe(20);
+    expect(label).toBe('Reset Judgements of Results');
+  });
+
   it('is refused for a clip whose theme names no built-in theme, and for an unknown item', () => {
     const base = edited();
     (clipOf(base, 'two') as SceneClip).theme = { ...HAIRLINE_THEME, baseId: 'mine' };

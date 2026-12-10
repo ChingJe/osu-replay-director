@@ -26,7 +26,7 @@ export function themeProperties(styledOwners: readonly PropertyOwner[]): ClipPro
   return [
     {
       id: 'theme:base',
-      row: null,
+      row: 'theme:base',
       owners,
       applies: themed,
       samples: (clip) =>
@@ -39,8 +39,7 @@ export function themeProperties(styledOwners: readonly PropertyOwner[]): ClipPro
     },
     ...THEME_ITEMS.map((item): ClipProperty => ({
       id: `theme:${item.id}`,
-      // The inspector has a row for the accent only; the other items get theirs with its Theme section.
-      row: item.id === 'accent' ? 'theme:accent' : null,
+      row: `theme:${item.id}`,
       owners,
       applies: themed,
       // One sample is enough: the independence check runs every property for every style.

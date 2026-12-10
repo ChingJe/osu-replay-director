@@ -55,10 +55,10 @@ export { clipsShowingPlayer } from './player-clips.ts';
 export {
   /** @internal Not used by another package yet. */
   themeItemsUsedBy,
-  /** @internal Not used by another package yet. */
   themeItemsUsedByAny,
   withClipTheme,
 } from './clip-theme.ts';
+export type { ThemedClip } from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,

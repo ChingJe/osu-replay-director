@@ -12,6 +12,7 @@ import type { ThumbnailStyleInput, ThumbnailStyleRows } from '../../thumbnail/st
 import { boardDataRows } from '../panel/board-data.ts';
 import { ModsDraft } from '../panel/mods-draft.ts';
 import { styleDetails, stylePicker } from '../panel/style-section.ts';
+import { themeSection } from '../panel/theme-section.ts';
 import type { StyleSectionInput } from '../panel/style-section.ts';
 import type { StyleFolds } from './style-fold.ts';
 
@@ -53,6 +54,7 @@ export function thumbnailStyleRows(
   });
   return {
     picker: (input) => stylePicker(section(input)),
+    theme: (input) => themeSection({ ...input.themeSection, owner: 'thumbnail', folds }),
     details: (input) => styleDetails(section(input)),
     board: (input) =>
       boardDataRows({

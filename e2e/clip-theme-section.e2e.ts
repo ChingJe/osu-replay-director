@@ -1,0 +1,644 @@
+// End-to-end check of the inspector's Theme section on a synthetic map played by Auto: it is folded
+// to one heading by default (the name of the theme it is based on and a swatch that sets the
+// accent while it stays folded), opens to Based on and every item in three groups, and keeps its
+// state with the style picker's folds, not in the project; a card changed in its fonts and colours
+// draws differently and two undos give the picture back; several clips of different themes read
+// Mixed and are written together in one step, and Based on gives each its whole theme; an edited
+// row has its label in the accent colour and a reset that shows on the pointer or the keyboard
+// without moving the label; a reset of several clips goes back to each one's own theme; choosing
+// a style of one of the four sets brings the set's theme when the theme is unedited, and the
+// tiles of the picker show the card as choosing would make it; and the section fits an inspector
+// 248 and 320 px wide. Screenshots go to test-results/e2e.
+import { BUILTIN_THEMES } from '@ord/core';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForInspector } from './inspector.ts';
+import { savedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { clickClip, openAutoStudio } from './studio-elements.ts';
+import {
+  FOLD,
+  HEADING_RESET,
+  HEADING_SWATCH,
+  INSPECTOR,
+  chooseOption,
+  row,
+  savedThemes,
+  setInspectorWidth,
+  setThemeOpen,
+  typeColour,
+  undo,
+  undoNames,
+} from './theme-section.ts';
+import { savedTimeline, selectClipAndShow } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+/** The id of a HUD element of the project. */
+let elementId: string;
+
+const PINK = '#ff5fa2';
+const YELLOW = '#ffcc00';
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  const timeline = await savedTimeline(page);
+  elementId = timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'element')!.id;
+}, 300_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The monitor's picture hash once it is exact. */
+async function monitorHash(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
+    timeout: 30_000,
+  });
+  return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+}
+
+/** Applies `edit` to the open studio as a user's control does; fails when it is refused. */
+async function applyToStudio(edit: unknown): Promise<void> {
+  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied as never), edit);
+  if (refused !== null) throw new Error(`The edit was refused: ${refused}`);
+}
+
+/** Selects the clips `ids` together (Alt picks one clip; Control adds). */
+async function selectTogether(ids: readonly string[]): Promise<void> {
+  // Each clip is clicked once first: that opens the folder of the track it is on.
+  for (const id of ids) await clickClip(page, id);
+  for (const [at, id] of ids.entries()) {
+    await page
+      .locator(`[data-clip="${id}"]`)
+      .first()
+      .click({ modifiers: at === 0 ? ['Alt'] : ['Control', 'Alt'] });
+  }
+  await waitForInspector(page);
+}
+
+const themeOf = async (id: string) => (await savedThemes(page))[id]!;
+
+/**
+ * The picture of the tile `selector` (a canvas) once it is drawn: a tile is blank until the pack has
+ * drawn it, and a blank one is the same as every other blank one.
+ */
+async function drawnPicture(selector: string): Promise<string> {
+  await page.waitForSelector(selector);
+  await page.waitForFunction((canvasSelector) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(canvasSelector);
+    if (canvas === null) return false;
+    const blank = document.createElement('canvas');
+    blank.width = canvas.width;
+    blank.height = canvas.height;
+    return canvas.toDataURL() !== blank.toDataURL();
+  }, selector);
+  return page.$eval(selector, (node) => (node as HTMLCanvasElement).toDataURL());
+}
+
+describe('the heading of the Theme section', () => {
+  it('is folded to one line by default, with the name of the theme and a swatch that sets the accent', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await page.waitForSelector(FOLD);
+    expect(await page.getAttribute(FOLD, 'aria-expanded')).toBe('false');
+    expect(await page.getAttribute(FOLD, 'aria-label')).toBe('Theme, based on Classic');
+    expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Classic');
+    // Only the heading: the swatch is the one control with a setting, and there is no row.
+    expect(await page.locator(`${INSPECTOR} [data-prop^="theme:"]`).count()).toBe(1);
+    expect(await page.locator(`${INSPECTOR} .studio-row--theme`).count()).toBe(0);
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(true);
+    await saveShot(page, 'theme-section-folded');
+  });
+
+  it('writes a colour chosen with the swatch to this clip alone, in one step, and stays folded', async () => {
+    const before = await monitorHash();
+    const themes = await savedThemes(page);
+    await page.locator(HEADING_SWATCH).fill(PINK);
+    await undoNames(page, 'Theme accent of Results');
+    const after = await savedThemes(page);
+    expect(after.results!.accent).toBe(PINK);
+    // No other clip changed.
+    for (const [id, theme] of Object.entries(themes)) {
+      if (id !== 'results') expect(after[id], id).toEqual(theme);
+    }
+    expect(await page.getAttribute(FOLD, 'aria-expanded')).toBe('false');
+    expect(await monitorHash()).not.toBe(before);
+    // Edited: the name is in the colour of an edited label, and says so.
+    const name = page.locator(`${INSPECTOR} [data-studio="theme-name"]`);
+    expect(await name.getAttribute('data-tip')).toBe('Based on Classic, edited');
+    expect(await name.getAttribute('class')).toContain('is-edited');
+    expect(await page.getAttribute(FOLD, 'aria-label')).toBe('Theme, based on Classic, edited');
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(false);
+    // The reset in the heading puts the whole theme back, in one step.
+    await page.click(HEADING_RESET);
+    await undoNames(page, 'Reset theme of Results');
+    expect((await themeOf('results')).accent).toBe(BUILTIN_THEMES.classic.accent);
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(true);
+  });
+
+  it('has the arrow, the swatch and the reset one after the other for the Tab key', async () => {
+    await page.focus(FOLD);
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest('[data-studio="theme-swatch"]') !== null,
+      ),
+    ).toBe(true);
+    // The reset is off while nothing is edited, so the key goes on past it.
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-studio'))).not.toBe(
+      'theme-reset',
+    );
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  });
+
+  it('leaves the studio keys alone while the swatch has the focus', async () => {
+    const state = () =>
+      page.evaluate(() => ({
+        playing: document.querySelector('.playback')?.getAttribute('data-state'),
+        undo: document.querySelector('[data-studio="undo"]')?.getAttribute('data-tip'),
+        tool: document.querySelector('[aria-pressed="true"][data-tool]')?.getAttribute('data-tool'),
+      }));
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+    await page.focus(`${INSPECTOR} [data-studio="theme-swatch"] input`);
+    const before = await state();
+    for (const key of ['Space', 's', 'x', 'Delete']) await page.keyboard.press(key);
+    expect(await state()).toEqual(before);
+    expect(await page.locator(`[data-clip="results"]`).count()).toBeGreaterThan(0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  });
+
+  it('opens with Based on and every item in three groups, and keeps the choice with the user’s folds', async () => {
+    await setThemeOpen(page, true);
+    const props = await page.$$eval(`${INSPECTOR} [data-prop^="theme:"]`, (nodes) =>
+      nodes.map((node) => node.getAttribute('data-prop')),
+    );
+    expect(props.slice(0, 3)).toEqual(['theme:base', 'theme:accent', 'theme:text']);
+    expect(props).toHaveLength(21);
+    expect(await page.locator(`${INSPECTOR} .studio-sec--group`).allTextContents()).toEqual([
+      'Colours',
+      'Type',
+      'Plates',
+    ]);
+    // Open, the name and the swatch are the rows `Based on` and `Theme accent`.
+    expect(await page.locator(`${INSPECTOR} [data-studio="theme-name"]`).count()).toBe(0);
+    expect(await page.locator(`${INSPECTOR} [data-studio="theme-swatch"]`).count()).toBe(0);
+    await saveShot(page, 'theme-section-open');
+    // The state belongs to the user's settings: the thumbnail workspace's section is open too…
+    await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+    await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
+    await page.waitForSelector(`.thumb-insp [data-studio="fold-theme"][aria-expanded="true"]`);
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+    await page.waitForSelector('.playback[data-workspace="video"]');
+    // … and the project does not keep it.
+    const saved = JSON.stringify((await savedProject(page)).project);
+    expect(saved).not.toMatch(/styleFolds|fold-theme/);
+  });
+
+  it('is open again after the studio is left and opened again', async () => {
+    await page.click('[data-tip="Back to the library"]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await page.waitForSelector(`${FOLD}[aria-expanded="true"]`);
+    await setThemeOpen(page, false);
+  });
+});
+
+describe('a card changed in its fonts and colours', () => {
+  it('draws differently, and one undo for each change gives the picture back', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, true);
+    const before = await monitorHash();
+    const theme = await themeOf('results');
+    await chooseOption(page, 'theme-fonts.numbers', 'outfit');
+    await undoNames(page, 'Theme numbers of Results');
+    expect((await themeOf('results')).fonts.numbers).toBe('outfit');
+    await typeColour(page, 'text', YELLOW);
+    await undoNames(page, 'Theme text of Results');
+    expect((await themeOf('results')).colours.text).toBe(YELLOW);
+    const changed = await monitorHash();
+    expect(changed).not.toBe(before);
+    await saveShot(page, 'theme-section-results');
+    await undo(page);
+    await undoNames(page, 'Theme numbers of Results');
+    await undo(page);
+    expect(await monitorHash()).toBe(before);
+    expect(await themeOf('results')).toEqual(theme);
+  });
+
+  it('writes corners in whole pixels and a letter spacing to hundredths', async () => {
+    const field = `${row('card.radius')} [data-field="theme-card.radius"]`;
+    await page.fill(field, '22');
+    await page.press(field, 'Enter');
+    await undoNames(page, 'Card corners of Results');
+    expect((await themeOf('results')).card.radius).toBe(22);
+    const spacing = `${row('letterSpacing')} [data-field="theme-letterSpacing"]`;
+    await page.fill(spacing, '0.137');
+    await page.press(spacing, 'Enter');
+    expect((await themeOf('results')).text.letterSpacing).toBe(0.14);
+    await undo(page);
+    await undo(page);
+  });
+});
+
+describe('several clips selected together', () => {
+  it('have one section; values that differ read Mixed; a value set goes to every clip in one step', async () => {
+    // The cards and an element start from the same theme: make them differ.
+    await applyToStudio({ op: 'setThemeBase', clips: ['beatmap-card'], base: 'block' });
+    await applyToStudio({
+      op: 'setThemeItem',
+      clips: ['player-card'],
+      item: 'text',
+      value: '#aa0000',
+    });
+    const before = await savedThemes(page);
+    await selectTogether(['player-card', 'beatmap-card', elementId]);
+    expect(await page.textContent(INSPECTOR)).toContain('3 items');
+    expect(await page.locator(`${INSPECTOR} [data-studio="theme-section"]`).count()).toBe(1);
+    // Folded: the name says Mixed (in italics) and the swatch is the dashed, empty one.
+    await setThemeOpen(page, false);
+    expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Mixed');
+    expect(await page.getAttribute(`${INSPECTOR} [data-studio="theme-name"]`, 'class')).toContain(
+      'is-mixed',
+    );
+    expect(await page.getAttribute(FOLD, 'aria-label')).toMatch(/different themes/);
+    expect(await page.getAttribute(`${INSPECTOR} [data-studio="theme-swatch"]`, 'class')).toContain(
+      'studio-swatch--mixed',
+    );
+    await saveShot(page, 'theme-section-multi-folded');
+    // Open: a colour is a dashed swatch and an empty field, a font and Based on say Mixed.
+    await setThemeOpen(page, true);
+    const text = row('text');
+    expect(await page.getAttribute(text, 'data-mixed')).toBe('true');
+    expect(await page.getAttribute(`${text} .studio-swatch`, 'class')).toContain(
+      'studio-swatch--mixed',
+    );
+    expect(await page.inputValue(`${text} [data-field="theme-text"]`)).toBe('');
+    expect(await page.getAttribute(`${text} [data-field="theme-text"]`, 'placeholder')).toBe(
+      'Mixed',
+    );
+    expect(await page.textContent(`${row('base')} .select__btn .val`)).toBe('Mixed');
+    expect(await page.textContent(`${row('fonts.numbers')} .select__btn .val`)).toBe('Mixed');
+    await saveShot(page, 'theme-section-multi-open');
+    await typeColour(page, 'text', '#00aa00');
+    await undoNames(page, 'Theme text of 3 clips');
+    const after = await savedThemes(page);
+    for (const id of ['player-card', 'beatmap-card', elementId]) {
+      expect(after[id]!.colours.text, id).toBe('#00aa00');
+    }
+    // The clips that were not selected are as they were.
+    expect(after.results).toEqual(before.results);
+    // One undo gives all three back.
+    await undo(page);
+    expect(await savedThemes(page)).toEqual(before);
+  });
+
+  it('take a whole built-in theme from Based on, and then nothing reads Mixed', async () => {
+    await selectTogether(['player-card', 'beatmap-card', elementId]);
+    await setThemeOpen(page, true);
+    await chooseOption(page, 'theme-base', 'block');
+    const after = await savedThemes(page);
+    for (const id of ['player-card', 'beatmap-card', elementId]) {
+      expect(after[id], id).toEqual(BUILTIN_THEMES.block);
+    }
+    expect(
+      await page.locator(`${INSPECTOR} [data-studio="theme-section"] [data-mixed]`).count(),
+    ).toBe(0);
+    expect(await page.textContent(`${row('base')} .select__btn .val`)).toBe('Block');
+    await undo(page);
+  });
+
+  it('put each clip back to its own theme from the reset of a row, in one step', async () => {
+    // One clip based on Classic, one on Block, and the text edited in both.
+    await applyToStudio({ op: 'setThemeBase', clips: ['player-card'], base: 'classic' });
+    await applyToStudio({ op: 'setThemeBase', clips: ['beatmap-card'], base: 'block' });
+    await applyToStudio({
+      op: 'setThemeItem',
+      clips: ['player-card', 'beatmap-card'],
+      item: 'text',
+      value: '#123456',
+    });
+    await selectTogether(['player-card', 'beatmap-card']);
+    await setThemeOpen(page, true);
+    await page.hover(row('text'));
+    await page.click(`${row('text')} .studio-theme__back`);
+    await undoNames(page, 'Reset Theme text of 2 clips');
+    const themes = await savedThemes(page);
+    expect(themes['player-card']!.colours.text).toBe(BUILTIN_THEMES.classic.colours.text);
+    expect(themes['beatmap-card']!.colours.text).toBe(BUILTIN_THEMES.block.colours.text);
+    await undo(page);
+    await undoNames(page, 'Theme text of 2 clips');
+  });
+});
+
+describe('the reset of an edited row', () => {
+  it('is the label in the accent colour, a reset that shows on the pointer or the keyboard, and the value of the built-in theme', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, true);
+    const text = row('text');
+    const back = `${text} .studio-theme__back`;
+    // Not edited: no reset, and the label has the colour of the others.
+    expect(await page.locator(back).count()).toBe(0);
+    const labelColour = (selector: string) =>
+      page.$eval(`${selector} .studio-row__label`, (node) => getComputedStyle(node).color);
+    const plain = await labelColour(text);
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: '#123456' });
+    await waitForInspector(page);
+    await page.waitForSelector(back, { state: 'attached' });
+    expect(await labelColour(text)).not.toBe(plain);
+    // At rest it is invisible and the label is whole; the pointer on the row shows it over the label's end.
+    const opacity = () => page.$eval(back, (node) => getComputedStyle(node).opacity);
+    const labelBox = async () => (await page.locator(`${text} .studio-row__label`).boundingBox())!;
+    const resting = await labelBox();
+    await page.mouse.move(0, 0);
+    expect(await opacity()).toBe('0');
+    await page.hover(text);
+    await page.waitForFunction(
+      (selector) => getComputedStyle(document.querySelector(selector)!).opacity === '1',
+      back,
+    );
+    expect(await labelBox()).toEqual(resting);
+    expect(await page.getAttribute(back, 'data-tip')).toBe('Back to Classic’s');
+    await saveShot(page, 'theme-section-edited-row');
+    // The keyboard shows it too: Shift+Tab from the row's own control (its swatch) reaches the reset.
+    await page.mouse.move(0, 0);
+    await page.focus(`${text} .studio-swatch input`);
+    await page.keyboard.press('Shift+Tab');
+    expect(
+      await page.evaluate(() => document.activeElement?.classList.contains('studio-theme__back')),
+    ).toBe(true);
+    expect(await opacity()).toBe('1');
+    await page.keyboard.press('Enter');
+    await undoNames(page, 'Reset Theme text of Results');
+    expect((await themeOf('results')).colours.text).toBe(BUILTIN_THEMES.classic.colours.text);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(await page.locator(back).count()).toBe(0);
+  });
+
+  it('is in the heading for the whole theme, which is off while nothing is edited', async () => {
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(true);
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'card.radius', value: 22 });
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: '#654321' });
+    await waitForInspector(page);
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(false);
+    expect(await page.getAttribute(`${INSPECTOR} .studio-theme__reset`, 'data-tip')).toBe(
+      'Reset the theme to Classic',
+    );
+    await page.click(HEADING_RESET);
+    await undoNames(page, 'Reset theme of Results');
+    expect(await themeOf('results')).toEqual(BUILTIN_THEMES.classic);
+    expect(await page.locator(HEADING_RESET).isDisabled()).toBe(true);
+  });
+});
+
+describe('choosing a style of one of the four sets', () => {
+  it('brings the set’s theme while the theme is unedited, and keeps an edited theme', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+    expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Classic');
+    const classic = await themeOf('results');
+    // The tile of Block shows the card in Block’s theme before it is chosen, as it is after.
+    const tile = (style: string) => `${INSPECTOR} [data-style="builtin:results.${style}"] canvas`;
+    const unedited = await drawnPicture(tile('block'));
+    await page.click(`${INSPECTOR} [data-style="builtin:results.block"]`);
+    await undoNames(page, 'Style of Results');
+    await waitForInspector(page);
+    expect(await themeOf('results')).toEqual(BUILTIN_THEMES.block);
+    expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Block');
+    // The same picture, now with the style in use.
+    expect(await drawnPicture(tile('block'))).toBe(unedited);
+    await saveShot(page, 'theme-section-switch');
+    // An edit keeps the theme through the next switch, and the tile of Hairline then draws in it.
+    const hairlineUnedited = await drawnPicture(tile('hairline'));
+    await setThemeOpen(page, true);
+    await typeColour(page, 'text', YELLOW);
+    await setThemeOpen(page, false);
+    expect(await page.getAttribute(`${INSPECTOR} [data-studio="theme-name"]`, 'class')).toContain(
+      'is-edited',
+    );
+    expect(await drawnPicture(tile('hairline'))).not.toBe(hairlineUnedited);
+    await page.click(`${INSPECTOR} [data-style="builtin:results.hairline"]`);
+    await undoNames(page, 'Style of Results');
+    await waitForInspector(page);
+    const kept = await themeOf('results');
+    expect(kept.baseId).toBe('block');
+    expect(kept.colours.text).toBe(YELLOW);
+    expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Block');
+    expect(
+      (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.id === 'results' && clip.kind === 'scene'),
+    ).toMatchObject({ styleId: 'builtin:results.hairline' });
+    // One undo gives the style back, and the next the text; the theme was Block’s throughout.
+    await undo(page);
+    await undoNames(page, 'Theme text of Results');
+    expect((await themeOf('results')).baseId).toBe('block');
+    await undo(page);
+    await undo(page);
+    expect(await themeOf('results')).toEqual(classic);
+  });
+
+  it('draws the card as a card set up in that style and theme from the start', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    const frame = async (): Promise<string> => {
+      await waitForInspector(page);
+      await page.waitForFunction(
+        () => window.__ordTestPreview?.snapshot().exact === true,
+        undefined,
+        { timeout: 30_000 },
+      );
+      return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+    };
+    const pick = async (style: string): Promise<void> => {
+      await page.click(`${INSPECTOR} [data-style="builtin:results.${style}"]`);
+      await undoNames(page, 'Style of Results');
+    };
+    const classic = await themeOf('results');
+    const arcFrame = await frame();
+    // An unedited card changes to Block: the frame is the one of a card that was set to the Block
+    // theme first and then given the Block style.
+    await pick('block');
+    const switched = await frame();
+    expect(switched).not.toBe(arcFrame);
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'block' });
+    await pick('block');
+    expect(await frame()).toBe(switched);
+    // An edited Block theme goes with the card on to Hairline.
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: YELLOW });
+    await pick('hairline');
+    const carried = await frame();
+    expect(carried).not.toBe(switched);
+    // The same card set up the other way round: Hairline's own card first, then the theme.
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'classic' });
+    await pick('hairline');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'block' });
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: YELLOW });
+    expect(await frame()).toBe(carried);
+    // The card is left as it was found.
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'classic' });
+    expect(await themeOf('results')).toEqual(classic);
+  });
+});
+
+/** A picture of the inspector alone, a little wider so that a tip beside it shows; its width is checked. */
+async function inspectorShot(name: string, width: number): Promise<void> {
+  const box = (await page.locator(INSPECTOR).boundingBox())!;
+  expect(Math.abs(box.width - width), `the panel is ${box.width} px wide`).toBeLessThanOrEqual(1);
+  await saveShot(page, name, {
+    clip: { x: box.x - 24, y: box.y, width: box.width + 24, height: box.height },
+  });
+}
+
+describe('the section in an inspector 248 and 320 px wide', () => {
+  for (const width of [248, 320]) {
+    it(`fits at ${width} px, folded and open`, async () => {
+      await setInspectorWidth(page, width);
+      await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'director' });
+      await selectClipAndShow(page, '[data-clip="results"]');
+      await setThemeOpen(page, false);
+      const panel = (await page.locator(INSPECTOR).boundingBox())!;
+      const within = async (selector: string) => {
+        const box = (await page.locator(selector).first().boundingBox())!;
+        expect(box.x, selector).toBeGreaterThanOrEqual(panel.x - 0.5);
+        expect(box.x + box.width, selector).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+      };
+      // Folded: the whole line is in the panel, `Showcase` is not cut.
+      for (const part of [
+        FOLD,
+        `${INSPECTOR} [data-studio="theme-name"]`,
+        `${INSPECTOR} [data-studio="theme-swatch"]`,
+        `${INSPECTOR} [data-studio="theme-reset"]`,
+      ]) {
+        await within(part);
+      }
+      expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Showcase');
+      expect(
+        await page.$eval(
+          `${INSPECTOR} [data-studio="theme-name"]`,
+          (node) => node.scrollWidth <= node.clientWidth,
+        ),
+      ).toBe(true);
+      await inspectorShot(`theme-panel-folded-${width}`, width);
+      await setThemeOpen(page, true);
+      // Open: every control is in the panel, there is no sideways scroll, a hex colour shows whole.
+      const controls = await page.$$eval(
+        `${INSPECTOR} [data-studio="theme-section"] input, ${INSPECTOR} [data-studio="theme-section"] .select__btn, ${INSPECTOR} [data-studio="theme-section"] [role="switch"]`,
+        (nodes) =>
+          nodes.map((node) => {
+            const box = node.getBoundingClientRect();
+            return {
+              left: box.left,
+              right: box.right,
+              what: node.getAttribute('aria-label') ?? '',
+            };
+          }),
+      );
+      expect(controls.length).toBeGreaterThan(20);
+      for (const control of controls) {
+        expect(control.left, control.what).toBeGreaterThanOrEqual(panel.x - 0.5);
+        expect(control.right, control.what).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+      }
+      // The Theme section keeps to the panel (another part of the panel may be wider at 248 px).
+      const wide = await page.$eval(`${INSPECTOR} [data-studio="theme-section"]`, (node) => {
+        const edge = node.getBoundingClientRect().right;
+        return {
+          scroll: node.scrollWidth - node.clientWidth,
+          over: [...node.querySelectorAll('*')]
+            // The colour input of a swatch is larger than the swatch, which clips it.
+            .filter((child) => child.parentElement?.closest('.studio-swatch') == null)
+            .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
+            .slice(0, 6)
+            .map(
+              (child) =>
+                `${child.tagName}|${child.getAttribute('aria-label')}|${child.getAttribute('type')}|${Math.round(child.getBoundingClientRect().right - edge)}`,
+            ),
+        };
+      });
+      expect(wide, 'no sideways scroll').toEqual({ scroll: 0, over: [] });
+      expect(
+        await page.$eval(
+          `${row('text')} [data-field="theme-text"]`,
+          (node) =>
+            (node as HTMLInputElement).scrollWidth <= (node as HTMLInputElement).clientWidth,
+        ),
+        'the colour is shown whole',
+      ).toBe(true);
+      // The four judgement swatches are all in the panel.
+      for (const colour of ['great', 'ok', 'meh', 'miss']) {
+        await within(row(`judgement.${colour}`));
+      }
+      // The label of a row is not cut by the reset, which is not there at rest.
+      for (const label of await page.$$eval(`${INSPECTOR} .studio-row--theme`, (rows) =>
+        rows.map((node) => {
+          const text = node.querySelector('.studio-row__label')!.getBoundingClientRect();
+          const control = node.children[1]!.getBoundingClientRect();
+          return { right: text.right, left: control.left };
+        }),
+      )) {
+        // The longest label (`Theme numbers`, 98 px) runs into the 8 px gap and no further.
+        expect(label.right).toBeLessThanOrEqual(label.left + 1);
+      }
+      await page.mouse.move(0, 0);
+      await page.hover(row('surfaceAlpha'));
+      await page.waitForSelector('[data-tip]');
+      await inspectorShot(`theme-panel-open-${width}`, width);
+    });
+  }
+
+  it('shows several clips with differing themes as Mixed at both widths', async () => {
+    await applyToStudio({ op: 'setThemeBase', clips: ['beatmap-card'], base: 'block' });
+    await selectTogether(['player-card', 'beatmap-card']);
+    for (const width of [248, 320]) {
+      await setInspectorWidth(page, width);
+      await setThemeOpen(page, false);
+      await inspectorShot(`theme-panel-multi-folded-${width}`, width);
+      expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Mixed');
+      await setThemeOpen(page, true);
+      await inspectorShot(`theme-panel-multi-open-${width}`, width);
+    }
+    await setInspectorWidth(page, 300);
+  });
+
+  it('shows a greyed row with its tip at both widths', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    for (const width of [248, 320]) {
+      await setInspectorWidth(page, width);
+      await waitForInspector(page);
+      // The card's style does not draw `Theme muted` (or something else): find a greyed row.
+      const off = page.locator(`${INSPECTOR} .studio-row--theme-off`).first();
+      expect(await off.count()).toBeGreaterThan(0);
+      const tip = await off.getAttribute('data-tip');
+      expect(tip).toBe('This clip’s style does not use it.');
+      // The pointer comes from outside: a tip shows when it arrives on the row.
+      // Scrolled into view first: a scroll hides a tip, and hovering would scroll it there.
+      await off.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await off.hover();
+      await page.waitForSelector('.tooltip.is-open');
+      await page.waitForFunction(
+        (text) =>
+          [...document.querySelectorAll('.tooltip, [role="tooltip"]')].some(
+            (node) => node.textContent === text,
+          ),
+        tip,
+      );
+      await inspectorShot(`theme-panel-greyed-${width}`, width);
+    }
+    await setInspectorWidth(page, 300);
+  });
+});

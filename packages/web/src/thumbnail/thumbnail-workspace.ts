@@ -62,7 +62,7 @@ import type { ThumbnailScene } from './render.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
-import type { ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
+import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
 import { YoutubePanel } from './youtube-panel.ts';
@@ -227,7 +227,7 @@ export class ThumbnailWorkspace {
     this.accentPicker.addEventListener('input', accent);
     this.accentPicker.addEventListener('change', () => {
       accent();
-      state.finish('Thumbnail accent');
+      state.finish('Theme accent of Thumbnail');
     });
     this.modIcons = createModIconsControl(state);
     this.zoom = el('span', { class: 'studio-readout' });
@@ -397,14 +397,22 @@ export class ThumbnailWorkspace {
     ]);
   }
 
-  private styleInput(): ThumbnailStyleInput {
+  /** What the style rows are made with: the design as drawn and as committed, and how it is changed. */
+  private styleHost(): StyleInputHost {
     const { state } = this.config;
-    return thumbnailStyleInput({
+    return {
       scene: () => this.scene(),
       committed: () => state.committed.thumbnail,
       commit: (design, label) => this.commit(design, label),
+      preview: (design) => state.preview({ thumbnail: design }),
+      finish: (label) => state.finish(label),
+      cancel: () => void state.cancel(),
       replayMods: () => this.config.replayMods(),
-    });
+    };
+  }
+
+  private styleInput(): ThumbnailStyleInput {
+    return thumbnailStyleInput(this.styleHost());
   }
 
   private scene(): ThumbnailScene {
@@ -544,15 +552,7 @@ export class ThumbnailWorkspace {
           sourceValues: () => this.sources.data?.facts.values ?? null,
           files: libraryFileChooser(this.config.toast),
           toast: (message) => this.config.toast(message, 'error'),
-          boardRows: () =>
-            this.config.styleRows.board(
-              thumbnailBoardInput({
-                scene: () => this.scene(),
-                committed: () => state.committed.thumbnail,
-                commit: (design, label) => this.commit(design, label),
-                replayMods: () => this.config.replayMods(),
-              }),
-            ),
+          boardRows: () => this.config.styleRows.board(thumbnailBoardInput(this.styleHost())),
         }),
       );
       return;

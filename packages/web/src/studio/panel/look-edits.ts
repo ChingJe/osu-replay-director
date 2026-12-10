@@ -4,27 +4,70 @@
  * step of the studio's history.
  */
 
-import type { StyledType } from '@ord/core';
+import { baseThemeOf } from '@ord/core';
+import type { ComponentTheme, StyledType, ThemeItem, ThemeItemId } from '@ord/core';
+import { themeItemsUsedByAny } from '@ord/core/edit';
+import type { ThemedClip, TimelineEdit } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
-import { accentRow } from '../../ui/options-form.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
+import type { StyleFolds } from '../style/style-fold.ts';
 import type { StyleSectionInput } from './style-section.ts';
+import type { ThemeEdits } from '../../ui/theme-edits.ts';
+import { themeSection } from './theme-section.ts';
 
 /**
- * The accent row of the clips `clips` (clips that have a theme): the accent they share (null when
- * they differ) and setting one, which is one `setThemeItem` of those clips, one step of the history.
+ * What changing the theme of the clips `clips` (clips that have one) does: each change is one
+ * `setThemeItem`, `setThemeBase` or `resetThemeItems` of those clips, one step of the history (a
+ * drag of a number is one step as a whole). A reset of a clip that is not based on a built-in theme
+ * has nothing to go back to, so it leaves that clip out.
  */
-export function accentOf(
+export function themeEdits(
   state: StudioState,
-  clips: readonly { readonly id: string; readonly theme: { readonly accent: string } }[],
-): NonNullable<StyleSectionInput['accent']> {
+  clips: readonly { readonly id: string; readonly theme: Readonly<ComponentTheme> }[],
+): ThemeEdits {
   const ids = clips.map((clip) => clip.id);
-  const first = clips[0]?.theme.accent ?? null;
-  const same = clips.every((clip) => clip.theme.accent === first);
+  const item = (target: Readonly<ThemeItem>, value: string | number | boolean): TimelineEdit => ({
+    op: 'setThemeItem',
+    clips: ids,
+    item: target.id as ThemeItemId,
+    value,
+  });
   return {
-    value: same ? first : null,
-    onChange: (accent) =>
-      void state.edit({ op: 'setThemeItem', clips: ids, item: 'accent', value: accent }),
+    set: (target, value) => void state.edit(item(target, value)),
+    preview: (target, value) => void state.previewEdit(item(target, value)),
+    // The drag's own step is named by the edit it showed; this is what a drag that showed nothing is called.
+    finish: (target) => state.finish(target.label),
+    cancel: () => void state.cancel(),
+    setBase: (base) => void state.edit({ op: 'setThemeBase', clips: ids, base }),
+    reset: (target) => {
+      const based = clips
+        .filter((clip) => baseThemeOf(clip.theme) !== undefined)
+        .map((clip) => clip.id);
+      if (based.length === 0) return;
+      void state.edit({
+        op: 'resetThemeItems',
+        clips: based,
+        ...(target === null
+          ? {}
+          : { item: target === 'judgements' ? target : (target.id as ThemeItemId) }),
+      });
+    },
   };
+}
+
+/** The Theme section of the clips `clips` (clips that have a theme), for a panel that has no style section to put it in. */
+export function themeSectionOf(
+  state: StudioState,
+  clips: readonly ThemedClip[],
+  folds: StyleFolds,
+): HTMLElement {
+  return themeSection({
+    themes: clips.map((clip) => clip.theme),
+    used: themeItemsUsedByAny(clips, currentStyles()),
+    owner: 'clips',
+    folds,
+    edits: themeEdits(state, clips),
+  });
 }
 
 /**
@@ -48,13 +91,4 @@ export function lookEdits(
       void state.edit({ op: 'setLook', clips: ids, option: { key, value } }),
     onReset: () => void state.edit({ op: 'setLook', clips: ids, resetOptions: true }),
   };
-}
-
-/** The accent row of `clips` (clips that have a theme), for a panel that has no style section to put it in. */
-export function accentRowOf(
-  state: StudioState,
-  clips: readonly { readonly id: string; readonly theme: { readonly accent: string } }[],
-): HTMLElement {
-  const { value, onChange } = accentOf(state, clips);
-  return accentRow({ accent: value, onChange });
 }

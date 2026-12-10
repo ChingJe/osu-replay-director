@@ -74,14 +74,24 @@ export function setThemeBase(draft: Draft, edit: SetThemeBase): Outcome {
   return { label: `Theme of ${name}` };
 }
 
+/** The four judgement colours, which the Inspector shows (and puts back) as one row. */
+const JUDGEMENT_ITEMS = ['judgement.great', 'judgement.ok', 'judgement.meh', 'judgement.miss'];
+
 export function resetThemeItems(draft: Draft, edit: ResetThemeItems): Outcome {
-  const item = edit.item === undefined ? null : itemOf(edit.item);
+  const items =
+    edit.item === undefined
+      ? null
+      : (edit.item === 'judgements' ? JUDGEMENT_ITEMS : [edit.item]).map(itemOf);
+  const what = edit.item === 'judgements' ? 'Judgements' : items?.[0]?.label;
   const { clips, name } = themedClips(draft, edit.clips);
   for (const clip of clips) {
     if (baseThemeOf(clip.theme) === undefined) {
       refuse(`The theme of ${clipName(clip)} is not based on a built-in theme`);
     }
-    clip.theme = item === null ? withThemeReset(clip.theme) : withThemeItemReset(clip.theme, item);
+    let theme = clip.theme;
+    if (items === null) theme = withThemeReset(theme);
+    else for (const item of items) theme = withThemeItemReset(theme, item);
+    clip.theme = theme;
   }
-  return { label: item === null ? `Reset theme of ${name}` : `Reset ${item.label} of ${name}` };
+  return { label: items === null ? `Reset theme of ${name}` : `Reset ${what} of ${name}` };
 }

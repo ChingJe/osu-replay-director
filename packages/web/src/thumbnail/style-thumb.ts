@@ -6,7 +6,7 @@
  * the tile is blank.
  */
 
-import { defaultOptions, resolveOptions } from '@ord/core';
+import { defaultOptions, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { StyleDefinition } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ThumbnailScene } from './render.ts';
@@ -34,8 +34,14 @@ export function thumbnailStyleTile(
   const options = current
     ? resolveOptions(style.options, scene.design.options).values
     : defaultOptions(style.options);
+  // The tile shows the thumbnail as choosing the style would make it: a style of a set in the
+  // set's theme while the thumbnail's theme is unedited.
+  const theme = current ? scene.design.theme : themeAfterStyleChange(scene.design.theme, style.id);
   const request = styleRequest(
-    { ...scene, design: { ...scene.design, styleId: style.id, options, styleHidden: false } },
+    {
+      ...scene,
+      design: { ...scene.design, styleId: style.id, options, theme, styleHidden: false },
+    },
     SIZE,
   );
   if (request === null) return tile;
