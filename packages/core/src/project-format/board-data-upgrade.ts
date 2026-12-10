@@ -18,6 +18,7 @@ import {
   boardQueryToOptions,
 } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
+import { leaderboardOrderOf } from '../widgets/leaderboard-order.ts';
 import { leaderboardSizeFrom } from '../widgets/leaderboard-size.ts';
 import { LEADERBOARD_SIZE_KEY } from '../widgets/leaderboard-size.ts';
 import { modsFilterFromOptions } from '../widgets/leaderboard-filter.ts';
@@ -54,7 +55,7 @@ function legacyBoardQuery(styles: StyleRegistry, clip: StoredBoardClip): BoardQu
   const values = resolveStoredOptions(style, stored).values;
   const order = values.order;
   return {
-    order: order === 'pp' || order === 'score' ? order : MISSING_LEADERBOARD_ORDER,
+    order: leaderboardOrderOf(order, MISSING_LEADERBOARD_ORDER),
     size: leaderboardSizeFrom(values[LEADERBOARD_SIZE_KEY]),
     mods: modsFilterFromOptions(stored),
   };

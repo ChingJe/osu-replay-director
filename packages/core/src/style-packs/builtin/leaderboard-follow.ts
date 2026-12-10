@@ -6,6 +6,8 @@
  * pack, one of them visible: the fixed list is what the pack drew before it could follow.
  */
 
+import { FOLLOW_ANCHORS } from '../follow-names.ts';
+import type { FollowAnchor } from '../follow-names.ts';
 import type { StyleNode, StyleParam, StylePackManifest } from '../types.ts';
 
 /** The expression that tells the window shows (the `List` option). */
@@ -29,17 +31,19 @@ const LIST_MODE_PARAM: StyleParam = {
   ],
 };
 
+const ANCHOR_LABELS: Readonly<Record<FollowAnchor, string>> = {
+  bottom: 'Bottom',
+  second: '2nd from bottom',
+  middle: 'Middle',
+};
+
 /** Where the player's row stands while the list scrolls. */
 const ANCHOR_PARAM: StyleParam = {
   key: 'anchor',
   kind: 'enum',
   label: 'Player position',
   default: 'bottom',
-  choices: [
-    { value: 'bottom', label: 'Bottom' },
-    { value: 'second', label: '2nd from bottom' },
-    { value: 'middle', label: 'Middle' },
-  ],
+  choices: FOLLOW_ANCHORS.map((value) => ({ value, label: ANCHOR_LABELS[value] })),
   enabledIf: FOLLOWING,
 };
 

@@ -8,3 +8,8 @@ import type { LeaderboardOrder } from './widget-data.ts';
 
 /** What the leaderboard ranks by when nothing says: what a new leaderboard element has. */
 export const DEFAULT_LEADERBOARD_ORDER: LeaderboardOrder = 'pp';
+
+/** `value` when it is a way to rank, else `fallback`. */
+export function leaderboardOrderOf(value: unknown, fallback: LeaderboardOrder): LeaderboardOrder {
+  return value === 'pp' || value === 'score' ? value : fallback;
+}

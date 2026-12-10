@@ -14,13 +14,13 @@
 
 import { clamp } from '../../math.ts';
 import { rankOfPlace, rankText } from '../../widgets/leaderboard-rank.ts';
+import { FOLLOW_ANCHORS } from '../follow-names.ts';
+import type { FollowAnchor } from '../follow-names.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { CompiledFollow } from './program.ts';
 import type { EvalScope } from './scope.ts';
 import type { Item, Value } from './values.ts';
-
-export type FollowAnchor = 'bottom' | 'second' | 'middle';
 
 /** The options of a follow, as the pack's parameters give them for one element. */
 export interface FollowOptions {
@@ -81,7 +81,7 @@ export function followOptions(follow: CompiledFollow, scope: EvalScope): FollowO
   }
   return {
     rows: clamp(Math.trunc(rows), 1, STYLE_PACK_LIMITS.followRows),
-    anchor: anchor === 'second' || anchor === 'middle' ? anchor : 'bottom',
+    anchor: FOLLOW_ANCHORS.find((candidate) => candidate === anchor) ?? 'bottom',
     duration: clamp(duration, 0, MAX_DURATION),
     places: Math.max(1, places),
     stretch: clamp(stretch, 1, MAX_STRETCH),
