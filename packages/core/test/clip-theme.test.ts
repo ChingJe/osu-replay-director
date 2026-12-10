@@ -308,6 +308,22 @@ describe('the theme of a clip put in later', () => {
     expect(made).not.toBe(theme(base, 'card'));
   });
 
+  it('is a copy of an edited theme, item by item, that shares no layer with its source', () => {
+    const edited = withThemeItem(
+      withThemeItem(BLOCK_THEME, 'text', '#102030'),
+      'judgement.miss',
+      '#aa0000',
+    );
+    const base = withClipTheme(themed(), edited, ['scene']);
+    const made = newClipTheme(base, CLASSIC_THEME);
+    expect(made).toEqual(edited);
+    expect(made.baseId).toBe('block');
+    made.colours.judgement.miss = '#000001';
+    made.colours.text = '#000002';
+    expect(theme(base, 'card').colours.judgement.miss).toBe('#aa0000');
+    expect(theme(base, 'card').colours.text).toBe('#102030');
+  });
+
   it('is the fallback when there is no clip with a theme', () => {
     expect(newClipTheme(timeline({ video: [] }), classicThemeWithAccent(PINK)).accent).toBe(PINK);
   });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { THEME_INFO } from '../src/style-packs/catalogue.ts';
 import { themeTones, themeValues } from '../src/style-packs/run/theme-values.ts';
 import { colourOfNumber, mixRgb } from '../src/style-packs/run/values.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 
 describe('colours as 0xrrggbb numbers', () => {
@@ -47,5 +48,67 @@ describe('the values of a theme', () => {
     expect(values.get('theme.faint')).toEqual({ kind: 'colour', r: 0x8e, g: 0x96, b: 0xa7, a: 1 });
     expect(values.get('theme.card.plate')).toBe(CLASSIC_THEME.card.plate);
     expect(values.get('theme.card.radius')).toBe(CLASSIC_THEME.card.radius);
+  });
+});
+
+describe('the names and forms of the values of a theme, as a pack written for them reads them', () => {
+  it('are pinned: a name or a form that changes breaks the packs that use it', () => {
+    const forms = [...themeValues(CLASSIC_THEME)].map(([name, value]) => [
+      name,
+      typeof value === 'object' ? value.kind : typeof value,
+    ]);
+    expect(forms).toEqual([
+      ['theme.accent', 'colour'],
+      ['theme.text', 'colour'],
+      ['theme.muted', 'colour'],
+      ['theme.soft', 'colour'],
+      ['theme.faint', 'colour'],
+      ['theme.surface', 'colour'],
+      ['theme.surfaceSolid', 'colour'],
+      ['theme.surfaceAlpha', 'number'],
+      ['theme.border', 'colour'],
+      ['theme.judgement.great', 'colour'],
+      ['theme.judgement.ok', 'colour'],
+      ['theme.judgement.meh', 'colour'],
+      ['theme.judgement.miss', 'colour'],
+      ['theme.plate', 'string'],
+      ['theme.shadow', 'number'],
+      ['theme.letterSpacing', 'number'],
+      ['theme.uppercase', 'boolean'],
+      ['theme.card.plate', 'string'],
+      ['theme.card.radius', 'number'],
+      ['theme.display', 'string'],
+      ['theme.body', 'string'],
+      ['theme.numbers', 'string'],
+    ]);
+  });
+
+  it('give the plates, the borders and the fonts the forms the cards use', () => {
+    const values = themeValues(CLASSIC_THEME);
+    expect(values.get('theme.border')).toEqual({ kind: 'colour', r: 255, g: 255, b: 255, a: 0.1 });
+    expect(values.get('theme.surface')).toMatchObject({
+      kind: 'colour',
+      a: CLASSIC_THEME.colours.surfaceAlpha,
+    });
+    expect([
+      values.get('theme.display'),
+      values.get('theme.body'),
+      values.get('theme.numbers'),
+    ]).toEqual(['display', 'body', 'numbers']);
+  });
+});
+
+describe('the square looks of the cards', () => {
+  it('do not read the corner radius of the theme: Block, Hairline and Arcade draw square corners', () => {
+    const square = CARD_MANIFESTS.filter((manifest) =>
+      /\.(block|hairline|arcade)$/.test(manifest.id),
+    );
+    expect(square).toHaveLength(9);
+    for (const manifest of square)
+      expect(JSON.stringify(manifest), manifest.id).not.toContain('theme.card.radius');
+    const arc = CARD_MANIFESTS.filter((manifest) => manifest.id.endsWith('.arc'));
+    expect(arc).toHaveLength(3);
+    for (const manifest of arc)
+      expect(JSON.stringify(manifest), manifest.id).toContain('theme.card.radius');
   });
 });
