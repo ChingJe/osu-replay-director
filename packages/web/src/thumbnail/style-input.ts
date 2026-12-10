@@ -4,17 +4,32 @@
  */
 
 import {
+  THEME_ITEMS,
   THUMBNAIL_TYPE,
   applyStyle,
+  baseThemeOf,
   defaultOptions,
   keepingBoardData,
   resolveOptions,
   switchThumbnailStyle,
+  themeItemsUsedByThumbnail,
+  withBuiltinTheme,
+  withThemeItem,
+  withThemeItemReset,
+  withThemeReset,
 } from '@ord/core';
-import type { InstalledStylePack, OptionValue, StyleDefinition, ThumbnailDesign } from '@ord/core';
+import type {
+  ComponentTheme,
+  InstalledStylePack,
+  OptionValue,
+  StyleDefinition,
+  ThemeItemId,
+  ThumbnailDesign,
+} from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import type { ThemeEdits } from '../ui/theme-edits.ts';
 import type { ThumbnailScene } from './render.ts';
 import { resolvedStyle } from './style-layer.ts';
 import { thumbnailStyleTile } from './style-thumb.ts';
@@ -33,6 +48,13 @@ export interface ThumbnailStyleInput {
   readonly onInstalled: (pack: InstalledStylePack) => void;
   readonly onOption: (key: string, value: OptionValue) => void;
   readonly onReset: () => void;
+  /** The thumbnail's own theme: what the Theme section shows and how a change is made. */
+  readonly themeSection: {
+    readonly themes: readonly [Readonly<ComponentTheme>];
+    /** The items its style draws from. */
+    readonly used: ReadonlySet<ThemeItemId>;
+    readonly edits: ThemeEdits;
+  };
 }
 
 /** What the Data tab's board rows (which scores the thumbnail's place is among) are made from. */
@@ -52,6 +74,8 @@ export interface ThumbnailBoardInput {
 /** The style picker and the rows under it, and the board rows of the Data tab, made by the studio. */
 export interface ThumbnailStyleRows {
   picker(input: ThumbnailStyleInput): HTMLElement;
+  /** The Theme section of the thumbnail's own theme. */
+  theme(input: ThumbnailStyleInput): HTMLElement;
   details(input: ThumbnailStyleInput): HTMLElement[];
   /** The "Data" section of the thumbnail's board: Order, Size and Mods, with the requests they take. */
   board(input: ThumbnailBoardInput): HTMLElement[];
@@ -65,8 +89,47 @@ export interface StyleInputHost {
   committed(): Readonly<ThumbnailDesign>;
   /** Commits `design` as one step of the history named `label`. */
   commit(design: ThumbnailDesign, label: string): void;
+  /** Shows `design` as an edit in progress (a drag); `finish` ends it as one step, `cancel` takes it back. */
+  preview(design: ThumbnailDesign): void;
+  finish(label: string): void;
+  cancel(): void;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
+}
+
+/**
+ * What a change in the Theme section does to the thumbnail's theme: each is one step of the
+ * history, named after the row and the thumbnail.
+ */
+function themeEditsOf(host: StyleInputHost): ThemeEdits {
+  const withTheme = (theme: ComponentTheme): ThumbnailDesign => ({
+    ...host.committed(),
+    theme,
+  });
+  const theme = (): Readonly<ComponentTheme> => host.committed().theme;
+  return {
+    set: (item, value) =>
+      host.commit(withTheme(withThemeItem(theme(), item, value)), `${item.label} of Thumbnail`),
+    preview: (item, value) => host.preview(withTheme(withThemeItem(theme(), item, value))),
+    finish: (item) => host.finish(`${item.label} of Thumbnail`),
+    cancel: () => host.cancel(),
+    setBase: (id) => host.commit(withTheme(withBuiltinTheme(id)), 'Theme of Thumbnail'),
+    reset: (target) => {
+      // A theme that is not based on a built-in theme has nothing to go back to.
+      if (baseThemeOf(theme()) === undefined) return;
+      if (target === null) {
+        host.commit(withTheme(withThemeReset(theme())), 'Reset theme of Thumbnail');
+        return;
+      }
+      const items =
+        target === 'judgements'
+          ? THEME_ITEMS.filter((item) => item.id.startsWith('judgement.'))
+          : [target];
+      const reset = items.reduce((now, item) => withThemeItemReset(now, item), theme());
+      const what = target === 'judgements' ? 'Judgements' : target.label;
+      host.commit(withTheme(reset), `Reset ${what} of Thumbnail`);
+    },
+  };
 }
 
 /**
@@ -107,6 +170,11 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     styleId: scene.design.styleId,
     options: scene.design.options,
     styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
+    themeSection: {
+      themes: [scene.design.theme],
+      used: themeItemsUsedByThumbnail(scene.design, currentStyles()),
+      edits: themeEditsOf(host),
+    },
     thumb: (style) => thumbnailStyleTile(style, scene, style.id === resolved.styleId),
     onStyle: (styleId) => switchStyle(styleId),
     onInstalled: (pack) => switchStyle(pack.manifest.id),
@@ -153,6 +221,7 @@ export function styleContent(
       el('span', { class: 'thumb-props__style', text: name }),
       helpButton('thumbnail-editing'),
     ]),
+    rows.theme(input),
     ...rows.details(input),
   ];
 }
