@@ -10,21 +10,21 @@
   grid-template-columns: 96px minmax(0, 1fr) 20px;
 }
 /*
- * A picture row is as wide as its control needs (a thumbnail, "Choose…" and the no-picture button):
- * in a panel too narrow for that, the control goes under the label and takes the row's width.
+ * In a panel narrower than its usual width (`data-narrow`): a picture row, which needs room for a
+ * thumbnail, "Choose…" and the no-picture button, wraps its control under the label.
  */
-.studio-row--player:has(.player-pic) {
+[data-narrow] .studio-row--player:has(.player-pic) {
   display: flex;
   flex-wrap: wrap;
 }
-.studio-row--player:has(.player-pic) > .studio-row__label {
+[data-narrow] .studio-row--player:has(.player-pic) > .studio-row__label {
   flex: none;
   width: 96px;
 }
-.studio-row--player:has(.player-pic) > .player-pic {
+[data-narrow] .studio-row--player:has(.player-pic) > .player-pic {
   flex: 1 1 auto;
 }
-.studio-row--player:has(.player-pic) > .player-reset {
+[data-narrow] .studio-row--player:has(.player-pic) > .player-reset {
   flex: none;
   margin-left: auto;
 }

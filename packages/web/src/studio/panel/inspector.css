@@ -64,13 +64,21 @@
 .studio-row--stack .segmented {
   display: flex;
 }
-.studio-row > .segmented,
-.studio-row--stack .segmented {
-  min-width: 0;
-}
-/* An option that does not fit is cut with an ellipsis (its tip shows the whole name). */
 .studio-row > .segmented button,
 .studio-row--stack .segmented button {
+  flex: 1;
+}
+/*
+ * In a panel narrower than its usual width (`data-narrow`, see `ui/narrow-panel.ts`): an option
+ * that does not fit is cut with an ellipsis (its tip shows the whole name), and a slider's value
+ * gives way before the row is wider than the panel.
+ */
+[data-narrow] .studio-row > .segmented,
+[data-narrow] .studio-row--stack .segmented {
+  min-width: 0;
+}
+[data-narrow] .studio-row > .segmented button,
+[data-narrow] .studio-row--stack .segmented button {
   display: block;
   flex: 1 1 auto;
   min-width: 0;
@@ -78,11 +86,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A slider and its value: the value gives way before the row is wider than the panel. */
-.studio-row .setting-slider {
+[data-narrow] .studio-row .setting-slider {
   gap: var(--space-2);
 }
-.studio-row .setting-slider__value {
+[data-narrow] .studio-row .setting-slider__value {
   flex: 0 1 64px;
   min-width: 40px;
 }

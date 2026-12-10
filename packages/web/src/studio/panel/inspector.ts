@@ -5,6 +5,7 @@
  * and keyframes. Every change is one step of the studio's history.
  */
 
+import { watchNarrow } from '../../ui/narrow-panel.ts';
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
 import type {
   AddedRow,
@@ -126,6 +127,7 @@ export class Inspector {
       ]),
       this.body,
     ]);
+    watchNarrow(this.element);
     // A row picked on the monitor or in the list: the panel shows its fields.
     config.rowSelection.subscribe(() => this.update());
   }
