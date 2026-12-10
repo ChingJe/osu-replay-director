@@ -19,6 +19,7 @@ import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
 import { CHECKED_LOOKS, cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { PACK_STATES, appliesTo, checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
@@ -53,14 +54,21 @@ const tierOf = (state: { readonly extreme?: true }): Tier =>
 
 const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)?.[1] ?? 'other';
 
-/** Every case, in the order of cards, HUD packs and thumbnails. */
-export function lookCases(): LookCase[] {
+/**
+ * Every case, in the order of cards, HUD packs and thumbnails. `adapt` gives the theme a card or a
+ * HUD pack is drawn in from the one of its look (the look's own when left out); the thumbnails take
+ * only the accent of the theme and are not changed by it.
+ */
+export function lookCases(
+  adapt: (theme: ComponentTheme) => ComponentTheme = (theme) => theme,
+): LookCase[] {
   const cases: LookCase[] = [];
   const add = (request: LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
     cases.push({ ...rest, request, moments: momentsOf(request) });
   };
   for (const manifest of CARD_MANIFESTS) {
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+    const own = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
+    const theme = adapt(own);
     const timing = sceneTimingOf(
       manifest as typeof manifest & { scene: NonNullable<typeof manifest.scene> },
     );
@@ -96,7 +104,8 @@ export function lookCases(): LookCase[] {
       );
     }
   }
-  for (const { manifest, theme } of checkedPacks()) {
+  for (const { manifest, theme: own } of checkedPacks()) {
+    const theme = adapt(own);
     for (const state of PACK_STATES.filter(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
