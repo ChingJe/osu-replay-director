@@ -69,6 +69,9 @@ export class MusicPlayer {
   private readonly context: AudioContextLike;
   private readonly clock: ContextClock;
   private readonly gain: GainNodeLike;
+  /** The volume set (`setVolume`) and the mix's gain (`setMix`): the gain node plays their product. */
+  private listening = 1;
+  private mix = 1;
 
   private buffer: AudioBufferLike | null = null;
   /** The audio scheduled for the current anchor: one source, or a stream of rendered pieces. */
@@ -105,12 +108,23 @@ export class MusicPlayer {
 
   /** The music's volume, a gain (0..1). */
   get volume(): number {
-    return this.gain.gain.value;
+    return this.listening;
   }
 
   /** Sets the music's volume, a gain (0..1), at once, also while playing. */
   setVolume(gain: number): void {
-    this.gain.gain.value = clampVolume(gain);
+    this.listening = clampVolume(gain);
+    this.gain.gain.value = this.listening * this.mix;
+  }
+
+  /**
+   * Sets what the video's mix makes of the song now (a gain, 0..1), times the volume set; the
+   * volume itself stays what `volume` says.
+   */
+  setMix(gain: number): void {
+    if (gain === this.mix) return;
+    this.mix = gain;
+    this.gain.gain.value = this.listening * gain;
   }
 
   get isPlaying(): boolean {

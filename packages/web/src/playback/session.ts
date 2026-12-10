@@ -106,7 +106,9 @@ export type SessionRenderer = Pick<GameRenderer, 'render' | 'reset'>;
 export type SessionMusic = Pick<
   MusicPlayer,
   'currentTime' | 'contextTimeAt' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
->;
+> &
+  /** Only a music that is heard has a mix (the export's clock makes no sound). */
+  Partial<Pick<MusicPlayer, 'setMix'>>;
 
 /** What the session needs of the hit sound player. */
 export type SessionHitSounds = Pick<
@@ -125,6 +127,11 @@ export type SessionHitSounds = Pick<
  */
 export interface ChosenHitSounds {
   readonly player: SessionHitSounds;
+  /**
+   * What the video's mix makes of the sounds heard now (set by whoever chose them each time it
+   * is asked): times the player's own volume. Absent: the sounds' own.
+   */
+  readonly level?: Readonly<{ hit: number; effect: number }>;
   readonly spinnerFrequencyModulate: boolean;
 }
 
@@ -164,6 +171,11 @@ export interface SessionOptions {
    * `hitSounds` (there is no project).
    */
   hitSoundsAt?(time: number, part: 'play' | 'fail'): ChosenHitSounds | typeof NO_HIT_SOUNDS | null;
+  /**
+   * The gain the video's mix gives the song at beatmap time `time` (0 where it is silent: the song
+   * is the clock all the same); null, or a function that returns null, leaves the song as it is.
+   */
+  musicLevelAt?(time: number): number | null;
   /**
    * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
    * pitch as the spinner fills up. True when absent, as in stable.
@@ -499,6 +511,7 @@ export class PlaybackSession {
     const shown = this.shownTime(now);
     if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
+    music.setMix?.(this.options.musicLevelAt?.(now) ?? 1);
     this.draw(shown);
   }
 
@@ -605,7 +618,7 @@ export class PlaybackSession {
       const chosen = this.options.hitSoundsAt?.(sound.time, failing ? 'fail' : 'play') ?? null;
       if (chosen === NO_HIT_SOUNDS) continue;
       const player = chosen?.player ?? hitSounds;
-      const handle = playSoundAction(player, sound.action, when);
+      const handle = playSoundAction(player, sound.action, when, chosen?.level ?? null);
       this.scheduled.push({
         time: sound.time,
         handle,
@@ -667,12 +680,12 @@ export class PlaybackSession {
         this.slidePlayer.stopSliderSlide();
       }
       this.slidePlayer = hitSounds;
-      hitSounds.startSliderSlide(slider.hitSound);
+      hitSounds.startSliderSlide(slider.hitSound, chosen?.level?.hit);
     } else this.stopSlide();
 
     const spinning = silent ? null : this.states.spinningSpinner(this.engine.objects, now);
     if (spinning !== null && this.spinLoop === null) {
-      this.spinLoop = hitSounds.loopSkinSound('spinnerspin');
+      this.spinLoop = hitSounds.loopSkinSound('spinnerspin', chosen?.level?.effect);
       this.spinModulates =
         chosen?.spinnerFrequencyModulate ?? this.options.spinnerFrequencyModulate !== false;
     } else if (spinning === null && this.spinLoop !== null) {

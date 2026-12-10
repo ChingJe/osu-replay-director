@@ -208,3 +208,68 @@ describe('asking every frame', () => {
     expect(index.at(1000, 'play')).toBe(first);
   });
 });
+
+describe('the level the video has at a moment of the beatmap', () => {
+  const at = (index: GameSoundIndex, time: number, part: 'play' | 'fail' = 'play') => {
+    const out = { hit: -1, effect: -1 };
+    return index.levelAt(time, part, out) ? out : null;
+  };
+  const stems = (hitsoundsDb: number, effectsDb: number) => ({
+    musicDb: 0,
+    hitsoundsDb,
+    effectsDb,
+  });
+
+  it('is silent for a clip at the lowest gain and has no level where nothing is heard', () => {
+    const quiet = { ...sound('a', 1000, 1000, 5000, 's'), gainDb: -60 };
+    const { index } = lineOf([audioTrack('game', [quiet])]);
+    expect(at(index, 3000)).toEqual({ hit: 0, effect: 0 });
+    expect(at(index, 90_000)).toBeNull();
+  });
+
+  it('applies the stems apart: hit sounds and effects', () => {
+    const clip = { ...sound('a', 1000, 1000, 5000, 's'), stems: stems(-60, -6) };
+    const found = at(lineOf([audioTrack('game', [clip])]).index, 3000)!;
+    expect(found.hit).toBe(0);
+    expect(found.effect).toBeCloseTo(10 ** (-6 / 20), 6);
+  });
+
+  it('follows the clip’s fade in, track fader and master by video time', () => {
+    const clip = { ...sound('a', 1000, 1000, 5000, 's'), fadeInMs: 1000 };
+    const { index } = lineOf([audioTrack('game', [clip], { volumeDb: -6 })], {
+      master: { volumeDb: -6, normalize: false, targetLufs: -14 },
+    });
+    const half = 10 ** (-12 / 20);
+    expect(at(index, 1000)!.hit).toBeCloseTo(0, 6);
+    expect(at(index, 1500)!.hit).toBeCloseTo(half * 0.5, 4);
+    expect(at(index, 3000)!.hit).toBeCloseTo(half, 4);
+  });
+
+  it('keeps each clip’s level to itself', () => {
+    const a = { ...sound('a', 1000, 1000, 3000, 's'), gainDb: -60 };
+    const b = sound('b', 3000, 3000, 5000, 's');
+    const { index } = lineOf([audioTrack('game', [a, b])]);
+    expect(at(index, 2000)!.hit).toBe(0);
+    expect(at(index, 4000)!.hit).toBe(1);
+  });
+});
+
+describe('the song’s gain in the video’s mix', () => {
+  it('follows the music stem and the clip’s level, and is 0 outside the game sound', () => {
+    const clip = {
+      ...sound('a', 1000, 1000, 5000, 's'),
+      stems: { musicDb: -6, hitsoundsDb: 0, effectsDb: 0 },
+      fadeInMs: 1000,
+    };
+    const { index } = lineOf([audioTrack('game', [clip])]);
+    expect(index.musicAt(3000)).toBeCloseTo(10 ** (-6 / 20), 6);
+    expect(index.musicAt(1500)).toBeCloseTo(0.5 * 10 ** (-6 / 20), 4);
+    expect(index.musicAt(90_000)).toBe(0);
+  });
+
+  it('is silent on a muted track, which still has its beatmap time', () => {
+    const clip = sound('a', 1000, 1000, 5000, 's');
+    const { index } = lineOf([audioTrack('game', [clip], { muted: true })]);
+    expect(index.musicAt(3000)).toBe(0);
+  });
+});

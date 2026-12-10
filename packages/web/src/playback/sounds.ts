@@ -141,13 +141,20 @@ export function playSoundAction(
   player: Pick<HitSoundPlayer, 'playHitSound' | 'playSliderTick' | 'playSkinSound'>,
   action: SoundAction,
   when?: number,
+  level: Readonly<{ hit: number; effect: number }> | null = null,
 ): SoundHandle {
   switch (action.type) {
     case 'hit':
-      return player.playHitSound(action.info, when);
+      return level === null
+        ? player.playHitSound(action.info, when)
+        : player.playHitSound(action.info, when, level.hit);
     case 'tick':
-      return player.playSliderTick(action.info, when);
+      return level === null
+        ? player.playSliderTick(action.info, when)
+        : player.playSliderTick(action.info, when, level.hit);
     case 'skin':
-      return player.playSkinSound(action.name, when);
+      return level === null
+        ? player.playSkinSound(action.name, when)
+        : player.playSkinSound(action.name, when, level.effect);
   }
 }

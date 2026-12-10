@@ -43,6 +43,11 @@ const MAX_COMBO = 1 + (1 + 3 + 2 + 1) + 1;
  */
 class FakeMusic implements SessionMusic {
   time = 0;
+  /** The mix's gain the session last gave the song. */
+  mix = 1;
+  setMix(gain: number): void {
+    this.mix = gain;
+  }
   isPlaying = false;
   rate = 1;
   /** The music's pitch factor, as the last `setRate` gave it. */
@@ -115,13 +120,18 @@ class FakeHitSounds implements SessionHitSounds {
       },
     };
   }
-  playHitSound(info: HitSoundInfo, when?: number) {
+  /** The levels the sounds were asked to play at, in order (hit sounds and ticks, skin sounds). */
+  readonly levels: (number | undefined)[] = [];
+  playHitSound(info: HitSoundInfo, when?: number, level?: number) {
+    this.levels.push(level);
     return this.record(`hit ${info.hitSound}`, when);
   }
-  playSliderTick(_info: HitSoundInfo, when?: number) {
+  playSliderTick(_info: HitSoundInfo, when?: number, level?: number) {
+    this.levels.push(level);
     return this.record('tick', when);
   }
-  playSkinSound(name: string, when?: number) {
+  playSkinSound(name: string, when?: number, level?: number) {
+    this.levels.push(level);
     return this.record(name, when);
   }
   startSliderSlide(): void {
@@ -165,6 +175,7 @@ interface SetupOptions {
   readonly spinnerFrequencyModulate?: boolean;
   /** Which hit sounds each moment is heard with (a project whose game sound clips chose other skins). */
   readonly hitSoundsAt?: SessionOptions['hitSoundsAt'];
+  readonly musicLevelAt?: SessionOptions['musicLevelAt'];
   readonly widgets?: Pick<WidgetFeed, 'sources'>;
   /** The preview's audio offset, real ms. */
   readonly audioOffsetMs?: number;
@@ -194,6 +205,7 @@ function setup(options: SetupOptions = {}) {
     hitSounds,
     ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
     ...(options.hitSoundsAt === undefined ? {} : { hitSoundsAt: options.hitSoundsAt }),
+    ...(options.musicLevelAt === undefined ? {} : { musicLevelAt: options.musicLevelAt }),
     ...(options.widgets ? { widgets: options.widgets } : {}),
     ...(options.audioOffsetMs === undefined
       ? {}
@@ -746,6 +758,35 @@ describe('the hit sounds of each moment', () => {
     // Every sound of the play went to one of them, once.
     const hits = [...first.calls, ...second.calls].filter((call) => call.startsWith('hit'));
     expect(hits.length).toBe(1 + 4 + 1);
+  });
+
+  it('plays each sound at the level the project’s mix has at its time', () => {
+    const player = new FakeHitSounds();
+    const { session, run } = setup({
+      // The level falls with time like a fade out: 0.5 up to 4 s, 0.25 after.
+      hitSoundsAt: (time) => ({
+        player,
+        spinnerFrequencyModulate: true,
+        level: time < 4000 ? { hit: 0.5, effect: 0.1 } : { hit: 0.25, effect: 0.2 },
+      }),
+    });
+    session.start(-1000);
+    run(13000);
+    expect(player.levels[0]).toBe(0.5);
+    expect(player.levels.at(-1)).toBeDefined();
+    expect(new Set(player.levels)).toEqual(new Set([0.5, 0.25, 0.2]));
+  });
+
+  it('gives the song the mix’s gain of each time, and keeps it the clock', () => {
+    const { session, run, music } = setup({
+      musicLevelAt: (time) => (time < 4000 ? 0.5 : 0),
+    });
+    session.start(-1000);
+    run(3000);
+    expect(music.mix).toBe(0.5);
+    run(6000);
+    expect(music.mix).toBe(0);
+    expect(music.time).toBe(6000);
   });
 
   it('keeps the spin sound of the skin that chose it: the pitch rises only where its skin says', () => {
