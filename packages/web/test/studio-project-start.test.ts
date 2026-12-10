@@ -8,12 +8,15 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_THEMES,
   CLASSIC_THEME,
   SCENE_KINDS,
   builtinSceneLooks,
   classicThemeWithAccent,
+  newThumbnailDesign,
+  thumbnailWithSetValues,
 } from '@ord/core';
-import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
+import type { ComponentTheme, LayoutPreset, LayoutPresetParts } from '@ord/core';
 import {
   DEFAULT_TIMELINE_RULES,
   cardClipsOf,
@@ -453,14 +456,17 @@ describe('the layout preset new projects start from', () => {
   });
 });
 
-/** Every theme a project draws with: its clips, the looks of its new cards, its thumbnail. */
+/** Every theme a project draws with but the thumbnail's (`thumbnailOf`): its clips, the looks of its new cards. */
 function themesOf(project: StudioProject) {
   return [
     ...[...elementClipsOf(project.timeline), ...cardClipsOf(project.timeline)].map((c) => c.theme),
     ...SCENE_KINDS.flatMap((kind) => project.scenes[kind].map((look) => look.theme)),
-    project.thumbnail.theme,
   ];
 }
+
+/** The theme `own` (as a layout preset of an older version has it) becomes in the thumbnail of a new project. */
+const asThumbnailTheme = (own: ComponentTheme) =>
+  thumbnailWithSetValues({ ...newThumbnailDesign(), theme: own }).theme;
 
 describe('the theme of a new project', () => {
   const at = (accent: string) => ({
@@ -474,13 +480,16 @@ describe('the theme of a new project', () => {
       forgetsGone: true,
     }).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
 
-  it('is the classic theme in the accent of the settings, in every clip and the thumbnail', async () => {
+  it('is the classic theme in the accent of the settings, in every clip, and the Arc theme in the thumbnail', async () => {
     const project = await open('replay:1', at('#ff5fa2'));
     const themes = themesOf(project);
     expect(themes.length).toBeGreaterThan(10);
     for (const theme of themes) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
+    // The new thumbnail is Arc's style in Arc's theme, whatever the accent of the settings.
+    expect(project.thumbnail.theme).toEqual(BUILTIN_THEMES.arc);
     const plain = await open('replay:2', INPUTS);
     for (const theme of themesOf(plain)) expect(theme).toEqual(CLASSIC_THEME);
+    expect(plain.thumbnail.theme).toEqual(BUILTIN_THEMES.arc);
   });
 
   it('is the theme of the built-in preset chosen, whatever the accent of the settings', async () => {
@@ -512,6 +521,8 @@ describe('the theme of a new project', () => {
       },
     ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
     for (const theme of themesOf(project)) expect(theme).toEqual(own);
+    // The thumbnail is pasted the theme too, with what its style drew with written into it.
+    expect(project.thumbnail.theme).toEqual(asThumbnailTheme(own));
   });
 
   it('is not used from a saved layout preset of an older version that has a theme and no part that carries one', async () => {
@@ -532,6 +543,7 @@ describe('the theme of a new project', () => {
       },
     ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
     for (const theme of themesOf(project)) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
+    expect(project.thumbnail.theme).toEqual(BUILTIN_THEMES.arc);
   });
 
   it('is kept by a stored project when the accent of the settings changes later', async () => {
@@ -540,5 +552,6 @@ describe('the theme of a new project', () => {
     saveProject('replay:1', first, store);
     const again = await open('replay:1', at('#00ff00'), store);
     for (const theme of themesOf(again)) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
+    expect(again.thumbnail).toEqual(first.thumbnail);
   });
 });

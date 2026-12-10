@@ -1,0 +1,88 @@
+/**
+ * The text boxes of the four thumbnails with every font of the theme in each of its three roles,
+ * measured with the real widths of the shipped fonts (`test-support/font-measurer.ts`): for each
+ * set, each role (`display`, `body`, `numbers`) in each of the five fonts with the other roles as
+ * the set's own theme has them, and the three roles in one font. The thumbnails read the fonts of
+ * their theme, so a person can put any font on any text; where a text then overlaps another,
+ * leaves its backing or is cut, the problem is listed in `thumbnail-font-matrix-known.ts` (one
+ * row for each), and every row must still be found, or it is stale and the check fails.
+ */
+import { describe, expect, it } from 'vitest';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { BUILTIN_THEMES, FONT_IDS, FONT_ROLES } from '../src/theme/theme.ts';
+import type { FontId, FontRole } from '../src/theme/theme.ts';
+import { lookCases } from './look-cases.ts';
+import { KNOWN, OWN_KNOWN } from './thumbnail-font-matrix-known.ts';
+
+type Fonts = Record<FontRole, FontId>;
+
+/** The fonts of each set's own theme. */
+const SETS = ['arc', 'block', 'hairline', 'arcade'] as const;
+const OWN = new Map<string, Fonts>(SETS.map((set) => [set, { ...BUILTIN_THEMES[set].fonts }]));
+
+/** Every combination of fonts looked at, named. */
+function combinations(own: Fonts): [string, Fonts][] {
+  const found: [string, Fonts][] = [];
+  for (const role of FONT_ROLES) {
+    for (const font of FONT_IDS) found.push([`${role}=${font}`, { ...own, [role]: font }]);
+  }
+  for (const font of FONT_IDS) {
+    found.push([`all=${font}`, { display: font, body: font, numbers: font }]);
+  }
+  return found;
+}
+
+/** The problems of one set in one combination of fonts: `tier | rule | text | other text`, without repeats. */
+function problemsOf(look: string, fonts: Fonts): Set<string> {
+  const lines = new Set<string>();
+  const cases = lookCases((theme) => ({ ...theme, fonts })).filter(
+    (found) => found.surface === 'thumbnail' && found.look === look,
+  );
+  for (const found of cases) {
+    const report = checkTextBoxes(found.frame(fontMeasurer(fonts), found.moments[0]!), found.box);
+    for (const violation of report.violations) {
+      lines.add(`${found.tier} | ${violation.rule} | ${violation.a} | ${violation.b ?? ''}`);
+    }
+  }
+  return lines;
+}
+
+/** The classes of problem each set has in some combination of fonts: `set | tier | rule | text | other text`. */
+function classes(): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const [look, own] of OWN) {
+    for (const [name, fonts] of combinations(own)) {
+      for (const line of problemsOf(look, fonts)) {
+        const key = `${look} | ${line}`;
+        found.set(key, [...(found.get(key) ?? []), name]);
+      }
+    }
+  }
+  return found;
+}
+
+describe('the thumbnails with each font in each role', () => {
+  const found = classes();
+
+  it('has no overlap, overflow or cut text of a class that is not on the list of known ones', () => {
+    expect([...found.keys()].filter((key) => !KNOWN.includes(key))).toEqual([]);
+  });
+
+  it('has every known class still found', () => {
+    expect(KNOWN.filter((key) => !found.has(key))).toEqual([]);
+  });
+
+  it('draws each set in the fonts of its own theme with only the problems of the list of those', () => {
+    const problems = [...OWN].flatMap(([look, own]) =>
+      [...problemsOf(look, own)].map((line) => `${look} | ${line}`),
+    );
+    expect(problems.filter((line) => !OWN_KNOWN.includes(line))).toEqual([]);
+    expect(OWN_KNOWN.filter((line) => !problems.includes(line))).toEqual([]);
+  });
+
+  it('looks at every set, role and font', () => {
+    expect([...OWN.keys()].sort()).toEqual([...SETS].sort());
+    expect(combinations(OWN.get('arc')!)).toHaveLength(3 * FONT_IDS.length + FONT_IDS.length);
+  });
+});
