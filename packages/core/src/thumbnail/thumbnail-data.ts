@@ -8,7 +8,7 @@ import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken } from '../export/play-file-name.ts';
 import { zonedDateToken } from '../text.ts';
-import { outcomeText, statusTokens } from '../text-status.ts';
+import { STATUS_TEXT, outcomeText, statusTokens } from '../text-status.ts';
 import type { StatusFacts } from '../text-status.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import { formatStars } from '../star-colors.ts';
@@ -60,9 +60,9 @@ export function badgeText(
     case 'miss':
       return data.misses;
     case 'first':
-      return data.status.includes('#1') ? '#1' : '';
+      return data.status.includes(STATUS_TEXT.first) ? STATUS_TEXT.first : '';
     case 'topPlay':
-      return data.status.includes('NEW TOP PLAY') ? 'NEW TOP PLAY' : '';
+      return data.status.includes(STATUS_TEXT.topPlay) ? STATUS_TEXT.topPlay : '';
     case 'custom':
       return text;
   }
@@ -82,9 +82,9 @@ export type BadgeState =
 /** What a badge says when the data gives it something to say, to size the place of one that does not. */
 const WOULD_SAY: Record<Exclude<BadgeSource, 'custom'>, string> = {
   auto: 'STATUS',
-  miss: 'FC',
-  first: '#1',
-  topPlay: 'NEW TOP PLAY',
+  miss: STATUS_TEXT.fc,
+  first: STATUS_TEXT.first,
+  topPlay: STATUS_TEXT.topPlay,
 };
 
 /** Why a badge of `source` has nothing to say (the facts it reads are not what it claims). */

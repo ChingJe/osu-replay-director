@@ -1,6 +1,7 @@
 /** The layers a user adds to a thumbnail, with their defaults. */
 
 import { copyData } from '../field-checks.ts';
+import { STATUS_TEXT } from '../text-status.ts';
 import type {
   BadgeElement,
   ImageElement,
@@ -90,7 +91,7 @@ export function badgeElement(
     ...base({ id, name, x, y, w: 0, h }),
     type: 'badge',
     source: 'auto',
-    text: 'FC',
+    text: STATUS_TEXT.fc,
     byStatus: true,
     colour: 'accent',
     textColour: '#0b0e16',

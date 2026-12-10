@@ -106,7 +106,7 @@ export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
 export { clampUnit, lastIndexAtOrBefore } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
-export { statusKind, statusToken } from './text-status.ts';
+export { STATUS_TEXT, statusKind, statusToken } from './text-status.ts';
 export type { StatusFacts, StatusKind } from './text-status.ts';
 export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
