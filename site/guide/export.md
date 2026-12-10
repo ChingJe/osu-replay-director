@@ -138,7 +138,9 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
    [layout presets](/guide/layout-presets) of the same names, come with the application; the **+** next to **Style** imports
    another one. The style is the bottom row of
    the layers, locked: it can be hidden but not moved. Select it (or click the canvas where no
-   layer of yours is) to change its options in **Properties**.
+   layer of yours is) to change its options in **Properties**, under the **Theme** section: the
+   thumbnail's own theme (see [the studio's inspector](/guide/studio)), of which **Accent** above the
+   canvas is the same accent. Rows of the theme the style does not draw from are greyed out.
 2. **Add** a text, an image, a rectangle, a badge or the mods. These layers are yours: they stay when
    you change the style.
 3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
@@ -156,15 +158,15 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 6. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
-A thumbnail has a theme of its own, which the four styles draw from: the text, muted and surface
-colours and the three fonts of the theme (display for the title and the name, body for the small
-labels, numbers for the big figures), besides the accent that **Accent** above the canvas picks
-(Hairline is the only look that uses the muted colour). A new thumbnail starts in the Arc theme,
-which is what the Arc look has always been drawn with; Block, Hairline and Arcade bring their own
-themes with them when you pick them in a layout preset. A thumbnail made in an earlier version is
-drawn exactly as it was: when it is opened, the colours and fonts its look used to draw with are
-written into its theme once, so it now shows, say, **Classic** with the text, surface and font
-rows marked as changed, and the arrow beside a row puts it back to the theme it started from.
+The four styles draw from the thumbnail's theme: its text, muted and surface colours and its three
+fonts (display for the title and the name, body for the small labels, numbers for the big figures),
+besides the accent that **Accent** above the canvas picks. Hairline is the only look that uses the
+muted colour. A new thumbnail starts in the Arc theme, which is what the Arc look has always been
+drawn with, and it does not follow the accent of the export settings. Picking another of the four
+styles brings that look's theme along as long as you have not changed the theme; once you have, the
+theme stays as you made it. A thumbnail made in an earlier version is drawn exactly as it was: when
+it is opened, the colours and fonts its look used to draw with are written into its theme once, and
+nothing about the picture changes.
 
 The four styles write how the play went in the top left corner (`FC`, the misses as
 `3x`, and the slider breaks as `2xSB`; a miss count and a slider break count typed in the **Data**

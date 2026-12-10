@@ -37,7 +37,10 @@ export function formRow(label: string, control: HTMLElement, prop?: string): HTM
  * committed or drawn. The browser's change event alone would miss text the inspector gave back to a field drawn again while it was typed in (it does
  * not report a value set by the page), and would leave it uncommitted.
  */
-function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => void): () => void {
+export function whenDone(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  commit: () => void,
+): () => void {
   let last = field.value;
   const done = (): void => {
     // A field drawn over (its text given to the field that replaced it) commits nothing. The
@@ -199,7 +202,7 @@ const NO_ROLE_COLOURS: RoleColours = {
   surface: '#14171f',
 };
 
-const FONT_LABELS: Readonly<Record<string, string>> = {
+export const FONT_LABELS: Readonly<Record<string, string>> = {
   display: 'Theme display',
   body: 'Theme body',
   numbers: 'Theme numbers',
@@ -450,78 +453,12 @@ function control(
 const NO_MIXED: ReadonlySet<string> = new Set();
 
 /** The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null for any other text. */
-function hexColourOf(text: string): string | null {
+export function hexColourOf(text: string): string | null {
   const found = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
   if (found === null) return null;
   const digits = found[1]!.toLowerCase();
   const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
   return `#${full}`;
-}
-
-/**
- * The row of the accent colour of a clip's own theme: a swatch (the colour picker) and the colour
- * as text. `accent` is null when the clips shown differ: the field is empty and says `Mixed`, and
- * setting a colour sets it for all of them. `onChange` gets a colour `#rrggbb` in lower case.
- */
-export function accentRow(config: {
-  accent: string | null;
-  onChange: (accent: string) => void;
-}): HTMLElement {
-  const { accent, onChange } = config;
-  const picker = el('input', {
-    attrs: { type: 'color', value: accent ?? '#808080', 'aria-label': 'Theme accent colour' },
-  });
-  const swatch = el('span', { class: 'studio-swatch' }, [picker]);
-  if (accent === null) swatch.classList.add('studio-swatch--mixed');
-  else swatch.style.background = accent;
-  const field = el('input', {
-    attrs: {
-      type: 'text',
-      value: accent ?? '',
-      maxlength: '7',
-      placeholder: accent === null ? 'Mixed' : '',
-      'aria-label': 'Theme accent colour as text',
-      'data-field': 'theme-accent',
-    },
-  });
-  const set = (colour: string): void => {
-    swatch.classList.remove('studio-swatch--mixed');
-    swatch.style.background = colour;
-    picker.value = colour;
-    field.value = colour;
-    onChange(colour);
-  };
-  picker.addEventListener('input', () => {
-    swatch.classList.remove('studio-swatch--mixed');
-    swatch.style.background = picker.value;
-  });
-  picker.addEventListener('change', () => set(picker.value));
-  const done = whenDone(field, () => {
-    const colour = hexColourOf(field.value);
-    // Text that is no colour goes back to the colour on show.
-    if (colour === null) field.value = accent ?? '';
-    else set(colour);
-  });
-  field.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.key !== 'Enter') return;
-    done();
-    field.blur();
-  });
-  const row = formRow(
-    'Theme accent',
-    el('div', { class: 'studio-colour-pair' }, [
-      swatch,
-      el('label', { class: 'input input--sm' }, [field]),
-    ]),
-    'theme:accent',
-  );
-  row.dataset.tip =
-    accent === null
-      ? 'The selected clips differ: setting a colour sets it for all of them'
-      : 'The accent colour of this clip’s theme';
-  if (accent === null) row.dataset.mixed = 'true';
-  return row;
 }
 
 /**

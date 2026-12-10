@@ -90,7 +90,7 @@ describe('the measurer of the shipped fonts', () => {
 
   it('measures a role as the font the theme names for it', () => {
     const measurer = fontMeasurer(fonts);
-    const width = (font: string) => measurer.measure(run('Mara Sol', font)).width;
+    const width = (font: string) => measurer.measure(run('Sample Name', font)).width;
     expect(width('display')).toBe(width('newsreader'));
     expect(width('body')).toBe(width('inter'));
     expect(width('numbers')).toBe(width('saira-semi-condensed'));

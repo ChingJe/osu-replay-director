@@ -1,17 +1,31 @@
 /**
- * The Theme accent row of the inspector, without its DOM: what it shows for the clips selected and the
+ * The accent of the Inspector's Theme section, without its DOM: what the clips selected share and the
  * edit it makes. Every clip has a theme of its own, so setting the accent edits the clips selected
  * and no other, in one step of the history.
  */
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, classicThemeWithAccent } from '@ord/core';
+import { CLASSIC_THEME, classicThemeWithAccent, themeItemOf } from '@ord/core';
 import { elementClipsOf, cardClipsOf } from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
-import { accentOf } from '../src/studio/panel/look-edits.ts';
+import { sharedValue } from '../src/studio/panel/theme-model.ts';
+import { themeEdits } from '../src/studio/panel/look-edits.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 import { builtinSceneLooks } from '@ord/core';
 
 const PINK = '#ff5fa2';
+const ACCENT = themeItemOf('accent')!;
+
+/** The accent the clips share (null when they differ), as the section's heading shows it. */
+const accentOf = (
+  state: StudioState,
+  clips: readonly { id: string; theme: Parameters<typeof sharedValue>[0][number] }[],
+) => ({
+  value: sharedValue(
+    clips.map((clip) => clip.theme),
+    ACCENT,
+  ),
+  onChange: (accent: string) => themeEdits(state, clips).set(ACCENT, accent),
+});
 
 function setup(): StudioState {
   return newState(loadProject('replay:1', builtinSceneLooks(), projectMemory()));

@@ -23,7 +23,7 @@ import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { currentStyles, packSourceOf } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
-import { accentRow, optionRows } from '../../ui/options-form.ts';
+import { optionRows } from '../../ui/options-form.ts';
 import type { ThemeOwner } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -31,6 +31,8 @@ import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../s
 import type { StyleFolds } from '../style/style-fold.ts';
 import { importStylePack, removeStylePack } from '../style/style-packs.ts';
 import { actions, button, problem, section, withFocusTip, withTip } from './parts.ts';
+import { themeSection } from './theme-section.ts';
+import type { ThemeSectionInput } from './theme-section.ts';
 
 /** What a style section is made from and what it tells the caller. */
 export interface StyleSectionInput {
@@ -72,13 +74,10 @@ export interface StyleSectionInput {
    */
   readonly theme: Readonly<ComponentTheme>;
   /**
-   * The accent row of the clips' own themes: their accent (null: they differ) and what setting it
-   * does. Without it the section has no such row.
+   * The Theme section of the clips' own themes (the themes shown, what their styles draw from and
+   * what a change does), under the picker. Without it the section has none.
    */
-  readonly accent?: {
-    readonly value: string | null;
-    readonly onChange: (accent: string) => void;
-  };
+  readonly themeSection?: Omit<ThemeSectionInput, 'folds' | 'owner'>;
 }
 
 /** The picker's button for the style `entry`. */
@@ -309,13 +308,13 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   return parts;
 }
 
-/** The section's rows: picker, the accent row (for clips that have a theme), then the details. */
+/** The section's rows: picker, the Theme section (for clips that have a theme), then the details. */
 export function styleSection(input: StyleSectionInput): HTMLElement[] {
   return [
     ...(input.styles.length > 0 ? [stylePicker(input)] : []),
-    ...(input.accent === undefined
+    ...(input.themeSection === undefined
       ? []
-      : [accentRow({ accent: input.accent.value, onChange: input.accent.onChange })]),
+      : [themeSection({ ...input.themeSection, owner: 'clips', folds: input.folds })]),
     ...styleDetails(input),
   ];
 }

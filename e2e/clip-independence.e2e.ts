@@ -27,6 +27,7 @@ import { previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { clickClip } from './studio-elements.ts';
+import { FOLD as THEME_FOLD, setThemeOpen } from './theme-section.ts';
 
 let app: PreviewApp;
 let page: Page;
@@ -273,6 +274,20 @@ describe('the inspector', () => {
     for (const owner of PROPERTY_OWNERS) {
       const a = clipOf(timeline, pairs.get(owner)!.a);
       await clickClip(page, a.id);
+      if ((await page.locator(THEME_FOLD).count()) > 0) {
+        // Folded, the Theme section's one control is the heading's accent swatch; open, it has every item.
+        await setThemeOpen(page, false);
+        const folded = await inspectorRows();
+        for (const control of folded.controls.filter((entry) => entry.prop === null)) {
+          problems.push(
+            `${owner}: the control "${control.what}" of the folded Theme has no data-prop`,
+          );
+        }
+        if (!folded.rows.includes('theme:accent')) {
+          problems.push(`${owner}: the folded Theme has no swatch for theme:accent`);
+        }
+        await setThemeOpen(page, true);
+      }
       const { controls, rows } = await inspectorRows();
       for (const control of controls.filter((entry) => entry.prop === null)) {
         problems.push(`${owner}: the control "${control.what}" has no data-prop`);

@@ -374,60 +374,47 @@ export type {
   StylePackRelation,
 } from './api-style-packs.ts';
 export type { FontRole } from './theme/theme.ts';
-export { CLASSIC_THEME, FONT_IDS, FONT_ROLES, classicThemeWithAccent } from './theme/theme.ts';
+export {
+  CLASSIC_THEME,
+  FONT_IDS,
+  FONT_ROLES,
+  PLATES,
+  classicThemeWithAccent,
+} from './theme/theme.ts';
 export {
   /** @internal Not used by another package yet. */
   BUILTIN_THEMES,
-  /** @internal Not used by another package yet. */
   BUILTIN_THEME_IDS,
-  /** @internal Not used by another package yet. */
   BUILTIN_THEME_NAMES,
-  /** @internal Not used by another package yet. */
   isBuiltinThemeId,
 } from './theme/theme.ts';
-export type {
-  /** @internal Not used by another package yet. */
-  BuiltinThemeId,
-} from './theme/theme.ts';
+export type { BuiltinThemeId } from './theme/theme.ts';
 export {
-  /** @internal Not used by another package yet. */
   themeAfterStyleChange,
   /** @internal Not used by another package yet. */
   themeOfStyle,
 } from './theme/style-themes.ts';
 export {
-  /** @internal Not used by another package yet. */
   THEME_ITEMS,
-  /** @internal Not used by another package yet. */
   baseThemeOf,
-  /** @internal Not used by another package yet. */
   editedThemeItems,
-  /** @internal Not used by another package yet. */
   isThemeUnedited,
-  /** @internal Not used by another package yet. */
   themeItemOf,
   /** @internal Not used by another package yet. */
   themeItemProblem,
   /** @internal Not used by another package yet. */
   themeItemSamples,
-  /** @internal Not used by another package yet. */
   themeItemValue,
-  /** @internal Not used by another package yet. */
   withBuiltinTheme,
-  /** @internal Not used by another package yet. */
   withThemeItemReset,
-  /** @internal Not used by another package yet. */
   withThemeReset,
   withThemeItem,
 } from './theme/theme-items.ts';
 export type {
-  /** @internal Not used by another package yet. */
   ThemeItem,
-  /** @internal Not used by another package yet. */
   ThemeItemId,
   /** @internal Not used by another package yet. */
   ThemeItemSection,
-  /** @internal Not used by another package yet. */
   ThemeItemValue,
 } from './theme/theme-items.ts';
 export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
@@ -585,6 +572,7 @@ export {
   resetElement,
   resolveThumbnailStyle,
   switchThumbnailStyle,
+  themeItemsUsedByThumbnail,
   withThumbnailSkin,
   withThumbnailSkinId,
   withThumbnailSkinName,

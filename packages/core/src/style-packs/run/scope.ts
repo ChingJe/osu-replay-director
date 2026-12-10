@@ -35,7 +35,7 @@ export interface EvalScope {
    * The fonts the theme's roles stand for, for the application's own packs that place a text by
    * its font (see `font-place.ts`); a pack's expressions cannot read it.
    */
-  readonly fonts?: Readonly<Record<FontRole, FontId>> | null | undefined;
+  readonly fonts: Readonly<Record<FontRole, FontId>> | null;
   /** The pack's natural box (the element's actual box when it fills it). */
   readonly box: { readonly width: number; readonly height: number };
   /** Beatmap ms. */

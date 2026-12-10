@@ -32,6 +32,9 @@ function project(start: ThumbnailDesign = newThumbnailDesign()) {
     commit: (next) => {
       design = next;
     },
+    preview: () => undefined,
+    finish: () => undefined,
+    cancel: () => undefined,
     replayMods: () => [],
   });
   return { input, design: () => design };

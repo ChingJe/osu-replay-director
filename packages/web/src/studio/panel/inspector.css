@@ -363,3 +363,147 @@
   border-style: dashed;
   background: transparent;
 }
+
+/*
+ * The Theme section: a heading that folds it (the arrow and `Theme`, folded also the name of the
+ * theme it is based on and the accent's swatch, and the reset of the whole theme), and rows that
+ * are the Inspector's own with a reset that floats over the end of the label.
+ */
+.studio-sec--theme {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding-top: var(--space-2);
+}
+.studio-theme__fold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.studio-theme__fold .icon {
+  transition: transform 0.12s;
+}
+.studio-theme__fold[aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+.studio-theme__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: var(--space-1-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--weight-medium) 11.5px/16px var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-text-2);
+}
+.studio-theme__name.is-edited {
+  color: var(--color-accent-hover);
+}
+.studio-theme__name.is-mixed {
+  color: var(--color-text-3);
+  font-style: italic;
+}
+.studio-theme__grow {
+  flex: 1;
+}
+.studio-theme__reset {
+  display: inline-flex;
+  flex: none;
+}
+.studio-swatch--head {
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-xs);
+}
+.studio-swatch:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.studio-swatch--off {
+  opacity: 0.4;
+}
+.studio-swatch--off input {
+  cursor: default;
+  /* A disabled input takes no hover in the browser: the swatch under it shows the tip. */
+  pointer-events: none;
+}
+.studio-sec--group {
+  padding-top: 10px;
+  padding-bottom: 3px;
+  font: var(--weight-medium) 11px/1 var(--font-ui);
+  letter-spacing: 0;
+  opacity: 1;
+}
+.studio-colour-pair > .input {
+  flex: 1;
+  min-width: 0;
+}
+.studio-row--theme .studio-theme__label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+/* `Theme numbers` is 98 px wide: it may run into the gap before its control rather than be cut. */
+.studio-row--theme .studio-row__label {
+  overflow: visible;
+  text-overflow: clip;
+}
+.studio-row--edited .studio-row__label,
+.studio-player-field--edited .studio-row__label {
+  color: var(--color-accent-hover);
+}
+.studio-theme__back {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  background: var(--color-surface-1);
+  box-shadow: -8px 0 6px var(--color-surface-1);
+}
+.studio-row--theme:hover .studio-theme__back,
+.studio-row--theme:focus-within .studio-theme__back {
+  opacity: 1;
+}
+/* A row the style does not draw from: dimmed, with its value shown; the pointer goes to the row's tip. */
+.studio-row--theme-off .studio-row__label,
+.studio-row--theme-off > :not(.studio-theme__label) {
+  opacity: 0.45;
+}
+.studio-row--theme-off > :not(.studio-theme__label) {
+  pointer-events: none;
+}
+.studio-judgements {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 24px));
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.studio-swatch--judgement {
+  display: grid;
+  place-items: center;
+  width: auto;
+  font: var(--weight-semibold) 8.5px/1 var(--font-mono);
+  font-variant-ligatures: none;
+}
+.studio-swatch--judgement span {
+  pointer-events: none;
+}
+.studio-swatch--judgement.studio-swatch--mixed {
+  color: var(--color-text-3);
+}

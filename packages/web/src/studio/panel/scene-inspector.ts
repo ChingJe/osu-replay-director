@@ -6,8 +6,9 @@
  * monitor, which draws the card while its clip is selected.
  */
 
-import { isBoardDataKey, resolveOptions } from '@ord/core';
+import { isBoardDataKey, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { SceneKind } from '@ord/core';
+import { themeItemsUsedByAny } from '@ord/core/edit';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -15,7 +16,7 @@ import { drawnSceneTiming, lengthText } from '../../scenes/drawn-timing.ts';
 import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
-import { accentOf, lookEdits } from './look-edits.ts';
+import { lookEdits, themeEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
@@ -99,12 +100,18 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     folds: ctx.styleFolds,
     files: ctx.files,
     theme: first.theme,
-    accent: accentOf(state, cards),
+    themeSection: {
+      themes: cards.map((card) => card.theme),
+      used: themeItemsUsedByAny(cards, currentStyles()),
+      edits: themeEdits(state, cards),
+    },
     thumb: (style) =>
       sceneStillThumb(
         style,
         style.id === look.styleId ? resolveOptions(style.options, options).values : null,
-        first.theme,
+        // The tile shows the card as choosing the style would make it: a style of a set in the
+        // set's theme while the theme is unedited.
+        style.id === look.styleId ? first.theme : themeAfterStyleChange(first.theme, style.id),
         ctx.sceneData,
       ),
     ...lookEdits(
