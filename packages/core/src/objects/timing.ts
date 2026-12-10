@@ -12,7 +12,7 @@
  * - effect: kiai time, set by every line.
  */
 
-import { clamp } from '../math.ts';
+import { clamp, partitionPoint } from '../math.ts';
 import { SampleSet } from '../types.ts';
 import { TimingPointEffects } from '../beatmap/types.ts';
 import type { TimingPoint } from '../beatmap/types.ts';
@@ -91,19 +91,7 @@ const DEFAULT_SAMPLE: SampleSection = {
 
 /** Index of the last entry with `time <= t`, or -1 when there is none. */
 function lastIndexAtOrBefore(list: readonly { time: number }[], time: number): number {
-  let low = 0;
-  let high = list.length - 1;
-  let found = -1;
-  while (low <= high) {
-    const mid = (low + high) >> 1;
-    if (list[mid]!.time <= time) {
-      found = mid;
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-  return found;
+  return partitionPoint(list.length, (index) => list[index]!.time <= time) - 1;
 }
 
 /** Slider velocity multiplier encoded by a timing point's beat length. */

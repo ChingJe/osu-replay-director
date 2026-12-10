@@ -15,6 +15,7 @@ import type { CircularArc } from '../../objects/path-approximator.ts';
 import { pathPositionAt } from '../../objects/slider-path.ts';
 import type { Slider } from '../../objects/types.ts';
 import type { Vec2 } from '../../types.ts';
+import { partitionPoint } from '../../math.ts';
 
 /** A straight piece of the ball's way, with whole-millisecond times. */
 interface Piece {
@@ -107,15 +108,8 @@ export function stableBallPosition(slider: Slider, time: number): Vec2 {
   }
   if (pieces.length === 0) return { ...slider.stackedPosition };
   // The last piece that has started.
-  let lo = 0;
-  let hi = pieces.length - 1;
   if (time < pieces[0]!.start) return { ...pieces[0]!.from };
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (pieces[mid]!.start <= time) lo = mid;
-    else hi = mid - 1;
-  }
-  const piece = pieces[lo]!;
+  const piece = pieces[partitionPoint(pieces.length, (index) => pieces[index]!.start <= time) - 1]!;
   if (time >= piece.end) return { ...piece.to };
   const w = (time - piece.start) / (piece.end - piece.start);
   return {

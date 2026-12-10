@@ -16,7 +16,13 @@
  * floats at the track's own rate, with the channels the file has.
  */
 
-import { fromBase64, soundEndFrame, soundFirstFrame, soundWindowCount } from '@ord/core';
+import {
+  fromBase64,
+  partitionPoint,
+  soundEndFrame,
+  soundFirstFrame,
+  soundWindowCount,
+} from '@ord/core';
 import type { RecordPage, SoundIndexTrack } from '@ord/core';
 import type { MediaFile } from './media-file.ts';
 import { WINDOW_FRAMES } from './sparse-pcm.ts';
@@ -192,22 +198,13 @@ export function pcmSamples(
 /** The packet (decode index) the decoded sample `n` is in: the last whose first sample is at or before it. */
 async function packetOf(file: MediaFile, track: number, n: number): Promise<number> {
   const { pages } = file.header.sounds[track]!;
-  let low = 0;
-  let high = pages.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (pages[middle]!.minUs <= n) low = middle;
-    else high = middle - 1;
-  }
-  const page: RecordPage = await file.soundPage(track, low);
-  let a = 0;
-  let b = page.count - 1;
-  while (a < b) {
-    const middle = (a + b + 1) >> 1;
-    if (page.times[middle]! <= n) a = middle;
-    else b = middle - 1;
-  }
-  return page.first + a;
+  const pageNumber = Math.max(
+    0,
+    partitionPoint(pages.length, (index) => pages[index]!.minUs <= n) - 1,
+  );
+  const page: RecordPage = await file.soundPage(track, pageNumber);
+  const within = Math.max(0, partitionPoint(page.count, (index) => page.times[index]! <= n) - 1);
+  return page.first + within;
 }
 
 /** The bytes of a decoded window. */
@@ -367,14 +364,7 @@ export class SoundWindows {
 
   private pageOf(packet: number): number {
     const { pages } = this.track;
-    let low = 0;
-    let high = pages.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if (pages[middle]!.first <= packet) low = middle;
-      else high = middle - 1;
-    }
-    return low;
+    return Math.max(0, partitionPoint(pages.length, (index) => pages[index]!.first <= packet) - 1);
   }
 
   /** The decoded samples `n0` to `n1` of the track, by decoding from a few packets before. */

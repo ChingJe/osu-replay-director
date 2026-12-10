@@ -15,6 +15,7 @@ export type VideoType = (typeof VIDEO_TYPES)[number];
 export type VideoCodec = 'h264' | 'vp8' | 'vp9' | 'av1';
 
 import { MEDIA_LIMITS, TOO_LONG } from './limits.ts';
+import { partitionPoint } from '../math.ts';
 
 /** What reading a video told about it (plain data). */
 export interface VideoInfo {
@@ -95,13 +96,5 @@ export function videoFrameAt(
   if (loop && durationUs > 0 && at >= durationUs) at %= durationUs;
   at += TIME_SLACK_US;
   // The last frame at or before `at`.
-  let low = 0;
-  let high = count - 1;
-  if (presented[0]! > at) return 0;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (presented[middle]! <= at) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  return Math.max(0, partitionPoint(count, (index) => presented[index]! <= at) - 1);
 }

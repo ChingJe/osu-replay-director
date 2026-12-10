@@ -18,6 +18,7 @@
  * playback got to a time: playing on, seeking or going backwards.
  */
 
+import { partitionPoint } from '@ord/core';
 import type { RulesClient, ValueEntry } from '@ord/core';
 import { easeOutQuad, progress } from './easing.ts';
 
@@ -80,15 +81,8 @@ export function buildScoreRoll(
 
 /** The number the counter shows at `time`, a whole number. */
 export function scoreRollAt(roll: ScoreRoll, time: number): number {
-  let low = 0;
-  let high = roll.times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (roll.times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  if (low === 0) return 0;
-  const index = low - 1;
+  const index = partitionPoint(roll.times.length, (i) => roll.times[i]! <= time) - 1;
+  if (index < 0) return 0;
   if (roll.client === 'lazer') {
     return Math.round(rollValue(roll.from[index]!, roll.to[index]!, roll.times[index]!, time));
   }

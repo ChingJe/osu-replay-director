@@ -11,6 +11,7 @@
  */
 
 import type { RowId } from './score-rows.ts';
+import { partitionPoint } from '../math.ts';
 
 /** A row before anything typed for it: what it is, and the values it starts with. */
 export interface RowStart<R, O extends string> {
@@ -93,16 +94,11 @@ export function placeAmongRows<R>(
   valueOfRow: (row: R) => number,
   isAdded: (row: R) => boolean,
 ): number {
-  let low = 0;
-  let high = rows.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    const row = rows[middle]!;
+  return partitionPoint(rows.length, (index) => {
+    const row = rows[index]!;
     const other = valueOfRow(row);
-    if (other > value || (other === value && !isAdded(row))) low = middle + 1;
-    else high = middle;
-  }
-  return low;
+    return other > value || (other === value && !isAdded(row));
+  });
 }
 
 /**

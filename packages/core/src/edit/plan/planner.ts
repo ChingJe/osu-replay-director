@@ -11,6 +11,7 @@ import type { AdvanceTemplate, FrameAdvance } from './advance.ts';
 import { planOfSelection } from './build.ts';
 import { boundaries, selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection } from './select.ts';
+import { partitionPoint } from '../../math.ts';
 
 /**
  * A frame closer than this to a boundary (ms) is chosen for by itself, not as one of the run: a
@@ -72,14 +73,7 @@ export class FramePlanner {
   /** How many boundaries are at or before `time`: the number of the run the time is in. */
   #runAt(time: number): number {
     const edges = this.#edges;
-    let low = 0;
-    let high = edges.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (edges[middle]! <= time) low = middle + 1;
-      else high = middle;
-    }
-    return low;
+    return partitionPoint(edges.length, (index) => edges[index]! <= time);
   }
 
   /** The run `frameTime` is in when it is clear of the boundaries around it, else null. */

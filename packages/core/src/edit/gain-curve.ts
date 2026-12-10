@@ -3,6 +3,8 @@
  * outside them. An empty curve is a constant 1.
  */
 
+import { partitionPoint } from '../math.ts';
+
 /** A gain over time: straight lines between the points (video ms); before the first and after the last, their gains. */
 export type GainCurve = readonly { readonly at: number; readonly gain: number }[];
 
@@ -20,14 +22,8 @@ export function gainAt(curve: GainCurve, at: number): number {
   const last = curve[count - 1]!;
   if (at >= last.at) return last.gain;
   // The last point at or before `at`.
-  let low = 0;
-  let high = count - 1;
-  while (high - low > 1) {
-    const middle = (low + high) >>> 1;
-    if (curve[middle]!.at <= at) low = middle;
-    else high = middle;
-  }
-  return between(curve[low]!, curve[high]!, at);
+  const low = partitionPoint(count, (index) => curve[index]!.at <= at) - 1;
+  return between(curve[low]!, curve[low + 1]!, at);
 }
 
 function between(a: Point, b: Point, at: number): number {

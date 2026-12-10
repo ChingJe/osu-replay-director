@@ -32,6 +32,7 @@ import {
   PackBeatmap,
   NO_KEYS,
   musicPitch,
+  partitionPoint,
   recordKeys,
   recordPlay,
 } from '@ord/core';
@@ -636,14 +637,7 @@ export class PlaybackSession {
   /** Index of the first sound later than `time` (`sounds.length` when none is). */
   private firstSoundAfter(time: number): number {
     const sounds = this.sounds;
-    let low = 0;
-    let high = sounds.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (sounds[middle]!.time <= time) low = middle + 1;
-      else high = middle;
-    }
-    return low;
+    return partitionPoint(sounds.length, (index) => sounds[index]!.time <= time);
   }
 
   /**

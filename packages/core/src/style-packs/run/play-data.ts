@@ -13,7 +13,7 @@ import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
-import { lastIndexAtOrBefore } from '../../math.ts';
+import { lastIndexAtOrBefore, partitionPoint } from '../../math.ts';
 import { boardViewKey } from '../../widgets/board-query.ts';
 import { DEFAULT_BOARD_QUERY } from '../../widgets/board-query.ts';
 import type { BoardQuery } from '../../widgets/board-query.ts';
@@ -213,14 +213,7 @@ export class PackPlayData {
   lastEvent(name: string, time: number): PackEvent | null {
     const list = this.#events.get(name);
     if (list === undefined || list.length === 0) return null;
-    let low = 0;
-    let high = list.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (list[middle]!.time <= time) low = middle + 1;
-      else high = middle;
-    }
-    return low === 0 ? null : list[low - 1]!;
+    return list[partitionPoint(list.length, (index) => list[index]!.time <= time) - 1] ?? null;
   }
 
   /** Real ms since event `name` last happened; null when it has not. */
