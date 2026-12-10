@@ -200,7 +200,6 @@ export class FakeElement {
   focus(): void {
     FakeElement.focused = this;
   }
-  /** Whether `node` is this element or inside it. */
   /** This element or the nearest of its parents that matches `selector`; null when none does. */
   closest(selector: string): FakeElement | null {
     for (let node: FakeElement | null = this; node !== null; node = node.parent)
@@ -208,6 +207,7 @@ export class FakeElement {
     return null;
   }
 
+  /** Whether `node` is this element or inside it. */
   contains(node: unknown): boolean {
     for (let at = node as FakeElement | null; at != null; at = at.parent)
       if (at === this) return true;
