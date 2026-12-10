@@ -157,6 +157,8 @@ export function switchThumbnailStyle(
   if (style === undefined || style.type !== THUMBNAIL_TYPE) return copyData(design);
   const options = keepingBoardData(defaultOptions(style.options), design.options);
   const changed = applyStyle(design, styleId, options);
+  // The style the design already has changes nothing of its theme.
+  if (design.styleId === styleId) return changed;
   return { ...changed, theme: themeAfterStyleChange(changed.theme, styleId) };
 }
 

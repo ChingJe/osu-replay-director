@@ -79,9 +79,11 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
   }
   const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
   clip.options = freshOptions(draft, clip, styleId);
+  const changed = clip.styleId !== styleId;
   clip.styleId = styleId;
-  // A style of one of the four sets brings the set's theme, when the clip's own has not been edited.
-  clip.theme = themeAfterStyleChange(clip.theme, styleId);
+  // A style of one of the four sets brings the set's theme, when the clip's own has not been edited;
+  // choosing the style the clip already has changes nothing of it.
+  if (changed) clip.theme = themeAfterStyleChange(clip.theme, styleId);
   // An element that comes to a style that draws the skin's images takes the skin and the switch
   // of the playfield clip it covers, as one put in does; it keeps them when the style changes
   // again (the value is the clip's own).

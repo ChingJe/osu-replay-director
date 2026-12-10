@@ -10,6 +10,7 @@ import {
   ARC_THEME,
   BLOCK_THEME,
   CLASSIC_THEME,
+  DIRECTOR_THEME,
   HAIRLINE_THEME,
   classicThemeWithAccent,
 } from '../src/theme/theme.ts';
@@ -164,6 +165,14 @@ describe('a card changed to a style of a set', () => {
     }
   });
 
+  it('keeps the theme when the style chosen is the one the clip has, edited or not', () => {
+    for (const theme of [CLASSIC_THEME, DIRECTOR_THEME, arc()]) {
+      const base = cards({ res: theme });
+      const { timeline: next } = ok(base, switchTo(['res'], 'builtin:results.arc'));
+      expect(themeOf(next, 'res')).toEqual(theme);
+    }
+  });
+
   it('keeps the theme of the failure effect when its style changes (it is no set)', () => {
     const base = timeline({ video: [videoTrack('effects', [fail('fx', 0)])] });
     const next = ok(base, { op: 'setClip', clip: 'fx', patch: { style: 'classic' }, alone: true });
@@ -215,6 +224,14 @@ describe('the thumbnail changed to a style', () => {
     expect(next.styleId).toBe('builtin:thumbnail.hairline');
     expect(next.theme).toEqual(design.theme);
     expect(next.options.modsSize).toBe(52);
+  });
+
+  it('keeps the theme when the style chosen is the one the design has', () => {
+    for (const theme of [CLASSIC_THEME, DIRECTOR_THEME]) {
+      const design = { ...arcDesign(), theme };
+      const next = switchThumbnailStyle(design, design.styleId, BUILTIN_STYLES);
+      expect(next.theme).toEqual(theme);
+    }
   });
 
   it('keeps the design when the style is not one of the thumbnails the registry has', () => {
