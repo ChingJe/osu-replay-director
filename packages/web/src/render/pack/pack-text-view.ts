@@ -164,9 +164,13 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   const ax = ALIGN_SHARE[node.align];
   const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
   text.anchor.set(ax, ay);
-  // Shrunk in both directions, the text is as much lower as it is narrower.
-  const shrinkY = node.shrinkBoth === true ? node.shrink : 1;
-  text.scale.set(node.shrink, shrinkY);
+  // Shrunk in both directions, the text is as much lower as it is narrower. A text made smaller
+  // for its letter spacing (`fitScale`) is smaller in both directions on top of that, and the
+  // measures the frame gives are those as drawn.
+  const fit = node.fitScale ?? 1;
+  const shrinkX = node.shrink * fit;
+  const shrinkY = (node.shrinkBoth === true ? node.shrink : 1) * fit;
+  text.scale.set(shrinkX, shrinkY);
   // A line height above the font's sets the glyphs lower in their line; the first baseline is
   // still the one that sits on the box's bottom edge.
   const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size * shrinkY;
@@ -179,7 +183,7 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   // A cap edge moves the glyphs from where the font's box holds them; core works out how far.
   const edge = node.capEdge ?? { shiftX: 0, shiftY: 0 };
   text.position.set(
-    node.width * ax + grow * ax + (strokeWidth * ax - half) * node.shrink + edge.shiftX,
+    node.width * ax + grow * ax + (strokeWidth * ax - half) * shrinkX + edge.shiftX,
     (node.valign === 'baseline'
       ? node.height -
         node.ascent -
