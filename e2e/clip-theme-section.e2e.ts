@@ -158,6 +158,23 @@ describe('the heading of the Theme section', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   });
 
+  it('leaves the studio keys alone while the swatch has the focus', async () => {
+    const state = () =>
+      page.evaluate(() => ({
+        playing: document.querySelector('.playback')?.getAttribute('data-state'),
+        undo: document.querySelector('[data-studio="undo"]')?.getAttribute('data-tip'),
+        tool: document.querySelector('[aria-pressed="true"][data-tool]')?.getAttribute('data-tool'),
+      }));
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+    await page.focus(`${INSPECTOR} [data-studio="theme-swatch"] input`);
+    const before = await state();
+    for (const key of ['Space', 's', 'x', 'Delete']) await page.keyboard.press(key);
+    expect(await state()).toEqual(before);
+    expect(await page.locator(`[data-clip="results"]`).count()).toBeGreaterThan(0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  });
+
   it('opens with Based on and every item in three groups, and keeps the choice with the user’s folds', async () => {
     await setThemeOpen(page, true);
     const props = await page.$$eval(`${INSPECTOR} [data-prop^="theme:"]`, (nodes) =>
@@ -430,6 +447,50 @@ describe('choosing a style of one of the four sets', () => {
     expect((await themeOf('results')).baseId).toBe('block');
     await undo(page);
     await undo(page);
+    expect(await themeOf('results')).toEqual(classic);
+  });
+
+  it('draws the card as a card set up in that style and theme from the start', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    const frame = async (): Promise<string> => {
+      await waitForInspector(page);
+      await page.waitForFunction(
+        () => window.__ordTestPreview?.snapshot().exact === true,
+        undefined,
+        { timeout: 30_000 },
+      );
+      return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+    };
+    const pick = async (style: string): Promise<void> => {
+      await page.click(`${INSPECTOR} [data-style="builtin:results.${style}"]`);
+      await undoNames(page, 'Style of Results');
+    };
+    const classic = await themeOf('results');
+    const arcFrame = await frame();
+    // An unedited card changes to Block: the frame is the one of a card that was set to the Block
+    // theme first and then given the Block style.
+    await pick('block');
+    const switched = await frame();
+    expect(switched).not.toBe(arcFrame);
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'block' });
+    await pick('block');
+    expect(await frame()).toBe(switched);
+    // An edited Block theme goes with the card on to Hairline.
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: YELLOW });
+    await pick('hairline');
+    const carried = await frame();
+    expect(carried).not.toBe(switched);
+    // The same card set up the other way round: Hairline's own card first, then the theme.
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'classic' });
+    await pick('hairline');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'block' });
+    await applyToStudio({ op: 'setThemeItem', clips: ['results'], item: 'text', value: YELLOW });
+    expect(await frame()).toBe(carried);
+    // The card is left as it was found.
+    await pick('arc');
+    await applyToStudio({ op: 'setThemeBase', clips: ['results'], base: 'classic' });
     expect(await themeOf('results')).toEqual(classic);
   });
 });

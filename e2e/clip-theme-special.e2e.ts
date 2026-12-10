@@ -139,6 +139,14 @@ describe('a failure effect', () => {
     expect(await page.getAttribute(`${INSPECTOR} [data-studio="theme-swatch"]`, 'data-tip')).toBe(
       'Theme accent · This clip’s style does not use it.',
     );
+    // The tip shows on the pointer too: a disabled colour input does not take it from the swatch.
+    await page.mouse.move(0, 0);
+    await page.hover(`${INSPECTOR} [data-studio="theme-swatch"]`);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.tooltip.is-open')?.textContent ===
+        'Theme accent · This clip’s style does not use it.',
+    );
     await setThemeOpen(page, true);
     const rows = await page.$$eval(`${INSPECTOR} .studio-row--theme`, (nodes) =>
       nodes.map((node) => ({
