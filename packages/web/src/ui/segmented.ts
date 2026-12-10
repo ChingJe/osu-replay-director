@@ -4,6 +4,7 @@
  */
 
 import { el } from '../dom.ts';
+import { tipWhenClipped } from './clipped-tip.ts';
 
 export interface SegmentedConfig<T extends string> {
   /** Accessible name of the group. */
@@ -31,6 +32,7 @@ export class Segmented<T extends string> {
         text: option.label,
       });
       button.addEventListener('click', () => this.pick(option.value, config.onChange));
+      tipWhenClipped(button, option.label);
       return button;
     });
     this.element = el(

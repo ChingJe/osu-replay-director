@@ -4,6 +4,7 @@ import { timelineEnd } from '@ord/core/edit';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow } from '../../ui/options-form.ts';
 import type { MasterBus } from '@ord/core/edit';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { formatLength } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import type { PanelContext } from './context.ts';
@@ -16,6 +17,14 @@ import { button, head, infoRow, section, withFocusTip, withTip } from './parts.t
 export function masterSummary(master: Readonly<MasterBus>): string {
   const loudness = master.normalize ? `${master.targetLufs} LUFS` : 'off';
   return `${formatDb(master.volumeDb)} dB · Loudness ${loudness}`;
+}
+
+/** The button that opens the Mixer, with the master's summary (cut short in a narrow panel). */
+function masterButton(ctx: PanelContext, master: Readonly<MasterBus>): HTMLElement {
+  const text = masterSummary(master);
+  const node = button(text, 'master-summary', () => ctx.openMixer(), 'ghost');
+  tipWhenClipped(node, text);
+  return node;
 }
 
 /** The Skip intro row: where the replay starts is the project's, a step of its history. */
@@ -52,10 +61,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     skipIntroRow(ctx),
     section('Master'),
     withTip(
-      infoRow(
-        'Master',
-        button(masterSummary(timeline.master), 'master-summary', () => ctx.openMixer(), 'ghost'),
-      ),
+      infoRow('Master', masterButton(ctx, timeline.master)),
       timeline.master.normalize
         ? 'The loudness sets the final level, so the master volume is not applied. Open the Mixer to change them.'
         : 'The master volume is applied to the whole mix. Open the Mixer to change it or to normalize the loudness.',
