@@ -258,6 +258,7 @@ export interface PlaybackSetup {
   routeHitSounds(
     choose: SessionOptions['hitSoundsAt'] | null,
     musicLevel?: SessionOptions['musicLevelAt'] | null,
+    songSpeed?: SessionOptions['songSpeedAt'] | null,
   ): void;
   readonly session: PlaybackSession;
   /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
@@ -322,6 +323,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     // there (`PlayerSounds`); a session asks at each sound, so it holds no copy.
     let route: SessionOptions['hitSoundsAt'] | null = null;
     let routeMusic: SessionOptions['musicLevelAt'] | null = null;
+    let routeSpeed: SessionOptions['songSpeedAt'] | null = null;
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
       const widgets = new WidgetFeed(options.notice);
       current = { data, rules, replay, frames: played, keyFrames: keys, startTime };
@@ -332,6 +334,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         hitSounds,
         hitSoundsAt: (time, part) => route?.(time, part) ?? null,
         musicLevelAt: (time) => routeMusic?.(time) ?? null,
+        songSpeedAt: (time) => routeSpeed?.(time) ?? null,
         widgets,
         audioOffsetMs: () => options.renderer.look().audioOffsetMs,
       });
@@ -367,9 +370,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       renderer,
       bank,
       hitSounds,
-      routeHitSounds: (choose, musicLevel = null) => {
+      routeHitSounds: (choose, musicLevel = null, songSpeed = null) => {
         route = choose;
         routeMusic = musicLevel;
+        routeSpeed = songSpeed;
       },
       session,
       autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),

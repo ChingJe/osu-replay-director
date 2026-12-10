@@ -42,6 +42,12 @@ export interface GameSoundIndex {
    * heard (the song is still the clock there, only silent).
    */
   musicAt(time: number): number;
+  /**
+   * The factor (0..1) the song's clock runs at relative to its own speed at beatmap time `time`:
+   * below 1 only in the classic failure's wind-down, which slows the song (and its pitch) to a
+   * stop from the failure on. 1 everywhere else.
+   */
+  songSpeedAt(time: number): number;
 }
 
 /** The gains `GameSoundIndex.levelAt` writes. */
@@ -103,6 +109,55 @@ export function gameSoundIndex(
       musicStem: levelValue(item.stems.music, 0),
     });
   }
+  // The song after a failure: the failure items (the classic wind-down, the freeze's fade out).
+  const ends: {
+    readonly heard: Heard;
+    readonly total: number;
+    readonly wind: boolean;
+  }[] = [];
+  for (const item of schedule.gameplay) {
+    if (item.kind !== 'fail') continue;
+    ends.push({
+      heard: {
+        from: item.source.from,
+        to: Infinity,
+        rank: rank(item.track),
+        sound: { skinId: item.skinId, ignoreBeatmapHitsounds: item.ignoreBeatmapHitsounds },
+        videoAt: item.at,
+        rate: item.source.rate,
+        level: item.level,
+        hitStem: 1,
+        effectStem: 1,
+        musicStem: levelValue(item.stems.music, 0),
+      },
+      total: item.duration,
+      wind: item.windDown !== null,
+    });
+  }
+  /** The failure item that has the song from `time` on (the topmost track's, the later one on a tie). */
+  const ending = (time: number): (typeof ends)[number] | null => {
+    let found: (typeof ends)[number] | null = null;
+    for (const each of ends) {
+      if (time >= each.heard.from && (found === null || each.heard.rank >= found.heard.rank)) {
+        found = each;
+      }
+    }
+    return found;
+  };
+  /**
+   * Video ms into a failure item at beatmap time `time`, or null once it is over. The wind-down
+   * runs at `rate · (1 − τ/total)`, so the beatmap time `time − from` has gone by when
+   * `τ = total · (1 − √(1 − 2 (time − from) / (rate · total)))`; the freeze goes on at `rate`.
+   */
+  const intoEnd = (each: (typeof ends)[number], time: number): number | null => {
+    const { from, rate } = each.heard;
+    const gone = (time - from) / rate;
+    if (each.wind) {
+      const left = 1 - (2 * gone) / each.total;
+      return left <= 0 ? each.total : each.total * (1 - Math.sqrt(left));
+    }
+    return gone < each.total ? gone : null;
+  };
   const fail: Heard[] = [];
   for (const shot of schedule.oneShots) {
     if (shot.sample !== 'failsound') continue;
@@ -132,9 +187,20 @@ export function gameSoundIndex(
   return {
     all: [...play, ...fail].map((each) => each.sound),
     at: (time, part) => find(time, part)?.sound ?? null,
+    songSpeedAt(time) {
+      const each = find(time, 'play') === null ? ending(time) : null;
+      if (each === null || !each.wind) return 1;
+      const inside = intoEnd(each, time);
+      return inside === null ? 1 : 1 - inside / each.total;
+    },
     musicAt(time) {
       const found = find(time, 'play');
-      if (found === null) return 0;
+      if (found === null) {
+        const each = ending(time);
+        const inside = each === null ? null : intoEnd(each, time);
+        if (each === null || inside === null) return 0;
+        return levelValue(each.heard.level, each.heard.videoAt + inside) * each.heard.musicStem;
+      }
       return (
         levelValue(found.level, found.videoAt + (time - found.from) / found.rate) * found.musicStem
       );

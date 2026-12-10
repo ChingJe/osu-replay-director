@@ -222,6 +222,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   setup.routeHitSounds(
     (time, part) => sounds.at(time, part),
     (time) => sounds.musicAt(time),
+    (time) => sounds.songSpeedAt(time),
   );
   await sounds.follow();
   const loaded: Loaded = {

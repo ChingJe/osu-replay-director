@@ -74,6 +74,10 @@ import { WidgetFeed } from './widget-sources.ts';
  */
 export const STALE_SOUND_MS = 250;
 
+/** The song's slow-down in a failure goes in steps of this fraction of its speed, and not below `MIN_SONG_FACTOR`. */
+const SONG_SPEED_STEP = 1 / 32;
+const MIN_SONG_FACTOR = 1 / 32;
+
 /**
  * How far ahead of the clock sounds are scheduled, in real ms. Longer than a
  * frame, so that a sound is on the audio clock before its time comes even
@@ -176,6 +180,12 @@ export interface SessionOptions {
    * is the clock all the same); null, or a function that returns null, leaves the song as it is.
    */
   musicLevelAt?(time: number): number | null;
+  /**
+   * How fast the song runs at beatmap time `time` relative to its own speed (1 normally; falls to
+   * 0 in the video's classic failure effect, speed and pitch together); null, or a function that
+   * returns null, leaves it. The clock follows the song.
+   */
+  songSpeedAt?(time: number): number | null;
   /**
    * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
    * pitch as the spinner fills up. True when absent, as in stable.
@@ -382,8 +392,24 @@ export class PlaybackSession {
     return this.modsRate * this.speed;
   }
 
+  /** The fraction of its speed the song runs at now (see `songSpeedAt`), in steps of `SONG_SPEED_STEP`. */
+  private songFactor = 1;
+
+  /** Slows the song as the video's failure effect does, in steps (a change of rate restarts the audio source). */
+  private followSongSpeed(now: number): void {
+    const wanted = this.options.songSpeedAt?.(now) ?? 1;
+    const factor = Math.max(
+      MIN_SONG_FACTOR,
+      Math.round(wanted / SONG_SPEED_STEP) * SONG_SPEED_STEP,
+    );
+    if (factor === this.songFactor) return;
+    this.songFactor = factor;
+    this.options.music.setRate(this.rate * factor, this.modsPitch * factor);
+  }
+
   private applyRate(): void {
     const { music } = this.options;
+    this.songFactor = 1;
     music.setRate(this.rate, this.modsPitch);
     // The sounds ahead were scheduled for the old rate.
     if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
@@ -512,6 +538,7 @@ export class PlaybackSession {
     if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
     music.setMix?.(this.options.musicLevelAt?.(now) ?? 1);
+    this.followSongSpeed(now);
     this.draw(shown);
   }
 

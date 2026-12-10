@@ -176,6 +176,7 @@ interface SetupOptions {
   /** Which hit sounds each moment is heard with (a project whose game sound clips chose other skins). */
   readonly hitSoundsAt?: SessionOptions['hitSoundsAt'];
   readonly musicLevelAt?: SessionOptions['musicLevelAt'];
+  readonly songSpeedAt?: SessionOptions['songSpeedAt'];
   readonly widgets?: Pick<WidgetFeed, 'sources'>;
   /** The preview's audio offset, real ms. */
   readonly audioOffsetMs?: number;
@@ -206,6 +207,7 @@ function setup(options: SetupOptions = {}) {
     ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
     ...(options.hitSoundsAt === undefined ? {} : { hitSoundsAt: options.hitSoundsAt }),
     ...(options.musicLevelAt === undefined ? {} : { musicLevelAt: options.musicLevelAt }),
+    ...(options.songSpeedAt === undefined ? {} : { songSpeedAt: options.songSpeedAt }),
     ...(options.widgets ? { widgets: options.widgets } : {}),
     ...(options.audioOffsetMs === undefined
       ? {}
@@ -787,6 +789,22 @@ describe('the hit sounds of each moment', () => {
     run(6000);
     expect(music.mix).toBe(0);
     expect(music.time).toBe(6000);
+  });
+
+  it('slows the song, its pitch with it, as the video’s failure does, in steps', () => {
+    const { session, run, music } = setup({
+      songSpeedAt: (time) => (time < 3000 ? 1 : Math.max(0, 1 - (time - 3000) / 1000)),
+    });
+    session.start(-1000);
+    run(2900);
+    expect(music.rate).toBe(1);
+    run(3500);
+    expect(music.rate).toBeCloseTo(0.5, 1);
+    expect(music.pitch).toBeCloseTo(music.rate, 9);
+    // Never to a standstill: the rate has a floor.
+    run(3999);
+    expect(music.rate).toBeGreaterThan(0);
+    expect(music.rate).toBeLessThan(0.1);
   });
 
   it('keeps the spin sound of the skin that chose it: the pitch rises only where its skin says', () => {

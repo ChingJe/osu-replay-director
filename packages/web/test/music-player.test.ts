@@ -278,6 +278,19 @@ describe('MusicPlayer', () => {
     t0 = context.currentTime;
   });
 
+  it('plays the volume times the mix gain, and the volume stays what was set', () => {
+    player.setVolume(0.5);
+    player.setMix(0.5);
+    expect(context.gains[0]!.gain.value).toBeCloseTo(0.25, 9);
+    expect(player.volume).toBe(0.5);
+    // A new volume keeps the mix; a new mix keeps the volume.
+    player.setVolume(0.8);
+    expect(context.gains[0]!.gain.value).toBeCloseTo(0.4, 9);
+    player.setMix(0);
+    expect(context.gains[0]!.gain.value).toBe(0);
+    expect(player.volume).toBe(0.8);
+  });
+
   it('routes through a gain node to the destination', () => {
     expect(context.gains).toHaveLength(1);
     expect(context.gains[0]!.outputs).toEqual([context.destination]);

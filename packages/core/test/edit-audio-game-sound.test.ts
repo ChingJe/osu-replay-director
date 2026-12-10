@@ -5,8 +5,8 @@ import { gameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import type { GameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
 import type { EditTimeline, GameplayAudioClip } from '../src/edit/edit-timeline.ts';
-import { failAudio, schedule } from './edit-audio-fixtures.ts';
-import { audioTrack, playAudio, timeline } from './edit-fixtures.ts';
+import { failAudio, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { audioTrack, facts, fail, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -271,5 +271,46 @@ describe('the song’s gain in the video’s mix', () => {
     const clip = sound('a', 1000, 1000, 5000, 's');
     const { index } = lineOf([audioTrack('game', [clip], { muted: true })]);
     expect(index.musicAt(3000)).toBe(0);
+  });
+});
+
+describe('the song after a failure', () => {
+  function failing(style: 'classic' | 'freeze') {
+    const value = playTimeline([[0, 5000]], 1, { video: [videoTrack('v', [fail('f', 5000)])] });
+    value.video[0]!.clips = [
+      ...playTimeline([[0, 5000]]).video[0]!.clips,
+      { ...fail('f', 5000), style },
+    ];
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    value.links.push(link('f', 'fs'));
+    const plan = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
+    return gameSoundIndex(plan, value);
+  }
+
+  it('fades out over 500 ms from the failure in a freeze, and the clock keeps its speed', () => {
+    const index = failing('freeze');
+    expect(index.musicAt(4900)).toBeCloseTo(1, 4);
+    expect(index.musicAt(5250)).toBeCloseTo(0.5, 2);
+    expect(index.musicAt(5600)).toBe(0);
+    expect(index.songSpeedAt(5250)).toBe(1);
+  });
+
+  it('slows to a stop over the failure in a classic one, the gain following the video time', () => {
+    const index = failing('classic');
+    expect(index.songSpeedAt(4900)).toBe(1);
+    // After 200 ms of the song's own time the speed is √(1 − 2 · 200 / 1500) of the song's.
+    expect(index.songSpeedAt(5200)).toBeCloseTo(Math.sqrt(1 - 400 / 1500), 6);
+    // Half of the beatmap time the wind-down covers (1500 / 2) is the end: stopped.
+    expect(index.songSpeedAt(5750)).toBe(0);
+    expect(index.musicAt(5750)).toBe(0);
+    expect(index.musicAt(5200)).toBeGreaterThan(0.5);
+  });
+
+  it('is silent after a muted track’s failure', () => {
+    const value = playTimeline([[0, 5000]]);
+    value.audio[0]!.muted = true;
+    const index = gameSoundIndex(schedule(value), value);
+    expect(index.musicAt(5100)).toBe(0);
+    expect(index.songSpeedAt(5100)).toBe(1);
   });
 });

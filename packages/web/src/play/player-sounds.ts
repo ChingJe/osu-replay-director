@@ -115,6 +115,12 @@ export class PlayerSounds {
     return timeline === null ? null : this.heard(timeline).musicAt(time);
   }
 
+  /** How fast the song runs at beatmap time `time` relative to its own speed (see `GameSoundIndex.songSpeedAt`); null without a project. */
+  songSpeedAt(time: number): number | null {
+    const timeline = this.input.timeline();
+    return timeline === null ? null : this.heard(timeline).songSpeedAt(time);
+  }
+
   /** The key of the player of `skinId` that leaves out the beatmap's samples (`ignore`) or keeps them. */
   private keyFor(skinId: string, ignore: boolean): string {
     let keys = this.keys.get(skinId);
