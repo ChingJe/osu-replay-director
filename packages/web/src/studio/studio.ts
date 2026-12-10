@@ -10,7 +10,7 @@
  */
 
 import type { CardPlaceJudge } from '@ord/core';
-import { resumeWhenReady } from './control/resume.ts';
+import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import type { StudioView } from './control/studio-view.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
@@ -103,6 +103,16 @@ export class Studio {
   /** Files let go are being looked at, or the import panel for them is open. */
   private dropping = false;
   private open = false;
+  /** The playhead and the view are still to be put back after another load. */
+  private placing = false;
+  private viewing = false;
+  /** The parts of the studio the user has used since it was made (they keep what they did). */
+  private readonly touched = {
+    timeline: false,
+    library: false,
+    inspector: false,
+    workspaces: false,
+  };
   private looping = false;
   /** What the player's renderer reads of the time line (see `studioTiming`). */
   readonly timing: VideoTiming;
@@ -167,7 +177,29 @@ export class Studio {
     this.inOutControls = parts.io.element;
     this.listenControl = parts.listen.element;
     this.saveStatus = parts.saved.element;
+    this.watchTouches();
     this.changed('project');
+  }
+
+  /** Notes which parts the user uses, so that a view put back later leaves them alone. */
+  private watchTouches(): void {
+    const parts = [
+      [this.timeline.element, 'timeline'],
+      [this.library.element, 'library'],
+      [this.inspector.element, 'inspector'],
+      [this.workspaces.element, 'workspaces'],
+    ] as const;
+    for (const [element, part] of parts) {
+      for (const type of ['wheel', 'pointerdown', 'keydown']) {
+        element.addEventListener(
+          type,
+          () => {
+            this.touched[part] = true;
+          },
+          { capture: true, passive: true, signal: this.lifetime.signal },
+        );
+      }
+    }
   }
 
   get active(): boolean {
@@ -260,29 +292,59 @@ export class Studio {
     };
   }
 
-  /** Puts back what {@link captureView} gave, once the studio is open and laid out. */
-  restoreView(view: StudioView): void {
-    if (!this.open) return;
-    this.library.restoreView(view.library);
-    this.inspector.restoreView(view.inspector);
-    this.timeline.restoreView(view.timeline);
-    this.workspaces.show(view.workspace);
+  /** Whether the playhead is still to be put back (see {@link resumeAt}). */
+  get playheadPending(): boolean {
+    return this.placing;
+  }
+
+  /** Whether the view is still to be put back (see {@link resumeAt}). */
+  get viewPending(): boolean {
+    return this.viewing;
+  }
+
+  /**
+   * Puts back what {@link captureView} gave, a part at a time: a part the user has used since the
+   * studio came back (a wheel, a press or a key in it) keeps what they did. False while the lanes
+   * have no width yet, with nothing changed.
+   */
+  private restoreView(view: StudioView): boolean {
+    if (!this.open) return true;
+    if (!this.touched.timeline && !this.timeline.restoreView(view.timeline)) return false;
+    if (!this.touched.library) this.library.restoreView(view.library);
+    if (!this.touched.inspector) this.inspector.restoreView(view.inspector);
+    if (!this.touched.workspaces) this.workspaces.show(view.workspace);
+    return true;
   }
 
   /**
    * Puts the playhead back at video `time` and plays on when `playing`, once the preview is made
-   * (a studio made again after the playback loaded with another look).
+   * (a studio made again after the playback loaded with another look), and the view (when
+   * there is one) as soon as the timeline has a width. Until both are done, another load takes
+   * what this was given over instead of what the studio shows (`playheadPending`, `viewPending`).
    */
   resumeAt(time: number, playing: boolean, view?: StudioView): void {
+    this.placing = true;
+    if (view !== undefined) {
+      this.viewing = true;
+      restoreViewWhenLaidOut({
+        isOpen: () => this.open,
+        apply: () => this.restoreView(view),
+        later: (callback) => void requestAnimationFrame(callback),
+        finished: () => {
+          this.viewing = false;
+        },
+      });
+    }
     resumeWhenReady(
       {
         isOpen: () => this.open,
         isReady: () => this.preview.ready,
         moved: () => this.playhead.wasMoved,
-        seek: (ms) => this.seekVideo(ms),
+        // With the view back the lanes stay as they are: the playhead does not scroll them.
+        seek: (ms) => this.seekVideo(ms, view === undefined ? 'jump' : 'drag'),
         play: () => this.preview.play(),
-        restoreView: () => {
-          if (view !== undefined) this.restoreView(view);
+        finished: () => {
+          this.placing = false;
         },
         later: (callback) => void requestAnimationFrame(callback),
       },
@@ -292,8 +354,8 @@ export class Studio {
   }
 
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
-  seekVideo(ms: number): void {
-    this.playhead.seek(ms);
+  seekVideo(ms: number, how: 'jump' | 'drag' = 'jump'): void {
+    this.playhead.seek(ms, how);
     this.monitor.draw();
     this.inspector.update();
   }

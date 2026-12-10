@@ -151,7 +151,10 @@ export class Inspector {
 
   /** Draws the panel for the selection and scrolls it (and the Rows list) to where `view` was. */
   restoreView(view: InspectorView): void {
-    this.config.rowSelection.restore(view.picked);
+    // Rows picked for clips that are no longer the ones selected are not given back.
+    if (view.picked.clips.join(',') === this.config.state.selected.clips.join(',')) {
+      this.config.rowSelection.restore(view.picked);
+    }
     this.update();
     this.body.scrollTop = view.top;
     const list = this.body.querySelector('.studio-rows');

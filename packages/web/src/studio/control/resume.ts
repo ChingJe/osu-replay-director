@@ -8,8 +8,8 @@ export interface ResumeHost {
   moved(): boolean;
   seek(ms: number): void;
   play(): void;
-  /** Puts back the view (zoom, scroll, tabs): after the playhead, since placing it may scroll the lanes. */
-  restoreView(): void;
+  /** The restore ended (done, or given up because the studio closed). */
+  finished(): void;
   /** Calls `callback` before the next frame. */
   later(callback: () => void): void;
 }
@@ -26,7 +26,10 @@ const MAX_TRIES = 600;
 export function resumeWhenReady(host: ResumeHost, time: number, playing: boolean): void {
   let tries = 0;
   const place = (): void => {
-    if (!host.isOpen()) return;
+    if (!host.isOpen()) {
+      host.finished();
+      return;
+    }
     if (!host.isReady() && tries++ < MAX_TRIES) {
       host.later(place);
       return;
@@ -35,7 +38,35 @@ export function resumeWhenReady(host: ResumeHost, time: number, playing: boolean
       host.seek(time);
       if (playing) host.play();
     }
-    host.restoreView();
+    host.finished();
+  };
+  place();
+}
+
+/** What putting the view back needs of the studio. */
+export interface ViewHost {
+  isOpen(): boolean;
+  /** Puts the view back; false when the lanes have no width yet (nothing was changed). */
+  apply(): boolean;
+  /** Calls `callback` before the next frame. */
+  later(callback: () => void): void;
+  /** The view is back, or will not be (the studio closed, or the lanes never got a width). */
+  finished(): void;
+}
+
+/**
+ * Puts the view back as soon as the lanes have a width, trying again on the next frame until
+ * they do (at most {@link MAX_TRIES} frames). It does not wait for the preview: the sooner it is
+ * back, the less of what the user does meanwhile it can overwrite.
+ */
+export function restoreViewWhenLaidOut(host: ViewHost): void {
+  let tries = 0;
+  const place = (): void => {
+    if (!host.isOpen() || host.apply() || tries++ >= MAX_TRIES) {
+      host.finished();
+      return;
+    }
+    host.later(place);
   };
   place();
 }

@@ -113,7 +113,7 @@ async function selectClips(): Promise<void> {
 }
 
 /** Zooms in and scrolls the lanes to the right and down; resolves to what the lanes then show. */
-async function zoomAndScroll(watched = 'playfield-1') {
+async function zoomAndScroll(watched = 'playfield-1', inspector = true) {
   for (let times = 0; times < 4; times++) await page.click('[data-studio="zoom-in"]');
   await page.evaluate(
     ([selector, watched]) => {
@@ -135,12 +135,13 @@ async function zoomAndScroll(watched = 'playfield-1') {
     const panel = document.querySelector<HTMLElement>('[data-studio="inspector"]')!;
     panel.scrollTop = panel.scrollHeight;
   });
-  await expect.poll(async () => (await viewNow()).inspector).toBeGreaterThan(0);
+  // The project's own panel is too short to scroll: only the clips' panel is checked.
+  if (inspector) await expect.poll(async () => (await viewNow()).inspector).toBeGreaterThan(0);
   return viewNow(watched);
 }
 
 describe('the studio after the playback loads again', () => {
-  it('keeps the selection, the zoom, the scroll and the tabs through another skin', async () => {
+  it('keeps the zoom, the scroll, the tabs and the Inspector scroll through another skin (the selection is a guard of what the project state keeps)', async () => {
     await selectClips();
     await page.click('.studio-lib [data-tab="media"]');
     await page.locator('[data-act="keys"]').first().click();
@@ -190,9 +191,21 @@ describe('the studio after the playback loads again', () => {
     ).toBeNull();
     await page.keyboard.press('Escape');
     await waitForInspector(page, 'project');
+    // The switch pressed by hand with the lanes zoomed and scrolled.
+    const forward = await zoomAndScroll('playfield-1-2', false);
     await markTimeline();
-    await page.click('[data-switch="project-skipIntro"]');
+    // A click of the page itself: Playwright's click would scroll the inspector to the switch.
+    await page.evaluate(() =>
+      document.querySelector<HTMLElement>('[data-switch="project-skipIntro"]')!.click(),
+    );
     await madeAgain();
+    await expect
+      .poll(() => viewNow('playfield-1-2'))
+      .toMatchObject({
+        zoom: forward.zoom,
+        top: forward.top,
+        tab: forward.tab,
+      });
     await page.click('[data-clip="playfield-1-2"]');
     await expect
       .poll(async () => (await viewNow('playfield-1-2')).selected)
