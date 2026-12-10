@@ -168,6 +168,9 @@ describeWithFfmpeg('the player values of a clip', () => {
     const field =
       '[data-studio="inspector"] [data-prop="player:globalRank"] [data-field="player-globalRank"]';
     const before = await playerOf(first);
+    // The previous test's edit is still being drawn into the inspector (a redraw replaces the field
+    // and with it the mark of an entry that was refused): type once the panel shows the clip.
+    await waitForInspector(page, [first]);
     await page.fill(field, 'abc');
     await page.press(field, 'Enter');
     await until(

@@ -7,6 +7,7 @@ import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { until } from '../test-support/timing.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox, stillBox } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -87,8 +88,21 @@ async function dropNowhere(): Promise<void> {
 async function hoverPart(part: Locator): Promise<{ x: number; y: number }> {
   const at = await centre(part);
   await page.mouse.move(at.x, at.y, { steps: 8 });
-  await page.waitForSelector('.tl-zone [data-on="true"]');
-  await page.waitForSelector('.tl-transition[data-preview]');
+  // The zones are drawn on the first drag event and the next one finds them. A redraw of the
+  // timeline can wipe a lit zone or its preview, and a browser's repeated drag events would draw
+  // them again; the synthetic pointer sends none while it is still. So when either is missing the
+  // pointer leaves the part and comes back, which runs the drop handling again.
+  await until(
+    async () => {
+      const lit = await page.locator('.tl-zone [data-on="true"]').count();
+      const drawn = await page.locator('.tl-transition[data-preview]').count();
+      if (lit > 0 && drawn > 0) return true;
+      await page.mouse.move(at.x, Math.max(1, at.y - 200));
+      await page.mouse.move(at.x, at.y, { steps: 4 });
+      return false;
+    },
+    { timeoutMs: 30_000, what: 'A zone lit under the drag, with its preview drawn' },
+  );
   return at;
 }
 
