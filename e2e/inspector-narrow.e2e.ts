@@ -3,31 +3,56 @@
 // results and failure cards, the background, the gameplay clip, the HUD elements, the audio
 // clips), several clips selected together, the project panel and the thumbnail's Properties. No
 // element is wider than the panel, so the panel has no sideways scroll.
+import { BUILTIN_STYLES } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
-import { launchApp } from './launch.ts';
-import type { LaunchedApp } from './launch.ts';
+import { contextFor, pairOf } from '../packages/web/test/clip-independence-pairs.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import type { PreviewApp } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
-import { openThumbnailStudio } from './thumbnail-setup.ts';
 
-let launched: LaunchedApp;
+let app: PreviewApp;
 let page: Page;
 
 /** The smallest width the inspector can be dragged to. */
 const NARROWEST = 248;
 
+/** The play's facts as the project's time line says them (the synthetic map is 40 s long). */
+function factsOf(timeline: EditTimeline) {
+  const play = timeline.video
+    .find((track) => track.id === 'playfield')!
+    .clips.find((clip) => clip.kind === 'playfield')!;
+  if (play.kind !== 'playfield') throw new Error('The project has no playfield clip');
+  return {
+    play: { start: play.inPoint, end: play.outPoint, failTime: null, clockRate: timeline.clockRate },
+    previewTime: -1,
+    songLength: 46_000,
+    appears: {},
+  };
+}
+
 beforeAll(async () => {
-  launched = await launchApp();
-  page = launched.page;
-  await openThumbnailStudio(launched);
+  app = await launchWithLongMap();
+  page = app.page;
+  // A play that is not failed has no failure effect: one is added, as a hand-made project has.
+  await openStudioWith(
+    page,
+    true,
+    () => undefined,
+    (project) => {
+      const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
+      project.timeline = pairOf(project.timeline, ctx, 'fail', null).timeline;
+    },
+  );
   await page.waitForSelector('[data-clip]');
 }, 300_000);
 
 afterAll(async () => {
-  await launched?.close();
+  await app?.launched.close();
 });
 
 /**
@@ -72,11 +97,25 @@ describe('the inspector at its narrowest width', () => {
     const ids = [...timeline.video, ...timeline.audio].flatMap((track) =>
       track.clips.map((clip) => clip.id),
     );
-    expect(ids.length).toBeGreaterThan(5);
+    // The fixture has every kind of clip the inspector shows: the cards, the results and failure
+    // cards, the background, the gameplay clip, the HUD elements and the audio.
+    const kinds = new Set(
+      [...timeline.video, ...timeline.audio].flatMap((track) => track.clips.map((clip) => clip.kind)),
+    );
+    for (const kind of ['scene', 'background', 'playfield', 'fail', 'element', 'gameplayAudio']) {
+      expect([...kinds], `a ${kind} clip in the project`).toContain(kind);
+    }
+    for (const id of ['player-card', 'beatmap-card', 'results']) expect(ids).toContain(id);
     await setInspectorWidth(page, NARROWEST);
     const wide: Record<string, unknown> = {};
     for (const id of ids) {
       await clickClip(page, id);
+      // The rows the fix is for were on screen: the Player section's picture rows.
+      if (id === 'player-card') {
+        for (const field of ['avatar', 'cover']) {
+          await page.waitForSelector(`[data-studio="player-none-${field}"]`);
+        }
+      }
       const found = await overflowOf('[data-studio="inspector"]');
       if (found.scroll > 0 || found.over.length > 0) wide[id] = found;
     }
@@ -94,15 +133,15 @@ describe('the inspector at its narrowest width', () => {
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 5);
     await waitForInspector(page);
+    // The project panel is what is shown now: its Master summary is on screen.
+    await page.waitForSelector('[data-studio="master-summary"]');
     expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
   });
 
-  it('has none for the thumbnail’s Properties', async () => {
+  it('has none for the thumbnail’s Properties (its panel has a fixed width)', async () => {
     await setInspectorWidth(page, NARROWEST);
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] .thumb-props');
-    // The thumbnail's panel is the inspector's place, so it is as wide as the border left it.
-    expect(Math.round((await page.locator('.thumb-insp').boundingBox())!.width)).toBe(NARROWEST);
     expect(await overflowOf('.thumb-insp')).toEqual({ scroll: 0, over: [] });
   });
 });
