@@ -96,6 +96,12 @@ async function selectTogether(ids: readonly string[]): Promise<void> {
   await waitForInspector(page);
 }
 
+/** Drags the inspector to its narrowest and waits until it is marked narrow. */
+async function narrowest(): Promise<void> {
+  await setInspectorWidth(page, NARROWEST);
+  await page.waitForSelector('.studio-insp[data-narrow]');
+}
+
 describe('the inspector at its narrowest width', () => {
   it('has no sideways overflow for any clip of the time line', async () => {
     const timeline = await savedTimeline(page);
@@ -113,7 +119,10 @@ describe('the inspector at its narrowest width', () => {
       expect([...kinds], `a ${kind} clip in the project`).toContain(kind);
     }
     for (const id of ['player-card', 'beatmap-card', 'results']) expect(ids).toContain(id);
-    await setInspectorWidth(page, NARROWEST);
+    // At its default width (300 px) the inspector is not narrow: its usual look stays.
+    expect(Math.round((await page.locator('.studio-insp').boundingBox())!.width)).toBe(300);
+    expect(await page.locator('.studio-insp[data-narrow]').count()).toBe(0);
+    await narrowest();
     const wide: Record<string, unknown> = {};
     for (const id of ids) {
       await clickClip(page, id);
@@ -130,13 +139,13 @@ describe('the inspector at its narrowest width', () => {
   });
 
   it('has none for several clips selected together', async () => {
-    await setInspectorWidth(page, NARROWEST);
+    await narrowest();
     await selectTogether(['player-card', 'beatmap-card']);
     expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
   });
 
   it('has none for the project panel', async () => {
-    await setInspectorWidth(page, NARROWEST);
+    await narrowest();
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 5);
     await waitForInspector(page);
