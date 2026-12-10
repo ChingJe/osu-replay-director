@@ -90,3 +90,38 @@ describe('putting the view back', () => {
     expect(state.finished).toBe(1);
   });
 });
+
+describe('a studio taken down while a restore is pending', () => {
+  it('ends both restores and calls nothing on it', () => {
+    const queue: Array<() => void> = [];
+    const calls: string[] = [];
+    const state = { alive: true };
+    const later = (callback: () => void): void => void queue.push(callback);
+    resumeWhenReady(
+      {
+        isOpen: () => state.alive,
+        isReady: () => false,
+        moved: () => false,
+        seek: () => void calls.push('seek'),
+        play: () => void calls.push('play'),
+        finished: () => void calls.push('placed'),
+        later,
+      },
+      1,
+      true,
+    );
+    restoreViewWhenLaidOut({
+      isOpen: () => state.alive,
+      apply: () => {
+        calls.push('apply');
+        return false;
+      },
+      later,
+      finished: () => void calls.push('viewed'),
+    });
+    expect(calls).toEqual(['apply']);
+    state.alive = false;
+    while (queue.length > 0) queue.shift()!();
+    expect(calls).toEqual(['apply', 'placed', 'viewed']);
+  });
+});

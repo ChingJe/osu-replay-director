@@ -11,6 +11,7 @@
 
 import type { CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
+import { restoreUntouched, withTouched } from './control/studio-view.ts';
 import type { StudioView } from './control/studio-view.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
@@ -106,6 +107,9 @@ export class Studio {
   /** The playhead and the view are still to be put back after another load. */
   private placing = false;
   private viewing = false;
+  /** What the load before handed over, while it is not put back. */
+  private pendingVideo: { time: number; playing: boolean } | null = null;
+  private pendingView: StudioView | null = null;
   /** The parts of the studio the user has used since it was made (they keep what they did). */
   private readonly touched = {
     timeline: false,
@@ -292,14 +296,29 @@ export class Studio {
     };
   }
 
-  /** Whether the playhead is still to be put back (see {@link resumeAt}). */
-  get playheadPending(): boolean {
-    return this.placing;
+  /** Open and not taken down: what a restore that waits for frames checks before it acts. */
+  private get alive(): boolean {
+    return this.open && !this.lifetime.signal.aborted;
   }
 
-  /** Whether the view is still to be put back (see {@link resumeAt}). */
-  get viewPending(): boolean {
-    return this.viewing;
+  /**
+   * Where the playhead is for the next load: what this studio was handed over while that is not
+   * put back yet and the user has not moved the playhead, else where it is.
+   */
+  carryPosition(): { time: number; playing: boolean } {
+    return this.placing && !this.playhead.wasMoved && this.pendingVideo !== null
+      ? this.pendingVideo
+      : this.position();
+  }
+
+  /**
+   * What the studio shows for the next load: while the view handed over is not put back yet, that
+   * view, but for the parts the user has used since (those are as they are now).
+   */
+  carryView(): StudioView {
+    const now = this.captureView();
+    const pending = this.viewing ? this.pendingView : null;
+    return pending === null ? now : withTouched(pending, now, this.touched);
   }
 
   /**
@@ -309,11 +328,12 @@ export class Studio {
    */
   private restoreView(view: StudioView): boolean {
     if (!this.open) return true;
-    if (!this.touched.timeline && !this.timeline.restoreView(view.timeline)) return false;
-    if (!this.touched.library) this.library.restoreView(view.library);
-    if (!this.touched.inspector) this.inspector.restoreView(view.inspector);
-    if (!this.touched.workspaces) this.workspaces.show(view.workspace);
-    return true;
+    return restoreUntouched(view, this.touched, {
+      timeline: (part) => this.timeline.restoreView(part),
+      library: (part) => this.library.restoreView(part),
+      inspector: (part) => this.inspector.restoreView(part),
+      workspace: (part) => this.workspaces.show(part),
+    });
   }
 
   /**
@@ -324,10 +344,12 @@ export class Studio {
    */
   resumeAt(time: number, playing: boolean, view?: StudioView): void {
     this.placing = true;
+    this.pendingVideo = { time, playing };
     if (view !== undefined) {
       this.viewing = true;
+      this.pendingView = view;
       restoreViewWhenLaidOut({
-        isOpen: () => this.open,
+        isOpen: () => this.alive,
         apply: () => this.restoreView(view),
         later: (callback) => void requestAnimationFrame(callback),
         finished: () => {
@@ -337,7 +359,7 @@ export class Studio {
     }
     resumeWhenReady(
       {
-        isOpen: () => this.open,
+        isOpen: () => this.alive,
         isReady: () => this.preview.ready,
         moved: () => this.playhead.wasMoved,
         // With the view back the lanes stay as they are: the playhead does not scroll them.
