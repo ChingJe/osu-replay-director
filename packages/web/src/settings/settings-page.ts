@@ -7,6 +7,7 @@ import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
 import { icon } from '../ui/icons.ts';
+import { openSelectIn } from '../ui/select.ts';
 import { BUILDERS, CATEGORY_ICONS, searchExtra, visibleRows } from './settings-builders.ts';
 import { CATEGORY_INFO, SETTING_ROWS, SETTINGS_CATEGORIES, rowMatches } from './setting-rows.ts';
 import type { SettingRow, SettingsCategory } from './setting-rows.ts';
@@ -191,7 +192,11 @@ export class SettingsPage {
     const row = SETTING_ROWS.find((candidate) => candidate.id === id);
     if (!current || !row) return;
     const focus = this.#focusPlace();
+    // A list open in the row stays open in the row drawn in its place (a measuring that ends while
+    // the user is choosing must not close it).
+    const carry = openSelectIn(this.page);
     current.replaceWith(this.#rowElement(row, queryWords(this.query)));
+    carry?.();
     this.#restoreFocus(focus);
   }
 
