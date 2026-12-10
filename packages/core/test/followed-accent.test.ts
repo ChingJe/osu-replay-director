@@ -114,6 +114,6 @@ describe('withFollowedAccent and the thumbnails of the sets of styles', () => {
     const parts = {
       thumb: { ...newThumbnailDesign(CLASSIC_THEME), styleId: 'example:thumbnail.x' },
     };
-    expect(withFollowedAccent(parts, PINK).thumb.theme).toEqual(classicThemeWithAccent(PINK));
+    expect(withFollowedAccent(parts, PINK).thumb!.theme).toEqual(classicThemeWithAccent(PINK));
   });
 });

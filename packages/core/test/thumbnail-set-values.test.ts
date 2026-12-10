@@ -178,7 +178,7 @@ describe('a file the development build stored in format 2', () => {
       auto: null,
     });
     expect(after).toBe(file);
-    expect(JSON.stringify(after.thumbnail)).toBe(before);
+    expect(JSON.stringify((after as typeof file).thumbnail)).toBe(before);
     expect(file.thumbnail.styleId).toBe('builtin:thumbnail.arc');
     expect(file.thumbnail.theme.baseId).toBe('classic');
   });

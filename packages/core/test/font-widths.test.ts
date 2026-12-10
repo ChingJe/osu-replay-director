@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { fontWidths } from '../../../test-support/font-widths.ts';
 import { FONT_IDS } from '../src/theme/theme.ts';
+import type { FontId } from '../src/theme/theme.ts';
 
 describe('the widths of the shipped fonts', () => {
   it('are read for every letter of the basic Latin range, positive and under two sizes', () => {
@@ -45,16 +46,14 @@ describe('the widths of the shipped fonts', () => {
 
   it('change with the weight: wider in the variable fonts, another in the fonts with a file for each weight', () => {
     const sentence = 'Beatmap leaderboard 12,345,678 ACCURACY';
-    const width = (font: 'inter', weight: number) => {
+    const width = (font: FontId, weight: number) => {
       const measure = fontWidths(font, weight);
       return [...sentence].reduce((sum, c) => sum + measure.advance(c), 0);
     };
     for (const font of ['inter', 'outfit', 'nunito'] as const) {
       expect(width(font, 800), font).toBeGreaterThan(width(font, 400));
     }
-    expect(width('saira-semi-condensed' as 'inter', 800)).not.toBe(
-      width('saira-semi-condensed' as 'inter', 400),
-    );
+    expect(width('saira-semi-condensed', 800)).not.toBe(width('saira-semi-condensed', 400));
   });
 
   it('give a letter outside the font the width of an n, and an upright and an italic face of Newsreader', () => {
