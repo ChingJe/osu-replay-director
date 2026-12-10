@@ -335,3 +335,52 @@ describe('asking for the hit sounds of a moment every frame', () => {
     for (const spy of lists) spy.mockRestore();
   });
 });
+
+describe('the video’s level in the hit sounds of the playback screen', () => {
+  /** A new project's play clip with `change` applied. */
+  function lined(change: (clip: PlaySound) => void): { line: EditTimeline; clip: PlaySound } {
+    const line = twoSounds(['builtin:clean', false], ['builtin:clean', false]);
+    const clip = line.audio
+      .flatMap((track) => track.clips)
+      .find((each): each is PlaySound => each.kind === 'gameplayAudio' && each.part === 'play')!;
+    change(clip);
+    return { line, clip };
+  }
+
+  /** A moment well inside the clip (a new project fades its game sound in at the start). */
+  const middleOf = (clip: PlaySound): number => Math.round((clip.inPoint + clip.outPoint) / 2);
+
+  it('gives the moment the clip’s gain and stems, apart for hit sounds and effects', async () => {
+    const { line, clip } = lined((each) => {
+      each.gainDb = -6;
+      each.stems = { musicDb: 0, hitsoundsDb: -6, effectsDb: 0 };
+    });
+    const { sounds } = make(line);
+    await sounds.follow();
+    const heard = chosen(sounds.at(middleOf(clip), 'play'));
+    expect(heard?.level?.hit).toBeCloseTo(10 ** (-12 / 20), 6);
+    expect(heard?.level?.effect).toBeCloseTo(10 ** (-6 / 20), 6);
+  });
+
+  it('is silent for a clip at the lowest gain, and its song with it', async () => {
+    const { line, clip } = lined((each) => {
+      each.gainDb = -60;
+    });
+    const { sounds } = make(line);
+    await sounds.follow();
+    expect(chosen(sounds.at(middleOf(clip), 'play'))?.level?.hit).toBe(0);
+    expect(sounds.musicAt(middleOf(clip))).toBe(0);
+  });
+
+  it('has the song at the music stem, and null with no project', async () => {
+    const { line, clip } = lined((each) => {
+      each.stems = { musicDb: -6, hitsoundsDb: 0, effectsDb: 0 };
+    });
+    const { sounds } = make(line);
+    expect(sounds.musicAt(middleOf(clip))).toBeCloseTo(10 ** (-6 / 20), 6);
+    expect(sounds.songSpeedAt(middleOf(clip))).toBe(1);
+    const none = make(null);
+    expect(none.sounds.musicAt(0)).toBeNull();
+    expect(none.sounds.songSpeedAt(0)).toBeNull();
+  });
+});

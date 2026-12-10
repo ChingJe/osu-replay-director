@@ -314,3 +314,19 @@ describe('the song after a failure', () => {
     expect(index.songSpeedAt(5100)).toBe(1);
   });
 });
+
+describe('the failsound’s level', () => {
+  it('is the failure clip’s gain and Effects stem, and none without a failure clip', () => {
+    const failing = {
+      ...failAudio('f', 4000, 1500),
+      gainDb: -6,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: -6 },
+    };
+    const { index } = lineOf([audioTrack('game', [sound('a', 0, 0, 4000, 's'), failing])]);
+    const out = { hit: -1, effect: -1 };
+    expect(index.levelAt(3500, 'fail', out)).toBe(true);
+    expect(out.effect).toBeCloseTo(10 ** (-12 / 20), 6);
+    const without = lineOf([audioTrack('game', [sound('a', 0, 0, 4000, 's')])]).index;
+    expect(without.levelAt(3500, 'fail', out)).toBe(false);
+  });
+});

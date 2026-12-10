@@ -8,7 +8,7 @@
 
 import type { AudioSchedule, Level } from './audio-schedule.ts';
 import type { EditTimeline } from './edit-timeline.ts';
-import { gainAt } from './gain-curve.ts';
+import { levelGainAt } from './audio-levels.ts';
 
 /** What the game sound is heard with: the skin whose samples play, and whether the beatmap folder's are left out. */
 export interface GameSound {
@@ -56,13 +56,6 @@ interface SoundLevel {
   effect: number;
 }
 
-/** `level` at video time `time`: its constant times each of its curves. */
-function levelValue(level: Readonly<Level>, time: number): number {
-  let value = level.constant;
-  for (const curve of level.curves) value *= gainAt(curve, time);
-  return value;
-}
-
 /** One stretch of the schedule that plays the beatmap: `[from, to)` of beatmap ms. */
 interface Heard {
   readonly from: number;
@@ -104,9 +97,9 @@ export function gameSoundIndex(
       videoAt: item.at,
       rate: item.source.rate,
       level: item.level,
-      hitStem: levelValue(item.stems.hitsounds, 0),
-      effectStem: levelValue(item.stems.effects, 0),
-      musicStem: levelValue(item.stems.music, 0),
+      hitStem: levelGainAt(item.stems.hitsounds, 0),
+      effectStem: levelGainAt(item.stems.effects, 0),
+      musicStem: levelGainAt(item.stems.music, 0),
     });
   }
   // The song after a failure: the failure items (the classic wind-down, the freeze's fade out).
@@ -128,7 +121,7 @@ export function gameSoundIndex(
         level: item.level,
         hitStem: 1,
         effectStem: 1,
-        musicStem: levelValue(item.stems.music, 0),
+        musicStem: levelGainAt(item.stems.music, 0),
       },
       total: item.duration,
       wind: item.windDown !== null,
@@ -199,10 +192,10 @@ export function gameSoundIndex(
         const each = ending(time);
         const inside = each === null ? null : intoEnd(each, time);
         if (each === null || inside === null) return 0;
-        return levelValue(each.heard.level, each.heard.videoAt + inside) * each.heard.musicStem;
+        return levelGainAt(each.heard.level, each.heard.videoAt + inside) * each.heard.musicStem;
       }
       return (
-        levelValue(found.level, found.videoAt + (time - found.from) / found.rate) * found.musicStem
+        levelGainAt(found.level, found.videoAt + (time - found.from) / found.rate) * found.musicStem
       );
     },
     levelAt(time, part, out) {
@@ -211,7 +204,7 @@ export function gameSoundIndex(
       // A failsound's level is at the failure item's start, whatever the moment of the fail.
       const video =
         part === 'fail' ? found.videoAt : found.videoAt + (time - found.from) / found.rate;
-      const level = levelValue(found.level, video);
+      const level = levelGainAt(found.level, video);
       out.hit = level * found.hitStem;
       out.effect = level * found.effectStem;
       return true;

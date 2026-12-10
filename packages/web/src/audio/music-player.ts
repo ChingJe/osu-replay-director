@@ -152,6 +152,31 @@ export class MusicPlayer {
   }
 
   /**
+   * Changes the speed (and with it the pitch) to `rate` without restarting the audio: the playing
+   * source's own rate is changed and the clock re-anchored where it is, so a slow-down can glide
+   * (a restart is a hard stop and a gap). Possible while playing a source that is not
+   * time-stretched; returns false (nothing changed) otherwise, and the caller uses `setRate`.
+   */
+  glideRate(rate: number): boolean {
+    const source = this.source;
+    if (
+      !this.playing ||
+      this.stretch !== null ||
+      source === null ||
+      source instanceof StreamedMusic
+    )
+      return false;
+    if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
+    const now = this.clock.now();
+    this.position = this.trackTimeAt(now);
+    this.anchor = now;
+    this.playbackRate = rate;
+    this.pitch = rate;
+    source.playbackRate.value = rate;
+    return true;
+  }
+
+  /**
    * Starts playing from a beatmap time. A negative track time delays the
    * audio: the clock runs from the given time and the audio joins at 0.
    */

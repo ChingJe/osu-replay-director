@@ -849,6 +849,20 @@ describe('HitSoundPlayer', () => {
     player.stopSliderSlide();
   });
 
+  it('multiplies the sample’s volume, the bank’s volume and the level of the video’s mix', async () => {
+    const { player, bank, played } = await setup();
+    bank.setVolume(0.5);
+    player.playSkinSound('combobreak', undefined, 0.5);
+    player.playHitSound(info(), undefined, 0.25);
+    const [skin, hit] = played().slice(-2);
+    // The skin sound has volume 1 of its own; the bank's volume sits on the bank's own node.
+    expect(skin?.volume).toBeCloseTo(0.5, 9);
+    expect(hit?.volume).toBeCloseTo((info().volume / 100) * 0.25, 9);
+    // With no level the sample's own volume is unchanged.
+    player.playSkinSound('combobreak');
+    expect(played().at(-1)?.volume).toBe(1);
+  });
+
   it('loops skin sounds through a handle', async () => {
     const { context, player } = await setup();
     const bonus = player.loopSkinSound('spinnerbonus');

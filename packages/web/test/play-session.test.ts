@@ -48,6 +48,15 @@ class FakeMusic implements SessionMusic {
   setMix(gain: number): void {
     this.mix = gain;
   }
+  /** The rates the session glided to; none where it restarts with `setRate`. */
+  readonly glided: number[] = [];
+  glide = false;
+  glideRate(rate: number): boolean {
+    if (!this.glide) return false;
+    this.glided.push(rate);
+    this.rate = rate;
+    return true;
+  }
   isPlaying = false;
   rate = 1;
   /** The music's pitch factor, as the last `setRate` gave it. */
@@ -805,6 +814,21 @@ describe('the hit sounds of each moment', () => {
     run(3999);
     expect(music.rate).toBeGreaterThan(0);
     expect(music.rate).toBeLessThan(0.1);
+  });
+
+  it('glides the song’s rate without a restart where the music can, and floors it', () => {
+    const { session, run, music } = setup({
+      songSpeedAt: (time) => (time < 3000 ? 1 : Math.max(0, 1 - (time - 3000) / 1000)),
+    });
+    music.glide = true;
+    session.start(-1000);
+    run(2900);
+    expect(music.glided).toEqual([]);
+    run(3500);
+    expect(music.glided.length).toBeGreaterThan(5);
+    expect(music.rate).toBeCloseTo(0.5, 1);
+    run(3999);
+    expect(music.rate).toBeCloseTo(1 / 32, 6);
   });
 
   it('keeps the spin sound of the skin that chose it: the pitch rises only where its skin says', () => {

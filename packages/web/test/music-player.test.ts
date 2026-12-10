@@ -470,6 +470,34 @@ describe('MusicPlayer', () => {
     expect(context.sources[1]!.playbackRate.value).toBe(1.5);
   });
 
+  it('glides the rate of the playing source without stopping or starting one, the clock following it', () => {
+    player.start(1000);
+    context.advance(1000);
+    const first = context.sources[0]!;
+    // A wind-down over 1500 ms: the speed falls linearly to 0, so the song's time is t - t²/(2·1500).
+    const total = 1500;
+    const began = player.currentTime();
+    let elapsed = 0;
+    while (elapsed < 1200) {
+      expect(player.glideRate(Math.max(1 / 32, 1 - elapsed / total))).toBe(true);
+      context.advance(16);
+      elapsed += 16;
+      const expected = began + elapsed - (elapsed * elapsed) / (2 * total);
+      // The rate is held for each 16 ms step: at most half a step's change in speed off.
+      expect(Math.abs(player.currentTime() - expected)).toBeLessThan(8);
+    }
+    expect(context.sources).toHaveLength(1);
+    expect(first.stopped).toBe(false);
+    expect(first.playbackRate.value).toBeLessThan(0.3);
+  });
+
+  it('does not glide a paused player or a time-stretched one', () => {
+    expect(player.glideRate(0.5)).toBe(false);
+    player.setRate(1.5, 1);
+    player.start(1000);
+    expect(player.glideRate(0.5)).toBe(false);
+  });
+
   it('changes rate during playback without a jump in time', () => {
     player.start(1000);
     context.advance(1000);

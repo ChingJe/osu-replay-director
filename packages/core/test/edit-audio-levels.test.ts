@@ -363,3 +363,19 @@ describe('audioSchedule: details that numbers pin down', () => {
     );
   });
 });
+
+describe('a level read at a point and filled by frames', () => {
+  it('gives the same gain, so the play screen and the export cannot disagree', async () => {
+    const { fillLevel, levelGainAt } = await import('../src/edit/audio-levels.ts');
+    const { rampDown, rampUp } = await import('../src/edit/gain-curve.ts');
+    const level = {
+      constant: 0.5,
+      curves: [rampUp(100, 600), rampDown(900, 1000)],
+    };
+    const out = new Float32Array(1000);
+    fillLevel(level, 0, 1, out, new Float32Array(1000), 1000);
+    for (const frame of [0, 99, 100, 350, 599, 600, 899, 950, 999]) {
+      expect(out[frame]).toBeCloseTo(levelGainAt(level, frame), 6);
+    }
+  });
+});

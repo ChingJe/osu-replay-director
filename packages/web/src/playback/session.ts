@@ -112,7 +112,7 @@ export type SessionMusic = Pick<
   'currentTime' | 'contextTimeAt' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
 > &
   /** Only a music that is heard has a mix (the export's clock makes no sound). */
-  Partial<Pick<MusicPlayer, 'setMix'>>;
+  Partial<Pick<MusicPlayer, 'setMix' | 'glideRate'>>;
 
 /** What the session needs of the hit sound player. */
 export type SessionHitSounds = Pick<
@@ -395,16 +395,28 @@ export class PlaybackSession {
   /** The fraction of its speed the song runs at now (see `songSpeedAt`), in steps of `SONG_SPEED_STEP`. */
   private songFactor = 1;
 
-  /** Slows the song as the video's failure effect does, in steps (a change of rate restarts the audio source). */
+  /**
+   * Slows the song as the video's failure does. While the song plays as it is (no time stretch)
+   * its rate glides with the factor, with no restart; a stretched song (a mod that keeps the
+   * pitch) can only be restarted, so it goes in steps. At the end of the wind-down the song is
+   * silent (its gain is 0) and holds its floor speed.
+   */
   private followSongSpeed(now: number): void {
     const wanted = this.options.songSpeedAt?.(now) ?? 1;
-    const factor = Math.max(
+    const { music } = this.options;
+    const glided = Math.max(MIN_SONG_FACTOR, wanted);
+    if (glided === this.songFactor) return;
+    if (music.glideRate?.(this.rate * glided) === true) {
+      this.songFactor = glided;
+      return;
+    }
+    const stepped = Math.max(
       MIN_SONG_FACTOR,
       Math.round(wanted / SONG_SPEED_STEP) * SONG_SPEED_STEP,
     );
-    if (factor === this.songFactor) return;
-    this.songFactor = factor;
-    this.options.music.setRate(this.rate * factor, this.modsPitch * factor);
+    if (stepped === this.songFactor) return;
+    this.songFactor = stepped;
+    music.setRate(this.rate * stepped, this.modsPitch * stepped);
   }
 
   private applyRate(): void {

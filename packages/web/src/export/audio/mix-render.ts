@@ -7,7 +7,7 @@
  * bits.
  */
 
-import { EXPORT_SAMPLE_RATE, fillGains } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, fillGains, fillLevel as fillLevelOf } from '@ord/core';
 import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
 import { MusicRenderer, needsStretch, playsFrameForFrame } from '../../audio/music-render.ts';
@@ -31,11 +31,7 @@ const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
  */
 const LOOP_FADE_FRAMES = Math.round(0.008 * EXPORT_SAMPLE_RATE);
 
-/**
- * Writes the gain of `level` for `count` successive frames starting at `firstFrame` to `out`:
- * its constant times each of its curves, one after the other (`scratch` holds a curve's gains).
- * A constant of 1 with no curves is exactly 1.
- */
+/** The gain of `level` for `count` frames from `firstFrame` into `out` (see core's `fillLevel`). */
 function fillLevel(
   level: Level,
   firstFrame: number,
@@ -43,12 +39,7 @@ function fillLevel(
   scratch: Float32Array,
   count: number,
 ): void {
-  out.fill(level.constant, 0, count);
-  for (const curve of level.curves) {
-    if (curve.length === 0) continue;
-    fillGains(curve, firstFrame, MS_PER_FRAME, scratch, count);
-    for (let i = 0; i < count; i++) out[i]! *= scratch[i]!;
-  }
+  fillLevelOf(level, firstFrame, MS_PER_FRAME, out, scratch, count);
 }
 
 /** The frame at which a level that ends at 0 ends (the sound is cut off there); `Infinity` for a level that does not. */
