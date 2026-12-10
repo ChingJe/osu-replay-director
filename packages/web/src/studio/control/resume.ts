@@ -8,6 +8,8 @@ export interface ResumeHost {
   moved(): boolean;
   seek(ms: number): void;
   play(): void;
+  /** Puts back the view (zoom, scroll, tabs): after the playhead, since placing it may scroll the lanes. */
+  restoreView(): void;
   /** Calls `callback` before the next frame. */
   later(callback: () => void): void;
 }
@@ -24,13 +26,16 @@ const MAX_TRIES = 600;
 export function resumeWhenReady(host: ResumeHost, time: number, playing: boolean): void {
   let tries = 0;
   const place = (): void => {
-    if (!host.isOpen() || host.moved()) return;
+    if (!host.isOpen()) return;
     if (!host.isReady() && tries++ < MAX_TRIES) {
       host.later(place);
       return;
     }
-    host.seek(time);
-    if (playing) host.play();
+    if (!host.moved()) {
+      host.seek(time);
+      if (playing) host.play();
+    }
+    host.restoreView();
   };
   place();
 }

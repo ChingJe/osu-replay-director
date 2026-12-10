@@ -89,10 +89,11 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         studio: studio?.active ?? resume?.studio ?? false,
         // The studio's own position: its playhead is in video time, not the player's.
         ...(studio?.active === true
-          ? { video: studio.position() }
-          : resume?.video === undefined
-            ? {}
-            : { video: resume.video }),
+          ? { video: studio.position(), view: studio.captureView() }
+          : {
+              ...(resume?.video === undefined ? {} : { video: resume.video }),
+              ...(resume?.view === undefined ? {} : { view: resume.view }),
+            }),
       };
     },
     exit(show?: ProjectPlay, importTokens?: readonly string[]) {

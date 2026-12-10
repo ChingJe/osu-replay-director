@@ -69,6 +69,11 @@ export class StudioWorkspaces {
     return this.shown === 'thumbnail';
   }
 
+  /** The workspace shown. */
+  get current(): StudioWorkspace {
+    return this.shown;
+  }
+
   show(workspace: StudioWorkspace): void {
     if (workspace === this.shown) return;
     this.shown = workspace;

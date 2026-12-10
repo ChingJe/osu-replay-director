@@ -390,7 +390,9 @@ export function showLoadedPlayback(
   );
   if (resume?.studio) {
     result.studio.toggle();
-    if (resume.video !== undefined) result.studio.resumeAt(resume.video.time, resume.video.playing);
+    if (resume.video !== undefined) {
+      result.studio.resumeAt(resume.video.time, resume.video.playing, resume.view);
+    }
   }
   const from = resume?.time ?? null;
   if (from === null) controller.playFromStart();

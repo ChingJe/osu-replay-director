@@ -7,7 +7,7 @@
  */
 
 import type { CardPlaceJudge } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { clipPlaces, timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { drawnSceneTiming } from '../../scenes/drawn-timing.ts';
@@ -56,6 +56,8 @@ import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
 import { type MarkerKindsPref, MarkerLaneControl } from './marker-lane-control.ts';
+import { focusShown, scrollToKeep } from './timeline-view.ts';
+import type { TimelineViewState } from './timeline-view.ts';
 
 export interface StudioTimelineConfig {
   readonly state: StudioState;
@@ -282,6 +284,72 @@ export class StudioTimeline {
 
   get razorOn(): boolean {
     return this.razor;
+  }
+
+  // ---- Remembering the view across a reload ---------------------------------------------
+
+  /** Where the thing the user works on is: the clip selected last, else the playhead (video ms). */
+  private focusStart(id: string | undefined): number {
+    const place = id === undefined ? undefined : clipPlaces(this.config.state.timeline).get(id);
+    return place?.clip.start ?? this.playhead;
+  }
+
+  /** What the view shows now, to be put back by {@link restoreView} on a timeline made again. */
+  captureView(): TimelineViewState {
+    const id = this.config.state.selected.clips.at(-1);
+    return {
+      zoom: this.pxPerMs,
+      scrollLeft: this.scroller.scrollLeft,
+      scrollTop: this.scroller.scrollTop,
+      panel: this.view,
+      openKeys: [...this.keys.open],
+      keys: this.keys.selection,
+      point: this.audio.selection,
+      solo: [...this.solo],
+      // What was in view stays in view when the time line is laid out again (see `restoreView`).
+      keep:
+        this.pxPerMs === 0 || !focusShown(this.grid, this.scroller, this.playheadView.line, id)
+          ? null
+          : id === undefined
+            ? { playhead: true }
+            : { clip: id },
+    };
+  }
+
+  /**
+   * Puts `view` back: the zoom (kept within what the video allows), the scroll, the open keyframe
+   * rows, the selected keyframe and point (a selection the project no longer has is dropped by
+   * the next drawing) and the tab. Skip intro or an Auto mod can lay the time line out again, so
+   * that the same scroll shows other things: what the old scroll showed of the clip selected last
+   * (else the playhead) is then brought back into view. False when the lanes have no width yet.
+   */
+  restoreView(view: TimelineViewState): boolean {
+    if (this.pxPerMs === 0) this.update();
+    if (this.pxPerMs === 0) return false;
+    this.keys.open.clear();
+    for (const id of view.openKeys) this.keys.open.add(id);
+    this.keys.selection = view.keys;
+    this.audio.selection = view.point;
+    const audio = new Set(this.config.state.timeline.audio.map((entry) => entry.id));
+    this.solo.clear();
+    for (const id of view.solo) if (audio.has(id)) this.solo.add(id);
+    if (this.solo.size > 0) this.config.soloChanged();
+    this.pxPerMs = clampZoom(view.zoom, this.zoomLimits());
+    this.render();
+    this.scroller.scrollLeft = view.scrollLeft;
+    this.scroller.scrollTop = view.scrollTop;
+    if (view.keep !== null) {
+      const id = 'clip' in view.keep ? view.keep.clip : undefined;
+      const left = scrollToKeep(this.focusStart(id), this.pxPerMs, {
+        scrollLeft: this.scroller.scrollLeft,
+        width: this.width(),
+      });
+      if (left !== null) this.scroller.scrollLeft = left;
+    }
+    this.playheadView.place();
+    this.refreshRuler();
+    this.tabs.set(view.panel);
+    return true;
   }
 
   /** The audio tracks soloed: the preview mixes only those, when any. */

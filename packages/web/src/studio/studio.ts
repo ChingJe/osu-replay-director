@@ -11,6 +11,7 @@
 
 import type { CardPlaceJudge } from '@ord/core';
 import { resumeWhenReady } from './control/resume.ts';
+import type { StudioView } from './control/studio-view.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -249,11 +250,30 @@ export class Studio {
     return { time: this.playhead.time, playing: this.preview.playing };
   }
 
+  /** What the studio shows that is not in the project, to be put back by {@link restoreView}. */
+  captureView(): StudioView {
+    return {
+      timeline: this.timeline.captureView(),
+      inspector: this.inspector.captureView(),
+      library: this.library.captureView(),
+      workspace: this.workspaces.current,
+    };
+  }
+
+  /** Puts back what {@link captureView} gave, once the studio is open and laid out. */
+  restoreView(view: StudioView): void {
+    if (!this.open) return;
+    this.library.restoreView(view.library);
+    this.inspector.restoreView(view.inspector);
+    this.timeline.restoreView(view.timeline);
+    this.workspaces.show(view.workspace);
+  }
+
   /**
    * Puts the playhead back at video `time` and plays on when `playing`, once the preview is made
    * (a studio made again after the playback loaded with another look).
    */
-  resumeAt(time: number, playing: boolean): void {
+  resumeAt(time: number, playing: boolean, view?: StudioView): void {
     resumeWhenReady(
       {
         isOpen: () => this.open,
@@ -261,6 +281,9 @@ export class Studio {
         moved: () => this.playhead.wasMoved,
         seek: (ms) => this.seekVideo(ms),
         play: () => this.preview.play(),
+        restoreView: () => {
+          if (view !== undefined) this.restoreView(view);
+        },
         later: (callback) => void requestAnimationFrame(callback),
       },
       time,
