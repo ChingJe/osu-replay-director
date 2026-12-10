@@ -83,6 +83,11 @@ export class MusicPlayer {
   private sourceFade: GainNodeLike | null = null;
   /** Set while a crossfade starts the next source: fades it in from nothing. */
   private fadingIn = false;
+  /** The rendering a crossfade is fading out, until it is over: a pause or a seek stops it at once. */
+  private fading: {
+    readonly source: AudioBufferSourceLike | StreamedMusic;
+    readonly fade: GainNodeLike | null;
+  } | null = null;
   private playbackRate = 1;
   /** Factor applied to the music's frequencies; see {@link setRate}. */
   private pitch = 1;
@@ -196,6 +201,8 @@ export class MusicPlayer {
     }
     if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
     if (!(pitch > 0) || !Number.isFinite(pitch)) throw new RangeError(`Invalid pitch: ${pitch}`);
+    // A fade that is still running is cut here: only the last one is kept.
+    this.releaseFading();
     const now = this.clock.now();
     this.position = this.trackTimeAt(now);
     const old = this.source;
@@ -222,6 +229,7 @@ export class MusicPlayer {
       old.onended = null;
       old.stop(until);
     }
+    this.fading = { source: old, fade: oldFade };
   }
 
   /**
@@ -407,7 +415,27 @@ export class MusicPlayer {
     this.stretch = { buffer, renderer };
   }
 
+  /** Stops the rendering a crossfade is fading out, at once, and lets go of its nodes. */
+  private releaseFading(): void {
+    const fading = this.fading;
+    if (fading === null) return;
+    this.fading = null;
+    const { source, fade } = fading;
+    fade?.disconnect();
+    if (source instanceof StreamedMusic) {
+      source.stop();
+      return;
+    }
+    try {
+      source.stop();
+    } catch {
+      // Already stopped.
+    }
+    source.disconnect();
+  }
+
   private stopSource(): void {
+    this.releaseFading();
     const source = this.source;
     if (source === null) return;
     trace('player', 'music source stop');

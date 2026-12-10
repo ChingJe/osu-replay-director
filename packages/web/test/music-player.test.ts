@@ -521,8 +521,14 @@ describe('MusicPlayer', () => {
       // scheduled at the end of the crossfade, and the new stream's first piece starts earlier.
       const stopped = context.sources.filter((source) => source.stopAt !== undefined);
       expect(stopped.length).toBeGreaterThan(0);
-      for (const source of context.sources.filter((each) => each.outputs.includes(old))) {
-        expect(source.stopAt === undefined || source.stopAt >= start + LEAD - 1e-9).toBe(true);
+      const pieces = context.sources.filter((each) => each.outputs.includes(old));
+      expect(pieces.length).toBeGreaterThan(0);
+      for (const source of pieces) {
+        // Stopped later, at the end of the crossfade; an immediate stop (no time) is a hard cut.
+        // Only the last step's old stream still plays; the ones before were let go (stopped).
+        if (source.stopAt !== undefined)
+          expect(source.stopAt).toBeGreaterThanOrEqual(start + LEAD - 1e-9);
+        else expect(source.stopped).toBe(false);
       }
       const first = context.sources.find((source) => source.outputs.includes(fresh))!;
       expect(first.started!.when).toBeCloseTo(start, 6);
@@ -530,6 +536,24 @@ describe('MusicPlayer', () => {
     }
     // The clock was never moved by the crossfades.
     expect(player.currentTime()).toBeGreaterThan(0);
+  });
+
+  it('stops the fading old rendering at once on a pause inside the crossfade window', () => {
+    player.setRate(1.5, 1);
+    player.setBuffer(buffer(30));
+    player.start(0);
+    context.advance(500);
+    player.crossfadeRate(1.2, 0.8);
+    const old = context.gains[1]!;
+    const oldPieces = context.sources.filter((source) => source.outputs.includes(old));
+    expect(oldPieces.length).toBeGreaterThan(0);
+    // Inside the window the old pieces only have a scheduled stop.
+    for (const source of oldPieces) expect(source.stopAt).toBeGreaterThan(context.currentTime);
+    context.advance(5);
+    player.pause();
+    for (const source of oldPieces) expect(source.stopAt).toBeUndefined();
+    expect(old.outputs).toHaveLength(0);
+    expect(context.activeSources).toHaveLength(0);
   });
 
   it('does not glide a paused player or a time-stretched one', () => {

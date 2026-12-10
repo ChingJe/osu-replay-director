@@ -48,6 +48,13 @@ class FakeMusic implements SessionMusic {
   setMix(gain: number): void {
     this.mix = gain;
   }
+  /** The (rate, pitch) of each crossfaded step, where the music can crossfade. */
+  readonly crossfaded: [number, number][] = [];
+  crossfadeRate(rate: number, pitch: number): void {
+    this.crossfaded.push([rate, pitch]);
+    this.rate = rate;
+    this.pitch = pitch;
+  }
   /** The rates the session glided to; none where it restarts with `setRate`. */
   readonly glided: number[] = [];
   glide = false;
@@ -814,6 +821,22 @@ describe('the hit sounds of each moment', () => {
     run(3999);
     expect(music.rate).toBeGreaterThan(0);
     expect(music.rate).toBeLessThan(0.1);
+  });
+
+  it('crossfades the stepped slow-down of a stretched song instead of restarting it', () => {
+    const { session, run, music } = setup({
+      songSpeedAt: (time) => (time < 3000 ? 1 : Math.max(0, 1 - (time - 3000) / 1000)),
+    });
+    const steps = music.crossfaded;
+    session.start(-1000);
+    run(3500);
+    expect(steps.length).toBeGreaterThan(5);
+    // Steps of 1/32 of the speed, the pitch with the speed.
+    for (const [rate, pitch] of steps) {
+      expect(rate * 32).toBeCloseTo(Math.round(rate * 32), 9);
+      expect(pitch).toBeCloseTo(rate, 9);
+    }
+    expect(steps.at(-1)![0]).toBeCloseTo(0.5, 1);
   });
 
   it('glides the song’s rate without a restart where the music can, and floors it', () => {
