@@ -37,7 +37,7 @@ export interface SoundHandle {
  * frame; a ramp of about two frames joins the steps without a click or a zipper noise, and is
  * far shorter than any fade of the mix.
  */
-export const VOLUME_RAMP_SECONDS = 0.03;
+const VOLUME_RAMP_SECONDS = 0.03;
 
 /** A volume change smaller than this is not worth automation (below what is audible). */
 const VOLUME_EPSILON = 1e-4;

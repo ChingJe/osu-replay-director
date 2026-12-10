@@ -735,7 +735,6 @@ export class PlaybackSession {
       this.spinLoop = null;
     }
     const state = spinning === null ? undefined : this.engine.objects[spinning];
-    // The level of the mix at this moment, as the export applies it over the whole loop.
     if (this.spinLoop !== null) this.spinLoop.setVolume(chosen?.level?.effect ?? 1);
     if (this.spinLoop !== null && state?.kind === 'spinner') {
       this.spinLoop.setRate(this.spinModulates ? spinnerSpinRate(state) : 1);
