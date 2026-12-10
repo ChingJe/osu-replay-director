@@ -191,6 +191,7 @@ export function createPlaySession(
     | 'hitSounds'
     | 'hitSoundsAt'
     | 'musicLevelAt'
+    | 'songSpeedAt'
     | 'widgets'
     | 'audioOffsetMs'
     | 'onComplete'
