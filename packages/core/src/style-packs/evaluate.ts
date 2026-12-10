@@ -102,12 +102,13 @@ function match(args: readonly Expr[], lookup: Lookup): ParamValue {
   return evaluate(args[args.length - 1]!, lookup);
 }
 
-/** `pick(i, a, b, …)`: the candidate numbered `i` from 0; none for an index out of range. */
+/** `pick(i, a, b, …)`: the candidate numbered `i` from 0; none for an index out of range or not a whole number. */
 function pick(args: readonly Expr[], lookup: Lookup): ParamValue {
   const index = evaluate(args[0]!, lookup);
-  if (typeof index !== 'number') return null;
-  const chosen = args[Math.floor(index) + 1];
-  return Math.floor(index) < 0 || chosen === undefined ? null : evaluate(chosen, lookup);
+  // Like the runtime: an index that is not a whole number chooses nothing.
+  if (typeof index !== 'number' || !Number.isInteger(index)) return null;
+  const chosen = args[index + 1];
+  return index < 0 || chosen === undefined ? null : evaluate(chosen, lookup);
 }
 
 function call(expr: Extract<Expr, { kind: 'call' }>, lookup: Lookup): ParamValue {

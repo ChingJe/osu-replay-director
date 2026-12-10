@@ -197,6 +197,36 @@ interface Found {
   defaultFont: boolean;
 }
 
+/**
+ * Whether a colour the node writes may come out as none (the word `null` in a branch, a `pick`
+ * with an index out of range): the renderer then paints with the colour the node inherits, or the theme's.
+ */
+function mayBeNull(colour: unknown): boolean {
+  if (typeof colour !== 'string') return false;
+  try {
+    const has = (expr: Expr): boolean => {
+      switch (expr.kind) {
+        case 'null':
+          return true;
+        case 'cond':
+          return has(expr.then) || has(expr.otherwise);
+        case 'call':
+          // `match` always has an `otherwise`; `pick` has none for an index out of range.
+          return expr.name === 'pick' || expr.args.some(has);
+        case 'unary':
+          return has(expr.arg);
+        case 'binary':
+          return has(expr.left) || has(expr.right);
+        default:
+          return false;
+      }
+    };
+    return has(parseExpression(colour));
+  } catch {
+    return false;
+  }
+}
+
 /** Walks the nodes: what they read, and whether a text falls back on the renderer's colour or font. */
 function walkNodes(
   nodes: readonly StyleNode[],
@@ -205,7 +235,7 @@ function walkNodes(
   found: Found,
 ): void {
   for (const node of nodes) {
-    const colour = hasColour || node.colour !== undefined;
+    const colour = hasColour || (node.colour !== undefined && !mayBeNull(node.colour));
     const font = hasFont || node.font !== undefined;
     if (node.type === 'text') {
       if (!colour) found.defaultColour = true;
@@ -317,7 +347,8 @@ function reach(plan: ThemeReadPlan, params: Readonly<Record<string, ParamValue>>
       case 'pick': {
         const index = value(read.index);
         if (index === undefined) for (const part of read.of) visit(part);
-        else if (typeof index === 'number') visit(read.of[Math.floor(index)] ?? null);
+        else if (typeof index === 'number' && Number.isInteger(index))
+          visit(read.of[index] ?? null);
         return;
       }
     }

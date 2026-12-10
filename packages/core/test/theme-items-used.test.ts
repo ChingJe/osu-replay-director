@@ -261,6 +261,20 @@ describe('what a pack reads', () => {
     );
     expect(items(picked, { n: 0 })).toEqual(['text']);
     expect(items(picked, { n: 2 })).toEqual(['accent']);
+    // Like the runtime, an index that is not a whole number chooses nothing.
+    expect(items(picked, { n: 1.5 })).toEqual([]);
+  });
+
+  it('counts the colour a text inherits when the colour it writes may come out as none', () => {
+    const maybe = styleOf(
+      {
+        root: [{ type: 'text', text: 'x', font: 'inter', colour: 'var(--flag) ? #ff0000 : null' }],
+      },
+      [flag],
+    );
+    expect(items(maybe, { flag: true })).toEqual(['text']);
+    const sure = styleOf({ root: [{ type: 'text', text: 'x', font: 'inter', colour: '#ff0000' }] });
+    expect(items(sure)).toEqual([]);
   });
 
   it('follows a variable where it is read, and the branch a variable of the parameters selects', () => {
