@@ -111,8 +111,12 @@ function probeOnce(run: () => Promise<void>): Promise<void> {
 }
 
 function setMeasured(rate: number): void {
-  const changed = measured !== rate;
+  // A listener is told when what the page reads as the rate changes, not when a measuring only
+  // moves a value that a pinned rate (test builds) hides: an open settings list would be redrawn
+  // for nothing.
+  const before = currentDisplayRate();
   measured = rate;
+  const changed = currentDisplayRate() !== before;
   if (changed) for (const listener of [...listeners]) listener();
 }
 
