@@ -140,11 +140,10 @@ export class PlaceCheck {
       return moments.map((time) => {
         values.set('scene.time', time);
         values.set('scene.length', clock.length);
-        const scope = new FrameScope(program.vars);
+        const scope = new FrameScope(program.vars, theme.fonts);
         scope.values = values;
         scope.params = params as Map<string, Value>;
         scope.theme = themeValues(theme);
-        scope.fonts = theme.fonts;
         scope.box = {
           width: Math.max(FRAME.width, box.minWidth ?? 0),
           height: Math.max(FRAME.height, box.minHeight ?? 0),

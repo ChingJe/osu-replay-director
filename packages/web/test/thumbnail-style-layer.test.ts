@@ -108,7 +108,7 @@ describe('the style of a thumbnail', () => {
 describe('what the style reads', () => {
   it('is the thumbnail’s values, with no picture where there is none', () => {
     const request = styleRequest(sceneOf('builtin:thumbnail.arc'), SIZE)!;
-    const scope = new FrameScope(new Map());
+    const scope = new FrameScope(new Map(), null);
     request.fill(scope);
     expect(scope.time).toBe(0);
     expect(scope.values.get('token.player')).toBe('Someone');
@@ -128,7 +128,7 @@ describe('what the style reads', () => {
       ),
       SIZE,
     )!;
-    const scope = new FrameScope(new Map());
+    const scope = new FrameScope(new Map(), null);
     request.fill(scope);
     expect(scope.values.get('player.avatar')).toEqual({
       kind: 'image',
@@ -148,7 +148,7 @@ describe('what the style reads', () => {
     setInstalledPacks([pack()]);
     const fill = (values: Record<string, string>): Value | undefined => {
       const request = styleRequest(sceneOf('example:thumbnail.line', values), SIZE)!;
-      const scope = new FrameScope(new Map());
+      const scope = new FrameScope(new Map(), null);
       scope.params = new Map<string, Value>([['line', '{player} - {title}']]);
       request.fill(scope);
       return scope.params.get('line');

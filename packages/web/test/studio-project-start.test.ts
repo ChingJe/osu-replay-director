@@ -498,8 +498,23 @@ describe('the theme of a new project', () => {
     const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
     const own = showcase.parts.scenes.playerCard[0]!.theme;
     expect(own.baseId).not.toBe('classic');
-    // The preset has no thumbnail of its own: the default design, in the preset's theme.
     for (const theme of themesOf(project)) expect(theme).toEqual(own);
+    // The preset has no thumbnail of its own: the default design, Arc's style in the Arc theme.
+    expect(project.thumbnail.theme).toEqual(BUILTIN_THEMES.arc);
+  });
+
+  it('starts the thumbnail in the Arc theme with Mods size 72 from Stable+, Showcase, No HUD and no start', async () => {
+    for (const [id, name] of [
+      ['builtin:stable-plus', 'Stable+'],
+      ['builtin:showcase', 'Showcase'],
+      ['builtin:no-hud', 'No HUD'],
+    ] as const) {
+      rememberLayoutPreset({ id, name });
+      const project = await open('replay:1', at('#ff5fa2'));
+      expect(project.thumbnail.styleId, name).toBe('builtin:thumbnail.arc');
+      expect(project.thumbnail.theme, name).toEqual(BUILTIN_THEMES.arc);
+      expect(project.thumbnail.options.modsSize, name).toBe(72);
+    }
   });
 
   it('follows the accent of the settings for a built-in preset in the classic theme', async () => {

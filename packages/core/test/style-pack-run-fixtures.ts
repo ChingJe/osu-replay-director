@@ -58,11 +58,10 @@ export function playData(
 /** The frame of `manifest` with `input`. */
 export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): FrameNode[] {
   const program = compilePack(manifest);
-  const scope = new FrameScope(program.vars);
+  const scope = new FrameScope(program.vars, input.fonts ?? null);
   scope.values = new Map(Object.entries(input.values ?? {}));
   scope.params = new Map(Object.entries(input.params ?? {}));
   scope.theme = new Map(Object.entries(input.theme ?? {}));
-  scope.fonts = input.fonts ?? null;
   scope.box = input.box ?? { width: manifest.box.width, height: manifest.box.height };
   scope.time = input.time ?? 0;
   scope.play = input.play ?? null;

@@ -445,7 +445,7 @@ class FrameBuilder {
     const duration = move.duration(scope);
     let table: MoveTable | null = null;
     if (typeof duration === 'number' && duration > 0) {
-      const work = new FrameScope(this.#program.vars);
+      const work = new FrameScope(this.#program.vars, scope.fonts);
       work.params = scope.params;
       table = new MoveTable(
         history,
