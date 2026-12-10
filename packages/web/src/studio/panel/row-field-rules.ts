@@ -3,6 +3,7 @@
  * plain rules: a field takes back the text it shows, and the bare value too.
  */
 
+import { formatWholeNumber } from '@ord/core';
 import type { NumberKind } from '../../ui/player-numbers.ts';
 
 /** No mods, as the lists of scores write it. */
@@ -19,11 +20,6 @@ export function parseMods(raw: string): string | undefined {
   return MODS_TEXT.test(raw) ? raw.toUpperCase() : undefined;
 }
 
-/** `1412` as `1,412`: a comma between the thousands of a whole number. */
-function grouped(value: number): string {
-  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
 /**
  * The whole number `kind` types, shown with a comma between its thousands and `suffix` after it
  * (`1,412x`). It is typed with or without either.
@@ -36,7 +32,7 @@ export function groupedNumber(kind: NumberKind, suffix = ''): NumberKind {
   };
   return {
     parse: (raw) => kind.parse(bare(raw)),
-    format: (value) => `${grouped(value)}${suffix}`,
+    format: (value) => `${formatWholeNumber(value)}${suffix}`,
   };
 }
 

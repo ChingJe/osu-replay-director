@@ -18,6 +18,7 @@ import {
   headerLength,
   parseHeader,
   parseRecords,
+  partitionPoint,
   videoPageOf,
 } from '@ord/core';
 import type { MediaIndexHeader, PageEntry, RecordPage, VideoPage } from '@ord/core';
@@ -194,14 +195,11 @@ export class MediaFile {
   frameSource(): FrameSource {
     const video = this.header.video!;
     const pageOf = (decode: number): number => {
-      let low = 0;
-      let high = video.pages.length - 1;
-      while (low < high) {
-        const middle = (low + high + 1) >> 1;
-        if (video.pages[middle]!.first <= decode) low = middle;
-        else high = middle - 1;
-      }
-      return low;
+      const { pages } = video;
+      return Math.max(
+        0,
+        partitionPoint(pages.length, (index) => pages[index]!.first <= decode) - 1,
+      );
     };
     return {
       frames: video.frames,

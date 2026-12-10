@@ -303,9 +303,19 @@ export function difficultyAdjustValue(
 /**
  * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
  * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
- * else is left.
+ * else is left. With `rates: false` a speed mod is its plain acronym, whatever its rate.
  */
-export function modAcronyms(mods: readonly AppliedMod[]): string[] {
-  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
+export function modAcronyms(
+  mods: readonly AppliedMod[],
+  options: { readonly rates?: boolean } = {},
+): string[] {
+  const label =
+    options.rates === false ? (mod: AppliedMod) => canonicalAcronym(mod.acronym) : modLabel;
+  const labels = mods.filter((mod) => canonicalAcronym(mod.acronym) !== 'CL').map(label);
   return labels.length > 0 ? labels : ['NM'];
+}
+
+/** The mods as file names and text tokens show them: `modAcronyms` run together (`HDDT(1.3x)`, `NM`). */
+export function modsToken(mods: readonly AppliedMod[]): string {
+  return modAcronyms(mods).join('');
 }

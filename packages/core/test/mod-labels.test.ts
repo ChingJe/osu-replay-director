@@ -3,8 +3,7 @@
  * only when it is not the default one.
  */
 import { describe, expect, it } from 'vitest';
-import { modsToken } from '../src/export/play-file-name.ts';
-import { modLabel } from '../src/mods.ts';
+import { modAcronyms, modLabel, modsToken } from '../src/mods.ts';
 import type { AppliedMod } from '../src/mods.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
 import { modsOf, thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
@@ -42,6 +41,13 @@ describe('the mods of a play in a text', () => {
     expect(modsToken([{ acronym: 'HD' }, rate('DT')])).toBe('HDDT');
     expect(modsToken(mods)).toBe('HDDT(1.3x)');
     expect(modsToken([])).toBe('NM');
+  });
+
+  it('lists the acronyms with or without the rate, never Classic, NM when none is left', () => {
+    expect(modAcronyms(mods)).toEqual(['HD', 'DT(1.3x)']);
+    expect(modAcronyms(mods, { rates: false })).toEqual(['HD', 'DT']);
+    expect(modAcronyms([{ acronym: 'cl' }], { rates: false })).toEqual(['NM']);
+    expect(modAcronyms([])).toEqual(['NM']);
   });
 
   it('says the same in the cards’ text', () => {

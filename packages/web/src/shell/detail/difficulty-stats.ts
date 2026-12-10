@@ -14,6 +14,7 @@ import {
   processBeatmap,
 } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
+import { autoModsText } from '../../playback/auto-play.ts';
 import {
   AUTO_MOD_CONFLICTS,
   AUTO_SPEED_RANGES,
@@ -134,8 +135,5 @@ export function withAutoSpeed(mods: readonly AppliedMod[], speed: number): Appli
 
 /** `+HDDT 1.50×`, or '' for no mods: how the Auto button names what it plays. */
 export function autoModsLabel(mods: readonly AppliedMod[]): string {
-  if (mods.length === 0) return '';
-  const speed = autoSpeed(mods);
-  const acronyms = mods.map((mod) => mod.acronym).join('');
-  return speed === null ? `+${acronyms}` : `+${acronyms} ${speed.speed.toFixed(2)}×`;
+  return mods.length === 0 ? '' : autoModsText(mods);
 }

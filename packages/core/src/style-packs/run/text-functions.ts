@@ -8,6 +8,7 @@
  * A text an expression gives is never longer than `STYLE_PACK_LIMITS.textValueChars`.
  */
 
+import { groupThousands } from '../../text.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 
 /** `text`, cut to the longest text an expression may give (never in the middle of a pair). */
@@ -100,7 +101,7 @@ export function countUpText(text: string, progress: number): string {
       const decimals = number.includes('.') ? number.length - number.indexOf('.') - 1 : 0;
       const value = Number(number.replaceAll(',', '')) * p;
       const [whole = '0', fraction] = value.toFixed(decimals).split('.');
-      const digits = grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole;
+      const digits = grouped ? groupThousands(whole) : whole;
       return fraction === undefined ? digits : `${digits}.${fraction}`;
     }),
   );

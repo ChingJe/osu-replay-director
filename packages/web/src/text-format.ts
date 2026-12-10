@@ -3,9 +3,14 @@
  * folder) so that the lowest folders, such as `library/`, can use it too.
  */
 
-/** `1,234`: a whole number with thousands separators. */
+import { formatWholeNumber } from '@ord/core';
+
+/**
+ * `1,234`: a number with thousands separators. A whole number is written by the core's one
+ * formatter; one with decimals (a frame rate of 59.94) keeps them, up to three.
+ */
 export function formatCount(value: number): string {
-  return value.toLocaleString('en-US');
+  return Number.isInteger(value) ? formatWholeNumber(value) : value.toLocaleString('en-US');
 }
 
 /**

@@ -15,7 +15,10 @@ export const FOLLOW_LIST = 'leaderboard.rows';
 export const FOLLOW_SINCE = FORMAT_VERSION_2;
 
 /** Where the play's row stands in the window while the list scrolls (`anchor` of `follow`). */
-export const FOLLOW_ANCHORS: readonly string[] = ['bottom', 'second', 'middle'];
+export const FOLLOW_ANCHORS = ['bottom', 'second', 'middle'] as const;
+
+/** One of the anchors of {@link FOLLOW_ANCHORS}. */
+export type FollowAnchor = (typeof FOLLOW_ANCHORS)[number];
 
 function value(type: ValueInfo['type'], description: string, unit?: string): ValueInfo {
   return {

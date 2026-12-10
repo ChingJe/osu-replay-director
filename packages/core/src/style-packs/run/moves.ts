@@ -16,6 +16,7 @@ import type { FrameScope } from './frame-scope.ts';
 import type { ListHistory } from './play-data.ts';
 import type { Evaluator } from './scope.ts';
 import type { Item, Value } from './values.ts';
+import { partitionPoint } from '../../math.ts';
 
 /** One glide of an item from place `from` to place `to`, started at `start` (beatmap ms). */
 interface Slide {
@@ -103,15 +104,8 @@ export class MoveTable {
   slotAt(key: Key, time: number, place: number): number {
     const list = this.#slides.get(key);
     if (list === undefined || !(this.#length > 0)) return place;
-    let low = 0;
-    let high = list.length;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (list[middle]!.start <= time) low = middle + 1;
-      else high = middle;
-    }
-    if (low === 0) return place;
-    const slide = list[low - 1]!;
+    const slide = list[partitionPoint(list.length, (index) => list[index]!.start <= time) - 1];
+    if (slide === undefined) return place;
     // A glide to another place than the one the frame has (the record and the frame can differ
     // by a moment) says nothing of this item.
     if (slide.to !== place || time - slide.start >= this.#length) return place;

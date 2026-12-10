@@ -20,6 +20,7 @@ import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { ToastKind } from '../messages.ts';
 import { unknownTokenWarning } from './tokens.ts';
+import { formatCount } from '../text-format.ts';
 
 type Field = keyof YoutubeTemplates;
 
@@ -206,12 +207,12 @@ export class YoutubePanel {
       view.unknown.textContent = warning ?? '';
       view.unknown.hidden = warning === null;
       view.count.replaceChildren(
-        el('b', { text: filled.length.toLocaleString('en-US') }),
-        ` / ${filled.limit.toLocaleString('en-US')} characters`,
+        el('b', { text: formatCount(filled.length) }),
+        ` / ${formatCount(filled.limit)} characters`,
       );
       view.count.parentElement?.classList.toggle('is-over', filled.over);
       view.over.textContent = filled.over
-        ? `Over YouTube’s ${filled.limit.toLocaleString('en-US')}-character limit — shorten the template`
+        ? `Over YouTube’s ${formatCount(filled.limit)}-character limit — shorten the template`
         : '';
       view.over.hidden = !filled.over;
     }

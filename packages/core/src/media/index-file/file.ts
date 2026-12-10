@@ -9,6 +9,7 @@ import { MAX_HEADER_BYTES, MEDIA_INDEX_FORMAT, MEDIA_INDEX_VERSION } from './for
 import type { MediaIndexHeader, PageEntry, SoundIndexTrack, VideoIndexTrack } from './format.ts';
 import { pageRecords } from './pages.ts';
 import type { Paged, RecordTable, VideoPage } from './pages.ts';
+import { partitionPoint } from '../../math.ts';
 
 /** What describes a track besides its pages: the pages are cut from `table` when it is written. */
 type Described<T extends { pages: PageEntry[] }, Counted extends string> = Omit<
@@ -128,15 +129,10 @@ export function frameLocation(
   if (loop && track.durationUs > 0 && atUs >= track.durationUs) atUs %= track.durationUs;
   atUs += TIME_SLACK_US;
   const { pages } = track;
-  let low = 0;
-  let high = pages.length - 1;
-  if (pages.length === 0 || pages[0]!.minUs > atUs) return { page: 0, atUs };
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (pages[middle]!.minUs <= atUs) low = middle;
-    else high = middle - 1;
-  }
-  return { page: low, atUs };
+  return {
+    page: Math.max(0, partitionPoint(pages.length, (index) => pages[index]!.minUs <= atUs) - 1),
+    atUs,
+  };
 }
 
 /**
@@ -145,13 +141,5 @@ export function frameLocation(
  */
 export function frameInPage(page: Pick<VideoPage, 'presented'>, atUs: number): number {
   const { presented } = page;
-  let low = 0;
-  let high = presented.length - 1;
-  if (presented[0]! > atUs) return 0;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (presented[middle]! <= atUs) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  return Math.max(0, partitionPoint(presented.length, (index) => presented[index]! <= atUs) - 1);
 }

@@ -19,6 +19,7 @@
  */
 
 import type { KeyPairPresses } from '../hud/key-record.ts';
+import { partitionPoint } from '../math.ts';
 
 /** A longer pause than this (real ms) ends a run of presses, and a key idle that long reads 0. */
 const BREAK_MS = 1000;
@@ -57,12 +58,5 @@ export function keyBpmAt(presses: KeyPairPresses, key: 0 | 1, time: number, rate
 
 /** The place of the last press that went down at or before `time`; -1 when none did. */
 function lastDownAtOrBefore(list: KeyPairPresses[number], time: number): number {
-  let low = 0;
-  let high = list.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (list[middle]!.down <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
+  return partitionPoint(list.length, (index) => list[index]!.down <= time) - 1;
 }

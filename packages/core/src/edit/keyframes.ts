@@ -5,6 +5,7 @@
  */
 
 import type { Animated, Crop, Curve, Vec2 } from './edit-timeline.ts';
+import { partitionPoint } from '../math.ts';
 
 /** Bisection steps of {@link bezierProgress}: 2⁻⁴⁰ is far below any visible difference. */
 const BEZIER_STEPS = 40;
@@ -73,15 +74,9 @@ function valueAt<T>(animated: Readonly<Animated<T>>, at: number, mix: Mix<T>): T
   const last = keys[count - 1]!;
   if (at >= last.at) return last.value;
   // The last key at or before `at`.
-  let low = 0;
-  let high = count - 1;
-  while (high - low > 1) {
-    const middle = (low + high) >>> 1;
-    if (keys[middle]!.at <= at) low = middle;
-    else high = middle;
-  }
+  const low = partitionPoint(count, (index) => keys[index]!.at <= at) - 1;
   const from = keys[low]!;
-  const to = keys[high]!;
+  const to = keys[low + 1]!;
   if (from.curve === 'hold') return from.value;
   return mix(from.value, to.value, bezierProgress(from.curve, (at - from.at) / (to.at - from.at)));
 }

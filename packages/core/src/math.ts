@@ -59,16 +59,27 @@ export function cubicBezier(p0: Point, p1: Point, p2: Point, p3: Point, u: numbe
 }
 
 /**
+ * The binary search every sorted list is read with: the number of leading indices `0..length-1`
+ * for which `isBefore(index)` is true, that is the index of the first one for which it is false
+ * (`length` when none is). `isBefore` must be true for a run of indices from 0 and false for the
+ * rest. With `isBefore = (i) => list[i] <= x` it is the upper bound of `x` (the count of entries
+ * at or before it); with `list[i] < x`, the lower bound.
+ */
+export function partitionPoint(length: number, isBefore: (index: number) => boolean): number {
+  let low = 0;
+  let high = length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (isBefore(middle)) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
  * The index of the last of `times` (in ascending order) that is at or before `time`; -1 when
  * there is none. Of equal times, the last one.
  */
 export function lastIndexAtOrBefore(times: readonly number[], time: number): number {
-  let low = 0;
-  let high = times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
+  return partitionPoint(times.length, (index) => times[index]! <= time) - 1;
 }

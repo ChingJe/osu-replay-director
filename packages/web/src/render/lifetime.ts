@@ -8,6 +8,7 @@
  * end times is kept for the binary search.
  */
 
+import { partitionPoint } from '@ord/core';
 import type { HitObject } from '@ord/core';
 import { followPointPreempt } from './anim/follow-points.ts';
 import { JUDGEMENT_DURATION } from './anim/judgement.ts';
@@ -48,26 +49,12 @@ export function createLifetimeWindows(starts: Float64Array, ends: Float64Array):
 
 /** First index whose value is >= `value` in a non-decreasing array (array length when none). */
 function lowerBound(values: Float64Array, value: number): number {
-  let lo = 0;
-  let hi = values.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (values[mid]! < value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
+  return partitionPoint(values.length, (index) => values[index]! < value);
 }
 
 /** First index whose value is > `value` in a non-decreasing array. */
 function upperBound(values: Float64Array, value: number): number {
-  let lo = 0;
-  let hi = values.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (values[mid]! <= value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
+  return partitionPoint(values.length, (index) => values[index]! <= value);
 }
 
 /**

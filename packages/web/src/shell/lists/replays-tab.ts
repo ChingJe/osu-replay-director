@@ -31,6 +31,7 @@ import { replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
 import { compactReplayBadges, replayBadges } from './source-badges.ts';
 import { VirtualList } from './virtual-list-view.ts';
+import { formatCount } from '../../text-format.ts';
 
 export interface ReplaysTabOptions extends ReplayActions {
   readonly lookup: BeatmapLookup;
@@ -231,7 +232,7 @@ export class ReplaysTab {
       ]),
       el('span', { class: 'c-mods' }, [modBadges(info.mods)]),
       el('span', { class: 'c-acc r', text: formatAccuracyPercent(replay.accuracy, info.client) }),
-      el('span', { class: 'c-combo r', text: `${info.maxCombo.toLocaleString('en-US')}x` }),
+      el('span', { class: 'c-combo r', text: `${formatCount(info.maxCombo)}x` }),
       el('span', {
         class: `c-miss r${info.counts.miss > 0 ? ' bad' : ''}`,
         text: String(info.counts.miss),
@@ -302,13 +303,13 @@ export class ReplaysTab {
       return el('div', { class: `judgement judgement--${kind}` }, [
         el('span', { class: 'judgement__label', text: label }),
         el('span', { class: 'judgement__bar' }, [fill]),
-        el('span', { class: 'judgement__count', text: count.toLocaleString('en-US') }),
+        el('span', { class: 'judgement__count', text: formatCount(count) }),
       ]);
     };
     const values: [string, string][] = [
-      ['Score', info.score.toLocaleString('en-US')],
+      ['Score', formatCount(info.score)],
       ['Accuracy', formatAccuracyPercent(replay.accuracy, info.client)],
-      ['Max combo', `${info.maxCombo.toLocaleString('en-US')}x`],
+      ['Max combo', `${formatCount(info.maxCombo)}x`],
       [
         'Mods',
         info.mods

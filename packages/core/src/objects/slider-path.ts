@@ -6,7 +6,7 @@
  * `ConvertHitObjectParser` (Copyright (c) ppy Pty Ltd, MIT Licence).
  */
 
-import { clamp, distance } from '../math.ts';
+import { clamp, distance, partitionPoint } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 import type { SliderCurveType } from '../beatmap/types.ts';
 import type { CircularArc } from './path-approximator.ts';
@@ -261,14 +261,7 @@ function fitToLength(
 /** Index of the first vertex whose cumulative length is >= `d`. */
 function indexOfDistance(path: SliderPath, d: number): number {
   const lengths = path.cumulativeLength;
-  let low = 0;
-  let high = lengths.length;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (lengths[mid]! < d) low = mid + 1;
-    else high = mid;
-  }
-  return low;
+  return partitionPoint(lengths.length, (index) => lengths[index]! < d);
 }
 
 /**

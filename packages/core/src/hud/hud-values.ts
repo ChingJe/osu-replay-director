@@ -7,19 +7,13 @@
  */
 
 import type { HitCounts } from '../rules/results.ts';
+import { partitionPoint } from '../math.ts';
 import type { KeyPress, KeyRecord } from './key-record.ts';
 import type { HitRecord, PlayRecord } from './play-record.ts';
 
 /** How many entries of `items` (in order of `timeOf`) are at or before `time`. */
 function countUpTo<T>(items: readonly T[], time: number, timeOf: (item: T) => number): number {
-  let low = 0;
-  let high = items.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (timeOf(items[middle]!) <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low;
+  return partitionPoint(items.length, (index) => timeOf(items[index]!) <= time);
 }
 
 const hitTime = (hit: HitRecord): number => hit.time;

@@ -22,6 +22,7 @@ import { statusText, websiteLink } from '../detail/leaderboard-tab.ts';
 import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from '../lists/library-parts.ts';
 import { describeError } from '../../messages.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
+import { formatCount } from '../../text-format.ts';
 
 export interface ScoreLinkDialogOptions {
   readonly api: ApiAccess;
@@ -233,7 +234,7 @@ function scoreCard({ score, beatmap }: ScoreLinkPreview): HTMLElement {
     }),
     el('div', { class: 'detail__stats score-link__stats' }, [
       fact('Accuracy', formatAccuracyPercent(score.accuracy, 'lazer')),
-      fact('Combo', `${score.maxCombo.toLocaleString('en-US')}x`),
+      fact('Combo', `${formatCount(score.maxCombo)}x`),
       fact('Miss', String(score.statistics.miss)),
       fact('pp', formatPp(score.pp)),
     ]),

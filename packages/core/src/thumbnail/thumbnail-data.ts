@@ -6,13 +6,12 @@
 
 import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
-import { modsToken } from '../export/play-file-name.ts';
+import { THREE_LETTER_MODS, modsToken } from '../mods.ts';
 import { zonedDateToken } from '../text.ts';
 import { STATUS_TEXT, outcomeText, statusTokens } from '../text-status.ts';
 import type { StatusFacts } from '../text-status.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import { bpmToken, countToken, placeToken, ppToken, starsToken } from '../play-tokens.ts';
-import { THREE_LETTER_MODS } from '../mods.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';

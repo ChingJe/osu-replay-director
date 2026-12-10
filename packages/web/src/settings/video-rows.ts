@@ -48,6 +48,7 @@ import { actionButton, note, pathText, statusBadge } from './settings-context.ts
 import type { SettingsContext } from './settings-context.ts';
 import { ownRulesReason } from './start-rows.ts';
 import { EXAMPLE_VIDEO_MINUTES, renderEstimate } from './video-estimate.ts';
+import { formatCount } from '../text-format.ts';
 
 const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = {
   draft: 'Draft',
@@ -341,7 +342,7 @@ export function motionBlurControl(ctx: SettingsContext): HTMLElement {
     const result = renderEstimate(fps, frames);
     estimate.replaceChildren(
       'Draws ',
-      el('b', { class: 'num', text: result.framesPerSecond.toLocaleString('en-US') }),
+      el('b', { class: 'num', text: formatCount(result.framesPerSecond) }),
       ' frames per second of video, so rendering takes about ',
       el('b', { text: `${result.factor}×` }),
       ` as long: a ${EXAMPLE_VIDEO_MINUTES}-minute video at ${fps} fps roughly ${result.minutesWith} min instead of ${result.minutesWithout} min (an estimate; it depends on the computer).`,

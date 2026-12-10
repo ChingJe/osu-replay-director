@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInteger, parseNumber } from '../src/text.ts';
+import { formatWholeNumber, groupThousands, parseInteger, parseNumber } from '../src/text.ts';
 
 /** The pattern before it was made linear; short inputs must keep the same verdicts. */
 const OLD_DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -83,5 +83,23 @@ describe('parseNumber', () => {
     const started = performance.now();
     expect(parseNumber(text, -1)).toBeCloseTo(1 / 9, 10);
     expect(performance.now() - started).toBeLessThan(2_000);
+  });
+});
+
+describe('numbers with thousands separators', () => {
+  it('groups the digits of a whole number by three', () => {
+    expect(groupThousands('')).toBe('');
+    expect(groupThousands('7')).toBe('7');
+    expect(groupThousands('999')).toBe('999');
+    expect(groupThousands('1000')).toBe('1,000');
+    expect(groupThousands('1234567')).toBe('1,234,567');
+  });
+
+  it('rounds, keeps the sign and never writes -0', () => {
+    expect(formatWholeNumber(1284.4)).toBe('1,284');
+    expect(formatWholeNumber(-1284.6)).toBe('-1,285');
+    expect(formatWholeNumber(-0.4)).toBe('0');
+    expect(formatWholeNumber(0)).toBe('0');
+    expect(formatWholeNumber(1_000_000)).toBe('1,000,000');
   });
 });

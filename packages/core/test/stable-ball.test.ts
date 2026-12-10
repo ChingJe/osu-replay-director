@@ -16,6 +16,12 @@ describe("stable's slider ball", () => {
     expect(stableBallPosition(slider, 1800)).toEqual({ x: 300, y: 100 });
   });
 
+  it('has no position for a time that is not a number, as before', () => {
+    // The first piece, read at NaN: a NaN position, not an error.
+    const slider = sliderOf(makeGame({ hitObjects: ['100,100,1000,2,0,L|300:100,1,200'] }));
+    expect(stableBallPosition(slider, Number.NaN)).toEqual({ x: Number.NaN, y: Number.NaN });
+  });
+
   it('goes back along the pieces on a reversed span', () => {
     // 140 px, two spans of 500 ms: out to 1500, back to 2000.
     const slider = sliderOf(makeGame({ hitObjects: ['100,100,1000,2,0,L|240:100,2,140'] }));

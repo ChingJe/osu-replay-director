@@ -16,7 +16,7 @@ import {
   modsFilterToOptions,
 } from './leaderboard-filter.ts';
 import type { LeaderboardModsFilter } from './leaderboard-filter.ts';
-import { DEFAULT_LEADERBOARD_ORDER } from './leaderboard-order.ts';
+import { DEFAULT_LEADERBOARD_ORDER, leaderboardOrderOf } from './leaderboard-order.ts';
 import {
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZE_KEY,
@@ -100,7 +100,7 @@ export function boardQueryFromOptions(options: Readonly<Record<string, unknown>>
   const order = options[BOARD_ORDER_KEY];
   const from = SCORES_FROM.find((candidate) => candidate === options[BOARD_SCORES_FROM_KEY]);
   return {
-    order: order === 'pp' || order === 'score' ? order : DEFAULT_LEADERBOARD_ORDER,
+    order: leaderboardOrderOf(order, DEFAULT_LEADERBOARD_ORDER),
     size: leaderboardSizeFrom(options[LEADERBOARD_SIZE_KEY]),
     mods: modsFilterFromOptions(options),
     // Only what is not the website's is written on the query: a clip of the website's is the
