@@ -213,6 +213,7 @@ export {
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
+export { rankOfPlace, rankText } from './widgets/leaderboard-rank.ts';
 export { boardRows, livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';

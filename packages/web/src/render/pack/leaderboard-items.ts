@@ -10,6 +10,7 @@ import {
   playerPictureValue,
   playerValues,
   STYLE_PACK_LIMITS,
+  rankText,
 } from '@ord/core';
 import type {
   Item,
@@ -129,7 +130,7 @@ export function leaderboardRowItems(
         : (own?.avatar ?? { source: 'data' });
     const made: Item = {
       rank: row.rank,
-      'rank.text': row.rank === null ? '—' : String(row.rank),
+      'rank.text': rankText(row.rank),
       name: typed?.name === true ? row.username : (own?.name ?? row.username),
       avatar: playerPictureValue(avatar, website),
       pp: row.pp,

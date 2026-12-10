@@ -18,6 +18,7 @@ import {
   isSamePlay,
   livePlace,
   livePlaceKnown,
+  rankOfPlace,
   scoreValue,
   playGain,
 } from '@ord/core';
@@ -82,8 +83,7 @@ function placeOnLeaderboard(input: SceneOnlineInput): number | null {
   const sources = { client: input.client };
   // As the element: the play's pp (0 before it has any) or its score, by the board's order.
   const value = order === 'pp' ? (input.pp ?? 0) : input.score;
-  if (!livePlaceKnown(board, sources, value)) return null;
-  return livePlace(board, sources, value) + 1;
+  return rankOfPlace(livePlace(board, sources, value), livePlaceKnown(board, sources, value));
 }
 
 /** Whether the website gives pp for plays of `beatmap`. */
