@@ -111,7 +111,7 @@ export { STATUS_TEXT, statusKind, statusToken } from './text-status.ts';
 export type { StatusFacts, StatusKind } from './text-status.ts';
 export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
-export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
+export { localUtcOffset, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';

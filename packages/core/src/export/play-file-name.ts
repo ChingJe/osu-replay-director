@@ -5,22 +5,12 @@
  */
 
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
-import { modLabel } from '../mods.ts';
+import { modsToken } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, replayAccuracy } from '../grades.ts';
 import { ppToken } from '../play-tokens.ts';
 import { zonedDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
-
-/**
- * The mods as file names show them: acronyms run together, `NM` for none, a speed mod with a
- * rate of its own followed by it (`DT(1.3x)`, see `modLabel`). Classic (`CL`) is left out: it only
- * marks a stable replay.
- */
-export function modsToken(mods: readonly AppliedMod[]): string {
-  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
-  return labels.length > 0 ? labels.join('') : 'NM';
-}
 
 /** How many minutes this computer's zone is ahead of UTC at `timestamp` (its summer time too). */
 export function localUtcOffset(timestamp: number): number {

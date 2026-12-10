@@ -1,15 +1,15 @@
 /** How a replay is described on the library screen. Pure. */
 
-import { clockRate, localDateToken } from '@ord/core';
+import { clockRate, localDateToken, modAcronyms } from '@ord/core';
 import type { AppliedMod, ReplayInfo } from '@ord/core';
 
 /**
- * The acronyms to show for a play's mods: Classic (`CL`), which only marks
- * a stable replay, left out; `NM` when nothing else is left.
+ * The acronyms to show for a play's mods: Classic (`CL`), which only marks a stable replay, left
+ * out; `NM` when nothing else is left; a speed mod is its plain acronym (the speed is written
+ * beside the list), so that the acronym names the mod's style.
  */
 export function shownMods(mods: readonly AppliedMod[]): string[] {
-  const acronyms = mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL');
-  return acronyms.length > 0 ? acronyms : ['NM'];
+  return modAcronyms(mods, { rates: false });
 }
 
 /**
