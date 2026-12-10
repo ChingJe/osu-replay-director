@@ -61,10 +61,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     skipIntroRow(ctx),
     section('Master'),
     withTip(
-      infoRow(
-        'Master',
-        masterButton(ctx, timeline.master),
-      ),
+      infoRow('Master', masterButton(ctx, timeline.master)),
       timeline.master.normalize
         ? 'The loudness sets the final level, so the master volume is not applied. Open the Mixer to change them.'
         : 'The master volume is applied to the whole mix. Open the Mixer to change it or to normalize the loudness.',

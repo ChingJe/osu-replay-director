@@ -28,7 +28,12 @@ function factsOf(timeline: EditTimeline) {
     .clips.find((clip) => clip.kind === 'playfield')!;
   if (play.kind !== 'playfield') throw new Error('The project has no playfield clip');
   return {
-    play: { start: play.inPoint, end: play.outPoint, failTime: null, clockRate: timeline.clockRate },
+    play: {
+      start: play.inPoint,
+      end: play.outPoint,
+      failTime: null,
+      clockRate: timeline.clockRate,
+    },
     previewTime: -1,
     songLength: 46_000,
     appears: {},
@@ -100,7 +105,9 @@ describe('the inspector at its narrowest width', () => {
     // The fixture has every kind of clip the inspector shows: the cards, the results and failure
     // cards, the background, the gameplay clip, the HUD elements and the audio.
     const kinds = new Set(
-      [...timeline.video, ...timeline.audio].flatMap((track) => track.clips.map((clip) => clip.kind)),
+      [...timeline.video, ...timeline.audio].flatMap((track) =>
+        track.clips.map((clip) => clip.kind),
+      ),
     );
     for (const kind of ['scene', 'background', 'playfield', 'fail', 'element', 'gameplayAudio']) {
       expect([...kinds], `a ${kind} clip in the project`).toContain(kind);
