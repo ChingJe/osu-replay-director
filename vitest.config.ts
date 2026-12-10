@@ -1,11 +1,12 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 
-// Several suites replay whole beatmaps and are CPU-heavy; running one worker per
-// core can starve the rest of the machine. At most 4 workers, and never more than the cores
-// available (a two-core CI runner would otherwise be oversubscribed, which slows every
-// timing-sensitive test). Override with VITEST_MAX_WORKERS.
-const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || Math.min(4, availableParallelism());
+// Several suites replay whole beatmaps and are CPU-heavy, so the workers are capped instead of
+// one per core, which would starve the rest of the machine. At most 8 workers, and never more
+// than the cores available (a small CI runner would otherwise be oversubscribed, which slows
+// every timing-sensitive test). Eight workers peak at about 4 GB of memory over the whole
+// suite. Override with VITEST_MAX_WORKERS.
+const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || Math.min(8, availableParallelism());
 
 export default defineConfig({
   test: {
