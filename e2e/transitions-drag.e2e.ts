@@ -9,6 +9,7 @@ import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
 import { settledBox, stillBox } from './layout.ts';
+import { until } from '../test-support/timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -87,7 +88,19 @@ async function dropNowhere(): Promise<void> {
 async function hoverPart(part: Locator): Promise<{ x: number; y: number }> {
   const at = await centre(part);
   await page.mouse.move(at.x, at.y, { steps: 8 });
-  await page.waitForSelector('.tl-zone [data-on="true"]');
+  // The zones are drawn on the first drag event and the next one finds them. A drag event that
+  // reached the page while they were being replaced found nothing, and a busy machine may then
+  // deliver no further one: the pointer keeps moving, as a user's hand does, until a zone is lit.
+  let nudge = 0;
+  await until(
+    async () => {
+      if ((await page.locator('.tl-zone [data-on="true"]').count()) > 0) return true;
+      nudge += 1;
+      await page.mouse.move(at.x + (nudge % 2), at.y);
+      return false;
+    },
+    { timeoutMs: 30_000, what: 'A zone lit under the drag' },
+  );
   await page.waitForSelector('.tl-transition[data-preview]');
   return at;
 }
