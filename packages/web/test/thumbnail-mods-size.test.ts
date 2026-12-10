@@ -4,7 +4,13 @@
  * thumbnail leaves the other's as it was, and a design saved before the option is left alone.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks, newThumbnailDesign, thumbnailData, withThumbnailSkin } from '@ord/core';
+import {
+  BUILTIN_THEMES,
+  builtinSceneLooks,
+  newThumbnailDesign,
+  thumbnailData,
+  withThumbnailSkin,
+} from '@ord/core';
 import type { ThumbnailDesign } from '@ord/core';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 import { thumbnailStyleInput } from '../src/thumbnail/style-input.ts';
@@ -30,6 +36,19 @@ function project(start: ThumbnailDesign = newThumbnailDesign()) {
   });
   return { input, design: () => design };
 }
+
+describe('the thumbnail’s theme', () => {
+  it('is the Arc theme in a new thumbnail, and Reset options and another style leave it as it is', () => {
+    const one = project();
+    expect(one.design().theme).toEqual(BUILTIN_THEMES.arc);
+    const mine = { ...one.design().theme, accent: '#12ab34' };
+    const edited = project({ ...newThumbnailDesign(), theme: mine });
+    edited.input.onReset();
+    expect(edited.design().theme).toEqual(mine);
+    edited.input.onStyle('builtin:thumbnail.hairline');
+    expect(edited.design().theme).toEqual(mine);
+  });
+});
 
 describe('the thumbnail’s Mods size', () => {
   it('is 72 in a new thumbnail and 52 after Reset options and after another style', () => {
