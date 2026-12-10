@@ -8,6 +8,8 @@ interface AudioParamLike {
   value: number;
   setValueAtTime(value: number, time: number): unknown;
   linearRampToValueAtTime(value: number, time: number): unknown;
+  /** Removes the automation scheduled at `time` and after (an unfinished ramp too). */
+  cancelScheduledValues(time: number): unknown;
 }
 
 export interface AudioNodeLike {

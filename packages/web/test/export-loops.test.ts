@@ -41,7 +41,7 @@ class StepMusic implements SessionMusic {
 class LoopRecorder implements SessionHitSounds {
   slide: HitSoundInfo | null = null;
   spinRate: number | null = null;
-  private readonly silent = { setRate() {}, stop() {} };
+  private readonly silent = { setRate() {}, setVolume() {}, stop() {} };
   playHitSound() {
     return this.silent;
   }
@@ -63,6 +63,7 @@ class LoopRecorder implements SessionHitSounds {
       setRate: (rate: number) => {
         this.spinRate = rate;
       },
+      setVolume() {},
       stop: () => {
         this.spinRate = null;
       },

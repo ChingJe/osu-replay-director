@@ -59,9 +59,10 @@ import { applyHudRecords, createHudRecords } from './hud-records.ts';
 import type { HudRecords } from './hud-records.ts';
 import type { FlashlightTimeline } from './flashlight.ts';
 import { PlayStates } from './play-states.ts';
+import { LoopSounds } from './session-loops.ts';
 import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';
-import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
+import { playSoundAction, soundTimeline } from './sounds.ts';
 import type { TimedSound } from './sounds.ts';
 import { leaderboardHistorySource } from '../render/pack/leaderboard-history.ts';
 import { applyWidgetFrame } from './widget-sources.ts';
@@ -229,11 +230,8 @@ export class PlaybackSession {
   private readonly frame: RenderFrame;
   /** The beatmap time the HUD's values were last worked out for (null before the first frame). */
   private hudDrawnTime: number | null = null;
-  private spinLoop: SoundHandle | null = null;
-  /** Whether the spin sound that is looping rises in pitch (the skin it was started with). */
-  private spinModulates = true;
-  /** The player whose slide sound is looping, so that it is stopped by the one that started it. */
-  private slidePlayer: SessionHitSounds | null = null;
+  /** The slide and spin loops that play. */
+  private readonly loops: LoopSounds;
   /** Every sound of the playback, in time order. */
   private readonly sounds: readonly TimedSound[];
   /** The next sound of `sounds` to schedule. */
@@ -261,6 +259,11 @@ export class PlaybackSession {
     this.options = options;
     this.renderer = options.renderer;
     this.beatmap = options.beatmap;
+    this.loops = new LoopSounds(
+      options.beatmap,
+      options.hitSounds,
+      options.spinnerFrequencyModulate !== false,
+    );
     // One run of the whole play gives the sounds, the light and the HUD's records.
     const recordingGame = options.createGame();
     this.played = framesWithUpdates(options.frames, recordingGame.rules.updates);
@@ -437,7 +440,7 @@ export class PlaybackSession {
    */
   prepare(time: number): void {
     const { music } = this.options;
-    this.stopLoops();
+    this.loops.stop();
     this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
     this.stopRinging();
     music.pause();
@@ -509,7 +512,7 @@ export class PlaybackSession {
     // The last object was judged just now: pause as a completed playback.
     if (this.current !== 'running') return this.pause(options);
     this.holdMusic(keep);
-    this.stopLoops();
+    this.loops.stop();
     this.current = 'paused';
     return true;
   }
@@ -535,7 +538,7 @@ export class PlaybackSession {
 
   /** Stops the music and the loops. The renderer and audio objects are the owner's to release. */
   stop(): void {
-    this.stopLoops();
+    this.loops.stop();
     this.holdMusic();
     if (this.current === 'running') this.current = 'paused';
   }
@@ -701,55 +704,9 @@ export class PlaybackSession {
    */
   private complete(): void {
     if (this.current === 'completed') return;
-    this.stopLoops();
+    this.loops.stop();
     this.current = 'completed';
     this.options.onComplete?.();
-  }
-
-  /** Keeps the looping sounds in step with what is being tracked and spun. */
-  private updateLoops(now: number): void {
-    const heard = this.options.hitSoundsAt?.(now, 'play') ?? null;
-    // Where the project has no game sound the loops do not play, and a loop that is on stops.
-    const silent = heard === NO_HIT_SOUNDS;
-    const chosen = silent ? null : heard;
-    const hitSounds = chosen?.player ?? this.options.hitSounds;
-    const sliding = this.states.slidingSlider;
-    const slider = sliding === null ? undefined : this.beatmap.hitObjects[sliding];
-    // Asked for on every frame of tracking: the player starts it once its samples are there.
-    if (slider && !silent) {
-      // A slide that goes on into a moment heard with another player is stopped where it started.
-      if (this.slidePlayer !== null && this.slidePlayer !== hitSounds) {
-        this.slidePlayer.stopSliderSlide();
-      }
-      this.slidePlayer = hitSounds;
-      hitSounds.startSliderSlide(slider.hitSound, chosen?.level?.hit);
-    } else this.stopSlide();
-
-    const spinning = silent ? null : this.states.spinningSpinner(this.engine.objects, now);
-    if (spinning !== null && this.spinLoop === null) {
-      this.spinLoop = hitSounds.loopSkinSound('spinnerspin', chosen?.level?.effect);
-      this.spinModulates =
-        chosen?.spinnerFrequencyModulate ?? this.options.spinnerFrequencyModulate !== false;
-    } else if (spinning === null && this.spinLoop !== null) {
-      this.spinLoop.stop();
-      this.spinLoop = null;
-    }
-    const state = spinning === null ? undefined : this.engine.objects[spinning];
-    if (this.spinLoop !== null && state?.kind === 'spinner') {
-      this.spinLoop.setRate(this.spinModulates ? spinnerSpinRate(state) : 1);
-    }
-  }
-
-  /** Stops the slide sound, wherever it was started. */
-  private stopSlide(): void {
-    (this.slidePlayer ?? this.options.hitSounds).stopSliderSlide();
-    this.slidePlayer = null;
-  }
-
-  private stopLoops(): void {
-    this.stopSlide();
-    this.spinLoop?.stop();
-    this.spinLoop = null;
   }
 
   private cursorNow(): CursorState {
@@ -759,7 +716,14 @@ export class PlaybackSession {
 
   private draw(now: number): void {
     const engine = this.engine;
-    if (this.current === 'running') this.updateLoops(now);
+    if (this.current === 'running') {
+      this.loops.update(
+        now,
+        this.options.hitSoundsAt?.(now, 'play') ?? null,
+        this.states,
+        this.engine.objects,
+      );
+    }
     this.states.syncSpinners(engine.objects);
 
     const frame = this.frame;
