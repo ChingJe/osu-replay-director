@@ -1,3 +1,4 @@
+import type { FontId, FontRole } from '../../theme/theme.ts';
 import type { FollowFrame } from './follow.ts';
 import type { EvalScope, Evaluator, MoveTables } from './scope.ts';
 import type { PackPlayData } from './play-data.ts';
@@ -12,6 +13,7 @@ export class FrameScope implements EvalScope {
   values: Map<string, Value> = new Map();
   params: ReadonlyMap<string, Value> = new Map();
   theme: ReadonlyMap<string, Value> = new Map();
+  fonts: Readonly<Record<FontRole, FontId>> | null = null;
   box = { width: 0, height: 0 };
   time = 0;
   play: PackPlayData | null = null;

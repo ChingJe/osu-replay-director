@@ -1,13 +1,16 @@
 /**
  * What sets the four thumbnail styles of the sets of styles (Arc, Block, Hairline, Arcade) apart.
- * They share one layout (`thumbnail-sets.ts`); each set only says how it looks: its fonts and
- * weights, its colours, the shape of its plates, rings and tags. The colours of the set's own
- * theme are used where the set has one (the text, the plates' surface); the accent is the
- * pack's `accent` parameter, which follows the thumbnail's own theme.
+ * They share one layout (`thumbnail-sets.ts`); each set only says how it looks: its weights, its
+ * colours, the shape of its plates, rings and tags. The text, the muted tone and the plates'
+ * surface are the thumbnail's own theme (`theme.text`, `theme.muted`, `theme.surfaceSolid`) and
+ * so are the fonts, by role (see `thumbnail-sets.ts`); the colours that are a set's own are
+ * written out. The accent is the pack's `accent` parameter, which follows the thumbnail's theme.
  */
 
-import type { FontId } from '../../../theme/theme.ts';
-import { ARC_THEME, ARCADE_THEME, BLOCK_THEME, HAIRLINE_THEME } from '../../../theme/theme.ts';
+/** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
+const TEXT = 'theme.text';
+const MUTED = 'theme.muted';
+const SURFACE = 'theme.surfaceSolid';
 
 /** A text's shadow: where it falls, how soft it is and its colour (an expression). */
 export interface LookShadow {
@@ -64,9 +67,6 @@ export interface SetLook {
   readonly id: 'arc' | 'block' | 'hairline' | 'arcade';
   readonly name: string;
   readonly description: string;
-  /** The face of figures and labels, and of the title and the name. */
-  readonly font: FontId;
-  readonly display: FontId;
   /** Whether the title and the name are in italics, and the caption's accent words. */
   readonly displayItalic: boolean;
   readonly ink: string;
@@ -135,10 +135,8 @@ export const ARC_LOOK: SetLook = {
   name: 'Arc',
   description:
     'Near-black plates and rounded labels on a blue rule: the picture’s two halves, the result and the figures in light weights.',
-  font: 'nunito',
-  display: 'nunito',
   displayItalic: false,
-  ink: ARC_THEME.colours.text,
+  ink: TEXT,
   figure: '#c9ccd1',
   fc: '#ffb648',
   rank: '#ffcc4d',
@@ -152,11 +150,11 @@ export const ARC_LOOK: SetLook = {
   lowBright: 0.42,
   shadow: { x: 0, y: 2, blur: 12, colour: 'alpha(#000000, 0.6)' },
   numberShadow: { x: 0, y: 2, blur: 12, colour: 'alpha(#000000, 0.6)' },
-  tab: { kind: 'arrow', fill: ARC_THEME.colours.surface, ink: 'var(--accent)' },
+  tab: { kind: 'arrow', fill: SURFACE, ink: 'var(--accent)' },
   stars: 'var(--accent)',
   rule: { height: 5, colour: '#1f5f88' },
   pill: {
-    fill: ARC_THEME.colours.surface,
+    fill: SURFACE,
     border: { width: 3, colour: '#2f6f99' },
     radius: 26,
     lean: 0,
@@ -164,9 +162,9 @@ export const ARC_LOOK: SetLook = {
   },
   grade: { colour: '#d8dde4', block: null },
   avatar: { radius: 10, ring: null },
-  country: { fill: '#f0f0f0', ink: ARC_THEME.colours.surface },
-  nameBox: { fill: 'alpha(#16181b, 0.72)', bar: { width: 6, colour: 'var(--accent)' }, lean: 0 },
-  mod: { fill: '#e8c23a', border: null, radius: 6, lean: 0, ink: ARC_THEME.colours.surface },
+  country: { fill: TEXT, ink: SURFACE },
+  nameBox: { fill: `alpha(${SURFACE}, 0.72)`, bar: { width: 6, colour: 'var(--accent)' }, lean: 0 },
+  mod: { fill: '#e8c23a', border: null, radius: 6, lean: 0, ink: SURFACE },
   miss: { ink: '#ff5a6a', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
   rankPlate: null,
@@ -182,13 +180,11 @@ export const BLOCK_LOOK: SetLook = {
   name: 'Block',
   description:
     'Square black and yellow blocks in a condensed face: the result, the pp and the grade each on a block of their own.',
-  font: 'saira-semi-condensed',
-  display: 'saira-semi-condensed',
   displayItalic: false,
-  ink: BLOCK_THEME.colours.text,
-  figure: BLOCK_THEME.colours.text,
+  ink: TEXT,
+  figure: TEXT,
   fc: 'var(--accent)',
-  rank: '#0b0b0c',
+  rank: SURFACE,
   weight: { big: 600, mid: 600, title: 700, name: 600, pill: 600, caption: 700 },
   bigSpacing: 0,
   spacing: 0.06,
@@ -199,22 +195,22 @@ export const BLOCK_LOOK: SetLook = {
   lowBright: 0.3,
   shadow: null,
   numberShadow: null,
-  tab: { kind: 'block', fill: 'var(--accent)', ink: '#0b0b0c' },
-  stars: BLOCK_THEME.colours.text,
-  rule: { height: 10, colour: '#0b0b0c' },
-  pill: { ...PLATE_NONE, fill: '#0b0b0c', ink: BLOCK_THEME.colours.text },
+  tab: { kind: 'block', fill: 'var(--accent)', ink: SURFACE },
+  stars: TEXT,
+  rule: { height: 10, colour: SURFACE },
+  pill: { ...PLATE_NONE, fill: SURFACE, ink: TEXT },
   grade: {
-    colour: '#0b0b0c',
-    block: { x: 40, y: 322, width: 250, height: 290, size: 260, fill: '#f4f4f0' },
+    colour: SURFACE,
+    block: { x: 40, y: 322, width: 250, height: 290, size: 260, fill: TEXT },
   },
-  avatar: { radius: 0, ring: { width: 4, colour: '#0b0b0c' } },
-  country: { fill: 'var(--accent)', ink: '#0b0b0c' },
-  nameBox: { fill: '#0b0b0c', bar: { width: 10, colour: 'var(--accent)' }, lean: 0 },
-  mod: { ...PLATE_NONE, fill: '#f4f4f0', ink: '#0b0b0c' },
-  miss: { ink: '#0b0b0c', plate: '#ff3b30' },
-  sliderBreak: { ink: '#0b0b0c', plate: '#f4f4f0' },
+  avatar: { radius: 0, ring: { width: 4, colour: SURFACE } },
+  country: { fill: 'var(--accent)', ink: SURFACE },
+  nameBox: { fill: SURFACE, bar: { width: 10, colour: 'var(--accent)' }, lean: 0 },
+  mod: { ...PLATE_NONE, fill: TEXT, ink: SURFACE },
+  miss: { ink: SURFACE, plate: '#ff3b30' },
+  sliderBreak: { ink: SURFACE, plate: TEXT },
   rankPlate: 'var(--accent)',
-  ppPlate: '#0b0b0c',
+  ppPlate: SURFACE,
   ppUnit: 'PP',
   fcPlate: 'var(--accent)',
   captionLift: 0,
@@ -226,12 +222,10 @@ export const HAIRLINE_LOOK: SetLook = {
   name: 'Hairline',
   description:
     'Thin light type and one-pixel lines on the picture, with a serif italic for the title and the name and a vermilion accent.',
-  font: 'outfit',
-  display: 'newsreader',
   displayItalic: true,
-  ink: HAIRLINE_THEME.colours.text,
-  figure: HAIRLINE_THEME.colours.text,
-  fc: HAIRLINE_THEME.colours.text,
+  ink: TEXT,
+  figure: TEXT,
+  fc: TEXT,
   rank: 'var(--accent)',
   weight: { big: 200, mid: 300, title: 400, name: 400, pill: 400, caption: 300 },
   bigSpacing: -0.02,
@@ -243,26 +237,26 @@ export const HAIRLINE_LOOK: SetLook = {
   lowBright: 0.3,
   shadow: null,
   numberShadow: { x: 0, y: 0, blur: 18, colour: 'alpha(#000000, 0.7)' },
-  tab: { kind: 'word', ink: HAIRLINE_THEME.colours.muted },
-  stars: HAIRLINE_THEME.colours.text,
-  rule: { height: 1, colour: 'alpha(#f2efe8, 0.55)' },
+  tab: { kind: 'word', ink: MUTED },
+  stars: TEXT,
+  rule: { height: 1, colour: `alpha(${TEXT}, 0.55)` },
   pill: {
-    fill: '#000000',
-    border: { width: 1, colour: 'alpha(#f2efe8, 0.55)' },
+    fill: SURFACE,
+    border: { width: 1, colour: `alpha(${TEXT}, 0.55)` },
     radius: 0,
     lean: 0,
-    ink: HAIRLINE_THEME.colours.text,
+    ink: TEXT,
   },
-  grade: { colour: HAIRLINE_THEME.colours.text, block: null },
+  grade: { colour: TEXT, block: null },
   avatar: { radius: 0, ring: null },
-  country: { fill: null, ink: HAIRLINE_THEME.colours.text },
+  country: { fill: null, ink: TEXT },
   nameBox: { fill: null, bar: { width: 1, colour: 'var(--accent)' }, lean: 0 },
   mod: {
     fill: null,
-    border: { width: 1, colour: 'alpha(#f2efe8, 0.7)' },
+    border: { width: 1, colour: `alpha(${TEXT}, 0.7)` },
     radius: 0,
     lean: 0,
-    ink: HAIRLINE_THEME.colours.text,
+    ink: TEXT,
   },
   miss: { ink: '#ff4f1f', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
@@ -279,11 +273,9 @@ export const ARCADE_LOOK: SetLook = {
   name: 'Arcade',
   description:
     'Leaning black plates with hard shadows, a lime accent and heavy rounded type; the picture in a thick ring.',
-  font: 'nunito',
-  display: 'nunito',
   displayItalic: false,
-  ink: ARCADE_THEME.colours.text,
-  figure: ARCADE_THEME.colours.text,
+  ink: TEXT,
+  figure: TEXT,
   fc: 'var(--accent)',
   rank: 'var(--accent)',
   weight: { big: 900, mid: 900, title: 900, name: 800, pill: 800, caption: 900 },
@@ -296,15 +288,15 @@ export const ARCADE_LOOK: SetLook = {
   lowBright: 0.32,
   shadow: { x: 4, y: 4, blur: 0, colour: '#000000' },
   numberShadow: { x: 4, y: 4, blur: 0, colour: '#000000' },
-  tab: { kind: 'trapezoid', fill: '#111111', ink: 'var(--accent)' },
+  tab: { kind: 'trapezoid', fill: SURFACE, ink: 'var(--accent)' },
   stars: 'var(--accent)',
   rule: { height: 4, colour: 'var(--accent)' },
-  pill: { ...PLATE_NONE, fill: '#111111', lean: 14, ink: ARCADE_THEME.colours.text },
+  pill: { ...PLATE_NONE, fill: SURFACE, lean: 14, ink: TEXT },
   grade: { colour: 'var(--accent)', block: null },
   avatar: { radius: 75, ring: { width: 6, colour: 'var(--accent)' } },
-  country: { fill: '#111111', ink: 'var(--accent)' },
-  nameBox: { fill: '#111111', bar: null, lean: 14 },
-  mod: { ...PLATE_NONE, fill: 'var(--accent)', lean: 14, ink: '#111111' },
+  country: { fill: SURFACE, ink: 'var(--accent)' },
+  nameBox: { fill: SURFACE, bar: null, lean: 14 },
+  mod: { ...PLATE_NONE, fill: 'var(--accent)', lean: 14, ink: SURFACE },
   miss: { ink: '#ff5a6a', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
   rankPlate: null,

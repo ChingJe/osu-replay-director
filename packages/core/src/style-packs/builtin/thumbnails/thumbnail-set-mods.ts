@@ -52,8 +52,9 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
     padX: scaled(14),
     height: MODS_SIZE,
     children: [
-      setText(look, {
+      setText({
         id: `${id}-text`,
+        role: 'body',
         text: MOD_TEXT,
         x: 0,
         y: `${MODS_SIZE} / 2`,

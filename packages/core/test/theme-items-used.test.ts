@@ -114,10 +114,12 @@ describe('the items the built-in styles are drawn from', () => {
     }
   });
 
-  it('are the accent alone for each built-in thumbnail while they take only the accent from the theme', () => {
-    for (const set of ['arc', 'block', 'hairline', 'arcade']) {
-      expect(used(`builtin:thumbnail.${set}`), set).toEqual(['accent']);
+  it('are the accent, the text and surface colours and the three fonts for each built-in thumbnail, and the muted colour for Hairline alone', () => {
+    const own = ['accent', 'fonts.body', 'fonts.display', 'fonts.numbers', 'surface', 'text'];
+    for (const set of ['arc', 'block', 'arcade']) {
+      expect(used(`builtin:thumbnail.${set}`), set).toEqual(own);
     }
+    expect(used('builtin:thumbnail.hairline')).toEqual([...own, 'muted'].sort());
   });
 
   it('follow the role an option holds: the accent of a card is the theme’s accent, or what it names, or nothing', () => {
@@ -125,12 +127,12 @@ describe('the items the built-in styles are drawn from', () => {
     expect(used('builtin:results.arc', { accent: '#12ab34' })).not.toContain('accent');
     expect(used('builtin:results.arc', { accent: 'accent' })).toContain('accent');
     expect(used('builtin:results.arc', { accent: 'text' })).not.toContain('accent');
-    expect(used('builtin:thumbnail.arc', { accent: 'muted' })).toEqual(['muted']);
-    expect(used('builtin:thumbnail.arc', { accent: 'surface' })).toEqual([
-      'surface',
-      'surfaceAlpha',
-    ]);
-    expect(used('builtin:thumbnail.arc', { accent: '#12ab34' })).toEqual([]);
+    // The thumbnails read the text, the surface and the fonts besides; the accent is what the option names.
+    expect(used('builtin:thumbnail.arc', { accent: 'muted' })).toContain('muted');
+    expect(used('builtin:thumbnail.arc', { accent: 'muted' })).not.toContain('accent');
+    expect(used('builtin:thumbnail.arc', { accent: 'surface' })).toContain('surfaceAlpha');
+    expect(used('builtin:thumbnail.arc', { accent: '#12ab34' })).not.toContain('accent');
+    expect(used('builtin:thumbnail.arc', { accent: '#12ab34' })).not.toContain('muted');
   });
 
   it('are remembered for a style and the option values, and are the same when asked again', () => {

@@ -89,6 +89,7 @@ export class PackRenderer {
     this.scope = new FrameScope(this.program.vars);
     this.scope.params = paramValues(pack.manifest, init.options, theme);
     this.scope.theme = themeValues(theme);
+    this.scope.fonts = theme.fonts;
     this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.root = { colour: colourOfHex(theme.colours.text)! };
     this.context = {

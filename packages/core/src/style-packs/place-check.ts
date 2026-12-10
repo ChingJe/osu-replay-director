@@ -144,6 +144,7 @@ export class PlaceCheck {
         scope.values = values;
         scope.params = params as Map<string, Value>;
         scope.theme = themeValues(theme);
+        scope.fonts = theme.fonts;
         scope.box = {
           width: Math.max(FRAME.width, box.minWidth ?? 0),
           height: Math.max(FRAME.height, box.minHeight ?? 0),

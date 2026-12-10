@@ -5,6 +5,9 @@
  */
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { themeValues } from '../src/style-packs/run/theme-values.ts';
+import { BUILTIN_THEMES, FONT_ROLES, isBuiltinThemeId } from '../src/theme/theme.ts';
+import type { ComponentTheme, FontRole } from '../src/theme/theme.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
@@ -82,7 +85,33 @@ export function thumbnailInputs(
   return Object.fromEntries(values);
 }
 
-/** The frame of `manifest` for `facts` (and the pictures `images` says there are). */
+/** The frame tree with every font that is a role of `theme` named by the theme's font. */
+export function withThemeFonts(nodes: readonly FrameNode[], theme: ComponentTheme): FrameNode[] {
+  return nodes.map((node): FrameNode => {
+    if (node.type === 'group') {
+      return { ...node, children: withThemeFonts(node.children, theme) };
+    }
+    if (node.type === 'text' && (FONT_ROLES as readonly string[]).includes(node.font)) {
+      return { ...node, font: theme.fonts[node.font as FontRole] };
+    }
+    return node;
+  });
+}
+
+/**
+ * The theme a thumbnail style is drawn in when a test does not say: the built-in theme of its
+ * set, which is the theme of the layout preset that has it; none (no names) for any other style.
+ */
+export function ownThemeOf(styleId: string): ComponentTheme | undefined {
+  const set = styleId.replace(/^builtin:thumbnail\./, '');
+  return isBuiltinThemeId(set) ? BUILTIN_THEMES[set] : undefined;
+}
+
+/**
+ * The frame of `manifest` for `facts` (and the pictures `images` says there are), in `theme`
+ * (the style's own set's by default). A font the frame names as a role of the theme is the
+ * theme's font, so that a frame reads the same as when the style fixed its fonts.
+ */
 export function thumbnailFrame(
   manifest: StylePackManifest,
   change: Record<string, unknown> = {},
@@ -91,12 +120,17 @@ export function thumbnailFrame(
   fields: ThumbnailDesign['fields'] = {},
   measurer?: TextMeasurer,
   icons: ModIconLookup | null = null,
+  theme: ComponentTheme | undefined = ownThemeOf(manifest.id),
 ): FrameNode[] {
-  return frameOf(manifest, {
+  const frame = frameOf(manifest, {
     values: thumbnailInputs(facts, images, fields, icons),
     params: paramsOf(manifest.id, change),
+    ...(theme === undefined
+      ? {}
+      : { theme: Object.fromEntries(themeValues(theme)), fonts: theme.fonts }),
     ...(measurer === undefined ? {} : { measurer }),
   });
+  return theme === undefined ? frame : withThemeFonts(frame, theme);
 }
 
 /** The node `id` anywhere in `nodes`; undefined when it is not drawn. */
