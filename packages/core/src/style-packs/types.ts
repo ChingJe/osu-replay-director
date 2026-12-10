@@ -18,8 +18,9 @@ export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 export const FORMAT_VERSION_2 = 2;
 
 /**
- * The format version that opened three properties to every pack: `overflow` and `textEdge` of a
- * text and the `slant` of its plate. A pack of version 1 or 2 reads and draws as it always did.
+ * The format version that opened four properties to every pack: `overflow`, `textEdge` and
+ * `fitSpacing` of a text and the `slant` of its plate. A pack of version 1 or 2 reads and draws as
+ * it always did.
  * The properties name the version through this constant, so a later version does not move them.
  */
 export const FORMAT_VERSION_3 = 3;

@@ -13,7 +13,7 @@ import type {
   TextFrame,
   TextVAlign,
 } from './frame-types.ts';
-import type { CompiledNode, Raw } from './program.ts';
+import type { CompiledNode, Em, Raw } from './program.ts';
 import { plateOf } from './frame-plate.ts';
 import {
   colourOrNull,
@@ -61,6 +61,17 @@ function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
         lines: metrics.lines.map((width) => width * shrink),
         lineHeight: metrics.lineHeight * shrink,
       };
+}
+
+/**
+ * The letter spacing, in pixels, that `fitSpacing` says the room of a text of `size` px was left
+ * for: a number of pixels or an amount in em; null when the text does not say.
+ */
+function fitSpacingOf(raw: Raw | undefined, size: number): number | null {
+  if (typeof raw === 'object' && raw !== null && 'em' in raw) {
+    return Number.isFinite((raw as Em).em) ? (raw as Em).em * size : null;
+  }
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
 }
 
 /**
@@ -116,13 +127,18 @@ export function textNode(
   text = cutText(text, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
   const tabular = values.get('tabular') === true;
   const shadow = shadowOf(values.get('shadow'));
+  // A text whose letters are spaced wider than its `fitSpacing` is laid out at `fitSpacing`, and
+  // drawn with its own spacing made smaller to the width it had there (below). The lines of a text
+  // that wraps break at the spacing they are drawn with, so it is never laid out at another.
+  const fitSpacing = wrap ? null : fitSpacingOf(values.get('fitSpacing'), inherited.size);
+  const fitting = fitSpacing !== null && inherited.letterSpacing > fitSpacing;
   // The text on one line; a text that wraps is measured again with the width it breaks at.
   const line: Mutable<TextRun> = {
     text,
     font: inherited.font,
     size: inherited.size,
     weight: inherited.weight,
-    letterSpacing: inherited.letterSpacing,
+    letterSpacing: fitting ? fitSpacing : inherited.letterSpacing,
     tabular,
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
   };
@@ -201,6 +217,16 @@ export function textNode(
     }
     shrink = shrinkFor(metrics.width, limit, minShrink);
   }
+  // The same letters, laid out at the spacing the text has: as drawn they are as wide as they
+  // were at `fitSpacing`, which is as much smaller in every measure.
+  let fitScale = 1;
+  if (fitting && !wrap && metrics.width > 0) {
+    const spaced = measurer.measure({ ...line, letterSpacing: inherited.letterSpacing });
+    if (spaced.width > metrics.width) {
+      fitScale = metrics.width / spaced.width;
+      metrics = { ...shrunk(spaced, fitScale), width: metrics.width };
+    }
+  }
   // Shrunk in both directions, the text is that much lower and its lines closer too.
   const drawn = both ? shrunk(metrics, shrink) : metrics;
   const frame: Mutable<TextFrame> = {
@@ -227,6 +253,7 @@ export function textNode(
   };
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
+  if (fitScale < 1) frame.fitScale = fitScale;
   // A text that wraps keeps the font's box: its lines are set by it (the validator refuses the
   // edge for such a text, so this only guards a frame made without it).
   if (!wrap && keyword<string>(values.get('textEdge'), TEXT_EDGES, 'font') === 'cap') {

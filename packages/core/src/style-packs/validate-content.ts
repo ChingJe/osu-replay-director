@@ -11,6 +11,7 @@ import { FORMAT_VERSION_3 } from './types.ts';
 import {
   checkGlow,
   checkImageBlur,
+  checkLetterSpacing,
   checkKeyword,
   checkOutline,
   checkPlate,
@@ -103,6 +104,7 @@ export function checkText(
   }
   if (Object.hasOwn(node, 'overflow')) checkOverflow(context, node, path, wraps);
   if (Object.hasOwn(node, 'textEdge')) checkTextEdge(context, node, path, wraps);
+  if (Object.hasOwn(node, 'fitSpacing')) checkFitSpacing(context, node, path, wraps, scope);
   if (Object.hasOwn(node, 'bleed')) {
     checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
     const room = node.bleed;
@@ -141,6 +143,28 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
     context.report(
       `${path}.maxWidth`,
       'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
+    );
+  }
+}
+
+/**
+ * `fitSpacing`: the letter spacing a text's room was left for; the text is made smaller as a whole
+ * where its spacing is wider. The lines of a text that wraps break at the spacing they are drawn
+ * with, so such a text cannot have it. A property of format version 3.
+ */
+function checkFitSpacing(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  wraps: boolean,
+  scope: ExprScope,
+): void {
+  if (!context.has(`${path}.fitSpacing`, FORMAT_VERSION_3)) return;
+  checkLetterSpacing(context, `${path}.fitSpacing`, node.fitSpacing, scope);
+  if (wraps) {
+    context.report(
+      `${path}.fitSpacing`,
+      'cannot be used when the text wraps: its lines break at the spacing it is drawn with',
     );
   }
 }
