@@ -70,7 +70,7 @@ export interface TextBox {
   readonly shrink: number;
   /** The share a text is made smaller to for its letter spacing (1: not). */
   readonly fitScale: number;
-  /** The font size the text is drawn at (after any shrink that changes the size), px. */
+  /** The font size the node says, px: before any shrink or `fitScale` that scales the drawn text. */
   readonly size: number;
   /** How many lines the text is drawn in (1 for a text that is not wrapped). */
   readonly lines: number;

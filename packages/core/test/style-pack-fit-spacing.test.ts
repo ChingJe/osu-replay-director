@@ -145,6 +145,22 @@ describe('a text whose spacing is wider than its fitSpacing', () => {
   });
 });
 
+describe('the edge of the spacing a text fits', () => {
+  it('is not made smaller at exactly its fitSpacing, and is by a hair more', () => {
+    expect(shown(spaced(FIT, FIT)).fitScale).toBeUndefined();
+    const above = shown(spaced(FIT + 0.001, FIT));
+    expect(above.fitScale).toBeLessThan(1);
+    expect(above.fitScale).toBeGreaterThan(0.999);
+  });
+
+  it('takes a negative fitSpacing as it is: the validator allows it and the layout compares it like any spacing', () => {
+    expect(shown(spaced(-2, -2)).fitScale).toBeUndefined();
+    expect(shown(spaced(-3, -2)).fitScale).toBeUndefined();
+    // Letters of 10 px: 8 at a spacing of -2, 9 at -1.
+    expect(shown(spaced(-1, -2)).fitScale).toBeCloseTo(8 / 9, 9);
+  });
+});
+
 describe('where a fitted text is held', () => {
   const ALIGNS = ['left', 'center', 'right'] as const;
   const VALIGNS = ['top', 'middle', 'baseline', 'bottom'] as const;

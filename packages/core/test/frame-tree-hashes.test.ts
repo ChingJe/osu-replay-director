@@ -26,6 +26,9 @@ import { lookCases } from './look-cases.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
+/** The sha256 of the recorded snapshot file (see the test that uses it). */
+const PINNED_DIGEST = 'a885cd985ae94e350bd6c23ec37fb55fd6cc849febbe0f75018723fb93c9cb24';
+
 type Measuring = (theme: ComponentTheme) => TextMeasurer;
 const MEASURERS: readonly (readonly [string, Measuring])[] = [
   ['fixed-width', () => MEASURER],
@@ -126,8 +129,11 @@ describe('the frame trees of the built-in styles in the themes of the built-in l
 
   it('are the ones recorded before the spacing of labels was made to fit', async () => {
     const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
-    await expect(`${JSON.stringify(sorted, null, 2)}\n`).toMatchFileSnapshot(
-      './__snapshots__/frame-tree-hashes.json',
-    );
+    const text = `${JSON.stringify(sorted, null, 2)}\n`;
+    // `vitest -u` rewrites a file snapshot without a word, which would turn "the frames did not
+    // change" into "the frames are whatever they are now". The digest is pinned here as a literal,
+    // so recording again fails until someone changes it on purpose and says why.
+    expect(createHash('sha256').update(text).digest('hex')).toBe(PINNED_DIGEST);
+    await expect(text).toMatchFileSnapshot('./__snapshots__/frame-tree-hashes.json');
   });
 });
