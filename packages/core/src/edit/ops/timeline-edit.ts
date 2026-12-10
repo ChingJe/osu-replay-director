@@ -212,10 +212,11 @@ export type TimelineEdit =
   | { op: 'setThemeBase'; clips: string[]; base: BuiltinThemeId }
   /**
    * Put one item (`item`), or the whole theme when none is given, of element, card and failure
-   * clips back to the values of the built-in theme each clip's own `baseId` names. A clip whose
-   * `baseId` names no built-in theme is refused.
+   * clips back to the values of the built-in theme each clip's own `baseId` names. `judgements`
+   * puts the four judgement colours back together (the Inspector shows them in one row). A clip
+   * whose `baseId` names no built-in theme is refused.
    */
-  | { op: 'resetThemeItems'; clips: string[]; item?: ThemeItemId }
+  | { op: 'resetThemeItems'; clips: string[]; item?: ThemeItemId | 'judgements' }
   /**
    * Set fields of how playfield clips and failure effects draw the play (the skin, the cursor, the
    * 300s, what of the beatmap's look is ignored), each clip's own; the fields not named stay. A

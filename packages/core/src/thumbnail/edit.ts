@@ -7,9 +7,11 @@
 import { copyData } from '../field-checks.ts';
 import { themeAfterStyleChange } from '../theme/style-themes.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
+import type { ThemeItemId } from '../theme/theme-items.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { BOARD_DATA_KEYS } from '../widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { themeItemsUsed } from '../style-packs/theme-reads.ts';
 import { MODS_SIZE_NEW } from '../style-packs/builtin/thumbnails/mods-size.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
@@ -240,4 +242,21 @@ export function resetElement(element: Readonly<ThumbnailElement>): ThumbnailElem
     return { ...fresh, ...kept, text: element.text };
   }
   return { ...fresh, ...kept } as ThumbnailElement;
+}
+
+/**
+ * The items of its own theme the thumbnail's style reads (see `themeItemsUsed`): the rows of the
+ * Theme section that change what is drawn. A style that is not installed is drawn in the default
+ * one, with that one's own options. An item that is not in it can be set all the same.
+ */
+export function themeItemsUsedByThumbnail(
+  design: Readonly<ThumbnailDesign>,
+  registry: StyleRegistry,
+): ReadonlySet<ThemeItemId> {
+  const { style, warning } = resolveStyle(registry, THUMBNAIL_TYPE, design.styleId);
+  if (style === null) return new Set();
+  return themeItemsUsed(
+    style,
+    resolveOptions(style.options, warning === null ? design.options : {}).values,
+  );
 }
