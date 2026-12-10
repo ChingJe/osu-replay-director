@@ -230,6 +230,47 @@ describe('the rules', () => {
   });
 });
 
+describe('a text made smaller for its letter spacing', () => {
+  // A text of 20 px that is 50 wide and 10 high as drawn: laid out 100 wide and 20 high, made half.
+  const fitted = (change: Partial<TextFrame> = {}): TextFrame =>
+    text({ x: 0, y: 10, fitScale: 0.5, ascent: 8, descent: 2, ...change }, 50);
+
+  it('is checked by the box it is drawn in', () => {
+    const [only] = checkTextBoxes([fitted()], PACK).texts;
+    expect([only!.x0, only!.y0, only!.x1, only!.y1]).toEqual([0, 10, 50, 20]);
+    // Next to a text that starts at 60, it is clear; at its laid out width it would not be.
+    expect(rules([fitted(), text({ x: 60, y: 10 })])).toEqual([]);
+    expect(rules([fitted(), text({ x: 40, y: 10 })])).toEqual(['same-row']);
+    // In a plate as wide as it is drawn, not as wide as it was laid out.
+    const plate = { x: 0, y: 0, width: 60, height: 30, radius: 0, fill: GREY, stroke: null };
+    expect(rules([fitted({ plate })])).toEqual([]);
+  });
+
+  it('is not squashed: only the shrink of maxWidth is', () => {
+    expect(rules([fitted({ fitScale: 0.3 })])).toEqual([]);
+    expect(rules([fitted({ shrink: 0.5 })])).toEqual(['squashed']);
+    expect(checkTextBoxes([fitted({ fitScale: 0.3 })], PACK).squeezed).toEqual([]);
+  });
+
+  it('is listed in the report with its scale, one line each, and a text that is not is not', () => {
+    const report = checkTextBoxes(
+      [
+        fitted({ id: 'a-label' }),
+        fitted({ id: 'b-label', y: 60, fitScale: 0.65 }),
+        text({ id: 'plain', x: 200, y: 10 }),
+      ],
+      PACK,
+    );
+    expect(report.fitted).toHaveLength(2);
+    expect(report.fitted[0]).toContain('a-label');
+    expect(report.fitted[0]).toContain('0.50');
+    expect(report.fitted[1]).toContain('b-label');
+    expect(report.fitted[1]).toContain('0.65');
+    expect(report.texts.map((box) => box.fitScale)).toEqual([0.5, 0.65, 1]);
+    expect(checkTextBoxes([text({ x: 0, y: 10 })], PACK).fitted).toEqual([]);
+  });
+});
+
 describe('the pessimistic measurer', () => {
   const run = (text: string, change: Partial<TextRun> = {}): TextRun => ({
     text,
