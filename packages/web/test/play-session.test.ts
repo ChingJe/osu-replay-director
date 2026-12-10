@@ -814,7 +814,8 @@ describe('the hit sounds of each moment', () => {
     });
     session.start(-1000);
     run(13000);
-    // The slide is asked for at every frame with the level of that moment, so it can follow it.
+    // The slide is asked for at every frame with the level of that moment, so it can follow it
+    // (that the loop's gain then follows is shown in the hit sound player's tests).
     expect(new Set(player.slideLevels)).toEqual(new Set([0.5, 0.25]));
     expect(player.slideLevels.length).toBeGreaterThan(10);
     // The spin loop gets the effects level of each frame.

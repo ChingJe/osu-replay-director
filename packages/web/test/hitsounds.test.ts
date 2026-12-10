@@ -887,7 +887,12 @@ describe('HitSoundPlayer', () => {
     { at: 1000, gain: 1 },
     { at: 3000, gain: 0.2 },
   ];
-  /** Frame step of the playback screen (60 Hz), and how far a 30 ms ramp lags a fade of this slope (0.4 per s). */
+  /**
+   * Frame step of the playback screen (60 Hz). The measured gain trails the level because each
+   * frame's 30 ms ramp is replaced by the next frame's before it ends: the error e obeys
+   * e' = e * (1 - 16.7/30) + slope * 16.7 ms, which settles at slope * 30 ms = 0.4 per s * 0.03 s
+   * = 0.012 (from below). A different frame rate or ramp length changes this limit.
+   */
   const FRAME_MS = 1000 / 60;
   const FADE_TOLERANCE = 0.4 * 0.03 + 1e-6;
 
