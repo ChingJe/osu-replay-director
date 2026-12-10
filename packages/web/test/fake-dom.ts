@@ -159,6 +159,16 @@ export class FakeElement {
     this.text = '';
     this.append(...nodes);
   }
+  /** Puts `node` where this element is in its parent; this one is left out. */
+  replaceWith(node: FakeElement): void {
+    const parent = this.parent;
+    if (parent === null) return;
+    if (FakeElement.focused !== null && this.contains(FakeElement.focused))
+      FakeElement.focused = null;
+    parent.children[parent.children.indexOf(this)] = node;
+    node.parent = parent;
+    this.parent = null;
+  }
   cloneNode(): FakeElement {
     const copy = new FakeElement(this.tagName);
     for (const [name, value] of this.attributes) copy.attributes.set(name, value);
@@ -191,6 +201,13 @@ export class FakeElement {
     FakeElement.focused = this;
   }
   /** Whether `node` is this element or inside it. */
+  /** This element or the nearest of its parents that matches `selector`; null when none does. */
+  closest(selector: string): FakeElement | null {
+    for (let node: FakeElement | null = this; node !== null; node = node.parent)
+      if (matches(node, selector)) return node;
+    return null;
+  }
+
   contains(node: unknown): boolean {
     for (let at = node as FakeElement | null; at != null; at = at.parent)
       if (at === this) return true;

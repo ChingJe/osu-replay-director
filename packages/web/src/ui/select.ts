@@ -49,7 +49,7 @@ export interface SelectConfig<T extends string> {
 
 /** What an open list shows, to be shown again by the Select drawn in its place (see `openSelectIn`). */
 interface OpenList {
-  /** The options the list had: a list with other options is another list. */
+  /** The values of the options the list had: a list with other options is another list; the same ones under new labels is the same list. */
   readonly options: string;
   readonly scrollTop: number;
   /** The position of the item that had the focus among the list's items; -1 for none. */
@@ -343,7 +343,7 @@ export class Select<T extends string> {
   openList(): OpenList | null {
     if (!this.isOpen) return null;
     return {
-      options: JSON.stringify(this.options),
+      options: JSON.stringify(this.options.map((option) => option.value)),
       scrollTop: this.list.scrollTop,
       focused: this.navItems.indexOf(document.activeElement as HTMLButtonElement),
     };
@@ -351,7 +351,8 @@ export class Select<T extends string> {
 
   /** Opens the list as `view` left it, scrolled to the same place with the same item on (for `openSelectIn`). */
   resume(view: OpenList): void {
-    if (this.button.disabled || JSON.stringify(this.options) !== view.options) return;
+    if (this.button.disabled || JSON.stringify(this.options.map((option) => option.value)) !== view.options)
+      return;
     // With the keys on none of its items (the window had lost the focus) it opens on none either.
     this.open(view.focused >= 0);
     this.list.scrollTop = view.scrollTop;
