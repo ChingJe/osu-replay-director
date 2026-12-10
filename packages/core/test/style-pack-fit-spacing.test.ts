@@ -266,7 +266,7 @@ describe('what fitSpacing may be written as', () => {
       },
     );
     const [group] = frameOf(manifest);
-    const text = (group as { children: TextFrame[] }).children[0]!;
+    const text = (group as unknown as { children: TextFrame[] }).children[0]!;
     expect(text.letterSpacing).toBe(6);
     expect(text.fitScale).toBeCloseTo(0.75, 9);
   });

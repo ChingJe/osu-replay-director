@@ -7,11 +7,10 @@
  * snapshots keep only the outline of the nodes, so they cannot show that a change to how text is
  * shrunk left the pictures of the built-in themes as they were; these hashes can.
  *
- * Run with ORD_RECORD_FRAME_HASHES=1 to write the hashes again (only after a change that is meant
- * to alter the frames).
+ * The hashes are a file snapshot: `vitest -u` writes them again, which is only for a change that
+ * is meant to alter the frames.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
@@ -26,9 +25,6 @@ import type { ComponentTheme } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
-
-const HASH_FILE = new URL('./__snapshots__/frame-tree-hashes.json', import.meta.url);
-const RECORDING = process.env.ORD_RECORD_FRAME_HASHES === '1';
 
 type Measuring = (theme: ComponentTheme) => TextMeasurer;
 const MEASURERS: readonly (readonly [string, Measuring])[] = [
@@ -128,17 +124,10 @@ describe('the frame trees of the built-in styles in the themes of the built-in l
     }
   });
 
-  it('are the ones recorded before the spacing of labels was made to fit', () => {
-    if (RECORDING) {
-      const sorted = Object.fromEntries(
-        Object.entries(found).sort(([a], [b]) => a.localeCompare(b)),
-      );
-      writeFileSync(HASH_FILE, `${JSON.stringify(sorted, null, 1)}\n`);
-      return;
-    }
-    const recorded = JSON.parse(readFileSync(HASH_FILE, 'utf8')) as Record<string, string>;
-    expect(Object.keys(found).sort()).toEqual(Object.keys(recorded).sort());
-    const changed = Object.keys(found).filter((key) => found[key] !== recorded[key]);
-    expect(changed).toEqual([]);
+  it('are the ones recorded before the spacing of labels was made to fit', async () => {
+    const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
+    await expect(`${JSON.stringify(sorted, null, 2)}\n`).toMatchFileSnapshot(
+      './__snapshots__/frame-tree-hashes.json',
+    );
   });
 });
