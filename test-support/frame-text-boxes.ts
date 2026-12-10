@@ -17,6 +17,8 @@
  *    inside the smallest such rectangle that holds the text's centre and is not just a hairline
  *    under it; a text's own plate counts too.
  *  - `squashed`: a text shrunk to less than `MIN_SHRINK` of its width (`maxWidth`).
+ * A text made smaller for its letter spacing (`fitScale`, from `fitSpacing`) is checked by the box
+ * it is drawn in, which the frame already holds; it is not squashed, and the report lists it.
  * A text shrunk to less than `WATCH_SHRINK` is not wrong, but is reported (`squeezed`) for a
  * look at the picture. What is not drawn (the node or a parent is transparent, or the text's
  * colour is) is left out, and so are texts with nothing in them.
@@ -66,7 +68,9 @@ export interface TextBox {
   readonly x1: number;
   readonly y1: number;
   readonly shrink: number;
-  /** The font size the text is drawn at (after any shrink that changes the size), px. */
+  /** The share a text is made smaller to for its letter spacing (1: not). */
+  readonly fitScale: number;
+  /** The font size the node says, px: before any shrink or `fitScale` that scales the drawn text. */
   readonly size: number;
   /** How many lines the text is drawn in (1 for a text that is not wrapped). */
   readonly lines: number;
@@ -86,6 +90,8 @@ export interface TextReport {
   readonly violations: readonly Violation[];
   /** Texts shrunk to between `MIN_SHRINK` and `WATCH_SHRINK`, one line each. */
   readonly squeezed: readonly string[];
+  /** Texts made smaller for their letter spacing (`fitScale` below 1), one line each. */
+  readonly fitted: readonly string[];
 }
 
 /** A rectangle of the frame that a text may be drawn on, in the frame's pixels. */
@@ -203,6 +209,7 @@ function walk(
       x1,
       y1,
       shrink: node.shrink,
+      fitScale: node.fitScale ?? 1,
       size: node.size,
       lines: Math.max(1, node.lines.length),
       order,
@@ -361,6 +368,7 @@ export function checkTextBoxes(
   walk(frame, IDENTITY, 1, [], found);
   const violations: Violation[] = [];
   const squeezed: string[] = [];
+  const fitted: string[] = [];
   const add = (rule: TextRule, a: TextBox, b: TextBox | null, detail: string): void => {
     violations.push({ rule, a: label(a), b: b === null ? null : label(b), detail });
   };
@@ -401,6 +409,9 @@ export function checkTextBoxes(
         );
       }
     }
+    if (box.fitScale < 1) {
+      fitted.push(`${label(box)} ${where} is made smaller to ${box.fitScale.toFixed(2)}`);
+    }
     if (box.shrink < MIN_SHRINK) {
       add('squashed', box, null, `${where} is shrunk to ${box.shrink.toFixed(2)}`);
     } else if (box.shrink < WATCH_SHRINK) {
@@ -430,5 +441,5 @@ export function checkTextBoxes(
       }
     }
   }
-  return { texts: drawn, violations, squeezed };
+  return { texts: drawn, violations, squeezed, fitted };
 }

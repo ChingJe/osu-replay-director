@@ -556,7 +556,7 @@ describe('a pack of the later additions to the format', () => {
 /** A pack that uses what the frame can now do to fit a group to its children and to draw them. */
 const FITTING: Manifest = {
   format: 'osu-replay-director/style',
-  formatVersion: 1,
+  formatVersion: 3,
   id: 'example:keys.fitting',
   type: 'keys',
   name: 'Fitting',
@@ -736,6 +736,30 @@ const FITTING: Manifest = {
       weight: 600,
       colour: '#00ff00',
       maxWidth: 100,
+    },
+    // The same word with no spacing, and with letters spaced 20 px apart that say their room was
+    // left for none: the second is made smaller to the first's width.
+    {
+      type: 'text',
+      id: 'spaced-reference',
+      text: 'HHHH',
+      x: 10,
+      y: 340,
+      size: 36,
+      weight: 600,
+      colour: '#00ff00',
+    },
+    {
+      type: 'text',
+      id: 'spaced-fitted',
+      text: 'HHHH',
+      x: 10,
+      y: 390,
+      size: 36,
+      weight: 600,
+      letterSpacing: 20,
+      fitSpacing: 0,
+      colour: '#00ff00',
     },
     {
       // Centred on x: the two rectangles cover 10–100 (their middle 55) and are moved to the
@@ -954,6 +978,20 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(both!.width).toBeGreaterThan(80);
     expect(both!.height / squeezed!.height).toBeLessThan(0.7);
     expect(both!.height / squeezed!.height).toBeGreaterThan(0.25);
+  });
+
+  it('makes a text smaller to the width it has at its fitSpacing when its letters are spaced wider', () => {
+    const reference = extent(0, 240, 335, 385, isGreen);
+    const fitted = extent(0, 240, 386, 439, isGreen);
+    expect(reference).not.toBeNull();
+    expect(fitted).not.toBeNull();
+    // Unscaled, the four letters at 20 px apart would be 60 px wider than the reference.
+    expect(fitted!.width).toBeLessThanOrEqual(reference!.width + 2);
+    expect(fitted!.width).toBeGreaterThan(reference!.width * 0.75);
+    expect(fitted!.height / reference!.height).toBeLessThan(0.75);
+    expect(fitted!.height / reference!.height).toBeGreaterThan(0.45);
+    // Both start at the left edge they are held by.
+    expect(Math.abs(fitted!.left - reference!.left)).toBeLessThanOrEqual(3);
   });
 
   it('draws a translated node at its translation, and not where its box is', () => {

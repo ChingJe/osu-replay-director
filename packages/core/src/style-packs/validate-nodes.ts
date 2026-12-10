@@ -104,6 +104,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'minShrink',
     'overflow',
     'textEdge',
+    'fitSpacing',
     'lineHeight',
     'bleed',
     'plate',

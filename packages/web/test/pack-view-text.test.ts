@@ -239,6 +239,61 @@ describe('a pack text that is shrunk', () => {
   });
 });
 
+describe('a pack text made smaller for its letter spacing', () => {
+  it('is scaled in both directions by the frame’s fitScale, on top of its shrink', () => {
+    const fitted = drawn(textFrame({ fitScale: 0.5 }));
+    expect([fitted.scale.x, fitted.scale.y]).toEqual([0.5, 0.5]);
+    const squeezed = drawn(textFrame({ shrink: 0.8, fitScale: 0.5 }));
+    expect(squeezed.scale.x).toBeCloseTo(0.4, 12);
+    expect(squeezed.scale.y).toBe(0.5);
+    const both = drawn(textFrame({ shrink: 0.8, shrinkBoth: true, fitScale: 0.5 }));
+    expect(both.scale.x).toBeCloseTo(0.4, 12);
+    expect(both.scale.y).toBeCloseTo(0.4, 12);
+  });
+
+  it('keeps the letter spacing and the size it was given: the scale makes them smaller', () => {
+    const fitted = drawn(textFrame({ fitScale: 0.5, letterSpacing: 6 }));
+    expect(fitted.style.letterSpacing).toBe(6);
+    expect(fitted.style.fontSize).toBe(10);
+  });
+
+  it('holds its anchors where an unscaled text holds them', () => {
+    for (const align of ['left', 'center', 'right'] as const) {
+      for (const valign of ['top', 'middle', 'bottom', 'baseline'] as const) {
+        const plain = drawn(textFrame({ align, valign }));
+        // A frame as the core makes it: the measures are those as drawn.
+        const fitted = drawn(
+          textFrame({ align, valign, fitScale: 0.5, ascent: 4, descent: 1, textWidth: 10 }),
+        );
+        expect(fitted.anchor.x, `${align} ${valign}`).toBe(plain.anchor.x);
+        expect(fitted.anchor.y, `${align} ${valign}`).toBe(plain.anchor.y);
+        expect(fitted.position.x, `${align} ${valign}`).toBe(plain.position.x);
+        // The top, middle and bottom are held by the box; a baseline by the drawn ascent.
+        const expected = valign === 'baseline' ? 20 - 4 : plain.position.y;
+        expect(fitted.position.y, `${align} ${valign}`).toBe(expected);
+      }
+    }
+  });
+
+  it('sets a line height as far as it is scaled, like the size', () => {
+    // 1.5 sizes of 10 px is 15 px, 7.5 once scaled; the drawn font (ascent 4, descent 1) is 5 high,
+    // so the glyphs sit (7.5 - 5) / 2 lower in their line, and the baseline is at the box's bottom.
+    const fitted = drawn(
+      textFrame({ valign: 'baseline', lineHeight: 1.5, ascent: 4, descent: 1, fitScale: 0.5 }),
+    );
+    expect(fitted.position.y).toBeCloseTo(20 - 4 - 1.25, 9);
+    expect(fitted.style.lineHeight).toBe(15);
+  });
+
+  it('goes back to one scale when the next frame is not made smaller', () => {
+    const view = new PackView();
+    view.update([textFrame({ fitScale: 0.5 })], CONTEXT);
+    view.update([textFrame({})], CONTEXT);
+    const text = view.display.children[0]!.children[0] as Text;
+    expect([text.scale.x, text.scale.y]).toEqual([1, 1]);
+  });
+});
+
 describe('the line height of a pack text', () => {
   it('is the frame’s sizes of the font times the size, or the font’s own', () => {
     expect(drawn(textFrame({ lineHeight: 1.25 })).style.lineHeight).toBe(12.5);

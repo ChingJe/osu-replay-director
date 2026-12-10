@@ -232,6 +232,13 @@ export interface TextFrame extends FrameBase {
    * text. Left out otherwise.
    */
   readonly shrinkBoth?: true;
+  /**
+   * Set when the text's letters are spaced wider than its `fitSpacing` (below 1): the text is
+   * laid out at `fitSpacing` and drawn with the spacing it has, made this much smaller in both
+   * directions on top of `shrink`, so that it is as wide as it was laid out. `ascent`, `descent`,
+   * `lines` and `textWidth` are those of the text as drawn. Left out otherwise.
+   */
+  readonly fitScale?: number;
   /** The distance from one line to the next, in sizes of the font; left out for the font's own. */
   readonly lineHeight?: number;
   /** Set when the text is placed by its cap edge (`textEdge: "cap"`); left out otherwise. */

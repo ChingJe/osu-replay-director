@@ -57,7 +57,7 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
-  it('lists overflow, textEdge and the slant of a plate, which a pack of version 3 may write', () => {
+  it('lists overflow, textEdge, fitSpacing and the slant of a plate, which a pack of version 3 may write', () => {
     const cut = {
       key: 'cut',
       kind: 'enum',
@@ -85,6 +85,9 @@ describe('the JSON Schema of style.json', () => {
       { valign: 'middle', textEdge: 'cap' },
       { textEdge: 'font' },
       { valign: 'baseline', textEdge: 'var(--edge)' },
+      { letterSpacing: '0.3em', fitSpacing: 2 },
+      { fitSpacing: '0.1em' },
+      { fitSpacing: 'theme.letterSpacing * 20' },
       { plate: { fill: '#fff', slant: 4 } },
       { plate: { fill: '#fff', slant: 0, radius: 2, padding: [4, 0], height: 20 } },
       { plate: { fill: '#fff', slant: 'box.height / 4' } },
@@ -100,14 +103,17 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
-  it('says of each of the three that it needs version 3, and of the slant that it takes no stroke', () => {
+  it('says of each of the four that it needs version 3, and of the slant that it takes no stroke', () => {
     const text = ((SCHEMA.$defs as Json)['node-text'] as { properties: Record<string, Json> })
       .properties;
     const plate = (text.plate as { properties: Record<string, Json> }).properties;
-    for (const property of [text.overflow, text.textEdge, plate.slant]) {
+    for (const property of [text.overflow, text.textEdge, text.fitSpacing, plate.slant]) {
       expect(property?.description).toContain('Needs formatVersion 3');
     }
     expect(plate.slant!.description).toMatch(/cannot be used .*with a stroke/);
+    expect(text.fitSpacing!.description).toMatch(/cannot be used .*wraps/);
+    const version = (SCHEMA.properties as Record<string, Json>).formatVersion!;
+    expect(version.description).toContain('fitSpacing');
   });
 
   it('accepts the scene of a scene’s pack, and refuses a scene it would not read', () => {
@@ -562,6 +568,10 @@ describe('the JSON Schema of style.json', () => {
       version3((p) => (p.root = [{ type: 'text', text: 'a', textEdge: 'ink' }])),
     ],
     [
+      'a fitSpacing on a group',
+      version3((p) => (p.root = [{ type: 'group', fitSpacing: 2, children: [] }])),
+    ],
+    [
       'a textEdge on a group',
       version3((p) => (p.root = [{ type: 'group', textEdge: 'font', children: [] }])),
     ],
@@ -811,6 +821,13 @@ describe('the JSON Schema of style.json', () => {
       }),
     ],
     [
+      'a fitSpacing in a pack of version 2',
+      change((p) => {
+        p.formatVersion = 2;
+        p.root = [{ type: 'text', text: 'a', fitSpacing: 2 }];
+      }),
+    ],
+    [
       'the slant of a plate in a pack of version 2',
       change((p) => {
         p.formatVersion = 2;
@@ -820,6 +837,12 @@ describe('the JSON Schema of style.json', () => {
     [
       'an ellipsis with no room to be cut to',
       version3((p) => (p.root = [{ type: 'text', text: 'a', overflow: 'ellipsis' }])),
+    ],
+    [
+      'a fitSpacing on a text that wraps',
+      version3(
+        (p) => (p.root = [{ type: 'text', text: 'a', width: 50, wrap: true, fitSpacing: 2 }]),
+      ),
     ],
     [
       'a cap edge on a text held by its top',

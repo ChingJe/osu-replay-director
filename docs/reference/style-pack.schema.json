@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow and textEdge of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow, textEdge and fitSpacing of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
       "enum": [1, 2, 3]
     },
     "id": {
@@ -1286,6 +1286,10 @@
         "textEdge": {
           "description": "What a one-line text is placed by: font (the default) is the font's own box; cap is its capital letters, from their top to the baseline, with the ink centred across the width, so that a label of capitals sits in the middle of its plate. cap cannot be used on a text that wraps and needs valign middle or baseline (a text with no valign is held by its top); a text whose textEdge or valign reads an enum parameter is held to that for every choice. Needs formatVersion 3.",
           "anyOf": [{ "enum": ["font", "cap"] }, { "$ref": "#/$defs/enum-param" }]
+        },
+        "fitSpacing": {
+          "$ref": "#/$defs/num",
+          "description": "The letter spacing the text's room was left for: pixels, or an amount in em (\"0.1em\" is a tenth of the text's size). A text whose letterSpacing (its own or inherited) is no wider than this is drawn as if it had not said so. At a wider spacing the text is laid out at fitSpacing (maxWidth, shrink, minShrink and overflow decide how much it shrinks and which letters it keeps, as they always do), then drawn with its real spacing and made smaller as a whole, in both directions, to the width it had there: a wider spacing changes the look of the text, not its width, and cuts no more letters. The line height and the text's plate follow the smaller text; the text stays held by its align, valign and textEdge. There is no least scale. Without fitSpacing nothing makes a text smaller for its spacing. It cannot be used on a text that wraps, because its lines break at the spacing they are drawn with. Needs formatVersion 3."
         },
         "bleed": {
           "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",

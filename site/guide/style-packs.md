@@ -103,7 +103,7 @@ Version 2 adds two things a pack may use:
   row's score should read `item.score.total`.
 - `follow`, a leaderboard that scrolls with the player's row (below).
 
-Version 3 adds three properties of a text:
+Version 3 adds four properties of a text:
 
 - `overflow`: `"ellipsis"` ends a one-line text with "…" when it is still wider than its `maxWidth`
   at its `minShrink`. It needs both of those and cannot be used on a text that wraps. The default,
@@ -111,6 +111,12 @@ Version 3 adds three properties of a text:
 - `textEdge`: `"cap"` places a one-line text by the height of its capital letters instead of the
   font's own box, so a small label sits in the middle of its plate. It needs `valign` `"middle"` or
   `"baseline"` and cannot be used on a text that wraps. The default is `"font"`.
+- `fitSpacing`: the letter spacing the text's room was left for, in pixels or `em` like
+  `letterSpacing`. A text spaced no wider than that is drawn as if it had not said so. A wider
+  one is laid out at `fitSpacing` (so `maxWidth`, `shrink`, `minShrink` and `overflow` decide as
+  usual), drawn with its own spacing, and made smaller as a whole to the width it had there: the
+  look of the spacing changes, the width and the letters kept do not. It cannot be used on a text
+  that wraps. Nothing makes a text smaller for its spacing unless it says `fitSpacing`.
 - `plate.slant`: a number of pixels that makes the plate behind a text a parallelogram. A slanted
   plate has square corners, and for now `slant` cannot be used together with the plate's `stroke`.
 
@@ -125,7 +131,7 @@ A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release
 says that the pack needs a newer version.
 
 A pack that uses something its own version does not have is refused, with the version it needs:
-writing one of the three properties counts whatever its value, so `"overflow": "clip"` needs
+writing one of the four properties counts whatever its value, so `"overflow": "clip"` needs
 version 3 too. A pack of a later version than the application knows asks for a newer application.
 
 ### A leaderboard that follows the play
