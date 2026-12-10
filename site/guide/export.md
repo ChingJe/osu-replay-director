@@ -156,6 +156,16 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 6. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
+A thumbnail has a theme of its own, which the four styles draw from: the text, muted and surface
+colours and the three fonts of the theme (display for the title and the name, body for the small
+labels, numbers for the big figures), besides the accent that **Accent** above the canvas picks
+(Hairline is the only look that uses the muted colour). A new thumbnail starts in the Arc theme,
+which is what the Arc look has always been drawn with; Block, Hairline and Arcade bring their own
+themes with them when you pick them in a layout preset. A thumbnail made in an earlier version is
+drawn exactly as it was: when it is opened, the colours and fonts its look used to draw with are
+written into its theme once, so it now shows, say, **Classic** with the text, surface and font
+rows marked as changed, and the arrow beside a row puts it back to the theme it started from.
+
 The four styles write how the play went in the top left corner (`FC`, the misses as
 `3x`, and the slider breaks as `2xSB`; a miss count and a slider break count typed in the **Data**
 tab change it too) and a sentence at the foot, the `{caption}`. The caption starts as the place on
