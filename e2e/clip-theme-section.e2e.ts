@@ -434,6 +434,15 @@ describe('choosing a style of one of the four sets', () => {
   });
 });
 
+/** A picture of the inspector alone, a little wider so that a tip beside it shows; its width is checked. */
+async function inspectorShot(name: string, width: number): Promise<void> {
+  const box = (await page.locator(INSPECTOR).boundingBox())!;
+  expect(Math.abs(box.width - width), `the panel is ${box.width} px wide`).toBeLessThanOrEqual(1);
+  await saveShot(page, name, {
+    clip: { x: box.x - 24, y: box.y, width: box.width + 24, height: box.height },
+  });
+}
+
 describe('the section in an inspector 248 and 320 px wide', () => {
   for (const width of [248, 320]) {
     it(`fits at ${width} px, folded and open`, async () => {
@@ -463,7 +472,7 @@ describe('the section in an inspector 248 and 320 px wide', () => {
           (node) => node.scrollWidth <= node.clientWidth,
         ),
       ).toBe(true);
-      await saveShot(page, `theme-section-folded-${width}`);
+      await inspectorShot(`theme-panel-folded-${width}`, width);
       await setThemeOpen(page, true);
       // Open: every control is in the panel, there is no sideways scroll, a hex colour shows whole.
       const controls = await page.$$eval(
@@ -483,10 +492,23 @@ describe('the section in an inspector 248 and 320 px wide', () => {
         expect(control.left, control.what).toBeGreaterThanOrEqual(panel.x - 0.5);
         expect(control.right, control.what).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
       }
-      expect(
-        await page.$eval(INSPECTOR, (node) => node.scrollWidth <= node.clientWidth),
-        'no sideways scroll',
-      ).toBe(true);
+      // The Theme section keeps to the panel (another part of the panel may be wider at 248 px).
+      const wide = await page.$eval(`${INSPECTOR} [data-studio="theme-section"]`, (node) => {
+        const edge = node.getBoundingClientRect().right;
+        return {
+          scroll: node.scrollWidth - node.clientWidth,
+          over: [...node.querySelectorAll('*')]
+            // The colour input of a swatch is larger than the swatch, which clips it.
+            .filter((child) => child.parentElement?.closest('.studio-swatch') == null)
+            .filter((child) => child.getBoundingClientRect().right > edge + 0.5)
+            .slice(0, 6)
+            .map(
+              (child) =>
+                `${child.tagName}|${child.getAttribute('aria-label')}|${child.getAttribute('type')}|${Math.round(child.getBoundingClientRect().right - edge)}`,
+            ),
+        };
+      });
+      expect(wide, 'no sideways scroll').toEqual({ scroll: 0, over: [] });
       expect(
         await page.$eval(
           `${row('text')} [data-field="theme-text"]`,
@@ -513,11 +535,26 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       await page.mouse.move(0, 0);
       await page.hover(row('surfaceAlpha'));
       await page.waitForSelector('[data-tip]');
-      await saveShot(page, `theme-section-open-${width}`);
+      await inspectorShot(`theme-panel-open-${width}`, width);
     });
   }
 
+  it('shows several clips with differing themes as Mixed at both widths', async () => {
+    await applyToStudio({ op: 'setThemeBase', clips: ['beatmap-card'], base: 'block' });
+    await selectTogether(['player-card', 'beatmap-card']);
+    for (const width of [248, 320]) {
+      await setInspectorWidth(page, width);
+      await setThemeOpen(page, false);
+      await inspectorShot(`theme-panel-multi-folded-${width}`, width);
+      expect(await page.textContent(`${INSPECTOR} [data-studio="theme-name"]`)).toBe('Mixed');
+      await setThemeOpen(page, true);
+      await inspectorShot(`theme-panel-multi-open-${width}`, width);
+    }
+    await setInspectorWidth(page, 300);
+  });
+
   it('shows a greyed row with its tip at both widths', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
     for (const width of [248, 320]) {
       await setInspectorWidth(page, width);
       await waitForInspector(page);
@@ -527,6 +564,8 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       const tip = await off.getAttribute('data-tip');
       expect(tip).toBe('This clip’s style does not use it.');
       // The pointer comes from outside: a tip shows when it arrives on the row.
+      // Scrolled into view first: a scroll hides a tip, and hovering would scroll it there.
+      await off.scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
       await off.hover();
       await page.waitForSelector('.tooltip.is-open');
@@ -537,7 +576,7 @@ describe('the section in an inspector 248 and 320 px wide', () => {
           ),
         tip,
       );
-      await saveShot(page, `theme-section-greyed-${width}`);
+      await inspectorShot(`theme-panel-greyed-${width}`, width);
     }
     await setInspectorWidth(page, 300);
   });

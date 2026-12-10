@@ -76,10 +76,19 @@ export async function savedThemes(page: Page): Promise<Record<string, ComponentT
 
 /** The width of the inspector, set as the user's drag of its border would (px). */
 export async function setInspectorWidth(page: Page, width: number): Promise<void> {
-  await page.evaluate((px) => {
-    document
-      .querySelector<HTMLElement>('.playback[data-studio]')!
-      .style.setProperty('--studio-insp-w', `${px}px`);
-  }, width);
+  // The panel is dragged by its border, as a user does (a style variable is put back by the layout).
+  const panel = page.locator('[data-studio="inspector"]');
+  const widthNow = async () => Math.round((await panel.boundingBox())!.width);
+  if (Math.abs((await widthNow()) - width) > 1) {
+    const box = (await page.locator('[data-border="inspector"]').boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - (width - (await widthNow())), y, { steps: 6 });
+    await page.mouse.up();
+  }
   await waitForInspector(page);
+  const got = await widthNow();
+  if (Math.abs(got - width) > 1) throw new Error(`the inspector is ${got} px wide, not ${width}`);
 }
