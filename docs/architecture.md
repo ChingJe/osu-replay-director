@@ -28,7 +28,7 @@ Inside `core` the folders are layered the same way (`packages/core/folder-tiers.
 the same script; here the modules at the top of `src` are part of the tiers), lowest first, and the
 lint keeps each tier from importing the ones above it. The first tier
 is the leaf modules (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`, `safe-names.ts`,
-`archive-entries.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`, `text-status.ts`, `asset-refs.ts`,
+`archive-entries.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`, `text-status.ts`, `play-tokens.ts`, `asset-refs.ts`,
 `asset-magic.ts`, `star-colors.ts`, `skin-name-length.ts`), the file readers `images/`, `sound/` and `media/`, and
 `beatmap/` and `skin/`. Then come `objects/`, `rules/`, `game/` and `replay/`, and `auto/`, `hud/`
 and `assist/` on top of them. `theme/` (the component theme) and `styles/` (element types, the

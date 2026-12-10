@@ -17,6 +17,7 @@
         "field-checks.ts",
         "text-template.ts",
         "text-status.ts",
+        "play-tokens.ts",
         "asset-refs.ts",
         "asset-magic.ts",
         "star-colors.ts",

@@ -11,10 +11,13 @@
 
 import {
   formatAccuracy,
-  formatStars,
   gradeLetter,
+  countToken,
   hasFailedBy,
+  placeToken,
+  ppToken,
   sliderBreaksAt,
+  starsToken,
   statusToken,
 } from '@ord/core';
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
@@ -71,24 +74,24 @@ export function liveTextValues(
   const drawn = state.skinId === undefined ? undefined : sources?.skinNames?.get(state.skinId);
   if (drawn !== undefined) values.skin = drawn;
   values.acc = formatAccuracy(state.accuracy, state.client);
-  values.combo = String(state.maxCombo ?? state.combo);
-  values.misses = String(state.judgements.countMiss);
+  values.combo = countToken(state.maxCombo ?? state.combo);
+  values.misses = countToken(state.judgements.countMiss);
   values.status = statusToken(liveStatusFacts(state, sources, frame));
   const maxCombo = sources?.difficulty?.maxCombo;
-  if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
+  if (maxCombo !== undefined) values.maxcombo = countToken(maxCombo);
   if (frame !== null) {
-    if (frame.stars !== null) values.stars = formatStars(frame.stars);
-    if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
+    if (frame.stars !== null) values.stars = starsToken(frame.stars);
+    if (frame.pp.current !== null) values.pp = ppToken(frame.pp.current);
     values.grade = gradeLetter(frame.grade);
     // The bare number, as the token is documented and as the thumbnail writes it; nothing where
     // the place is not known (a text that wants a `#` writes it, and may wrap both in `{?`…`?}`).
     const rank = frame.board(board)?.liveRank ?? null;
-    if (rank !== null) values.rank = String(rank);
+    if (rank !== null) values.rank = placeToken(rank);
   }
   // A place typed for the text is its own, with or without the website's data.
   if (player !== undefined && Object.hasOwn(player, 'place')) {
     if (player.place == null) delete values.rank;
-    else values.rank = String(player.place);
+    else values.rank = placeToken(player.place);
   }
   return values;
 }

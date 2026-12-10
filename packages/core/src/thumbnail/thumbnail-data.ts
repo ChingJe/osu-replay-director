@@ -11,7 +11,7 @@ import { zonedDateToken } from '../text.ts';
 import { STATUS_TEXT, outcomeText, statusTokens } from '../text-status.ts';
 import type { StatusFacts } from '../text-status.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
-import { formatStars } from '../star-colors.ts';
+import { bpmToken, countToken, placeToken, ppToken, starsToken } from '../play-tokens.ts';
 import { THREE_LETTER_MODS } from '../mods.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
@@ -276,18 +276,18 @@ export function sceneFacts(
       title: beatmap.title,
       diff: beatmap.version,
       mapper: beatmap.creator,
-      stars: beatmap.stars === null ? '' : formatStars(beatmap.stars),
+      stars: starsToken(beatmap.stars),
       mods: modsToken(play.mods),
       acc: formatAccuracy(play.accuracy, play.client),
-      pp: play.pp === null ? '' : String(Math.round(play.pp)),
-      combo: String(play.maxCombo),
-      maxcombo: beatmap.maxCombo === null ? '' : String(beatmap.maxCombo),
-      misses: String(misses),
-      sliderbreaks: String(play.auto ? 0 : play.sliderBreaks),
-      fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
-      bpm: String(Math.round(beatmap.bpm.main)),
+      pp: ppToken(play.pp),
+      combo: countToken(play.maxCombo),
+      maxcombo: countToken(beatmap.maxCombo),
+      misses: countToken(misses),
+      sliderbreaks: countToken(play.auto ? 0 : play.sliderBreaks),
+      fcpp: ppToken(play.fcPp),
+      bpm: bpmToken(beatmap.bpm.main),
       country: player.online?.countryCode ?? '',
-      rank: place === null ? '' : String(place),
+      rank: placeToken(place),
       grade: gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
@@ -315,10 +315,10 @@ export function beatmapFacts(
       title: difficulty.title,
       diff: difficulty.version,
       mapper: difficulty.creator,
-      stars: typeof difficulty.starRating === 'number' ? formatStars(difficulty.starRating) : '',
+      stars: starsToken(difficulty.starRating),
       skin,
       // The main BPM with no mods: there is no play to put a rate on it.
-      bpm: typeof difficulty.bpm === 'number' ? String(Math.round(difficulty.bpm)) : '',
+      bpm: bpmToken(difficulty.bpm),
     },
     status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
   };
