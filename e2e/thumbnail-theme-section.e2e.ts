@@ -1,5 +1,5 @@
 // End-to-end check of the Theme section of the thumbnail's Properties, on a synthetic map played by
-// Auto: the thumbnail has a theme of its own, shown under the style's name (the section is folded
+// Auto: the thumbnail has a theme of its own (a new one is the Arc theme), shown under the style's name (the section is folded
 // to a heading and opens like the studio's: the user's choice is shared); a change of it is one step of
 // the thumbnail's history and changes nothing of the video; the accent is the same value as the
 // canvas's `Accent`; an edited item goes back to the theme it started from; Based on takes a whole
@@ -50,8 +50,8 @@ describe('the Theme section of the thumbnail', () => {
   it('is under the style, folded to the name of the theme and the accent’s swatch, and opens to its rows', async () => {
     if ((await page.getAttribute(FOLD, 'aria-expanded')) === 'true') await page.click(FOLD);
     await page.waitForSelector(`${FOLD}[aria-expanded="false"]`);
-    expect(await page.textContent(`${PANEL} [data-studio="theme-name"]`)).toBe('Classic');
-    expect(await page.getAttribute(FOLD, 'aria-label')).toBe('Theme, based on Classic');
+    expect(await page.textContent(`${PANEL} [data-studio="theme-name"]`)).toBe('Arc');
+    expect(await page.getAttribute(FOLD, 'aria-label')).toBe('Theme, based on Arc');
     await saveShot(page, 'theme-section-thumbnail-folded');
     await page.click(FOLD);
     await page.waitForSelector(`${FOLD}[aria-expanded="true"]`);
@@ -79,7 +79,7 @@ describe('the Theme section of the thumbnail', () => {
     await page.fill(field, PINK);
     await page.press(field, 'Enter');
     const changed = await savedWhen((design) => design.theme.accent === PINK);
-    expect(changed.theme.baseId).toBe('classic');
+    expect(changed.theme.baseId).toBe('arc');
     expect(await page.inputValue('[data-thumb="accent"]')).toBe(PINK);
     expect(await savedThemes(page)).toEqual(video);
     // The canvas's Accent is the same value: setting it shows in the section.
@@ -95,7 +95,7 @@ describe('the Theme section of the thumbnail', () => {
     await page.click('[data-thumb="undo"]');
     await savedWhen((design) => design.theme.accent === PINK);
     await page.click('[data-thumb="undo"]');
-    await savedWhen((design) => design.theme.accent === BUILTIN_THEMES.classic.accent);
+    await savedWhen((design) => design.theme.accent === BUILTIN_THEMES.arc.accent);
   });
 
   it('puts an edited item back to the theme it started from, and Based on takes a whole built-in theme', async () => {
@@ -106,8 +106,8 @@ describe('the Theme section of the thumbnail', () => {
     await savedWhen((design) => design.theme.accent === '#ffe08a');
     await page.hover(row('accent'));
     await page.click(`${row('accent')} .studio-theme__back`);
-    const back = await savedWhen((design) => design.theme.accent === BUILTIN_THEMES.classic.accent);
-    expect(back.theme).toEqual(BUILTIN_THEMES.classic);
+    const back = await savedWhen((design) => design.theme.accent === BUILTIN_THEMES.arc.accent);
+    expect(back.theme).toEqual(BUILTIN_THEMES.arc);
     await page.click(`${row('base')} .select__btn`);
     await page.click(`${row('base')} [role="option"][data-value="block"]`);
     const block = await savedWhen((design) => design.theme.baseId === 'block');

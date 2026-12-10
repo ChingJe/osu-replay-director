@@ -8,6 +8,9 @@
  * `KNOWN`: in at least one combination of fonts (any role in any font). `OWN_KNOWN`: with the
  * fonts of the set's own theme, which the measurers with no fonts of the other look checks also see
  * (the box a font gives a text is taller than its glyphs, and a long title is shrunk to fit).
+ *
+ * The widths ignore kerning and positioning rules and take side bearings as 0, so a borderline case
+ * can be missed or invented; the check of the renderer's own fonts is the reference.
  */
 export const KNOWN: readonly string[] = [
   'arc | extreme | outside-backing | grade | ',
