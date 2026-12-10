@@ -11,7 +11,7 @@ import { glyphPlace } from './font-lifts.ts';
 import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
 /** The theme's font of each role, as a pack names it. */
-export const THEME_FONTS: Readonly<Record<FontRole, string>> = {
+const THEME_FONTS: Readonly<Record<FontRole, string>> = {
   display: 'theme.display',
   body: 'theme.body',
   numbers: 'theme.numbers',
