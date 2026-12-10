@@ -11,7 +11,6 @@
 
 import {
   type Fields,
-  HEX_COLOUR,
   HEX_COLOUR_OPACITY,
   boolean,
   copyData,
