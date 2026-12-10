@@ -115,7 +115,7 @@ function editedClips(state: StudioState, skin: string, cardSkin: string): void {
   // The transform of an element: a place, a size, a turn, a fade, and a keyed value; and a theme.
   const pp = id('pp');
   edit({ op: 'setLook', clips: [pp], option: { key: 'showFc', value: false } }, 'pp option');
-  edit({ op: 'setAccent', clips: [pp], accent: '#ff7a59' }, 'pp accent');
+  edit({ op: 'setThemeItem', clips: [pp], item: 'accent', value: '#ff7a59' }, 'pp accent');
   edit({ op: 'setAnchor', clips: [pp], anchor: 'right' }, 'pp anchor');
   edit({ op: 'setSize', clip: pp, width: 360 }, 'pp size');
   edit(

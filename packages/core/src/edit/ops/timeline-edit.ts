@@ -33,7 +33,8 @@ import type { PlayFacts } from '../play-facts.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
-import type { ComponentTheme } from '../../theme/theme.ts';
+import type { BuiltinThemeId, ComponentTheme } from '../../theme/theme.ts';
+import type { ThemeItemId, ThemeItemValue } from '../../theme/theme-items.ts';
 import type { PlayfieldSeed } from '../playfield-look.ts';
 
 /** A clip's transform property. */
@@ -199,10 +200,22 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
-   * Set the accent colour (`#rrggbb`) of the component theme of element, card and failure clips,
-   * each clip's own; the rest of a theme stays. A clip of another kind is refused.
+   * Set one item of the component theme (`ThemeItemId`) of element, card and failure clips, each
+   * clip's own; the rest of a theme stays. A clip of another kind, or a value the item does not
+   * take, is refused.
    */
-  | { op: 'setAccent'; clips: string[]; accent: string }
+  | { op: 'setThemeItem'; clips: string[]; item: ThemeItemId; value: ThemeItemValue }
+  /**
+   * Make the component theme of element, card and failure clips a copy of the built-in theme
+   * `base`, whole; what was edited is replaced.
+   */
+  | { op: 'setThemeBase'; clips: string[]; base: BuiltinThemeId }
+  /**
+   * Put one item (`item`), or the whole theme when none is given, of element, card and failure
+   * clips back to the values of the built-in theme each clip's own `baseId` names. A clip whose
+   * `baseId` names no built-in theme is refused.
+   */
+  | { op: 'resetThemeItems'; clips: string[]; item?: ThemeItemId }
   /**
    * Set fields of how playfield clips and failure effects draw the play (the skin, the cursor, the
    * 300s, what of the beatmap's look is ignored), each clip's own; the fields not named stay. A

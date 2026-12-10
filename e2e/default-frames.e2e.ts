@@ -348,7 +348,12 @@ async function changeResultsCardAccent(accent: string): Promise<void> {
     .flatMap((track) => track.clips)
     .find((clip) => clip.kind === 'scene' && clip.scene === 'results');
   if (card === undefined) throw new Error('The project has no results card');
-  const edit: TimelineEdit = { op: 'setAccent', clips: [card.id], accent };
+  const edit: TimelineEdit = {
+    op: 'setThemeItem',
+    clips: [card.id],
+    item: 'accent',
+    value: accent,
+  };
   const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
   expect(refused, 'the accent edit').toBeNull();
 }

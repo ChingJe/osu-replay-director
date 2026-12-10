@@ -11,7 +11,7 @@ import type { StyleSectionInput } from './style-section.ts';
 
 /**
  * The accent row of the clips `clips` (clips that have a theme): the accent they share (null when
- * they differ) and setting one, which is one `setAccent` of those clips, one step of the history.
+ * they differ) and setting one, which is one `setThemeItem` of those clips, one step of the history.
  */
 export function accentOf(
   state: StudioState,
@@ -22,7 +22,8 @@ export function accentOf(
   const same = clips.every((clip) => clip.theme.accent === first);
   return {
     value: same ? first : null,
-    onChange: (accent) => void state.edit({ op: 'setAccent', clips: ids, accent }),
+    onChange: (accent) =>
+      void state.edit({ op: 'setThemeItem', clips: ids, item: 'accent', value: accent }),
   };
 }
 

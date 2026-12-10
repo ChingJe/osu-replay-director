@@ -35,7 +35,7 @@ export interface StyledLook {
 /**
  * The themes' keys by theme object. The key is long, so it is made once for each theme object.
  * That is only right while a theme object is never changed in place: every edit gives the clip a
- * new theme (a copy with the change), as `setAccent` does. Code that changed a theme's field would
+ * new theme (a copy with the change), as `setThemeItem` does. Code that changed a theme's field would
  * leave the key of the look stale and the clips drawn as they were.
  */
 const THEME_KEYS = new WeakMap<object, string>();
