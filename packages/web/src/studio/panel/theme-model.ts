@@ -1,0 +1,181 @@
+/**
+ * What the Inspector's Theme section shows for the themes of the things it is for (one clip,
+ * several clips selected together, or the thumbnail), worked out without any DOM: the value of each
+ * row (null where the themes differ), whether it is edited (differs from the built-in theme its
+ * theme started from, in at least one of them), whether the style draws from it (a row the style
+ * does not use is greyed out, and its value stays), and the heading's name, tips and accent.
+ */
+
+import {
+  BUILTIN_THEME_IDS,
+  BUILTIN_THEME_NAMES,
+  THEME_ITEMS,
+  baseThemeOf,
+  editedThemeItems,
+  isBuiltinThemeId,
+  isThemeUnedited,
+  themeItemValue,
+} from '@ord/core';
+import type {
+  BuiltinThemeId,
+  ComponentTheme,
+  ThemeItem,
+  ThemeItemId,
+  ThemeItemValue,
+} from '@ord/core';
+
+/** Whose themes a section shows: clips (one or several), or the thumbnail. */
+export type ThemeOwnerKind = 'clips' | 'thumbnail';
+
+/** What the model is made from. */
+export interface ThemeView {
+  /** The themes shown, one for each clip (the thumbnail's own for the thumbnail). */
+  readonly themes: readonly Readonly<ComponentTheme>[];
+  /** The items at least one of them is drawn from. */
+  readonly used: ReadonlySet<ThemeItemId>;
+  readonly owner: ThemeOwnerKind;
+}
+
+/** One item as the section shows it. */
+export interface ThemeRowModel {
+  readonly item: ThemeItem;
+  /** The value they share; null when they differ. */
+  readonly value: ThemeItemValue | null;
+  /** The value differs from the built-in theme it started from in at least one theme. */
+  readonly edited: boolean;
+  /** Something the style draws is read from it: the row can be changed. */
+  readonly used: boolean;
+}
+
+/** Why a row is greyed out. */
+export function unusedTip(view: Pick<ThemeView, 'themes' | 'owner'>): string {
+  if (view.owner === 'thumbnail') return 'This thumbnail’s style does not use it.';
+  return view.themes.length > 1
+    ? 'No selected clip’s style uses it.'
+    : 'This clip’s style does not use it.';
+}
+
+/** What a row says when its value differs between the clips shown. */
+export const MIXED_TIP = 'The selected clips differ: setting a value sets it for all of them';
+
+/** The value of `item` in every theme, or null when they differ. */
+export function sharedValue(
+  themes: readonly Readonly<ComponentTheme>[],
+  item: Readonly<ThemeItem>,
+): ThemeItemValue | null {
+  const first = themes[0];
+  if (first === undefined) return null;
+  const value = themeItemValue(first, item);
+  return themes.every((theme) => themeItemValue(theme, item) === value) ? value : null;
+}
+
+/** The ids of the items edited in each theme. */
+function editedIn(themes: readonly Readonly<ComponentTheme>[]): Set<string> {
+  const edited = new Set<string>();
+  for (const theme of themes) for (const item of editedThemeItems(theme)) edited.add(item.id);
+  return edited;
+}
+
+/** The model of every item of the list, in the order of the list. */
+export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
+  const edited = editedIn(view.themes);
+  return new Map(
+    THEME_ITEMS.map((item) => [
+      item.id,
+      {
+        item,
+        value: sharedValue(view.themes, item),
+        edited: edited.has(item.id),
+        used: view.used.has(item.id as ThemeItemId),
+      },
+    ]),
+  );
+}
+
+/** What the themes are based on, as the section says it. */
+export type BaseModel =
+  | { readonly kind: 'builtin'; readonly id: BuiltinThemeId; readonly label: string }
+  /** The themes are based on different themes. */
+  | { readonly kind: 'mixed'; readonly label: 'Mixed' }
+  /** The theme is based on one that is not built in (a file made by hand). */
+  | { readonly kind: 'other'; readonly label: 'Other' };
+
+/** The built-in themes the section offers in `Based on`, in order. */
+export const BASE_CHOICES: readonly { readonly value: BuiltinThemeId; readonly label: string }[] =
+  BUILTIN_THEME_IDS.map((id) => ({ value: id, label: BUILTIN_THEME_NAMES[id] }));
+
+/** What `view`'s themes are based on. */
+export function baseModel(themes: readonly Readonly<ComponentTheme>[]): BaseModel {
+  const first = themes[0]?.baseId;
+  if (first === undefined || themes.some((theme) => theme.baseId !== first)) {
+    return { kind: 'mixed', label: 'Mixed' };
+  }
+  return isBuiltinThemeId(first)
+    ? { kind: 'builtin', id: first, label: BUILTIN_THEME_NAMES[first] }
+    : { kind: 'other', label: 'Other' };
+}
+
+/** The heading of the section: what it says and what its parts do. */
+export interface HeadModel {
+  readonly base: BaseModel;
+  /** Something is edited: the name is in the colour of an edited label and the reset is on. */
+  readonly edited: boolean;
+  /** The accessible name of the fold button. */
+  readonly ariaLabel: string;
+  /** The tooltip of the name. */
+  readonly nameTip: string;
+  /** The accent they share; null when they differ. */
+  readonly accent: string | null;
+  /** The style draws from the accent: the swatch can be used. */
+  readonly accentUsed: boolean;
+  readonly accentTip: string;
+  readonly resetTip: string;
+  readonly resetDisabled: boolean;
+}
+
+/** Whether `theme` has anything edited: an item that differs, or a part no row shows. */
+function hasEdits(theme: Readonly<ComponentTheme>): boolean {
+  return baseThemeOf(theme) !== undefined && !isThemeUnedited(theme);
+}
+
+/** The name the tips use for the theme the themes started from. */
+export function baseNameOf(themes: readonly Readonly<ComponentTheme>[]): string {
+  const base = baseModel(themes);
+  return base.kind === 'builtin' ? base.label : 'the theme it is based on';
+}
+
+/** The heading's model. */
+export function headModel(view: ThemeView): HeadModel {
+  const base = baseModel(view.themes);
+  const edited = view.themes.some(hasEdits);
+  const spoken =
+    base.kind === 'mixed'
+      ? 'different themes'
+      : base.kind === 'other'
+        ? 'another theme'
+        : base.label;
+  const accentItem = THEME_ITEMS.find((item) => item.id === 'accent')!;
+  const accent = sharedValue(view.themes, accentItem) as string | null;
+  const accentUsed = view.used.has('accent');
+  const name = baseNameOf(view.themes);
+  return {
+    base,
+    edited,
+    ariaLabel: `Theme, based on ${spoken}${edited ? ', edited' : ''}`,
+    nameTip:
+      base.kind === 'mixed'
+        ? 'The selected clips are based on different themes'
+        : base.kind === 'other'
+          ? 'Based on a theme that is not built in'
+          : `Based on ${base.label}${edited ? ', edited' : ''}`,
+    accent,
+    accentUsed,
+    accentTip: `Theme accent · ${accentUsed ? (accent ?? 'Mixed') : unusedTip(view)}`,
+    resetTip: edited
+      ? view.themes.length > 1
+        ? 'Reset each clip’s theme to the one it is based on'
+        : `Reset the theme to ${name}`
+      : `Same as ${name}`,
+    resetDisabled: !edited,
+  };
+}

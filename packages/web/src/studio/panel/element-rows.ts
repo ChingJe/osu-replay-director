@@ -6,7 +6,7 @@
  */
 
 import { isBoardDataKey } from '@ord/core';
-import { clipHasSkin } from '@ord/core/edit';
+import { clipHasSkin, themeItemsUsedByAny } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -14,7 +14,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
-import { accentOf, lookEdits } from './look-edits.ts';
+import { lookEdits, themeEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import type { ModsDraft } from './mods-draft.ts';
 import { modIconRows } from './mod-icon-rows.ts';
@@ -60,7 +60,11 @@ export function styleRows(
     folds,
     files,
     theme: first.theme,
-    accent: accentOf(state, elements),
+    themeSection: {
+      themes: elements.map((clip) => clip.theme),
+      used: themeItemsUsedByAny(elements, currentStyles()),
+      edits: themeEdits(state, elements),
+    },
     ...lookEdits(state, clips, type),
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
