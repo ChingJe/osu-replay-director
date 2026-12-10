@@ -221,6 +221,11 @@ describe('parameters', () => {
     bad({ ...number, default: 5.5 }, 'params[0].default', 'steps of');
     bad({ key: 'c', kind: 'colour', label: 'C', default: 'blue' }, 'params[0].default', 'accent');
     bad(
+      { key: 'c', kind: 'colour', label: 'C', default: '#12ab34cc' },
+      'params[0].default',
+      'accent',
+    );
+    bad(
       { key: 'e', kind: 'enum', label: 'E', default: 'a', choices: [{ value: 'a', label: 'A' }] },
       'params[0].choices',
       'two or more',

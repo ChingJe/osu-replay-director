@@ -323,16 +323,19 @@ function control(
       const shown = custom
         ? (value as string)
         : (roles[value as keyof RoleColours] ?? roles.accent);
-      // The swatch is the picker: the colour input lies over it, unseen.
+      // A fixed colour may carry an opacity (`#rrggbbaa`): the picker has the colour alone and
+      // keeps the opacity the colour has, and the swatch shows the colour as it is drawn.
+      let opacity = shown.length === 9 ? shown.slice(7) : '';
       const picker = el('input', {
-        attrs: { type: 'color', value: shown, 'aria-label': `${spec.label} colour` },
+        attrs: { type: 'color', value: shown.slice(0, 7), 'aria-label': `${spec.label} colour` },
       });
+      // The swatch is the picker: the colour input lies over it, unseen.
       const swatch = el('span', { class: 'studio-swatch' }, [picker]);
       swatch.style.background = shown;
       picker.addEventListener('input', () => {
-        swatch.style.background = picker.value;
+        swatch.style.background = `${picker.value}${opacity}`;
       });
-      picker.addEventListener('change', () => onChange(picker.value));
+      picker.addEventListener('change', () => onChange(`${picker.value}${opacity}`));
       const select = new Select<string>({
         label: spec.label,
         name,
@@ -346,7 +349,37 @@ function control(
           else onChange(role);
         },
       });
-      return el('div', { class: 'studio-colour-pair' }, [swatch, select.element]);
+      const parts = [swatch, select.element];
+      if (custom && !blank) {
+        const field = el('input', {
+          attrs: {
+            type: 'text',
+            value: shown,
+            maxlength: '9',
+            'aria-label': `${spec.label} colour as text`,
+            'data-field': `${name}-hex`,
+            spellcheck: 'false',
+          },
+        });
+        const done = whenDone(field, () => {
+          const colour = hexColourOf(field.value, true);
+          // Text that is no colour goes back to the colour on show.
+          if (colour === null) field.value = shown;
+          else {
+            opacity = colour.length === 9 ? colour.slice(7) : '';
+            field.value = colour;
+            if (colour !== shown) onChange(colour);
+          }
+        });
+        field.addEventListener('keydown', (event) => {
+          event.stopPropagation();
+          if (event.key !== 'Enter') return;
+          done();
+          field.blur();
+        });
+        parts.push(el('label', { class: 'input input--sm' }, [field]));
+      }
+      return el('div', { class: 'studio-colour-pair' }, parts);
     }
     case 'enum':
       // A few short choices are all in view at once; more, or longer ones, are in a menu.
@@ -452,9 +485,14 @@ function control(
 
 const NO_MIXED: ReadonlySet<string> = new Set();
 
-/** The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null for any other text. */
-export function hexColourOf(text: string): string | null {
-  const found = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
+/**
+ * The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null
+ * for any other text. With `opacity`, `#rrggbbaa` is a colour too and comes out as it is.
+ */
+export function hexColourOf(text: string, opacity = false): string | null {
+  const found = (
+    opacity ? /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i : /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
+  ).exec(text.trim());
   if (found === null) return null;
   const digits = found[1]!.toLowerCase();
   const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;

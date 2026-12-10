@@ -100,7 +100,10 @@ describe('writing the values of a set into the theme of an old thumbnail', () =>
     const old = classicThemeWithAccent('#ff5fa2');
     for (const role of ['text', 'muted', 'surface'] as const) {
       const next = thumbnailWithSetValues(thumbnail('arc', old, role));
-      expect(next.options.accent).toBe(old.colours[role]);
+      // The surface was drawn with its opacity (0.62 of the classic theme is 9e of 255).
+      expect(next.options.accent).toBe(
+        role === 'surface' ? `${old.colours.surface}9e` : old.colours[role],
+      );
     }
     for (const accent of ['accent', '#12ab34']) {
       expect(thumbnailWithSetValues(thumbnail('arc', old, accent)).options.accent).toBe(accent);

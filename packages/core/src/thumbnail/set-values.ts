@@ -57,11 +57,20 @@ function withSetValues(theme: Readonly<ComponentTheme>, set: SetId): ComponentTh
   return next;
 }
 
+/** `colour` (`#rrggbb`) as a fixed colour with `alpha` (0 to 1) as its opacity: `#rrggbbaa`, or `#rrggbb` when opaque. */
+function withOpacity(colour: string, alpha: number): string {
+  if (alpha >= 1) return colour;
+  return `${colour}${Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0')}`;
+}
+
 /**
  * The thumbnail `thumbnail` (as stored: a style, its options and a theme) written with the values
  * its style drew with, if its style is one of the four sets and it has a theme that is one: the
  * theme takes the set's text, muted and surface colours and fonts, and an `Accent` option that
- * names one of those three colours of the old theme is kept as that colour (a colour of its own),
+ * names one of those three colours of the old theme is kept as that colour (a colour of its own, with
+ * the surface's opacity for the surface),
  * so that it is the colour it was. Any other thumbnail, and any that is not shaped as expected,
  * is the very value that was given.
  */
@@ -76,7 +85,9 @@ export function thumbnailWithSetValues<T>(thumbnail: T): T {
   if (isPlainObject(options)) {
     const role = ROLES_WITH_VALUES.find((key) => key === options.accent);
     if (role !== undefined && next.colours[role] !== theme.colours[role]) {
-      result.options = { ...options, accent: theme.colours[role] };
+      // The surface was drawn with its opacity, so the colour kept has it too.
+      const alpha = role === 'surface' ? theme.colours.surfaceAlpha : 1;
+      result.options = { ...options, accent: withOpacity(theme.colours[role], alpha) };
     }
   }
   return result as T;

@@ -141,7 +141,6 @@ describe('the thumbnails of the released samples', () => {
   it('draw as they did before they read the fonts and colours of their theme', () => {
     const different: string[] = [];
     let compared = 0;
-    let exceptions = 0;
     const sample = (name: string, kind: 'project' | 'preset'): void => {
       // Every theme for the samples chosen to have them; the others, the theme they were saved with.
       const themes: readonly [string, ComponentTheme | null, string][] = ALL_THEMES.includes(name)
@@ -156,20 +155,6 @@ describe('the thumbnails of the released samples', () => {
                 ? projectThumbnail(name, styleId, accent, theme, settingsAccent)
                 : presetThumbnail(name, styleId, accent, theme);
             const key = `${name} | ${themeName} | ${set} | ${accent}`;
-            const old = theme ?? CLASSIC_THEME;
-            if (
-              accent === 'surface' &&
-              old.colours.surfaceAlpha < 1 &&
-              old.colours.surface !== BUILTIN_THEMES[set].colours.surface
-            ) {
-              // The one thing that cannot stay as it was: when the style's surface colour is not the
-              // theme's, the accent that is the surface colour was
-              // drawn with the surface's opacity, and a colour an option holds has none. It is the
-              // surface colour of the theme it was, opaque (see `thumbnail-set-values.test.ts`).
-              expect(design.options.accent, key).toBe(old.colours.surface);
-              exceptions += 1;
-              continue;
-            }
             compared += 1;
             if (digestOf(design) !== BEFORE.get(key)) different.push(key);
           }
@@ -179,9 +164,8 @@ describe('the thumbnails of the released samples', () => {
     for (const name of PROJECTS) sample(name, 'project');
     for (const name of PRESETS) sample(name, 'preset');
     expect(different).toEqual([]);
-    // Nothing was left out: every line of the record is compared or is the exception.
-    expect(compared + exceptions).toBe(BEFORE.size);
-    expect(exceptions).toBeLessThan(compared / 5);
+    // Nothing was left out: every line of the record is compared.
+    expect(compared).toBe(BEFORE.size);
   }, 120_000);
 
   it('has a state of every result in the thumbnails it draws', () => {

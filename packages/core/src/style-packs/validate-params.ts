@@ -140,7 +140,13 @@ function checkParam(
   }
   if (!Object.hasOwn(param, 'default')) return;
   const spec = paramSpec(param as unknown as StyleParam, [...context.fontIds]);
-  if (!acceptsValue(spec, param.default)) {
+  // A pack's own default is a role or `#rrggbb`: the opacity of a fixed colour is a choice of the
+  // person using the pack, not part of the pack format.
+  const withOpacity =
+    spec.kind === 'colour' &&
+    typeof param.default === 'string' &&
+    /^#[0-9a-f]{8}$/.test(param.default);
+  if (withOpacity || !acceptsValue(spec, param.default)) {
     context.report(`${path}.default`, defaultProblem(spec, param.default));
   }
 }
