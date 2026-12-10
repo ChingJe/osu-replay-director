@@ -188,11 +188,26 @@ look different. A clip shows where it lies on the timeline; to hide it, disable 
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
 Every element, card and failure effect has a theme of its own, which gives its style its colours,
-fonts and plate. Under the style picker a **Theme accent** row sets the accent colour of the selected
-clip's theme (a swatch and a hex field); with several clips selected it reads **Mixed** when their
-accents differ, and a colour you set goes to every one of them. A clip you add starts with the theme
-of the first clip of the video, and each clip keeps its own after that. The thumbnail has a theme of
-its own too: its **Accent** (in the thumbnail's header) does not change the video.
+fonts and plate. Under the style picker the inspector has a **Theme** section, folded to one line
+by default: the arrow, **Theme**, the name of the built-in theme it is based on (in the accent
+colour once something is edited), a swatch that sets the accent colour without opening the section,
+and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the six
+built-in themes into the clip, and every item that something draws from, in three groups: **Colours**
+(accent, text, muted, surface and its opacity, border and its opacity, the four judgement colours),
+**Type** (the three fonts, letter spacing, capital labels, text shadow) and **Plates** (the widget
+plate, the card plate, card corners). A row the clip's style does not draw from is greyed out, with
+its value kept, and says so in its tip. An item you changed has its label in the accent colour and a
+reset that appears when the pointer or the keyboard is on the row and puts it back to the built-in
+value; the reset in the heading puts back the whole theme. Whether the section is open is
+remembered on this computer, not in the project.
+
+With several clips selected the section edits all of them: a value that differs reads **Mixed**,
+and what you set goes to every one of them in one step. Choosing a style of one of the four sets
+(Arc, Block, Hairline, Arcade) also brings that set's theme when the clip's theme has not been
+edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
+video, and each clip keeps its own after that. The thumbnail has a theme of its own too: its
+**Theme** section is in the style's **Properties**, and its **Accent** (in the thumbnail's header)
+is the same value; neither changes the video.
 
 The same goes for the cards: the intro cards (the player and the beatmap) and the results card each
 have their own style and options. Select a card clip and the inspector chooses its Style, as for an

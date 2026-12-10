@@ -138,7 +138,9 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
    [layout presets](/guide/layout-presets) of the same names, come with the application; the **+** next to **Style** imports
    another one. The style is the bottom row of
    the layers, locked: it can be hidden but not moved. Select it (or click the canvas where no
-   layer of yours is) to change its options in **Properties**.
+   layer of yours is) to change its options in **Properties**, under the **Theme** section: the
+   thumbnail's own theme (see [the studio's inspector](/guide/studio)), of which **Accent** above the
+   canvas is the same accent. Rows of the theme the style does not draw from are greyed out.
 2. **Add** a text, an image, a rectangle, a badge or the mods. These layers are yours: they stay when
    you change the style.
 3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
