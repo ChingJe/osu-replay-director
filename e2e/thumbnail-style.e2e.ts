@@ -212,7 +212,7 @@ describe('a pack of a thumbnail', () => {
           document.querySelector('[data-thumb="panel"] .studio-colour-pair .studio-swatch')!,
         ).backgroundColor,
     );
-    expect(swatch).toMatch(/rgba\(32, 64, 192, 0\.50\d*\)/);
+    expect(swatch).toMatch(/rgba\(32, 64, 192, 0\.5\)/);
     // Typing #rrggbb is opaque again.
     await page.fill(field, '#2040c0');
     await page.press(field, 'Enter');
