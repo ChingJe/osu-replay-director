@@ -55,7 +55,7 @@ describe('the names and forms of the values of a theme, as a pack written for th
   it('are pinned: a name or a form that changes breaks the packs that use it', () => {
     const forms = [...themeValues(CLASSIC_THEME)].map(([name, value]) => [
       name,
-      typeof value === 'object' ? value.kind : typeof value,
+      typeof value === 'object' && value !== null && 'kind' in value ? value.kind : typeof value,
     ]);
     expect(forms).toEqual([
       ['theme.accent', 'colour'],
