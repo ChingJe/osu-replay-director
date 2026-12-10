@@ -262,6 +262,48 @@ export const ARCADE_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/** The ids of the built-in themes, in the order a list of them is shown. */
+export const BUILTIN_THEME_IDS = [
+  'classic',
+  'director',
+  'arc',
+  'block',
+  'hairline',
+  'arcade',
+] as const;
+export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
+
+/**
+ * The built-in themes by id. A theme's `baseId` names the one it started from, and "edited" and
+ * "back to the built-in value" compare against its values, so the values of an id never change
+ * once released: a new look is a new id (`arc-2`), and the old id keeps its values. The sets of
+ * styles refer to these same constants, so there is one copy of each value.
+ */
+export const BUILTIN_THEMES: Readonly<Record<BuiltinThemeId, Readonly<ComponentTheme>>> =
+  Object.freeze({
+    classic: CLASSIC_THEME,
+    director: DIRECTOR_THEME,
+    arc: ARC_THEME,
+    block: BLOCK_THEME,
+    hairline: HAIRLINE_THEME,
+    arcade: ARCADE_THEME,
+  });
+
+/** What the built-in themes are called, English, as a list of them shows. */
+export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Object.freeze({
+  classic: 'Classic',
+  director: 'Showcase',
+  arc: 'Arc',
+  block: 'Block',
+  hairline: 'Hairline',
+  arcade: 'Arcade',
+});
+
+/** Whether `id` is the id of a built-in theme. */
+export function isBuiltinThemeId(id: string): id is BuiltinThemeId {
+  return Object.hasOwn(BUILTIN_THEMES, id);
+}
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
