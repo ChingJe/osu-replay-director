@@ -5,8 +5,10 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { themeAfterStyleChange } from '../theme/style-themes.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import { BOARD_DATA_KEYS } from '../widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { MODS_SIZE_NEW } from '../style-packs/builtin/thumbnails/mods-size.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
@@ -121,6 +123,41 @@ export function applyStyle(
   options: ThumbnailDesign['options'],
 ): ThumbnailDesign {
   return { ...copyData(design), styleId, options: copyData(options) };
+}
+
+/**
+ * `options` with the board data of `before` (what the thumbnail ranks the play by, how many scores
+ * and which mods): they are the thumbnail's data, not its look, so a new style and "Reset options"
+ * keep them.
+ */
+export function keepingBoardData(
+  options: ThumbnailDesign['options'],
+  before: ThumbnailDesign['options'],
+): ThumbnailDesign['options'] {
+  const kept = { ...options };
+  for (const key of BOARD_DATA_KEYS) {
+    const value = before[key];
+    if (value !== undefined && key in options) kept[key] = value;
+  }
+  return kept;
+}
+
+/**
+ * `design` changed to the style `styleId` of `registry`: the options are the style's defaults (the
+ * board data stays), the layers and the typed values stay, and a style of one of the four sets
+ * brings the set's theme when the design's own theme is unedited (see `themeAfterStyleChange`).
+ * `design` itself when the registry has no such style.
+ */
+export function switchThumbnailStyle(
+  design: Readonly<ThumbnailDesign>,
+  styleId: string,
+  registry: StyleRegistry,
+): ThumbnailDesign {
+  const style = registry.get(styleId);
+  if (style === undefined || style.type !== THUMBNAIL_TYPE) return copyData(design);
+  const options = keepingBoardData(defaultOptions(style.options), design.options);
+  const changed = applyStyle(design, styleId, options);
+  return { ...changed, theme: themeAfterStyleChange(changed.theme, styleId) };
 }
 
 /**
