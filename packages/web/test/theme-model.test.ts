@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   baseModel,
+  backTip,
   baseNameOf,
   headModel,
   sharedValue,
@@ -115,6 +116,12 @@ describe('the heading of the section', () => {
     expect(other.resetDisabled).toBe(true);
     expect(other.edited).toBe(false);
     expect(baseNameOf([theme({ ...ARC, baseId: 'mine' })])).toBe('the theme it is based on');
+    // A row's reset reads naturally for one base and for several.
+    expect(backTip([theme(ARC)])).toBe('Back to Arc’s');
+    expect(backTip([theme(ARC), theme({ ...ARC, baseId: 'block' })])).toBe(
+      'Back to each clip’s built-in value',
+    );
+    expect(backTip([theme({ ...ARC, baseId: 'mine' })])).toBe('Back to each clip’s built-in value');
   });
 
   it('turns the swatch off, with the reason, when no style draws from the accent', () => {

@@ -22,7 +22,7 @@ import {
   BASE_CHOICES,
   MIXED_TIP,
   baseModel,
-  baseNameOf,
+  backTip,
   headModel,
   themeRows,
   unusedTip,
@@ -281,11 +281,11 @@ function themeRow(
 /** The row of one item (the judgement colours are one row of four swatches). */
 function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTMLElement {
   const { item } = model;
-  const name = baseNameOf(view.themes);
+  const backText = backTip(view.themes);
   const back = (target: Readonly<ThemeItem>): HTMLElement =>
     withBack(
       resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () => edits.reset(target)),
-      `Back to ${name}’s`,
+      backText,
     );
   const control = controlOf(model, edits);
   if (!model.used) switchOff(control);
@@ -315,7 +315,7 @@ function judgementsRow(
   const models = JUDGEMENTS.map((entry) => rows.get(entry.id)!);
   const used = models.some((model) => model.used);
   const edited = models.filter((model) => model.edited);
-  const name = baseNameOf(view.themes);
+  const backText = backTip(view.themes);
   const back =
     edited.length === 0
       ? undefined
@@ -323,7 +323,7 @@ function judgementsRow(
           resetButton('Reset Judgements', 'theme-reset-judgements', () =>
             edits.reset('judgements'),
           ),
-          `Back to ${name}’s`,
+          backText,
         );
   // The row has no `data-prop`: each of its four swatches is the setting it changes.
   return themeRow(

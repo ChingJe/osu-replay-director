@@ -144,6 +144,12 @@ export function baseNameOf(themes: readonly Readonly<ComponentTheme>[]): string 
   return base.kind === 'builtin' ? base.label : 'the theme it is based on';
 }
 
+/** The tip of a row's reset: what the item goes back to (one built-in theme, or each clip's own). */
+export function backTip(themes: readonly Readonly<ComponentTheme>[]): string {
+  const base = baseModel(themes);
+  return base.kind === 'builtin' ? `Back to ${base.label}’s` : 'Back to each clip’s built-in value';
+}
+
 /** The heading's model. */
 export function headModel(view: ThemeView): HeadModel {
   const base = baseModel(view.themes);
