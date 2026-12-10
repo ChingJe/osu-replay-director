@@ -102,6 +102,14 @@ function shownKey(selected: StudioState['selected']): string {
   return 'project';
 }
 
+/** What the panel shows that is not in the project: where it is scrolled and which rows are picked. */
+export interface InspectorView {
+  readonly top: number;
+  /** Where the Rows list is scrolled to. */
+  readonly rows: number;
+  readonly picked: ReturnType<RowSelection['snapshot']>;
+}
+
 export class Inspector {
   readonly element: HTMLElement;
   private readonly body: HTMLElement;
@@ -130,6 +138,27 @@ export class Inspector {
   setStale(stale: boolean): void {
     if (stale) this.body.dataset.stale = '';
     else delete this.body.dataset.stale;
+  }
+
+  /** How far the panel and its Rows list are scrolled. */
+  captureView(): InspectorView {
+    return {
+      top: this.body.scrollTop,
+      rows: this.body.querySelector('.studio-rows')?.scrollTop ?? 0,
+      picked: this.config.rowSelection.snapshot(),
+    };
+  }
+
+  /** Draws the panel for the selection and scrolls it (and the Rows list) to where `view` was. */
+  restoreView(view: InspectorView): void {
+    // Rows picked for clips that are no longer the ones selected are not given back.
+    if (view.picked.clips.join(',') === this.config.state.selected.clips.join(',')) {
+      this.config.rowSelection.restore(view.picked);
+    }
+    this.update();
+    this.body.scrollTop = view.top;
+    const list = this.body.querySelector('.studio-rows');
+    if (list !== null) list.scrollTop = view.rows;
   }
 
   /** Draws it again even when what it shows did not change (the files' names became known). */

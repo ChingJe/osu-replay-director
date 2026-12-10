@@ -15,6 +15,7 @@ import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
 import { cardPlacesOfPlay } from '../export/play-card-places.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
+import { carryOver } from './resume-carry.ts';
 import type { PlayContext, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
 
 export interface PlayContextParts {
@@ -88,11 +89,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         hudHidden: controller.hudHidden,
         studio: studio?.active ?? resume?.studio ?? false,
         // The studio's own position: its playhead is in video time, not the player's.
-        ...(studio?.active === true
-          ? { video: studio.position() }
-          : resume?.video === undefined
-            ? {}
-            : { video: resume.video }),
+        ...carryOver(studio, resume),
       };
     },
     exit(show?: ProjectPlay, importTokens?: readonly string[]) {

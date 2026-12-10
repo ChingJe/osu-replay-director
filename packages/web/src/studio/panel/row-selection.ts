@@ -27,6 +27,16 @@ export class RowSelection {
     for (const listener of [...this.listeners]) listener();
   }
 
+  /** The selection as it is, to be put back by {@link restore} (after the panel was made again). */
+  snapshot(): { readonly clips: readonly string[]; readonly rows: readonly RowId[] } {
+    return { clips: this.owner === '' ? [] : this.owner.split(','), rows: this.selected };
+  }
+
+  /** Puts back what {@link snapshot} gave. */
+  restore(view: { readonly clips: readonly string[]; readonly rows: readonly RowId[] }): void {
+    this.set(view.clips, view.rows);
+  }
+
   /** Calls `listener` whenever the selection changes; returns the function that stops it. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);

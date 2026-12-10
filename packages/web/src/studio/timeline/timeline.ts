@@ -56,6 +56,8 @@ import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
 import { type MarkerKindsPref, MarkerLaneControl } from './marker-lane-control.ts';
+import { captureTimelineView, restoreTimelineView } from './timeline-view.ts';
+import type { TimelineViewHost, TimelineViewState } from './timeline-view.ts';
 
 export interface StudioTimelineConfig {
   readonly state: StudioState;
@@ -282,6 +284,41 @@ export class StudioTimeline {
 
   get razorOn(): boolean {
     return this.razor;
+  }
+
+  // ---- Remembering the view across a reload ---------------------------------------------
+
+  /** What the view shows now, to be put back by {@link restoreView} on a timeline made again. */
+  captureView(): TimelineViewState {
+    return captureTimelineView(this.viewHost());
+  }
+
+  /** Puts `view` back (see `restoreTimelineView`); false when the lanes have no width yet. */
+  restoreView(view: TimelineViewState): boolean {
+    return restoreTimelineView(this.viewHost(), view);
+  }
+
+  private viewHost(): TimelineViewHost {
+    return {
+      state: this.config.state,
+      scroller: this.scroller,
+      grid: this.grid,
+      zoom: () => this.pxPerMs,
+      setZoom: (value) => {
+        this.pxPerMs = value;
+      },
+      playhead: this.playheadView,
+      keys: this.keys,
+      audio: this.audio,
+      solo: this.solo,
+      panel: this.tabs,
+      width: () => this.width(),
+      zoomLimits: () => this.zoomLimits(),
+      update: () => this.update(),
+      render: () => this.render(),
+      refreshRuler: () => this.refreshRuler(),
+      soloChanged: () => this.config.soloChanged(),
+    };
   }
 
   /** The audio tracks soloed: the preview mixes only those, when any. */

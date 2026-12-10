@@ -20,6 +20,7 @@ import type { AutoGenerator } from '../playback/auto-generator.ts';
 import type { SceneDefaults } from '../project/project.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import type { Studio } from '../studio/studio.ts';
+import type { StudioView } from '../studio/control/studio-view.ts';
 import type { WindowFullScreen } from '../window-full-screen.ts';
 import type { AutoOptions } from './auto-options.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
@@ -87,6 +88,8 @@ export interface Resume {
   readonly studio: boolean;
   /** Where the studio's playhead was (video ms) and whether its preview played; with the studio open. */
   readonly video?: { readonly time: number; readonly playing: boolean };
+  /** What the studio showed that is not in the project (zoom, scroll, tabs); with `video`. */
+  readonly view?: StudioView;
 }
 
 /** A playback on the screen. */

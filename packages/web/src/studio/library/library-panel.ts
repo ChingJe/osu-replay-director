@@ -60,6 +60,12 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   };
 }
 
+/** What the panel shows that is not in the project: the tab and its scroll. */
+export interface LibraryView {
+  readonly tab: Tab;
+  readonly top: number;
+}
+
 export class LibraryPanel {
   readonly element: HTMLElement;
   private readonly config: LibraryConfig;
@@ -117,6 +123,17 @@ export class LibraryPanel {
   /** Whether the Layouts tab is the one shown. */
   get layoutsTabShown(): boolean {
     return this.tab === 'layouts';
+  }
+
+  /** The tab shown and how far it is scrolled. */
+  captureView(): LibraryView {
+    return { tab: this.tab, top: this.body.scrollTop };
+  }
+
+  /** Shows the tab `view` was on, scrolled to where it was. */
+  restoreView(view: LibraryView): void {
+    this.show(view.tab);
+    this.body.scrollTop = view.top;
   }
 
   /** Shows the tab `tab`. */
