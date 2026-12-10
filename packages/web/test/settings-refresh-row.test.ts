@@ -43,7 +43,12 @@ function pageWithRow(): SettingsPage {
     update: () => {},
     refreshRow: () => {},
   } as unknown as SettingsContext;
-  const page = new SettingsPage(ctx, 'performance', () => {}, () => {});
+  const page = new SettingsPage(
+    ctx,
+    'performance',
+    () => {},
+    () => {},
+  );
   page.renderContent();
   return page;
 }
@@ -54,7 +59,9 @@ const select = (page: SettingsPage): FakeElement =>
 const isOpen = (page: SettingsPage): boolean =>
   allOf(select(page), '[role="listbox"]')[0]!.classList.contains('is-open');
 const item = (page: SettingsPage, value: string): FakeElement =>
-  allOf(select(page), '[role="option"]').find((entry) => entry.getAttribute('data-value') === value)!;
+  allOf(select(page), '[role="option"]').find(
+    (entry) => entry.getAttribute('data-value') === value,
+  )!;
 
 function openOn(page: SettingsPage, value: string): void {
   allOf(select(page), '.select__btn')[0]!.click();

@@ -351,7 +351,10 @@ export class Select<T extends string> {
 
   /** Opens the list as `view` left it, scrolled to the same place with the same item on (for `openSelectIn`). */
   resume(view: OpenList): void {
-    if (this.button.disabled || JSON.stringify(this.options.map((option) => option.value)) !== view.options)
+    if (
+      this.button.disabled ||
+      JSON.stringify(this.options.map((option) => option.value)) !== view.options
+    )
       return;
     // With the keys on none of its items (the window had lost the focus) it opens on none either.
     this.open(view.focused >= 0);
