@@ -79,9 +79,14 @@ export function inkOn(background: string): string {
   return `luma(${background}) > ${LIGHT_BACKGROUND} ? theme.surfaceSolid : #ffffff`;
 }
 
-/** The corner radius of the plates of a look: the theme's, at most the look's cap (or `cap`). */
+/**
+ * The corner radius of the plates of a look: the theme's, at most the look's cap (or `cap`). A look
+ * that has no rounding (a cap of 0) writes 0 and does not read the theme's corners, so that the
+ * Card corners of the theme change nothing for it.
+ */
 export function cornerRadius(tokens: CardTokens, cap: number = tokens.radiusCap): string {
-  return `min(theme.card.radius, ${num(Math.min(cap, tokens.radiusCap))})`;
+  const limit = Math.min(cap, tokens.radiusCap);
+  return limit <= 0 ? '0' : `min(theme.card.radius, ${num(limit)})`;
 }
 
 /** The colour of the thin lines of a card: the muted text colour, faint. */
