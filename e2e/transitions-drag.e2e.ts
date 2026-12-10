@@ -6,7 +6,7 @@
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { until } from '../test-support/timing.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox, stillBox } from './layout.ts';
@@ -126,6 +126,14 @@ afterAll(async () => {
   await launched?.close();
 });
 
+// A test that fails with a drag in hand must not leave it there: the next test opens the studio
+// again, which a held pointer and the drag's zones would stop.
+afterEach(async () => {
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('.tl-zone') === null);
+});
+
 describe('the Transitions tab', () => {
   it('has a row for each transition, to drag only', async () => {
     await openFresh();
@@ -171,6 +179,25 @@ describe('dropping a transition', () => {
     // Letting go away from the zones adds nothing, and the zones go.
     await dropNowhere();
     expect(await cardTransitions()).toHaveLength(4);
+  }, 300_000);
+
+  it('draws the lit place and its window again when the timeline is redrawn under a still pointer', async () => {
+    await openFresh();
+    await startDrag('crossDissolve');
+    const join = zone('cards', 'join');
+    await hoverPart(join.locator('[data-align="center"]'));
+    // Zooming (a click sent to the button, the pointer stays where it is) draws every lane again, with new zones.
+    const before = await pxPerMs();
+    await page.dispatchEvent('[data-studio="zoom-in"]', 'click');
+    await until(async () => (await pxPerMs()) > before, { timeoutMs: 10_000, what: 'zoomed in' });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.tl-zone [data-on="true"]') !== null &&
+        document.querySelector('.tl-lane[data-lane="cards"] .tl-transition[data-preview]') !== null,
+      undefined,
+      { timeout: 10_000 },
+    );
+    await dropNowhere();
   }, 300_000);
 
   it('hovers the thirds of a cut and previews the window of each', async () => {

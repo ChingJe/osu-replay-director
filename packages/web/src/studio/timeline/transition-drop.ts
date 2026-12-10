@@ -150,10 +150,13 @@ export function attachTransitionDrop(grid: HTMLElement, host: TransitionDropHost
   const { state } = host;
   let active = false;
   let hover: HTMLElement | null = null;
+  /** The kind and the pointer's x of the part lit, to draw it again where a redraw wiped it. */
+  let lit: { kind: TransitionKind; clientX: number } | null = null;
 
   const clearHover = (): void => {
     hover?.removeAttribute('data-on');
     hover = null;
+    lit = null;
     for (const node of grid.querySelectorAll('[data-preview]')) node.remove();
   };
   const finish = (): void => {
@@ -221,9 +224,44 @@ export function attachTransitionDrop(grid: HTMLElement, host: TransitionDropHost
     if (part === hover) return;
     clearHover();
     hover = part;
+    lit = { kind, clientX: event.clientX };
     part.dataset.on = 'true';
     preview(part, kind, event);
   };
+
+  /** What names the place a zone stands for (the zone's own attributes, not what is drawn on it). */
+  const placeKey = (zone: HTMLElement): string =>
+    JSON.stringify(
+      Object.entries(zone.dataset)
+        .filter(([name]) => name.startsWith('zone') && name !== 'zoneTaken')
+        .sort(),
+    );
+  /** The part of a zone drawn now that stands for the same place as `old`, drawn before. */
+  const partDrawnAgain = (old: HTMLElement): HTMLElement | null => {
+    const oldZone = old.closest<HTMLElement>('[data-zone]');
+    if (oldZone === null) return null;
+    const key = placeKey(oldZone);
+    const index = [...oldZone.querySelectorAll('[data-zone-part]')].indexOf(old);
+    for (const zone of grid.querySelectorAll<HTMLElement>('[data-zone]')) {
+      if (placeKey(zone) !== key) continue;
+      return zone.querySelectorAll<HTMLElement>('[data-zone-part]')[index] ?? null;
+    }
+    return null;
+  };
+  // Any redraw of the timeline (a project change, a measured file) replaces the zones with new
+  // ones, which are not lit and have no preview; a pointer held still sends no event to light
+  // them again, so the lit part and its window are drawn again on the new nodes.
+  const redrawn = new MutationObserver(() => {
+    if (!active || hover === null || lit === null || hover.isConnected) return;
+    const part = partDrawnAgain(hover);
+    if (part === null) return;
+    hover = part;
+    part.dataset.on = 'true';
+    for (const node of grid.querySelectorAll('[data-preview]')) node.remove();
+    preview(part, lit.kind, { clientX: lit.clientX } as DragEvent);
+  });
+  redrawn.observe(grid, { childList: true });
+  abort.signal.addEventListener('abort', () => redrawn.disconnect());
   grid.addEventListener('dragenter', over, listen);
   grid.addEventListener('dragover', over, listen);
   grid.addEventListener(
