@@ -437,6 +437,8 @@
 }
 .studio-swatch--off input {
   cursor: default;
+  /* A disabled input takes no hover in the browser: the swatch under it shows the tip. */
+  pointer-events: none;
 }
 .studio-sec--group {
   padding-top: 10px;
@@ -460,7 +462,8 @@
   overflow: visible;
   text-overflow: clip;
 }
-.studio-row--edited .studio-row__label {
+.studio-row--edited .studio-row__label,
+.studio-player-field--edited .studio-row__label {
   color: var(--color-accent-hover);
 }
 .studio-theme__back {

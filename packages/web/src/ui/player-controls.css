@@ -9,9 +9,7 @@
 .studio-row--player {
   grid-template-columns: 96px minmax(0, 1fr) 20px;
 }
-.studio-player-field--edited .studio-row__label {
-  color: var(--color-accent-hover, var(--color-accent));
-}
+/* The label of an edited field is in the accent colour: see `studio/panel/inspector.css`. */
 
 /* A picture: what it shows, "Choose…" and "No picture". */
 .player-pic {
