@@ -21,14 +21,29 @@ export interface SoundHandle {
   /** Playback rate of the sample (1 = as recorded); the pitch follows it. */
   setRate(rate: number): void;
   /**
+   * Changes the volume (0..1, multiplied by the bank's volume) of the sound that is playing, with
+   * a short ramp so that nothing clicks. Does nothing when it is the volume already.
+   */
+  setVolume(volume: number): void;
+  /**
    * Stops the sound; a sound scheduled for later never plays. Further calls,
    * and calls after it has ended by itself, do nothing.
    */
   stop(): void;
 }
 
+/**
+ * How long a change of a playing sound's volume takes (seconds). A loop's level is set once per
+ * frame; a ramp of about two frames joins the steps without a click or a zipper noise, and is
+ * far shorter than any fade of the mix.
+ */
+export const VOLUME_RAMP_SECONDS = 0.03;
+
+/** A volume change smaller than this is not worth automation (below what is audible). */
+const VOLUME_EPSILON = 1e-4;
+
 /** The handle of a sound that does not play. */
-export const SILENT_SOUND: SoundHandle = Object.freeze({ setRate() {}, stop() {} });
+export const SILENT_SOUND: SoundHandle = Object.freeze({ setRate() {}, setVolume() {}, stop() {} });
 
 type Entry =
   | { readonly state: 'loading'; readonly promise: Promise<AudioBufferLike | null> }
@@ -198,7 +213,26 @@ export class SampleBank {
     source.start(when !== undefined && when > 0 ? when : 0);
 
     let stopped = false;
+    // The volume ramp in progress, to know where the gain is when the next change comes.
+    let ramp = { from: gain.gain.value, to: gain.gain.value, start: 0, end: 0 };
+    const gainNow = (at: number): number =>
+      at >= ramp.end
+        ? ramp.to
+        : ramp.from + ((ramp.to - ramp.from) * (at - ramp.start)) / (ramp.end - ramp.start);
+    const context = this.context;
     return {
+      setVolume(volume) {
+        if (stopped) return;
+        const target = clampVolume(volume);
+        if (Math.abs(target - ramp.to) < VOLUME_EPSILON) return;
+        const at = context.currentTime;
+        const from = gainNow(at);
+        // Replace the ramp that is still going, from where it is now.
+        gain.gain.cancelScheduledValues(at);
+        gain.gain.setValueAtTime(from, at);
+        gain.gain.linearRampToValueAtTime(target, at + VOLUME_RAMP_SECONDS);
+        ramp = { from, to: target, start: at, end: at + VOLUME_RAMP_SECONDS };
+      },
       setRate(rate) {
         if (!stopped && rate > 0 && Number.isFinite(rate)) source.playbackRate.value = rate;
       },

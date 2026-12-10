@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HitSoundFlags, SampleSet, defaultSkinIni } from '@ord/core';
+import { HitSoundFlags, SampleSet, defaultSkinIni, gainAt } from '@ord/core';
 import type {
   BeatmapSetManifest,
   FileIndex,
@@ -24,6 +24,7 @@ import type { SampleSources } from '../src/audio/hitsounds.ts';
 import { SampleBank } from '../src/audio/sample-bank.ts';
 import { createSkinResolver } from '../src/skin/index.ts';
 import { FakeContext } from './fake-audio.ts';
+import type { FakeGain } from './fake-audio.ts';
 
 const { Normal, Whistle, Finish, Clap } = HitSoundFlags;
 
@@ -861,6 +862,111 @@ describe('HitSoundPlayer', () => {
     // With no level the sample's own volume is unchanged.
     player.playSkinSound('combobreak');
     expect(played().at(-1)?.volume).toBe(1);
+  });
+
+  /** The gain a gain node has at context time `at`, read off its automation as a browser would. */
+  function gainOnNode(node: FakeGain, at: number): number {
+    let value = node.gain.value;
+    let from = { value, time: -Infinity };
+    for (const event of node.gain.events) {
+      if (event.time > at) {
+        if (event.kind === 'ramp') {
+          const span = event.time - from.time;
+          return from.value + ((event.value - from.value) * (at - from.time)) / span;
+        }
+        break;
+      }
+      value = event.value;
+      from = { value, time: event.time };
+    }
+    return value;
+  }
+
+  // A fade like the mix's: 1 up to 1 s, straight down to 0.2 at 3 s (beatmap time), then held.
+  const fade = [
+    { at: 1000, gain: 1 },
+    { at: 3000, gain: 0.2 },
+  ];
+  /** Frame step of the playback screen (60 Hz), and how far a 30 ms ramp lags a fade of this slope (0.4 per s). */
+  const FRAME_MS = 1000 / 60;
+  const FADE_TOLERANCE = 0.4 * 0.03 + 1e-6;
+
+  /** Runs 4 s of frames; `ask` is called at every frame with the level of the fade. */
+  function runFrames(
+    context: FakeContext,
+    ask: (level: number) => void,
+    check: (ms: number, node: () => FakeGain) => void,
+  ) {
+    for (let ms = 0; ms <= 4000; ms += FRAME_MS) {
+      context.perf = context.origin + ms;
+      ask(gainAt(fade, ms));
+      check(ms, () => context.gains.at(-1)!);
+    }
+  }
+
+  it('lets a slide loop follow the mix’s level over the whole slide', async () => {
+    const { context, player } = await setup();
+    const body = info({ hitSound: Whistle, normalSet: SampleSet.Normal, volume: 100 });
+    // The last two gains made are the slide's (the bank's output gain is the first one).
+    let seen = 0;
+    runFrames(
+      context,
+      (level) => player.startSliderSlide(body, level),
+      (ms) => {
+        if (ms < 100) return;
+        // Both parts of the slide sound follow the level at every frame, within the ramp's lag.
+        for (const node of context.gains.slice(-2)) {
+          expect(Math.abs(gainOnNode(node, context.currentTime) - gainAt(fade, ms))).toBeLessThan(
+            FADE_TOLERANCE,
+          );
+          seen++;
+        }
+      },
+    );
+    expect(seen).toBeGreaterThan(300);
+    // One slide the whole time: nothing restarted.
+    expect(context.sources).toHaveLength(2);
+    expect(context.sources.every((source) => !source.stopped)).toBe(true);
+    // The gain really fell (the check above would pass for a constant if the fade were flat).
+    expect(gainOnNode(context.gains.at(-1)!, 3.9)).toBeCloseTo(0.2, 2);
+  });
+
+  it('lets a spin loop follow the mix’s level', async () => {
+    const { context, player } = await setup();
+    const spin = player.loopSkinSound('spinnerbonus', 1);
+    const node = context.gains.at(-1)!;
+    runFrames(
+      context,
+      (level) => spin.setVolume(level),
+      (ms) => {
+        expect(Math.abs(gainOnNode(node, context.currentTime) - gainAt(fade, ms))).toBeLessThan(
+          FADE_TOLERANCE,
+        );
+      },
+    );
+    expect(gainOnNode(node, 3.9)).toBeCloseTo(0.2, 2);
+  });
+
+  it('adds no automation to a loop while the level is flat', async () => {
+    const { context, player } = await setup();
+    const body = info({ hitSound: Whistle, normalSet: SampleSet.Normal, volume: 70 });
+    const spin = player.loopSkinSound('spinnerbonus', 0.5);
+    for (let frame = 0; frame < 120; frame++) {
+      context.advance(FRAME_MS);
+      player.startSliderSlide(body, 0.5);
+      spin.setVolume(0.5);
+    }
+    expect(context.gains.slice(1).flatMap((node) => node.gain.events)).toEqual([]);
+    expect(context.gains.slice(1).flatMap((node) => node.gain.cancels)).toEqual([]);
+  });
+
+  it('does not touch a loop that was stopped', async () => {
+    const { context, player } = await setup();
+    const spin = player.loopSkinSound('spinnerbonus', 1);
+    const node = context.gains.at(-1)!;
+    spin.stop();
+    spin.setVolume(0.3);
+    expect(node.gain.events).toEqual([]);
   });
 
   it('loops skin sounds through a handle', async () => {

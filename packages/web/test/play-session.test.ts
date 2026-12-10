@@ -131,6 +131,7 @@ class FakeHitSounds implements SessionHitSounds {
     this.played.push(sound);
     return {
       setRate() {},
+      setVolume() {},
       stop: () => {
         sound.cancelled = true;
       },
@@ -150,8 +151,13 @@ class FakeHitSounds implements SessionHitSounds {
     this.levels.push(level);
     return this.record(name, when);
   }
-  startSliderSlide(): void {
+  /** The levels the slide sound was asked for, one per frame of tracking. */
+  readonly slideLevels: (number | undefined)[] = [];
+  /** The volumes set on the spin loop, in order. */
+  readonly spinVolumes: number[] = [];
+  startSliderSlide(_info?: HitSoundInfo, level?: number): void {
     this.sliding = true;
+    this.slideLevels.push(level);
   }
   stopSliderSlide(): void {
     this.sliding = false;
@@ -160,6 +166,7 @@ class FakeHitSounds implements SessionHitSounds {
     this.loops++;
     return {
       setRate: (rate: number) => void this.spinRates.push(rate),
+      setVolume: (volume: number) => void this.spinVolumes.push(volume),
       stop: () => void this.loops--,
     };
   }
@@ -793,6 +800,26 @@ describe('the hit sounds of each moment', () => {
     expect(player.levels[0]).toBe(0.5);
     expect(player.levels.at(-1)).toBeDefined();
     expect(new Set(player.levels)).toEqual(new Set([0.5, 0.25, 0.2]));
+  });
+
+  it('keeps the slide and spin loops at the mix’s level while they play', () => {
+    const player = new FakeHitSounds();
+    const { session, run } = setup({
+      hitSoundsAt: (time) => ({
+        player,
+        spinnerFrequencyModulate: true,
+        // The slide crosses the first change (4 s), the spinner the second (10 s).
+        level: { hit: time < 4000 ? 0.5 : 0.25, effect: time < 10000 ? 0.1 : 0.2 },
+      }),
+    });
+    session.start(-1000);
+    run(13000);
+    // The slide is asked for at every frame with the level of that moment, so it can follow it.
+    expect(new Set(player.slideLevels)).toEqual(new Set([0.5, 0.25]));
+    expect(player.slideLevels.length).toBeGreaterThan(10);
+    // The spin loop gets the effects level of each frame.
+    expect(new Set(player.spinVolumes)).toEqual(new Set([0.1, 0.2]));
+    expect(player.spinVolumes.length).toBeGreaterThan(10);
   });
 
   it('gives the song the mix’s gain of each time, and keeps it the clock', () => {

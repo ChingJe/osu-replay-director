@@ -21,6 +21,12 @@ export class FakeGain extends FakeNode implements GainNodeLike {
     value: 1,
     /** The automation set on the gain, in order. */
     events: [] as { kind: 'set' | 'ramp'; value: number; time: number }[],
+    /** The times `cancelScheduledValues` was called with, in order. */
+    cancels: [] as number[],
+    cancelScheduledValues(time: number): void {
+      this.cancels.push(time);
+      this.events = this.events.filter((event) => event.time < time);
+    },
     setValueAtTime(value: number, time: number): void {
       this.events.push({ kind: 'set', value, time });
     },
@@ -37,6 +43,7 @@ export class FakeSource extends FakeNode implements AudioBufferSourceLike {
     value: 1,
     setValueAtTime(): void {},
     linearRampToValueAtTime(): void {},
+    cancelScheduledValues(): void {},
   };
   onended: ((this: never, event: never) => unknown) | null = null;
   /** Arguments of `start()`, null until started. */

@@ -23,6 +23,9 @@ function combined(handles: readonly SoundHandle[]): SoundHandle {
     setRate(rate) {
       for (const handle of handles) handle.setRate(rate);
     },
+    setVolume(volume) {
+      for (const handle of handles) handle.setVolume(volume);
+    },
     stop() {
       for (const handle of handles) handle.stop();
     },
@@ -73,7 +76,10 @@ export class HitSoundPlayer {
   /**
    * Starts looping the slide sound of a slider; `info` is the slider's
    * `hitSound`. One slide sound plays at a time: starting the one already
-   * playing does nothing, starting a different one replaces it.
+   * playing does not restart it (the level follows, see below), starting a different one replaces it.
+   *
+   * `level` is the level of the video's mix now: the slide that is playing takes it at every
+   * call, with a short ramp, so that a fade or a volume line is heard over the whole slide.
    *
    * When one of its samples is not loaded yet nothing starts (the loading is
    * started instead) and the call does not count: calling again, e.g. on the
@@ -82,9 +88,12 @@ export class HitSoundPlayer {
   startSliderSlide(info: HitSoundInfo, level = 1): void {
     const urls = sliderSlideUrls(info, this.sources);
     const volume = gainOf(info) * level;
-    // The level at the start is kept for the whole slide (a change does not restart it).
+    // A change of level does not restart the slide: the loops follow it.
     const key = `${gainOf(info)}|${urls.join('|')}`;
-    if (this.slide !== null && this.slide.key === key) return;
+    if (this.slide !== null && this.slide.key === key) {
+      for (const loop of this.slide.loops) loop.setVolume(volume);
+      return;
+    }
     this.stopSliderSlide();
 
     const missing = urls.filter((url) => !this.bank.isLoaded(url));
@@ -109,7 +118,10 @@ export class HitSoundPlayer {
     return combined(url === null ? [] : this.playAll([url], level, when));
   }
 
-  /** Loops a non-hit skin sound (e.g. `spinnerspin`) from now until the handle is stopped. */
+  /**
+   * Loops a non-hit skin sound (e.g. `spinnerspin`) from now until the handle is stopped; its
+   * `setVolume` follows the level of the mix.
+   */
   loopSkinSound(name: SkinSoundName, level = 1): SoundHandle {
     const url = skinSoundUrl(name, this.sources);
     return url === null ? SILENT_SOUND : this.bank.playLoop(url, level);
