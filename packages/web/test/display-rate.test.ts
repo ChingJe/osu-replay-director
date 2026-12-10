@@ -192,6 +192,20 @@ describe('the measuring of the display', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
+  it('does not tell a listener of a measuring that leaves the rate read unchanged (a pinned rate)', async () => {
+    gap = 1000 / 144;
+    vi.stubGlobal('__ORD_TEST_HOOKS__', true);
+    vi.stubGlobal('window', { __ordTestPreviewRate: 144 });
+    const rate = await load();
+    const heard = vi.fn();
+    rate.onDisplayRateChange(heard, new AbortController().signal);
+    const done = rate.startDisplayProbe();
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+    expect(rate.currentDisplayRate()).toBe(144);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
   it('does not tell an aborted listener', async () => {
     gap = 1000 / 144;
     const rate = await load();

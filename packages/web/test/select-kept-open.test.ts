@@ -149,12 +149,25 @@ describe('a Select whose panel is drawn again while its list is open', () => {
     const opened = documentListeners.find((entry) => entry.type === 'pointerdown')!;
     for (const options of [
       SKINS.slice(0, 3),
-      [...SKINS.slice(0, 3), { value: 'plain', label: 'Plain' }],
+      [...SKINS.slice(0, 3), { value: 'other', label: 'Plain' }],
     ]) {
       keep(container, () => container.replaceChildren(...panel(['anchor'], options).rows));
       expect(isOpen(select(container, 'anchor'))).toBe(false);
     }
     expect(opened.signal!.aborted).toBe(true);
+  });
+
+  it('stays open, showing the new labels, when only the labels changed', () => {
+    const container = new FakeElement('div');
+    shown(container, panel(['anchor']).rows);
+    button(select(container, 'anchor')).click();
+    item(select(container, 'anchor'), 'neon').focus();
+    const relabelled = SKINS.map((entry) => ({ ...entry, label: `${entry.label} now` }));
+    keep(container, () => container.replaceChildren(...panel(['anchor'], relabelled).rows));
+    const now = select(container, 'anchor');
+    expect(isOpen(now)).toBe(true);
+    expect(FakeElement.focused).toBe(item(now, 'neon'));
+    expect(item(now, 'neon').textContent).toContain('Skin neon now');
   });
 
   it('is not touched when the redraw leaves it where it is', () => {
