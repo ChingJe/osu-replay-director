@@ -1,17 +1,31 @@
 /**
- * Changing the accent colour of the clips that have a component theme (`setAccent`): the elements,
- * the cards and the failure effects. Every clip owns its theme, so the edit is made to the clips
- * named and to no other; the rest of the theme (the other colours, the fonts) stays as it was.
+ * Changing the component theme of the clips that have one (`setThemeItem`, `setThemeBase`,
+ * `resetThemeItems`): the elements, the cards and the failure effects. Every clip owns its theme,
+ * so an edit is made to the clips named and to no other, and every layer of the theme it gives a
+ * clip is a new object (nothing is shared with another clip or a built-in theme). The rest of a
+ * theme stays as it was.
  */
 
-import { HEX_COLOUR } from '../../field-checks.ts';
+import { isBuiltinThemeId } from '../../theme/theme.ts';
+import {
+  ThemeItemError,
+  baseThemeOf,
+  themeItemOf,
+  withBuiltinTheme,
+  withThemeItem,
+  withThemeItemReset,
+  withThemeReset,
+} from '../../theme/theme-items.ts';
+import type { ThemeItem } from '../../theme/theme-items.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
-type SetAccent = Extract<TimelineEdit, { op: 'setAccent' }>;
+type SetThemeItem = Extract<TimelineEdit, { op: 'setThemeItem' }>;
+type SetThemeBase = Extract<TimelineEdit, { op: 'setThemeBase' }>;
+type ResetThemeItems = Extract<TimelineEdit, { op: 'resetThemeItems' }>;
 
 /** The element, card or failure clip `id`; refuses any other clip. */
 function themedClipOf(draft: Draft, id: string): ElementClip | SceneClip | FailClip {
@@ -22,14 +36,52 @@ function themedClipOf(draft: Draft, id: string): ElementClip | SceneClip | FailC
   return clip;
 }
 
-export function setAccent(draft: Draft, edit: SetAccent): Outcome {
-  if (!HEX_COLOUR.test(edit.accent)) refuse(`${edit.accent} is not a colour #rrggbb`);
-  const clips = listed(draft, edit.clips).map((id) => themedClipOf(draft, id));
+/** The clips an edit lists, all themed, marked as changed; and what the step is called after them. */
+function themedClips(
+  draft: Draft,
+  ids: readonly string[],
+): { clips: (ElementClip | SceneClip | FailClip)[]; name: string } {
+  const clips = listed(draft, ids).map((id) => themedClipOf(draft, id));
+  for (const clip of clips) touch(draft, clip.id);
+  return { clips, name: clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips` };
+}
+
+/** The item `id`; refuses an id that is none. */
+function itemOf(id: string): ThemeItem {
+  const item = themeItemOf(id);
+  if (item === undefined) refuse(`There is no theme item ${id}`);
+  return item;
+}
+
+export function setThemeItem(draft: Draft, edit: SetThemeItem): Outcome {
+  const item = itemOf(edit.item);
+  const { clips, name } = themedClips(draft, edit.clips);
   for (const clip of clips) {
-    touch(draft, clip.id);
-    clip.theme = { ...clip.theme, accent: edit.accent };
+    try {
+      clip.theme = withThemeItem(clip.theme, item, edit.value);
+    } catch (error) {
+      if (error instanceof ThemeItemError) refuse(error.message);
+      throw error;
+    }
   }
-  return {
-    label: `Theme accent of ${clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`}`,
-  };
+  return { label: `${item.label} of ${name}` };
+}
+
+export function setThemeBase(draft: Draft, edit: SetThemeBase): Outcome {
+  if (!isBuiltinThemeId(edit.base)) refuse(`There is no built-in theme ${String(edit.base)}`);
+  const { clips, name } = themedClips(draft, edit.clips);
+  for (const clip of clips) clip.theme = withBuiltinTheme(edit.base);
+  return { label: `Theme of ${name}` };
+}
+
+export function resetThemeItems(draft: Draft, edit: ResetThemeItems): Outcome {
+  const item = edit.item === undefined ? null : itemOf(edit.item);
+  const { clips, name } = themedClips(draft, edit.clips);
+  for (const clip of clips) {
+    if (baseThemeOf(clip.theme) === undefined) {
+      refuse(`The theme of ${clipName(clip)} is not based on a built-in theme`);
+    }
+    clip.theme = item === null ? withThemeReset(clip.theme) : withThemeItemReset(clip.theme, item);
+  }
+  return { label: item === null ? `Reset theme of ${name}` : `Reset ${item.label} of ${name}` };
 }

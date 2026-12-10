@@ -6,8 +6,13 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { themeItemsUsed } from '../style-packs/theme-reads.ts';
+import { resolveStyle } from '../styles/registry.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { ThemeItemId } from '../theme/theme-items.ts';
 import type { EditTimeline, ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
+import { resolveStoredOptions } from './stored-options.ts';
 
 /** A clip that is drawn with a component theme of its own. */
 export type ThemedClip = ElementClip | SceneClip | FailClip;
@@ -53,4 +58,48 @@ export function withClipTheme(
     if (kinds.includes(clip.kind)) clip.theme = copyData(theme) as ComponentTheme;
   }
   return result;
+}
+
+/**
+ * The items of its theme the Freeze failure effect draws from: the stamp's letters and frame
+ * (the Miss colour), the line under it, and the shadow of its text. The Classic one draws from none.
+ */
+const FREEZE_ITEMS: readonly ThemeItemId[] = [
+  'text',
+  'judgement.miss',
+  'fonts.display',
+  'fonts.body',
+  'textShadow',
+];
+
+/**
+ * The items of its own theme `clip` is drawn from: those its style reads (see `themeItemsUsed`) for
+ * an element or a card, a fixed list for a failure effect. An item that is not in it can be set
+ * all the same (the value is kept for a style that draws from it), but changes nothing drawn.
+ */
+export function themeItemsUsedBy(
+  clip: Readonly<ThemedClip>,
+  styles: StyleRegistry,
+): ReadonlySet<ThemeItemId> {
+  if (clip.kind === 'fail') return new Set(clip.style === 'freeze' ? FREEZE_ITEMS : []);
+  const type = clip.kind === 'scene' ? clip.scene : clip.type;
+  const { style, warning } = resolveStyle(styles, type, clip.styleId);
+  if (style === null) return new Set();
+  // A style that is not installed is drawn in the default one, with that one's own options.
+  return themeItemsUsed(
+    style,
+    resolveStoredOptions(style, warning === null ? clip.options : {}).values,
+  );
+}
+
+/** The items at least one of `clips` is drawn from: what an edit of several clips can change. */
+export function themeItemsUsedByAny(
+  clips: readonly Readonly<ThemedClip>[],
+  styles: StyleRegistry,
+): ReadonlySet<ThemeItemId> {
+  const used = new Set<ThemeItemId>();
+  for (const clip of clips) {
+    for (const item of themeItemsUsedBy(clip, styles)) used.add(item);
+  }
+  return used;
 }

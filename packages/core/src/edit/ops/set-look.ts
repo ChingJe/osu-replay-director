@@ -1,11 +1,13 @@
 /**
  * Changing the look of element and card clips (`setLook`): the style, one option, or all options
- * back to the defaults. Every clip owns its look, so the change is made to the clips named and to
+ * back to the defaults. A style of one of the four sets brings the set's theme when the clip's own
+ * is unedited (see `themeAfterStyleChange`). Every clip owns its look, so the change is made to the clips named and to
  * no other, whatever their type or style share. A card is the whole picture, so a new style leaves
  * its transform alone, and the background clip under it is a clip of its own. A video's Loop is
  * also the Loop of the sound clips linked to it that play the same file.
  */
 
+import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
@@ -77,7 +79,11 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
   }
   const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
   clip.options = freshOptions(draft, clip, styleId);
+  const changed = clip.styleId !== styleId;
   clip.styleId = styleId;
+  // A style of one of the four sets brings the set's theme, when the clip's own has not been edited;
+  // choosing the style the clip already has changes nothing of it.
+  if (changed) clip.theme = themeAfterStyleChange(clip.theme, styleId);
   // An element that comes to a style that draws the skin's images takes the skin and the switch
   // of the playfield clip it covers, as one put in does; it keeps them when the style changes
   // again (the value is the clip's own).

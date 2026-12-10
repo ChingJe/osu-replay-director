@@ -8,7 +8,13 @@
  * history (undone as the video's edits are), and its accent is the video's.
  */
 
-import { THUMBNAIL_LIMITS, THUMBNAIL_SIZES, THUMBNAIL_TYPE_NAMES, thumbnailData } from '@ord/core';
+import {
+  THUMBNAIL_LIMITS,
+  THUMBNAIL_SIZES,
+  THUMBNAIL_TYPE_NAMES,
+  thumbnailData,
+  withThemeItem,
+} from '@ord/core';
 import type {
   AddableThumbnailType,
   AssetRef,
@@ -212,7 +218,10 @@ export class ThumbnailWorkspace {
     const accent = (): void => {
       const design = state.project.thumbnail;
       state.preview({
-        thumbnail: { ...design, theme: { ...design.theme, accent: this.accentPicker.value } },
+        thumbnail: {
+          ...design,
+          theme: withThemeItem(design.theme, 'accent', this.accentPicker.value),
+        },
       });
     };
     this.accentPicker.addEventListener('input', accent);

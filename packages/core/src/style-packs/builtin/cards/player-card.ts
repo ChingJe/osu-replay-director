@@ -8,7 +8,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, num, present } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
   avatar,
@@ -294,7 +294,7 @@ function badgesRow(context: PartContext): PanelRow {
               fit: 'cover',
               width: 120,
               height: 56,
-              radius: 'min(theme.card.radius, 6)',
+              radius: cornerRadius(context.tokens, 6),
             },
           ],
         },

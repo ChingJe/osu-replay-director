@@ -4,11 +4,12 @@
  */
 
 import {
-  BOARD_DATA_KEYS,
   THUMBNAIL_TYPE,
   applyStyle,
   defaultOptions,
+  keepingBoardData,
   resolveOptions,
+  switchThumbnailStyle,
 } from '@ord/core';
 import type { InstalledStylePack, OptionValue, StyleDefinition, ThumbnailDesign } from '@ord/core';
 import { el } from '../dom.ts';
@@ -69,23 +70,6 @@ export interface StyleInputHost {
 }
 
 /**
- * `options` with the board data (what the thumbnail ranks the play by, how many scores and which
- * mods) of `before`: they are the thumbnail's data, not its look, so a new style and "Reset
- * options" keep them.
- */
-function keepingBoardData(
-  options: ThumbnailDesign['options'],
-  before: ThumbnailDesign['options'],
-): ThumbnailDesign['options'] {
-  const kept = { ...options };
-  for (const key of BOARD_DATA_KEYS) {
-    const value = before[key];
-    if (value !== undefined && key in options) kept[key] = value;
-  }
-  return kept;
-}
-
-/**
  * The style rows' input for the design as it is now. A design whose style is not installed is
  * drawn in the default style (`resolvedStyle`); a change of option or "Reset options" then acts
  * on the style it is drawn in, which the design takes on with it (the rows themselves show only
@@ -103,6 +87,14 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
       applyStyle(host.committed(), style.id, keepingBoardData(options, host.committed().options)),
       label,
     );
+  /** Changes to the style `styleId` when it is installed: one step of the history. */
+  const switchStyle = (styleId: string) => {
+    if (currentStyles().get(styleId) === undefined) return;
+    host.commit(
+      switchThumbnailStyle(host.committed(), styleId, currentStyles()),
+      'Style of Thumbnail',
+    );
+  };
   /** The style in use as it is drawn, with the options it is drawn with. */
   const drawn = () => {
     const now = resolvedStyle({ design: host.committed() });
@@ -116,16 +108,8 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     options: scene.design.options,
     styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
     thumb: (style) => thumbnailStyleTile(style, scene, style.id === resolved.styleId),
-    onStyle: (styleId) => {
-      const style = currentStyles().get(styleId);
-      if (style !== undefined)
-        withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
-    },
-    onInstalled: (pack) => {
-      const style = currentStyles().get(pack.manifest.id);
-      if (style !== undefined)
-        withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
-    },
+    onStyle: (styleId) => switchStyle(styleId),
+    onInstalled: (pack) => switchStyle(pack.manifest.id),
     onOption: (key, value) => {
       const now = drawn();
       if (now !== null)

@@ -42,6 +42,7 @@ import type {
 import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
 import { playerProperties, rowProperties, topPlayProperties } from './clip-properties-rows.ts';
+import { themeProperties } from './clip-properties-theme.ts';
 
 /**
  * What kind of clip a property belongs to: `background`, `playfield`, `fail`, a card
@@ -680,21 +681,6 @@ function fixedProperties(): ClipProperty[] {
         skinId: value as string,
       }),
     }),
-    // The accent of the clip's own component theme (the rest of a theme has no row).
-    fixed({
-      id: 'theme:accent',
-      owners: [...STYLED_OWNERS, 'fail'],
-      applies: (clip) => clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail',
-      samples: (clip) =>
-        ['#12ab34', '#ab3412'].filter(
-          (value) => value !== (clip as ElementClip | SceneClip).theme.accent,
-        ),
-      edit: (target, value) => ({
-        op: 'setAccent',
-        clips: [target.clip.id],
-        accent: value as string,
-      }),
-    }),
   ];
 }
 
@@ -742,6 +728,7 @@ export function clipProperties(styles: StyleRegistry): ClipProperty[] {
   const shared = { styledOwners: STYLED_OWNERS, sampleFile: SAMPLE_FILE };
   return [
     ...fixedProperties(),
+    ...themeProperties(STYLED_OWNERS),
     ...playerProperties(shared),
     ...rowProperties(shared),
     ...topPlayProperties(shared),

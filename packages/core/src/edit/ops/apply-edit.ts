@@ -25,7 +25,7 @@ import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
-import { setAccent } from './set-theme.ts';
+import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
 import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
 import { setModIcons } from './set-mod-icons.ts';
 import { resetPlayer, setPlayer } from './set-player.ts';
@@ -103,8 +103,12 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addElement(draft, edit);
     case 'setLook':
       return setLook(draft, edit);
-    case 'setAccent':
-      return setAccent(draft, edit);
+    case 'setThemeItem':
+      return setThemeItem(draft, edit);
+    case 'setThemeBase':
+      return setThemeBase(draft, edit);
+    case 'resetThemeItems':
+      return resetThemeItems(draft, edit);
     case 'setPlayfieldLook':
       return setPlayfieldLook(draft, edit);
     case 'setClipSkin':

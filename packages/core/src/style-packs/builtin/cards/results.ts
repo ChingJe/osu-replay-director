@@ -10,7 +10,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, present } from './expr.ts';
+import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
@@ -234,7 +234,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
             extra: {
               plate: {
                 fill: 'beatmap.stars.colour',
-                radius: `min(theme.card.radius, ${Math.min(tokens.radiusCap, 8)})`,
+                radius: cornerRadius(tokens, 8),
                 padding: [16, 2],
               },
             },
@@ -261,7 +261,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         id: 'cursor-plate',
         width: 84,
         height: 84,
-        radius: `min(theme.card.radius, ${tokens.radiusCap})`,
+        radius: cornerRadius(tokens),
         fill: 'theme.surfaceSolid',
       },
       {
