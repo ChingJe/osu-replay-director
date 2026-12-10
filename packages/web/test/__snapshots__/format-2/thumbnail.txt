@@ -4,41 +4,41 @@ group#upper 0,0 1280x268 clip
   rect#upper-shade 0,0 1280x268 fill gradient(3)
 group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
-group#result 42,-4.16 150.96x164.16
-  rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w300 left/middle #ffb648 shadow 0,2 blur 12 #000000@0.6
+group#result 42,8 150.96x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" inter 152 w300 left/middle #ffb648 shadow 0,2 blur 12 #000000@0.6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x64
-    polygon#stars-plate 0,0 0x0 5 points 0,0..0,39.7 #8cc2ae8f6d closed fill #16181b
+    polygon#stars-plate 0,0 0x0 5 points 0,0..0,39.7 #8cc2ae8f6d closed fill #14171f
     polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
     polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
-  text#stars-value 108,1.28 0x84 "5.50" nunito 84 w400 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-group#pp 966.5,13.2 271.5x118.8
-  rect#pp-rule 271.5,8.8 0x110 fill none
-  text#pp-text 271.5,0 0x110 "412pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+  text#stars-value 108,8 0x84 "5.50" inter 84 w400 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
+group#pp 966.5,22 271.5x110
+  rect#pp-rule 271.5,0 0x110 fill none
+  text#pp-text 271.5,0 0x110 "412pp" inter 110 w400 right/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
+    rect#combo-plate 0,0 126x52 fill #14171f stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1234x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,10 0x32 "1234x" inter 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 585,0 110x52
-    rect#diff-plate 0,0 110x52 fill #16181b stroke 3 #2f6f99
+    rect#diff-plate 0,0 110x52 fill #14171f stroke 3 #2f6f99
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,7.44 0x32 "Hard" nunito 32 w600 left/middle #e6e9ee
+    text#diff-text 23,10 0x32 "Hard" inter 32 w600 left/middle #e6e9ee
 group#bpm-row 0,240 1238x52
-text#title 300,297.88 680x0 "A Title" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-text#acc 520,405.14 0x52 "98.50%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
-group#rank 472,474.07 48x50.83
-  rect#rank-rule 48,2.53 0x48.3 fill none
-  text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
+text#title 300,306 680x0 "A Title" outfit 58 w800 center/top #f3f5f9 shadow 0,2 blur 12 #000000@0.6
+text#acc 520,409.3 0x52 "98.50%" inter 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
+group#rank 472,476.6 48x48.3
+  rect#rank-rule 48,0 0x48.3 fill none
+  text#rank-text 48,1.15 0x46 "#3" inter 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #5a7a62
   text#avatar-initial 0,0 150x150 "S" nunito 51 w800 center/middle #ffffff
-rect#name-plate 718,398 470x72 fill #16181b@0.72
+rect#name-plate 718,398 470x72 fill #14171f@0.72
 rect#name-bar 718,398 6x72 fill #7cc4ff
-text#name 746,407.32 0x46 "Someone" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#name 746,411 0x46 "Someone" outfit 46 w600 left/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6
 group#mods-fit 718,490 170x64
   group#mods-list 0,0 0x64
     group#mod-slot 0,0 80x64
@@ -46,14 +46,14 @@ group#mods-fit 718,490 170x64
     group#mod-slot 90,0 80x64
       image#mod-icon 0,0 80x64 modIcon:DT|imported:Sample Skin contain
 group#caption-row 0,636.5 1280x0
-  group#caption 488,-38.28 304x66
-    group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 68x66
-        rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "#1" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 68,-38.28 151x66
-        rect#caption-space 0,38.28 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 219,-38.28 85x66
-        rect#caption-space 0,38.28 17x1 fill none
-        text#caption-plain 17,0 0x66 "FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+  group#caption 488,-33 304x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 68x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#1" inter 66 w600 left/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-33 151x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" inter 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 219,-33 85x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "FC" inter 66 w600 left/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6

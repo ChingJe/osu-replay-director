@@ -6,7 +6,7 @@
 
 import { copyData } from '../field-checks.ts';
 import { themeAfterStyleChange } from '../theme/style-themes.ts';
-import { CLASSIC_THEME } from '../theme/theme.ts';
+import { ARC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { BOARD_DATA_KEYS } from '../widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
@@ -32,12 +32,10 @@ const LAYER_PREFIX = 'user-';
 
 /**
  * A design in the default style, with its options at their defaults (but the height of the mods
- * row, which a new thumbnail writes as 72), without layers, in a copy of `theme` (the classic
- * theme without one).
+ * row, which a new thumbnail writes as 72), without layers, in a copy of `theme` (the Arc theme
+ * without one: the default style is Arc's, which draws its text, plates and fonts from the theme).
  */
-export function newThumbnailDesign(
-  theme: Readonly<ComponentTheme> = CLASSIC_THEME,
-): ThumbnailDesign {
+export function newThumbnailDesign(theme: Readonly<ComponentTheme> = ARC_THEME): ThumbnailDesign {
   const style = BUILTIN_STYLES.get(defaultStyleId(THUMBNAIL_TYPE))!;
   return {
     styleId: style.id,
