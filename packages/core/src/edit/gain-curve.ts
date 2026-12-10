@@ -22,7 +22,8 @@ export function gainAt(curve: GainCurve, at: number): number {
   const last = curve[count - 1]!;
   if (at >= last.at) return last.gain;
   // The last point at or before `at`.
-  const low = partitionPoint(count, (index) => curve[index]!.at <= at) - 1;
+  // Not below 0, which is where a NaN time (before nothing) is read.
+  const low = Math.max(0, partitionPoint(count, (index) => curve[index]!.at <= at) - 1);
   return between(curve[low]!, curve[low + 1]!, at);
 }
 

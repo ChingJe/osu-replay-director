@@ -80,3 +80,17 @@ describe('a sound that flows into the failure effect', () => {
     expect(gain(edge, 5040)).toBe(0);
   });
 });
+
+describe('the gain at a time that is not a number', () => {
+  it('is NaN between two points, not an error', () => {
+    expect(
+      gainAt(
+        [
+          { at: 0, gain: 0 },
+          { at: 10, gain: 1 },
+        ],
+        Number.NaN,
+      ),
+    ).toBeNaN();
+  });
+});

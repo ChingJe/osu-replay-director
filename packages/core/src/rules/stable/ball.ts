@@ -109,7 +109,9 @@ export function stableBallPosition(slider: Slider, time: number): Vec2 {
   if (pieces.length === 0) return { ...slider.stackedPosition };
   // The last piece that has started.
   if (time < pieces[0]!.start) return { ...pieces[0]!.from };
-  const piece = pieces[partitionPoint(pieces.length, (index) => pieces[index]!.start <= time) - 1]!;
+  // Not below 0, which is where a NaN time (before nothing) is read.
+  const first = partitionPoint(pieces.length, (index) => pieces[index]!.start <= time) - 1;
+  const piece = pieces[Math.max(0, first)]!;
   if (time >= piece.end) return { ...piece.to };
   const w = (time - piece.start) / (piece.end - piece.start);
   return {

@@ -17,7 +17,7 @@
  * computed alone matches the whole map.
  */
 
-import { lerp } from '../../math.ts';
+import { lerp, partitionPoint } from '../../math.ts';
 import { add, len, mul, sub } from './geometry.ts';
 import { smoothstep } from './interpolate.ts';
 import { P_JITTER, gauss } from './random.ts';
@@ -134,14 +134,8 @@ function movingWeight(
   fade: number,
 ): (time: number) => readonly [number, number, number] {
   return (time) => {
-    let lo = 0;
-    let hi = moving.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (moving[mid]![0] <= time) lo = mid;
-      else hi = mid - 1;
-    }
-    const span = moving[lo];
+    const span =
+      moving[Math.max(0, partitionPoint(moving.length, (index) => moving[index]![0] <= time) - 1)];
     if (!span || time <= span[0] || time >= span[1]) return [0, 1, 1];
     const ease = (x: number): number => smoothstep(x / fade);
     return [ease(time - span[0]) * ease(span[1] - time), span[2], span[3]];

@@ -3,7 +3,7 @@
  * added to the whole path.
  */
 
-import { clamp } from '../../math.ts';
+import { clamp, partitionPoint } from '../../math.ts';
 import { add, capLength, mul, sub } from './geometry.ts';
 import { P_TREMOR, naturalRandom } from './random.ts';
 import type { Piece, State, Vec } from './types.ts';
@@ -110,13 +110,7 @@ export function stillWhenStopped(
     frozen.push(j > 0 ? after(j - 1, frozen[j - 1]!, start) : jitter(start));
   });
   return (time) => {
-    let lo = 0;
-    let hi = spans.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (spans[mid]![0] <= time) lo = mid;
-      else hi = mid - 1;
-    }
+    const lo = Math.max(0, partitionPoint(spans.length, (index) => spans[index]![0] <= time) - 1);
     const span = spans[lo];
     if (!span || time < span[0]) return jitter(time);
     if (time <= span[1]) return frozen[lo]!;

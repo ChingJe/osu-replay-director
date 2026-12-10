@@ -58,6 +58,7 @@ import type {
   State,
   Vec,
 } from './types.ts';
+import { partitionPoint } from '../../math.ts';
 
 export type { NaturalObject, NaturalRun } from './types.ts';
 
@@ -232,14 +233,9 @@ function pathFunction(pieces: readonly Piece[]): (time: number) => Vec {
   const usable = pieces.filter((piece) => piece.t1 > piece.t0);
   return (time) => {
     if (usable.length === 0) return pieces[0]?.at(time) ?? [PLAYFIELD_CENTRE.x, PLAYFIELD_CENTRE.y];
-    let lo = 0;
-    let hi = usable.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (usable[mid]!.t0 <= time) lo = mid;
-      else hi = mid - 1;
-    }
-    return usable[lo]!.at(time);
+    return usable[
+      Math.max(0, partitionPoint(usable.length, (index) => usable[index]!.t0 <= time) - 1)
+    ]!.at(time);
   };
 }
 
