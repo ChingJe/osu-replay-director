@@ -11,6 +11,7 @@ import { paramSpec } from './param-spec.ts';
 import { packPlayerFields } from './player-reads.ts';
 import type { StyleDefinition, StyleNeed, StyleReads } from '../styles/registry.ts';
 import type { StylePackManifest } from './types.ts';
+import { noteStylePack } from './theme-reads.ts';
 import { packReads } from './validate.ts';
 
 /**
@@ -50,7 +51,7 @@ export function packStyleDefinition(
   sha256: string,
 ): StyleDefinition {
   const fonts = Object.keys(manifest.fonts ?? {});
-  return {
+  const style: StyleDefinition = {
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
@@ -71,6 +72,8 @@ export function packStyleDefinition(
       })),
     },
   };
+  noteStylePack(style, manifest);
+  return style;
 }
 
 /**
@@ -83,7 +86,7 @@ export function builtinPackStyle(
   reads: StyleReads,
 ): StyleDefinition {
   const fonts = Object.keys(manifest.fonts ?? {});
-  return {
+  const style: StyleDefinition = {
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
@@ -92,4 +95,6 @@ export function builtinPackStyle(
     ...playersOf(manifest),
     reads,
   };
+  noteStylePack(style, manifest);
+  return style;
 }

@@ -52,7 +52,13 @@ export {
   styledLookKey,
 } from './card-look.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
-export { withClipTheme } from './clip-theme.ts';
+export {
+  /** @internal Not used by another package yet. */
+  themeItemsUsedBy,
+  /** @internal Not used by another package yet. */
+  themeItemsUsedByAny,
+  withClipTheme,
+} from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
