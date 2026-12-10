@@ -64,9 +64,27 @@
 .studio-row--stack .segmented {
   display: flex;
 }
+.studio-row > .segmented,
+.studio-row--stack .segmented {
+  min-width: 0;
+}
+/* An option that does not fit is cut with an ellipsis (its tip shows the whole name). */
 .studio-row > .segmented button,
 .studio-row--stack .segmented button {
-  flex: 1;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-1-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A slider and its value: the value gives way before the row is wider than the panel. */
+.studio-row .setting-slider {
+  gap: var(--space-2);
+}
+.studio-row .setting-slider__value {
+  flex: 0 1 64px;
+  min-width: 40px;
 }
 .studio-row__label {
   overflow: hidden;
@@ -229,6 +247,7 @@
 }
 .studio-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1-5);
   padding: var(--space-3) var(--space-1-5) 0;
 }

@@ -9,6 +9,25 @@
 .studio-row--player {
   grid-template-columns: 96px minmax(0, 1fr) 20px;
 }
+/*
+ * A picture row is as wide as its control needs (a thumbnail, "Choose…" and the no-picture button):
+ * in a panel too narrow for that, the control goes under the label and takes the row's width.
+ */
+.studio-row--player:has(.player-pic) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.studio-row--player:has(.player-pic) > .studio-row__label {
+  flex: none;
+  width: 96px;
+}
+.studio-row--player:has(.player-pic) > .player-pic {
+  flex: 1 1 auto;
+}
+.studio-row--player:has(.player-pic) > .player-reset {
+  flex: none;
+  margin-left: auto;
+}
 /* The label of an edited field is in the accent colour: see `studio/panel/inspector.css`. */
 
 /* A picture: what it shows, "Choose…" and "No picture". */

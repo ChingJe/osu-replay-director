@@ -33,6 +33,13 @@
   color: var(--color-text-2);
   font-size: var(--text-sm);
 }
+.studio-row--info .btn {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .studio-row--file {
   grid-template-columns: 96px minmax(0, 1fr) auto;
 }
