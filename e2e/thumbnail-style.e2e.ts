@@ -316,8 +316,9 @@ describe('a pack of a thumbnail', () => {
     expect(await page.getAttribute(`[data-style="${BLOCK_ID}"]`, 'data-tip')).toContain(BLOCK_ID);
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
     await expectRowsFit();
-    // The accent is a swatch beside the theme's role; what the style needs is in the tip of its tile.
-    expect(await page.locator('[data-thumb="panel"] .studio-swatch').count()).toBe(1);
+    // The accent is a swatch beside the theme's role, and the folded Theme section has its own
+    // swatch for the same value; what the style needs is in the tip of its tile.
+    expect(await page.locator('[data-thumb="panel"] .studio-swatch').count()).toBe(2);
     expect(await page.textContent('[data-thumb="panel"] [data-select="option-accent"]')).toContain(
       'Theme accent',
     );
