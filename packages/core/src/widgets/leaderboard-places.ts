@@ -10,6 +10,7 @@ import type { PlayRecord } from '../hud/play-record.ts';
 import type { ValueEntry } from '../hud/value-record.ts';
 import type { BoardQuery } from './board-query.ts';
 import { livePlace, livePlaceKnown } from './leaderboard.ts';
+import { rankOfPlace } from './leaderboard-rank.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { ppAt } from './widget-data.ts';
 import type { LeaderboardSource, WidgetSources } from './widget-data.ts';
@@ -139,5 +140,5 @@ export function playEndPlace(
   const board = sources.boards(query);
   if (board === null) return null;
   const value = playValue(sources, board, record, Number.POSITIVE_INFINITY);
-  return livePlaceKnown(board, sources, value) ? livePlace(board, sources, value) + 1 : null;
+  return rankOfPlace(livePlace(board, sources, value), livePlaceKnown(board, sources, value));
 }

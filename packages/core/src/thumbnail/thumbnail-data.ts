@@ -8,27 +8,16 @@ import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken } from '../export/play-file-name.ts';
 import { zonedDateToken } from '../text.ts';
+import { STATUS_TEXT, outcomeText, statusTokens } from '../text-status.ts';
+import type { StatusFacts } from '../text-status.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
-import { formatStars } from '../star-colors.ts';
+import { bpmToken, countToken, placeToken, ppToken, starsToken } from '../play-tokens.ts';
 import { THREE_LETTER_MODS } from '../mods.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
 import { comboLabel, countOf, defaultCaption, resultOf } from './thumbnail-result.ts';
 import type { ThumbnailResult } from './thumbnail-result.ts';
-
-/** What the status of a play is made of; null where the data does not tell. */
-export interface StatusFacts {
-  /** Its place on the beatmap's leaderboard. */
-  rank: number | null;
-  /** Whether it would be among the player's best scores. */
-  topPlay: boolean | null;
-  misses: number | null;
-  /** Combo breaks that no missed object caused; null where the data does not tell. */
-  sliderBreaks: number | null;
-  /** Whether the play failed: it is then never a full combo. */
-  failed?: boolean;
-}
 
 /** A play's data as a source gives it, before the user's own values. */
 export interface ThumbnailFacts {
@@ -55,61 +44,6 @@ export interface ThumbnailData {
   comboLabel: string | null;
 }
 
-/** `n MISS` or `n MISSES`. */
-function missText(misses: number): string {
-  return `${misses} ${misses === 1 ? 'MISS' : 'MISSES'}`;
-}
-
-/** `n SLIDER BREAK` or `n SLIDER BREAKS`. */
-function sliderBreakText(breaks: number): string {
-  return `${breaks} SLIDER BREAK${breaks === 1 ? '' : 'S'}`;
-}
-
-/**
- * How the play went in words: its misses (`2 MISSES`), else its slider breaks (`1 SLIDER BREAK`),
- * else `FC`; null where the data does not tell, and for a failed play that has neither (it is
- * never a full combo).
- */
-function outcomeText(facts: Readonly<StatusFacts>): string | null {
-  const breaks = facts.sliderBreaks ?? 0;
-  if (facts.misses !== null && facts.misses > 0) return missText(facts.misses);
-  if (breaks > 0) return sliderBreakText(breaks);
-  if (facts.misses === null || facts.failed === true) return null;
-  return 'FC';
-}
-
-/**
- * The facts of a play's status, most notable first: `#1` when it is first on the beatmap's
- * leaderboard, `NEW TOP PLAY` when it is among the player's best scores, then the outcome:
- * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; `FAILED` for a
- * play that failed; without what the data does not tell.
- */
-export function statusTokens(facts: Readonly<StatusFacts>): string[] {
-  const tokens: string[] = [];
-  if (facts.rank === 1) tokens.push('#1');
-  if (facts.topPlay === true) tokens.push('NEW TOP PLAY');
-  // A failed play says it failed: that is the outcome, whatever it missed before.
-  const outcome = facts.failed === true ? 'FAILED' : outcomeText(facts);
-  if (outcome !== null) tokens.push(outcome);
-  return tokens;
-}
-
-/** The `{status}` of a play: the last, least notable of its facts (FC or its misses, mostly). */
-export function statusToken(facts: Readonly<StatusFacts>): string {
-  return statusTokens(facts).at(-1) ?? '';
-}
-
-/** The kinds of status a badge is coloured by. */
-export type StatusKind = 'first' | 'topPlay' | 'fc' | 'miss';
-
-/** The kind of status `text` says, as a badge coloured by its status reads it; null for none. */
-export function statusKind(text: string): StatusKind | null {
-  if (text === '#1') return 'first';
-  if (text === 'NEW TOP PLAY') return 'topPlay';
-  if (text === 'FC') return 'fc';
-  return /\b(MISS(ES)?|SLIDER BREAKS?|FAILED)\b/.test(text) ? 'miss' : null;
-}
-
 /**
  * What a badge of `source` says (a custom badge's text is filled in by the caller). A badge that
  * claims a fact (`#1`, `NEW TOP PLAY`) says it only when the data says so; otherwise its text is
@@ -126,9 +60,9 @@ export function badgeText(
     case 'miss':
       return data.misses;
     case 'first':
-      return data.status.includes('#1') ? '#1' : '';
+      return data.status.includes(STATUS_TEXT.first) ? STATUS_TEXT.first : '';
     case 'topPlay':
-      return data.status.includes('NEW TOP PLAY') ? 'NEW TOP PLAY' : '';
+      return data.status.includes(STATUS_TEXT.topPlay) ? STATUS_TEXT.topPlay : '';
     case 'custom':
       return text;
   }
@@ -148,9 +82,9 @@ export type BadgeState =
 /** What a badge says when the data gives it something to say, to size the place of one that does not. */
 const WOULD_SAY: Record<Exclude<BadgeSource, 'custom'>, string> = {
   auto: 'STATUS',
-  miss: 'FC',
-  first: '#1',
-  topPlay: 'NEW TOP PLAY',
+  miss: STATUS_TEXT.fc,
+  first: STATUS_TEXT.first,
+  topPlay: STATUS_TEXT.topPlay,
 };
 
 /** Why a badge of `source` has nothing to say (the facts it reads are not what it claims). */
@@ -342,18 +276,18 @@ export function sceneFacts(
       title: beatmap.title,
       diff: beatmap.version,
       mapper: beatmap.creator,
-      stars: beatmap.stars === null ? '' : formatStars(beatmap.stars),
+      stars: starsToken(beatmap.stars),
       mods: modsToken(play.mods),
       acc: formatAccuracy(play.accuracy, play.client),
-      pp: play.pp === null ? '' : String(Math.round(play.pp)),
-      combo: String(play.maxCombo),
-      maxcombo: beatmap.maxCombo === null ? '' : String(beatmap.maxCombo),
-      misses: String(misses),
-      sliderbreaks: String(play.auto ? 0 : play.sliderBreaks),
-      fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
-      bpm: String(Math.round(beatmap.bpm.main)),
+      pp: ppToken(play.pp),
+      combo: countToken(play.maxCombo),
+      maxcombo: countToken(beatmap.maxCombo),
+      misses: countToken(misses),
+      sliderbreaks: countToken(play.auto ? 0 : play.sliderBreaks),
+      fcpp: ppToken(play.fcPp),
+      bpm: bpmToken(beatmap.bpm.main),
       country: player.online?.countryCode ?? '',
-      rank: place === null ? '' : String(place),
+      rank: placeToken(place),
       grade: gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
@@ -381,10 +315,10 @@ export function beatmapFacts(
       title: difficulty.title,
       diff: difficulty.version,
       mapper: difficulty.creator,
-      stars: typeof difficulty.starRating === 'number' ? formatStars(difficulty.starRating) : '',
+      stars: starsToken(difficulty.starRating),
       skin,
       // The main BPM with no mods: there is no play to put a rate on it.
-      bpm: typeof difficulty.bpm === 'number' ? String(Math.round(difficulty.bpm)) : '',
+      bpm: bpmToken(difficulty.bpm),
     },
     status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
   };

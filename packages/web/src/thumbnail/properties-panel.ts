@@ -7,7 +7,7 @@
  * the project's history.
  */
 
-import { THUMBNAIL_TYPE_NAMES, statusKind } from '@ord/core';
+import { STATUS_TEXT, THUMBNAIL_TYPE_NAMES, statusKind } from '@ord/core';
 import type {
   BadgeElement,
   BadgeSource,
@@ -44,8 +44,8 @@ function badgeSections(config: PropertiesConfig, element: BadgeElement): HTMLEle
   const options: [BadgeSource, string, string][] = [
     ['auto', 'Auto from the data', data.status[0] ?? ''],
     ['miss', 'FC / misses', data.misses],
-    ['first', '#1 on the map', '#1'],
-    ['topPlay', 'New top play', 'NEW TOP PLAY'],
+    ['first', '#1 on the map', STATUS_TEXT.first],
+    ['topPlay', 'New top play', STATUS_TEXT.topPlay],
     ['custom', 'Custom text', ''],
   ];
   const radios = options.map(([source, label, sample]) => {

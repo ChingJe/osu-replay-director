@@ -13,6 +13,7 @@
  */
 
 import { clamp } from '../../math.ts';
+import { rankOfPlace, rankText } from '../../widgets/leaderboard-rank.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { CompiledFollow } from './program.ts';
@@ -159,17 +160,17 @@ export function followFrame(
     rows.push({
       ...item,
       rank,
-      'rank.text': String(rank),
+      'rank.text': rankText(rank),
       slot,
       // A row passing the play's row goes under it rather than through it.
       fade: clamp(n - slot, 0, 1) * smoothstep(0.4, 1, Math.abs(slot - liveSlot)),
     });
   }
-  const rank = U < 0.5 ? Math.round(P) + 1 : null;
+  const rank = rankOfPlace(Math.round(P), U < 0.5);
   rows.push({
     ...live,
     rank,
-    'rank.text': rank === null ? '—' : String(rank),
+    'rank.text': rankText(rank),
     slot: liveSlot,
     fade: 1,
   });

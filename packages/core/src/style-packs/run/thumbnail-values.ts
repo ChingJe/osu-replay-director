@@ -7,7 +7,7 @@
  * and `beatmap.background`) are not here: the host that draws knows where they are.
  */
 
-import { statusKind } from '../../thumbnail/thumbnail-data.ts';
+import { statusKind } from '../../text-status.ts';
 import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
 import { captionParts } from '../../thumbnail/thumbnail-result.ts';
 import { tokensFor } from '../../text-template.ts';

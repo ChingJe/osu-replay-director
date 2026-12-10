@@ -13,22 +13,17 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import {
-  TOP_PLAYS_SIZE,
-  isSamePlay,
-  livePlace,
-  livePlaceKnown,
-  scoreValue,
-  playGain,
-} from '@ord/core';
-import type {
-  LeaderboardSource,
-  OsuBeatmap,
-  OsuScore,
-  OsuUser,
-  RulesClient,
-  SceneData,
-} from '@ord/core';
+import { TOP_PLAYS_SIZE } from '../api-osu.ts';
+import type { OsuBeatmap, OsuScore, OsuUser } from '../api-osu.ts';
+import type { RulesClient } from '../types.ts';
+import { scoreValue } from '../widgets/board-row-entries.ts';
+import { livePlace, livePlaceKnown } from '../widgets/leaderboard.ts';
+import { rankOfPlace } from '../widgets/leaderboard-rank.ts';
+import { isSamePlay } from '../widgets/uploaded-score.ts';
+import type { LeaderboardSource } from '../widgets/widget-data.ts';
+import type { SceneData } from './scene-data.ts';
+import { playGain } from './top-plays-shown.ts';
+
 export interface SceneOnlineInput {
   /** The player's profile; null without the API, for Auto, or when not found. */
   player: OsuUser | null;
@@ -82,8 +77,7 @@ function placeOnLeaderboard(input: SceneOnlineInput): number | null {
   const sources = { client: input.client };
   // As the element: the play's pp (0 before it has any) or its score, by the board's order.
   const value = order === 'pp' ? (input.pp ?? 0) : input.score;
-  if (!livePlaceKnown(board, sources, value)) return null;
-  return livePlace(board, sources, value) + 1;
+  return rankOfPlace(livePlace(board, sources, value), livePlaceKnown(board, sources, value));
 }
 
 /** Whether the website gives pp for plays of `beatmap`. */

@@ -8,6 +8,7 @@ import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, replayAccuracy } from '../grades.ts';
+import { ppToken } from '../play-tokens.ts';
 import { zonedDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
@@ -47,7 +48,7 @@ export function playFileNameValues(
       ...beatmap,
       mods,
       acc: '100.00',
-      pp: '',
+      pp: ppToken(null),
       date: zonedDateToken(play.now, play.utcOffset ?? null),
       range: '',
     };
@@ -58,7 +59,7 @@ export function playFileNameValues(
     ...beatmap,
     mods: modsToken(replay.mods),
     acc: formatAccuracy(replayAccuracy(replay), replay.client),
-    pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
+    pp: ppToken(replay.pp),
     date: zonedDateToken(replay.timestamp, play.utcOffset ?? null),
     range: '',
   };

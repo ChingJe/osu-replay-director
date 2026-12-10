@@ -106,6 +106,9 @@ export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
 export { clampUnit, lastIndexAtOrBefore } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
+export { countToken, placeToken, ppToken, starsToken } from './play-tokens.ts';
+export { STATUS_TEXT, statusKind, statusToken } from './text-status.ts';
+export type { StatusFacts, StatusKind } from './text-status.ts';
 export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
@@ -211,7 +214,8 @@ export {
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
-export { boardRows, livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
+export { rankText } from './widgets/leaderboard-rank.ts';
+export { boardRows } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';
 export { playEndPlace } from './widgets/leaderboard-places.ts';
@@ -219,7 +223,7 @@ export { boardRowFieldsOf, rowFieldEditableInAny, topPlayFieldsOf } from './scor
 export { ROW_GRADES } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
-export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
+export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
@@ -256,12 +260,12 @@ export {
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
+export { sceneOnline } from './scenes/scene-online.ts';
 export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';
 export {
   addedTopPlayOfPlay,
-  playGain,
   shownTopPlays,
   shownTopPlaysFrom,
   topPlayEntries,
@@ -533,17 +537,9 @@ export {
   beatmapFacts,
   fixedPlayTokens,
   sceneFacts,
-  statusKind,
-  statusToken,
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
-export type {
-  BadgeState,
-  StatusFacts,
-  StatusKind,
-  ThumbnailData,
-  ThumbnailFacts,
-} from './thumbnail/thumbnail-data.ts';
+export type { BadgeState, ThumbnailData, ThumbnailFacts } from './thumbnail/thumbnail-data.ts';
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,

@@ -5,9 +5,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { tokensFor } from '../src/text-template.ts';
+import type { StatusFacts } from '../src/text-status.ts';
 import type { TextValues } from '../src/text-template.ts';
 import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
-import type { StatusFacts, ThumbnailData } from '../src/thumbnail/thumbnail-data.ts';
+import type { ThumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultStyleId } from '../src/styles/registry.ts';
 import { THUMBNAIL_VALUE_INFO, THUMBNAIL_VALUES } from '../src/style-packs/thumbnail-names.ts';
 import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';

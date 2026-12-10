@@ -6,6 +6,8 @@
  * same way the play's own value does.
  */
 
+import { STATUS_TEXT, playOutcome } from '../text-status.ts';
+
 /** How the play ended, for the big text in the corner of a thumbnail. */
 export type ResultKind = 'fc' | 'miss' | 'sb';
 
@@ -28,14 +30,17 @@ export function resultOf(
   sliderBreaks: number | null,
   failed = false,
 ): ThumbnailResult | null {
-  const breaks = sliderBreaks ?? 0;
-  if (misses === null && breaks === 0) return null;
-  if (misses !== null && misses > 0) {
-    return { kind: 'miss', text: `${misses}x`, sub: breaks > 0 ? `${breaks}xSB` : null };
+  const outcome = playOutcome(misses, sliderBreaks, failed);
+  if (outcome === null) return null;
+  const breaks = outcome.sliderBreaks;
+  switch (outcome.kind) {
+    case 'miss':
+      return { kind: 'miss', text: `${outcome.misses}x`, sub: breaks > 0 ? `${breaks}xSB` : null };
+    case 'sb':
+      return { kind: 'sb', text: `${breaks}xSB`, sub: null };
+    case 'fc':
+      return { kind: 'fc', text: STATUS_TEXT.fc, sub: null };
   }
-  if (breaks > 0) return { kind: 'sb', text: `${breaks}xSB`, sub: null };
-  // A failed play is never a full combo: it has no result to write.
-  return failed ? null : { kind: 'fc', text: 'FC', sub: null };
 }
 
 /** A combo as the label's two numbers write it: `2.4K` from a thousand on, else as it is. */

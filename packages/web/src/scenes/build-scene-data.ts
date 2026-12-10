@@ -9,7 +9,7 @@
  * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
-import { boardQueryKey } from '@ord/core';
+import { boardQueryKey, sceneOnline } from '@ord/core';
 import type {
   BoardQuery,
   LeaderboardSource,
@@ -21,7 +21,6 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { pictureMap } from '../playback/online-pictures.ts';
-import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
   /** The widgets' sources of the same play (the pp, the player's profile). */

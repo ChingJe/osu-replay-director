@@ -8,6 +8,7 @@
 import {
   MAX_PICTURES,
   playerValues,
+  sceneOnline,
   shownPictureReads,
   shownTopPlaysFrom,
   topPlayCoverUrls,
@@ -29,7 +30,6 @@ import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 import type { ScenePlay } from '../scenes/build-scene-data.ts';
-import { sceneOnline } from '../scenes/scene-online.ts';
 
 /**
  * Whether the time line shows scenes (the cards and the results, which show the player's picture

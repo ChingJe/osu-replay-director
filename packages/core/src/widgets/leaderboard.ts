@@ -9,6 +9,7 @@ import { placeAmongRows, tiedAddedRows } from '../scores/row-entries.ts';
 import { isAddedRowId } from '../scores/score-rows.ts';
 import { boardRowEntries, scoreValue } from './board-row-entries.ts';
 import type { BoardRowEntry } from './board-row-entries.ts';
+import { rankOfPlace } from './leaderboard-rank.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import type {
@@ -189,7 +190,7 @@ export function liveLeaderboard(
   const rates = changedRateAcronyms(sources.mods);
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
-    rank: known ? index + 1 : null,
+    rank: rankOfPlace(index, known),
     username: sources.playerName,
     userId: sources.player?.userId ?? null,
     pp,
@@ -204,5 +205,5 @@ export function liveLeaderboard(
     live: true,
   });
   for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });
-  return { rows, liveRank: known ? index + 1 : null };
+  return { rows, liveRank: rankOfPlace(index, known) };
 }
