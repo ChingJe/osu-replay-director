@@ -98,6 +98,7 @@ export { readExportLoudness } from './export/loudness.ts';
 export type { ExportLoudness } from './export/loudness.ts';
 export { PLAY_TAIL_MS } from './edit/play-facts.ts';
 export type { FailureStyle, PlayExtent } from './edit/play-facts.ts';
+export { fillLevel } from './edit/audio-levels.ts';
 export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
 export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';

@@ -6,6 +6,8 @@
 
 interface AudioParamLike {
   value: number;
+  setValueAtTime(value: number, time: number): unknown;
+  linearRampToValueAtTime(value: number, time: number): unknown;
 }
 
 export interface AudioNodeLike {

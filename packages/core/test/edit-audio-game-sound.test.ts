@@ -5,8 +5,8 @@ import { gameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import type { GameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
 import type { EditTimeline, GameplayAudioClip } from '../src/edit/edit-timeline.ts';
-import { failAudio, schedule } from './edit-audio-fixtures.ts';
-import { audioTrack, playAudio, timeline } from './edit-fixtures.ts';
+import { failAudio, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { audioTrack, facts, fail, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -206,5 +206,127 @@ describe('asking every frame', () => {
     }
     for (const spy of lists) expect(spy).not.toHaveBeenCalled();
     expect(index.at(1000, 'play')).toBe(first);
+  });
+});
+
+describe('the level the video has at a moment of the beatmap', () => {
+  const at = (index: GameSoundIndex, time: number, part: 'play' | 'fail' = 'play') => {
+    const out = { hit: -1, effect: -1 };
+    return index.levelAt(time, part, out) ? out : null;
+  };
+  const stems = (hitsoundsDb: number, effectsDb: number) => ({
+    musicDb: 0,
+    hitsoundsDb,
+    effectsDb,
+  });
+
+  it('is silent for a clip at the lowest gain and has no level where nothing is heard', () => {
+    const quiet = { ...sound('a', 1000, 1000, 5000, 's'), gainDb: -60 };
+    const { index } = lineOf([audioTrack('game', [quiet])]);
+    expect(at(index, 3000)).toEqual({ hit: 0, effect: 0 });
+    expect(at(index, 90_000)).toBeNull();
+  });
+
+  it('applies the stems apart: hit sounds and effects', () => {
+    const clip = { ...sound('a', 1000, 1000, 5000, 's'), stems: stems(-60, -6) };
+    const found = at(lineOf([audioTrack('game', [clip])]).index, 3000)!;
+    expect(found.hit).toBe(0);
+    expect(found.effect).toBeCloseTo(10 ** (-6 / 20), 6);
+  });
+
+  it('follows the clip’s fade in, track fader and master by video time', () => {
+    const clip = { ...sound('a', 1000, 1000, 5000, 's'), fadeInMs: 1000 };
+    const { index } = lineOf([audioTrack('game', [clip], { volumeDb: -6 })], {
+      master: { volumeDb: -6, normalize: false, targetLufs: -14 },
+    });
+    const half = 10 ** (-12 / 20);
+    expect(at(index, 1000)!.hit).toBeCloseTo(0, 6);
+    expect(at(index, 1500)!.hit).toBeCloseTo(half * 0.5, 4);
+    expect(at(index, 3000)!.hit).toBeCloseTo(half, 4);
+  });
+
+  it('keeps each clip’s level to itself', () => {
+    const a = { ...sound('a', 1000, 1000, 3000, 's'), gainDb: -60 };
+    const b = sound('b', 3000, 3000, 5000, 's');
+    const { index } = lineOf([audioTrack('game', [a, b])]);
+    expect(at(index, 2000)!.hit).toBe(0);
+    expect(at(index, 4000)!.hit).toBe(1);
+  });
+});
+
+describe('the song’s gain in the video’s mix', () => {
+  it('follows the music stem and the clip’s level, and is 0 outside the game sound', () => {
+    const clip = {
+      ...sound('a', 1000, 1000, 5000, 's'),
+      stems: { musicDb: -6, hitsoundsDb: 0, effectsDb: 0 },
+      fadeInMs: 1000,
+    };
+    const { index } = lineOf([audioTrack('game', [clip])]);
+    expect(index.musicAt(3000)).toBeCloseTo(10 ** (-6 / 20), 6);
+    expect(index.musicAt(1500)).toBeCloseTo(0.5 * 10 ** (-6 / 20), 4);
+    expect(index.musicAt(90_000)).toBe(0);
+  });
+
+  it('is silent on a muted track, which still has its beatmap time', () => {
+    const clip = sound('a', 1000, 1000, 5000, 's');
+    const { index } = lineOf([audioTrack('game', [clip], { muted: true })]);
+    expect(index.musicAt(3000)).toBe(0);
+  });
+});
+
+describe('the song after a failure', () => {
+  function failing(style: 'classic' | 'freeze') {
+    const value = playTimeline([[0, 5000]], 1, { video: [videoTrack('v', [fail('f', 5000)])] });
+    value.video[0]!.clips = [
+      ...playTimeline([[0, 5000]]).video[0]!.clips,
+      { ...fail('f', 5000), style },
+    ];
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
+    value.links.push(link('f', 'fs'));
+    const plan = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
+    return gameSoundIndex(plan, value);
+  }
+
+  it('fades out over 500 ms from the failure in a freeze, and the clock keeps its speed', () => {
+    const index = failing('freeze');
+    expect(index.musicAt(4900)).toBeCloseTo(1, 4);
+    expect(index.musicAt(5250)).toBeCloseTo(0.5, 2);
+    expect(index.musicAt(5600)).toBe(0);
+    expect(index.songSpeedAt(5250)).toBe(1);
+  });
+
+  it('slows to a stop over the failure in a classic one, the gain following the video time', () => {
+    const index = failing('classic');
+    expect(index.songSpeedAt(4900)).toBe(1);
+    // After 200 ms of the song's own time the speed is √(1 − 2 · 200 / 1500) of the song's.
+    expect(index.songSpeedAt(5200)).toBeCloseTo(Math.sqrt(1 - 400 / 1500), 6);
+    // Half of the beatmap time the wind-down covers (1500 / 2) is the end: stopped.
+    expect(index.songSpeedAt(5750)).toBe(0);
+    expect(index.musicAt(5750)).toBe(0);
+    expect(index.musicAt(5200)).toBeGreaterThan(0.5);
+  });
+
+  it('is silent after a muted track’s failure', () => {
+    const value = playTimeline([[0, 5000]]);
+    value.audio[0]!.muted = true;
+    const index = gameSoundIndex(schedule(value), value);
+    expect(index.musicAt(5100)).toBe(0);
+    expect(index.songSpeedAt(5100)).toBe(1);
+  });
+});
+
+describe('the failsound’s level', () => {
+  it('is the failure clip’s gain and Effects stem, and none without a failure clip', () => {
+    const failing = {
+      ...failAudio('f', 4000, 1500),
+      gainDb: -6,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: -6 },
+    };
+    const { index } = lineOf([audioTrack('game', [sound('a', 0, 0, 4000, 's'), failing])]);
+    const out = { hit: -1, effect: -1 };
+    expect(index.levelAt(3500, 'fail', out)).toBe(true);
+    expect(out.effect).toBeCloseTo(10 ** (-12 / 20), 6);
+    const without = lineOf([audioTrack('game', [sound('a', 0, 0, 4000, 's')])]).index;
+    expect(without.levelAt(3500, 'fail', out)).toBe(false);
   });
 });

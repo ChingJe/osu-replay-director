@@ -59,15 +59,15 @@ export class HitSoundPlayer {
    * Plays the hit sound of a circle, a spinner or one slider edge.
    * @param when Context time in seconds; now when absent.
    */
-  playHitSound(info: HitSoundInfo, when?: number): SoundHandle {
-    const volume = gainOf(info);
+  playHitSound(info: HitSoundInfo, when?: number, level = 1): SoundHandle {
+    const volume = gainOf(info) * level;
     return combined(this.playAll(hitSoundUrls(info, this.sources), volume, when));
   }
 
   /** Plays the tick sound of a slider; `info` is the slider's `hitSound`. */
-  playSliderTick(info: HitSoundInfo, when?: number): SoundHandle {
+  playSliderTick(info: HitSoundInfo, when?: number, level = 1): SoundHandle {
     const url = sliderTickUrl(info, this.sources);
-    return combined(url === null ? [] : this.playAll([url], gainOf(info), when));
+    return combined(url === null ? [] : this.playAll([url], gainOf(info) * level, when));
   }
 
   /**
@@ -79,10 +79,11 @@ export class HitSoundPlayer {
    * started instead) and the call does not count: calling again, e.g. on the
    * next frame of tracking, starts the sound once the samples are there.
    */
-  startSliderSlide(info: HitSoundInfo): void {
+  startSliderSlide(info: HitSoundInfo, level = 1): void {
     const urls = sliderSlideUrls(info, this.sources);
-    const volume = gainOf(info);
-    const key = `${volume}|${urls.join('|')}`;
+    const volume = gainOf(info) * level;
+    // The level at the start is kept for the whole slide (a change does not restart it).
+    const key = `${gainOf(info)}|${urls.join('|')}`;
     if (this.slide !== null && this.slide.key === key) return;
     this.stopSliderSlide();
 
@@ -103,15 +104,15 @@ export class HitSoundPlayer {
   }
 
   /** Plays a non-hit skin sound once, e.g. `combobreak`. */
-  playSkinSound(name: SkinSoundName, when?: number): SoundHandle {
+  playSkinSound(name: SkinSoundName, when?: number, level = 1): SoundHandle {
     const url = skinSoundUrl(name, this.sources);
-    return combined(url === null ? [] : this.playAll([url], 1, when));
+    return combined(url === null ? [] : this.playAll([url], level, when));
   }
 
   /** Loops a non-hit skin sound (e.g. `spinnerspin`) from now until the handle is stopped. */
-  loopSkinSound(name: SkinSoundName): SoundHandle {
+  loopSkinSound(name: SkinSoundName, level = 1): SoundHandle {
     const url = skinSoundUrl(name, this.sources);
-    return url === null ? SILENT_SOUND : this.bank.playLoop(url);
+    return url === null ? SILENT_SOUND : this.bank.playLoop(url, level);
   }
 
   private playAll(urls: Iterable<string>, volume: number, when?: number): SoundHandle[] {

@@ -53,6 +53,8 @@ const NOTHING_OFFLINE: ReadonlySet<string> = new Set();
 /** A player of one skin and one choice of the beatmap's samples. */
 interface Made {
   readonly player: HitSoundPlayer;
+  /** What the video's mix makes of the sounds at the moment last asked for (`at` sets it). */
+  readonly level: { hit: number; effect: number };
   readonly spinnerFrequencyModulate: boolean;
 }
 
@@ -80,6 +82,7 @@ export class PlayerSounds {
     // The playback's own player is the loaded skin with the beatmap folder's samples.
     this.made.set(this.keyFor(input.skinId, false), {
       player: input.own,
+      level: { hit: 1, effect: 1 },
       spinnerFrequencyModulate: input.data.skin.ini.general.spinnerFrequencyModulate,
     });
   }
@@ -95,10 +98,27 @@ export class PlayerSounds {
     // Asked for every frame (the loops follow what is tracked), so nothing is made while the time line is the same.
     const sound = this.heard(timeline).at(time, part);
     if (sound === null) return NO_HIT_SOUNDS;
-    return (
+    const made =
       this.made.get(this.keyFor(sound.skinId ?? this.input.skinId, sound.ignoreBeatmapHitsounds)) ??
-      null
-    );
+      null;
+    // The video's level at that moment, as the export mixes it (the session reads it at once).
+    if (made !== null) this.heard(timeline).levelAt(time, part, made.level);
+    return made;
+  }
+
+  /**
+   * The gain the video's mix gives the song at beatmap time `time`: the play part of it, as the
+   * export mixes it. Null where there is no project (the song is heard as it is).
+   */
+  musicAt(time: number): number | null {
+    const timeline = this.input.timeline();
+    return timeline === null ? null : this.heard(timeline).musicAt(time);
+  }
+
+  /** How fast the song runs at beatmap time `time` relative to its own speed (see `GameSoundIndex.songSpeedAt`); null without a project. */
+  songSpeedAt(time: number): number | null {
+    const timeline = this.input.timeline();
+    return timeline === null ? null : this.heard(timeline).songSpeedAt(time);
   }
 
   /** The key of the player of `skinId` that leaves out the beatmap's samples (`ignore`) or keeps them. */
@@ -190,6 +210,7 @@ export class PlayerSounds {
       if (this.disposed) return;
       this.made.set(key, {
         player,
+        level: { hit: 1, effect: 1 },
         spinnerFrequencyModulate: skin.ini.general.spinnerFrequencyModulate,
       });
     } catch (error) {

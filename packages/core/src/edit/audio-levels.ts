@@ -7,6 +7,7 @@
 import type { Level } from './audio-schedule.ts';
 import type { MasterBus, VolumePoint } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
+import { fillGains, gainAt } from './gain-curve.ts';
 import { VOLUME_LIMITS } from './limits.ts';
 
 /** The widest change in decibels that one straight piece of a sampled line covers. */
@@ -100,4 +101,32 @@ export function volumeLineGain(
     }
   }
   return spanGain(gains);
+}
+
+/** The gain of `level` at video time `time`: its constant times each of its curves. */
+export function levelGainAt(level: Readonly<Level>, time: number): number {
+  let value = level.constant;
+  for (const curve of level.curves) value *= gainAt(curve, time);
+  return value;
+}
+
+/**
+ * Writes the gain of `level` for `count` successive frames starting at `firstFrame` (frame `i` at
+ * `i * msPerFrame`) to `out`: the values `levelGainAt` gives at those times. `scratch` holds one
+ * curve's gains.
+ */
+export function fillLevel(
+  level: Readonly<Level>,
+  firstFrame: number,
+  msPerFrame: number,
+  out: Float32Array,
+  scratch: Float32Array,
+  count: number,
+): void {
+  out.fill(level.constant, 0, count);
+  for (const curve of level.curves) {
+    if (curve.length === 0) continue;
+    fillGains(curve, firstFrame, msPerFrame, scratch, count);
+    for (let i = 0; i < count; i++) out[i]! *= scratch[i]!;
+  }
 }

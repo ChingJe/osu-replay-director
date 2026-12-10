@@ -17,25 +17,42 @@ class FakeNode implements AudioNodeLike {
 }
 
 export class FakeGain extends FakeNode implements GainNodeLike {
-  readonly gain = { value: 1 };
+  readonly gain = {
+    value: 1,
+    /** The automation set on the gain, in order. */
+    events: [] as { kind: 'set' | 'ramp'; value: number; time: number }[],
+    setValueAtTime(value: number, time: number): void {
+      this.events.push({ kind: 'set', value, time });
+    },
+    linearRampToValueAtTime(value: number, time: number): void {
+      this.events.push({ kind: 'ramp', value, time });
+    },
+  };
 }
 
 export class FakeSource extends FakeNode implements AudioBufferSourceLike {
   buffer: AudioBufferLike | null = null;
   loop = false;
-  readonly playbackRate = { value: 1 };
+  readonly playbackRate = {
+    value: 1,
+    setValueAtTime(): void {},
+    linearRampToValueAtTime(): void {},
+  };
   onended: ((this: never, event: never) => unknown) | null = null;
   /** Arguments of `start()`, null until started. */
   started: { when: number; offset: number } | null = null;
   stopped = false;
+  /** The context time `stop` was asked for; undefined for at once. */
+  stopAt: number | undefined = undefined;
 
   start(when = 0, offset = 0): void {
     if (this.started) throw new Error('start() called twice');
     this.started = { when, offset };
   }
-  stop(): void {
+  stop(when?: number): void {
     if (!this.started) throw new Error('stop() before start()');
     this.stopped = true;
+    this.stopAt = when;
   }
   /** Simulates the natural end of playback. */
   finish(): void {

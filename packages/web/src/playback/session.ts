@@ -74,6 +74,10 @@ import { WidgetFeed } from './widget-sources.ts';
  */
 export const STALE_SOUND_MS = 250;
 
+/** The song's slow-down in a failure goes in steps of this fraction of its speed, and not below `MIN_SONG_FACTOR`. */
+const SONG_SPEED_STEP = 1 / 32;
+const MIN_SONG_FACTOR = 1 / 32;
+
 /**
  * How far ahead of the clock sounds are scheduled, in real ms. Longer than a
  * frame, so that a sound is on the audio clock before its time comes even
@@ -106,7 +110,9 @@ export type SessionRenderer = Pick<GameRenderer, 'render' | 'reset'>;
 export type SessionMusic = Pick<
   MusicPlayer,
   'currentTime' | 'contextTimeAt' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
->;
+> &
+  /** Only a music that is heard has a mix (the export's clock makes no sound). */
+  Partial<Pick<MusicPlayer, 'setMix' | 'glideRate' | 'crossfadeRate'>>;
 
 /** What the session needs of the hit sound player. */
 export type SessionHitSounds = Pick<
@@ -125,6 +131,11 @@ export type SessionHitSounds = Pick<
  */
 export interface ChosenHitSounds {
   readonly player: SessionHitSounds;
+  /**
+   * What the video's mix makes of the sounds heard now (set by whoever chose them each time it
+   * is asked): times the player's own volume. Absent: the sounds' own.
+   */
+  readonly level?: Readonly<{ hit: number; effect: number }>;
   readonly spinnerFrequencyModulate: boolean;
 }
 
@@ -164,6 +175,17 @@ export interface SessionOptions {
    * `hitSounds` (there is no project).
    */
   hitSoundsAt?(time: number, part: 'play' | 'fail'): ChosenHitSounds | typeof NO_HIT_SOUNDS | null;
+  /**
+   * The gain the video's mix gives the song at beatmap time `time` (0 where it is silent: the song
+   * is the clock all the same); null, or a function that returns null, leaves the song as it is.
+   */
+  musicLevelAt?(time: number): number | null;
+  /**
+   * How fast the song runs at beatmap time `time` relative to its own speed (1 normally; falls to
+   * 0 in the video's classic failure effect, speed and pitch together); null, or a function that
+   * returns null, leaves it. The clock follows the song.
+   */
+  songSpeedAt?(time: number): number | null;
   /**
    * The skin's `SpinnerFrequencyModulate`: whether the spin sound rises in
    * pitch as the spinner fills up. True when absent, as in stable.
@@ -370,8 +392,39 @@ export class PlaybackSession {
     return this.modsRate * this.speed;
   }
 
+  /** The fraction of its speed the song runs at now (see `songSpeedAt`), in steps of `SONG_SPEED_STEP`. */
+  private songFactor = 1;
+
+  /**
+   * Slows the song as the video's failure does. While the song plays as it is (no time stretch)
+   * its rate glides with the factor, with no restart; a stretched song (a mod that keeps the
+   * pitch) can only be restarted, so it goes in steps. At the end of the wind-down the song is
+   * silent (its gain is 0) and holds its floor speed.
+   */
+  private followSongSpeed(now: number): void {
+    const wanted = this.options.songSpeedAt?.(now) ?? 1;
+    const { music } = this.options;
+    const glided = Math.max(MIN_SONG_FACTOR, wanted);
+    if (glided === this.songFactor) return;
+    if (music.glideRate?.(this.rate * glided) === true) {
+      this.songFactor = glided;
+      return;
+    }
+    const stepped = Math.max(
+      MIN_SONG_FACTOR,
+      Math.round(wanted / SONG_SPEED_STEP) * SONG_SPEED_STEP,
+    );
+    if (stepped === this.songFactor) return;
+    this.songFactor = stepped;
+    // A stepped change is crossfaded: a restart would stop the song hard and leave a gap.
+    if (music.crossfadeRate === undefined)
+      music.setRate(this.rate * stepped, this.modsPitch * stepped);
+    else music.crossfadeRate(this.rate * stepped, this.modsPitch * stepped);
+  }
+
   private applyRate(): void {
     const { music } = this.options;
+    this.songFactor = 1;
     music.setRate(this.rate, this.modsPitch);
     // The sounds ahead were scheduled for the old rate.
     if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
@@ -499,6 +552,8 @@ export class PlaybackSession {
     const shown = this.shownTime(now);
     if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
+    music.setMix?.(this.options.musicLevelAt?.(now) ?? 1);
+    this.followSongSpeed(now);
     this.draw(shown);
   }
 
@@ -605,7 +660,7 @@ export class PlaybackSession {
       const chosen = this.options.hitSoundsAt?.(sound.time, failing ? 'fail' : 'play') ?? null;
       if (chosen === NO_HIT_SOUNDS) continue;
       const player = chosen?.player ?? hitSounds;
-      const handle = playSoundAction(player, sound.action, when);
+      const handle = playSoundAction(player, sound.action, when, chosen?.level ?? null);
       this.scheduled.push({
         time: sound.time,
         handle,
@@ -667,12 +722,12 @@ export class PlaybackSession {
         this.slidePlayer.stopSliderSlide();
       }
       this.slidePlayer = hitSounds;
-      hitSounds.startSliderSlide(slider.hitSound);
+      hitSounds.startSliderSlide(slider.hitSound, chosen?.level?.hit);
     } else this.stopSlide();
 
     const spinning = silent ? null : this.states.spinningSpinner(this.engine.objects, now);
     if (spinning !== null && this.spinLoop === null) {
-      this.spinLoop = hitSounds.loopSkinSound('spinnerspin');
+      this.spinLoop = hitSounds.loopSkinSound('spinnerspin', chosen?.level?.effect);
       this.spinModulates =
         chosen?.spinnerFrequencyModulate ?? this.options.spinnerFrequencyModulate !== false;
     } else if (spinning === null && this.spinLoop !== null) {

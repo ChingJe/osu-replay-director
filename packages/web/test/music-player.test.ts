@@ -278,6 +278,19 @@ describe('MusicPlayer', () => {
     t0 = context.currentTime;
   });
 
+  it('plays the volume times the mix gain, and the volume stays what was set', () => {
+    player.setVolume(0.5);
+    player.setMix(0.5);
+    expect(context.gains[0]!.gain.value).toBeCloseTo(0.25, 9);
+    expect(player.volume).toBe(0.5);
+    // A new volume keeps the mix; a new mix keeps the volume.
+    player.setVolume(0.8);
+    expect(context.gains[0]!.gain.value).toBeCloseTo(0.4, 9);
+    player.setMix(0);
+    expect(context.gains[0]!.gain.value).toBe(0);
+    expect(player.volume).toBe(0.8);
+  });
+
   it('routes through a gain node to the destination', () => {
     expect(context.gains).toHaveLength(1);
     expect(context.gains[0]!.outputs).toEqual([context.destination]);
@@ -455,6 +468,99 @@ describe('MusicPlayer', () => {
     expect(context.sources[1]!.started!.when).toBeCloseTo(resumeAt + LEAD, 9);
     expect(context.sources[1]!.started!.offset).toBeCloseTo(1.5 + LEAD * 1.5, 9);
     expect(context.sources[1]!.playbackRate.value).toBe(1.5);
+  });
+
+  it('glides the rate of the playing source without stopping or starting one, the clock following it', () => {
+    player.start(1000);
+    context.advance(1000);
+    const first = context.sources[0]!;
+    // A wind-down over 1500 ms: the speed falls linearly to 0, so the song's time is t - t²/(2·1500).
+    const total = 1500;
+    const began = player.currentTime();
+    let elapsed = 0;
+    while (elapsed < 1200) {
+      expect(player.glideRate(Math.max(1 / 32, 1 - elapsed / total))).toBe(true);
+      context.advance(16);
+      elapsed += 16;
+      const expected = began + elapsed - (elapsed * elapsed) / (2 * total);
+      // The rate is held for each 16 ms step: at most half a step's change in speed off.
+      expect(Math.abs(player.currentTime() - expected)).toBeLessThan(8);
+    }
+    expect(context.sources).toHaveLength(1);
+    expect(first.stopped).toBe(false);
+    expect(first.playbackRate.value).toBeLessThan(0.3);
+  });
+
+  it('crossfades a stretched wind-down: the next rendering starts before the old one ends', () => {
+    // DT that keeps the pitch: rate 1.5, pitch 1, so the audio is a stream of rendered pieces.
+    player.setRate(1.5, 1);
+    player.setBuffer(buffer(30));
+    player.start(0);
+    context.advance(500);
+    const steps = 8;
+    for (let step = 1; step <= steps; step++) {
+      const factor = 1 - step / 10;
+      const before = context.gains.length;
+      const now = context.currentTime;
+      player.crossfadeRate(1.5 * factor, factor);
+      // A new stream node was made; the stream before it fades out as this one fades in.
+      expect(context.gains.length).toBe(before + 1);
+      const fresh = context.gains[before]!;
+      const old = context.gains[before - 1]!;
+      expect(fresh.gain.value).toBe(0);
+      const start = now + LEAD;
+      expect(fresh.gain.events).toEqual([
+        { kind: 'set', value: 0, time: start },
+        { kind: 'ramp', value: 1, time: start + LEAD },
+      ]);
+      expect(old.gain.events.slice(-2)).toEqual([
+        { kind: 'set', value: 1, time: start },
+        { kind: 'ramp', value: 0, time: start + LEAD },
+      ]);
+      // No piece of the old stream is stopped before the new one has started: the stops are
+      // scheduled at the end of the crossfade, and the new stream's first piece starts earlier.
+      const stopped = context.sources.filter((source) => source.stopAt !== undefined);
+      expect(stopped.length).toBeGreaterThan(0);
+      const pieces = context.sources.filter((each) => each.outputs.includes(old));
+      expect(pieces.length).toBeGreaterThan(0);
+      for (const source of pieces) {
+        // Stopped later, at the end of the crossfade; an immediate stop (no time) is a hard cut.
+        // Only the last step's old stream still plays; the ones before were let go (stopped).
+        if (source.stopAt !== undefined)
+          expect(source.stopAt).toBeGreaterThanOrEqual(start + LEAD - 1e-9);
+        else expect(source.stopped).toBe(false);
+      }
+      const first = context.sources.find((source) => source.outputs.includes(fresh))!;
+      expect(first.started!.when).toBeCloseTo(start, 6);
+      context.advance(100);
+    }
+    // The clock was never moved by the crossfades.
+    expect(player.currentTime()).toBeGreaterThan(0);
+  });
+
+  it('stops the fading old rendering at once on a pause inside the crossfade window', () => {
+    player.setRate(1.5, 1);
+    player.setBuffer(buffer(30));
+    player.start(0);
+    context.advance(500);
+    player.crossfadeRate(1.2, 0.8);
+    const old = context.gains[1]!;
+    const oldPieces = context.sources.filter((source) => source.outputs.includes(old));
+    expect(oldPieces.length).toBeGreaterThan(0);
+    // Inside the window the old pieces only have a scheduled stop.
+    for (const source of oldPieces) expect(source.stopAt).toBeGreaterThan(context.currentTime);
+    context.advance(5);
+    player.pause();
+    for (const source of oldPieces) expect(source.stopAt).toBeUndefined();
+    expect(old.outputs).toHaveLength(0);
+    expect(context.activeSources).toHaveLength(0);
+  });
+
+  it('does not glide a paused player or a time-stretched one', () => {
+    expect(player.glideRate(0.5)).toBe(false);
+    player.setRate(1.5, 1);
+    player.start(1000);
+    expect(player.glideRate(0.5)).toBe(false);
   });
 
   it('changes rate during playback without a jump in time', () => {

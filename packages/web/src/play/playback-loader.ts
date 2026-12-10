@@ -219,7 +219,11 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       ),
     onProblem: (message) => showToast(message, 'warning'),
   });
-  setup.routeHitSounds((time, part) => sounds.at(time, part));
+  setup.routeHitSounds(
+    (time, part) => sounds.at(time, part),
+    (time) => sounds.musicAt(time),
+    (time) => sounds.songSpeedAt(time),
+  );
   await sounds.follow();
   const loaded: Loaded = {
     data,

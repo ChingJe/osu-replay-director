@@ -75,20 +75,23 @@ export class StreamedMusic {
     }
   }
 
-  /** Stops the audio and the timer. */
-  stop(): void {
+  /**
+   * Stops the timer, and the audio: at once, or at context time `when` (s), the pieces then
+   * ending where they are (a source that is not yet playing at `when` never does).
+   */
+  stop(when?: number): void {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
     for (const source of this.sources) {
-      source.onended = null;
+      if (when === undefined) source.onended = null;
       try {
-        source.stop();
+        source.stop(when);
       } catch {
         // Already stopped.
       }
-      source.disconnect();
+      if (when === undefined) source.disconnect();
     }
-    this.sources.clear();
+    if (when === undefined) this.sources.clear();
   }
 
   /** Renders and schedules up to `maxChunks` pieces, as far as the lookahead. */

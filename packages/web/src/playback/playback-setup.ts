@@ -186,7 +186,15 @@ export function createPlaySession(
   play: PlayParts,
   parts: Pick<
     SessionOptions,
-    'renderer' | 'music' | 'hitSounds' | 'hitSoundsAt' | 'widgets' | 'audioOffsetMs' | 'onComplete'
+    | 'renderer'
+    | 'music'
+    | 'hitSounds'
+    | 'hitSoundsAt'
+    | 'musicLevelAt'
+    | 'songSpeedAt'
+    | 'widgets'
+    | 'audioOffsetMs'
+    | 'onComplete'
   >,
 ): PlaybackSession {
   const { data, frames } = play;
@@ -245,9 +253,14 @@ export interface PlaybackSetup {
   readonly hitSounds: HitSoundPlayer;
   /**
    * Has the sessions of this playback (those made so far and later) hear each moment with the hit
-   * sounds `choose` says (see `SessionOptions.hitSoundsAt`); null goes back to the playback's own.
+   * sounds `choose` says (see `SessionOptions.hitSoundsAt`) and the song at the level
+   * `musicLevel` says (`SessionOptions.musicLevelAt`); null goes back to the playback's own.
    */
-  routeHitSounds(choose: SessionOptions['hitSoundsAt'] | null): void;
+  routeHitSounds(
+    choose: SessionOptions['hitSoundsAt'] | null,
+    musicLevel?: SessionOptions['musicLevelAt'] | null,
+    songSpeed?: SessionOptions['songSpeedAt'] | null,
+  ): void;
   readonly session: PlaybackSession;
   /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
   autoSession(frames: GameFrame[]): PlaybackSession;
@@ -310,6 +323,8 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     // Each game sound clip of the project hears its own skin's sounds: set once the project is
     // there (`PlayerSounds`); a session asks at each sound, so it holds no copy.
     let route: SessionOptions['hitSoundsAt'] | null = null;
+    let routeMusic: SessionOptions['musicLevelAt'] | null = null;
+    let routeSpeed: SessionOptions['songSpeedAt'] | null = null;
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
       const widgets = new WidgetFeed(options.notice);
       current = { data, rules, replay, frames: played, keyFrames: keys, startTime };
@@ -319,6 +334,8 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         music,
         hitSounds,
         hitSoundsAt: (time, part) => route?.(time, part) ?? null,
+        musicLevelAt: (time) => routeMusic?.(time) ?? null,
+        songSpeedAt: (time) => routeSpeed?.(time) ?? null,
         widgets,
         audioOffsetMs: () => options.renderer.look().audioOffsetMs,
       });
@@ -354,8 +371,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       renderer,
       bank,
       hitSounds,
-      routeHitSounds: (choose) => {
+      routeHitSounds: (choose, musicLevel = null, songSpeed = null) => {
         route = choose;
+        routeMusic = musicLevel;
+        routeSpeed = songSpeed;
       },
       session,
       autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),
