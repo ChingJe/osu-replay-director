@@ -86,7 +86,7 @@ export class PackRenderer {
     this.pictures = init.pictures;
     this.resources = packResources(pack);
     this.resources.acquire();
-    this.scope = new FrameScope(this.program.vars);
+    this.scope = new FrameScope(this.program.vars, theme.fonts);
     this.scope.params = paramValues(pack.manifest, init.options, theme);
     this.scope.theme = themeValues(theme);
     this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };

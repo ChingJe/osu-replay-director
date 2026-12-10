@@ -15,6 +15,7 @@ import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
 import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
 import { followFrame, followOptions } from './follow.ts';
+import type { FontPlace } from './font-place.ts';
 import type { FollowFrame } from './follow.ts';
 import type { Padding, WidthLimits } from './frame-fit.ts';
 import type {
@@ -27,6 +28,8 @@ import type {
   ImageFrame,
   Mutable,
 } from './frame-types.ts';
+import { FONT_IDS, FONT_ROLES } from '../../theme/theme.ts';
+import type { FontId, FontRole } from '../../theme/theme.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
@@ -129,6 +132,28 @@ class FrameBuilder {
     for (const [name, value] of animated) values.set(name, value);
   }
 
+  /** Moves a text of the application's own packs to where it sits for the font it is drawn in. */
+  #placeForFont(place: FontPlace, values: Map<string, Raw>, parent: Parent): void {
+    const written = values.get('font');
+    const font = typeof written === 'string' ? written : parent.inherited.font;
+    const y = values.get('y');
+    if (typeof y !== 'number') return;
+    const moved = place(this.#fontIdOf(font), {
+      y,
+      size: number(values.get('size'), parent.inherited.size),
+    });
+    values.set('y', moved.y);
+    if (moved.maxHeight !== undefined) values.set('maxHeight', moved.maxHeight);
+  }
+
+  /** The shipped font `font` is (a role of the theme or a font's id); null for any other. */
+  #fontIdOf(font: string): FontId | null {
+    if ((FONT_ROLES as readonly string[]).includes(font)) {
+      return this.#scope.fonts?.[font as FontRole] ?? null;
+    }
+    return (FONT_IDS as readonly string[]).includes(font) ? (font as FontId) : null;
+  }
+
   node(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
     // Each written property is evaluated once; the running animations then replace some.
@@ -138,6 +163,7 @@ class FrameBuilder {
     // A property with no value leaves the node out; so does `visible: false`.
     for (const value of values.values()) if (hasNull(value)) return null;
     if (values.get('visible') === false) return null;
+    if (node.place !== null) this.#placeForFont(node.place, values, parent);
 
     const x = number(resolveShare(values.get('x'), parent.width), 0);
     const y = number(resolveShare(values.get('y'), parent.height), 0);
@@ -419,7 +445,7 @@ class FrameBuilder {
     const duration = move.duration(scope);
     let table: MoveTable | null = null;
     if (typeof duration === 'number' && duration > 0) {
-      const work = new FrameScope(this.#program.vars);
+      const work = new FrameScope(this.#program.vars, scope.fonts);
       work.params = scope.params;
       table = new MoveTable(
         history,

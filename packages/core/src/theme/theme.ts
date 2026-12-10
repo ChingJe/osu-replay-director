@@ -11,7 +11,7 @@
 
 import {
   type Fields,
-  HEX_COLOUR,
+  HEX_COLOUR_OPACITY,
   boolean,
   copyData,
   hexColour,
@@ -309,11 +309,14 @@ export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
 }
 
-/** Whether `value` is a colour option's value: a theme role or `#rrggbb` in lower case. */
+/**
+ * Whether `value` is a colour option's value: a theme role or a fixed colour, `#rrggbb` or
+ * `#rrggbbaa` (with an opacity) in lower case.
+ */
 export function isColourValue(value: unknown): value is ColourValue {
   return (
     typeof value === 'string' &&
-    ((COLOUR_ROLES as readonly string[]).includes(value) || HEX_COLOUR.test(value))
+    ((COLOUR_ROLES as readonly string[]).includes(value) || HEX_COLOUR_OPACITY.test(value))
   );
 }
 

@@ -16,6 +16,8 @@ import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.
 import type { StyleNode, StylePackManifest } from '../types.ts';
 import { compileEasing, compileExpression, readsOnlyItem } from './compile.ts';
 import type { Easing } from './easing.ts';
+import { fontPlaceOf } from './font-place.ts';
+import type { FontPlace } from './font-place.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 
 /** A compiled property: the value it has in a scope. Compound ones give arrays or objects. */
@@ -64,6 +66,8 @@ export interface CompiledNode {
     readonly gap: number;
     readonly align: 'start' | 'center' | 'end';
   } | null;
+  /** `text` of an application's own pack: where it sits for the font it is drawn in. */
+  readonly place: FontPlace | null;
   /** `repeat`. */
   readonly repeat: {
     /** The list the items are of; null with `count`. */
@@ -359,6 +363,7 @@ class Builder {
       children,
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,
+      place: fontPlaceOf(source),
       layout:
         layout === undefined
           ? null

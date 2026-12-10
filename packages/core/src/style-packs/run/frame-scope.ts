@@ -1,3 +1,4 @@
+import type { FontId, FontRole } from '../../theme/theme.ts';
 import type { FollowFrame } from './follow.ts';
 import type { EvalScope, Evaluator, MoveTables } from './scope.ts';
 import type { PackPlayData } from './play-data.ts';
@@ -12,6 +13,8 @@ export class FrameScope implements EvalScope {
   values: Map<string, Value> = new Map();
   params: ReadonlyMap<string, Value> = new Map();
   theme: ReadonlyMap<string, Value> = new Map();
+  /** The fonts of the theme's roles: always given, null where there is no theme to name them. */
+  readonly fonts: Readonly<Record<FontRole, FontId>> | null;
   box = { width: 0, height: 0 };
   time = 0;
   play: PackPlayData | null = null;
@@ -27,8 +30,12 @@ export class FrameScope implements EvalScope {
   readonly #cache = new Map<string, Value>();
   readonly #working = new Set<string>();
 
-  constructor(vars: ReadonlyMap<string, Evaluator>) {
+  constructor(
+    vars: ReadonlyMap<string, Evaluator>,
+    fonts: Readonly<Record<FontRole, FontId>> | null,
+  ) {
     this.#vars = vars;
+    this.fonts = fonts;
   }
 
   /** Forgets the variables of the last frame. */

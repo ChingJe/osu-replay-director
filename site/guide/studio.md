@@ -201,6 +201,11 @@ reset that appears when the pointer or the keyboard is on the row and puts it ba
 value; the reset in the heading puts back the whole theme. Whether the section is open is
 remembered on this computer, not in the project.
 
+A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your
+own; for a custom colour the field beside the swatch takes `#rgb`, `#rrggbb` or `#rrggbbaa`, the last
+with an opacity (`80` is half). A colour picked from the swatch keeps the opacity it has, and typing
+`#rrggbb` makes the colour opaque.
+
 With several clips selected the section edits all of them: a value that differs reads **Mixed**,
 and what you set goes to every one of them in one step. Choosing a style of one of the four sets
 (Arc, Block, Hairline, Arcade) also brings that set's theme when the clip's theme has not been

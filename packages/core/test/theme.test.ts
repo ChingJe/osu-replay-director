@@ -49,7 +49,13 @@ describe('component themes', () => {
   it('tells colour option values', () => {
     expect(isColourValue('accent')).toBe(true);
     expect(isColourValue('#00ff7f')).toBe(true);
+    // A fixed colour may carry an opacity, in lower case.
+    expect(isColourValue('#00ff7f9e')).toBe(true);
     expect(isColourValue('#00FF7F')).toBe(false);
+    expect(isColourValue('#00ff7F9e')).toBe(false);
+    expect(isColourValue('#00ff7f9')).toBe(false);
+    expect(isColourValue('#00ff7f9e00')).toBe(false);
+    expect(isColourValue('#0f7')).toBe(false);
     expect(isColourValue('red')).toBe(false);
     expect(isColourValue(0xffffff)).toBe(false);
   });

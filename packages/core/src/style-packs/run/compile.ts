@@ -167,6 +167,7 @@ const EMPTY_SCOPE: EvalScope = {
   values: new Map(),
   params: new Map(),
   theme: new Map(),
+  fonts: null,
   box: { width: 0, height: 0 },
   time: 0,
   play: null,

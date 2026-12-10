@@ -198,6 +198,27 @@ describe('a pack of a thumbnail', () => {
     await expect.poll(() => whitePixels(PACK_TEXT)).toBe(full);
   });
 
+  it('takes a fixed colour with an opacity in the colour field, and #rrggbb makes it opaque', async () => {
+    const field = '[data-thumb="panel"] [data-field="option-colour-hex"]';
+    expect(await page.inputValue(field)).toBe('#2040c0');
+    await page.fill(field, '#2040C080');
+    await page.press(field, 'Enter');
+    await savedProjectWhen(page, (project) => thumbnailOf(project).options.colour === '#2040c080');
+    expect(await page.inputValue(field)).toBe('#2040c080');
+    // The swatch shows the colour as drawn, opacity included.
+    const swatch = await page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector('[data-thumb="panel"] .studio-colour-pair .studio-swatch')!,
+        ).backgroundColor,
+    );
+    expect(swatch).toMatch(/rgba\(32, 64, 192, 0\.5\)/);
+    // Typing #rrggbb is opaque again.
+    await page.fill(field, '#2040c0');
+    await page.press(field, 'Enter');
+    await savedProjectWhen(page, (project) => thumbnailOf(project).options.colour === '#2040c0');
+  });
+
   it('keeps the layers and the typed values when the style is changed, and puts the options back', async () => {
     await page.click('[data-thumb-add="text"]');
     await page.waitForSelector('[data-thumb="layers"] [data-layer="user-1"]');

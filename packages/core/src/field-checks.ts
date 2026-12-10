@@ -126,6 +126,9 @@ export function text(value: unknown, path: string, maxLength: number, minLength 
 /** A colour as `#rrggbb` in lower case: the one way colours are written in data. */
 export const HEX_COLOUR = /^#[0-9a-f]{6}$/;
 
+/** A fixed colour of an option: `#rrggbb`, or `#rrggbbaa` with an opacity, in lower case. */
+export const HEX_COLOUR_OPACITY = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/;
+
 export function hexColour(value: unknown, path: string): string {
   return pattern(value, path, HEX_COLOUR, 'a colour #rrggbb in lower case');
 }

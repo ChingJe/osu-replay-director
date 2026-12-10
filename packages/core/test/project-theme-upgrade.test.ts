@@ -14,6 +14,7 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   classicThemeWithAccent,
+  thumbnailWithSetValues,
   upgradeStoredProject,
 } from '../src/index.ts';
 import { DIRECTOR_THEME } from '../src/theme/theme.ts';
@@ -46,11 +47,10 @@ const themedOf = (project: Json): Json[] =>
 /** Every look of a new card, by kind. */
 const looksOf = (project: Json): Json[] => Object.values(project.scenes as Json).flat() as Json[];
 
-/** Every theme the video draws with: clips, looks of new cards, the thumbnail. */
+/** Every theme the video draws with: clips and looks of new cards (the thumbnail's is `thumbnail.theme`). */
 const themesOf = (project: Json): unknown[] => [
   ...themedOf(project).map((clip) => clip.theme),
   ...looksOf(project).map((look) => look.theme),
-  project.thumbnail.theme,
 ];
 
 /** A project as 0.2.3 stored it, with `theme` as the project had it. */
@@ -95,6 +95,10 @@ describe('upgrading the theme of a project written by 0.2.x', () => {
             }
             expect(looksOf(after)).toHaveLength(3);
             for (const theme of themes) expect(theme).toEqual(expected);
+            // The thumbnail's is that, with what its style drew with written into it.
+            expect(after.thumbnail.theme).toEqual(
+              thumbnailWithSetValues({ ...before.thumbnail, theme: expected }).theme,
+            );
           });
 
           it('leaves the project no theme of its own, and clips with no theme none', () => {
@@ -107,7 +111,8 @@ describe('upgrading the theme of a project written by 0.2.x', () => {
 
           it('gives each clip a copy: the accent of one is not that of another', () => {
             const clips = themedOf(after);
-            expect(new Set(themesOf(after)).size).toBe(themesOf(after).length);
+            const all = [...themesOf(after), after.thumbnail.theme];
+            expect(new Set(all).size).toBe(all.length);
             clips[0]!.theme.accent = '#000001';
             for (const other of clips.slice(1)) expect(other.theme.accent).toBe(expected.accent);
             expect(after.thumbnail.theme.accent).toBe(expected.accent);

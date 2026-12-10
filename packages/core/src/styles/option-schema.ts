@@ -48,7 +48,7 @@ export type FontValue = FontRole | FontId;
  * One option of a style.
  * - `number`: from `min` to `max` in steps of `step` from `min`; `unit` is shown after it (`px`,
  *   `%`, `ms`).
- * - `colour`: a {@link ColourValue}: a role of the theme or a fixed `#rrggbb`.
+ * - `colour`: a {@link ColourValue}: a role of the theme or a fixed `#rrggbb` or `#rrggbbaa`.
  * - `enum`: one of `choices`.
  * - `boolean`: a switch.
  * - `text`: plain text of at most `maxLength` characters (no tokens).

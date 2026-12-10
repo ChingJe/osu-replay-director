@@ -18,12 +18,16 @@ import {
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
-import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { CHECKED_LOOKS, cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { PACK_STATES, appliesTo, checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
-import { optionsOf, thumbnailFrame, thumbnailInputs } from './thumbnail-pack-fixtures.ts';
+import {
+  optionsOf,
+  ownThemeOf,
+  thumbnailFrame,
+  thumbnailInputs,
+} from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 
 /** HUD states that are a moment of an animation (rows pass each other, part of a row is out of view). */
@@ -56,8 +60,7 @@ const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)
 
 /**
  * Every case, in the order of cards, HUD packs and thumbnails. `adapt` gives the theme a card or a
- * HUD pack is drawn in from the one of its look (the look's own when left out); the thumbnails take
- * only the accent of the theme and are not changed by it.
+ * HUD pack or a thumbnail is drawn in from the one of its look (the look's own when left out).
  */
 export function lookCases(
   adapt: (theme: ComponentTheme) => ComponentTheme = (theme) => theme,
@@ -136,12 +139,14 @@ export function lookCases(
     }
   }
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
+    // A set's thumbnail is drawn in its own set's theme, as the layout preset of the set has it.
+    const theme = adapt(ownThemeOf(set.id)!);
     for (const state of thumbnailStates()) {
       add(
         {
           surface: 'thumbnail',
           pack: set.id,
-          theme: CLASSIC_THEME,
+          theme,
           options: optionsOf(set.id),
           values: thumbnailInputs(state.facts, state.images ?? {}),
         },
@@ -154,7 +159,7 @@ export function lookCases(
           where: state.name,
           tier: tierOf(state),
           frame: (measurer) =>
-            thumbnailFrame(set, {}, state.facts, state.images ?? {}, {}, measurer),
+            thumbnailFrame(set, {}, state.facts, state.images ?? {}, {}, measurer, null, theme),
         },
       );
     }

@@ -181,6 +181,8 @@ describe('the frames of the format 2 sample', () => {
       thumbnail.fields,
       undefined,
       iconsOf(thumbnail.skinId),
+      // The theme the file stores: the sets' thumbnails read their fonts and colours from it.
+      thumbnail.theme,
     );
     const text = outline(frame);
     expect(thumbnail.options.modsSize).toBe(64);

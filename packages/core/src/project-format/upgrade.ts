@@ -18,7 +18,9 @@
  *    choice of the beatmap's hit sounds into every game sound clip (`skin-step.ts`); "Skip intro"
  *    stays with the project;
  * 7. the mods and the cursor Auto played with, which the settings gave, are written into the
- *    project of an Auto play (`auto-step.ts`); the project of a replay gets null.
+ *    project of an Auto play (`auto-step.ts`); the project of a replay gets null;
+ * 8. the thumbnail of one of the four sets of styles gets in its theme what the style drew with
+ *    before it read the theme for its text and plate colours and fonts (`theme-step.ts`).
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is
  * not shaped as expected is left as it is, for the checks that follow to report, so the upgrade
@@ -35,7 +37,7 @@ import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data
 import { upgradedSoundTracks } from './sound-levels-step.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 import { projectWithPlayfieldLooks } from './skin-step.ts';
-import { projectWithThemes } from './theme-step.ts';
+import { projectWithThemes, projectWithThumbnailValues } from './theme-step.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
 const STORED_FORMAT_VERSION = 2;
@@ -84,5 +86,9 @@ export function upgradeStoredProject(
   if ('scenes' in stored) project.scenes = stepScenes(stored.scenes, both);
   if ('thumbnail' in stored) project.thumbnail = stepThumbnail(stored.thumbnail, both);
   if ('youtube' in stored) project.youtube = upgradedStoredYoutube(stored.youtube);
-  return projectWithAuto(projectWithPlayfieldLooks(projectWithThemes(project, accent)), auto);
+  const played = projectWithAuto(
+    projectWithPlayfieldLooks(projectWithThemes(project, accent)),
+    auto,
+  );
+  return projectWithThumbnailValues(played);
 }

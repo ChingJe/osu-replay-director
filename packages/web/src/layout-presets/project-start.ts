@@ -12,6 +12,7 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
+  thumbnailWithSetValues,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
@@ -75,7 +76,9 @@ function startFromLayoutPreset(
     look: {
       ...base,
       ...made,
-      ...(parts.thumb === undefined ? { thumbnail: themed(base.thumbnail) } : {}),
+      ...(parts.thumb === undefined
+        ? { thumbnail: thumbnailWithSetValues(themed(base.thumbnail)) }
+        : {}),
       scenes:
         parts.scenes !== undefined
           ? structuredClone(parts.scenes)
@@ -123,12 +126,9 @@ async function startOf(
         look: {
           ...base,
           scenes: look.scenes,
-          // A preset with no thumbnail of its own leaves the default design, in the preset's theme
-          // so that the thumbnail looks like the rest of the video it starts.
-          thumbnail: look.thumbnail ?? {
-            ...base.thumbnail,
-            theme: structuredClone(look.scenes.playerCard[0]?.theme ?? base.thumbnail.theme),
-          },
+          // A preset with no thumbnail of its own leaves the default design: Arc's style in the Arc
+          // theme, as for a project with no start.
+          thumbnail: look.thumbnail ?? base.thumbnail,
           layoutPresetId: selected.id,
         },
         rules: null,

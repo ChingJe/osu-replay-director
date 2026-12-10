@@ -17,7 +17,8 @@ import {
   savedElementClips,
 } from '@ord/core';
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset, clipDrawsSkin } from '@ord/core';
-import type { LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import { thumbnailWithSetValues } from '@ord/core';
+import type { ComponentTheme, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -178,6 +179,13 @@ describe('the skin part read through the library', () => {
   });
 });
 
+/**
+ * The theme a thumbnail has when `theme` is pasted into it: the theme, with what the thumbnail's
+ * style drew with written in (`thumbnailWithSetValues`), so that it is drawn as before.
+ */
+const asThumbnail = (thumbnail: StudioProject['thumbnail'], theme: ComponentTheme) =>
+  thumbnailWithSetValues({ ...thumbnail, theme }).theme;
+
 describe('the theme a layout preset of the earlier format leaves behind', () => {
   const PINK = classicThemeWithAccent('#ff5fa2');
   const LEGACY_ACCENT = { ...CLASSIC_THEME, accent: '#00ff88' };
@@ -245,7 +253,7 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
     expect(clips.length).toBeGreaterThan(0);
     for (const clip of clips) expect(clip.theme).toEqual(LEGACY_ACCENT);
     for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
-    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(asThumbnail(next.thumbnail, LEGACY_ACCENT));
   });
 
   it('is pasted where the parts chosen do not reach, and the saved clips keep their own themes', () => {
@@ -263,7 +271,7 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
     // The cards and the thumbnail take the theme of the file.
     for (const card of cardClipsOf(next.timeline)) expect(card.theme).toEqual(LEGACY_ACCENT);
     for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
-    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(asThumbnail(next.thumbnail, LEGACY_ACCENT));
   });
 
   it('is pasted into what the scenes or the thumbnail chosen do not reach, as well', () => {
@@ -275,7 +283,7 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
     for (const clip of elementClipsOf(cardsChosen.timeline)) {
       expect(clip.theme).toEqual(LEGACY_ACCENT);
     }
-    expect(cardsChosen.thumbnail.theme).toEqual(LEGACY_ACCENT);
+    expect(cardsChosen.thumbnail.theme).toEqual(asThumbnail(cardsChosen.thumbnail, LEGACY_ACCENT));
     expect(cardsChosen.scenes.results[0]!.theme).toEqual(file.parts.scenes!.results[0]!.theme);
     const thumbChosen = applied(layoutPresetWithParts(withTheme, ['thumb']), base).project;
     expect(thumbChosen.thumbnail.theme).toEqual(file.parts.thumb!.theme);

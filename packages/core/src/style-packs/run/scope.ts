@@ -4,6 +4,7 @@
  * each frame by the renderer; nothing in it outlives the frame.
  */
 
+import type { FontId, FontRole } from '../../theme/theme.ts';
 import type { FollowFrame } from './follow.ts';
 import type { MoveTable } from './moves.ts';
 import type { ListHistory, PackPlayData } from './play-data.ts';
@@ -30,6 +31,11 @@ export interface EvalScope {
   readonly params: ReadonlyMap<string, Value>;
   /** The theme's colours and fonts, by name (`theme.accent`). */
   readonly theme: ReadonlyMap<string, Value>;
+  /**
+   * The fonts the theme's roles stand for, for the application's own packs that place a text by
+   * its font (see `font-place.ts`); a pack's expressions cannot read it.
+   */
+  readonly fonts: Readonly<Record<FontRole, FontId>> | null;
   /** The pack's natural box (the element's actual box when it fills it). */
   readonly box: { readonly width: number; readonly height: number };
   /** Beatmap ms. */

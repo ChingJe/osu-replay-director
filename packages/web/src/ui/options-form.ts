@@ -11,6 +11,8 @@
 
 import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
+import { colourControls } from './colour-pair.ts';
+import { whenDone } from './when-done.ts';
 import { el } from '../dom.ts';
 import { Segmented } from './segmented.ts';
 import { Select } from './select.ts';
@@ -29,30 +31,6 @@ export function formRow(label: string, control: HTMLElement, prop?: string): HTM
     { class: 'studio-row', ...(prop === undefined ? {} : { attrs: { 'data-prop': prop } }) },
     [el('span', { class: 'studio-row__label', text: label }), control],
   );
-}
-
-/**
- * Calls `commit` when the user is done with `field` (it lost the focus, the browser told of a
- * change, or the caller calls the function returned, on Enter) and its text is not the one last
- * committed or drawn. The browser's change event alone would miss text the inspector gave back to a field drawn again while it was typed in (it does
- * not report a value set by the page), and would leave it uncommitted.
- */
-export function whenDone(
-  field: HTMLInputElement | HTMLTextAreaElement,
-  commit: () => void,
-): () => void {
-  let last = field.value;
-  const done = (): void => {
-    // A field drawn over (its text given to the field that replaced it) commits nothing. The
-    // browser tells it of the lost focus before it is out of the page, so it is marked
-    // (`keepTyping`) as well.
-    if (!field.isConnected || 'replaced' in field.dataset || field.value === last) return;
-    last = field.value;
-    commit();
-  };
-  field.addEventListener('change', done);
-  field.addEventListener('blur', done);
-  return done;
 }
 
 /**
@@ -323,16 +301,12 @@ function control(
       const shown = custom
         ? (value as string)
         : (roles[value as keyof RoleColours] ?? roles.accent);
-      // The swatch is the picker: the colour input lies over it, unseen.
-      const picker = el('input', {
-        attrs: { type: 'color', value: shown, 'aria-label': `${spec.label} colour` },
-      });
-      const swatch = el('span', { class: 'studio-swatch' }, [picker]);
-      swatch.style.background = shown;
-      picker.addEventListener('input', () => {
-        swatch.style.background = picker.value;
-      });
-      picker.addEventListener('change', () => onChange(picker.value));
+      // A fixed colour may carry an opacity (`#rrggbbaa`): the picker keeps the opacity the colour
+      // has, and the swatch shows the colour as it is drawn.
+      const { swatch, field } = colourControls(
+        { value: shown, name: spec.label, opacity: true, onChange },
+        `${name}-hex`,
+      );
       const select = new Select<string>({
         label: spec.label,
         name,
@@ -342,11 +316,11 @@ function control(
         onChange(role) {
           // A role keeps the colour that was on show until the form is drawn again; a custom
           // colour starts as that colour too.
-          if (role === 'custom') onChange(picker.value);
-          else onChange(role);
+          onChange(role === 'custom' ? shown.slice(0, 7) : role);
         },
       });
-      return el('div', { class: 'studio-colour-pair' }, [swatch, select.element]);
+      const parts = custom && !blank ? [swatch, select.element, field] : [swatch, select.element];
+      return el('div', { class: 'studio-colour-pair' }, parts);
     }
     case 'enum':
       // A few short choices are all in view at once; more, or longer ones, are in a menu.
@@ -451,15 +425,6 @@ function control(
 }
 
 const NO_MIXED: ReadonlySet<string> = new Set();
-
-/** The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null for any other text. */
-export function hexColourOf(text: string): string | null {
-  const found = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
-  if (found === null) return null;
-  const digits = found[1]!.toLowerCase();
-  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
-  return `#${full}`;
-}
 
 /**
  * Empties the parts of a control that shows no one value that the control itself does not

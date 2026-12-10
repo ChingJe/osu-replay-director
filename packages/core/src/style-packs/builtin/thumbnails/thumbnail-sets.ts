@@ -9,6 +9,8 @@
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
+import { withFontPlace } from '../../run/font-place.ts';
+import { titlePlace } from './font-lifts.ts';
 import { avatar } from './thumbnail-parts.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
@@ -90,8 +92,9 @@ function result(look: SetLook): StyleNode {
         width: 0,
         height: `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`,
       },
-      setText(look, {
+      setText({
         id: 'result-text',
+        role: 'numbers',
         text: '{result.text}',
         x: 0,
         y: 'var(--resSize) / 2',
@@ -101,8 +104,9 @@ function result(look: SetLook): StyleNode {
         shadow: look.shadow,
         extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
       }),
-      setText(look, {
+      setText({
         id: 'result-sub',
+        role: 'numbers',
         visible: 'result.sub != null',
         text: '{result.sub}',
         x: 0,
@@ -121,8 +125,9 @@ function stars(look: SetLook): StyleNode {
   const { tab } = look;
   const mark: StyleNode =
     tab.kind === 'word'
-      ? setText(look, {
+      ? setText({
           id: 'stars-word',
+          role: 'body',
           text: 'STARS',
           x: 0,
           y: 46.5,
@@ -182,8 +187,9 @@ function stars(look: SetLook): StyleNode {
     layout: { direction: 'row', gap: 16 },
     children: [
       mark,
-      setText(look, {
+      setText({
         id: 'stars-value',
+        role: 'numbers',
         text: '{token.stars}',
         x: 0,
         y: 50,
@@ -233,8 +239,9 @@ function pp(look: SetLook): StyleNode {
         width: 0,
         height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
       },
-      setText(look, {
+      setText({
         id: 'pp-text',
+        role: 'numbers',
         text: `{token.pp}${look.ppUnit}`,
         x: 0,
         y: 55,
@@ -246,8 +253,9 @@ function pp(look: SetLook): StyleNode {
         shadow: look.numberShadow,
         extra: fit,
       }),
-      setText(look, {
+      setText({
         id: 'pp-fc',
+        role: 'numbers',
         visible: showFc,
         text: `{token.fcpp}${look.ppUnit}`,
         x: 0,
@@ -281,8 +289,9 @@ function pills(look: SetLook): StyleNode[] {
       padX,
       height: 52,
       children: [
-        setText(look, {
+        setText({
           id: `${id}-text`,
+          role: 'body',
           text: expression,
           x: 0,
           y: 26,
@@ -330,15 +339,6 @@ function pills(look: SetLook): StyleNode[] {
   ];
 }
 
-/**
- * How far up, in sizes of the title, a face's lines are raised so that the first one sits where
- * a browser sets it in a line box of 1.1 (the renderer puts the first line lower).
- */
-const TITLE_LIFT: Readonly<Record<string, number>> = {
-  nunito: 0.14,
-  newsreader: 0.17,
-};
-
 /** The top of the player row (the picture): the title and what is left of it stay above this. */
 const PLAYER_TOP = 396;
 /** The player's picture is this many pixels square. */
@@ -353,7 +353,7 @@ const TITLE_GAP = 10;
  */
 const TITLE_LEFT = 300;
 const TITLE_WIDTH = 680;
-/** The top of the title's box, before a face's lift. */
+/** The top of the title's box, before its font's lift. */
 const TITLE_TOP = 306;
 /** The size of the title at its largest, and the height of the box it fills. */
 const TITLE_SIZE = 58;
@@ -364,18 +364,17 @@ const TITLE_SIZE = 58;
  * not enough).
  */
 function title(look: SetLook): StyleNode {
-  const lift = (TITLE_LIFT[look.display] ?? 0) * TITLE_SIZE;
-  return setText(look, {
+  const node = setText({
     id: 'title',
     visible: 'token.title != null',
     text: '{token.title}',
     x: TITLE_LEFT,
-    y: TITLE_TOP - lift,
+    y: TITLE_TOP,
     size: TITLE_SIZE,
     weight: look.weight.title,
     colour: look.ink,
     align: 'center',
-    font: look.display,
+    role: 'display',
     italic: look.displayItalic,
     spacing: look.titleSpacing,
     upper: look.titleUpper,
@@ -387,11 +386,13 @@ function title(look: SetLook): StyleNode {
       wrap: true,
       lineHeight: 1.1,
       maxWidth: TITLE_WIDTH * 2,
-      maxHeight: PLAYER_TOP - TITLE_GAP - (TITLE_TOP - lift),
+      maxHeight: PLAYER_TOP - TITLE_GAP - TITLE_TOP,
       shrink: 'both',
       minShrink: 0.35,
     },
   });
+  // Its font raises it and gives it the room it is raised by.
+  return withFontPlace(node, titlePlace(PLAYER_TOP - TITLE_GAP));
 }
 
 /** The width of the column the big grade has: from its left edge to the widest accuracy (100.00%) at its right. */
@@ -405,8 +406,9 @@ function grade(look: SetLook): StyleNode[] {
   const visible = 'token.grade != null';
   if (block === null) {
     return [
-      setText(look, {
+      setText({
         id: 'grade',
+        role: 'numbers',
         visible,
         text: '{token.grade}',
         x: 60,
@@ -434,8 +436,9 @@ function grade(look: SetLook): StyleNode[] {
       height: block.height,
       fill: block.fill,
     },
-    setText(look, {
+    setText({
       id: 'grade',
+      role: 'numbers',
       visible,
       text: '{token.grade}',
       x: block.x + block.width / 2,
@@ -455,8 +458,9 @@ function accuracy(look: SetLook): StyleNode[] {
   const plated = look.rankPlate !== null;
   const padX = plated ? 12 : 0;
   return [
-    setText(look, {
+    setText({
       id: 'acc',
+      role: 'numbers',
       visible: 'token.acc != null',
       text: '{token.acc}%',
       x: 520,
@@ -474,8 +478,9 @@ function accuracy(look: SetLook): StyleNode[] {
       padX,
       height: 48.3,
       children: [
-        setText(look, {
+        setText({
           id: 'rank-text',
+          role: 'numbers',
           text: '#{token.rank}',
           x: 0,
           y: 24.15,
@@ -513,8 +518,9 @@ function player(look: SetLook): StyleNode[] {
         padX: COUNTRY_PAD_X,
         height: 34,
         children: [
-          setText(look, {
+          setText({
             id: 'country-text',
+            role: 'body',
             text: '{token.country}',
             x: 0,
             y: 17,
@@ -574,7 +580,7 @@ function player(look: SetLook): StyleNode[] {
             fill: name.bar.colour,
           } as StyleNode,
         ]),
-    setText(look, {
+    setText({
       id: 'name',
       visible: 'token.player != null',
       text: '{token.player}',
@@ -583,7 +589,7 @@ function player(look: SetLook): StyleNode[] {
       size: 46,
       weight: look.weight.name,
       colour: look.ink,
-      font: look.display,
+      role: 'display',
       italic: look.displayItalic,
       shadow: look.shadow,
       extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
@@ -597,7 +603,7 @@ function caption(look: SetLook): StyleNode {
   const size = 66;
   const plain = look.captionAccentPlain;
   const word = (id: string, accent: boolean): StyleNode =>
-    setText(look, {
+    setText({
       id,
       visible: accent ? 'item.accent' : 'not item.accent',
       text: '{item.text}',
@@ -606,7 +612,7 @@ function caption(look: SetLook): StyleNode {
       size,
       weight: look.weight.caption,
       colour: accent ? 'var(--accent)' : look.ink,
-      font: accent && plain ? look.display : look.font,
+      role: accent && plain ? 'display' : 'body',
       italic: accent && plain,
       spacing: accent && plain ? 0 : look.spacing,
       upper: accent && plain ? false : look.upper,

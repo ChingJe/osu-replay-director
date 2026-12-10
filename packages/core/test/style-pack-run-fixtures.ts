@@ -20,6 +20,8 @@ export interface FrameInput {
   values?: Record<string, Value>;
   params?: Record<string, Value>;
   theme?: Record<string, Value>;
+  /** The fonts of the theme's roles, for the packs that place a text by its font. */
+  fonts?: FrameScope['fonts'];
   time?: number;
   play?: PackPlayData | null;
   box?: { width: number; height: number };
@@ -56,7 +58,7 @@ export function playData(
 /** The frame of `manifest` with `input`. */
 export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): FrameNode[] {
   const program = compilePack(manifest);
-  const scope = new FrameScope(program.vars);
+  const scope = new FrameScope(program.vars, input.fonts ?? null);
   scope.values = new Map(Object.entries(input.values ?? {}));
   scope.params = new Map(Object.entries(input.params ?? {}));
   scope.theme = new Map(Object.entries(input.theme ?? {}));

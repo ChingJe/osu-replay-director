@@ -4,10 +4,24 @@
  * under everything and the row of a caption whose words are in two colours.
  */
 
+import type { FontRole } from '../../../theme/theme.ts';
+import { withFontPlace } from '../../run/font-place.ts';
 import type { StyleNode } from '../../types.ts';
+import { glyphPlace } from './font-lifts.ts';
 import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
-/** What a text of a set may say beyond its place and size; the rest comes from the set. */
+/** The theme's font of each role, as a pack names it. */
+const THEME_FONTS: Readonly<Record<FontRole, string>> = {
+  display: 'theme.display',
+  body: 'theme.body',
+  numbers: 'theme.numbers',
+};
+
+/**
+ * What a text of a set may say beyond its place and size; the rest comes from the set. The font
+ * is a role of the thumbnail's theme: `numbers` for the figures, `body` for the labels and
+ * `display` for the title and the name.
+ */
 export interface SetText {
   id: string;
   text: string;
@@ -19,7 +33,7 @@ export interface SetText {
   align?: 'left' | 'center' | 'right';
   /** Letter spacing in sizes of the text. */
   spacing?: number;
-  font?: string;
+  role: FontRole;
   italic?: boolean;
   upper?: boolean;
   shadow?: LookShadow | null;
@@ -32,20 +46,6 @@ export interface SetText {
   /** Anything else a text node takes (a width and a limit, for a text that must fit). */
   extra?: Record<string, unknown>;
 }
-
-/**
- * How far, in sizes of the text, the renderer sets a font's glyphs below where a line box of the
- * same height holds them in a browser: the renderer centres the glyphs it measured, a browser the
- * font's own ascent and descent. The text is lifted by it so that the letters sit where the
- * design has them.
- */
-const GLYPH_DROP: Readonly<Record<string, number>> = {
-  nunito: 0.08,
-  'saira-semi-condensed': 0.012,
-  outfit: 0,
-  newsreader: 0.05,
-  inter: 0,
-};
 
 /** `value` as the operand of an expression. */
 function operand(value: number | string): string {
@@ -60,27 +60,23 @@ function shadowOf(shadow: LookShadow): Record<string, unknown> {
 /**
  * A line of text whose vertical middle is at `y`: the text sits in a box `line` high (the size
  * unless said otherwise), so that what hugs it measures the line and not the font's own height.
+ * Where it sits also depends on the font it is drawn in (see `font-lifts.ts`).
  */
-export function setText(look: SetLook, spec: SetText): StyleNode {
+export function setText(spec: SetText): StyleNode {
   const size = typeof spec.size === 'number' ? spec.size : null;
   const line = spec.line === undefined ? spec.size : spec.line;
-  const drop = GLYPH_DROP[spec.font ?? look.font] ?? 0;
-  const lift = drop === 0 ? '' : ` - ${drop} * ${operand(spec.size)}`;
   const all = [spec.y, line, spec.size];
+  const whole = all.every((value) => typeof value === 'number');
   const boxed =
     line === null
       ? {}
       : {
-          y: all.every((value) => typeof value === 'number')
-            ? Math.round(
-                (spec.y as number) * 100 -
-                  (line as number) * 50 -
-                  drop * (spec.size as number) * 100,
-              ) / 100
-            : `${operand(spec.y)} - ${operand(line)} / 2${lift}`,
+          y: whole
+            ? Math.round((spec.y as number) * 100 - (line as number) * 50) / 100
+            : `${operand(spec.y)} - ${operand(line)} / 2`,
           height: line,
         };
-  return {
+  const node: StyleNode = {
     type: 'text',
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
@@ -89,7 +85,7 @@ export function setText(look: SetLook, spec: SetText): StyleNode {
     y: spec.y,
     align: spec.align ?? 'left',
     valign: 'middle',
-    font: spec.font ?? look.font,
+    font: THEME_FONTS[spec.role],
     size: spec.size,
     weight: spec.weight,
     ...(spec.italic === true ? { italic: true } : {}),
@@ -102,6 +98,7 @@ export function setText(look: SetLook, spec: SetText): StyleNode {
     ...boxed,
     ...spec.extra,
   };
+  return line === null ? node : withFontPlace(node, glyphPlace(whole));
 }
 
 /** Where a plate's text and rule sit: a plate `height` high holds its text in the middle. */

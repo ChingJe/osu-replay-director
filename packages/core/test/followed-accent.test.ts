@@ -2,7 +2,12 @@
 // (the default classic theme, or the classic theme in that accent) are written in the accent, and
 // every theme of any other kind stays.
 import { describe, expect, it } from 'vitest';
-import { applyBuiltinLayoutPreset, BUILTIN_STYLES, withFollowedAccent } from '../src/index.ts';
+import {
+  applyBuiltinLayoutPreset,
+  BUILTIN_STYLES,
+  thumbnailWithSetValues,
+  withFollowedAccent,
+} from '../src/index.ts';
 import type { LayoutPresetParts } from '../src/index.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
@@ -12,11 +17,15 @@ import { newThumbnailDesign } from '../src/thumbnail/edit.ts';
 
 const PINK = '#ff5fa2';
 
-/** The parts of the built-in preset `name`, with a thumbnail in the classic theme. */
+/** The parts of the built-in preset `name`, with a thumbnail in the classic theme as it is stored. */
 function partsOf(name: string): LayoutPresetParts {
   const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.name === name)!;
   const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
-  return { tracks: applied.tracks, scenes: applied.scenes, thumb: newThumbnailDesign() };
+  return {
+    tracks: applied.tracks,
+    scenes: applied.scenes,
+    thumb: newThumbnailDesign(CLASSIC_THEME),
+  };
 }
 
 /** Every theme of the parts. */
@@ -71,5 +80,40 @@ describe('withFollowedAccent', () => {
     const parts = { theme: CLASSIC_THEME };
     expect(withFollowedAccent(parts, PINK).theme).toEqual(classicThemeWithAccent(PINK));
     expect(withFollowedAccent({ theme: DIRECTOR_THEME }, PINK).theme).toEqual(DIRECTOR_THEME);
+  });
+});
+
+describe('withFollowedAccent and the thumbnails of the sets of styles', () => {
+  /** The thumbnail of `style` with the classic theme in `accent` as an older file has it. */
+  const thumbnailOf = (style: string, accent: string) =>
+    thumbnailWithSetValues({
+      ...newThumbnailDesign(classicThemeWithAccent(accent)),
+      styleId: `builtin:thumbnail.${style}`,
+    });
+
+  for (const style of ['arc', 'block', 'hairline', 'arcade']) {
+    it(`follows the accent of the settings in the ${style} thumbnail that has what its style drew with written in`, () => {
+      for (const written of [CLASSIC_THEME.accent, PINK]) {
+        const parts = { thumb: thumbnailOf(style, written) };
+        const next = withFollowedAccent(parts, PINK).thumb!;
+        expect(next.theme).toEqual(thumbnailOf(style, PINK).theme);
+        // It is still that: what the style drew with, and the accent of the settings.
+        expect(next.theme.accent).toBe(PINK);
+        expect(next.theme.baseId).toBe('classic');
+        expect(next.theme.colours.text).not.toBe(CLASSIC_THEME.colours.text);
+      }
+    });
+
+    it(`leaves the ${style} thumbnail in an accent that is neither the settings' nor the default`, () => {
+      const parts = { thumb: thumbnailOf(style, '#12ab34') };
+      expect(withFollowedAccent(parts, PINK).thumb).toBe(parts.thumb);
+    });
+  }
+
+  it('leaves the thumbnail of a style that is not one of the sets in its classic theme as before', () => {
+    const parts = {
+      thumb: { ...newThumbnailDesign(CLASSIC_THEME), styleId: 'example:thumbnail.x' },
+    };
+    expect(withFollowedAccent(parts, PINK).thumb!.theme).toEqual(classicThemeWithAccent(PINK));
   });
 });

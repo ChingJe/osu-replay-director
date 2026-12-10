@@ -4,7 +4,7 @@
  * Gives the field that replaced `typed` (the one of `body` with its name) what was typed in
  * `typed`, its caret and the focus, unless the value it was drawn with changed to something else
  * (an undo, another selection): what the user is typing is never lost to a redraw for another
- * change. A field only entered keeps the focus even when its value changed. Its text is committed when the user is done with it (`whenDone` in `options-form.ts`).
+ * change. A field only entered keeps the focus even when its value changed. Its text is committed when the user is done with it (`whenDone` in `when-done.ts`).
  *
  * A number field cannot say what is selected in it. One whose text is still the one it was
  * drawn with has not been typed in: it was entered by Tab (the browser selects all of it) or
