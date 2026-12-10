@@ -22,6 +22,9 @@ import type {
  */
 const START_LEAD = 0.02;
 
+/** How long a crossfade between two renderings of the song lasts, seconds (see `crossfadeRate`). */
+const CROSSFADE = START_LEAD;
+
 export interface MusicPlayerOptions extends ContextClockOptions {
   /** Node the music is routed to. Defaults to the context's destination. */
   destination?: AudioNodeLike;
@@ -76,6 +79,10 @@ export class MusicPlayer {
   private buffer: AudioBufferLike | null = null;
   /** The audio scheduled for the current anchor: one source, or a stream of rendered pieces. */
   private source: AudioBufferSourceLike | StreamedMusic | null = null;
+  /** The node a time-stretched stream plays through, so that it can be faded: null for a plain source. */
+  private sourceFade: GainNodeLike | null = null;
+  /** Set while a crossfade starts the next source: fades it in from nothing. */
+  private fadingIn = false;
   private playbackRate = 1;
   /** Factor applied to the music's frequencies; see {@link setRate}. */
   private pitch = 1;
@@ -174,6 +181,47 @@ export class MusicPlayer {
     this.pitch = rate;
     source.playbackRate.value = rate;
     return true;
+  }
+
+  /**
+   * Changes the speed and pitch like `setRate`, but the new rendering starts (`START_LEAD`
+   * ahead, as every start does) while the old one keeps playing, and the two are crossfaded over
+   * `CROSSFADE`: no hard stop and no gap. For a stretched song, whose rate cannot glide; a
+   * paused player just takes the rate.
+   */
+  crossfadeRate(rate: number, pitch: number = rate): void {
+    if (!this.playing) {
+      this.setRate(rate, pitch);
+      return;
+    }
+    if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
+    if (!(pitch > 0) || !Number.isFinite(pitch)) throw new RangeError(`Invalid pitch: ${pitch}`);
+    const now = this.clock.now();
+    this.position = this.trackTimeAt(now);
+    const old = this.source;
+    const oldFade = this.sourceFade;
+    this.source = null;
+    this.sourceFade = null;
+    this.playbackRate = rate;
+    this.pitch = pitch;
+    this.updateRenderer();
+    this.fadingIn = true;
+    try {
+      this.play(now);
+    } finally {
+      this.fadingIn = false;
+    }
+    if (old === null) return;
+    const until = now + START_LEAD + CROSSFADE;
+    if (oldFade !== null) {
+      oldFade.gain.setValueAtTime(1, now + START_LEAD);
+      oldFade.gain.linearRampToValueAtTime(0, until);
+    }
+    if (old instanceof StreamedMusic) old.stop(until);
+    else {
+      old.onended = null;
+      old.stop(until);
+    }
   }
 
   /**
@@ -297,9 +345,18 @@ export class MusicPlayer {
     }
     const renderer = this.stretch?.renderer;
     if (renderer !== undefined) {
+      // A stream plays through a node of its own, which a crossfade can ramp.
+      const fade = this.context.createGain();
+      fade.connect(this.gain);
+      if (this.fadingIn) {
+        fade.gain.value = 0;
+        fade.gain.setValueAtTime(0, when);
+        fade.gain.linearRampToValueAtTime(1, when + CROSSFADE);
+      }
+      this.sourceFade = fade;
       this.source = new StreamedMusic({
         context: this.context,
-        destination: this.gain,
+        destination: fade,
         renderer,
         sampleRate: buffer.sampleRate,
         when,
@@ -355,6 +412,8 @@ export class MusicPlayer {
     if (source === null) return;
     trace('player', 'music source stop');
     this.source = null;
+    this.sourceFade?.disconnect();
+    this.sourceFade = null;
     if (source instanceof StreamedMusic) {
       source.stop();
       return;

@@ -112,7 +112,7 @@ export type SessionMusic = Pick<
   'currentTime' | 'contextTimeAt' | 'pause' | 'resume' | 'seek' | 'setRate' | 'isPlaying'
 > &
   /** Only a music that is heard has a mix (the export's clock makes no sound). */
-  Partial<Pick<MusicPlayer, 'setMix' | 'glideRate'>>;
+  Partial<Pick<MusicPlayer, 'setMix' | 'glideRate' | 'crossfadeRate'>>;
 
 /** What the session needs of the hit sound player. */
 export type SessionHitSounds = Pick<
@@ -416,7 +416,10 @@ export class PlaybackSession {
     );
     if (stepped === this.songFactor) return;
     this.songFactor = stepped;
-    music.setRate(this.rate * stepped, this.modsPitch * stepped);
+    // A stepped change is crossfaded: a restart would stop the song hard and leave a gap.
+    if (music.crossfadeRate === undefined)
+      music.setRate(this.rate * stepped, this.modsPitch * stepped);
+    else music.crossfadeRate(this.rate * stepped, this.modsPitch * stepped);
   }
 
   private applyRate(): void {

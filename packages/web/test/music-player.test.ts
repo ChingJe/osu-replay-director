@@ -491,6 +491,47 @@ describe('MusicPlayer', () => {
     expect(first.playbackRate.value).toBeLessThan(0.3);
   });
 
+  it('crossfades a stretched wind-down: the next rendering starts before the old one ends', () => {
+    // DT that keeps the pitch: rate 1.5, pitch 1, so the audio is a stream of rendered pieces.
+    player.setRate(1.5, 1);
+    player.setBuffer(buffer(30));
+    player.start(0);
+    context.advance(500);
+    const steps = 8;
+    for (let step = 1; step <= steps; step++) {
+      const factor = 1 - step / 10;
+      const before = context.gains.length;
+      const now = context.currentTime;
+      player.crossfadeRate(1.5 * factor, factor);
+      // A new stream node was made; the stream before it fades out as this one fades in.
+      expect(context.gains.length).toBe(before + 1);
+      const fresh = context.gains[before]!;
+      const old = context.gains[before - 1]!;
+      expect(fresh.gain.value).toBe(0);
+      const start = now + LEAD;
+      expect(fresh.gain.events).toEqual([
+        { kind: 'set', value: 0, time: start },
+        { kind: 'ramp', value: 1, time: start + LEAD },
+      ]);
+      expect(old.gain.events.slice(-2)).toEqual([
+        { kind: 'set', value: 1, time: start },
+        { kind: 'ramp', value: 0, time: start + LEAD },
+      ]);
+      // No piece of the old stream is stopped before the new one has started: the stops are
+      // scheduled at the end of the crossfade, and the new stream's first piece starts earlier.
+      const stopped = context.sources.filter((source) => source.stopAt !== undefined);
+      expect(stopped.length).toBeGreaterThan(0);
+      for (const source of context.sources.filter((each) => each.outputs.includes(old))) {
+        expect(source.stopAt === undefined || source.stopAt >= start + LEAD - 1e-9).toBe(true);
+      }
+      const first = context.sources.find((source) => source.outputs.includes(fresh))!;
+      expect(first.started!.when).toBeCloseTo(start, 6);
+      context.advance(100);
+    }
+    // The clock was never moved by the crossfades.
+    expect(player.currentTime()).toBeGreaterThan(0);
+  });
+
   it('does not glide a paused player or a time-stretched one', () => {
     expect(player.glideRate(0.5)).toBe(false);
     player.setRate(1.5, 1);

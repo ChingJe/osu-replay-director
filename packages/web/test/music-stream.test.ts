@@ -71,7 +71,9 @@ describe('MusicPlayer with time-stretching', () => {
     for (const source of list) {
       expect(source.playbackRate.value).toBe(1);
       expect(source.started!.offset).toBe(0);
-      expect(source.outputs).toEqual([context.gains[0]]);
+      // A stream plays through a node of its own, which feeds the music's gain.
+      expect(source.outputs).toEqual([context.gains[1]]);
+      expect(context.gains[1]!.outputs).toEqual([context.gains[0]]);
     }
     for (let i = 1; i < list.length; i++) {
       const previous = list[i - 1]!;
