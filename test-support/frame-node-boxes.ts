@@ -11,7 +11,7 @@ import type { Map2 } from './frame-affine.ts';
 export type NodeBox = readonly [number, number, number, number];
 
 /** The box of every group and rectangle of `nodes` (and under them) whose id is in `ids`. */
-function boxesOfIds(
+export function boxesOfIds(
   nodes: readonly FrameNode[],
   ids: ReadonlySet<string>,
   map: Map2 = IDENTITY,
@@ -31,16 +31,4 @@ function boxesOfIds(
         : [];
     return node.type === 'group' ? [...found, ...boxesOfIds(node.children, ids, here)] : found;
   });
-}
-
-/**
- * The plates of the mods row of a thumbnail, whole: a leaning plate (`-lean`) is its body between
- * two ends in a group of its own; the plain row's plates are `mod`, the others' `mod-badge`.
- */
-export function modPlates(frame: readonly FrameNode[]): NodeBox[] {
-  for (const id of ['mod-lean', 'mod', 'mod-badge-lean', 'mod-badge']) {
-    const found = boxesOfIds(frame, new Set([id]));
-    if (found.length > 0) return found;
-  }
-  return [];
 }

@@ -124,9 +124,9 @@ function result(look: SetLook): StyleNode {
 const STARS_X = 470;
 const STARS_GAP = 16;
 const STARS_MIN_SHRINK = 0.5;
-/** How wide the mark of the rating is: the tab's size, or the word STARS at its widest in the shipped body fonts (87). */
+/** How wide the mark of the rating is: the tab's size, or the word STARS at its widest in the shipped body fonts (93.8 in Inter, with its spacing). */
 const STARS_TAB_WIDTH = 92;
-const STARS_WORD_WIDTH = 90;
+const STARS_WORD_WIDTH = 96;
 
 /**
  * The mark and the number of the star rating across the top. The number has the room up to

@@ -14,6 +14,8 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
+import { thumbnailInputs } from '../packages/core/test/thumbnail-pack-fixtures.ts';
+import { WEBSITE_VALUES, played } from '../packages/core/test/thumbnail-states.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
 import type { NodeBox } from '../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../test-support/frame-text-boxes.ts';
@@ -56,6 +58,9 @@ async function save(file: string, url: string): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
 }
+
+/** Three mods, the widest the plain row has to hold. */
+const THREE_MODS = ['DT(1.37x)HRHD', 'HT(0.75x)DT(1.37x)HR', 'DT(1.37x)NCSO'];
 
 describe('the text boxes of the built-in styles in the real fonts', () => {
   /** `base` with `.png`, or with a number before it when another frame has the name. */
@@ -189,6 +194,36 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
           texts: moment!.report.texts,
           plates: moment!.modPlates,
         });
+      }
+    }
+    // The widest rows of three mods (a plain row, which has no fit of its own): a speed mod written
+    // with its rate is nine characters, and a second one in the set is wider still.
+    for (const font of [undefined, 'newsreader', 'nunito'] as const) {
+      const adapted = lookCases((theme) =>
+        font === undefined ? theme : { ...theme, fonts: { ...theme.fonts, body: font } },
+      );
+      for (const found of adapted) {
+        if (found.surface !== 'thumbnail' || found.where !== 'project, fc') continue;
+        for (const mods of THREE_MODS) {
+          const request = {
+            ...found.request,
+            values: thumbnailInputs(played(0, 0, { ...WEBSITE_VALUES, mods }), {
+              avatar: true,
+              background: true,
+            }),
+          } as typeof found.request;
+          const [moment] = await page.evaluate(
+            ([asked, options]) => window.__lookChecks!.run(asked, options),
+            [request, { pictures: false }] as const,
+          );
+          wideFonts.push({
+            where: 'three-mods',
+            look: found.look,
+            font: `${font ?? 'own'} ${mods}`,
+            texts: moment!.report.texts,
+            plates: moment!.modPlates,
+          });
+        }
       }
     }
     // The player card's first state is drawn with each of the country codes: their letters differ.
@@ -341,7 +376,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
           texts: entry.texts,
           plates: entry.plates,
         })),
-      ...wideFonts.filter((entry) => entry.where === 'heavy-mods'),
+      ...wideFonts.filter((entry) => ['heavy-mods', 'three-mods'].includes(entry.where)),
     ];
     for (const row of rows) {
       const chips = row.texts.filter((box) => /^mod(-badge)?-text$/.test(box.id ?? ''));
@@ -364,7 +399,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
           out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
       }
     }
-    expect(rows.length).toBeGreaterThanOrEqual(12);
+    expect(rows.length).toBeGreaterThanOrEqual(12 + 4 * 3 * THREE_MODS.length);
     expect(out).toEqual([]);
   });
 
