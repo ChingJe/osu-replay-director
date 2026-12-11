@@ -27,9 +27,12 @@ let longClip = '';
 /** What identifies the processes of this test's ffmpeg: the temporary folder their files are in. */
 const marker = (): string => path.basename(launched.tempDir);
 
+/** Listing the processes takes a while on Windows, so it is asked less often there. */
+const POLL_MS = process.platform === 'win32' ? 1000 : 100;
+
 /** The ffmpeg processes of this test that are running. */
-function ffmpegProcesses(): number[] {
-  return programProcesses('ffmpeg', marker()).map((entry) => entry.pid);
+async function ffmpegProcesses(): Promise<number[]> {
+  return (await programProcesses('ffmpeg', marker())).map((entry) => entry.pid);
 }
 
 /**
@@ -62,9 +65,9 @@ async function startConversion(): Promise<void> {
   );
   // The detector itself works: ffmpeg is there to be found while it converts.
   await until(
-    async () => ffmpegProcesses().length,
+    () => ffmpegProcesses().then((pids) => pids.length),
     (count) => count > 0,
-    { timeoutMs: 10_000 },
+    { timeoutMs: 10_000, intervalMs: POLL_MS },
   );
 }
 
@@ -103,9 +106,9 @@ describeWithFfmpeg('a conversion that is stopped', () => {
     await job.locator('[data-media-cancel]').click();
     await page.waitForSelector('[data-job]', { state: 'detached', timeout: 30_000 });
     await until(
-      async () => ffmpegProcesses(),
+      () => ffmpegProcesses(),
       (pids) => pids.length === 0,
-      { timeoutMs: 15_000 },
+      { timeoutMs: 15_000, intervalMs: POLL_MS },
     );
     expect(await importLeftovers(launched.tempDir)).toEqual([]);
     const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
@@ -123,21 +126,21 @@ describeWithFfmpeg('a conversion that is stopped', () => {
       await page.click(`${QUIT_QUESTION} [data-action="cancel"]`);
       await page.waitForSelector(QUIT_QUESTION, { state: 'detached' });
       expect(await page.locator('[data-job]').count()).toBe(1);
-      expect(ffmpegProcesses().length).toBeGreaterThan(0);
+      expect(await ffmpegProcesses()).not.toHaveLength(0);
     });
 
     it('ends the application and ffmpeg when the answer is Quit anyway', async () => {
       // The conversion of the test before is still running; otherwise this would pass for nothing.
-      expect(ffmpegProcesses().length).toBeGreaterThan(0);
+      expect(await ffmpegProcesses()).not.toHaveLength(0);
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
       await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
       const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
       await page.click(`${QUIT_QUESTION} [data-action="confirm"]`);
       await closed;
       await until(
-        async () => ffmpegProcesses(),
+        () => ffmpegProcesses(),
         (pids) => pids.length === 0,
-        { timeoutMs: 15_000 },
+        { timeoutMs: 15_000, intervalMs: POLL_MS },
       );
     });
 
