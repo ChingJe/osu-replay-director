@@ -572,7 +572,7 @@ export function groupsMarked(
  * rows and their keyframe rows (`ofId` is the id the row belongs to), `data-lit` on the rows of
  * the folder or the track the drop would join.
  */
-function reorderAttrs(
+export function reorderAttrs(
   marks: ReorderMarks | null,
   ofId: string,
   own: string | null,

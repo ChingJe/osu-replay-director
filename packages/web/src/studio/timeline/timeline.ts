@@ -688,6 +688,8 @@ export class StudioTimeline {
 
   private afterDrag(): void {
     this.dropLine.hidden = true;
+    // Marks of a drag that ended without its own finish or cancel must not stay.
+    this.reorder = null;
   }
 
   /** Takes back the drag in progress (Esc); returns whether there was one. */

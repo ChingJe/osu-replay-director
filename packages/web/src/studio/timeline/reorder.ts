@@ -44,6 +44,8 @@ export function reorderDrag(
   const x0 = event.clientX;
   const y0 = event.clientY;
   let moved = false;
+  /** What the rows were last marked with (null: not yet). */
+  let marked: string | null = null;
   let edit: ReturnType<typeof planDrop>['edit'] = null;
   const rows = (): DropRow[] => {
     const result: DropRow[] = [];
@@ -99,10 +101,15 @@ export function reorderDrag(
       dropLine.dataset.indent = String(plan.line.indent);
     }
     // The marks are drawn with the rows, so a redraw while the pointer is held keeps them.
-    host.mark({
-      dragged,
-      lit: plan.lit === null ? null : { id: plan.lit, onto: plan.onto },
-    });
+    // Only a change of the lit folder draws again (the dragged set is fixed for the drag).
+    const key = plan.lit === null ? '' : `${plan.onto ? 'onto' : 'on'}:${plan.lit}`;
+    if (key !== marked) {
+      marked = key;
+      host.mark({
+        dragged,
+        lit: plan.lit === null ? null : { id: plan.lit, onto: plan.onto },
+      });
+    }
     state.say(plan.text);
   };
   return {
