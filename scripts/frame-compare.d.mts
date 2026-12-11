@@ -6,3 +6,4 @@ export function parseArguments(
 export function linkLocalData(source: string, target: string): Promise<void>;
 export function removeLinkedView(view: string): Promise<void>;
 export function isInside(inner: string, outer: string): boolean;
+export function isInsideReal(inner: string, outer: string): Promise<boolean>;

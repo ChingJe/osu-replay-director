@@ -22,6 +22,7 @@ import {
   lstat,
   mkdir,
   mkdtemp,
+  realpath,
   readdir,
   rm,
   rmdir,
@@ -32,7 +33,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { root, runNpm } from './lib.mjs';
+import { root, startNpm } from './lib.mjs';
 
 export const DEFAULT_BASE = 'origin/main';
 
@@ -84,7 +85,13 @@ export async function linkLocalData(source, target) {
     const from = path.join(source, entry.name);
     const to = path.join(target, entry.name);
     // `stat` follows a link, so a linked folder is linked as a folder too.
-    const folder = (await stat(from)).isDirectory();
+    let folder;
+    try {
+      folder = (await stat(from)).isDirectory();
+    } catch {
+      console.warn(`Skipped ${from}: a link that points nowhere`);
+      continue;
+    }
     try {
       await symlink(from, to, folder ? 'junction' : 'file');
     } catch {
@@ -118,10 +125,16 @@ export async function removeLinkedView(view) {
   await rm(view, { recursive: true, force: true });
 }
 
-/** Whether `inner` is `outer` or lies inside it. */
+/** Whether `inner` is `outer` or lies inside it (compared as written, not through links). */
 export function isInside(inner, outer) {
   const relative = path.relative(path.resolve(outer), path.resolve(inner));
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  const outside = relative === '..' || relative.startsWith(`..${path.sep}`);
+  return !outside && !path.isAbsolute(relative);
+}
+
+/** Like `isInside`, through links: both folders must exist. */
+export async function isInsideReal(inner, outer) {
+  return isInside(await realpath(inner), await realpath(outer));
 }
 
 const git = (args, cwd = root) =>
@@ -136,12 +149,37 @@ function baseCommit(base, cwd = root) {
   return found.stdout.trim();
 }
 
+/** The npm child that is running, so a signal can stop it by its process id. */
+let running = null;
+
+/** Runs `npm <args>` and resolves with its exit code (1 when it was killed by a signal). */
+function runNpmTracked(args, options) {
+  return new Promise((resolve, reject) => {
+    const child = startNpm(args, options);
+    running = child;
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      running = null;
+      resolve(code ?? 1);
+    });
+  });
+}
+
+/** Stops the running npm child by its process id and waits (briefly) for it to end. */
+async function stopRunning() {
+  const child = running;
+  if (child === null || child.pid === undefined) return;
+  const ended = new Promise((resolve) => child.once('exit', resolve));
+  child.kill('SIGTERM');
+  await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, 10_000))]);
+}
+
 /** Runs the frame suite in `cwd` in `mode` against the local data folder `localData`. */
 function runSuite(cwd, mode, localData, cases) {
   const env = { ...process.env, ORD_LOCAL_DATA: localData, ORD_FRAME_BASELINE: mode };
   if (cases) env.ORD_FRAME_CASES = cases;
   else delete env.ORD_FRAME_CASES;
-  return runNpm(['run', 'test:e2e', '--', 'e2e/default-frames.e2e.ts'], { cwd, env });
+  return runNpmTracked(['run', 'test:e2e', '--', 'e2e/default-frames.e2e.ts'], { cwd, env });
 }
 
 async function main() {
@@ -150,10 +188,13 @@ async function main() {
     throw new Error(`${path.join(options.casesDir, 'cases.json')} is missing (--cases-dir).`);
   }
   if (options.workDir !== null) {
-    if (isInside(options.workDir, root) || isInside(options.workDir, options.casesDir)) {
+    await mkdir(options.workDir, { recursive: true });
+    if (
+      (await isInsideReal(options.workDir, root)) ||
+      (await isInsideReal(options.workDir, options.casesDir))
+    ) {
       throw new Error('--work-dir must not be inside the checkout or the cases folder.');
     }
-    await mkdir(options.workDir, { recursive: true });
   }
   const localSource = process.env.ORD_LOCAL_DATA
     ? path.resolve(process.env.ORD_LOCAL_DATA)
@@ -164,30 +205,44 @@ async function main() {
   const baseTree = path.join(work, 'base');
   const localView = path.join(work, 'local');
   let made = false;
-  let cleaned = false;
-  const cleanUp = async () => {
-    if (cleaned) return;
-    cleaned = true;
+  const removeAll = async () => {
     if (options.keep) {
       console.info(`Kept ${work}`);
       if (made) console.info(`Remove its worktree with: git worktree remove --force ${baseTree}`);
       return;
     }
+    let removeFailed = false;
     if (made) {
       const removed = git(['worktree', 'remove', '--force', baseTree]);
-      if (removed.status !== 0) {
+      removeFailed = removed.status !== 0;
+      if (removeFailed) {
         console.error(`Could not remove the worktree ${baseTree}: ${removed.stderr.trim()}`);
       }
     }
-    await removeLinkedView(localView);
-    await rm(work, { recursive: true, force: true });
-    if (made) git(['worktree', 'prune']);
+    try {
+      await removeLinkedView(localView);
+      await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    } catch (error) {
+      console.error(`Could not remove ${work}: ${error.message}`);
+      console.error(`Remove it by hand, and run \`git worktree prune\` if the worktree is gone.`);
+      return;
+    }
+    // Only after a failed remove, whose folder is gone now: prune forgets only missing worktrees.
+    if (removeFailed) git(['worktree', 'prune']);
     console.info(`Removed ${work}`);
+  };
+  // One cleanup, shared by the normal end and a signal: each awaits the same promise.
+  let cleanup = null;
+  const cleanUp = () => {
+    cleanup ??= removeAll();
+    return cleanup;
   };
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => {
-      console.error(`${signal}: cleaning up ${work}`);
-      void cleanUp().finally(() => process.exit(130));
+      console.error(`${signal}: stopping and cleaning up ${work}`);
+      void stopRunning()
+        .then(cleanUp)
+        .finally(() => process.exit(130));
     });
   }
   try {
@@ -209,7 +264,7 @@ async function main() {
     if (existsSync(helper)) {
       await cp(helper, path.join(baseTree, 'helpers', 'ord-helper', 'dist'), { recursive: true });
     }
-    let code = await runNpm(['ci'], { cwd: baseTree });
+    let code = await runNpmTracked(['ci'], { cwd: baseTree });
     if (code !== 0) return code;
     console.info('Recording the base commit...');
     code = await runSuite(baseTree, 'record', localView, options.cases);

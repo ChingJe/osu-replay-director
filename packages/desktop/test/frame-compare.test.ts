@@ -1,10 +1,11 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, symlink, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_BASE,
   isInside,
+  isInsideReal,
   linkLocalData,
   parseArguments,
   removeLinkedView,
@@ -68,6 +69,17 @@ describe('the local data view of the frame compare script', () => {
     expect(await readFile(path.join(dir, 'view', 'replays', 'a.osr'), 'utf8')).toBe('x');
   });
 
+  it('skips a link that points nowhere', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-link-'));
+    folders.push(dir);
+    const source = path.join(dir, 'source');
+    await mkdir(source);
+    await writeFile(path.join(source, 'paths.json'), '{}');
+    await symlink(path.join(dir, 'missing'), path.join(source, 'broken'));
+    await linkLocalData(source, path.join(dir, 'view'));
+    expect(await readdir(path.join(dir, 'view'))).toEqual(['paths.json']);
+  });
+
   it('removes the view without touching what its links point to', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-link-'));
     folders.push(dir);
@@ -92,5 +104,16 @@ describe('the folder check of the frame compare script', () => {
     expect(isInside(path.resolve('a'), path.resolve('a'))).toBe(true);
     expect(isInside(path.resolve('ab'), path.resolve('a'))).toBe(false);
     expect(isInside(path.resolve('c'), path.resolve('a'))).toBe(false);
+    expect(isInside(path.resolve('a', '..x'), path.resolve('a'))).toBe(true);
+    expect(isInside(path.resolve('..x'), path.resolve('a'))).toBe(false);
+  });
+
+  it('sees through a link that points into the folder', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-link-'));
+    folders.push(dir);
+    await mkdir(path.join(dir, 'checkout'));
+    await symlink(path.join(dir, 'checkout'), path.join(dir, 'alias'), 'junction');
+    expect(await isInsideReal(path.join(dir, 'alias'), path.join(dir, 'checkout'))).toBe(true);
+    expect(await isInsideReal(dir, path.join(dir, 'checkout'))).toBe(false);
   });
 });

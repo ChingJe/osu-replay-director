@@ -45,6 +45,17 @@ function npmCommand(args) {
   return { command: windows ? 'npm.cmd' : 'npm', args, options: { shell: windows } };
 }
 
+/** Starts `npm <args>` with inherited output and returns the child, for a caller that may stop it. */
+export function startNpm(args, options = {}) {
+  const started = npmCommand(args);
+  return spawn(started.command, started.args, {
+    stdio: 'inherit',
+    windowsHide: true,
+    ...started.options,
+    ...options,
+  });
+}
+
 /** Runs `npm <args>` with the npm that started this script when possible. */
 export function runNpm(args, options = {}) {
   const started = npmCommand(args);
