@@ -19,7 +19,10 @@ export const COMBO_BOX = builtinManifest({
   vars: { show: 'var(--max) and beatmap.maxCombo != null' },
   root: [
     ...plateNodes(),
-    { ...themeLabel({ id: 'label', text: 'Combo', y: 32, size: 13 }), x: PADDING },
+    {
+      ...themeLabel({ id: 'label', text: 'Combo', y: 32, size: 13, fitsSpacing: true }),
+      x: PADDING,
+    },
     {
       type: 'group',
       id: 'numbers',

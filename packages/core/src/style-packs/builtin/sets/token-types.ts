@@ -732,6 +732,12 @@ export interface SetTokens {
   /** The component theme the set comes with (its `baseId` is the set's id). */
   readonly theme: Readonly<ComponentTheme>;
   /**
+   * The letter spacing, in em, the set's labels were made for: the widest spacing of the themes
+   * the built-in layout presets draw the set with. The labels that would run into something at a
+   * wider spacing say so (`fitSpacing`) and are drawn smaller instead of wider.
+   */
+  readonly fitSpacing: number;
+  /**
    * The hard shadow under the set's text, offset right and down and not blurred; null for a set
    * whose text stands without one. The theme's own text shadow is off in the set's theme.
    */

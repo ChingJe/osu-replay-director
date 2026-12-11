@@ -35,6 +35,8 @@ export interface FactsSpec {
   /** The size of the figures: the height of the lines between them. */
   readonly size: number;
   readonly facts: readonly Fact[];
+  /** The labels are drawn smaller, not wider, at a letter spacing wider than the look's own. */
+  readonly fitsSpacing?: boolean;
   /** The facts fade in one after another from this timing. */
   readonly enter: Timing;
 }
@@ -125,7 +127,9 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           // The figure has the look's shadow; what stands beside it has none.
           flat: index > 0,
           // A label is in the theme's capitals and letter spacing where it has them.
-          ...(index > 0 ? { caption: true } : {}),
+          ...(index > 0
+            ? { caption: true, ...(spec.fitsSpacing === true ? { fitsSpacing: true } : {}) }
+            : {}),
           ...(piece.visible === undefined ? {} : { visible: piece.visible }),
           ...(piece.opacity === undefined ? {} : { extra: { opacity: piece.opacity } }),
         }),

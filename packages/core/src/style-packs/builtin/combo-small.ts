@@ -2,8 +2,10 @@ import {
   FREE_TEXT_VARS,
   SHADOW_COLOUR_WITHOUT_GROW,
   SMALL_TEXT_BASELINE,
+  STANDALONE_FIT_SPACING,
   TEXT_CENTRE_Y,
   builtinManifest,
+  fitSpacingIn,
 } from './shared.ts';
 
 /** The combo with its `x` in the theme's numbers font, then a small `Combo` label beside it. */
@@ -61,6 +63,7 @@ export const COMBO_SMALL = builtinManifest({
               size: 13,
               weight: 600,
               letterSpacing: 'theme.letterSpacing * 13',
+              fitSpacing: fitSpacingIn(STANDALONE_FIT_SPACING),
               colour: 'theme.muted',
               uppercase: 'theme.uppercase',
               shadow: { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' },

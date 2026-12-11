@@ -53,7 +53,16 @@ export const PP_BOX = builtinManifest({
       children: [
         ...plateNodes(),
         ...cornerNodes(),
-        { ...themeLabel({ id: 'label', text: '{var(--label)}', y: 32, size: 13 }), x: 16 },
+        {
+          ...themeLabel({
+            id: 'label',
+            text: '{var(--label)}',
+            y: 32,
+            size: 13,
+            fitsSpacing: true,
+          }),
+          x: 16,
+        },
         {
           type: 'group',
           id: 'numbers',

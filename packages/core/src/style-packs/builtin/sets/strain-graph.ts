@@ -1,5 +1,6 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
+import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES, boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
@@ -102,16 +103,19 @@ function barsGraph(
             width: `${FIT_WIDTH} - ${title.x}`,
             layout: { direction: 'row', gap: 14, align: 'start' },
             children: [
-              setText(tokens, {
-                id: 'title-name',
-                text: 'Strain',
-                y: title.height / 2,
-                size: title.size,
-                weight: tokens.labelWeight,
-                font: 'theme.body',
-                uppercase: true,
-                letterSpacing: `theme.letterSpacing * ${title.size}`,
-              }),
+              {
+                ...setText(tokens, {
+                  id: 'title-name',
+                  text: 'Strain',
+                  y: title.height / 2,
+                  size: title.size,
+                  weight: tokens.labelWeight,
+                  font: 'theme.body',
+                  uppercase: true,
+                  letterSpacing: `theme.letterSpacing * ${title.size}`,
+                }),
+                fitSpacing: fitSpacingIn(tokens.fitSpacing),
+              },
               ...(title.swatch === null
                 ? []
                 : [
@@ -129,6 +133,7 @@ function barsGraph(
                   id: 'title-skills',
                   text: "{var(--showReading) ? 'Aim + speed + reading' : 'Aim + speed'}",
                   size: title.skillsSize,
+                  fitsSpacing: true,
                   y: title.height / 2 + 0.5,
                 }),
                 // The skills follow the theme's letter case, or are in capitals like the name.

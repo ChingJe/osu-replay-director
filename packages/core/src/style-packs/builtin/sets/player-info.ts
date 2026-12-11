@@ -187,6 +187,7 @@ function rankBlock(
           setLabel(tokens, {
             id: `${spec.id}-label`,
             text: spec.label,
+            fitsSpacing: true,
             y: middle + baselineDrop(secondary, label),
             maxWidth: spec.labelWidth,
             ...(spec.labelVisible === undefined ? {} : { visible: spec.labelVisible }),

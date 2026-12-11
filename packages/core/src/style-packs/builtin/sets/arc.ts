@@ -8,6 +8,7 @@ export const ARC_TOKENS: SetTokens = {
   description:
     'Information along the top and bottom and in the side columns, clear of the playfield.',
   theme: ARC_THEME,
+  fitSpacing: 0.06,
   shadow: { x: 1, y: 2 },
   slant: 14,
   ramp: { label: 13, secondary: 20, primary: 28 },

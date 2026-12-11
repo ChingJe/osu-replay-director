@@ -170,6 +170,12 @@ export interface CardTokens {
   readonly description: string;
   /** The theme the look is made for: its layout preset's. */
   readonly theme: Readonly<ComponentTheme>;
+  /**
+   * The letter spacing, in em, the look's labels were made for: the widest spacing of the themes
+   * the built-in layout presets draw the look with. The labels that would run into something at a
+   * wider spacing say so (`fitSpacing`) and are drawn smaller instead of wider.
+   */
+  readonly fitSpacing: number;
   readonly background: CardBackground;
   /** The corner radius is the theme's, at most this. */
   readonly radiusCap: number;
@@ -247,6 +253,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   name: 'Arc',
   description: 'A banner over a panel of figures and charts, in the colours of the theme.',
   theme: ARC_THEME,
+  fitSpacing: 0.08,
   background: CARD_BACKGROUND,
   radiusCap: 14,
   textShadow: { x: 0, y: 2, alpha: 0.55 },
@@ -286,6 +293,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   name: 'Block',
   description: 'Square blocks in black and yellow, with heavy frames.',
   theme: BLOCK_THEME,
+  fitSpacing: 0.12,
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: null,
@@ -325,6 +333,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   name: 'Hairline',
   description: 'Figures and thin lines straight on the background, in serif italic and light type.',
   theme: HAIRLINE_THEME,
+  fitSpacing: 0.2,
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: null,
@@ -364,6 +373,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   name: 'Arcade',
   description: 'Slanted plates on hard shadows, with thick rings and a lime accent.',
   theme: ARCADE_THEME,
+  fitSpacing: 0.04,
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: { x: 3, y: 3, alpha: 1 },

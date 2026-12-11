@@ -473,6 +473,7 @@ function bestScores(context: PartContext): StyleNode {
         colour: 'theme.muted',
         flat: true,
         caption: true,
+        fitsSpacing: true,
         extra: { opacity: motions.progress({ delay: 420, duration: 400 }) },
       }),
       cardText(context, {
@@ -485,6 +486,7 @@ function bestScores(context: PartContext): StyleNode {
         colour: ACCENT,
         flat: true,
         caption: true,
+        fitsSpacing: true,
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
