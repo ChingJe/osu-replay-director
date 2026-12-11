@@ -212,15 +212,35 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
   });
 }
 
-/** The accuracy line of a set without blocks: the accuracy and the grade after it, in a row. */
+/**
+ * The room kept for the grade after the accuracy, as an expression: a letter of the grade's
+ * size, per letter of the grade, or nothing when the grade is off.
+ */
+function gradeRoom(tokens: SetTokens): string {
+  return `(var(--grade) ? length(grade ?? '') * ${Math.round(tokens.topRow.size * 0.9)} : 0)`;
+}
+
+/**
+ * The accuracy line of a set without blocks: the accuracy and the grade after it, in a row. The
+ * two share the box's width, so that a full "100.00%" with a two-letter grade is drawn smaller
+ * to fit it instead of starting left of the box; they stay as they are for any ordinary accuracy.
+ */
 function accuracyLine(tokens: SetTokens, shape: TopRowPlain): StyleNode {
+  const room = gradeRoom(tokens);
   return {
     type: 'group',
     id: 'line',
     width: 'box.width',
     layout: { direction: 'row', gap: shape.gradeGap, align: 'end' },
     children: [
-      number(tokens, { id: 'value', text: '{accuracy.text}%', align: 'right', tabular: true }),
+      number(tokens, {
+        id: 'value',
+        text: '{accuracy.text}%',
+        align: 'right',
+        tabular: true,
+        maxWidth: `box.width - ${shape.gradeGap} * (var(--grade) ? 1 : 0) - ${room}`,
+        shrink: 'both',
+      }),
       number(tokens, {
         id: 'grade',
         visible: 'var(--grade)',
@@ -228,6 +248,8 @@ function accuracyLine(tokens: SetTokens, shape: TopRowPlain): StyleNode {
         align: 'right',
         weight: 900,
         colour: shape.gradeColour,
+        maxWidth: room,
+        shrink: 'both',
       }),
     ],
   };
