@@ -12,7 +12,7 @@ import {
   parseArguments,
   repeat,
   selectTestFiles,
-} from '../../../scripts/repeat-changed-tests.mjs';
+} from '../repeat-changed-tests.mjs';
 
 describe('the arguments of the repeat script', () => {
   it('default to 20 runs, 15 minutes and origin/main', () => {
@@ -80,6 +80,7 @@ describe('the unit-test files picked from the changed files', () => {
     expect(isUnitTestFile('packages/server/test/convert-real.test.ts')).toBe(false);
     expect(isUnitTestFile('packages/web/test/replay-real-data.test.ts')).toBe(false);
     expect(isUnitTestFile('packages/web/test/realm.test.ts')).toBe(true);
+    expect(isUnitTestFile('scripts/test/pr-title.test.ts')).toBe(true);
   });
 
   it('are none when nothing changed', () => {

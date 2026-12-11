@@ -4,8 +4,8 @@
 //
 //   node scripts/repeat-changed-tests.mjs [--runs 20] [--budget-minutes 15] [--base origin/main] [--all]
 //
-// The files are those that vitest.config.ts includes (`packages/*/test/**/*.test.ts` and
-// `e2e/**/*.test.ts`), without the ones that need real data, that differ between the
+// The files are those that vitest.config.ts includes (`packages/*/test/**/*.test.ts`,
+// `scripts/test/**/*.test.ts` and `e2e/**/*.test.ts`), without the ones that need real data, that differ between the
 // merge base with the base branch and HEAD (the base also comes from REPEAT_BASE_REF). The run
 // stops at the first failure and says which run it was (exit 1). A run that would not fit the
 // time budget (judged by the longest run so far) is not started: the script then says how many
@@ -60,7 +60,7 @@ export function parseArguments(argv, env = {}) {
 export function isUnitTestFile(file) {
   const name = file.replaceAll('\\', '/');
   // The same files as `include` in vitest.config.ts.
-  if (!/^(packages\/[^/]+\/test|e2e)\/.*\.test\.ts$/.test(name)) return false;
+  if (!/^(packages\/[^/]+\/test|scripts\/test|e2e)\/.*\.test\.ts$/.test(name)) return false;
   return !/-real(-data)?\.test\.ts$/.test(name);
 }
 

@@ -1,12 +1,12 @@
-// Fails when a test (packages/*/test, test-support, e2e) waits by a fixed time of its own: it
+// Fails when a test (packages/*/test, scripts/test, test-support, e2e) waits by a fixed time of its own: it
 // imports or calls `sleep`, calls Playwright's `waitForTimeout`, builds a promise around
 // `setTimeout`, or uses the promise form of `node:timers`. A fixed time is a guess that a busy
 // machine can prove wrong. A unit test waits for the thing itself with `until`, lets the event
 // loop turn with `nextTurn`, and keeps `quietFor` for a stretch in which nothing may happen; all
 // three live in test-support/timing.ts, the one file that may use timers. An end-to-end test
-// waits with Playwright's own waiting or with `until` and `waitForStableLayout`, and lets real
+// waits with Playwright's own waiting or with `untilValue` and `waitForStableLayout`, and lets real
 // time pass only through the named helpers of e2e/timing.ts (`quietFor`, `playFor`, `letTimePass`,
-// `spacedBy`, `sampleEvery`); that file, the polling helper in e2e/launch.ts and the deadline in
+// `spacedBy`, `sampleEvery`, and the polling helper `untilValue`); that file and the deadline in
 // e2e/layout.ts are the only e2e files that may use timers. The files are .ts, .tsx, .mts, .js,
 // .mjs and .cjs. Comments and the contents of string literals are not read, so a script that runs
 // inside a page (as text) and a test of this check are not mistaken for waits.
@@ -18,15 +18,10 @@ import { root } from './lib.mjs';
 import { blanked, closing } from './source-text.mjs';
 
 const ADVICE =
-  'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `until` from e2e/launch.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
+  'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `untilValue` from e2e/timing.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
 
 /** The files allowed to use timers: the unit-test timing helpers, and the e2e ones (helpers, a poll loop, a deadline). */
-const TIMER_FILES = new Set([
-  'test-support/timing.ts',
-  'e2e/timing.ts',
-  'e2e/launch.ts',
-  'e2e/layout.ts',
-]);
+const TIMER_FILES = new Set(['test-support/timing.ts', 'e2e/timing.ts', 'e2e/layout.ts']);
 
 /** Position of the `(` of `new Promise<...>(`, after the type arguments when there are any; -1 if none. */
 function openOfConstructor(text, from) {
@@ -133,6 +128,7 @@ async function main() {
     ...(
       await Promise.all(packages.map((name) => filesUnder(`packages/${name}/test`, () => true)))
     ).flat(),
+    ...(await filesUnder('scripts/test', () => true)),
     ...(await filesUnder('test-support', (file) => !TIMER_FILES.has(file))),
     ...(await filesUnder('e2e', (file) => !TIMER_FILES.has(file))),
   ];

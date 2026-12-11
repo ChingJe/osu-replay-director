@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 const { parseArgs, picturesRefusal, dryRunReport, identityRefusal, withoutCredentials } =
-  (await import(new URL('../../../scripts/site-publish.mjs', import.meta.url).href)) as {
+  (await import(new URL('../site-publish.mjs', import.meta.url).href)) as {
     parseArgs: (argv: string[]) => { push: boolean } | { error: string };
     picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
     identityRefusal: (identity: { name: string; email: string }) => string | null;

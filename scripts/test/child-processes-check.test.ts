@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findUnhiddenChildren } from '../../../scripts/check-child-processes.mjs';
+import { findUnhiddenChildren } from '../check-child-processes.mjs';
 
 const lines = (text: string) => findUnhiddenChildren(text).map((found) => found.line);
 const IMPORT = "import { spawn, spawnSync, execFile } from 'node:child_process';";

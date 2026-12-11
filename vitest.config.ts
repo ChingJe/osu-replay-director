@@ -10,7 +10,7 @@ const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || Math.min(8, availab
 
 export default defineConfig({
   test: {
-    include: ['packages/*/test/**/*.test.ts', 'e2e/**/*.test.ts'],
+    include: ['packages/*/test/**/*.test.ts', 'scripts/test/**/*.test.ts', 'e2e/**/*.test.ts'],
     environment: 'node',
     globalSetup: ['test-support/global-setup.ts'],
     setupFiles: ['test-support/test-hooks-off.ts'],
