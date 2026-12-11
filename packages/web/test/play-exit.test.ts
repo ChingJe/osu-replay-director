@@ -54,4 +54,38 @@ describe('leaving the playback', () => {
     expect(dispose).toHaveBeenCalledTimes(1);
     expect(onExit).toHaveBeenCalledTimes(1);
   });
+
+  it('can be asked again after the saves could not be settled', async () => {
+    const answers = [Promise.reject(new Error('write failed')), Promise.resolve(true)];
+    const { ctx, onExit } = contextWith(() => answers.shift()!);
+    const unhandled: unknown[] = [];
+    const note = (reason: unknown): void => void unhandled.push(reason);
+    process.on('unhandledRejection', note);
+    ctx.exit();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', note);
+    ctx.exit();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not leave again once it has left, and goes on with the latest named target', async () => {
+    const settles: ((leave: boolean) => void)[] = [];
+    const { ctx, dispose, onExit } = contextWith(
+      () => new Promise<boolean>((resolve) => settles.push(resolve)),
+    );
+    const play = { id: 'play' } as never;
+    ctx.exit(play);
+    ctx.exit();
+    for (const settle of settles) settle(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    ctx.exit();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledWith(play, undefined);
+  });
 });

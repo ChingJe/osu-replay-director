@@ -83,6 +83,6 @@ async function waitOnScreen(page: Page, selector: string, timeout = 30_000): Pro
  * test that acts on the library or on the saved files waits through this.
  */
 export async function leaveToLibrary(page: Page, ready = '.library-top'): Promise<void> {
-  await page.click('button:has-text("Library")');
+  await clickOnScreen(page, 'button:has-text("Library")');
   await waitOnScreen(page, ready);
 }
