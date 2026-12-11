@@ -281,3 +281,14 @@ export function fittingNodes(node: unknown, found: FittingNode[] = []): FittingN
   }
   return found;
 }
+
+/** `node` with every `fitSpacing` taken out (a manifest or any part of one). */
+export function withoutFitSpacing(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutFitSpacing);
+  if (typeof node !== 'object' || node === null) return node;
+  return Object.fromEntries(
+    Object.entries(node)
+      .filter(([key]) => key !== 'fitSpacing')
+      .map(([key, value]) => [key, withoutFitSpacing(value)]),
+  );
+}

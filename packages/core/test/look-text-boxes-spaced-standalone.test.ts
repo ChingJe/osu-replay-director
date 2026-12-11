@@ -1,12 +1,11 @@
 /**
- * The standalone styles that read the theme's letter spacing, in each of the six built-in themes, with the letters spaced by 0.5 em and the labels in capitals, in each of the 21
+ * The standalone styles that read the theme's spacing, in each built-in theme, drawn with the letters spaced by 0.5 em and the labels in capitals, in each of the 21
  * combinations of fonts (the theme's own, each role in each shipped font, all three roles in one
- * font), measured with the real widths of the fonts: they have no problem that the same fonts have
- * not at the spacing the style was made for, capitals too (`look-text-boxes-spaced-allowed.ts` lists
- * the ones let pass, with the reasons). Widths only grow with the spacing, so 0.5 em covers every
- * spacing a theme can have. What is made smaller for the spacing is made no smaller than 0.5 (0.45 in a combination of fonts that is not the theme's own)
- * (a label as narrow as 0.45 of what it is at the spacing the style was made for is still read at
- * 10 px or more on a card) and says the same thing.
+ * font) and measured with the real widths of the fonts. They have no problem that the same fonts
+ * do not have at the spacing the style was made for, capitals too; the ones let pass are in
+ * `look-text-boxes-spaced-allowed.ts`. What is made smaller for the spacing is no smaller than
+ * 0.5 of its width at that spacing in the theme's own fonts and 0.45 in any combination (a label of 11 to 13 px may get as small as 5 to 6 px),
+ * and says the same thing.
  */
 import { describe, expect, it } from 'vitest';
 import { SPACED_EXCEPTIONS } from './look-text-boxes-spaced-allowed.ts';

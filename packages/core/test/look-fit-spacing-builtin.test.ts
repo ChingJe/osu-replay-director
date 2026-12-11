@@ -8,6 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { cardText } from '../src/style-packs/builtin/cards/parts/common.ts';
+import type { PartContext } from '../src/style-packs/builtin/cards/parts/common.ts';
+import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -147,4 +150,18 @@ describe('the badges label of the player card with the letters spaced wide', () 
       expect(looked).toBeGreaterThanOrEqual(4);
     });
   }
+});
+
+describe('a card text that fits its letter spacing', () => {
+  const context = { tokens: ARC_CARD_TOKENS } as unknown as PartContext;
+  const spec = { id: 'x', text: 'x', size: 20, weight: 400, colour: 'theme.text' } as const;
+
+  it('is refused when it is not a caption, which has no letter spacing to fit', () => {
+    expect(() => cardText(context, { ...spec, fitsSpacing: true })).toThrow(/not a caption/);
+  });
+
+  it("says the look's spacing when it is a caption", () => {
+    const node = cardText(context, { ...spec, caption: true, fitsSpacing: true });
+    expect(node.fitSpacing).toBe(`${ARC_CARD_TOKENS.fitSpacing}em`);
+  });
 });
