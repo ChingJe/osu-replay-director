@@ -5,7 +5,14 @@
 // when asked, returns the picture and collects it into a sheet. `window.__lookChecks.run` takes
 // a request (see `test-support/look-request.ts`); the test lays out the same states the unit
 // tests do.
-import { Application, RenderTexture, Texture } from 'pixi.js';
+import {
+  Application,
+  CanvasTextMetrics,
+  RenderTexture,
+  Texture,
+  TextStyle,
+  fontStringFromTextStyle,
+} from 'pixi.js';
 import type { Container } from 'pixi.js';
 import {
   BUILTIN_PACKS,
@@ -15,13 +22,13 @@ import {
   sceneTimingOf,
   sceneValues,
 } from '@ord/core';
-import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
+import type { FontId, FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import { PlaceTimeline } from '../../../core/src/style-packs/run/follow-places.ts';
 import { checkTextBoxes } from '../../../../test-support/frame-text-boxes.ts';
 import type { TextReport } from '../../../../test-support/frame-text-boxes.ts';
 import { momentsOf } from '../../../../test-support/look-request.ts';
 import type { LookRequest } from '../../../../test-support/look-request.ts';
-import { loadHudFont } from '../../src/render/hud/font.ts';
+import { loadHudFont, videoFontFamily } from '../../src/render/hud/font.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
@@ -51,6 +58,12 @@ export interface LookMoment {
   readonly labels?: LabelInk[];
 }
 
+/** The ascent and descent PixiJS gives the text of a font. */
+export interface FontBox {
+  readonly ascent: number;
+  readonly descent: number;
+}
+
 /** What a request asks besides the check. */
 export interface LookOptions {
   /** Whether to return the pictures, and keep them for the sheet of `sheet`. */
@@ -72,6 +85,8 @@ declare global {
       run(request: LookRequest, options: LookOptions): Promise<LookMoment[]>;
       /** The pages of the sheet `name` as PNG data URLs, and forgets its cells. */
       sheet(name: string): Promise<string[]>;
+      /** The ascent and descent PixiJS measures for a font at a size, weight and slant, px. */
+      fontBox(font: FontId, size: number, weight: number, italic: boolean): Promise<FontBox>;
     };
   }
 }
@@ -225,6 +240,19 @@ function onGround(canvas: HTMLCanvasElement, ground: string): string {
 }
 
 window.__lookChecks = {
+  async fontBox(font, size, weight, italic) {
+    await loadHudFont();
+    const style = new TextStyle({
+      fontFamily: videoFontFamily(font),
+      fontSize: size,
+      fontWeight: String(weight) as TextStyle['fontWeight'],
+      fontStyle: italic ? 'italic' : 'normal',
+    });
+    // The font the page draws with must be ready, or the fallback's box would be measured.
+    await document.fonts.load(fontStringFromTextStyle(style), 'H');
+    const { ascent, descent } = CanvasTextMetrics.measureFont(fontStringFromTextStyle(style));
+    return { ascent, descent };
+  },
   async run(request, options) {
     await loadHudFont();
     const manifest = manifestOf(request.pack);
