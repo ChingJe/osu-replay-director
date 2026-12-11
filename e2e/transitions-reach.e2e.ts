@@ -46,23 +46,37 @@ async function startDrag(): Promise<void> {
 
 /**
  * Presses `block` at a place where it is the top element (the trim bands of its clips cover a few
- * pixels of it); returns false when there is no such place.
+ * pixels of it). Fails, saying what lies over the block and where the page is scrolled, when there
+ * is no such place.
  */
-async function pressBlock(block: Locator): Promise<boolean> {
+async function pressBlock(block: Locator): Promise<void> {
   const box = await stillBox(block);
-  const x = await block.evaluate((node) => {
+  const found = await block.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     const y = rect.top + rect.height / 2;
+    const over = new Set<string>();
     for (let at = rect.left + 0.5; at < rect.right; at += 1) {
-      if (document.elementFromPoint(at, y)?.closest('.tl-transition') === node) return at;
+      const top = document.elementFromPoint(at, y);
+      if (top?.closest('.tl-transition') === node) return { x: at, over: '' };
+      over.add(top === null ? 'nothing' : `${top.tagName}.${top.getAttribute('class') ?? ''}`);
     }
-    return null;
+    const scroller = document.querySelector('[data-studio="timeline-scroll"]')!;
+    const where = JSON.stringify({
+      block: rect,
+      scroller: scroller.getBoundingClientRect(),
+      scroll: [scroller.scrollLeft, scroller.scrollTop],
+    });
+    return { x: null, over: `${[...over].join(', ')} at ${where}` };
   });
-  if (x === null) return false;
+  if (found.x === null) {
+    throw new Error(
+      `No place to press ${await block.getAttribute('data-transition')}: ${found.over}`,
+    );
+  }
+  const { x } = found;
   // Not a double press with the one before, whose block may be a few pixels away.
   await spacedBy(500);
   await page.mouse.click(x, box.y + box.height / 2);
-  return true;
 }
 
 async function endDrag(): Promise<void> {
@@ -105,7 +119,7 @@ describe('at the zoom a fresh project opens with', () => {
       const id = (await block.getAttribute('data-transition'))!;
       // The block is at least 12 px wide, however far out the video is fitted.
       expect((await block.boundingBox())!.width).toBeGreaterThanOrEqual(11.5);
-      expect(await pressBlock(block), `block ${index} (${id}) has a place to press`).toBe(true);
+      await pressBlock(block);
       // The timeline draws the selection a moment after the press.
       await page.waitForSelector(`.tl-transition[data-transition="${id}"][aria-selected="true"]`, {
         timeout: 5000,
@@ -157,7 +171,7 @@ describe('a locked track', () => {
     // The block still selects.
     const block = lane('cards').locator('.tl-transition').first();
     const id = (await block.getAttribute('data-transition'))!;
-    expect(await pressBlock(block)).toBe(true);
+    await pressBlock(block);
     // The timeline draws the selection a moment after the press.
     await page.waitForSelector(`.tl-transition[data-transition="${id}"][aria-selected="true"]`, {
       timeout: 5000,
