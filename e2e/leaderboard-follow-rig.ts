@@ -1,17 +1,16 @@
-// End-to-end check of the leaderboards of the built-in styles that follow the play (the four sets,
-// Arc, Block, Hairline and Arcade, and the studio's Classic, Avatar + grade, Compact rows and
-// Showcase cards), with the osu! API answered by made-up data (see fake-online.ts): a hundred players
-// whom the play of Auto passes, ranked by pp, so that its place is unknown at first, becomes known
-// as it climbs past the last of them, and ends near the top. For each style, the preview draws the
-// list at its place in the middle of a swap too and the same at a time however it was reached; an
-// export draws what the preview does, frame by frame, including one that starts in the middle of a
-// swap; and the options (the list, the player's position, the scroll time) change what is drawn.
-// The pictures of the window go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
+// The checks the end-to-end tests of the leaderboards that follow the play share (see
+// `leaderboard-follow-sets.e2e.ts` and `leaderboard-follow-rows.e2e.ts`), with the osu! API
+// answered by made-up data (see fake-online.ts): a hundred players whom the play of Auto passes,
+// ranked by pp, so that its place is unknown at first, becomes known as it climbs past the last of
+// them, and ends near the top. For each style, the preview draws the list at its place in the
+// middle of a swap too and the same at a time however it was reached; an export draws what the
+// preview does, frame by frame, including one that starts in the middle of a swap; and the options
+// (the list, the player's position, the scroll time) change what is drawn. The pictures of the
+// window go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
 //
-// The studio is opened once. Each case changes the style, the options and the marks of the open
-// studio, with the edits the user's own controls make (and the playhead's keys), as opening it
-// again for every case would take most of the file's time; one test opens it again, from the
-// project saved, and compares what that draws with what the edits drew.
+// The studio is opened once per test file. Each case changes the style, the options and the marks
+// of the open studio, with the edits the user's own controls make (and the playhead's keys), as
+// opening it again for every case would take most of the file's time.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -47,7 +46,7 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 
 /** The styles that follow the play, by the name of their id (`builtin:leaderboard.<name>`). */
-const STYLES = [
+export const STYLES = [
   'arc',
   'block',
   'hairline',
@@ -57,7 +56,7 @@ const STYLES = [
   'compact',
   'card',
 ] as const;
-type StyleName = (typeof STYLES)[number];
+export type StyleName = (typeof STYLES)[number];
 
 /** A hundred made-up players, best first: from 1500 pp down by 10 pp a place (the play passes two a swing). */
 const PLAYERS = Array.from(
@@ -242,9 +241,9 @@ const ownPlace = new Map<StyleName, { x: number; y: number; width: number; heigh
  * in the same state for every style (what a case does is no part of it). The boards of all styles
  * are as wide and high as the crop of the tests (`BOXES`); where they start in the frame differs.
  */
-async function measureOwnPlaces(): Promise<void> {
+async function measureOwnPlaces(styles: readonly StyleName[]): Promise<void> {
   await previewHash(page, await moment(MOMENTS.rest));
-  for (const style of STYLES) {
+  for (const style of styles) {
     const styleId = `builtin:leaderboard.${style}`;
     const board = await liveBoard();
     await applyEdit(
@@ -374,36 +373,6 @@ async function writePicture(name: string, pixels: Buffer): Promise<void> {
   }
 }
 
-beforeAll(async () => {
-  ({ launched, page, render } = await launchWithLongMap(async (app) => {
-    // Every player has a profile picture, one colour each, so that the pictures can be told.
-    await fakeOnlineAnswers(app, { players: PLAYERS, avatars: true });
-  }));
-  await fakeImageHost(
-    launched,
-    Object.fromEntries([
-      ...PLAYERS.map((_, index) => [
-        avatarAddress(index + 1),
-        solidPng(64, 64, rivalColour(index + 1)),
-      ]),
-      [avatarAddress(PLAYER_ID), solidPng(64, 64, PLAYER_COLOUR)],
-    ]),
-  );
-  // The play is opened once, to make its project.
-  await openStudioWith(
-    page,
-    true,
-    () => undefined,
-    (project) => setBoard(project, 'arc', {}),
-  );
-  await waitForExact();
-  await measureOwnPlaces();
-}, 300_000);
-
-afterAll(async () => {
-  await launched?.close();
-});
-
 /**
  * The moments looked at, ms after the play starts. The play judges an object every 400 ms from
  * 1 s (not from 17 s to 24 s: a break) and passes a score's worth of pp (20) for each, so with
@@ -419,198 +388,238 @@ const MOMENTS = {
   top: [36_300, 36_800, 37_300, 37_700, 38_100, 38_500, 39_000, 39_600],
 };
 
-describe.each(STYLES)('the %s leaderboard following the play', (style) => {
-  it('draws the list below the last known score with a break and no rank, then at its place', async () => {
-    await showBoard(style, {});
-    const frames = new Map<number, Buffer>();
-    const all = [
-      MOMENTS.unknown,
-      ...MOMENTS.crossing,
-      MOMENTS.rest,
-      ...MOMENTS.resume,
-      ...MOMENTS.top,
-    ];
-    for (const after of all) {
-      const at = await moment(after);
-      frames.set(after, await previewPixels(page, at));
-    }
-    for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
-    // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
-    const digests = [...frames.values()].map(digestOf);
-    // A few moments are at rest and look as the one before. A board of fewer rows shows the
-    // play's value only as it is judged, every 400 ms, so moments 100 ms apart can be alike.
-    const alike = ['classic', 'avatar', 'compact'].includes(style) ? 6 : 4;
-    expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - alike);
-    // The same picture at a time reached again from another direction.
-    for (const after of [MOMENTS.rest, MOMENTS.resume[3]!, MOMENTS.unknown]) {
-      const at = await moment(after);
-      expect(digestOf(await previewPixels(page, at)), `${after} ms`).toBe(
-        digestOf(frames.get(after)!),
-      );
-    }
-    expect(render.errors).toEqual([]);
-  }, 900_000);
-
-  it('draws the pictures of the rows in a scrolled list after a seek, when the style has them', async () => {
-    const styleId = `builtin:leaderboard.${style}`;
-    const pictures = BUILTIN_STYLES.get(styleId)!.options.some(
-      (spec) => spec.key === 'avatar' || spec.key === 'avatars',
+/**
+ * Registers the checks of the leaderboards of `styles` in the test file that calls it: one studio
+ * is opened for the file, and each style is checked in it, in the preview and in an export.
+ * `reopened` adds the checks of a studio opened again from the project saved, which need styles
+ * the studio moves to the crop of the tests (a style that is placed there already has nothing to move).
+ */
+export function followingSuites(styles: readonly StyleName[], reopened: boolean): void {
+  beforeAll(async () => {
+    ({ launched, page, render } = await launchWithLongMap(async (app) => {
+      // Every player has a profile picture, one colour each, so that the pictures can be told.
+      await fakeOnlineAnswers(app, { players: PLAYERS, avatars: true });
+    }));
+    await fakeImageHost(
+      launched,
+      Object.fromEntries([
+        ...PLAYERS.map((_, index) => [
+          avatarAddress(index + 1),
+          solidPng(64, 64, rivalColour(index + 1)),
+        ]),
+        [avatarAddress(PLAYER_ID), solidPng(64, 64, PLAYER_COLOUR)],
+      ]),
     );
-    // The project is opened and the playhead taken straight to a scrolled list, paused.
-    await showBoard(style, {});
-    const pixels = await previewPixels(page, await moment(MOMENTS.rest));
-    await writePicture(`${style}-pictures-${MOMENTS.rest}`, pixels);
-    const rivals = colourCounts(pixels, RIVAL_COLOURS);
-    if (!pictures) {
-      // A style without pictures draws none of them.
-      expect(rivals.every((count) => count === 0)).toBe(true);
-      return;
-    }
-    // The rows above the play's (Auto names no one: its row has an initial) have their pictures:
-    // most of the six colours.
-    expect(
-      rivals.filter((count) => count > 100).length,
-      'the rivals’ pictures',
-    ).toBeGreaterThanOrEqual(4);
-    // The same pictures when the playhead arrives again from elsewhere.
-    await previewPixels(page, await moment(MOMENTS.unknown));
-    const again = colourCounts(
-      await previewPixels(page, await moment(MOMENTS.rest)),
-      RIVAL_COLOURS,
-    );
-    expect(again).toEqual(rivals);
-  }, 900_000);
-
-  it('draws the first rows as before when the list is asked to stay at the top', async () => {
-    await showBoard(style, { listMode: 'top' });
-    const at = await moment(MOMENTS.rest);
-    const pixels = await previewPixels(page, at);
-    await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
-    const following = digestOf(pixels);
-    await showBoard(style, {});
-    expect(digestOf(await previewPixels(page, at))).not.toBe(following);
-  }, 900_000);
-
-  it('moves the play’s row with the option of its position, and scrolls slower with a longer time', async () => {
-    const at = await moment(MOMENTS.rest);
-    const digests: string[] = [];
-    for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
-      await showBoard(style, options);
-      const pixels = await previewPixels(page, at);
-      await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
-      digests.push(digestOf(pixels));
-    }
-    expect(new Set(digests).size).toBe(3);
-    // In the middle of a swap a longer scroll time has gone less far.
-    const swap = await moment(MOMENTS.resume[2]!);
-    await showBoard(style, { scrollTime: 300 });
-    const quick = digestOf(await previewPixels(page, swap));
-    await showBoard(style, { scrollTime: 1000 });
-    expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
-  }, 900_000);
-});
-
-describe('the leaderboard in a studio opened again', () => {
-  /** At rest, and in the middle of a swap (where the scroll time shows). */
-  const moments = [MOMENTS.rest, MOMENTS.resume[2]!];
-  const options = { anchor: 'second', scrollTime: 300 };
-  const drawn = async (): Promise<string[]> => {
-    const digests: string[] = [];
-    for (const after of moments) {
-      digests.push(digestOf(await previewPixels(page, await moment(after))));
-    }
-    return digests;
-  };
-
-  it('draws what the edits of the open studio drew, from the project saved with them', async () => {
-    const style = 'avatar';
-    await showBoard(style, options);
-    const edited = await drawn();
-    expect(new Set(edited).size, 'the two moments look alike').toBe(moments.length);
-    // What the studio saved of the edits (the project is read after the page has written it).
-    const saved = elementClipsOf((await savedProject(page)).project.timeline).find(
-      (clip) => clip.type === 'leaderboard' && !clip.disabled,
-    )!;
-    expect(saved.styleId).toBe(`builtin:leaderboard.${style}`);
-    expect(saved.options).toMatchObject(options);
-    // The play opened again from that project, unpatched.
+    // The play is opened once, to make its project.
     await openStudioWith(
       page,
-      false,
+      true,
       () => undefined,
-      () => undefined,
+      (project) => setBoard(project, 'arc', {}),
     );
     await waitForExact();
-    expect(await drawn(), 'opened again from the saved project').toEqual(edited);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
+    await measureOwnPlaces(styles);
+  }, 300_000);
 
-  // The cases draw the board in a box of the frame by moving the clip from the style's own place;
-  // a project patched before it is opened gives the clip that box as its own. Both draw the same.
-  it('draws what a project patched with a box of its own draws, in each style whose board is moved to the box', async () => {
-    const moved = STYLES.filter((style) => !isPlacedAtBox(style));
-    expect(moved.length, 'the styles that need moving').toBeGreaterThan(0);
-    for (const style of moved) {
-      await showBoard(style, options);
-      const edited = await drawn();
-      expect(new Set(edited).size, `${style}: the two moments look alike`).toBe(moments.length);
-      await reopenWith(style, options);
-      expect(await drawn(), `${style}: opened again from a patched project`).toEqual(edited);
-    }
-    expect(render.errors).toEqual([]);
-  }, 900_000);
-});
+  afterAll(async () => {
+    await launched?.close();
+  });
 
-describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
-  /** The frames in the middle of the swaps: every 130 ms over `span`, which falls on every phase of one. */
-  const scenarios = (span: number) =>
-    Array.from({ length: Math.floor(span / 130) }, (_, k) => ({
-      name: `${k * 130} ms`,
-      at: k * 130,
-    }));
+  describe.each(styles)('the %s leaderboard following the play', (style) => {
+    it('draws the list below the last known score with a break and no rank, then at its place', async () => {
+      await showBoard(style, {});
+      const frames = new Map<number, Buffer>();
+      const all = [
+        MOMENTS.unknown,
+        ...MOMENTS.crossing,
+        MOMENTS.rest,
+        ...MOMENTS.resume,
+        ...MOMENTS.top,
+      ];
+      for (const after of all) {
+        const at = await moment(after);
+        frames.set(after, await previewPixels(page, at));
+      }
+      for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
+      // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
+      const digests = [...frames.values()].map(digestOf);
+      // A few moments are at rest and look as the one before. A board of fewer rows shows the
+      // play's value only as it is judged, every 400 ms, so moments 100 ms apart can be alike.
+      const alike = ['classic', 'avatar', 'compact'].includes(style) ? 6 : 4;
+      expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - alike);
+      // The same picture at a time reached again from another direction.
+      for (const after of [MOMENTS.rest, MOMENTS.resume[3]!, MOMENTS.unknown]) {
+        const at = await moment(after);
+        expect(digestOf(await previewPixels(page, at)), `${after} ms`).toBe(
+          digestOf(frames.get(after)!),
+        );
+      }
+      expect(render.errors).toEqual([]);
+    }, 900_000);
 
-  it.each(STYLES)(
-    'draws what the preview draws, frame by frame, from a moment in the middle of a swap: %s',
-    async (style) => {
-      // The play passes places at the first objects after the break: start in the middle of one.
-      const from = await moment(MOMENTS.resume[2]!);
-      const span = 3900;
-      await showBoard(style, { scrollTime: 600 }, from, span);
-      // A style with pictures draws them in the frame the export is compared with.
-      const shown = BUILTIN_STYLES.get(`builtin:leaderboard.${style}`)!.options.some(
+    it('draws the pictures of the rows in a scrolled list after a seek, when the style has them', async () => {
+      const styleId = `builtin:leaderboard.${style}`;
+      const pictures = BUILTIN_STYLES.get(styleId)!.options.some(
         (spec) => spec.key === 'avatar' || spec.key === 'avatars',
       );
-      if (shown) {
-        const seen = colourCounts(await previewPixels(page, from), RIVAL_COLOURS);
-        expect(
-          seen.filter((count) => count > 100).length,
-          'pictures in the first frame',
-        ).toBeGreaterThanOrEqual(4);
+      // The project is opened and the playhead taken straight to a scrolled list, paused.
+      await showBoard(style, {});
+      const pixels = await previewPixels(page, await moment(MOMENTS.rest));
+      await writePicture(`${style}-pictures-${MOMENTS.rest}`, pixels);
+      const rivals = colourCounts(pixels, RIVAL_COLOURS);
+      if (!pictures) {
+        // A style without pictures draws none of them.
+        expect(rivals.every((count) => count === 0)).toBe(true);
+        return;
       }
-      const { unequal, identical } = await comparePreviewWithExport(page, from, {
-        span,
-        scenarios: scenarios(span),
-      });
-      expect(unequal).toEqual([]);
-      expect(identical).toBe(scenarios(span).length);
-      expect(render.errors).toEqual([]);
-    },
-    900_000,
-  );
+      // The rows above the play's (Auto names no one: its row has an initial) have their pictures:
+      // most of the six colours.
+      expect(
+        rivals.filter((count) => count > 100).length,
+        'the rivals’ pictures',
+      ).toBeGreaterThanOrEqual(4);
+      // The same pictures when the playhead arrives again from elsewhere.
+      await previewPixels(page, await moment(MOMENTS.unknown));
+      const again = colourCounts(
+        await previewPixels(page, await moment(MOMENTS.rest)),
+        RIVAL_COLOURS,
+      );
+      expect(again).toEqual(rivals);
+    }, 900_000);
 
-  it.each(STYLES)(
-    'draws the same in the last swaps, where the place is near the top: %s',
-    async (style) => {
-      const from = await moment(MOMENTS.top[0]!);
-      const span = 3900;
-      await showBoard(style, { anchor: 'middle' }, from, span);
-      const { unequal, identical } = await comparePreviewWithExport(page, from, {
-        span,
-        scenarios: scenarios(span),
-      });
-      expect(unequal).toEqual([]);
-      expect(identical).toBe(scenarios(span).length);
-    },
-    900_000,
-  );
-});
+    it('draws the first rows as before when the list is asked to stay at the top', async () => {
+      await showBoard(style, { listMode: 'top' });
+      const at = await moment(MOMENTS.rest);
+      const pixels = await previewPixels(page, at);
+      await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
+      const following = digestOf(pixels);
+      await showBoard(style, {});
+      expect(digestOf(await previewPixels(page, at))).not.toBe(following);
+    }, 900_000);
+
+    it('moves the play’s row with the option of its position, and scrolls slower with a longer time', async () => {
+      const at = await moment(MOMENTS.rest);
+      const digests: string[] = [];
+      for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
+        await showBoard(style, options);
+        const pixels = await previewPixels(page, at);
+        await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
+        digests.push(digestOf(pixels));
+      }
+      expect(new Set(digests).size).toBe(3);
+      // In the middle of a swap a longer scroll time has gone less far.
+      const swap = await moment(MOMENTS.resume[2]!);
+      await showBoard(style, { scrollTime: 300 });
+      const quick = digestOf(await previewPixels(page, swap));
+      await showBoard(style, { scrollTime: 1000 });
+      expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
+    }, 900_000);
+  });
+
+  if (reopened) {
+    describe('the leaderboard in a studio opened again', () => {
+      /** At rest, and in the middle of a swap (where the scroll time shows). */
+      const moments = [MOMENTS.rest, MOMENTS.resume[2]!];
+      const options = { anchor: 'second', scrollTime: 300 };
+      const drawn = async (): Promise<string[]> => {
+        const digests: string[] = [];
+        for (const after of moments) {
+          digests.push(digestOf(await previewPixels(page, await moment(after))));
+        }
+        return digests;
+      };
+
+      it('draws what the edits of the open studio drew, from the project saved with them', async () => {
+        const style = 'avatar';
+        await showBoard(style, options);
+        const edited = await drawn();
+        expect(new Set(edited).size, 'the two moments look alike').toBe(moments.length);
+        // What the studio saved of the edits (the project is read after the page has written it).
+        const saved = elementClipsOf((await savedProject(page)).project.timeline).find(
+          (clip) => clip.type === 'leaderboard' && !clip.disabled,
+        )!;
+        expect(saved.styleId).toBe(`builtin:leaderboard.${style}`);
+        expect(saved.options).toMatchObject(options);
+        // The play opened again from that project, unpatched.
+        await openStudioWith(
+          page,
+          false,
+          () => undefined,
+          () => undefined,
+        );
+        await waitForExact();
+        expect(await drawn(), 'opened again from the saved project').toEqual(edited);
+        expect(render.errors).toEqual([]);
+      }, 900_000);
+
+      // The cases draw the board in a box of the frame by moving the clip from the style's own place;
+      // a project patched before it is opened gives the clip that box as its own. Both draw the same.
+      it('draws what a project patched with a box of its own draws, in each style whose board is moved to the box', async () => {
+        const moved = styles.filter((style) => !isPlacedAtBox(style));
+        expect(moved.length, 'the styles that need moving').toBeGreaterThan(0);
+        for (const style of moved) {
+          await showBoard(style, options);
+          const edited = await drawn();
+          expect(new Set(edited).size, `${style}: the two moments look alike`).toBe(moments.length);
+          await reopenWith(style, options);
+          expect(await drawn(), `${style}: opened again from a patched project`).toEqual(edited);
+        }
+        expect(render.errors).toEqual([]);
+      }, 900_000);
+    });
+  }
+
+  describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
+    /** The frames in the middle of the swaps: every 130 ms over `span`, which falls on every phase of one. */
+    const scenarios = (span: number) =>
+      Array.from({ length: Math.floor(span / 130) }, (_, k) => ({
+        name: `${k * 130} ms`,
+        at: k * 130,
+      }));
+
+    it.each(styles)(
+      'draws what the preview draws, frame by frame, from a moment in the middle of a swap: %s',
+      async (style) => {
+        // The play passes places at the first objects after the break: start in the middle of one.
+        const from = await moment(MOMENTS.resume[2]!);
+        const span = 3900;
+        await showBoard(style, { scrollTime: 600 }, from, span);
+        // A style with pictures draws them in the frame the export is compared with.
+        const shown = BUILTIN_STYLES.get(`builtin:leaderboard.${style}`)!.options.some(
+          (spec) => spec.key === 'avatar' || spec.key === 'avatars',
+        );
+        if (shown) {
+          const seen = colourCounts(await previewPixels(page, from), RIVAL_COLOURS);
+          expect(
+            seen.filter((count) => count > 100).length,
+            'pictures in the first frame',
+          ).toBeGreaterThanOrEqual(4);
+        }
+        const { unequal, identical } = await comparePreviewWithExport(page, from, {
+          span,
+          scenarios: scenarios(span),
+        });
+        expect(unequal).toEqual([]);
+        expect(identical).toBe(scenarios(span).length);
+        expect(render.errors).toEqual([]);
+      },
+      900_000,
+    );
+
+    it.each(styles)(
+      'draws the same in the last swaps, where the place is near the top: %s',
+      async (style) => {
+        const from = await moment(MOMENTS.top[0]!);
+        const span = 3900;
+        await showBoard(style, { anchor: 'middle' }, from, span);
+        const { unequal, identical } = await comparePreviewWithExport(page, from, {
+          span,
+          scenarios: scenarios(span),
+        });
+        expect(unequal).toEqual([]);
+        expect(identical).toBe(scenarios(span).length);
+      },
+      900_000,
+    );
+  });
+}

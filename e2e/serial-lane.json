@@ -72,14 +72,6 @@
     "why": "compares frame hashes recorded on one renderer, so no second app may share the GPU"
   },
   {
-    "file": "e2e/leaderboard-follow.e2e.ts",
-    "why": "the longest file of the suite and, with its studio opened many times, the largest app (about 4 GB at its peak): alone, so that two never peak together"
-  },
-  {
-    "file": "e2e/layout-preset-export.e2e.ts",
-    "why": "seven exports and ffmpeg together peak at 3 GB"
-  },
-  {
     "file": "e2e/background-windows.e2e.ts",
     "why": "checks that a window is shown without the focus and off the screens, which a second app's windows could confuse"
   },
