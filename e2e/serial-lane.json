@@ -4,16 +4,8 @@
     "why": "plays a long project in real time while the loudness is measured; the measure and the gain depend on the machine's pace"
   },
   {
-    "file": "e2e/preview-loudness-edits.e2e.ts",
-    "why": "drags a fader while a real play runs and reads the loudness measured meanwhile"
-  },
-  {
-    "file": "e2e/preview-loudness-pop.e2e.ts",
-    "why": "records the audio output while the preview plays in real time"
-  },
-  {
-    "file": "e2e/preview-loudness-wait.e2e.ts",
-    "why": "presses Play while the loudness gain is still being measured; the order of the two is timing"
+    "file": "e2e/preview-loudness-playing.e2e.ts",
+    "why": "plays in real time while the loudness is measured: drags a fader during a real play, records the audio output, and presses Play while the gain is still being measured; the measure and the order of these depend on the machine's pace"
   },
   {
     "file": "e2e/studio-player-audio.e2e.ts",
