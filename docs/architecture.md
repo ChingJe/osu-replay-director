@@ -145,16 +145,20 @@ build, are fine there.
 These hold no product code, and no package imports them.
 
 - `test-support/` holds what the tests of more than one package share: builders of beatmap, replay
-  and archive files, fake services, readers of the local real-data folder and the setup of Vitest
-  and of the end-to-end runs. It may import any package. A helper that only one package's tests
+  and archive files, fake services, readers of the local real-data folder, the setup of Vitest and
+  the parts of the end-to-end runs that scripts or other packages' tests use too (the choice of
+  the display and the worker lanes). It may import any package. A helper that only one package's tests
   use belongs in that package's `test/` folder instead. Its type checking belongs to the root
   `tsconfig.json` (see [development.md](development.md#type-checking)).
 - `e2e/` holds the Playwright tests that drive the built Electron app, and the helpers only they
-  use. A test goes through the app's windows and `window.ord`, not through the packages' internals,
-  except to build input data or to read an expected value.
+  use (including the Vitest setup of an end-to-end run and the start of Electron). A test goes
+  through the app's windows and `window.ord`, not through the packages' internals, except to build
+  input data or to read an expected value.
 - `scripts/` holds development and release tooling. Scripts are Node (`.mjs`), not shell, and build
   paths with `path`, so that they run on Windows and Linux. They may import a package's source for
-  a constant or a helper, but nothing in `packages/` imports a script.
+  a constant or a helper, but nothing in `packages/` imports a script. The unit tests of the
+  scripts are in `scripts/test/` (Vitest runs them with the packages' tests); a script that a
+  test imports has a hand-written `.d.mts` next to it, as the tests are TypeScript.
 
 Tests may import a package's source files by relative path (for example `web`'s tests use some
 `core` internals that its entry does not export, to build fixtures). A package's entry point
