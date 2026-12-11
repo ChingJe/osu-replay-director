@@ -10,7 +10,7 @@ import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { settledBox, stillBox } from './layout.ts';
+import { settledBox, stillBox, type Box } from './layout.ts';
 import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -29,6 +29,19 @@ async function openFitted(
     (project) => change(project.timeline),
   );
   await page.waitForSelector('.tl-transition');
+}
+
+/** Every block of the lanes now: its id and whether it is drawn, to say in a failure. */
+function blocksSeen(): Promise<{ id: string | null; visible: boolean }[]> {
+  return page.locator('.tl-transition:not([data-preview])').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        id: node.getAttribute('data-transition'),
+        visible: box.width > 0 && box.height > 0 && node.getClientRects().length > 0,
+      };
+    }),
+  ) as Promise<{ id: string | null; visible: boolean }[]>;
 }
 
 /** Takes a row of the Transitions tab and moves over the timeline: the zones show. */
@@ -111,14 +124,21 @@ describe('at the zoom a fresh project opens with', () => {
       if (first.at.edge === 'join') first.at.align = 'center';
       first.durationMs = 200;
     });
-    const blocks = page.locator('.tl-transition:not([data-preview])');
-    const count = await blocks.count();
-    expect(count).toBeGreaterThan(4);
-    for (let index = 0; index < count; index += 1) {
-      const block = blocks.nth(index);
-      const id = (await block.getAttribute('data-transition'))!;
+    const ids = await blocksSeen().then((seen) => seen.map((one) => one.id!));
+    expect(ids.length).toBeGreaterThan(4);
+    for (const id of ids) {
+      // Found by its id: a redraw of the lane puts a new element in the place of the old one.
+      const block = page.locator(`.tl-transition[data-transition="${id}"]:not([data-preview])`);
+      let box: Box;
+      try {
+        box = await stillBox(block);
+      } catch (error) {
+        throw new Error(
+          `${id} not visible: ${JSON.stringify(await blocksSeen())}: ${String(error)}`,
+        );
+      }
       // The block is at least 12 px wide, however far out the video is fitted.
-      expect((await block.boundingBox())!.width).toBeGreaterThanOrEqual(11.5);
+      expect(box.width).toBeGreaterThanOrEqual(11.5);
       await pressBlock(block);
       // The timeline draws the selection a moment after the press.
       await page.waitForSelector(`.tl-transition[data-transition="${id}"][aria-selected="true"]`, {
