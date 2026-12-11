@@ -104,7 +104,12 @@ describe('the drag of a track header in the list', () => {
       });
       grid.append(row);
     });
-    const host = { state, grid, dropLine: new FakeElement('div'), mark: (marks: ReorderMarks | null) => marked.push(marks) };
+    const host = {
+      state,
+      grid,
+      dropLine: new FakeElement('div'),
+      mark: (marks: ReorderMarks | null) => marked.push(marks),
+    };
     const second = state.timeline.audio[1]!.id;
     const drag = reorderDrag(host as never, at(0, 60), second, false);
     return { state, drag, marked };
