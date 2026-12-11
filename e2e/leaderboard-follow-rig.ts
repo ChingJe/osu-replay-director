@@ -73,7 +73,7 @@ const RIVAL_COLOURS: readonly Rgba[] = [
   [255, 128, 0, 255],
   [128, 0, 255, 255],
 ];
-/** The fewest different pictures of the board in the ten frames an export is compared on: it moves in nearly all of them. */
+/** The fewest different pictures of the board in the ten frames an export is compared on: it moves in every one of them. */
 const MIN_PICTURES = 10;
 const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
 const rivalColour = (userId: number): Rgba => RIVAL_COLOURS[userId % RIVAL_COLOURS.length]!;

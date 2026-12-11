@@ -18,10 +18,14 @@ const ELEMENT: Readonly<Record<BaseResult, AnimationName>> = {
 
 const state = createJudgementState();
 
+/** How much of a millisecond one object index is in a judgement's `zIndex`. */
+const TIE_STEP = 1e-7;
+
 export class JudgementSprite {
   private readonly context: RenderContext;
   private readonly sprite = new Sprite();
   private readonly layer: Container;
+  private objectIndex = 0;
 
   constructor(context: RenderContext) {
     this.context = context;
@@ -31,11 +35,14 @@ export class JudgementSprite {
   }
 
   /**
-   * Puts the sprite in the judgements layer at the index of its object: where two judgements
-   * overlap the later object's is on top, whatever order the views were given out in.
+   * Puts the sprite in the judgements layer. Where two judgements overlap, the one given later is
+   * on top, as in lazer, which draws the latest judgement front-most (it depths them by their
+   * absolute time); the object's index only settles judgements given at the same time. The
+   * `zIndex` is set from the judgement itself in `update`, so it does not depend on the order the
+   * views were given out in.
    */
   attach(objectIndex: number): void {
-    this.sprite.zIndex = objectIndex;
+    this.objectIndex = objectIndex;
     this.layer.addChild(this.sprite);
   }
 
@@ -63,6 +70,8 @@ export class JudgementSprite {
       sprite.visible = false;
       return;
     }
+    // Later judgements in front; the index (far below a millisecond in a thousand objects) breaks ties.
+    sprite.zIndex = played.judgedTime + this.objectIndex * TIE_STEP;
     const frames = this.context.textures.animation(ELEMENT[shown]);
     const elapsed = time - played.judgedTime;
     judgement(state, elapsed, shown === 0, frames.length > 1, this.context.modernSkin, seed);

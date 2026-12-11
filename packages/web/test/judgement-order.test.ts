@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { Container, Texture } from 'pixi.js';
 import type { Sprite } from 'pixi.js';
+import { createObjectPlayState } from '../src/render/types.ts';
 import { defaultSkinIni } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
 import { createObjectLayers, createRenderContext } from '../src/render/context.ts';
 import type { ContextInit } from '../src/render/context.ts';
-import { JudgementSprite } from '../src/render/views/judgement-sprite.ts';
+import { ObjectViews } from '../src/render/object-views.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { createSkinResolver } from '../src/skin/index.ts';
 import { makeMap } from './play-helpers.ts';
 
-/** Four circles of one combo, 300 px apart and 2 s apart: three pairs with follow points. */
+/** Two circles, a short slider and a spinner close in time, all on show at once. */
 const MAP = makeMap([
-  '100,100,1000,1,8,0:0:0:0:',
-  '400,100,3000,1,8,0:0:0:0:',
+  '300,300,4950,1,8,0:0:0:0:',
   '100,100,5000,1,8,0:0:0:0:',
-  '400,100,7000,1,8,0:0:0:0:',
+  '200,200,5100,2,0,L|260:200,1,60,2|8,0:0|0:0,0:0:0:0:',
+  '256,192,5200,12,4,5600,0:0:0:0:',
 ]);
 
 function setUp() {
@@ -52,29 +53,48 @@ function setUp() {
     hideHit300: false,
     pixelsPerUnit: 1,
   } as unknown as ContextInit);
-  return { layers, context };
+  const views = new ObjectViews(context, MAP.hitObjects, {
+    preempt: context.preempt,
+    fadeIn: context.fadeIn,
+    stays: 200,
+  });
+  return { layers, views };
 }
 
-/** The judgement sprites made for `count` objects, as the layer draws them, back to front, after the views were attached in `order`. */
-function drawOrder(order: readonly number[]): number[] {
-  const { layers, context } = setUp();
-  const sprites = order.map(() => new JudgementSprite(context));
-  const byIndex = new Map(order.map((object, i) => [object, sprites[i]!]));
-  for (const object of order) byIndex.get(object)!.attach(object);
-  // What the renderer does before it draws a layer: order it by `zIndex` when the layer is sortable.
+/** The `zIndex` of the judgement sprites on show, back to front, after the views were given out in `order` (object indexes). */
+function drawn(judgedAt: readonly number[], order: readonly number[]): number[] {
+  const { layers, views } = setUp();
+  const states = judgedAt.map((time) => ({
+    ...createObjectPlayState(),
+    result: 300 as const,
+    judgedTime: time,
+    headResult: 300 as const,
+    headJudgedTime: time,
+  }));
+  // Views are given out by `sync`, which goes up the objects; hand them out in `order` by
+  // showing one object's window first (the time each is on show is wide enough to do so).
+  for (const index of order) views.sync(5000 + index * 100);
+  views.sync(5300);
+  views.update(5600, states, () => 0);
   if (layers.judgements.sortableChildren) layers.judgements.sortChildren();
-  const shown = (layers.judgements.children as Sprite[]).map(
-    (child) =>
-      [...byIndex.entries()].find(
-        ([, judgement]) => (judgement as unknown as { sprite: Sprite }).sprite === child,
-      )![0],
-  );
-  return shown;
+  return (layers.judgements.children as Sprite[])
+    .filter((sprite) => sprite.visible)
+    .map((sprite) => Math.round(sprite.zIndex * 1e7) / 1e7);
 }
 
 describe('the judgements of overlapping objects', () => {
-  it('are drawn in the same order whatever the views were given out in before', () => {
-    expect(drawOrder([2, 5])).toEqual([2, 5]);
-    expect(drawOrder([5, 2])).toEqual([2, 5]);
+  it('are drawn later-judged on top, then by object index, whatever order the views were given out in', () => {
+    // Object 0 is judged last, objects 1 to 3 at the same time.
+    const judgedAt = [5560, 5540, 5540, 5540];
+    const expected = [5540 + 1e-7, 5540 + 2e-7, 5540 + 3e-7, 5560];
+    for (const order of [
+      [0, 1, 2, 3],
+      [3, 2, 1, 0],
+    ]) {
+      const shown = drawn(judgedAt, order);
+      // The slider's head may add a sprite of its own, with the slider's value.
+      expect([...new Set(shown)]).toEqual(expected.map((v) => Math.round(v * 1e7) / 1e7));
+      expect(shown).toEqual([...shown].sort((a, b) => a - b));
+    }
   });
 });

@@ -72,7 +72,7 @@ function drawOrder(history: readonly number[]): number[] {
   const pairs = (layers.followPoints.children as Sprite[]).map((sprite) =>
     sprite.rotation > 1 ? 1 : 2,
   );
-  return [...new Set(pairs)];
+  return pairs;
 }
 
 describe('the follow points of overlapping pairs', () => {
@@ -81,7 +81,10 @@ describe('the follow points of overlapping pairs', () => {
     // 4000 ms the second pair's view was given out first, coming back from 5600 ms the third's was.
     const forward = drawOrder([4000, 4700]);
     const backward = drawOrder([5600, 4700]);
-    expect(forward).toEqual([1, 2]);
+    // Every sprite in order: the second pair's all behind the third pair's, both pairs on show.
+    expect(forward).toContain(1);
+    expect(forward).toContain(2);
+    expect(forward).toEqual([...forward].sort((a, b) => a - b));
     expect(backward).toEqual(forward);
   });
 });
