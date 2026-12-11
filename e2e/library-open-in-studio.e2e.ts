@@ -12,6 +12,7 @@ import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { waitForPlayback } from './player.ts';
 import { saveShot } from './shots.ts';
+import { leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -26,8 +27,7 @@ async function studioOpensThenLeave(): Promise<void> {
   await waitForPlayback(page, (now) => !now.playing && now.time < 100);
   await page.keyboard.press('Space');
   await page.keyboard.press('Escape');
-  await page.click('button:has-text("Library")');
-  await page.waitForSelector('.library-top');
+  await leaveToLibrary(page);
 }
 
 beforeAll(async () => {
