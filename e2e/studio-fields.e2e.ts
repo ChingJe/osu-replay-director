@@ -4,7 +4,7 @@
 // studio-panel.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowPointerLock, fieldCentre } from './field-drag.ts';
+import { allowPointerLock, dragField, fieldCentre } from './field-drag.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
@@ -38,6 +38,8 @@ beforeAll(async () => {
     x: Number(await field('prop-position-x').inputValue()),
     y: Number(await field('prop-position-y').inputValue()),
   };
+  // One drag first, as the field is used by hand before the checks below.
+  await dragField(page, field('prop-position-x'), [1, 2, 4, 6, 10, 20, 40]);
 });
 
 afterAll(async () => {
@@ -45,6 +47,19 @@ afterAll(async () => {
 });
 
 describe('a number field that needs the focus', () => {
+  it('only focuses the field for a press that does not move', async () => {
+    const x = field('prop-position-x');
+    const centre = await fieldCentre(x);
+    await page.mouse.click(centre.x, centre.y);
+    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
+    await page.keyboard.type('123');
+
+    await page.keyboard.press('Enter');
+
+    await expect.poll(async () => (await savedRect()).x).toBe(123);
+    expect(await x.inputValue()).toBe('123');
+  });
+
   // Chromium grants a pointer lock only to the window that has the focus, and taking the focus
   // on Windows puts the window in front of the person at the machine, which Windows test runs
   // never do. So this check runs on Linux (a virtual display, where the focus is nobody's) and on
@@ -68,17 +83,4 @@ describe('a number field that needs the focus', () => {
       await page.waitForFunction(() => document.pointerLockElement === null);
     },
   );
-
-  it('only focuses the field for a press that does not move', async () => {
-    const x = field('prop-position-x');
-    const centre = await fieldCentre(x);
-    await page.mouse.click(centre.x, centre.y);
-    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
-    await page.keyboard.type('123');
-
-    await page.keyboard.press('Enter');
-
-    await expect.poll(async () => (await savedRect()).x).toBe(123);
-    expect(await x.inputValue()).toBe('123');
-  });
 });
