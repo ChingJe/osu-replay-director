@@ -431,7 +431,11 @@ function grade(look: SetLook): StyleNode[] {
         text: '{token.grade}',
         x: 60,
         y: 465,
-        size: 330,
+        // Two letters may have a size of their own, the one that fills their column (see the look).
+        size:
+          look.grade.pairSize === null
+            ? 330
+            : `match(length(token.grade), 1, 330, ${look.grade.pairSize})`,
         weight: look.weight.big,
         colour: look.grade.colour,
         shadow: look.shadow,

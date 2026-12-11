@@ -103,7 +103,15 @@ export interface SetLook {
   readonly stars: string;
   readonly rule: { readonly height: number; readonly colour: string };
   readonly pill: LookPlate & { readonly ink: string };
-  readonly grade: { readonly colour: string; readonly block: GradeBlock | null };
+  /**
+   * The grade's colour, its block (Block) and, for a grade of two letters written on the picture,
+   * the size it is drawn at (null: the size of one letter, shrunk to the room the pair has).
+   */
+  readonly grade: {
+    readonly colour: string;
+    readonly block: GradeBlock | null;
+    readonly pairSize: number | null;
+  };
   /** Corner of the player's picture (a half of its size is a circle) and its ring. */
   readonly avatar: { readonly radius: number; readonly ring: LookBorder | null };
   readonly country: { readonly fill: string | null; readonly ink: string };
@@ -160,7 +168,7 @@ export const ARC_LOOK: SetLook = {
     lean: 0,
     ink: '#e6e9ee',
   },
-  grade: { colour: '#d8dde4', block: null },
+  grade: { colour: '#d8dde4', block: null, pairSize: 200 },
   avatar: { radius: 10, ring: null },
   country: { fill: TEXT, ink: SURFACE },
   nameBox: { fill: `alpha(${SURFACE}, 0.72)`, bar: { width: 6, colour: 'var(--accent)' }, lean: 0 },
@@ -202,6 +210,7 @@ export const BLOCK_LOOK: SetLook = {
   grade: {
     colour: SURFACE,
     block: { x: 40, y: 322, width: 250, height: 290, size: 260, fill: TEXT },
+    pairSize: null,
   },
   avatar: { radius: 0, ring: { width: 4, colour: SURFACE } },
   country: { fill: 'var(--accent)', ink: SURFACE },
@@ -247,7 +256,7 @@ export const HAIRLINE_LOOK: SetLook = {
     lean: 0,
     ink: TEXT,
   },
-  grade: { colour: TEXT, block: null },
+  grade: { colour: TEXT, block: null, pairSize: null },
   avatar: { radius: 0, ring: null },
   country: { fill: null, ink: TEXT },
   nameBox: { fill: null, bar: { width: 1, colour: 'var(--accent)' }, lean: 0 },
@@ -292,7 +301,7 @@ export const ARCADE_LOOK: SetLook = {
   stars: 'var(--accent)',
   rule: { height: 4, colour: 'var(--accent)' },
   pill: { ...PLATE_NONE, fill: SURFACE, lean: 14, ink: TEXT },
-  grade: { colour: 'var(--accent)', block: null },
+  grade: { colour: 'var(--accent)', block: null, pairSize: 172 },
   avatar: { radius: 75, ring: { width: 6, colour: 'var(--accent)' } },
   country: { fill: SURFACE, ink: 'var(--accent)' },
   nameBox: { fill: SURFACE, bar: null, lean: 14 },

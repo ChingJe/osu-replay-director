@@ -144,8 +144,16 @@ describe('the big grade of the sets', () => {
           const [accuracyLeft] = span(frame, 'acc');
           expect(gradeRight, `${grade} at ${acc}`).toBeLessThanOrEqual(accuracyLeft);
           const text = find(frame, 'grade') as TextFrame;
-          if (grade.length === 1) expect(text.shrink, grade).toBe(1);
-          else expect(text.shrink, grade).toBeLessThan(1);
+          if (grade.length === 1) {
+            expect(text.shrink, grade).toBe(1);
+            expect(text.size, grade).toBe(330);
+          } else if (set.id === 'builtin:thumbnail.hairline') {
+            expect(text.shrink, grade).toBeLessThan(1);
+          } else {
+            // Two letters are drawn at a size of their own, so that they are not squeezed.
+            expect(text.size, grade).toBeLessThan(330);
+            expect(text.shrink, grade).toBeGreaterThanOrEqual(0.7);
+          }
         }
       }
     });
