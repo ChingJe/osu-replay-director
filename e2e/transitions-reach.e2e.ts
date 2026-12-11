@@ -69,7 +69,9 @@ async function pressBlock(block: Locator): Promise<void> {
     return { x: null, over: `${[...over].join(', ')} at ${where}` };
   });
   if (found.x === null) {
-    throw new Error(`No place to press ${await block.getAttribute('data-transition')}: ${found.over}`);
+    throw new Error(
+      `No place to press ${await block.getAttribute('data-transition')}: ${found.over}`,
+    );
   }
   const { x } = found;
   // Not a double press with the one before, whose block may be a few pixels away.
