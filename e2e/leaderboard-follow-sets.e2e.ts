@@ -1,0 +1,6 @@
+// End-to-end check of the leaderboards of the four sets (Arc, Block, Hairline and Arcade) that
+// follow the play. The checks are those of `leaderboard-follow-rig.ts`; the sets draw their
+// board where the checks look, so no studio is opened again here.
+import { followingSuites } from './leaderboard-follow-rig.ts';
+
+followingSuites(['arc', 'block', 'hairline', 'arcade'], false);
