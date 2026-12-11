@@ -27,7 +27,7 @@ import { PACK_STATES, appliesTo, frameIn, spacedStandalonePacks } from './set-pa
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 /** The sha256 of the recorded snapshot file (see the test that uses it). */
-const PINNED_DIGEST = 'f0ecfe7ceb5e557d2070b9d3cd2fac18497283d54a5bb1c2e44aa4f2afa32aa1';
+const PINNED_DIGEST = '647770567f46ce840caf5e210709c37435dddfc0d291e07ba33e13502e9a5386';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
