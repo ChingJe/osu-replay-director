@@ -184,7 +184,7 @@ const settle = (): Promise<unknown> => settleOf(page);
 
 describe('mod icons of the clips and the cards', () => {
   /** The project as the play first made it, before any clip had a skin. */
-  let first: SavedProjectData;
+  let firstSaved: SavedProjectData;
 
   beforeAll(async () => {
     ({ launched, page, render } = await launchWithLongMap());
@@ -208,8 +208,8 @@ describe('mod icons of the clips and the cards', () => {
       () => undefined,
       () => {},
     );
-    first = structuredClone((await savedProject(page)).project);
-    from = onFrameGrid(playStart(first.timeline));
+    firstSaved = structuredClone((await savedProject(page)).project);
+    from = onFrameGrid(playStart(firstSaved.timeline));
     // The range of the export is marked in the project, so the studio is opened again on it.
     await openStudioWith(
       page,
@@ -231,7 +231,7 @@ describe('mod icons of the clips and the cards', () => {
   async function openFirstCard(): Promise<void> {
     cutMs = 1000;
     spanMs = 2000;
-    const [card] = cards(first.timeline);
+    const [card] = cards(firstSaved.timeline);
     if (card === undefined) throw new Error('The project has no results card');
     expect(card.duration).toBeGreaterThan(spanMs + 200);
     from = onFrameGrid(card.start);
@@ -241,7 +241,9 @@ describe('mod icons of the clips and the cards', () => {
       () => undefined,
       (project) => {
         for (const key of Object.keys(project)) delete (project as Record<string, unknown>)[key];
-        Object.assign(project, structuredClone(first), { inOut: { in: from, out: from + spanMs } });
+        Object.assign(project, structuredClone(firstSaved), {
+          inOut: { in: from, out: from + spanMs },
+        });
       },
     );
     await settle();
