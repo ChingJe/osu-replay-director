@@ -1,11 +1,16 @@
 // End-to-end check that two playfield clips of one project draw with their own skins: the
 // Skin row of the Inspector changes the picture of that clip in the preview and of no other clip,
-// and an export of the same range draws the same pictures (bit for bit) as the preview.
+// and an export of the same range draws the same pictures (bit for bit) as the preview. On the
+// same two clips, the {skin} of a text is the name of the skin drawn at the moment of the text:
+// the preview shows each part with its skin's name (the same pixels as a text that writes that
+// name), and an export of the range draws the preview's pictures bit for bit.
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
+import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -100,6 +105,101 @@ describeWithFfmpeg('the skins of two clips in an export', () => {
       scenarios: [
         { name: 'first clip', at: CUT_MS / 2 },
         { name: 'second clip', at: CUT_MS + CUT_MS / 2 },
+      ],
+    });
+    expect(unequal).toEqual([]);
+    expect(identical).toBe(2);
+    expect(render.errors).toEqual([]);
+  }, 900_000);
+});
+
+/** The skins of the two parts, as the first test of this file left them. */
+const FIRST_SKIN = 'builtin:clean';
+const SECOND_SKIN = 'builtin:flat';
+/** A moment in each part. */
+const IN_FIRST = CUT_MS / 2;
+const IN_SECOND = CUT_MS + CUT_MS / 2;
+const names: Record<string, string> = {};
+let textId = '';
+
+/** Applies `change` to the open project. */
+async function edit(change: unknown): Promise<void> {
+  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied as never), change);
+  expect(refused).toBeNull();
+}
+
+const timelineNow = async (): Promise<EditTimeline> => (await savedProject(page)).project.timeline;
+
+/** The preview shows its exact frame again after the project changed. */
+const settled = (): Promise<unknown> =>
+  waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+
+/** Clears the selection (a click on the black), which the monitor draws over the picture. */
+async function clearSelection(): Promise<void> {
+  const stage = (await page.locator('.playback-stage').boundingBox())!;
+  await page.mouse.click(stage.x + 6, stage.y + 6);
+}
+
+/** Makes the text clip write `text`, and the preview draw it. */
+async function write(text: string): Promise<void> {
+  await edit({ op: 'setLook', clips: [textId], option: { key: 'text', value: text } });
+  await savedWhen(
+    page,
+    (t) => elementClipsOf(t).find((c) => c.id === textId)?.options.text === text,
+  );
+  await settled();
+  await clearSelection();
+}
+
+/** What the preview draws at `at` ms into the range. */
+const hashAt = (at: number): Promise<string> => previewHash(page, from + at);
+
+describe('the skin a text writes', () => {
+  beforeAll(async () => {
+    for (const skin of await invoke(page, 'library.listSkins', {})) names[skin.id] = skin.name;
+    // A text over the whole range, on the play cut in two by the tests above.
+    const known = new Set(elementClipsOf(await timelineNow()).map((clip) => clip.id));
+    await edit({ op: 'addElement', type: 'text', at: from });
+    const added = elementClipsOf(
+      await savedWhen(page, (t) => elementClipsOf(t).some((clip) => !known.has(clip.id))),
+    ).find((clip) => !known.has(clip.id))!;
+    textId = added.id;
+    await edit({ op: 'trim', clips: [textId], edge: 'end', to: from + SPAN_MS, alone: false });
+    await write('{skin}');
+  }, 120_000);
+
+  it('knows the two skins by two different names', () => {
+    expect(names[FIRST_SKIN]).toBeTruthy();
+    expect(names[SECOND_SKIN]).toBeTruthy();
+    expect(names[FIRST_SKIN]).not.toBe(names[SECOND_SKIN]);
+  });
+
+  it('is, in the preview, the name of the skin of the part drawn at the moment', async () => {
+    const first = await hashAt(IN_FIRST);
+    const second = await hashAt(IN_SECOND);
+    await write(names[FIRST_SKIN]!);
+    const firstName = await hashAt(IN_FIRST);
+    const secondUnderFirstName = await hashAt(IN_SECOND);
+    await write(names[SECOND_SKIN]!);
+    const firstUnderSecondName = await hashAt(IN_FIRST);
+    const secondName = await hashAt(IN_SECOND);
+    // Each part writes its own skin's name …
+    expect(first).toBe(firstName);
+    expect(second).toBe(secondName);
+    // … and not the other's (the words look different, so the pictures do).
+    expect(first).not.toBe(firstUnderSecondName);
+    expect(second).not.toBe(secondUnderFirstName);
+    await write('{skin}');
+  });
+});
+
+describeWithFfmpeg('the pictures of the export', () => {
+  it('are the preview’s, bit for bit, in both parts', async () => {
+    const { unequal, identical } = await comparePreviewWithExport(page, from, {
+      span: SPAN_MS,
+      scenarios: [
+        { name: 'first part', at: IN_FIRST },
+        { name: 'second part', at: IN_SECOND },
       ],
     });
     expect(unequal).toEqual([]);
