@@ -1,7 +1,7 @@
 // End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
 // its folders (collapsed, expanded, a group row's block moved, a member moved alone), dropping a
-// track into a folder with the insertion line and the status line (and Esc), linked clips that follow a drag
-// (and a linked sound moved alone with Alt), the razor and the keys, and the window at 1280×720.
+// track into a folder with the insertion line and the status line (and Esc), the razor and the keys,
+// and the window at 1280×720. Links between clips are checked in select-link-group.
 // Screenshots go to test-results/e2e.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -13,7 +13,6 @@ import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -25,16 +24,6 @@ const shot = (name: string): Promise<unknown> =>
 async function saved(): Promise<EditTimeline> {
   return (await savedProject(page)).project.timeline;
 }
-
-const clip = async (id: string): Promise<{ start: number }> => {
-  const timeline = await saved();
-  const tracks: { clips: { id: string; start: number }[] }[] = [
-    ...timeline.video,
-    ...timeline.audio,
-  ];
-  const clips = tracks.flatMap((track) => track.clips);
-  return clips.find((entry) => entry.id === id)!;
-};
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -165,56 +154,6 @@ describe('the timeline', () => {
     await page
       .locator('[data-studio="zoom-out"]')
       .evaluate((button) => (button as HTMLElement).click());
-  });
-
-  it('selects the whole link of the clip clicked, and carries it in a drag; Alt moves a sound alone', async () => {
-    const audio = await clip('gameplay-audio-1');
-    const picture = await clip('playfield-1');
-    const selectedClips = async (): Promise<string[]> =>
-      (
-        await page
-          .locator('.tl-clip[aria-selected="true"]')
-          .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.clip!))
-      ).sort();
-    const node = page.locator('[data-clip="gameplay-audio-1"]');
-    const box = await settledBox(node);
-    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    // A click on the sound selects the link: the picture is selected with it, and both show the chain.
-    await page.mouse.click(at.x, at.y);
-    await page.waitForFunction(
-      () =>
-        document.querySelector('[data-clip="gameplay-audio-1"]')?.getAttribute('aria-selected') ===
-        'true',
-    );
-    expect(await selectedClips()).toEqual(['gameplay-audio-1', 'playfield-1']);
-    expect(await page.getAttribute('[data-clip="playfield-1"]', 'data-follow')).toBe('false');
-    expect(await page.getAttribute('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
-    for (const id of ['gameplay-audio-1', 'playfield-1']) {
-      expect(await page.getAttribute(`[data-clip="${id}"]`, 'data-linked')).toBe('true');
-    }
-    await shot('timeline-linked-selected');
-    // Dragged, it carries its partner (not a double press with the click before).
-    await spacedBy(600);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    await page.mouse.move(at.x + 40, at.y, { steps: 6 });
-    await page.mouse.up();
-    const together = (await clip('gameplay-audio-1')).start - audio.start;
-    expect(together).toBeGreaterThan(0);
-    expect((await clip('playfield-1')).start - picture.start).toBeCloseTo(together, 6);
-    await page.keyboard.press('Control+KeyZ');
-    // With Alt a drag moves the sound alone (not a double press with the drag before).
-    await spacedBy(600);
-    await page.keyboard.down('Alt');
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    await page.mouse.move(at.x + 60, at.y, { steps: 6 });
-    await page.mouse.up();
-    await page.keyboard.up('Alt');
-    expect((await clip('gameplay-audio-1')).start).not.toBe(audio.start);
-    expect((await clip('playfield-1')).start).toBe(picture.start);
-    await page.keyboard.press('Control+KeyZ');
-    expect((await clip('gameplay-audio-1')).start).toBe(audio.start);
   });
 
   it('switches to the razor with C and back with V, and splits a clip it hits', async () => {

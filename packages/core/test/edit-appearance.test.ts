@@ -119,6 +119,39 @@ describe('the clips of elements seen only at times', () => {
   });
 });
 
+describe('a new project for a map with a long intro and a break', () => {
+  // The first object is at 9 s (an intro of 7 s to skip, counted down) and a break runs from
+  // 12 s to 16 s; the attempt starts at 0.
+  const appears = playAppearances(map(9000, [[12_000, 16_000]]), 0, 1);
+  const timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules: structuredClone(DEFAULT_TIMELINE_RULES),
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: facts({ start: 0, end: 60_000 }, { appears }),
+  });
+  const play = timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'playfield')!;
+
+  it('lays the skip button over the skippable intro and the countdown over the intro and the break', () => {
+    // The intro can be skipped up to 7 s (2 s before the first object).
+    expect(
+      clipsOf(timeline, 'skip').map((clip) => [clip.start - play.start, clip.duration]),
+    ).toEqual([[0, 7000]]);
+    const countdown = clipsOf(timeline, 'countdown');
+    // The intro until the first object appears (9 s less 0.6 s of preempt at AR 9), then the break.
+    expect(countdown.map((clip) => [clip.start - play.start, clip.duration])).toEqual([
+      [0, 8400],
+      [12_000, 4000],
+    ]);
+  });
+
+  it('keeps the other elements over the whole play', () => {
+    const accuracy = clipsOf(timeline, 'accuracy');
+    expect(accuracy.map((clip) => [clip.start - play.start, clip.duration])).toEqual([[0, 60_000]]);
+  });
+});
+
 describe('unseenSpans', () => {
   const timeline = build(DEFAULT_PRESET_TRACKS, APPEARS);
   /** `clip` moved to `start` and made `duration` long, still reading the replay level with the playfield (rate 1). */
