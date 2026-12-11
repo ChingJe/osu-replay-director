@@ -155,7 +155,8 @@ let running = null;
 /** Runs `npm <args>` and resolves with its exit code (1 when it was killed by a signal). */
 function runNpmTracked(args, options) {
   return new Promise((resolve, reject) => {
-    const child = startNpm(args, options);
+    // On Linux the child leads a process group of its own, so a signal can stop all it started.
+    const child = startNpm(args, { detached: process.platform !== 'win32', ...options });
     running = child;
     child.on('error', reject);
     child.on('exit', (code) => {
@@ -170,7 +171,11 @@ async function stopRunning() {
   const child = running;
   if (child === null || child.pid === undefined) return;
   const ended = new Promise((resolve) => child.once('exit', resolve));
-  child.kill('SIGTERM');
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+  } else {
+    process.kill(-child.pid, 'SIGTERM'); // the whole group: npm, the tests, Electron
+  }
   await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, 10_000))]);
 }
 
