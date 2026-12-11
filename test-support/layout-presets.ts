@@ -174,3 +174,41 @@ export function layoutPresetWithScenePack(
   layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }
+
+/** The most clips a time line may have; {@link crowdedLayoutPreset} holds this many on its own. */
+const CROWD_CLIPS = 2000;
+const CROWD_TRACKS = 61;
+const CROWD_PER_TRACK = 33;
+
+/**
+ * A layout preset (valid on its own, as the library keeps it) whose tracks hold as many clips as a
+ * time line may have, before the project's own: applying it to a project leaves some out.
+ */
+export function crowdedLayoutPreset(name = 'Too many clips'): LayoutPreset {
+  const layoutPreset = sampleLayoutPreset(name);
+  const { video, audio } = layoutPreset.parts.tracks!;
+  const places = video.filter((entry) => 'role' in entry);
+  const skip = video.find((entry) => 'clips' in entry && entry.id === 'skip');
+  if (skip === undefined || !('clips' in skip)) throw new Error('The sample has no Skip track');
+  const crowd = Array.from({ length: CROWD_TRACKS }, (_, track) => {
+    // The last track takes what is left of the clips.
+    const count =
+      track < CROWD_TRACKS - 1
+        ? CROWD_PER_TRACK
+        : CROWD_CLIPS - CROWD_PER_TRACK * (CROWD_TRACKS - 1);
+    return {
+      ...structuredClone(skip),
+      id: `crowd-${track}`,
+      group: null,
+      clips: Array.from({ length: count }, (_, clip) => ({
+        ...structuredClone(skip.clips[0]!),
+        id: `crowd-${track}-${clip}`,
+      })),
+    };
+  });
+  layoutPreset.parts = {
+    tracks: { video: [places[0]!, places[1]!, ...crowd, places[2]!], audio, links: [], groups: [] },
+  };
+  layoutPreset.assets = [];
+  return layoutPreset;
+}
