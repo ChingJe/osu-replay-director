@@ -46,6 +46,7 @@ export interface PlayContextParts {
 export function createPlayContext(parts: PlayContextParts): PlayContext {
   const { options, project, controller, music, chrome, resume } = parts;
   const { master } = options;
+  let leaving = false;
   const ctx: PlayContext = {
     options,
     project,
@@ -93,7 +94,12 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       };
     },
     exit(show?: ProjectPlay, importTokens?: readonly string[]) {
+      // A leave under way (waiting for the saves, or for the answer to the unsaved dialog) takes
+      // the later asks in: Esc and a click on Library must not take the playback down twice.
+      if (leaving) return;
+      leaving = true;
       void options.canLeave().then((leave) => {
+        leaving = false;
         if (!leave) return;
         parts.dispose();
         options.onExit(show, importTokens);
