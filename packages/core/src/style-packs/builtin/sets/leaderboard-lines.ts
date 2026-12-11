@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -163,8 +163,10 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           x: right(shape.fromRight.mods),
           y: row.height / 2,
           align: 'right',
-          // The mods stand between the pp column's right edge and the content's, shrunk to fit (every mod is written, never cut).
+          // The mods stand between the pp column's right edge and the content's, shrunk to fit (a long combination is shrunk evenly, then cut with an ellipsis).
           maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
+          minShrink: MODS_TEXT_FLOOR,
+          overflow: 'ellipsis',
         }),
       ]),
     ],

@@ -113,6 +113,8 @@ interface SetTextSpec {
   readonly shrink?: 'both';
   /** The least a text shrinks to for `maxWidth` (0–1); the text overflows below it. */
   readonly minShrink?: number;
+  /** `ellipsis`: a text still wider at its least size is cut and ended with an ellipsis. */
+  readonly overflow?: 'ellipsis';
   readonly letterSpacing?: number | string;
   /** An expression that gives whether the shadow shows; always when left out; `false`: none (text on a light plate). */
   readonly shadow?: string | false;
@@ -154,6 +156,7 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
   if (spec.maxWidth !== undefined) node.maxWidth = spec.maxWidth;
   if (spec.shrink !== undefined) node.shrink = spec.shrink;
   if (spec.minShrink !== undefined) node.minShrink = spec.minShrink;
+  if (spec.overflow !== undefined) node.overflow = spec.overflow;
   if (spec.letterSpacing !== undefined) node.letterSpacing = spec.letterSpacing;
   if (shadow !== undefined) node.shadow = shadow;
   return node;
@@ -176,6 +179,7 @@ export function setLabel(
     readonly maxWidth?: number | string;
     readonly shrink?: 'both';
     readonly minShrink?: number;
+    readonly overflow?: 'ellipsis';
     /**
      * Drawn smaller, not wider, at a letter spacing wider than the set was made for
      * (`SetTokens.fitSpacing`): for a label that would run into what stands beside it.

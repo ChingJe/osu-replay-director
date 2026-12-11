@@ -92,7 +92,6 @@ const PLACES: readonly Place[] = [
       { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'combo' },
       { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'misses' },
       { pack: 'builtin:leaderboard.hairline', rule: 'same-row', a: 'misses', b: 'accuracy' },
-      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'mods' },
     ],
   },
   {

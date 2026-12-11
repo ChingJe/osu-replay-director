@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, rankRoom } from '../leaderboard-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
@@ -227,7 +227,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             }),
             text({
               id: 'mods-text',
-              // Every mod is written: a long combination is shrunk to the plate, never cut.
+              // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
               text: '{item.mods}',
               x: mods.width / 2,
               y: mods.height / 2 + 0.5,
@@ -237,6 +237,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
               colour: onMods,
               maxWidth: mods.width - 2 * mods.lean,
               shrink: 'both',
+              minShrink: MODS_TEXT_FLOOR,
+              overflow: 'ellipsis',
             }),
           ],
         },
