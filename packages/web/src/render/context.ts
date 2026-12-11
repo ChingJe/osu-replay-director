@@ -50,7 +50,8 @@ export function createObjectLayers(playfield: Container, spinners: Container): O
     return layer;
   };
   const layers: ObjectLayers = {
-    followPoints: new Container(),
+    // Ordered by the pair's index, not by when its view was attached (see `FollowPointsView.attach`).
+    followPoints: sorted(),
     judgements: new Container(),
     objects: sorted(),
     sliderBalls: sorted(),

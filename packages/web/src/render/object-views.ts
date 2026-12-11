@@ -142,7 +142,7 @@ export class ObjectViews {
     for (let index = range.lo; index < range.hi; index++) {
       if (this.followViews[index] !== null || !isAlive(windows, index, time)) continue;
       const view = this.followPool.pop() ?? new FollowPointsView(this.context);
-      view.attach(this.objects[index]!, this.objects[index + 1]!);
+      view.attach(this.objects[index]!, this.objects[index + 1]!, index);
       this.followViews[index] = view;
       active.push(index);
     }
