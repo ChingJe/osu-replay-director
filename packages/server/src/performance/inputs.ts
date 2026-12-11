@@ -2,10 +2,11 @@
  * What the helper's `pp.scores` gets for a replay of the library: the judgement counts osu!lazer
  * would hold for the play (`ScoreStatistics`), from what the replay file says.
  */
-import type { LazerStatistics, ReplayInfo, ScoreStatistics } from '@ord/core';
+import type { LazerScoreInfo, LazerStatistics, ReplayInfo, ScoreStatistics } from '@ord/core';
+import type { PpScore } from '../helper/protocol.ts';
 
 /** The counts of a play as stable's header gives them: tick and tail fields 0. */
-export function headerStatistics(counts: ReplayInfo['counts']): ScoreStatistics {
+function headerStatistics(counts: ReplayInfo['counts']): ScoreStatistics {
   return {
     great: counts.n300,
     ok: counts.n100,
@@ -20,7 +21,7 @@ export function headerStatistics(counts: ReplayInfo['counts']): ScoreStatistics 
 }
 
 /** The statistics a lazer replay file stores (lazer's names in snake case), as `ScoreStatistics`. */
-export function lazerStatistics(statistics: LazerStatistics): ScoreStatistics {
+function lazerStatistics(statistics: LazerStatistics): ScoreStatistics {
   return {
     great: statistics.great ?? 0,
     ok: statistics.ok ?? 0,
@@ -39,7 +40,7 @@ export function lazerStatistics(statistics: LazerStatistics): ScoreStatistics {
  * breaks from it: for a stable replay, whose mods include Classic and not ScoreV2 (whose total
  * is not ScoreV1). Undefined otherwise.
  */
-export function legacyTotalScore(
+function legacyTotalScore(
   replay: Pick<ReplayInfo, 'client' | 'mods' | 'score'>,
 ): number | undefined {
   if (replay.client !== 'stable') return undefined;
@@ -59,4 +60,34 @@ export function isUnfinishedPlay(
   if (replay.rank !== undefined) return replay.rank === 'F';
   const { n300, n100, n50, miss } = replay.counts;
   return n300 + n100 + n50 + miss < objectCount;
+}
+
+/**
+ * What `pp.scores` gets for a replay of the library: the header's counts (and, with Classic and
+ * without ScoreV2, the total score) for a stable replay; the full statistics of the score data
+ * for a lazer replay, with the maximum statistics when the file stores them (older lazer
+ * replays store none). `lazer` is the replay file's score data, unused for stable replays; the type allows null for a
+ * lazer replay too, which would fall back to the header's counts (the service never asks for it:
+ * a lazer replay without score data gets no input).
+ */
+export function scoreInput(
+  replay: Pick<ReplayInfo, 'client' | 'mods' | 'score' | 'counts' | 'maxCombo'>,
+  file: string,
+  lazer: LazerScoreInfo | null,
+): PpScore {
+  const base = { path: file, mods: replay.mods, maxCombo: replay.maxCombo };
+  if (replay.client === 'stable' || lazer === null) {
+    const total = legacyTotalScore(replay);
+    return {
+      ...base,
+      statistics: headerStatistics(replay.counts),
+      ...(total === undefined ? {} : { legacyTotalScore: total }),
+    };
+  }
+  const maximum = lazerStatistics(lazer.maximumStatistics);
+  return {
+    ...base,
+    statistics: lazerStatistics(lazer.statistics),
+    ...(Object.values(maximum).some((count) => count > 0) ? { maximumStatistics: maximum } : {}),
+  };
 }
