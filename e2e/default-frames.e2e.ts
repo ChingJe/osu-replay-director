@@ -23,6 +23,9 @@
 //   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades) must
 //                                be the same too; it is only told otherwise
 //
+// `scripts/frame-compare.mjs` runs both steps in one go: it records a base commit in a temporary
+// worktree and compares this checkout against that, so the baselines cannot be stale.
+//
 // Without ORD_FRAME_BASELINE the suite is skipped. The hashes depend on the renderer that drew
 // them, so a baseline is only compared where it was recorded (run both with ORD_E2E_GPU=1 or both
 // without). The pictures of the frames that differ go to `test-results/e2e/default-frames`.
