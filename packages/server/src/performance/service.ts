@@ -33,7 +33,7 @@ import { readReplayFile } from '../model/replay-file.ts';
 import { PerformanceCache } from './cache.ts';
 import { DifficultyCache, difficultyKey } from './difficulty-cache.ts';
 import type { ScoreValue } from './cache.ts';
-import { headerStatistics, isUnfinishedPlay, lazerStatistics, legacyTotalScore } from './inputs.ts';
+import { isUnfinishedPlay, scoreInput } from './inputs.ts';
 import { PhaseReporter } from './reporter.ts';
 
 /** The helper's methods the service uses. */
@@ -490,15 +490,7 @@ export class PerformanceService {
   async #scoreInput(replay: ReplayInfo, entry: DifficultyEntry): Promise<PpScore | 'none' | null> {
     const file = await this.#fileOf(entry);
     if (file === null) return null;
-    const base = { path: file, mods: replay.mods, maxCombo: replay.maxCombo };
-    if (replay.client === 'stable') {
-      const total = legacyTotalScore(replay);
-      return {
-        ...base,
-        statistics: headerStatistics(replay.counts),
-        ...(total === undefined ? {} : { legacyTotalScore: total }),
-      };
-    }
+    if (replay.client === 'stable') return scoreInput(replay, file, null);
     // A lazer replay's header holds approximate counts; the statistics are in its score data.
     const replayFile = await this.#firstFile(
       [replay.id, ...(replay.alsoIn ?? [])].map((id) => replayUrl(id)),
@@ -506,16 +498,7 @@ export class PerformanceService {
     if (replayFile === null) return null;
     try {
       const lazer = parseOsr(await readReplayFile(replayFile, this.#maxReplayBytes())).lazer;
-      if (lazer === null) return 'none';
-      const maximum = lazerStatistics(lazer.maximumStatistics);
-      return {
-        ...base,
-        statistics: lazerStatistics(lazer.statistics),
-        // Older lazer replays store none.
-        ...(Object.values(maximum).some((count) => count > 0)
-          ? { maximumStatistics: maximum }
-          : {}),
-      };
+      return lazer === null ? 'none' : scoreInput(replay, file, lazer);
     } catch (error) {
       this.#log(`Replay ${replay.id} could not be read`, error);
       return null;
