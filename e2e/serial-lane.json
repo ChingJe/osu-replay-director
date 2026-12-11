@@ -90,5 +90,9 @@
   {
     "file": "e2e/audio-capture.e2e.ts",
     "why": "writes what the preview and the player played in real time (the audio capture the audio files use)"
+  },
+  {
+    "file": "e2e/studio-fields.e2e.ts",
+    "why": "locks the pointer on a field, which needs the window to have the focus (on Windows it runs only with ORD_E2E_ALLOW_FOCUS=1)"
   }
 ]

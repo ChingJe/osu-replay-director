@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
-import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
+import { dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -675,33 +675,6 @@ describe('a number field of a new text clip', () => {
     };
   });
 
-  // Chromium grants a pointer lock only to the window that has the focus, and taking the focus
-  // on Windows puts the window in front of the person at the machine, which Windows test runs
-  // never do. So this check runs on Linux (a virtual display, where the focus is nobody's) and on
-  // Windows only when `ORD_E2E_ALLOW_FOCUS=1` says the machine may be disturbed.
-  const mayTakeFocus = process.platform !== 'win32' || process.env.ORD_E2E_ALLOW_FOCUS === '1';
-  it.skipIf(!mayTakeFocus)(
-    `locks the pointer on the field while it is dragged, so that the screen edge does not stop it${mayTakeFocus ? '' : ' (skipped: set ORD_E2E_ALLOW_FOCUS=1 on Windows)'}`,
-    async () => {
-      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
-      await page.waitForFunction(() => document.hasFocus());
-      await allowPointerLock(page, true);
-      const { x, y } = await centreOf('prop-position-x');
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      try {
-        await page.mouse.move(x + 30, y, { steps: 5 });
-        await page.waitForFunction(
-          () => document.pointerLockElement?.getAttribute('data-field') === 'prop-position-x',
-        );
-        expect(await field('prop-position-x').getAttribute('data-scrub-locked')).toBe('true');
-      } finally {
-        await page.mouse.up();
-      }
-      await page.waitForFunction(() => document.pointerLockElement === null);
-    },
-  );
-
   it('shows opacity in half-percent steps and keeps it within 0 to 100', async () => {
     const drag = await dragField(page, field('prop-opacity'), [4, 40, 80, 400]);
     expect(drag.after).toBeGreaterThanOrEqual(0);
@@ -735,17 +708,6 @@ describe('a number field of a new text clip', () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.locator('[data-studio="inspector"]').click({ position: { x: 5, y: 5 } });
-  });
-
-  it('only focuses the field for a press that does not move, and types a value into it', async () => {
-    const x = field('prop-position-x');
-    const centre = await centreOf('prop-position-x');
-    await page.mouse.click(centre.x, centre.y);
-    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
-    await page.keyboard.type('123');
-    await page.keyboard.press('Enter');
-    await expect.poll(savedX).toBe(123);
-    expect(await x.inputValue()).toBe('123');
   });
 
   it('reaches the new selection when a field is edited right after it changed and the studio draws its panels late', async () => {
