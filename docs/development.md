@@ -150,9 +150,11 @@ has the waits to use instead:
   test checks afterwards that it did not.
 
 End-to-end tests (`e2e/`) follow the same rule. They wait with Playwright's own waiting
-(`expect.poll`, `page.waitForFunction`, `locator.waitFor`), with `untilValue(read, check)` from `e2e/timing.ts` (the e2e counterpart of `until`: it
-reads a value until `check` accepts it and answers it) for what is not on the page, or with `waitForStableLayout` before a screenshot. Real time passes only where the time
-is the point of the test, through the named helpers of `e2e/timing.ts`: `quietFor` (nothing may happen),
+(`expect.poll`, `page.waitForFunction`, `locator.waitFor`), with `untilValue(read, check)` from
+`e2e/timing.ts` (the e2e counterpart of `until`: it reads a value until `check` accepts it and
+answers it) for what is not on the page, or with `waitForStableLayout` before a screenshot. Real
+time passes only where the time is the point of the test, through the named helpers of
+`e2e/timing.ts`: `quietFor` (nothing may happen),
 `playFor` (media plays in real time), `letTimePass` (a clock is compared with the wall clock),
 `spacedBy` (the spacing of inputs matters) and `sampleEvery` (the cadence of a sampler).
 
