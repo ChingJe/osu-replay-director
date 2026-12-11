@@ -69,6 +69,11 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
+/* A file name with no space in it breaks inside the word rather than past the panel. */
+.studio-problem > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 .studio-file__sound {
   color: var(--color-success);
