@@ -14,6 +14,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
+import { presetCases, widest } from '../packages/core/test/look-spacing.ts';
 import { thumbnailInputs } from '../packages/core/test/thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from '../packages/core/test/thumbnail-states.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
@@ -82,6 +83,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     texts: readonly TextBox[];
     plates: readonly NodeBox[];
   }[] = [];
+  /** The same states with the letters spaced by 0.5 em and the labels in capitals, in each theme a layout preset draws the style with. */
+  const checkedWidest: Checked[] = [];
   /** The thumbnails with the most mods and the biggest numbers, drawn in the wide fonts of the shipped ones too. */
   const wideFonts: {
     where: string;
@@ -167,6 +170,45 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
             found.moments.length > 1 ? `${slug(found.where)}-${moment.name}` : slug(found.where);
           await save(
             uniqueFile(path.join(shotsDir, 'frames', found.look, packName(found.pack), name)),
+            moment.png,
+          );
+        }
+      }
+    }
+    await flush();
+    // The widest letter spacing a theme can ask for, with the labels in capitals: what is not on
+    // the usual list of known problems is a label that does not fit its room (the sheets, when
+    // they are saved, are for a look at the labels that were made smaller).
+    for (const found of presetCases((theme) => widest(theme))) {
+      const key = `${found.look}|${packName(found.pack)}-${found.request.theme.baseId}-widest`;
+      if (key !== sheet) {
+        await flush();
+        sheet = key;
+      }
+      const moments = await draw(found, key);
+      for (const moment of moments) {
+        checkedWidest.push({
+          pack: found.pack,
+          where: `${found.request.theme.baseId} theme, ${found.where}`,
+          measurer: 'real-font',
+          platform: process.platform,
+          tier: found.tier,
+          report: moment.report,
+        });
+        if (shotsDir !== undefined && moment.png !== undefined) {
+          const name =
+            found.moments.length > 1 ? `${slug(found.where)}-${moment.name}` : slug(found.where);
+          await save(
+            uniqueFile(
+              path.join(
+                shotsDir,
+                'frames-widest',
+                found.request.theme.baseId,
+                found.look,
+                packName(found.pack),
+                name,
+              ),
+            ),
             moment.png,
           );
         }
@@ -476,6 +518,12 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
 
   it('leave no entry of the list of known ones that does not match where it says it does', () => {
     expect(staleEntries(checked, REAL_FONT_ALLOWED, process.platform)).toEqual([]);
+  });
+
+  it('have no overlap, overflow or squeeze with the widest letter spacing that is not on the list of known ones', () => {
+    // Every case of every theme the presets draw it with: more than there are cases.
+    expect(checkedWidest.length).toBeGreaterThan(cases.length);
+    expect(unlisted(checkedWidest, REAL_FONT_ALLOWED)).toEqual([]);
   });
 
   it('give every known one a reason, the real fonts, a tier and a platform that exists', () => {

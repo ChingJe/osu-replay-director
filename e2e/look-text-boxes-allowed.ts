@@ -35,7 +35,75 @@ const GRADE_BOX_WINDOWS =
 const MODS_SHRUNK_TO_FIT =
   'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
 
+/** For the rows of the standalone styles of the Showcase, which a name of fifteen wide letters or a ten-digit value outgrows. */
+const ROW_RUNS_IN =
+  'The Showcase leaderboard rows give a name, a grade and a value the room of ordinary data; a name of fifteen of the widest letters, or a ten-digit value, is wider than that and the row runs into its neighbour or its plate, as no name is shortened. The rows of ordinary data fit.';
+
+const ROW_RUNS_OUT_OF_PLATE =
+  "The rows of the Showcase cards and of the avatar leaderboard are laid out for the names of ordinary players; with the real fonts a name or a grade box ends a few pixels past the plate's or the pack's edge, and a long name is cut by its row. These rows were not checked before, and the problem is not one of the letter spacing.";
+
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
+  {
+    pack: 'builtin:leaderboard.avatar',
+    rule: 'outside-pack',
+    a: 'grade',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    platforms: ['linux'],
+    reason: ROW_RUNS_OUT_OF_PLATE,
+  },
+  {
+    pack: 'builtin:leaderboard.avatar',
+    rule: 'outside-backing',
+    a: 'grade',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    platforms: ['linux'],
+    reason: ROW_RUNS_OUT_OF_PLATE,
+  },
+  ...(
+    [
+      ['builtin:leaderboard.avatar', 'extreme'],
+      ['builtin:leaderboard.card', 'extreme'],
+      ['builtin:leaderboard.compact', 'extreme'],
+    ] as const
+  ).map(([pack, tier]): Allowed => ({
+    pack,
+    rule: 'same-row',
+    a: 'name',
+    b: 'value',
+    measurers: ['real-font'],
+    tiers: [tier],
+    platforms: ['linux'],
+    reason: ROW_RUNS_IN,
+  })),
+  ...['name', 'name-follow', 'grade', 'grade-follow'].map((a): Allowed => ({
+    pack: 'builtin:leaderboard.card',
+    rule: 'outside-backing',
+    a,
+    measurers: ['real-font'],
+    tiers: ['ordinary'],
+    platforms: ['linux'],
+    reason: ROW_RUNS_OUT_OF_PLATE,
+  })),
+  ...['name', 'name-follow'].map((a): Allowed => ({
+    pack: 'builtin:leaderboard.card',
+    rule: 'outside-pack',
+    a,
+    measurers: ['real-font'],
+    tiers: ['ordinary'],
+    platforms: ['linux'],
+    reason: ROW_RUNS_OUT_OF_PLATE,
+  })),
+  {
+    pack: 'builtin:leaderboard.card',
+    rule: 'clipped',
+    a: 'name-follow',
+    measurers: ['real-font'],
+    tiers: ['ordinary'],
+    platforms: ['linux'],
+    reason: ROW_RUNS_OUT_OF_PLATE,
+  },
   ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {
     rule: 'squashed',
     a: 'mods-text',
