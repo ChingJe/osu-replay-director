@@ -9,6 +9,7 @@ import type { ExportJob, ExportProgress, ExportWork, IpcResult } from '@ord/core
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { exportWorker } from './export-worker.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
@@ -29,21 +30,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await launched?.close();
 });
-
-/** Calls a render window channel from the main process, as the render window would. */
-async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
-  const result = (await launched.app.evaluate(
-    (_electron, [name, body]) =>
-      (
-        globalThis as unknown as {
-          ordTestExportWorker: (channel: string, request: unknown) => Promise<unknown>;
-        }
-      ).ordTestExportWorker(name, body),
-    [channel, request] as const,
-  )) as IpcResult<T>;
-  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
-  return result.value;
-}
 
 /** Writes `bytes` at `position` of the job's file through `exportWorker.writeFile`. */
 async function writeBytes(id: string, position: number, bytes: number[]): Promise<void> {
@@ -137,14 +123,14 @@ describe('Exporting a video', () => {
   });
 
   it('follows the render window to the finished file', async () => {
-    const work = await worker<ExportWork | null>('exportWorker.next', {});
+    const work = await exportWorker<ExportWork | null>(launched.app, 'exportWorker.next', {});
     expect(work).not.toBeNull();
     const job: ExportJob = work!.job;
     expect(job.source).toMatchObject({ kind: 'auto', beatmap: { setId: expect.any(String) } });
     expect(job.video).toMatchObject({ fps: 30, motionBlur: { enabled: true, frames: 8 } });
     expect(job.output.fileNameTemplate).toBe('{player} {title}');
     // Nothing else is handed out while it runs.
-    expect(await worker('exportWorker.next', {})).toBeNull();
+    expect(await exportWorker(launched.app, 'exportWorker.next', {})).toBeNull();
 
     const progress: ExportProgress = {
       phase: 'video',
@@ -153,7 +139,9 @@ describe('Exporting a video', () => {
       renderFps: 48.5,
       etaSeconds: 4,
     };
-    expect(await worker('exportWorker.progress', { id: work!.id, progress })).toEqual({
+    expect(
+      await exportWorker(launched.app, 'exportWorker.progress', { id: work!.id, progress }),
+    ).toEqual({
       cancelled: false,
     });
     await page.waitForSelector('.queue-item[data-state="running"]');
@@ -164,7 +152,11 @@ describe('Exporting a video', () => {
     await screenshot('export-queue-running');
 
     await writeBytes(work!.id, 0, [0, 0, 0, 8, 102, 116, 121, 112]);
-    await worker('exportWorker.finish', { id: work!.id, warnings: [], peakLimited: null });
+    await exportWorker(launched.app, 'exportWorker.finish', {
+      id: work!.id,
+      warnings: [],
+      peakLimited: null,
+    });
     await page.waitForSelector('.queue-item[data-state="done"]');
     await screenshot('export-queue-done');
     const videos = path.join(launched.tempDir, 'videos');
@@ -201,7 +193,7 @@ describe('Exporting a video', () => {
     // Closed, the empty queue's button goes away.
     await page.keyboard.press('Escape');
     await page.waitForSelector('#export-queue-button', { state: 'hidden' });
-    expect(await worker('exportWorker.next', {})).toBeNull();
+    expect(await exportWorker(launched.app, 'exportWorker.next', {})).toBeNull();
     expect(launched.consoleErrors).toEqual([]);
   });
 });

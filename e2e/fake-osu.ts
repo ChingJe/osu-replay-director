@@ -3,10 +3,10 @@
 // (files/ by hash) holding the synthetic beatmap, and the fake helper that
 // "reads" the lazer folder by handing over its prepared index. Everything is
 // made at test time; nothing here is a third-party asset.
-import { createHash } from 'node:crypto';
 import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { md5Hex } from '../test-support/hashes.ts';
 import { makeFakeLazerInstall } from '../test-support/lazer-install.ts';
 import { osuDbFile } from '../test-support/osu-db.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -22,10 +22,6 @@ export const STABLE_FOLDER = '1 Synthetic Artist - Synthetic Song';
 export const LAZER_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e1';
 const LAZER_SHARED_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e2';
 
-function md5(text: string): string {
-  return createHash('md5').update(text).digest('hex');
-}
-
 /** stable with the shared difficulty and its replay. */
 export async function makePlayableStable(root: string): Promise<void> {
   const folder = path.join(root, 'Songs', STABLE_FOLDER);
@@ -39,7 +35,7 @@ export async function makePlayableStable(root: string): Promise<void> {
         {
           folder: STABLE_FOLDER,
           osuFile: 'synthetic.osu',
-          md5: md5(SHARED_OSU),
+          md5: md5Hex(SHARED_OSU),
           artist: 'Synthetic Artist',
           title: 'Synthetic Song',
           creator: 'Test Mapper',
@@ -54,7 +50,10 @@ export async function makePlayableStable(root: string): Promise<void> {
   );
   const replays = path.join(root, 'Data', 'r');
   await mkdir(replays, { recursive: true });
-  await writeFile(path.join(replays, `${md5(SHARED_OSU)}-1.osr`), syntheticReplayFile(SHARED_OSU));
+  await writeFile(
+    path.join(replays, `${md5Hex(SHARED_OSU)}-1.osr`),
+    syntheticReplayFile(SHARED_OSU),
+  );
 }
 
 /**
@@ -103,9 +102,9 @@ export async function makePlayableLazer(
       {
         id: 'e2e-lazer',
         replay: syntheticLazerReplayFile(LAZER_OSU, Date.UTC(2026, 5, 1)),
-        beatmapMd5: md5(LAZER_OSU),
+        beatmapMd5: md5Hex(LAZER_OSU),
       },
-      { id: 'e2e-stable', replay: syntheticReplayFile(SHARED_OSU), beatmapMd5: md5(SHARED_OSU) },
+      { id: 'e2e-stable', replay: syntheticReplayFile(SHARED_OSU), beatmapMd5: md5Hex(SHARED_OSU) },
     ],
   });
   await mkdir(work, { recursive: true });

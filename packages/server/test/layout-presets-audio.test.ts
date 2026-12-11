@@ -2,7 +2,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LayoutPreset } from '@ord/core';
-import { layoutPresetArchive, sha256Hex } from '../../../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
+import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
 import { layoutPresetWithAsset } from '../../../test-support/layout-presets.ts';
 import { headerOnlyFiles, toneWav } from '../../../test-support/sounds.ts';
 import {

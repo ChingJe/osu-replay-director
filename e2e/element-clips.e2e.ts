@@ -17,9 +17,9 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, runExport } from './export-run.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
@@ -40,8 +40,6 @@ import { startNewProjectsFrom } from './settings-start-rows.ts';
 const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
 const SAVE = 'dialog[data-dialog="layout-preset-save"]';
-/** Where the shots of the inspector and the Elements tab for the notes go, when asked for. */
-const SHOTS = process.env.ORD_ELEMENT_SHOTS_DIR;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -49,14 +47,6 @@ let pictures: string;
 
 const shot = (name: string): Promise<unknown> =>
   saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
-
-/** A shot into `SHOTS` (the folder the notes keep), when it is set. */
-async function keepShot(name: string): Promise<void> {
-  if (SHOTS === undefined) return;
-  await mkdir(SHOTS, { recursive: true });
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="library"]']);
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
-}
 
 /** What a clip is drawn as, without its id and times: its type, style, options, place and anchor. */
 const lookOf = ({ type, styleId, options, transform, anchor }: ElementClip) => ({
@@ -158,7 +148,7 @@ describeWithFfmpeg('a split clip', () => {
     expect(second.styleId).toBe('builtin:score.classic');
     expect(lookOf(first)).toEqual(lookOf(original));
     [left, right] = [first, second];
-    await keepShot('inspector-hud-clip');
+    await shot('inspector-hud-clip');
   });
 
   it('is drawn by the export in the style of each half, at the times of each', async () => {
@@ -230,7 +220,7 @@ describe('adding an element from the Elements tab', () => {
     const type = rows[0] as ElementClip['type'];
     const before = await savedTimeline(page);
     expect(clipsOfType(before, type)).toEqual([]);
-    await keepShot('elements-tab');
+    await shot('elements-tab');
     await page.dblclick(`[data-add="${type}"]`);
     const after = await savedWhen(page, (timeline) => clipsOfType(timeline, type).length === 1);
     // A new track on the time line, named for the type, with the one clip.
@@ -278,7 +268,7 @@ describe('adding an element from the Elements tab', () => {
     const known = new Set((await savedElementClips(page)).map((clip) => clip.id));
     await page.dblclick('[data-add-custom="text"]');
     const made = (
-      await until(
+      await untilValue(
         async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
         (clips) => clips.length === 1,
       )
@@ -289,7 +279,7 @@ describe('adding an element from the Elements tab', () => {
     expect(Math.abs(made.start - at)).toBeLessThan(40);
     expect(made.replay).not.toBeNull();
     await selectClip(page, made.id);
-    await keepShot('inspector-text-clip');
+    await shot('inspector-text-clip');
     // The text is a clip like the others: deleted, it leaves nothing behind.
     await page.keyboard.press('Delete');
     await savedWhen(
@@ -307,7 +297,7 @@ describe('a picture put on the timeline from Media', () => {
     await page.click('[data-tab="media"]');
     await putRowOnTimeline(page, 'Red.png');
     const twin = (
-      await until(
+      await untilValue(
         async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
         (clips) => clips.length === 1,
       )
@@ -316,7 +306,7 @@ describe('a picture put on the timeline from Media', () => {
     expect(twin.options.file).toBe(redFile);
     const before = await savedTimeline(page);
     await selectClip(page, red);
-    await keepShot('inspector-picture-clip');
+    await shot('inspector-picture-clip');
     await choosePicture(launched.app, page, path.join(pictures, 'Blue.png'), 'Blue.png');
     const after = await savedWhen(
       page,

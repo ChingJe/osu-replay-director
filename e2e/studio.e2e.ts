@@ -16,7 +16,7 @@ import {
   boardQueryToOptions,
   layoutPresetChanges,
 } from '@ord/core';
-import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
+import type { SceneKind } from '@ord/core';
 import {
   cardClipsOf,
   elementClipsOf,
@@ -28,6 +28,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
+import { exportedJob } from './export-worker.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
@@ -119,33 +120,6 @@ async function whyModified(project: { timeline: EditTimeline }, id: string): Pro
       frameMs,
     }),
   );
-}
-
-/** Calls a render window channel from the main process, as the render window would. */
-async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
-  const result = (await launched.app.evaluate(
-    (_electron, [name, body]) =>
-      (
-        globalThis as unknown as {
-          ordTestExportWorker: (channel: string, request: unknown) => Promise<unknown>;
-        }
-      ).ordTestExportWorker(name, body),
-    [channel, request] as const,
-  )) as IpcResult<T>;
-  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
-  return result.value;
-}
-
-/** Queues an export of what the player shows and returns the job the render window would get. */
-async function exportedJob(): Promise<ExportJob> {
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
-  await page.click('#export-start');
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const work = await worker<ExportWork | null>('exportWorker.next', {});
-  expect(work).not.toBeNull();
-  await worker('exportWorker.fail', { id: work!.id, message: 'Stopped by the test.' });
-  return work!.job;
 }
 
 /** Selects the first clip of the element type `type` on the timeline. */
@@ -313,7 +287,7 @@ describe('the studio', () => {
       (saved) => clipOfType(saved.project.timeline, 'leaderboard').options.rows === 8,
     );
     await shot('studio-inspector');
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     expect(clipOfType(job.timeline, 'score').styleId).toBe('builtin:score.classic');
     expect(clipOfType(job.timeline, 'leaderboard').options.rows).toBe(8);
     expect(clipOfType(job.timeline, 'pp').transform).toEqual(
@@ -345,7 +319,7 @@ describe('the studio', () => {
       elementClipsOf(project.timeline).filter((clip) => clip.type === 'leaderboard'),
     ).toHaveLength(1);
     expect(elementClipsOf(project.timeline).filter((clip) => clip.type === 'pp')).toHaveLength(1);
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     expect(elementClipsOf(job.timeline).map((clip) => [clip.type, clip.styleId])).toEqual(
       elementClipsOf(project.timeline).map((clip) => [clip.type, clip.styleId]),
     );
@@ -388,7 +362,7 @@ describe('the studio', () => {
     await seek(10_000);
     await page.waitForSelector('[data-studio="monitor"]:not([data-scene])');
     // The export takes the scenes as the studio left them.
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     const exported = cardClipsOf(job.timeline).find((card) => card.scene === 'results')!;
     expect(exported.styleId).toBe('builtin:results.block');
     expect(exported.options.topPlays).toBe(false);
@@ -443,7 +417,7 @@ describe('the studio', () => {
     expect(plays).toHaveLength(2);
     expect(await page.locator('[data-lane="playfield"] [data-gap]').count()).toBeGreaterThan(0);
     await shot('studio-timeline');
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     const gameplay = job.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
@@ -472,7 +446,7 @@ describe('the studio', () => {
       () =>
         document.querySelectorAll('[data-lane="playfield"] [data-kind="playfield"]').length === 1,
     );
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     const kept = job.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
@@ -509,7 +483,7 @@ describe('the studio', () => {
     await page.waitForSelector('[data-style="builtin:keys.trail"][aria-pressed="true"]');
     await page.waitForSelector('[data-field="option-speed"]');
     await shot('studio-showcase-trail');
-    let job = await exportedJob();
+    let job = await exportedJob(page, launched.app);
     const preset = (await savedProject()).timeline;
     expect(elementClipsOf(job.timeline).map((clip) => clip.styleId)).toEqual(
       elementClipsOf(preset).map((clip) => clip.styleId),
@@ -520,7 +494,7 @@ describe('the studio', () => {
     await page.keyboard.press('Delete');
     await page.click('[data-tab="elements"]');
     await page.dblclick('[data-add="mapInfo"]');
-    job = await exportedJob();
+    job = await exportedJob(page, launched.app);
     expect(clipOfType(job.timeline, 'mapInfo')).toMatchObject({ type: 'mapInfo', disabled: false });
   });
 });

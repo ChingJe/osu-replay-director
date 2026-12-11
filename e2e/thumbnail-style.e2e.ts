@@ -14,7 +14,9 @@ import path from 'node:path';
 import type { StoredLayoutPreset, ThumbnailDesign } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { thumbnailPackFile } from '../test-support/thumbnail-pack.ts';
+import { thumbnailPackFile } from './thumbnail-pack.ts';
+import { answerSaveDialog } from './save-dialog.ts';
+import { pngSize } from './png-size.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames } from './layout.ts';
@@ -477,27 +479,10 @@ async function shot(name: string): Promise<void> {
   await saveShot(page, name);
 }
 
-/** Answers the next save dialog with `file`. */
-async function answerSaveDialog(file: string): Promise<void> {
-  await launched.app.evaluate(({ dialog }, target) => {
-    dialog.showSaveDialog = (async () => ({
-      canceled: false,
-      filePath: target,
-    })) as unknown as typeof dialog.showSaveDialog;
-  }, file);
-}
-
 /** Exports the thumbnail to `file` (the save dialog answered), waiting for it to be saved. */
 async function exportTo(file: string): Promise<Buffer> {
-  await answerSaveDialog(file);
+  await answerSaveDialog(launched.app, file);
   await page.click('[data-thumb="export"]');
   await page.waitForSelector(`.toast >> text=/Saved ${path.basename(file).replace('.', '\\.')}/`);
   return readFile(file);
-}
-
-/** The width and height a PNG's header gives. */
-function pngSize(bytes: Buffer): { width: number; height: number } {
-  expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  expect(bytes.subarray(12, 16).toString('latin1')).toBe('IHDR');
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }

@@ -1,5 +1,4 @@
 /** `.ordproject` files of test projects, made in memory (see core's `project-archive.ts`). */
-import { createHash } from 'node:crypto';
 import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_VERSION,
@@ -8,10 +7,6 @@ import {
 import type { ProjectArchive } from '../packages/core/src/index.ts';
 import { makeZip } from './archives.ts';
 import type { ZipEntry } from './archives.ts';
-
-export function sha256Hex(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
 
 /** A valid project archive description for the play `key` (`replay:<hash>` or `auto:<md5>`); `over` changes fields. */
 export function sampleProjectArchive(

@@ -15,9 +15,10 @@ import {
   checkExportJob,
   sceneStyleTiming,
 } from '@ord/core';
-import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
+import type { SceneKind } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, SceneClip } from '@ord/core/edit';
+import { exportedJob } from './export-worker.ts';
 import { waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -53,33 +54,6 @@ const savedWhen = (check: (saved: SavedProject) => boolean): Promise<SavedProjec
 
 /** The project as saved now. */
 const savedNow = (): Promise<SavedProject> => savedWhen(() => true);
-
-/** Calls a render window channel from the main process, as the render window would. */
-async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
-  const result = (await launched.app.evaluate(
-    (_electron, [name, body]) =>
-      (
-        globalThis as unknown as {
-          ordTestExportWorker: (channel: string, request: unknown) => Promise<unknown>;
-        }
-      ).ordTestExportWorker(name, body),
-    [channel, request] as const,
-  )) as IpcResult<T>;
-  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
-  return result.value;
-}
-
-/** Queues an export of what the studio shows and returns the job the render window would get. */
-async function exportedJob(): Promise<ExportJob> {
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
-  await page.click('#export-start');
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const work = await worker<ExportWork | null>('exportWorker.next', {});
-  expect(work).not.toBeNull();
-  await worker('exportWorker.fail', { id: work!.id, message: 'Stopped by the test.' });
-  return work!.job;
-}
 
 /** Selects the card clip `id`, with the playhead inside it. */
 async function showCard(id: string): Promise<void> {
@@ -145,7 +119,7 @@ describe('a card clip owns its look', () => {
     expect(await pictureOf(firstHalf)).toBe(firstBefore);
     expect(await pictureOf(secondHalf)).not.toBe(secondBefore);
     // The job carries the look of each half, resolved, and passes the checks of a job.
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     expect(checkExportJob(job)).toBeNull();
     const exported = cardClipsOf(job.timeline).filter((card) => card.scene === 'results');
     expect(exported.map((card) => [card.id, card.styleId])).toEqual([

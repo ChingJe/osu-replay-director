@@ -9,7 +9,7 @@ import {
   makeWebpContainer,
   solidPng,
 } from '../../../test-support/images.ts';
-import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import { aacConfig, makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';

@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { makePng } from '../test-support/images.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview-rig.ts';
@@ -27,6 +27,7 @@ import type { SavedProjectData } from './saved.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { saveShotBytes } from './shots.ts';
 
 /** Fifty players far above the play and fifty far below its later pp, best first (fictional). */
 const FULL_BOARD: readonly (readonly [string, number])[] = [
@@ -308,11 +309,7 @@ describe.each([
       const i = (y * box.width + x) * 4;
       return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
     });
-    for (const folder of [screenshotDir, process.env.ORD_E2E_SHOTS_DIR]) {
-      if (!folder) continue;
-      await mkdir(folder, { recursive: true });
-      await writeFile(path.join(folder, `board-size-${label}-${style}-n${size}-${after}.png`), png);
-    }
+    await saveShotBytes(png, `board-size-${label}-${style}-n${size}-${after}`);
     return createHash('sha1').update(crop).digest('hex');
   }
 

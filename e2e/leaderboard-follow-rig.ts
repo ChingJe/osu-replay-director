@@ -12,8 +12,6 @@
 // of the open studio, with the edits the user's own controls make (and the playhead's keys), as
 // opening it again for every case would take most of the file's time.
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { BUILTIN_STYLES, defaultOptions, type OptionValue } from '@ord/core';
 import { elementClipsOf, lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
@@ -23,7 +21,6 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng, solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import { PLAYER_ID, avatarAddress, fakeImageHost, fakeOnlineAnswers } from './fake-online.ts';
-import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -37,6 +34,8 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
+import { saveShotBytes } from './shots.ts';
+import { untilValue } from './timing.ts';
 
 /** The In and Out marks of a project (null for none). */
 type Marks = { in: number | null; out: number | null };
@@ -195,7 +194,7 @@ async function afterEdit(board: ElementClip): Promise<void> {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
-  await until(
+  await untilValue(
     async () => Object.keys(await page.evaluate(() => window.__ordTestPreview!.rects())),
     (keys) => keys.includes(lookKey(board)),
   );
@@ -213,7 +212,7 @@ async function markRange(range: { from: number; span: number } | undefined): Pro
   const old = await marksOf();
   if (old.in !== null || old.out !== null) {
     await page.click('[data-studio="io-clear"]');
-    await until(marksOf, (now) => now.in === null && now.out === null);
+    await untilValue(marksOf, (now) => now.in === null && now.out === null);
   }
   if (range === undefined) return;
   for (const [key, ms] of [
@@ -227,7 +226,7 @@ async function markRange(range: { from: number; span: number } | undefined): Pro
     await page.keyboard.press(key);
   }
   // On the frame grid, as the playhead is: within a thousandth of a millisecond of what was asked.
-  await until(
+  await untilValue(
     marksOf,
     (now) =>
       Math.abs((now.in ?? NaN) - range.from) < 1e-3 &&
@@ -368,11 +367,7 @@ async function writePicture(name: string, pixels: Buffer): Promise<void> {
     const at = (y * BOX.width + x) * 4;
     return [box[at]!, box[at + 1]!, box[at + 2]!, box[at + 3]!];
   });
-  for (const folder of [screenshotDir, process.env.ORD_E2E_SHOTS_DIR]) {
-    if (!folder) continue;
-    await mkdir(folder, { recursive: true });
-    await writeFile(path.join(folder, `${name}.png`), png);
-  }
+  await saveShotBytes(png, name);
 }
 
 /**

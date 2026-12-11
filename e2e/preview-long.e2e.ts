@@ -3,11 +3,10 @@
 // own at the export's size: the page stays usable while the exact frame is worked out, the
 // monitor says how far it is, a frame reached by going on from an earlier exact one is the same
 // picture as one worked out from the start of the play, and it is the export's frame.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { invoke, screenshotDir, until } from './launch.ts';
+import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -20,8 +19,8 @@ import {
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import { saveShot } from './shots.ts';
-import { sampleEvery } from './timing.ts';
+import { saveShot, appendShotNote } from './shots.ts';
+import { sampleEvery, untilValue } from './timing.ts';
 
 /** The time of the map's last circle, ms: the play is about this long. */
 const LAST_MS = 22 * 60_000;
@@ -61,10 +60,7 @@ async function exactFrame(ms: number): Promise<{ took: number; hash: string }> {
 
 /** Writes a measurement down where the run's report is made from (the console of a passing test is not shown). */
 async function note(line: string): Promise<void> {
-  const { appendFile, mkdir } = await import('node:fs/promises');
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, 'preview-long-notes.txt'), `${line}\n`);
+  await appendShotNote('preview-long-notes.txt', line);
 }
 
 const progressText = (): Promise<string> =>
@@ -113,7 +109,7 @@ describe('the preview of a long project, paused', () => {
     await exactFrame(onFrameGrid(start + 1_000_000));
     await exactFrame(onFrameGrid(start + 100_000));
     // The readout goes with the work (at the next animation frame after the frame is exact).
-    await until(progressText, (text) => text === '', { timeoutMs: 2000, intervalMs: 50 });
+    await untilValue(progressText, (text) => text === '', { timeoutMs: 2000, intervalMs: 50 });
     await page.evaluate(() => {
       const w = window as unknown as { __input: number[] };
       w.__input = [];

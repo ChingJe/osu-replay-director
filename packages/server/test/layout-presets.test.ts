@@ -13,7 +13,8 @@ import {
 import type { LayoutPreset, LayoutPresetPart, SkinInfo } from '@ord/core';
 import { SVG_FILE, makePng } from '../../../test-support/images.ts';
 import { makeMp4, mp4Head, mp4Sample } from '../../../test-support/videos.ts';
-import { layoutPresetArchive, sha256Hex } from '../../../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
+import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
 import {
   TINY_PNG,
   layoutPresetWithAsset,

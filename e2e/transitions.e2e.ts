@@ -3,13 +3,10 @@
 // Dissolve against what an export of the range draws, that a Dip to Black covers its own track
 // and the tracks below it but not those above, and the stripes and words of a transition that
 // holds a frame because its clip has no source left.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
-import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -22,8 +19,9 @@ import {
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotBytes } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -148,11 +146,9 @@ describe('the studio’s preview of a transition', () => {
     for (const { name, at } of scenarios) {
       await previewHash(page, from + at);
       const url = await page.evaluate(() => window.__ordTestPreview!.png());
-      const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-      await mkdir(folder, { recursive: true });
-      await writeFile(
-        path.join(folder, `transition-${name.replaceAll(' ', '-')}.png`),
+      await saveShotBytes(
         Buffer.from(url!.split(',')[1]!, 'base64'),
+        `transition-${name.replaceAll(' ', '-')}`,
       );
     }
   }
@@ -327,12 +323,15 @@ describe('a clip edge that has a transition', () => {
     await page.mouse.down();
     await page.mouse.move(handle.x + handle.width / 2 - 60, y, { steps: 8 });
     await page.mouse.up();
-    await until(widthOf, (width) => width < before - 20, { timeoutMs: 30_000, intervalMs: 200 });
+    await untilValue(widthOf, (width) => width < before - 20, {
+      timeoutMs: 30_000,
+      intervalMs: 200,
+    });
     // The trim did not select the transition, and the card keeps its transition.
     expect(await page.locator('[data-select="transition-kind"]').count()).toBe(0);
     expect(await blocks('cards').count()).toBe(4);
     await page.keyboard.press('Control+z');
-    await until(widthOf, (width) => Math.abs(width - before) < 2, {
+    await untilValue(widthOf, (width) => Math.abs(width - before) < 2, {
       timeoutMs: 30_000,
       intervalMs: 200,
     });
@@ -402,7 +401,7 @@ describe('changing a transition in the Inspector', () => {
       (saved) => trackOf(saved.project.timeline, 'background').transitions.length === 1,
     );
     await page.keyboard.press('Control+z');
-    await until(
+    await untilValue(
       async () => blocks('background').count(),
       (count) => count === 2,
       {
