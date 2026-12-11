@@ -373,6 +373,26 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['memory', 'ram', 'cache', 'studio', 'preview', 'video', 'frames', 'limit', 'decoded'],
   ),
   topic(
+    'settings-library-pictures',
+    'Library picture cache',
+    [
+      'The most memory the library keeps of the pictures it has decoded: the thumbnails of the song list and the covers of the Top plays lines. Keeping them is what lets the list scroll back to a place you left without decoding its pictures again.',
+      'A picture costs the pixels it shows, so the same limit holds many small row thumbnails or fewer large cards (at scale 1, a row thumbnail takes about 37 KB, a grid card about 230 KB and a banner about 0.2 MB; a screen of higher density takes proportionally more). When the limit is full, the picture that has gone unused longest is let go of first. A lower limit uses less memory, and a picture let go of is decoded again when you come back to it. The change applies at once, with no restart.',
+    ],
+    [
+      'memory',
+      'ram',
+      'cache',
+      'thumbnails',
+      'pictures',
+      'covers',
+      'library',
+      'list',
+      'scroll',
+      'decoded',
+    ],
+  ),
+  topic(
     'settings-preview-rate',
     'Preview frame rate',
     [

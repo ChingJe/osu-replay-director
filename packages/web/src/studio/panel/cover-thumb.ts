@@ -9,6 +9,7 @@
 import { framedPictureRect } from '@ord/core';
 import type { PictureFrame } from '@ord/core';
 import { el } from '../../dom.ts';
+import { libraryPictures } from '../../library/library-pictures.ts';
 import { Thumbnails, decodeThumbnail } from '../../library/thumbnails.ts';
 
 /** The box a cover has in the list, in CSS pixels: 20 × 14, the size of a list row's cover. */
@@ -22,9 +23,6 @@ const DENSITY = 2;
  * times as wide as high, and the box is `COVER_BOX.h * DENSITY` pixels high.
  */
 const DECODE_WIDTH = 96;
-
-/** How many decoded covers are kept. */
-const CAPACITY = 120;
 
 /** A picture typed for a score and the frame the card draws it in. */
 export interface CoverCrop {
@@ -59,7 +57,7 @@ export function useCoverLoader(loader: CoverLoader | null): void {
 function sharedLoader(): CoverLoader {
   if (replaced !== null) return replaced;
   shared ??= new Thumbnails<ImageBitmap>({
-    capacity: CAPACITY,
+    cache: libraryPictures.scope(),
     decode: decodeThumbnail,
     release: (bitmap) => bitmap.close(),
   });

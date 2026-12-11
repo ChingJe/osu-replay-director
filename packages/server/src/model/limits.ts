@@ -29,7 +29,9 @@ export const MAX_SKIN_INI_BYTES = 1024 * 1024;
 /**
  * How many `pp.difficulty` results the performance service keeps in memory (the least recently
  * used go first). A result holds the star rating after every hit object and the strain peaks, so
- * it grows with the beatmap: about 0.3 MB for a 5,000-object beatmap, a few megabytes for the
- * longest ones.
+ * it grows with the beatmap: about 38 KB on average, 78 KB for a 1,000-object beatmap (about
+ * 75 bytes per object, so around 1.5 MB for the longest). Computing one again takes 60-370 ms in
+ * the helper, so 64 are kept: a walk through 50 beatmaps and back asks the helper for nothing the
+ * second time, at about 2.5 MB on average.
  */
-export const DEFAULT_DIFFICULTY_CACHE_ENTRIES = 32;
+export const DEFAULT_DIFFICULTY_CACHE_ENTRIES = 64;

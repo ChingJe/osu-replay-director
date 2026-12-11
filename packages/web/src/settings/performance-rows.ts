@@ -7,6 +7,7 @@ import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
+  LIBRARY_PICTURE_STEPS_MB,
   PREVIEW_RATE_CHOICES,
   STUDIO_MEMORY_STEPS_MB,
 } from '../prefs/performance-prefs.ts';
@@ -62,6 +63,18 @@ export function studioMemoryControl(ctx: SettingsContext): HTMLElement {
     current: ctx.prefs().performance.studioMemoryMb,
     labelOf: memoryLabel,
     key: 'studioMemoryMb',
+  });
+}
+
+export function libraryPicturesControl(ctx: SettingsContext): HTMLElement {
+  return stepRow(ctx, {
+    label: 'Library picture cache',
+    name: 'library-pictures',
+    steps: LIBRARY_PICTURE_STEPS_MB,
+    defaultStep: DEFAULT_PERFORMANCE_PREFS.libraryPictureCacheMb,
+    current: ctx.prefs().performance.libraryPictureCacheMb,
+    labelOf: memoryLabel,
+    key: 'libraryPictureCacheMb',
   });
 }
 

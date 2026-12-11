@@ -67,6 +67,7 @@ import type { MountedPlayback } from './play/playback-types.ts';
 import { DEFAULT_PREFS } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';
+import { setLibraryPictureLimitMb } from './library/library-pictures.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
@@ -217,9 +218,10 @@ async function canLeavePlayer(): Promise<boolean> {
   });
 }
 
-/** Gives the decoded media the memory the user allows the studio (what is over a lowered limit goes at once). */
+/** Gives the decoded media and the library pictures the memory the user allows (what is over a lowered limit goes at once). */
 function applyMemoryLimit(performance: Prefs['performance']): void {
   mediaMemory.setLimit(performance.studioMemoryMb * 1024 * 1024);
+  setLibraryPictureLimitMb(performance.libraryPictureCacheMb);
 }
 
 /** Remembers `next` and applies what the whole page follows: the theme, the shortcut keys and the memory limit. */

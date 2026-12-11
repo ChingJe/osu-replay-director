@@ -6,6 +6,7 @@
  */
 
 import { toBase64 } from '@ord/core';
+import { libraryPictures } from '../../library/library-pictures.ts';
 import { windowAssetMedia } from './asset-media.ts';
 import { heldBytes } from './byte-blocks.ts';
 import { hashBytes } from './hash-bytes.ts';
@@ -108,7 +109,7 @@ async function soundSupport(sha256: string, track: number) {
   }
 }
 
-/** The media memory limit and what the caches under it hold now. */
+/** The media memory limit and what the caches under it hold now, and the library pictures' budget. */
 function memory() {
   const media = windowAssetMedia();
   return {
@@ -118,6 +119,7 @@ function memory() {
     windows: windowCache.bytes,
     decoders: media.decoderBytes,
     openDecoders: media.openDecoders,
+    pictureLimit: libraryPictures.limitBytes,
   };
 }
 

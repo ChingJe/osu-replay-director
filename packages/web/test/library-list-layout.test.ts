@@ -9,8 +9,14 @@ import {
   visibleItems,
 } from '../src/shell/lists/list-layout.ts';
 import type { ListMetrics } from '../src/shell/lists/list-layout.ts';
+import { PictureBudget } from '../src/library/picture-budget.ts';
 import { LruCache } from '../src/library/lru-cache.ts';
-import { ThumbnailCancelled, Thumbnails, thumbnailDelay } from '../src/library/thumbnails.ts';
+import {
+  ThumbnailCancelled,
+  Thumbnails,
+  coverBandHeight,
+  thumbnailDelay,
+} from '../src/library/thumbnails.ts';
 
 const ROWS: ListMetrics = {
   rowHeight: 64,
@@ -123,11 +129,33 @@ describe('the thumbnails', () => {
     expect(thumbnailDelay(5000, 0, 1000)).toBe(150);
   });
 
+  it('cuts a banner to the band its box shows, and leaves boxes the picture already fits', () => {
+    // A 684 x 72 banner box at 704 pixels wide shows a 74-pixel band of the 16:9 picture.
+    expect(coverBandHeight(704, { w: 684, h: 72 })).toBe(74);
+    expect(coverBandHeight(192, { w: 96, h: 54 })).toBe(108);
+    expect(coverBandHeight(704, { w: 0, h: 72 })).toBe(1);
+    expect(coverBandHeight(1, { w: 1000, h: 1 })).toBe(1);
+  });
+
+  it('keeps the same picture cut to different heights apart', async () => {
+    const { thumbnails, decodes, fire } = harness();
+    const signal = new AbortController().signal;
+    const band = thumbnails.request('ord://a', 192, 0, signal, 20);
+    fire();
+    decodes[0]!.resolve('band');
+    expect(await band).toBe('band');
+    expect(decodes[0]!.height).toBe(20);
+    expect(thumbnails.cached('ord://a', 192, 20)).toBe('band');
+    expect(thumbnails.cached('ord://a', 192)).toBeNull();
+    expect(thumbnails.cached('ord://a', 192, 30)).toBeNull();
+  });
+
   /** A decoder whose decodings the test finishes by hand, and manual timers. */
   function harness() {
     const decodes: {
       url: string;
       width: number;
+      height: number | undefined;
       resolve: (image: string) => void;
       signal: AbortSignal;
     }[] = [];
@@ -135,10 +163,10 @@ describe('the thumbnails', () => {
     const released: string[] = [];
     let next = 1;
     const thumbnails = new Thumbnails<string>({
-      capacity: 2,
+      cache: new PictureBudget<string>({ limitBytes: 2, sizeOf: () => 1 }).scope(),
       concurrency: 1,
-      decode: (url, width, signal) =>
-        new Promise((resolve) => decodes.push({ url, width, resolve, signal })),
+      decode: (url, width, signal, height) =>
+        new Promise((resolve) => decodes.push({ url, width, height, resolve, signal })),
       release: (image) => released.push(image),
       setTimer: (run) => {
         timers.set(next, run);

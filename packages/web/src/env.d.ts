@@ -224,6 +224,8 @@ declare global {
         windows: number;
         decoders: number;
         openDecoders: number;
+        /** The library pictures' budget (the list's thumbnails and the covers), bytes. */
+        pictureLimit: number;
       };
       /** Closes the video decoders that are not decoding, at once; how many were closed. */
       releaseDecoders(): number;

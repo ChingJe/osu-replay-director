@@ -632,6 +632,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-studio-memory',
   },
   {
+    id: 'library-pictures',
+    category: 'performance',
+    label: 'Library picture cache',
+    description:
+      'Pictures of the library kept decoded in memory: the thumbnails of the list and the covers of the Top plays lines. More scrolls back faster; less saves memory. A picture that is let go of is decoded again when you scroll back to it, which takes a few tens of milliseconds. It applies at once.',
+    keywords:
+      'memory ram cache thumbnails pictures covers backgrounds library list scroll banners grid rows megabytes',
+    help: 'settings-library-pictures',
+  },
+  {
     id: 'preview-rate',
     category: 'performance',
     label: 'Preview frame rate',
