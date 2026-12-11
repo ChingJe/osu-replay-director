@@ -137,36 +137,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters is shrunk to about half its size to end before the pp, above the least a name is shrunk to; names that fit are not shrunk.',
   }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial',
-    b: 'grade',
-    measurers: ['real-font'],
-    platforms: ['linux', 'win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline'], {
     rule: 'squashed',
     a: 'name',
