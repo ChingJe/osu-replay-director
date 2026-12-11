@@ -20,9 +20,11 @@ import { itemBadges } from './source-badges.ts';
 import {
   ThumbnailCancelled,
   Thumbnails,
+  coverBandHeight,
   decodeThumbnail,
   thumbnailDelay,
 } from '../../library/thumbnails.ts';
+import { libraryPictures } from '../../library/library-pictures.ts';
 import { VirtualList } from './virtual-list-view.ts';
 
 /** The background of a set: that of its first difficulty that names one, as an `ord://` URL. */
@@ -59,6 +61,7 @@ export class SetList {
   private selection: Selection | null = null;
   private filtered = false;
   private readonly thumbnails = new Thumbnails<ImageBitmap>({
+    cache: libraryPictures.scope(),
     decode: decodeThumbnail,
     release: (bitmap) => bitmap.close(),
   });
@@ -215,13 +218,18 @@ export class SetList {
       }
       const art = canvas.parentElement!;
       const width = Math.ceil((art.clientWidth * ratio) / WIDTH_STEP) * WIDTH_STEP || WIDTH_STEP;
-      const cached = this.thumbnails.cached(url, width);
+      // Cut to what the box shows: a banner is a thin band of the picture.
+      const height =
+        art.clientWidth > 0 && art.clientHeight > 0
+          ? coverBandHeight(width, { w: art.clientWidth, h: art.clientHeight })
+          : undefined;
+      const cached = this.thumbnails.cached(url, width, height);
       if (cached !== null) {
         draw(canvas, cached, false);
         element.dataset.thumb = 'ready';
         continue;
       }
-      if (this.thumbnails.hasFailed(url, width)) {
+      if (this.thumbnails.hasFailed(url, width, height)) {
         element.dataset.thumb = 'none';
         continue;
       }
@@ -230,7 +238,7 @@ export class SetList {
       const controller = new AbortController();
       this.loads.set(element, controller);
       element.dataset.thumbLoading = '';
-      this.thumbnails.request(url, width, delay, controller.signal).then(
+      this.thumbnails.request(url, width, delay, controller.signal, height).then(
         (bitmap) => {
           this.loads.delete(element);
           delete element.dataset.thumbLoading;

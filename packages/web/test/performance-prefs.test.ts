@@ -3,10 +3,12 @@ import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
+  LIBRARY_PICTURE_STEPS_MB,
   PREVIEW_RATE_CHOICES,
   STUDIO_MEMORY_STEPS_MB,
   parsePerformancePrefs,
 } from '../src/prefs/performance-prefs.ts';
+import { DEFAULT_LIBRARY_PICTURE_MB } from '../src/library/library-pictures.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 
@@ -15,21 +17,36 @@ describe('the performance settings', () => {
     expect(STUDIO_MEMORY_STEPS_MB).toContain(DEFAULT_PERFORMANCE_PREFS.studioMemoryMb);
     expect(FFMPEG_FRAMES_IN_FLIGHT_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight);
     expect(FFMPEG_THREADS_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegThreads);
+    expect(LIBRARY_PICTURE_STEPS_MB).toEqual([32, 64, 128, 256, 512]);
+    expect(DEFAULT_PERFORMANCE_PREFS.libraryPictureCacheMb).toBe(DEFAULT_LIBRARY_PICTURE_MB);
     // Automatic is the default: no thread count is passed to ffmpeg.
     expect(DEFAULT_PERFORMANCE_PREFS.ffmpegThreads).toBe(0);
     expect(DEFAULT_PREFS.performance).toBe(DEFAULT_PERFORMANCE_PREFS);
+  });
+
+  it('read a file saved before the library picture cache existed, giving it the default', () => {
+    // What an older version stored: no libraryPictureCacheMb at all.
+    const old = { studioMemoryMb: 768, ffmpegFramesInFlight: 8, ffmpegThreads: 4, previewRate: 30 };
+    expect(parsePerformancePrefs(old)).toEqual({ ...old, libraryPictureCacheMb: 128 });
+    expect(parsePrefs({ performance: old }).performance.libraryPictureCacheMb).toBe(128);
+    expect(parsePerformancePrefs({ libraryPictureCacheMb: 512 }).libraryPictureCacheMb).toBe(512);
+    for (const bad of [0, 100, -32, '64', null, Number.NaN, 1e12]) {
+      expect(parsePerformancePrefs({ libraryPictureCacheMb: bad }).libraryPictureCacheMb).toBe(128);
+    }
   });
 
   it('are read back step by step, anything else taking its own default', () => {
     expect(
       parsePerformancePrefs({
         studioMemoryMb: 512,
+        libraryPictureCacheMb: 64,
         ffmpegFramesInFlight: 8,
         ffmpegThreads: 4,
         previewRate: 'display',
       }),
     ).toEqual({
       studioMemoryMb: 512,
+      libraryPictureCacheMb: 64,
       ffmpegFramesInFlight: 8,
       ffmpegThreads: 4,
       previewRate: 'display',
@@ -82,6 +99,7 @@ describe('the performance settings', () => {
       ...DEFAULT_PREFS,
       performance: {
         studioMemoryMb: 1024,
+        libraryPictureCacheMb: 256,
         ffmpegFramesInFlight: 6,
         ffmpegThreads: 2,
         previewRate: 'display' as const,
@@ -91,6 +109,7 @@ describe('the performance settings', () => {
     expect(portable).not.toHaveProperty('performance');
     expect(machine.performance).toEqual({
       studioMemoryMb: 1024,
+      libraryPictureCacheMb: 256,
       ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
       previewRate: 'display',
@@ -99,6 +118,7 @@ describe('the performance settings', () => {
     const stored = JSON.parse(JSON.stringify(changedHalves(prefs)));
     expect(stored.machine.performance).toEqual({
       studioMemoryMb: 1024,
+      libraryPictureCacheMb: 256,
       ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
       previewRate: 'display',

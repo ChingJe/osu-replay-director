@@ -8,6 +8,9 @@
 /** The studio's memory limit steps, MB: what its decoded video frames and sound windows may hold. */
 export const STUDIO_MEMORY_STEPS_MB = [512, 768, 1024, 1536, 2048, 3072, 4096] as const;
 
+/** The library pictures' memory steps, MB: the decoded thumbnails and covers kept for scrolling back. */
+export const LIBRARY_PICTURE_STEPS_MB = [32, 64, 128, 256, 512] as const;
+
 /** How many frames may be on their way to ffmpeg at once, in the steps offered. */
 export const FFMPEG_FRAMES_IN_FLIGHT_STEPS = [1, 2, 3, 4, 6, 8, 12, 16] as const;
 
@@ -28,6 +31,13 @@ export interface PerformancePrefs {
    * more decoding after a jump back.
    */
   readonly studioMemoryMb: number;
+  /**
+   * The memory the library's decoded pictures (the list's thumbnails and the Top plays covers)
+   * may hold, MB. A picture costs width × height × 4 bytes: a row thumbnail 37 KB, a grid card
+   * 230 KB, a banner about 0.2 MB. When it is full the least recently used go first, so a lower
+   * limit means a picture decodes again (about 20-45 ms) when the list scrolls back to it.
+   */
+  readonly libraryPictureCacheMb: number;
   /**
    * The frames that may be on their way to ffmpeg at once. Each takes a buffer (about 3 MB at
    * 1080p, 12 MB at 4K). More hide the time ffmpeg takes to answer a frame, which matters only
@@ -52,6 +62,7 @@ export interface PerformancePrefs {
 
 export const DEFAULT_PERFORMANCE_PREFS: PerformancePrefs = Object.freeze({
   studioMemoryMb: 1536,
+  libraryPictureCacheMb: 128,
   ffmpegFramesInFlight: 3,
   ffmpegThreads: 0,
   previewRate: 60,
@@ -76,6 +87,11 @@ export function parsePerformancePrefs(value: unknown): PerformancePrefs {
       STUDIO_MEMORY_STEPS_MB,
       source.studioMemoryMb,
       DEFAULT_PERFORMANCE_PREFS.studioMemoryMb,
+    ),
+    libraryPictureCacheMb: step(
+      LIBRARY_PICTURE_STEPS_MB,
+      source.libraryPictureCacheMb,
+      DEFAULT_PERFORMANCE_PREFS.libraryPictureCacheMb,
     ),
     ffmpegFramesInFlight: step(
       FFMPEG_FRAMES_IN_FLIGHT_STEPS,

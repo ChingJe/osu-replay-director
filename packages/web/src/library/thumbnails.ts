@@ -2,7 +2,7 @@
  * Thumbnails of beatmap backgrounds for the library list. The originals are often 1920×1080
  * JPEGs, too large to show by the dozen: each is decoded at the width it is shown at
  * (`createImageBitmap` with `resizeWidth`, off the main thread), only for the items in view,
- * and the most recent ones are kept in memory.
+ * and the most recent ones are kept in memory, as many as a shared byte budget allows.
  *
  * Requests are delayed a little (the caller asks for less delay near the list's centre, so the
  * images appear from the middle outwards) and are cancelled when their item scrolls away before
@@ -10,20 +10,60 @@
  */
 
 import { fetchCheckedImage } from '../fetch-image.ts';
-import { LruCache } from './lru-cache.ts';
+import type { PictureScope } from './picture-budget.ts';
 
-/** Decodes the image at `url` scaled to `width` device pixels wide. */
-export type ThumbnailDecoder<T> = (url: string, width: number, signal: AbortSignal) => Promise<T>;
+/**
+ * Decodes the image at `url` scaled to `width` device pixels wide. With `height`, a picture that
+ * would come out taller is cut to that height around its centre: the part a box of those
+ * proportions shows when the picture fills it (`object-fit: cover`).
+ */
+export type ThumbnailDecoder<T> = (
+  url: string,
+  width: number,
+  signal: AbortSignal,
+  height?: number,
+) => Promise<T>;
 
-/** Fetches an image and decodes it scaled to `width` pixels wide (the height follows). */
-export const decodeThumbnail: ThumbnailDecoder<ImageBitmap> = async (url, width, signal) => {
+/**
+ * The height of the part of a picture `width` pixels wide that fills a box of `box` proportions
+ * (centred), in whole pixels; at least 1.
+ */
+export function coverBandHeight(width: number, box: { w: number; h: number }): number {
+  if (box.w <= 0 || box.h <= 0) return 1;
+  return Math.max(1, Math.round((width * box.h) / box.w));
+}
+
+/**
+ * Fetches an image and decodes it scaled to `width` pixels wide (the height follows), cut to
+ * `height` when it is taller (a banner shows a thin band of a 16:9 picture: keeping all of it
+ * would hold five times the pixels the screen shows).
+ */
+export const decodeThumbnail: ThumbnailDecoder<ImageBitmap> = async (
+  url,
+  width,
+  signal,
+  height,
+) => {
   // Checked before it is decoded: the original is a file of somebody else's beatmap.
   const blob = await fetchCheckedImage(url, signal);
   signal.throwIfAborted();
-  return createImageBitmap(blob, {
+  const full = await createImageBitmap(blob, {
     resizeWidth: Math.max(1, Math.round(width)),
     resizeQuality: 'medium',
   });
+  if (height === undefined || full.height <= height) return full;
+  try {
+    signal.throwIfAborted();
+    return await createImageBitmap(
+      full,
+      0,
+      Math.floor((full.height - height) / 2),
+      full.width,
+      height,
+    );
+  } finally {
+    full.close();
+  }
 };
 
 /** A request that was cancelled, or dropped by `stop`. */
@@ -35,12 +75,12 @@ export class ThumbnailCancelled extends Error {
 }
 
 export interface ThumbnailOptions<T> {
-  /** How many decoded images to keep; 200 by default. */
-  readonly capacity?: number;
+  /** Where decoded images are kept: a scope of a byte budget shared with other caches. */
+  readonly cache: PictureScope<T>;
   /** How many decode at the same time; 4 by default. */
   readonly concurrency?: number;
   readonly decode: ThumbnailDecoder<T>;
-  /** Frees an image dropped from the cache (`ImageBitmap.close`). */
+  /** Frees an image that was decoded but is not kept (cancelled meanwhile; `ImageBitmap.close`). */
   readonly release?: (image: T) => void;
   /** Timers, replaceable in tests. */
   readonly setTimer?: (run: () => void, ms: number) => number;
@@ -51,19 +91,20 @@ interface Pending<T> {
   readonly key: string;
   readonly url: string;
   readonly width: number;
+  readonly height: number | undefined;
   readonly resolve: (image: T) => void;
   readonly reject: (error: unknown) => void;
   timer: number | null;
   controller: AbortController | null;
 }
 
-/** The cache key of an image at a width. */
-function keyOf(url: string, width: number): string {
-  return `${Math.round(width)} ${url}`;
+/** The cache key of an image at a width (and a height it is cut to). */
+function keyOf(url: string, width: number, height?: number): string {
+  return `${Math.round(width)}x${height === undefined ? '' : Math.round(height)} ${url}`;
 }
 
 export class Thumbnails<T> {
-  private readonly cache: LruCache<string, T>;
+  private readonly cache: PictureScope<T>;
   private readonly failed = new Set<string>();
   private readonly waiting: Pending<T>[] = [];
   private readonly running = new Set<Pending<T>>();
@@ -75,7 +116,7 @@ export class Thumbnails<T> {
   private readonly delayed = new Set<Pending<T>>();
 
   constructor(options: ThumbnailOptions<T>) {
-    this.cache = new LruCache(options.capacity ?? 200, options.release);
+    this.cache = options.cache;
     this.concurrency = Math.max(1, options.concurrency ?? 4);
     this.decode = options.decode;
     this.release = options.release;
@@ -84,21 +125,27 @@ export class Thumbnails<T> {
   }
 
   /** The image when it is already decoded at this width; otherwise null. */
-  cached(url: string, width: number): T | null {
-    return this.cache.get(keyOf(url, width)) ?? null;
+  cached(url: string, width: number, height?: number): T | null {
+    return this.cache.get(keyOf(url, width, height)) ?? null;
   }
 
   /** True when the image failed before (it is not asked for again). */
-  hasFailed(url: string, width: number): boolean {
-    return this.failed.has(keyOf(url, width));
+  hasFailed(url: string, width: number, height?: number): boolean {
+    return this.failed.has(keyOf(url, width, height));
   }
 
   /**
    * The image decoded at `width`, after `delayMs`. Aborting `signal` before the decoding ends
    * drops the request and rejects with {@link ThumbnailCancelled}.
    */
-  request(url: string, width: number, delayMs: number, signal: AbortSignal): Promise<T> {
-    const key = keyOf(url, width);
+  request(
+    url: string,
+    width: number,
+    delayMs: number,
+    signal: AbortSignal,
+    height?: number,
+  ): Promise<T> {
+    const key = keyOf(url, width, height);
     const hit = this.cache.get(key);
     if (hit !== undefined) return Promise.resolve(hit);
     if (this.failed.has(key)) return Promise.reject(new Error('The image could not be read.'));
@@ -108,6 +155,7 @@ export class Thumbnails<T> {
         key,
         url,
         width,
+        height,
         resolve,
         reject,
         timer: null,
@@ -151,7 +199,7 @@ export class Thumbnails<T> {
       const controller = new AbortController();
       pending.controller = controller;
       this.running.add(pending);
-      this.decode(pending.url, pending.width, controller.signal).then(
+      this.decode(pending.url, pending.width, controller.signal, pending.height).then(
         (image) => {
           if (!this.running.delete(pending)) {
             // Cancelled while it decoded: nobody takes the image, so it is freed here.

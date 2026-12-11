@@ -340,6 +340,7 @@ describe('remembered choices', () => {
       },
       performance: {
         studioMemoryMb: 768,
+        libraryPictureCacheMb: 64,
         ffmpegFramesInFlight: 8,
         ffmpegThreads: 0,
         previewRate: 60,

@@ -46,6 +46,7 @@ import { updateCheckControl } from './update-rows.ts';
 import {
   ffmpegFramesControl,
   ffmpegThreadsControl,
+  libraryPicturesControl,
   previewRateControl,
   previewRateNote,
   studioMemoryControl,
@@ -183,6 +184,7 @@ export const BUILDERS: Readonly<
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
   'studio-memory': { build: studioMemoryControl },
+  'library-pictures': { build: libraryPicturesControl },
   'preview-rate': { build: previewRateControl, describe: previewRateNote },
   'ffmpeg-frames': { build: ffmpegFramesControl },
   'ffmpeg-threads': { build: ffmpegThreadsControl },

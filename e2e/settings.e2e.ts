@@ -677,6 +677,9 @@ describe('the settings screen', () => {
     const memory = '[data-setting="studio-memory"] [data-select="studio-memory"]';
     const frames = '[data-setting="ffmpeg-frames"] [data-select="ffmpeg-frames"]';
     const threads = '[data-setting="ffmpeg-threads"] [data-select="ffmpeg-threads"]';
+    const pictures = '[data-setting="library-pictures"] [data-select="library-pictures"]';
+    const pictureLimit = (): Promise<number> =>
+      page.evaluate(() => window.__ordTestMedia!.memory().pictureLimit);
     const performance = async (): Promise<Record<string, number> | undefined> =>
       (await stored()).performance as Record<string, number> | undefined;
     const limit = (): Promise<number> => page.evaluate(() => window.__ordTestMedia!.memory().limit);
@@ -684,7 +687,26 @@ describe('the settings screen', () => {
     expect(await page.textContent(`${memory} .select__btn`)).toContain('1.5 GB (default)');
     expect(await page.textContent(`${frames} .select__btn`)).toContain('(default)');
     expect(await page.textContent(`${threads} .select__btn`)).toContain('Automatic (default)');
+    expect(await page.textContent(`${pictures} .select__btn`)).toContain('128 MB (default)');
     expect(await performance()).toBeUndefined();
+    expect(await limit()).toBe(1536 * 1024 * 1024);
+    expect(await pictureLimit()).toBe(128 * 1024 * 1024);
+    // Every step is offered: 32, 64, 128, 256 and 512 MB.
+    await page.click(`${pictures} .select__btn`);
+    const steps = await page.evaluate(() => {
+      const open = [...document.querySelectorAll('.menu')].find(
+        (menu) =>
+          menu.getClientRects().length > 0 && getComputedStyle(menu).visibility !== 'hidden',
+      );
+      return [...(open?.querySelectorAll('[role="option"]') ?? [])].map((option) =>
+        option.getAttribute('data-value'),
+      );
+    });
+    expect(steps).toEqual(['32', '64', '128', '256', '512']);
+    // It applies at once, and the other rows keep their own values.
+    await page.click('.menu [role="option"][data-value="64"] >> visible=true');
+    await expect.poll(performance).toEqual({ libraryPictureCacheMb: 64 });
+    expect(await pictureLimit()).toBe(64 * 1024 * 1024);
     expect(await limit()).toBe(1536 * 1024 * 1024);
     // The tip says what lowering it costs.
     expect(
@@ -692,16 +714,21 @@ describe('the settings screen', () => {
     ).toContain('jumping back to a place you left decodes it again');
     await page.click(`${memory} .select__btn`);
     await page.click('.menu [role="option"][data-value="512"]');
-    await expect.poll(performance).toEqual({ studioMemoryMb: 512 });
+    await expect.poll(performance).toEqual({ libraryPictureCacheMb: 64, studioMemoryMb: 512 });
     // Applied with no restart: the media caches have the new limit.
     expect(await limit()).toBe(512 * 1024 * 1024);
     await page.click(`${frames} .select__btn`);
     await page.click('.menu [role="option"][data-value="8"]');
-    await expect.poll(performance).toEqual({ studioMemoryMb: 512, ffmpegFramesInFlight: 8 });
+    await expect.poll(performance).toEqual({
+      libraryPictureCacheMb: 64,
+      studioMemoryMb: 512,
+      ffmpegFramesInFlight: 8,
+    });
     await page.click(`${threads} .select__btn`);
     // The earlier menus stay in the page, hidden, with options of the same values.
     await page.click('.menu [role="option"][data-value="4"] >> visible=true');
     await expect.poll(performance).toEqual({
+      libraryPictureCacheMb: 64,
       studioMemoryMb: 512,
       ffmpegFramesInFlight: 8,
       ffmpegThreads: 4,
@@ -721,7 +748,7 @@ describe('the settings screen', () => {
     await page.click('.menu [role="option"][data-value="3"]');
     await page.click(`${threads} .select__btn`);
     await page.click('.menu [role="option"][data-value="0"] >> visible=true');
-    await expect.poll(performance).toEqual({ studioMemoryMb: 768 });
+    await expect.poll(performance).toEqual({ libraryPictureCacheMb: 64, studioMemoryMb: 768 });
   });
 
   it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
@@ -1041,6 +1068,13 @@ describe('the settings screen', () => {
     await openSettings('performance');
     expect(await page.textContent('[data-select="studio-memory"] .select__btn')).toContain(
       '768 MB',
+    );
+    // The library picture cache is kept too, and applied from the start.
+    expect(await page.textContent('[data-select="library-pictures"] .select__btn')).toContain(
+      '64 MB',
+    );
+    expect(await page.evaluate(() => window.__ordTestMedia!.memory().pictureLimit)).toBe(
+      64 * 1024 * 1024,
     );
     await openSettings('video');
     expect(
