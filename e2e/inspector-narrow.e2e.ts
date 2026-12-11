@@ -4,7 +4,7 @@
 // clips), several clips selected together, the project panel and the thumbnail's Properties. No
 // element is wider than the panel, so the panel has no sideways scroll.
 import { BUILTIN_STYLES } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, VideoClip } from '@ord/core/edit';
 import { copyFile, mkdir, rename, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -265,8 +265,8 @@ describe('the inspector at its narrowest width, in the states of a selection', (
     );
     await page.click('[data-tab="media"]');
     for (const [name, found] of [
-      [`${long}.png`, (clip: { kind: string; type?: string }) => clip.type === 'image'],
-      [`${long}.mp4`, (clip: { type?: string }) => clip.type === 'video'],
+      [`${long}.png`, (clip: VideoClip) => clip.kind === 'element' && clip.type === 'image'],
+      [`${long}.mp4`, (clip: VideoClip) => clip.kind === 'element' && clip.type === 'video'],
     ] as const) {
       const file = path.join(folder, name);
       // Linked in place, and old enough to be linked rather than copied.
