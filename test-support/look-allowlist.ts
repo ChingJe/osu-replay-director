@@ -9,8 +9,11 @@
  */
 import type { TextRule, TextReport, Violation } from './frame-text-boxes.ts';
 
-/** What measured the texts: the two test measurers of the unit tests, or the renderer's fonts. */
-export type MeasurerName = 'fixed-width' | 'pessimistic' | 'real-font';
+/**
+ * What measured the texts: the two test measurers of the unit tests, the measurer that knows the
+ * shipped fonts' widths, or the renderer's fonts.
+ */
+export type MeasurerName = 'fixed-width' | 'pessimistic' | 'font-widths' | 'real-font';
 /** Whether a state is one of the extreme data set or an ordinary one. */
 export type Tier = 'ordinary' | 'extreme';
 
@@ -28,6 +31,12 @@ export interface Allowed {
    * (the real-font entries; the others hold everywhere). Everywhere when left out.
    */
   readonly platforms?: readonly NodeJS.Platform[];
+  /**
+   * The cases (the state's name, or the category of a case made from real data) the problem is
+   * found in; every case when left out. For a list of problems found in many cases, each of which
+   * has its own.
+   */
+  readonly where?: readonly string[];
   readonly reason: string;
 }
 
@@ -54,6 +63,7 @@ export function allow(
 /** Whether `entry` lets `violation` pass, found in a frame of `pack` measured and tiered as given. */
 function allows(entry: Allowed, found: Checked, violation: Violation): boolean {
   if (entry.pack !== found.pack || entry.rule !== violation.rule) return false;
+  if (entry.where !== undefined && !entry.where.includes(found.where)) return false;
   if (!entry.measurers.includes(found.measurer) || !entry.tiers.includes(found.tier)) return false;
   if (
     entry.platforms !== undefined &&
@@ -72,9 +82,14 @@ function allows(entry: Allowed, found: Checked, violation: Violation): boolean {
 /**
  * The violations of `checked` that no entry of `allowed` lets pass, one line each. A line is an
  * entry that would let the violation pass, to be pasted into the list (its `reason` to be
- * written), and after it, as a comment, where the violation was found and the numbers.
+ * written), and after it, as a comment, where the violation was found and the numbers. With
+ * `byCase` the entry names the case it was found in (`where`).
  */
-export function unlisted(checked: readonly Checked[], allowed: readonly Allowed[]): string[] {
+export function unlisted(
+  checked: readonly Checked[],
+  allowed: readonly Allowed[],
+  byCase = false,
+): string[] {
   return checked.flatMap((found) =>
     found.report.violations
       .filter((violation) => !allowed.some((entry) => allows(entry, found, violation)))
@@ -88,6 +103,7 @@ export function unlisted(checked: readonly Checked[], allowed: readonly Allowed[
           `tiers: ['${found.tier}']`,
           ...(found.platform === undefined ? [] : [`platforms: ['${found.platform}']`]),
         ];
+        if (byCase) parts.splice(1, 0, `where: ['${found.where}']`);
         return `{ ${parts.join(', ')} }, // ${found.where}: ${violation.detail}`;
       }),
   );
@@ -106,18 +122,22 @@ export function staleEntries(
   const stale: string[] = [];
   for (const entry of allowed) {
     if (entry.platforms !== undefined && !entry.platforms.includes(platform)) continue;
-    for (const measurer of entry.measurers) {
-      for (const tier of entry.tiers) {
-        const matches = checked.some(
-          (found) =>
-            found.measurer === measurer &&
-            found.tier === tier &&
-            found.report.violations.some((violation) => allows(entry, found, violation)),
-        );
-        if (!matches) {
-          stale.push(
-            `${entry.pack} | ${measurer} ${tier} | ${entry.rule} | ${entry.a} | ${entry.b ?? ''}`,
+    // An entry for named cases must find its problem in each of them.
+    for (const where of entry.where ?? [undefined]) {
+      for (const measurer of entry.measurers) {
+        for (const tier of entry.tiers) {
+          const matches = checked.some(
+            (found) =>
+              found.measurer === measurer &&
+              found.tier === tier &&
+              (where === undefined || found.where === where) &&
+              found.report.violations.some((violation) => allows(entry, found, violation)),
           );
+          if (!matches) {
+            stale.push(
+              `${entry.pack} | ${measurer} ${tier} | ${entry.rule} | ${entry.a} | ${entry.b ?? ''}${where === undefined ? '' : ` | ${where}`}`,
+            );
+          }
         }
       }
     }
