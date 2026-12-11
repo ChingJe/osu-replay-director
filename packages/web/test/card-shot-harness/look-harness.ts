@@ -32,6 +32,7 @@ import { momentsOf } from '../../../../test-support/look-request.ts';
 import type { LookRequest } from '../../../../test-support/look-request.ts';
 import { loadHudFont, videoFontFamily } from '../../src/render/hud/font.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
+import { PackTextMeasurer } from '../../src/render/pack/pack-text.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
 import { sceneFill } from '../../src/scenes/scene-pack-view.ts';
@@ -68,6 +69,13 @@ export interface FontBox {
   readonly descent: number;
 }
 
+/** The vertical ink of some characters of a font, see `glyphInk`. */
+export interface GlyphInk {
+  readonly capHeight: number;
+  readonly box: number;
+  readonly ink: { readonly character: string; readonly up: number; readonly down: number }[];
+}
+
 /** What a request asks besides the check. */
 export interface LookOptions {
   /** Whether to return the pictures, and keep them for the sheet of `sheet`. */
@@ -91,6 +99,25 @@ declare global {
       sheet(name: string): Promise<string[]>;
       /** The ascent and descent PixiJS measures for a font at a size, weight and slant, px. */
       fontBox(font: FontId, size: number, weight: number, italic: boolean): Promise<FontBox>;
+      /**
+       * Where the ink of each of `characters` is on a text's baseline, px (up and down), with the
+       * height of a capital `H` and the height of the font box PixiJS gives the text.
+       */
+      glyphInk(
+        font: FontId,
+        size: number,
+        weight: number,
+        italic: boolean,
+        characters: readonly string[],
+      ): Promise<GlyphInk>;
+      /** The width PixiJS measures for each of `texts` in a font at a size, weight and slant, px. */
+      textWidths(
+        font: FontId,
+        size: number,
+        weight: number,
+        italic: boolean,
+        texts: readonly string[],
+      ): Promise<number[]>;
     };
   }
 }
@@ -257,6 +284,47 @@ window.__lookChecks = {
     const { ascent, descent } = CanvasTextMetrics.measureFont(fontStringFromTextStyle(style));
     return { ascent, descent };
   },
+  async glyphInk(font, size, weight, italic, characters) {
+    await loadHudFont();
+    const style = new TextStyle({
+      fontFamily: videoFontFamily(font),
+      fontSize: size,
+      fontWeight: String(weight) as TextStyle['fontWeight'],
+      fontStyle: italic ? 'italic' : 'normal',
+    });
+    const css = fontStringFromTextStyle(style);
+    await document.fonts.load(css, 'H');
+    const { ascent, descent } = CanvasTextMetrics.measureFont(css);
+    // The same canvas context the renderer measures the ink of a capital with.
+    const context = CanvasTextMetrics._context;
+    context.font = css;
+    context.letterSpacing = '0px';
+    const up = (character: string): number =>
+      context.measureText(character).actualBoundingBoxAscent ?? 0;
+    return {
+      capHeight: up('H'),
+      box: ascent + descent,
+      ink: characters.map((character) => {
+        const found = context.measureText(character);
+        return {
+          character,
+          up: found.actualBoundingBoxAscent ?? 0,
+          down: found.actualBoundingBoxDescent ?? 0,
+        };
+      }),
+    };
+  },
+  async textWidths(font, size, weight, italic, texts) {
+    await loadHudFont();
+    const style = new TextStyle({
+      fontFamily: videoFontFamily(font),
+      fontSize: size,
+      fontWeight: String(weight) as TextStyle['fontWeight'],
+      fontStyle: italic ? 'italic' : 'normal',
+    });
+    await document.fonts.load(fontStringFromTextStyle(style), 'H');
+    return texts.map((text) => CanvasTextMetrics.measureText(text, style).width);
+  },
   async run(request, options) {
     await loadHudFont();
     const manifest = manifestOf(request.pack);
@@ -293,9 +361,14 @@ window.__lookChecks = {
           made: shapeTextures.made - madeBefore,
           largest: shapeTextures.largest(6),
         };
-        const report = checkTextBoxes(draw.nodes, manifest.box);
+        const report = checkTextBoxes(
+          draw.nodes,
+          manifest.box,
+          new PackTextMeasurer(request.theme, draw.resources),
+          request.theme.fonts,
+        );
         const texts = report.texts.map(
-          ({ id, text, x0, y0, x1, y1, shrink, fitScale, size, lines }) => ({
+          ({ id, text, x0, y0, x1, y1, shrink, fitScale, size, lines, glyphs }) => ({
             id,
             text,
             x0,
@@ -306,6 +379,7 @@ window.__lookChecks = {
             fitScale,
             size,
             lines,
+            ...(glyphs === undefined ? {} : { glyphs }),
           }),
         );
         if (!options.pictures && options.labels !== true) {

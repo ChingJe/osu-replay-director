@@ -112,3 +112,26 @@ describe('the measurer of the shipped fonts', () => {
     expect(wrapped.lines).toHaveLength(2);
   });
 });
+
+describe('the optical size of the shipped fonts', () => {
+  const width = (font: FontId, size?: number) => {
+    const measure = fontWidths(font, 400, false, size);
+    return [...'Beatmap leaderboard 12,345'].reduce((sum, c) => sum + measure.advance(c), 0);
+  };
+
+  it('narrows Inter at a large size, as the browser sets its optical size to the text size', () => {
+    expect(width('inter', 100)).toBeLessThan(width('inter') * 0.97);
+    expect(width('inter', 14)).toBeCloseTo(width('inter'), 6);
+    // Beyond the axis the optical size stays at its end.
+    expect(width('inter', 400)).toBeCloseTo(width('inter', 32), 6);
+  });
+
+  it('widens Newsreader at a large size, set by the size of the text too', () => {
+    expect(width('newsreader', 100)).toBeGreaterThan(width('newsreader') * 1.03);
+  });
+
+  it('leaves a font without the axis as wide at any size', () => {
+    expect(width('nunito', 100)).toBe(width('nunito'));
+    expect(width('outfit', 20)).toBe(width('outfit'));
+  });
+});

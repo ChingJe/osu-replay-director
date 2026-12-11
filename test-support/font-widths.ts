@@ -6,9 +6,17 @@
  * Only what a width needs is read, with no library: the table directory of the WOFF2 file and its
  * Brotli stream, then `head`, `hhea`, `maxp`, `hmtx` and `cmap` for the letters, `OS/2` for the
  * height of a capital, and for a font of variable weight `fvar`, `avar` and `HVAR`, so that a
- * letter's width is the one the font has at the weight asked for. The other axes of a variable
- * font (the optical size) are at their default, so a width is that of the font at its default
- * optical size. A glyph the font has no letter for is as wide as its `n`.
+ * letter's width is the one the font has at the weight asked for. A font with an optical size
+ * axis (Inter, Newsreader) is set by the browser to the size of the text in pixels, so the width
+ * is that of the font at the size given (at its default optical size when none is given). A glyph
+ * the font has no letter for is as wide as its `n`.
+ *
+ * What is not read is the pair kerning of `GPOS`, so a width is that of the letters set with no
+ * kerning, and the side bearings are 0. Against the widths PixiJS measures in the renderer
+ * (`e2e/font-measurer-widths.e2e.ts` pins them) the error of the strings of the looks (mod labels,
+ * titles, numbers) is under 1.5 % for Nunito, Outfit and Saira Semi Condensed, wider than the
+ * renderer by the pairs the font kerns (a lower bound of the real width is never given), and a
+ * few per cent either way for Inter and Newsreader, whose kerning is heavier.
  */
 import { readFileSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
@@ -85,10 +93,9 @@ const KNOWN_TAGS = [
   'Sill',
 ];
 
-/** The axis of a variable font that sets the weight, and the range of it. */
-interface WeightAxis {
-  /** Where the axis is among the font's axes. */
-  readonly index: number;
+/** One axis of a variable font, and the range of it. */
+interface Axis {
+  readonly tag: string;
   readonly min: number;
   readonly default: number;
   readonly max: number;
@@ -114,8 +121,8 @@ export interface Face {
   readonly glyphs: ReadonlyMap<number, number>;
   /** The advance of each glyph at the font's default weight, in font units. */
   readonly advances: readonly number[];
-  readonly axisCount: number;
-  readonly weight: WeightAxis | null;
+  /** The axes of a variable font, in the order `fvar` has them; empty for a static one. */
+  readonly axes: readonly Axis[];
   /** The piecewise map `avar` has for each axis (from, to pairs of normalised coordinates). */
   readonly avar: readonly (readonly (readonly [number, number])[])[];
   readonly variation: WidthVariation | null;
@@ -227,24 +234,22 @@ function cmapOf(table: Buffer): Map<number, number> {
 
 const f2dot14 = (table: Buffer, at: number): number => table.readInt16BE(at) / 16384;
 
-/** The weight axis of `fvar`, and how many axes the font has. */
-function axesOf(table: Buffer): { count: number; weight: WeightAxis | null } {
+/** The axes of `fvar`. */
+function axesOf(table: Buffer): Axis[] {
   const start = table.readUInt16BE(4);
   const count = table.readUInt16BE(8);
   const size = table.readUInt16BE(10);
-  let weight: WeightAxis | null = null;
+  const axes: Axis[] = [];
   for (let index = 0; index < count; index++) {
     const at = start + index * size;
-    if (table.toString('latin1', at, at + 4) === 'wght') {
-      weight = {
-        index,
-        min: table.readInt32BE(at + 4) / 65536,
-        default: table.readInt32BE(at + 8) / 65536,
-        max: table.readInt32BE(at + 12) / 65536,
-      };
-    }
+    axes.push({
+      tag: table.toString('latin1', at, at + 4),
+      min: table.readInt32BE(at + 4) / 65536,
+      default: table.readInt32BE(at + 8) / 65536,
+      max: table.readInt32BE(at + 12) / 65536,
+    });
   }
-  return { count, weight };
+  return axes;
 }
 
 /** The map of each axis in `avar`. */
@@ -264,7 +269,7 @@ function avarOf(table: Buffer | undefined): (readonly (readonly [number, number]
 }
 
 /** The advance-width variation of `HVAR`; null for a font without it. */
-function variationOf(table: Buffer | undefined, axisCount: number): WidthVariation | null {
+function variationOf(table: Buffer | undefined): WidthVariation | null {
   if (table === undefined) return null;
   const store = table.readUInt32BE(4);
   const mapping = table.readUInt32BE(8);
@@ -308,7 +313,6 @@ function variationOf(table: Buffer | undefined, axisCount: number): WidthVariati
     }
     data.push({ regions: regionIndexes, deltas });
   }
-  void axisCount;
   let map: WidthVariation['map'] = (glyph) => [0, glyph];
   if (mapping !== 0) {
     const format = table.readUInt8(mapping);
@@ -346,50 +350,45 @@ function faceOf(file: string): Face {
     advances.push(hmtx.readUInt16BE(Math.min(glyph, metrics - 1) * 4));
   }
   const os2 = table('OS/2');
-  const axes = tables.has('fvar') ? axesOf(table('fvar')) : { count: 0, weight: null };
+  const axes = tables.has('fvar') ? axesOf(table('fvar')) : [];
   return {
     unitsPerEm: head.readUInt16BE(18),
     capHeight: os2.readUInt16BE(0) >= 2 ? os2.readInt16BE(88) : 0,
     glyphs: cmapOf(table('cmap')),
     advances,
-    axisCount: axes.count,
-    weight: axes.weight,
+    axes,
     avar: avarOf(tables.get('avar')),
-    variation: variationOf(tables.get('HVAR'), axes.count),
+    variation: variationOf(tables.get('HVAR')),
   };
 }
 
-/** The normalised coordinate (−1 to 1) of `weight` on `axis`, through the font's `avar`. */
-function normalised(face: Face, weight: number): number {
-  const axis = face.weight!;
-  const clamped = Math.min(axis.max, Math.max(axis.min, weight));
-  let value = 0;
-  if (clamped > axis.default) value = (clamped - axis.default) / (axis.max - axis.default);
-  else if (clamped < axis.default) value = (clamped - axis.default) / (axis.default - axis.min);
-  const map = face.avar[axis.index];
-  if (map === undefined || map.length === 0) return value;
-  for (let index = 1; index < map.length; index++) {
-    const [fromA, toA] = map[index - 1]!;
-    const [fromB, toB] = map[index]!;
-    if (value <= fromB)
-      return fromB === fromA ? toB : toA + ((value - fromA) / (fromB - fromA)) * (toB - toA);
+/** The coordinate (−1 to 1) of `value` on axis number `index` of `face`, through the font's `avar`. */
+function normalised(face: Face, index: number, value: number): number {
+  const axis = face.axes[index]!;
+  const clamped = Math.min(axis.max, Math.max(axis.min, value));
+  let at = 0;
+  if (clamped > axis.default) at = (clamped - axis.default) / (axis.max - axis.default);
+  else if (clamped < axis.default) at = (clamped - axis.default) / (axis.default - axis.min);
+  const map = face.avar[index];
+  if (map === undefined || map.length === 0) return at;
+  for (let step = 1; step < map.length; step++) {
+    const [fromA, toA] = map[step - 1]!;
+    const [fromB, toB] = map[step]!;
+    if (at <= fromB)
+      return fromB === fromA ? toB : toA + ((at - fromA) / (fromB - fromA)) * (toB - toA);
   }
-  return value;
+  return at;
 }
 
-/** The share of a region's delta that applies at the coordinate `value` of the weight axis. */
-function scalarOf(
-  region: readonly [number, number, number][],
-  axis: number,
-  value: number,
-): number {
+/** The share of a region's delta that applies at the coordinates `at` (one for each axis). */
+function scalarOf(region: readonly [number, number, number][], at: readonly number[]): number {
   let scalar = 1;
   for (const [index, [start, peak, end]] of region.entries()) {
     if (peak === 0) continue;
-    const at = index === axis ? value : 0;
-    if (at < start || at > end) return 0;
-    if (at === peak) continue;
-    scalar *= at < peak ? (at - start) / (peak - start) : (end - at) / (end - peak);
+    const value = at[index] ?? 0;
+    if (value < start || value > end) return 0;
+    if (value === peak) continue;
+    scalar *= value < peak ? (value - start) / (peak - start) : (end - value) / (end - peak);
   }
   return scalar;
 }
@@ -441,21 +440,38 @@ export interface FontWidths {
   readonly capHeight: number;
 }
 
-/** The widths of `font` at `weight`, upright or italic (`Newsreader` has an italic face; others are slanted, as CSS does, with the width of the upright one). */
-export function fontWidths(font: FontId, weight: number, italic = false): FontWidths {
+/**
+ * The widths of `font` at `weight`, upright or italic (`Newsreader` has an italic face; others are
+ * slanted, as CSS does, with the width of the upright one). `size` is the text's size in pixels,
+ * which sets the optical size of a font that has the axis (as the browser does); without it the
+ * font is at its default optical size.
+ */
+export function fontWidths(
+  font: FontId,
+  weight: number,
+  italic = false,
+  size?: number,
+): FontWidths {
   const faces = facesOf(font, weight, italic);
   const main = faces[0]!;
   const widthIn = (face: Face, glyph: number): number => {
     let units = face.advances[glyph] ?? 0;
-    if (face.weight !== null && face.variation !== null) {
-      const at = normalised(face, weight);
+    if (face.axes.length > 0 && face.variation !== null) {
+      const at = face.axes.map((axis, index) => {
+        const wanted =
+          axis.tag === 'wght'
+            ? weight
+            : axis.tag === 'opsz' && size !== undefined
+              ? size
+              : axis.default;
+        return normalised(face, index, wanted);
+      });
       const [outer, inner] = face.variation.map(glyph);
       const set = face.variation.data[outer];
       const row = set?.deltas[inner];
       if (set !== undefined && row !== undefined) {
         for (const [index, region] of set.regions.entries()) {
-          units +=
-            (row[index] ?? 0) * scalarOf(face.variation.regions[region]!, face.weight.index, at);
+          units += (row[index] ?? 0) * scalarOf(face.variation.regions[region]!, at);
         }
       }
     }

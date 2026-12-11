@@ -143,7 +143,14 @@ function lookAt(
   ).filter(group.filter);
   const looked: Looked = { problems: new Set(), texts: new Map(), fitted: new Map() };
   for (const one of cases) {
-    const report = checkTextBoxes(one.frame(measuring, one.moments[0]!), one.box);
+    // Only a measurer that knows the fonts says where the glyphs are.
+    const knowsFonts = measuring !== MEASURER && measuring !== PESSIMISTIC_MEASURER;
+    const report = checkTextBoxes(
+      one.frame(measuring, one.moments[0]!),
+      one.box,
+      knowsFonts ? measuring : null,
+      one.request.theme.fonts,
+    );
     for (const violation of report.violations) looked.problems.add(problemKey(one, violation));
     const seen = new Map<string, number>();
     for (const box of report.texts) {

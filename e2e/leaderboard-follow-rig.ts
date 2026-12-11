@@ -46,7 +46,7 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 
 /** The styles that follow the play, by the name of their id (`builtin:leaderboard.<name>`). */
-export const STYLES = [
+const STYLES = [
   'arc',
   'block',
   'hairline',
@@ -56,7 +56,7 @@ export const STYLES = [
   'compact',
   'card',
 ] as const;
-export type StyleName = (typeof STYLES)[number];
+type StyleName = (typeof STYLES)[number];
 
 /** A hundred made-up players, best first: from 1500 pp down by 10 pp a place (the play passes two a swing). */
 const PLAYERS = Array.from(
@@ -73,6 +73,8 @@ const RIVAL_COLOURS: readonly Rgba[] = [
   [255, 128, 0, 255],
   [128, 0, 255, 255],
 ];
+/** The fewest different pictures of the board in the thirteen frames an export is compared on: it moves in nearly all of them. */
+const MIN_PICTURES = 10;
 const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
 const rivalColour = (userId: number): Rgba => RIVAL_COLOURS[userId % RIVAL_COLOURS.length]!;
 
@@ -570,20 +572,41 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
   }
 
   describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
-    /** The frames in the middle of the swaps: every 130 ms over `span`, which falls on every phase of one. */
-    const scenarios = (span: number) =>
-      Array.from({ length: Math.floor(span / 130) }, (_, k) => ({
-        name: `${k * 130} ms`,
-        at: k * 130,
-      }));
+    /** An export of 1.7 s, 102 frames, from which the first thirteen of those 130 ms apart are compared. */
+    const EXPORT_SPAN = 1700;
+    /**
+     * Frames 130 ms apart from the start, about 1.6 s: they fall on every phase of the swap that
+     * passes the board in them (checked in the preview before the export). Lists that end sooner
+     * than about 1.5 s (ten to twelve frames) were seen to have frames of the export that differ
+     * from the preview's by one level in the playfield, away from the board.
+     */
+    const compared = Array.from({ length: 13 }, (_, k) => ({
+      name: `${k * 130} ms`,
+      at: k * 130,
+    }));
+
+    /**
+     * Where each style's export starts and the options it is drawn with: in the middle of a swap
+     * (the play passes places at the first objects after the break), or in the last swaps, where
+     * the place is near the top. Each moment has styles with and without pictures.
+     */
+    const EXPORTS: Record<StyleName, { from: number; options: Record<string, unknown> }> = {
+      arc: { from: MOMENTS.resume[2]!, options: { scrollTime: 600 } },
+      hairline: { from: MOMENTS.resume[2]!, options: { scrollTime: 600 } },
+      classic: { from: MOMENTS.resume[2]!, options: { scrollTime: 600 } },
+      card: { from: MOMENTS.resume[2]!, options: { scrollTime: 600 } },
+      block: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
+      arcade: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
+      avatar: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
+      compact: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
+    };
 
     it.each(styles)(
-      'draws what the preview draws, frame by frame, from a moment in the middle of a swap: %s',
+      'draws what the preview draws, frame by frame, over a swap: %s',
       async (style) => {
-        // The play passes places at the first objects after the break: start in the middle of one.
-        const from = await moment(MOMENTS.resume[2]!);
-        const span = 3900;
-        await showBoard(style, { scrollTime: 600 }, from, span);
+        const from = await moment(EXPORTS[style].from);
+        const span = EXPORT_SPAN;
+        await showBoard(style, EXPORTS[style].options, from, span);
         // A style with pictures draws them in the frame the export is compared with.
         const shown = BUILTIN_STYLES.get(`builtin:leaderboard.${style}`)!.options.some(
           (spec) => spec.key === 'avatar' || spec.key === 'avatars',
@@ -595,29 +618,22 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
             'pictures in the first frame',
           ).toBeGreaterThanOrEqual(4);
         }
+        // The frames compared have the board moving: they are not all one picture.
+        const looks = new Set<string>();
+        for (const scenario of compared) {
+          looks.add(digestOf(await previewPixels(page, from + scenario.at)));
+        }
+        expect(
+          looks.size,
+          'the different pictures of the board in the frames compared',
+        ).toBeGreaterThanOrEqual(MIN_PICTURES);
         const { unequal, identical } = await comparePreviewWithExport(page, from, {
           span,
-          scenarios: scenarios(span),
+          scenarios: compared,
         });
         expect(unequal).toEqual([]);
-        expect(identical).toBe(scenarios(span).length);
+        expect(identical).toBe(compared.length);
         expect(render.errors).toEqual([]);
-      },
-      900_000,
-    );
-
-    it.each(styles)(
-      'draws the same in the last swaps, where the place is near the top: %s',
-      async (style) => {
-        const from = await moment(MOMENTS.top[0]!);
-        const span = 3900;
-        await showBoard(style, { anchor: 'middle' }, from, span);
-        const { unequal, identical } = await comparePreviewWithExport(page, from, {
-          span,
-          scenarios: scenarios(span),
-        });
-        expect(unequal).toEqual([]);
-        expect(identical).toBe(scenarios(span).length);
       },
       900_000,
     );

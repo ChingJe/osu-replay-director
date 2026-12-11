@@ -66,7 +66,7 @@ const PLACES: readonly Place[] = [
     name: 'the labels of the facts of the player card',
     ids: /^facts-[a-z]+-[1-9]$/,
     expect: [{ pack: 'builtin:playerCard.arcade', rule: 'outside-backing', a: 'facts-level-1' }],
-    fonts: ['all=inter'],
+    fonts: ['all=newsreader'],
   },
   {
     name: 'the now playing label of the player card',
