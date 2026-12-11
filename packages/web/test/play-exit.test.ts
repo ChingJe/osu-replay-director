@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/window-full-screen.ts', () => ({ windowFullScreen: () => ({ isOn: false }) }));
 
+import { nextTurn } from '../../../test-support/timing.ts';
 import { createPlayContext } from '../src/play/playback-context.ts';
 
 function contextWith(canLeave: () => Promise<boolean>) {
@@ -62,7 +63,7 @@ describe('leaving the playback', () => {
     const note = (reason: unknown): void => void unhandled.push(reason);
     process.on('unhandledRejection', note);
     ctx.exit();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     process.off('unhandledRejection', note);
     ctx.exit();
     await Promise.resolve();

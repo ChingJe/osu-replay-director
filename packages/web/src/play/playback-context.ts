@@ -47,7 +47,8 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
   const { options, project, controller, music, chrome, resume } = parts;
   const { master } = options;
   let leaving = false;
-  let pending: { show?: ProjectPlay; importTokens?: readonly string[] } = {};
+  let pending: { show?: ProjectPlay | undefined; importTokens?: readonly string[] | undefined } =
+    {};
   const ctx: PlayContext = {
     options,
     project,
