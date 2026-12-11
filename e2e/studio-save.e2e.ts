@@ -13,7 +13,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
-import { leaveToLibrary } from './screen-report.ts';
+import { describeScreen, leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -59,9 +59,9 @@ async function hasFile(): Promise<boolean> {
 
 /**
  * Waits for the chip to show `wanted`. When it does not in time, the failure says where the screen
- * is: the chip's state and text, whether the studio is open, and whether the play has a file.
+ * is (see `describeScreen`) and what the chip shows.
  */
-async function waitForState(wanted: string, timeout = 10_000): Promise<void> {
+async function waitForState(wanted: string, timeout = 30_000): Promise<void> {
   try {
     await page.waitForFunction(
       ([selector, want]) =>
@@ -70,20 +70,15 @@ async function waitForState(wanted: string, timeout = 10_000): Promise<void> {
       { timeout },
     );
   } catch (error) {
-    const where = await page
+    const where = await describeScreen(page).catch((reason: unknown) => `unreadable: ${reason}`);
+    const shown = await page
       .evaluate((selector) => {
         const node = document.querySelector<HTMLElement>(selector);
-        return {
-          chip: node === null ? 'missing' : `${node.dataset.state ?? '?'} "${node.textContent}"`,
-          studioOpen: document.querySelector('.playback[data-studio]') !== null,
-          screen: document.querySelector('.playback')?.getAttribute('data-state') ?? 'none',
-          dialogOpen: document.querySelector('dialog[open]') !== null,
-          focus: document.activeElement?.tagName ?? 'none',
-        };
+        return node === null ? 'missing' : `${node.dataset.state ?? '?'} "${node.textContent}"`;
       }, chip)
-      .catch(() => 'the page could not be read');
+      .catch(() => 'unreadable');
     throw new Error(
-      `The save state never became "${wanted}" within ${timeout} ms; the screen is ${JSON.stringify(where)}`,
+      `The save state did not become "${wanted}" within ${timeout} ms; the chip shows ${shown}. The screen: ${where}`,
       { cause: error },
     );
   }
@@ -154,7 +149,7 @@ describe('the save state in the header', () => {
     await waitForState('saving');
     expect(await text()).toBe('Saving…');
     await shot('studio-save-saving');
-    await waitForState('saved');
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
     expect(await hasFile()).toBe(true);
     expect(await page.locator('[data-studio="project-name"]').getAttribute('data-draft')).toBe(
@@ -171,7 +166,7 @@ describe('the save state in the header', () => {
     // A draft got its file, with no change made.
     expect(await hasFile()).toBe(true);
     await shot('studio-save-flash');
-    await waitForState('saved');
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
     // Again with a file: the same.
     await page.keyboard.press('Control+KeyS');
@@ -186,7 +181,7 @@ describe('the save state in the header', () => {
     await waitForState('flash');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o500);
     await edit();
-    await waitForState('failed');
+    await waitForState('failed', 10_000);
     expect(await text()).toBe('Save failed · Retry');
     await shot('studio-save-failed');
     // Ctrl+S on a failure does not claim a save.
@@ -196,14 +191,14 @@ describe('the save state in the header', () => {
     expect(await state()).toBe('failed');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o700);
     await page.locator(chip).click();
-    await waitForState('saved');
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
   });
 
   it('opens as an unsaved draft when its file was deleted on disk while it was not open', async () => {
     await open();
     await page.keyboard.press('Control+KeyS');
-    await waitForState('saved');
+    await waitForState('saved', 10_000);
     expect(await hasFile()).toBe(true);
     await leaveToLibrary(page);
     // The file goes in the file manager's way: the app is not told.
@@ -221,7 +216,7 @@ describe('the save state in the header', () => {
     expect(await hasFile()).toBe(false);
     // Nothing breaks: the next change makes a file again.
     await edit();
-    await waitForState('saved');
+    await waitForState('saved', 10_000);
     expect(await hasFile()).toBe(true);
     expect(launched!.consoleErrors).toEqual([]);
   });

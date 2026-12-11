@@ -3,7 +3,7 @@
 import type { Page } from 'playwright';
 
 /** What the page shows now, in one line: the screen, the library's list and selection, dialogs, toasts and focus. */
-async function describeScreen(page: Page): Promise<string> {
+export async function describeScreen(page: Page): Promise<string> {
   const seen = await page.evaluate(() => {
     const text = (node: Element | null): string =>
       (node?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);

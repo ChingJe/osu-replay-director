@@ -72,6 +72,12 @@ const CHECK_QUIET_MS = 2000;
 /** How many more flushes a save asked for makes for what came while it wrote (see `keep`). */
 const KEEP_ROUNDS = 2;
 
+/** Whether the file `id` has a change waiting that a write has not failed on. */
+function hasWaitingWrite(id: string | null): boolean {
+  const status = writeStatusOf(id);
+  return status.unwritten && !status.failed;
+}
+
 /** What the project list shows of the play a project is made for. */
 export interface PlayDescription {
   /** The play's title (`Artist - Title [Difficulty]`). */
@@ -647,19 +653,14 @@ export class ProjectHost {
   async keep(): Promise<void> {
     if (this.current === null) return;
     this.write(this.current);
+    const id = this.ident.id;
     await flushProjects();
     // A measure of the loudness that came while the file was being made is written once the file
     // exists, and a save is not done before it is: the header would say "Saved" for a project
     // that still has a write waiting.
-    for (let round = 0; round < KEEP_ROUNDS && this.hasWaitingWrite(); round++) {
+    for (let round = 0; round < KEEP_ROUNDS && hasWaitingWrite(id); round++) {
       await flushProjects();
     }
-  }
-
-  /** Whether the version's file has a change waiting that a write has not failed on. */
-  private hasWaitingWrite(): boolean {
-    const status = writeStatusOf(this.ident.id);
-    return status.unwritten && !status.failed;
   }
 
   /**
