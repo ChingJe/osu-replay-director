@@ -63,10 +63,21 @@ async function liveTimeline(): Promise<EditTimeline> {
   return (live!.project as { timeline: EditTimeline }).timeline;
 }
 
-/** Applies `edit` to the open studio as the user's controls do; fails when it is refused. */
-async function applyToStudio(edit: TimelineEdit): Promise<void> {
-  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), edit);
-  if (refused !== null) throw new Error(`The edit ${edit.op} was refused: ${refused}`);
+/**
+ * Applies `edits` to the open studio in this order, each as the user's edit is (one step of its
+ * history each), in one call into the page; fails when one is refused. The studio draws and saves
+ * after the edits have all been made, not between them: what the check reads is the picture after
+ * the last one.
+ */
+async function applyToStudio(...edits: TimelineEdit[]): Promise<void> {
+  const refused = await page.evaluate((applied) => {
+    for (const edit of applied) {
+      const reason = window.__ordTestEdit!(edit);
+      if (reason !== null) return `${edit.op} was refused: ${reason}`;
+    }
+    return null;
+  }, edits);
+  if (refused !== null) throw new Error(`The edit ${refused}`);
 }
 
 const clipOf = (timeline: EditTimeline, id: string): AnyClip =>
@@ -83,6 +94,9 @@ async function clearSelection(): Promise<void> {
   await page.mouse.click(black.x, black.y);
 }
 
+/** How often the preview is asked whether the frame is there, ms: the frames are drawn within a few hundred ms. */
+const POLL_MS = 20;
+
 /** What the preview draws at video time `ms`, as a hash, after the studio has taken up the edits made. */
 async function pictureAt(ms: number): Promise<string> {
   await clearSelection();
@@ -94,8 +108,8 @@ async function pictureAt(ms: number): Promise<string> {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
-  await previewHash(page, ms + 7 * FRAME_MS);
-  return previewHash(page, ms);
+  await previewHash(page, ms + 7 * FRAME_MS, 60_000, POLL_MS);
+  return previewHash(page, ms, 60_000, POLL_MS);
 }
 
 /** The video time in the middle of B. */
@@ -354,8 +368,15 @@ describe('the picture of a clip', () => {
     async () => {
       const owners = PROPERTY_OWNERS.filter((owner) => !SOUND_OWNERS.has(owner));
       const start = await liveTimeline();
+      const dimEdit = (clip: string, value: number): TimelineEdit => ({
+        op: 'setProperty',
+        clip,
+        property: 'opacity',
+        at: null,
+        value,
+      });
       const dim = (clip: string, value: number): Promise<void> =>
-        applyToStudio({ op: 'setProperty', clip, property: 'opacity', at: null, value });
+        applyToStudio(dimEdit(clip, value));
       const unseen: string[] = [];
       // B drawn differently must give another picture, or the pair is not seen and nothing is proven.
       // This pass is also the warm-up of the preview: what a clip draws from (fonts, the play's data)
@@ -367,7 +388,6 @@ describe('the picture of a clip', () => {
         await dim(b, 0.4);
         if ((await pictureAt(at)) === before) unseen.push(owner);
         await dim(b, 1);
-        await pictureAt(at);
       }
       const baselines = new Map<number, string>();
       for (const owner of owners) {
@@ -383,15 +403,14 @@ describe('the picture of a clip', () => {
       for (const owner of owners) {
         const at = middleOf(start, owner);
         const b = pairs.get(owner)!.b;
-        await dim(b, 0.4);
-        await dim(b, 1);
+        await applyToStudio(dimEdit(b, 0.4), dimEdit(b, 1));
         // Edits of the kinds before this one, or of B put back, must have left the picture as it was.
         if ((await pictureAt(at)) !== baselines.get(at)) {
           notAsAtStart.push(owner);
           continue;
         }
         const edits = await editsOfA(owner);
-        for (const edit of edits) await applyToStudio(edit);
+        await applyToStudio(...edits);
         edited += edits.length;
         if ((await pictureAt(at)) !== baselines.get(at)) unchanged.push(owner);
       }
