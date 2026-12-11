@@ -88,6 +88,20 @@ folder, with ffprobe's answer for each in a `manifest.json`; the tests of the
 media readers compare what they find with it. `--long` also makes a two-hour
 recording and other large files.
 
+### Frame comparison against the base commit
+
+Run `git fetch origin` first, so the base is current. A change to drawing or export can prove that the frames it should not touch stay
+the same with `node scripts/frame-compare.mjs`, run like the e2e tests
+(`ORD_E2E_GPU=1 ORD_E2E_XVFB=1 ORD_MUTE_AUDIO=1`, inside `xvfb-run -a` on Linux,
+with the local data variables set). It makes a temporary worktree of the merge
+base with `origin/main` (`--base <ref>` changes it), runs `npm ci` there,
+records the frame hashes of the cases in `cases.json` (the `frame-baselines`
+folder of the local data folder, or `--cases-dir`; `--cases a,b` limits them),
+compares this checkout against those hashes in the same run, and removes the
+worktree. Nothing in the cases folder is changed; the compare step builds `dist` and writes `test-results` in this checkout, as any e2e run does. The helper build is taken from this checkout for both runs. `--work-dir <folder>` makes the script's own temporary folder inside `<folder>` (never inside the checkout) and removes only that; keep it short on Windows, where `npm ci` can hit the path length limit. The `ORD_FRAME_*` variables
+(`ORD_FRAME_ALLOW`, `ORD_FRAME_SHORTER`, ...) pass through to the compare step;
+`--keep` keeps the work folder and the base worktree (the script prints the command that removes it).
+
 ## Versions and releases
 
 What the version numbers mean and how a release is made: [releasing.md](releasing.md).
@@ -448,6 +462,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_E2E_MEM_GATE_MINUTES`     | `npm run test:e2e`                                    | With several workers: how long a worker waits for that memory (default 20); when it runs out the run stops, and the files after it fail at once                                                          |
 | `ORD_E2E_NO_ZSCALE`            | `npm run test:e2e`                                    | `1` runs the HDR conversion test on an ffmpeg without tone mapping, as on a computer whose ffmpeg lacks `zscale`                                                                                         |
 | `ORD_FRAME_BASELINE`           | `npm run test:e2e`                                    | `record` or `compare`: draws frames of default projects and stores or checks their hashes (`default-frames.e2e.ts`; without it that suite is skipped)                                                    |
+| `ORD_FRAME_CASES_DIR`          | `scripts/frame-compare.mjs`                           | Folder of `cases.json` and `projects/` (default: `frame-baselines` in the local data folder)                                                                                                             |
 | `ORD_FRAME_CASES`              | `npm run test:e2e`                                    | Comma-separated ids of the frame baseline cases to run (default: all)                                                                                                                                    |
 | `ORD_FRAME_OVERWRITE`          | `npm run test:e2e`                                    | `1` lets `record` replace a case that already has a baseline                                                                                                                                             |
 | `ORD_FRAME_ALLOW`              | `npm run test:e2e`                                    | `baseline` lets frames inside the spans recorded with the baseline differ                                                                                                                                |
