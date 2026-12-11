@@ -32,7 +32,7 @@ describe('the judgement sprite', () => {
   it('leaves out the 300s when they are hidden, and only those', () => {
     const { context, layer } = judgementContext(true);
     const sprite = new JudgementSprite(context);
-    sprite.attach();
+    sprite.attach(0);
     const shown = layer.children[0]!;
     sprite.update(1050, { result: 300, judgedTime: 1000 }, 0, 0, 1);
     expect(shown.visible).toBe(false);
@@ -43,7 +43,7 @@ describe('the judgement sprite', () => {
   it('shows the 300s when asked to', () => {
     const { context, layer } = judgementContext(false);
     const sprite = new JudgementSprite(context);
-    sprite.attach();
+    sprite.attach(0);
     sprite.update(1050, { result: 300, judgedTime: 1000 }, 0, 0, 1);
     expect(layer.children[0]!.visible).toBe(true);
   });
