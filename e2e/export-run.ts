@@ -137,8 +137,10 @@ const VIDEO_QUESTION = 'dialog[data-dialog="import-videos"]';
 
 /**
  * Waits until the library lists `sets` beatmap sets. An import of a set with a video asks first
- * whether to keep the video (the dialog stays exercised); the answer here is "without", which
- * keeps the import small. Fails with a message of its own when the import neither asks nor ends.
+ * whether to keep the video; the answer here is "without", which keeps the import small. That
+ * branch runs only when an export test imports a real beatmap that has a video (the synthetic
+ * maps have none); the app's own question is covered by `import-videos.e2e.ts` and
+ * `beatmap-video.e2e.ts`. Fails with a message of its own when the import neither asks nor ends.
  */
 async function finishImport(page: Page, sets: number): Promise<void> {
   const done = `#beatmap-sets[data-count="${sets}"]`;
