@@ -122,7 +122,9 @@ function accentsOf(saved: SavedProject): Record<string, string> {
 }
 
 /** Waits until the saved project has accents as `check` says. */
-function savedAccentsWhen(check: (accents: Record<string, string>) => boolean): Promise<SavedProject> {
+function savedAccentsWhen(
+  check: (accents: Record<string, string>) => boolean,
+): Promise<SavedProject> {
   return savedProjectWhen(page, (saved) => check(accentsOf(saved)));
 }
 
@@ -151,111 +153,111 @@ describe('the accent of the Theme section', () => {
       const now = accentsOf(await savedAccentsWhen(() => true));
       if (now['player-card'] === CLASSIC_THEME.accent) break;
       await page.keyboard.press('Control+KeyZ');
-      await savedProjectWhen(page, (saved) => accentsOf(saved)['player-card'] !== now['player-card']).catch(
-        () => undefined,
-      );
+      await savedProjectWhen(
+        page,
+        (saved) => accentsOf(saved)['player-card'] !== now['player-card'],
+      ).catch(() => undefined);
     }
     expect(accentsOf(await savedAccentsWhen(() => true))['player-card']).toBe(CLASSIC_THEME.accent);
     await setThemeOpen(page, false);
     if (viewportBefore !== null) await page.setViewportSize(viewportBefore);
   });
 
+  describe('the Theme accent row of the inspector', () => {
+    it('shows the accent of the clip selected and sets it for that clip alone', async () => {
+      await selectClipAndShow(page, '[data-clip="player-card"]');
+      await setThemeOpen(page, true);
+      await page.waitForSelector(ACCENT_ROW);
+      expect(await page.inputValue(ACCENT_FIELD)).toBe(CLASSIC_THEME.accent);
+      expect(await page.getAttribute(ACCENT_ROW, 'data-mixed')).toBeNull();
+      const before = await monitorHash();
+      const untouched = accentsOf(await savedAccentsWhen(() => true));
+      expect(new Set(Object.values(untouched))).toEqual(new Set([CLASSIC_THEME.accent]));
+      await typeAccent(PINK);
+      const saved = await savedAccentsWhen((accents) => accents['player-card'] === PINK);
+      // No other clip changed: not the other cards, not an element, not the failure effect.
+      expect(accentsOf(saved)).toEqual({ ...untouched, 'player-card': PINK });
+      // The look of new cards is not a clip: it keeps its own accent.
+      const scenes = saved.project.scenes as unknown as Record<
+        string,
+        { theme: { accent: string } }[]
+      >;
+      for (const looks of Object.values(scenes)) {
+        for (const look of looks) expect(look.theme.accent).toBe(CLASSIC_THEME.accent);
+      }
+      // The monitor draws the card in the new colour.
+      expect(await monitorHash()).not.toBe(before);
+      expect(await page.inputValue(ACCENT_FIELD)).toBe(PINK);
+      await saveShot(page, 'clip-accent-single');
+    });
 
-describe('the Theme accent row of the inspector', () => {
-  it('shows the accent of the clip selected and sets it for that clip alone', async () => {
-    await selectClipAndShow(page, '[data-clip="player-card"]');
-    await setThemeOpen(page, true);
-    await page.waitForSelector(ACCENT_ROW);
-    expect(await page.inputValue(ACCENT_FIELD)).toBe(CLASSIC_THEME.accent);
-    expect(await page.getAttribute(ACCENT_ROW, 'data-mixed')).toBeNull();
-    const before = await monitorHash();
-    const untouched = accentsOf(await savedAccentsWhen(() => true));
-    expect(new Set(Object.values(untouched))).toEqual(new Set([CLASSIC_THEME.accent]));
-    await typeAccent(PINK);
-    const saved = await savedAccentsWhen((accents) => accents['player-card'] === PINK);
-    // No other clip changed: not the other cards, not an element, not the failure effect.
-    expect(accentsOf(saved)).toEqual({ ...untouched, 'player-card': PINK });
-    // The look of new cards is not a clip: it keeps its own accent.
-    const scenes = saved.project.scenes as unknown as Record<
-      string,
-      { theme: { accent: string } }[]
-    >;
-    for (const looks of Object.values(scenes)) {
-      for (const look of looks) expect(look.theme.accent).toBe(CLASSIC_THEME.accent);
-    }
-    // The monitor draws the card in the new colour.
-    expect(await monitorHash()).not.toBe(before);
-    expect(await page.inputValue(ACCENT_FIELD)).toBe(PINK);
-    await saveShot(page, 'clip-accent-single');
+    it('reads Mixed for clips that differ, and a colour set goes to every selected clip', async () => {
+      await selectClipAndShow(page, '[data-clip="player-card"]');
+      // Alt picks the one clip (a click on a card selects what is linked to it too).
+      await page.locator('[data-clip="player-card"]').click({ modifiers: ['Alt'] });
+      await page.locator('[data-clip="beatmap-card"]').click({ modifiers: ['Control', 'Alt'] });
+      await waitForInspector(page);
+      await setThemeOpen(page, true);
+      await page.waitForSelector(ACCENT_ROW);
+      expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
+      expect(await page.getAttribute(ACCENT_ROW, 'data-mixed')).toBe('true');
+      expect(await page.inputValue(ACCENT_FIELD)).toBe('');
+      expect(await page.getAttribute(ACCENT_FIELD, 'placeholder')).toBe('Mixed');
+      expect(await page.getAttribute(ACCENT_ROW, 'data-tip')).toBe(
+        'The selected clips differ: setting a value sets it for all of them',
+      );
+      await saveShot(page, 'clip-accent-mixed');
+      const before = accentsOf(await savedAccentsWhen(() => true));
+      await typeAccent(GREEN);
+      const saved = await savedAccentsWhen(
+        (accents) => accents['player-card'] === GREEN && accents['beatmap-card'] === GREEN,
+      );
+      expect(accentsOf(saved)).toEqual({ ...before, 'player-card': GREEN, 'beatmap-card': GREEN });
+      // Both are the same now: the row shows the colour.
+      await page.waitForSelector(`${ACCENT_ROW}:not([data-mixed])`);
+      expect(await page.inputValue(ACCENT_FIELD)).toBe(GREEN);
+    });
+
+    it('is one step of the history that gives both accents back', async () => {
+      await page.keyboard.press('Control+KeyZ');
+      const undone = await savedAccentsWhen(
+        (accents) =>
+          accents['player-card'] === PINK && accents['beatmap-card'] === CLASSIC_THEME.accent,
+      );
+      expect(accentsOf(undone)['results']).toBe(CLASSIC_THEME.accent);
+    });
   });
 
-  it('reads Mixed for clips that differ, and a colour set goes to every selected clip', async () => {
-    await selectClipAndShow(page, '[data-clip="player-card"]');
-    // Alt picks the one clip (a click on a card selects what is linked to it too).
-    await page.locator('[data-clip="player-card"]').click({ modifiers: ['Alt'] });
-    await page.locator('[data-clip="beatmap-card"]').click({ modifiers: ['Control', 'Alt'] });
-    await waitForInspector(page);
-    await setThemeOpen(page, true);
-    await page.waitForSelector(ACCENT_ROW);
-    expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
-    expect(await page.getAttribute(ACCENT_ROW, 'data-mixed')).toBe('true');
-    expect(await page.inputValue(ACCENT_FIELD)).toBe('');
-    expect(await page.getAttribute(ACCENT_FIELD, 'placeholder')).toBe('Mixed');
-    expect(await page.getAttribute(ACCENT_ROW, 'data-tip')).toBe(
-      'The selected clips differ: setting a value sets it for all of them',
-    );
-    await saveShot(page, 'clip-accent-mixed');
-    const before = accentsOf(await savedAccentsWhen(() => true));
-    await typeAccent(GREEN);
-    const saved = await savedAccentsWhen(
-      (accents) => accents['player-card'] === GREEN && accents['beatmap-card'] === GREEN,
-    );
-    expect(accentsOf(saved)).toEqual({ ...before, 'player-card': GREEN, 'beatmap-card': GREEN });
-    // Both are the same now: the row shows the colour.
-    await page.waitForSelector(`${ACCENT_ROW}:not([data-mixed])`);
-    expect(await page.inputValue(ACCENT_FIELD)).toBe(GREEN);
+  describe('the accent of the thumbnail', () => {
+    it('is its own: setting it changes the thumbnail’s theme and nothing the video draws', async () => {
+      await selectClipAndShow(page, '[data-clip="player-card"]');
+      const video = await monitorHash();
+      const before = accentsOf(await savedAccentsWhen(() => true));
+      await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+      await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
+      await page.fill('[data-thumb="accent"]', '#336699');
+      const saved = await savedProjectWhen(
+        page,
+        (now) =>
+          (now.project.thumbnail as unknown as { theme: { accent: string } }).theme.accent ===
+          '#336699',
+      );
+      // The clips and the looks of new cards kept the accents they had.
+      expect(accentsOf(saved)).toEqual(before);
+      const scenes = saved.project.scenes as unknown as Record<
+        string,
+        { theme: { accent: string } }[]
+      >;
+      for (const looks of Object.values(scenes)) {
+        for (const look of looks) expect(look.theme.accent).toBe(CLASSIC_THEME.accent);
+      }
+      expect(await page.textContent('.thumb-head')).not.toContain('shared with the video');
+      // Back in the video, the monitor draws what it drew.
+      await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+      await page.waitForSelector('.playback[data-workspace="video"]');
+      expect(await monitorHash()).toBe(video);
+    });
   });
-
-  it('is one step of the history that gives both accents back', async () => {
-    await page.keyboard.press('Control+KeyZ');
-    const undone = await savedAccentsWhen(
-      (accents) =>
-        accents['player-card'] === PINK && accents['beatmap-card'] === CLASSIC_THEME.accent,
-    );
-    expect(accentsOf(undone)['results']).toBe(CLASSIC_THEME.accent);
-  });
-});
-
-describe('the accent of the thumbnail', () => {
-  it('is its own: setting it changes the thumbnail’s theme and nothing the video draws', async () => {
-    await selectClipAndShow(page, '[data-clip="player-card"]');
-    const video = await monitorHash();
-    const before = accentsOf(await savedAccentsWhen(() => true));
-    await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
-    await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
-    await page.fill('[data-thumb="accent"]', '#336699');
-    const saved = await savedProjectWhen(
-      page,
-      (now) =>
-        (now.project.thumbnail as unknown as { theme: { accent: string } }).theme.accent ===
-        '#336699',
-    );
-    // The clips and the looks of new cards kept the accents they had.
-    expect(accentsOf(saved)).toEqual(before);
-    const scenes = saved.project.scenes as unknown as Record<
-      string,
-      { theme: { accent: string } }[]
-    >;
-    for (const looks of Object.values(scenes)) {
-      for (const look of looks) expect(look.theme.accent).toBe(CLASSIC_THEME.accent);
-    }
-    expect(await page.textContent('.thumb-head')).not.toContain('shared with the video');
-    // Back in the video, the monitor draws what it drew.
-    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
-    await page.waitForSelector('.playback[data-workspace="video"]');
-    expect(await monitorHash()).toBe(video);
-  });
-});
 });
 
 describe('the heading of the Theme section', () => {
