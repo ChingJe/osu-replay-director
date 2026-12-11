@@ -131,7 +131,9 @@ afterAll(async () => {
 afterEach(async () => {
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await page.waitForFunction(() => document.querySelector('.tl-zone') === null);
+  await page.waitForFunction(() => document.querySelector('.tl-zone') === null, undefined, {
+    timeout: 5000,
+  });
 });
 
 describe('the Transitions tab', () => {
