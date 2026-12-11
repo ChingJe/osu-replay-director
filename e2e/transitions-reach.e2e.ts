@@ -10,7 +10,7 @@ import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { settledBox, stillBox } from './layout.ts';
+import { settledBox, stillBox, type Box } from './layout.ts';
 import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -29,6 +29,19 @@ async function openFitted(
     (project) => change(project.timeline),
   );
   await page.waitForSelector('.tl-transition');
+}
+
+/** Every block of the lanes now: its id and whether it is drawn, to say in a failure. */
+function blocksSeen(): Promise<{ id: string | null; visible: boolean }[]> {
+  return page.locator('.tl-transition:not([data-preview])').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        id: node.getAttribute('data-transition'),
+        visible: box.width > 0 && box.height > 0 && node.getClientRects().length > 0,
+      };
+    }),
+  ) as Promise<{ id: string | null; visible: boolean }[]>;
 }
 
 /** Takes a row of the Transitions tab and moves over the timeline: the zones show. */
@@ -50,14 +63,29 @@ async function startDrag(): Promise<void> {
  * is no such place.
  */
 async function pressBlock(block: Locator): Promise<void> {
-  const box = await stillBox(block);
-  const found = await block.evaluate((node) => {
+  // A redraw of the lane can put a new element in the place of the one found (a block read in
+  // between has no box): read again until the block is drawn.
+  const deadline = Date.now() + 10_000;
+  let found: { x: number | null; over: string; gone: boolean };
+  let box: Box;
+  do {
+    box = await stillBox(block);
+    found = await measure(block);
+  } while (found.gone && Date.now() < deadline);
+  if (found.gone) throw new Error(`${await block.getAttribute('data-transition')} never drawn`);
+  await pressAt(block, found, box);
+}
+
+/** Looks for a place where `block` is the top element: its x, or what lies over it. */
+function measure(block: Locator): Promise<{ x: number | null; over: string; gone: boolean }> {
+  return block.evaluate((node) => {
     const rect = node.getBoundingClientRect();
+    if (rect.width === 0 || !node.isConnected) return { x: null, over: '', gone: true };
     const y = rect.top + rect.height / 2;
     const over = new Set<string>();
     for (let at = rect.left + 0.5; at < rect.right; at += 1) {
       const top = document.elementFromPoint(at, y);
-      if (top?.closest('.tl-transition') === node) return { x: at, over: '' };
+      if (top?.closest('.tl-transition') === node) return { x: at, over: '', gone: false };
       over.add(top === null ? 'nothing' : `${top.tagName}.${top.getAttribute('class') ?? ''}`);
     }
     const scroller = document.querySelector('[data-studio="timeline-scroll"]')!;
@@ -66,8 +94,15 @@ async function pressBlock(block: Locator): Promise<void> {
       scroller: scroller.getBoundingClientRect(),
       scroll: [scroller.scrollLeft, scroller.scrollTop],
     });
-    return { x: null, over: `${[...over].join(', ')} at ${where}` };
+    return { x: null, over: `${[...over].join(', ')} at ${where}`, gone: false };
   });
+}
+
+async function pressAt(
+  block: Locator,
+  found: { x: number | null; over: string },
+  box: Box,
+): Promise<void> {
   if (found.x === null) {
     throw new Error(
       `No place to press ${await block.getAttribute('data-transition')}: ${found.over}`,
@@ -111,14 +146,21 @@ describe('at the zoom a fresh project opens with', () => {
       if (first.at.edge === 'join') first.at.align = 'center';
       first.durationMs = 200;
     });
-    const blocks = page.locator('.tl-transition:not([data-preview])');
-    const count = await blocks.count();
-    expect(count).toBeGreaterThan(4);
-    for (let index = 0; index < count; index += 1) {
-      const block = blocks.nth(index);
-      const id = (await block.getAttribute('data-transition'))!;
+    const ids = await blocksSeen().then((seen) => seen.map((one) => one.id!));
+    expect(ids.length).toBeGreaterThan(4);
+    for (const id of ids) {
+      // Found by its id: a redraw of the lane puts a new element in the place of the old one.
+      const block = page.locator(`.tl-transition[data-transition="${id}"]:not([data-preview])`);
+      let box: Box;
+      try {
+        box = await stillBox(block);
+      } catch (error) {
+        throw new Error(
+          `${id} not visible: ${JSON.stringify(await blocksSeen())}: ${String(error)}`,
+        );
+      }
       // The block is at least 12 px wide, however far out the video is fitted.
-      expect((await block.boundingBox())!.width).toBeGreaterThanOrEqual(11.5);
+      expect(box.width).toBeGreaterThanOrEqual(11.5);
       await pressBlock(block);
       // The timeline draws the selection a moment after the press.
       await page.waitForSelector(`.tl-transition[data-transition="${id}"][aria-selected="true"]`, {
