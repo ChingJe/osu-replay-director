@@ -101,10 +101,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   },
   ...(
     [
-      ['clipped', 'accuracy-follow'],
       ['clipped', 'stats-follow'],
-      ['outside-backing', 'accuracy'],
-      ['outside-backing', 'accuracy-follow'],
       ['outside-backing', 'stats'],
       ['outside-backing', 'stats-follow'],
     ] as const
@@ -148,42 +145,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: FIGURE_SQUEEZED,
   }),
-  ...allow('builtin:leaderboard', ['block'], {
-    rule: 'outside-backing',
-    a: 'grade',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason: GRADE_BOX_WINDOWS,
-  }),
-  ...allow('builtin:leaderboard', ['block'], {
-    rule: 'outside-backing',
-    a: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason: GRADE_BOX_WINDOWS,
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner, which ends at the picture's edge, overlap by more than half their height, so they count as one row, and by about 1 to 3.5 px across (the letters themselves keep their side bearings).",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial',
-    b: 'grade',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner overlap by more than half their height, so they count as one row, and by under 3 px across (on Linux they only stack, see the entry for that).",
-  }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'squashed',
     a: 'name',
@@ -205,7 +166,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'initial',
     b: 'grade',
     measurers: ['real-font'],
-    platforms: ['linux'],
+    platforms: ['linux', 'win32'],
     tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
@@ -217,6 +178,16 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     platforms: ['linux'],
     tiers: ['ordinary'],
+    reason:
+      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'stacked',
+    a: 'initial-follow',
+    b: 'grade-follow',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),

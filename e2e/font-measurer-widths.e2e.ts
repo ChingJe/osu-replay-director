@@ -56,6 +56,14 @@ const BOUND: Readonly<Record<FontId, number>> = {
   'saira-semi-condensed': 0.06,
 };
 
+/**
+ * What a string of fewer than eight characters may be off in addition, as a share of its width:
+ * the renderer rounds the advance of each letter to whole pixels at a small size, and that differs
+ * between platforms ("T(" at 24 px is 6.5 % off in Saira Semi Condensed on Windows, 5.1 % on Linux),
+ * and one letter is a large share of two. A long string, which catches a regression, has none.
+ */
+const SHORT_MARGIN = 0.015;
+
 /** The widest a string of eight letters or more may be off in any font (kerning and rounding even out over a long text). */
 const LONG_BOUND = 0.03;
 
@@ -89,7 +97,8 @@ describe('the widths of the measurer that knows the fonts', () => {
             const measured = [...text].reduce((sum, c) => sum + known.advance(c) * size, 0);
             const error = measured / real[index]! - 1;
             looked += 1;
-            const bound = text.length >= 8 ? Math.min(LONG_BOUND, BOUND[font]) : BOUND[font];
+            const bound =
+              text.length >= 8 ? Math.min(LONG_BOUND, BOUND[font]) : BOUND[font] + SHORT_MARGIN;
             if (Math.abs(error) > bound) {
               outside.push(
                 `${font} ${weight} at ${size} px "${text}": ${measured.toFixed(1)} against ${real[index]!.toFixed(1)} (${(error * 100).toFixed(1)} %)`,
