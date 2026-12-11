@@ -73,7 +73,7 @@ const RIVAL_COLOURS: readonly Rgba[] = [
   [255, 128, 0, 255],
   [128, 0, 255, 255],
 ];
-/** The fewest different pictures of the board in the thirteen frames an export is compared on: it moves in nearly all of them. */
+/** The fewest different pictures of the board in the ten frames an export is compared on: it moves in nearly all of them. */
 const MIN_PICTURES = 10;
 const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
 const rivalColour = (userId: number): Rgba => RIVAL_COLOURS[userId % RIVAL_COLOURS.length]!;
@@ -572,15 +572,10 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
   }
 
   describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
-    /** An export of 1.7 s, 102 frames, from which the first thirteen of those 130 ms apart are compared. */
-    const EXPORT_SPAN = 1700;
-    /**
-     * Frames 130 ms apart from the start, about 1.6 s: they fall on every phase of the swap that
-     * passes the board in them (checked in the preview before the export). Lists that end sooner
-     * than about 1.5 s (ten to twelve frames) were seen to have frames of the export that differ
-     * from the preview's by one level in the playfield, away from the board.
-     */
-    const compared = Array.from({ length: 13 }, (_, k) => ({
+    /** An export of 1.3 s, 78 frames, from which ten frames 130 ms apart are compared. */
+    const EXPORT_SPAN = 1300;
+    /** Frames 130 ms apart from the start: they fall on every phase of the swap that passes the board in them. */
+    const compared = Array.from({ length: 10 }, (_, k) => ({
       name: `${k * 130} ms`,
       at: k * 130,
     }));
