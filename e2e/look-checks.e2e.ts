@@ -14,7 +14,10 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
+import { thumbnailInputs } from '../packages/core/test/thumbnail-pack-fixtures.ts';
+import { WEBSITE_VALUES, played } from '../packages/core/test/thumbnail-states.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
+import type { NodeBox } from '../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../test-support/frame-text-boxes.ts';
 import type { TextBox } from '../test-support/frame-text-boxes.ts';
 import { shapeProblems, staleEntries, unlisted } from '../test-support/look-allowlist.ts';
@@ -56,6 +59,9 @@ async function save(file: string, url: string): Promise<void> {
   await writeFile(file, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
 }
 
+/** Three mods, the widest the plain row has to hold. */
+const THREE_MODS = ['DT(1.37x)HRHD', 'HT(0.75x)DT(1.37x)HR', 'DT(1.37x)NCSO'];
+
 describe('the text boxes of the built-in styles in the real fonts', () => {
   /** `base` with `.png`, or with a number before it when another frame has the name. */
   const uniqueFile = (base: string): string => {
@@ -70,7 +76,20 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
   /** The labels measured on their plates, in the cards of the player and of the results. */
   const measured: Measured[] = [];
   /** Each frame checked, with the case and the moment it is of. */
-  const frames: { found: LookCase; moment: string; texts: readonly TextBox[] }[] = [];
+  const frames: {
+    found: LookCase;
+    moment: string;
+    texts: readonly TextBox[];
+    plates: readonly NodeBox[];
+  }[] = [];
+  /** The thumbnails with the most mods and the biggest numbers, drawn in the wide fonts of the shipped ones too. */
+  const wideFonts: {
+    where: string;
+    look: string;
+    font: string;
+    texts: readonly TextBox[];
+    plates: readonly NodeBox[];
+  }[] = [];
   /** The files the frames are saved to, so that two states never share one. */
   const files = new Set<string>();
   const cases = lookCases();
@@ -129,7 +148,12 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         );
       }
       for (const moment of moments) {
-        frames.push({ found, moment: moment.name, texts: moment.report.texts });
+        frames.push({
+          found,
+          moment: moment.name,
+          texts: moment.report.texts,
+          plates: moment.modPlates,
+        });
         checked.push({
           pack: found.pack,
           where: found.moments.length > 1 ? `${found.where}, ${moment.name}` : found.where,
@@ -149,6 +173,59 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     await flush();
+    // The mods row of a thumbnail with the most mods in a wide body font, and the rating and the pp
+    // of the biggest numbers in a wide numbers font: a wider font than the look's own must not push
+    // them out of their room.
+    for (const [role, font] of [
+      ['body', 'newsreader'],
+      ['body', 'nunito'],
+      ['numbers', 'newsreader'],
+      ['numbers', 'nunito'],
+    ] as const) {
+      const wide = lookCases((theme) => ({ ...theme, fonts: { ...theme.fonts, [role]: font } }));
+      for (const found of wide) {
+        const kept = role === 'body' ? 'heavy-mods' : 'big-numbers';
+        if (found.surface !== 'thumbnail' || !found.where.includes(kept)) continue;
+        const [moment] = await draw(found, '');
+        wideFonts.push({
+          where: kept,
+          look: found.look,
+          font,
+          texts: moment!.report.texts,
+          plates: moment!.modPlates,
+        });
+      }
+    }
+    // The widest rows of three mods (a plain row, which has no fit of its own): a speed mod written
+    // with its rate is nine characters, and a second one in the set is wider still.
+    for (const font of [undefined, 'newsreader', 'nunito'] as const) {
+      const adapted = lookCases((theme) =>
+        font === undefined ? theme : { ...theme, fonts: { ...theme.fonts, body: font } },
+      );
+      for (const found of adapted) {
+        if (found.surface !== 'thumbnail' || found.where !== 'project, fc') continue;
+        for (const mods of THREE_MODS) {
+          const request = {
+            ...found.request,
+            values: thumbnailInputs(played(0, 0, { ...WEBSITE_VALUES, mods }), {
+              avatar: true,
+              background: true,
+            }),
+          } as typeof found.request;
+          const [moment] = await page.evaluate(
+            ([asked, options]) => window.__lookChecks!.run(asked, options),
+            [request, { pictures: false }] as const,
+          );
+          wideFonts.push({
+            where: 'three-mods',
+            look: found.look,
+            font: `${font ?? 'own'} ${mods}`,
+            texts: moment!.report.texts,
+            plates: moment!.modPlates,
+          });
+        }
+      }
+    }
     // The player card's first state is drawn with each of the country codes: their letters differ.
     for (const found of countryCases(cases)) {
       for (const code of COUNTRIES) {
@@ -280,6 +357,80 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     expect(near).toEqual([]);
+  });
+
+  it('keep the mods row of a thumbnail with the most mods inside its room, in every look and body font', () => {
+    // The row has 520 px from x 718; each mod's text is on its plate.
+    const left = 718;
+    const right = left + 520;
+    const out: string[] = [];
+    const rows = [
+      ...frames
+        .filter(
+          (entry) =>
+            entry.found.surface === 'thumbnail' && entry.found.where.includes('heavy-mods'),
+        )
+        .map((entry) => ({
+          look: entry.found.look,
+          font: 'own',
+          texts: entry.texts,
+          plates: entry.plates,
+        })),
+      ...wideFonts.filter((entry) => ['heavy-mods', 'three-mods'].includes(entry.where)),
+    ];
+    for (const row of rows) {
+      const chips = row.texts.filter((box) => /^mod(-badge)?-text$/.test(box.id ?? ''));
+      if (row.plates.length === 0 || chips.length !== row.plates.length) {
+        out.push(
+          `${row.look} ${row.font}: ${row.plates.length} plates, ${chips.length} chip texts`,
+        );
+        continue;
+      }
+      for (const [x0, , x1] of row.plates) {
+        if (x0 < left - 0.5 || x1 > right + 0.5) {
+          out.push(
+            `${row.look} ${row.font}: a plate is at ${x0.toFixed(1)}..${x1.toFixed(1)}, not in ${left}..${right}`,
+          );
+        }
+      }
+      for (const chip of chips) {
+        const plate = row.plates.find((box) => chip.x0 >= box[0] - 0.5 && chip.x1 <= box[2] + 0.5);
+        if (plate === undefined)
+          out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
+      }
+    }
+    expect(rows.length).toBeGreaterThanOrEqual(12 + 4 * 3 * THREE_MODS.length);
+    expect(out).toEqual([]);
+  });
+
+  it('keep the star rating clear of the pp in the biggest numbers, in every look and numbers font', () => {
+    // The rating has the room up to x 812, where the pp's room begins (the pp is right-aligned and
+    // shrunk to its room).
+    const out: string[] = [];
+    const rows = [
+      ...frames
+        .filter(
+          (entry) =>
+            entry.found.surface === 'thumbnail' && entry.found.where.includes('big-numbers'),
+        )
+        .map((entry) => ({ look: entry.found.look, font: 'own', texts: entry.texts })),
+      ...wideFonts.filter((entry) => entry.where === 'big-numbers'),
+    ];
+    for (const row of rows) {
+      const stars = row.texts.find((box) => box.id === 'stars-value');
+      const pp = row.texts.find((box) => box.id === 'pp-text');
+      if (stars === undefined || pp === undefined) {
+        out.push(`${row.look} ${row.font}: the rating or the pp is not drawn`);
+        continue;
+      }
+      if (stars.x1 > 812 + 0.5 || pp.x0 < stars.x1) {
+        out.push(
+          `${row.look} ${row.font}: the rating ends at ${stars.x1.toFixed(1)}, the pp starts at ${pp.x0.toFixed(1)}`,
+        );
+      }
+    }
+    expect(rows.length).toBeGreaterThanOrEqual(12);
+    expect(out).toEqual([]);
   });
 
   it('end the header of the results card by y 186 in every state, as the texts are drawn', () => {

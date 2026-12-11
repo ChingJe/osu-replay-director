@@ -23,7 +23,6 @@ export const KNOWN: readonly string[] = [
   'arcade | extreme | same-row | grade | acc',
   'arcade | extreme | same-row | grade | caption-accent',
   'arcade | extreme | same-row | grade | caption-plain',
-  'arcade | extreme | same-row | stars-value | pp-text',
   'arcade | extreme | squashed | title | ',
   'arcade | ordinary | outside-pack | result-text | ',
   'arcade | ordinary | same-row | combo-text | grade',

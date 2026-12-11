@@ -120,9 +120,22 @@ function result(look: SetLook): StyleNode {
   };
 }
 
-/** The mark and the number of the star rating across the top. */
+/** The star rating's left edge, the gap between its mark and its number, and the least it is shrunk to. */
+const STARS_X = 470;
+const STARS_GAP = 16;
+const STARS_MIN_SHRINK = 0.5;
+/** How wide the mark of the rating is: the tab's size, or the word STARS at its widest in the shipped body fonts (93.8 in Inter, with its spacing). */
+const STARS_TAB_WIDTH = 92;
+const STARS_WORD_WIDTH = 96;
+
+/**
+ * The mark and the number of the star rating across the top. The number has the room up to
+ * `STARS_END`, where the pp's room begins, and is shrunk to fit it: a rating of two digits in a wide
+ * numbers font would otherwise run into the pp.
+ */
 function stars(look: SetLook): StyleNode {
   const { tab } = look;
+  const markWidth = tab.kind === 'word' ? STARS_WORD_WIDTH : STARS_TAB_WIDTH;
   const mark: StyleNode =
     tab.kind === 'word'
       ? setText({
@@ -139,7 +152,7 @@ function stars(look: SetLook): StyleNode {
       : {
           type: 'group',
           id: 'stars-tab',
-          width: 92,
+          width: STARS_TAB_WIDTH,
           height: 64,
           children: [
             tab.kind === 'block'
@@ -182,9 +195,9 @@ function stars(look: SetLook): StyleNode {
     type: 'group',
     id: 'stars',
     visible: 'token.stars != null',
-    x: 470,
+    x: STARS_X,
     y: 0,
-    layout: { direction: 'row', gap: 16 },
+    layout: { direction: 'row', gap: STARS_GAP },
     children: [
       mark,
       setText({
@@ -197,6 +210,11 @@ function stars(look: SetLook): StyleNode {
         weight: look.weight.mid,
         colour: look.stars,
         shadow: look.numberShadow,
+        extra: {
+          maxWidth: STARS_END - STARS_X - markWidth - STARS_GAP,
+          shrink: 'both',
+          minShrink: STARS_MIN_SHRINK,
+        },
       }),
     ],
   };

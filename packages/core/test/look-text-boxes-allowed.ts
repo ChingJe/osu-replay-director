@@ -139,15 +139,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
   }),
-  ...allow('builtin:thumbnail', ['arcade'], {
-    rule: 'same-row',
-    a: 'stars-value',
-    b: 'pp-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A two-digit star rating and a four-digit pp measured with wide digits touch by a few pixels; the real fonts leave room, and the pp is shrunk when it has five digits.',
-  }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
