@@ -3,7 +3,8 @@
  * font's own (see `font-widths.ts`), at the weight and slant the text asks for, plus the letter
  * spacing, where the fixed-width measurers of the other tests give every font the same width. The
  * fonts of the roles of a theme (`display`, `body`, `numbers`) are those the theme names. The
- * ascent, the descent and the height of a capital are the font's; what the measurers of the
+ * ascent and the descent are those PixiJS measures (the ink of a few letters, see `font-ink.ts`),
+ * the height of a capital is the font's; what the measurers of the
  * tests share with it: a shadow adds its distance to the width as PixiJS does, and a text that
  * wraps breaks at spaces and, inside a word longer than the line, between letters. The side
  * bearings are not known (they are 0).
@@ -64,7 +65,7 @@ export function fontMeasurer(fonts: Readonly<Record<FontRole, FontId>>): TextMea
         leftBearing: 0,
         rightBearing: 0,
         lines: lines.map(widthOf),
-        lineHeight: run.size * (run.lineHeight ?? widths.ascent + widths.descent + widths.lineGap),
+        lineHeight: run.size * (run.lineHeight ?? widths.ascent + widths.descent),
       };
     },
   };
