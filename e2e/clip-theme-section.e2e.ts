@@ -136,31 +136,47 @@ async function typeAccent(colour: string): Promise<void> {
 
 describe('the accent of the Theme section', () => {
   const viewport = { width: 1600, height: 900 };
-  let viewportBefore: { width: number; height: number } | null = null;
+  let viewportBefore = { width: 0, height: 0 };
+  let thumbnailBefore = '';
+
+  const thumbnailAccent = (saved: SavedProject): string =>
+    (saved.project.thumbnail as unknown as { theme: { accent: string } }).theme.accent;
 
   // The tests below start from the project as opened, and leave it, the folded heading and the
   // window size as they found them: the rest of the file starts from there.
   beforeAll(async () => {
-    viewportBefore = page.viewportSize();
+    viewportBefore = await page.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }));
+    thumbnailBefore = thumbnailAccent(await savedProject(page));
     await page.setViewportSize(viewport);
   });
 
   afterAll(async () => {
-    // Undo until the clip has its accent back: the history holds the accent set above and, when it
-    // is in the same history, the thumbnail's.
+    // Undo until the clip has its accent back (the history holds the accent set above and, when it
+    // is the same history, the thumbnail's), then put the thumbnail's accent back by hand if the
+    // history did not.
     await selectClipAndShow(page, '[data-clip="player-card"]');
+    const restored = (saved: SavedProject): boolean =>
+      accentsOf(saved)['player-card'] === CLASSIC_THEME.accent;
     for (let presses = 0; presses < 3; presses += 1) {
-      const now = accentsOf(await savedAccentsWhen(() => true));
-      if (now['player-card'] === CLASSIC_THEME.accent) break;
+      const now = await savedAccentsWhen(() => true);
+      if (restored(now)) break;
+      const was = JSON.stringify(now.project);
       await page.keyboard.press('Control+KeyZ');
-      await savedProjectWhen(
-        page,
-        (saved) => accentsOf(saved)['player-card'] !== now['player-card'],
-      ).catch(() => undefined);
+      await savedProjectWhen(page, (saved) => JSON.stringify(saved.project) !== was);
     }
-    expect(accentsOf(await savedAccentsWhen(() => true))['player-card']).toBe(CLASSIC_THEME.accent);
+    expect(restored(await savedAccentsWhen(() => true))).toBe(true);
+    if (thumbnailAccent(await savedProject(page)) !== thumbnailBefore) {
+      await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+      await page.fill('[data-thumb="accent"]', thumbnailBefore);
+      await savedProjectWhen(page, (saved) => thumbnailAccent(saved) === thumbnailBefore);
+      await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+      await page.waitForSelector('.playback[data-workspace="video"]');
+    }
     await setThemeOpen(page, false);
-    if (viewportBefore !== null) await page.setViewportSize(viewportBefore);
+    await page.setViewportSize(viewportBefore);
   });
 
   describe('the Theme accent row of the inspector', () => {
