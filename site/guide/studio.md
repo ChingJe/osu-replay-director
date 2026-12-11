@@ -198,8 +198,9 @@ built-in themes into the clip, and every item that something draws from, in thre
 plate, the card plate, card corners). A row the clip's style does not draw from is greyed out, with
 its value kept, and says so in its tip. An item you changed has its label in the accent colour and a
 reset that appears when the pointer or the keyboard is on the row and puts it back to the built-in
-value; the reset in the heading puts back the whole theme. Whether the section is open is
-remembered on this computer, not in the project.
+value; the reset in the heading puts back the whole theme. When the letter spacing is wider than
+the style was made for, the labels that would run into something beside them get smaller, not
+wider. Whether the section is open is remembered on this computer, not in the project.
 
 A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your
 own; for a custom colour the field beside the swatch takes `#rgb`, `#rrggbb` or `#rrggbbaa`, the last
