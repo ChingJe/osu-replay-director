@@ -77,9 +77,14 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     texts: readonly TextBox[];
     plates: readonly NodeBox[];
   }[] = [];
-  /** The thumbnails with the most mods, drawn with the widest body font of the shipped ones too. */
-  const heavyMods: { look: string; font: string; texts: readonly TextBox[]; plates: readonly NodeBox[] }[] =
-    [];
+  /** The thumbnails with the most mods and the biggest numbers, drawn in the wide fonts of the shipped ones too. */
+  const wideFonts: {
+    where: string;
+    look: string;
+    font: string;
+    texts: readonly TextBox[];
+    plates: readonly NodeBox[];
+  }[] = [];
   /** The files the frames are saved to, so that two states never share one. */
   const files = new Set<string>();
   const cases = lookCases();
@@ -163,14 +168,22 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     await flush();
-    // The mods row of a thumbnail with the most mods, in the body fonts the row is written in: a
-    // wider font than the look's own must not push the row out of its room.
-    for (const font of ['newsreader', 'nunito'] as const) {
-      const wide = lookCases((theme) => ({ ...theme, fonts: { ...theme.fonts, body: font } }));
+    // The mods row of a thumbnail with the most mods in a wide body font, and the rating and the pp
+    // of the biggest numbers in a wide numbers font: a wider font than the look's own must not push
+    // them out of their room.
+    for (const [role, font] of [
+      ['body', 'newsreader'],
+      ['body', 'nunito'],
+      ['numbers', 'newsreader'],
+      ['numbers', 'nunito'],
+    ] as const) {
+      const wide = lookCases((theme) => ({ ...theme, fonts: { ...theme.fonts, [role]: font } }));
       for (const found of wide) {
-        if (found.surface !== 'thumbnail' || !found.where.includes('heavy-mods')) continue;
+        const kept = role === 'body' ? 'heavy-mods' : 'big-numbers';
+        if (found.surface !== 'thumbnail' || !found.where.includes(kept)) continue;
         const [moment] = await draw(found, '');
-        heavyMods.push({
+        wideFonts.push({
+          where: kept,
           look: found.look,
           font,
           texts: moment!.report.texts,
@@ -319,8 +332,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const rows = [
       ...frames
         .filter((entry) => entry.found.surface === 'thumbnail' && entry.found.where.includes('heavy-mods'))
-        .map((entry) => ({ look: entry.found.look, font: 'own', ...entry })),
-      ...heavyMods,
+        .map((entry) => ({ look: entry.found.look, font: 'own', texts: entry.texts, plates: entry.plates })),
+      ...wideFonts.filter((entry) => entry.where === 'heavy-mods'),
     ];
     for (const row of rows) {
       const chips = row.texts.filter((box) => /^mod(-badge)?-text$/.test(box.id ?? ''));
@@ -338,7 +351,32 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         if (plate === undefined) out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
       }
     }
-    expect(rows.length).toBeGreaterThanOrEqual(8);
+    expect(rows.length).toBeGreaterThanOrEqual(12);
+    expect(out).toEqual([]);
+  });
+
+  it('keep the star rating clear of the pp in the biggest numbers, in every look and numbers font', () => {
+    // The rating has the room up to x 812, where the pp's room begins (the pp is right-aligned and
+    // shrunk to its room).
+    const out: string[] = [];
+    const rows = [
+      ...frames
+        .filter((entry) => entry.found.surface === 'thumbnail' && entry.found.where.includes('big-numbers'))
+        .map((entry) => ({ look: entry.found.look, font: 'own', texts: entry.texts })),
+      ...wideFonts.filter((entry) => entry.where === 'big-numbers'),
+    ];
+    for (const row of rows) {
+      const stars = row.texts.find((box) => box.id === 'stars-value');
+      const pp = row.texts.find((box) => box.id === 'pp-text');
+      if (stars === undefined || pp === undefined) {
+        out.push(`${row.look} ${row.font}: the rating or the pp is not drawn`);
+        continue;
+      }
+      if (stars.x1 > 812 + 0.5 || pp.x0 < stars.x1) {
+        out.push(`${row.look} ${row.font}: the rating ends at ${stars.x1.toFixed(1)}, the pp starts at ${pp.x0.toFixed(1)}`);
+      }
+    }
+    expect(rows.length).toBeGreaterThanOrEqual(12);
     expect(out).toEqual([]);
   });
 
