@@ -69,6 +69,9 @@ import type { EditOutcome } from '../../project/studio-state.ts';
 /** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
 const CHECK_QUIET_MS = 2000;
 
+/** How many more flushes a save asked for makes for what came while it wrote (see `keep`). */
+const KEEP_ROUNDS = 2;
+
 /** What the project list shows of the play a project is made for. */
 export interface PlayDescription {
   /** The play's title (`Artist - Title [Difficulty]`). */
@@ -641,10 +644,22 @@ export class ProjectHost {
    * Writes the project as it is now, though it was not changed (it is exported as a file), and
    * resolves when the write has been tried. Nothing before the playback has loaded.
    */
-  keep(): Promise<void> {
-    if (this.current === null) return Promise.resolve();
+  async keep(): Promise<void> {
+    if (this.current === null) return;
     this.write(this.current);
-    return flushProjects();
+    await flushProjects();
+    // A measure of the loudness that came while the file was being made is written once the file
+    // exists, and a save is not done before it is: the header would say "Saved" for a project
+    // that still has a write waiting.
+    for (let round = 0; round < KEEP_ROUNDS && this.hasWaitingWrite(); round++) {
+      await flushProjects();
+    }
+  }
+
+  /** Whether the version's file has a change waiting that a write has not failed on. */
+  private hasWaitingWrite(): boolean {
+    const status = writeStatusOf(this.ident.id);
+    return status.unwritten && !status.failed;
   }
 
   /**

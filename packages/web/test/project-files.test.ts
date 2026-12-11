@@ -1212,6 +1212,24 @@ describe('a project host', () => {
       expect(stored([...files.values()][0])).toEqual(LOUDNESS);
     });
 
+    it('is written before a save asked for (Ctrl+S) resolves, when it arrives while the first write is under way', async () => {
+      const { state, files, calls } = page();
+      let open!: () => void;
+      state.saveGate = new Promise<void>((resolve) => (open = resolve));
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context, LOAD_LOOK);
+      const keeping = projects.keep();
+      await vi.waitFor(() => expect(saves(calls)).toHaveLength(1));
+      projects.state!.setLoudness(LOUDNESS);
+      state.saveGate = null;
+      open();
+      await keeping;
+      // Nothing is left waiting, so the header can say "Saved" for this save.
+      expect(writeStatusOf(projects.id).unwritten).toBe(false);
+      expect(stored([...files.values()][0])).toEqual(LOUDNESS);
+    });
+
     it('causes no write when the project has no file and nothing is waiting', async () => {
       const { calls } = page();
       const projects = host();
