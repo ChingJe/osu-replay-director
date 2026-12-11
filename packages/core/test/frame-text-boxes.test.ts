@@ -308,3 +308,62 @@ describe('the pessimistic measurer', () => {
     expect(Math.max(...word.lines)).toBeLessThanOrEqual(20);
   });
 });
+
+describe('a text of flat letters held by its glyphs', () => {
+  // A measurer whose capital is 0.7 of the size and whose box is 0.8 above the baseline and 0.2 below.
+  const MEASURER = {
+    measure: (run: TextRun) => ({
+      width: 100,
+      ascent: run.size * 0.8,
+      descent: run.size * 0.2,
+      capHeight: run.size * 0.7,
+      leftBearing: 0,
+      rightBearing: 0,
+      lines: [100],
+      lineHeight: run.size,
+    }),
+  };
+  // A grade of 200 px: its box is 0 to 200, its baseline at 160, its capitals reach up to 20.
+  const grade = (letters: string): TextFrame =>
+    text({ id: 'grade', x: 0, y: 0, size: 200, ascent: 160, descent: 40, text: letters });
+  // A caption of 20 px that starts at 170, under the baseline of the grade but inside its box.
+  const caption = text({ id: 'caption', x: 0, y: 170, text: 'Under it' });
+  const found = (frame: FrameNode[], measurer: typeof MEASURER | null) =>
+    checkTextBoxes(frame, PACK, measurer).violations.map((entry) => `${entry.rule} ${entry.a}`);
+
+  it('does not count the room a grade has under its baseline as overlapping the text there', () => {
+    expect(found([grade('S'), caption], null)).toEqual(['same-row grade']);
+    expect(found([grade('S'), caption], MEASURER)).toEqual([]);
+    const [one] = checkTextBoxes([grade('S')], PACK, MEASURER).texts;
+    expect(one!.glyphs!.y0).toBeCloseTo(160 - 140 - 3, 5);
+    expect(one!.glyphs!.y1).toBeCloseTo(163, 5);
+  });
+
+  it('still finds the glyphs that do touch the text', () => {
+    // The caption's box 150 to 170 holds the baseline of the grade: the glyphs reach it.
+    const touching = text({ id: 'caption', x: 0, y: 150, text: 'Under it' });
+    expect(found([grade('S'), touching], MEASURER)).toEqual(['same-row grade']);
+  });
+
+  it('keeps the box of a text that may have a descender or an accent, and of a J or a Q', () => {
+    for (const letters of ['Sg', 'SÉ', 'SQ', 'SJ', 'Sy']) {
+      expect(found([grade(letters), caption], MEASURER), letters).toEqual(['same-row grade']);
+    }
+    // Digits, capitals, a sign and a lowercase x are held by their glyphs.
+    for (const letters of ['1201x', 'FC', '#1', '99.87%']) {
+      expect(found([grade(letters), caption], MEASURER), letters).toEqual([]);
+    }
+  });
+
+  it('sees capitals in a text written in capitals', () => {
+    expect(found([{ ...grade('sss'), uppercase: true }, caption], MEASURER)).toEqual([]);
+    expect(found([grade('sss'), caption], MEASURER)).toEqual(['same-row grade']);
+  });
+
+  it('holds the glyphs, not the box, to the edge of the pack', () => {
+    const low = text({ id: 'low', x: 0, y: 30, size: 200, ascent: 160, descent: 40, text: 'FC' });
+    // The box ends at 230, 10 px past the pack's 200 once its tenth is let go; the glyphs end at 193.
+    expect(found([low], null)).toEqual(['outside-pack low']);
+    expect(found([low], MEASURER)).toEqual([]);
+  });
+});

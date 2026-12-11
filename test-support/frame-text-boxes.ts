@@ -17,6 +17,14 @@
  *    inside the smallest such rectangle that holds the text's centre and is not just a hairline
  *    under it; a text's own plate counts too.
  *  - `squashed`: a text shrunk to less than `MIN_SHRINK` of its width (`maxWidth`).
+ *
+ * The vertical range of a text is its font box (taller than its glyphs: it reaches the accents
+ * above and the descenders below) unless the checker is given a measurer and every letter of the
+ * text is one that has neither, a capital (but not `J` or `Q`), a digit or a plain sign, on one
+ * line: then it is the range of the glyphs, from just under the baseline to the capital height
+ * (`glyphs` of the box), so that a big grade letter or a count does not "overlap" what is drawn
+ * under its empty descender space or beside its empty accent space. The rules on the vertical
+ * range are `same-row`, `stacked`, `outside-pack`, `clipped` and `outside-backing`.
  * A text made smaller for its letter spacing (`fitScale`, from `fitSpacing`) is checked by the box
  * it is drawn in, which the frame already holds; it is not squashed, and the report lists it.
  * A text shrunk to less than `WATCH_SHRINK` is not wrong, but is reported (`squeezed`) for a
@@ -30,6 +38,7 @@ import type {
   RectFrame,
   TextFrame,
 } from '../packages/core/src/style-packs/run/frame-types.ts';
+import type { TextMeasurer } from '../packages/core/src/style-packs/run/text-measure.ts';
 import { IDENTITY, compose, corners, own } from './frame-affine.ts';
 import type { Map2 } from './frame-affine.ts';
 
@@ -74,7 +83,17 @@ export interface TextBox {
   readonly size: number;
   /** How many lines the text is drawn in (1 for a text that is not wrapped). */
   readonly lines: number;
+  /**
+   * The range the glyphs take vertically, in the frame's pixels, where it is known to be lower
+   * than the box (see the head of this file); left out for a text measured by its box.
+   */
+  readonly glyphs?: { readonly y0: number; readonly y1: number };
 }
+
+/** The share of the text's height the round letters reach beyond the baseline and the capital height. */
+const OVERSHOOT = 0.015;
+/** The letters whose glyphs stay between the baseline and the capital height (a digit stands as high as a capital). */
+const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-/x]+$/u;
 
 export interface Violation {
   readonly rule: TextRule;
@@ -115,6 +134,7 @@ interface Edges {
 }
 
 interface Walk {
+  readonly measurer: TextMeasurer | null;
   readonly texts: (TextBox & { readonly order: number; readonly clips: readonly Edges[] })[];
   readonly backings: Backing[];
   readonly plates: Map<TextBox, Backing>;
@@ -149,6 +169,33 @@ function localBox(node: TextFrame): Edges {
       : node.height * ANCHOR_Y[node.valign] - height * ANCHOR_Y[node.valign]) +
     (node.capEdge?.shiftY ?? 0);
   return { x0, y0, x1: x0 + node.textWidth, y1: y0 + height };
+}
+
+/**
+ * The range of `node`'s glyphs in the node's own coordinates (top, bottom) when they are only the
+ * flat ones the capital height tells, else null.
+ */
+function glyphRange(node: TextFrame, measurer: TextMeasurer | null): [number, number] | null {
+  if (measurer === null || node.lines.length > 0 || node.wrap) return null;
+  if (node.lineHeight !== undefined || node.ascent <= 0) return null;
+  const shown = node.uppercase ? node.text.toUpperCase() : node.text;
+  if (!FLAT_GLYPHS.test(shown)) return null;
+  const metrics = measurer.measure({
+    text: shown,
+    font: node.font,
+    size: node.size,
+    weight: node.weight,
+    ...(node.italic === true ? { italic: true } : {}),
+    letterSpacing: node.letterSpacing,
+    tabular: node.tabular,
+    shadowDistance: 0,
+  });
+  if (metrics.capHeight <= 0 || metrics.ascent <= 0) return null;
+  // The text as drawn is the measured one at some scale (shrunk in both directions, or fitted).
+  const scale = node.ascent / metrics.ascent;
+  const height = node.ascent + node.descent;
+  const baseline = localBox(node).y0 + node.ascent;
+  return [baseline - metrics.capHeight * scale - height * OVERSHOOT, baseline + height * OVERSHOOT];
 }
 
 /** Whether `map` keeps horizontal and vertical lines so: a quarter turn or none. */
@@ -201,6 +248,15 @@ function walk(
       [local.x1, local.y1],
       [local.x0, local.y1],
     ]);
+    const range = glyphRange(node, into.measurer);
+    let glyphs: TextBox['glyphs'];
+    if (range !== null) {
+      const [, top, , bottom] = corners(map, [
+        [local.x0, range[0]],
+        [local.x1, range[1]],
+      ]);
+      glyphs = { y0: top, y1: bottom };
+    }
     const text = {
       id: node.id,
       text: node.text,
@@ -212,6 +268,7 @@ function walk(
       fitScale: node.fitScale ?? 1,
       size: node.size,
       lines: Math.max(1, node.lines.length),
+      ...(glyphs === undefined ? {} : { glyphs }),
       order,
       clips,
     };
@@ -252,23 +309,24 @@ const px = (value: number): string => value.toFixed(1);
 
 /** How far the text's box sticks out of `edges` (a share of its height off the top and bottom is let go); 0 when inside. */
 function stickingOut(box: TextBox, edges: Edges): number {
-  const slack = (box.y1 - box.y0) * EDGE_INSET;
-  return Math.max(
-    edges.x0 - box.x0,
-    box.x1 - edges.x1,
-    edges.y0 - (box.y0 + slack),
-    box.y1 - slack - edges.y1,
-  );
+  const [top, bottom] = vertical(box, EDGE_INSET);
+  return Math.max(edges.x0 - box.x0, box.x1 - edges.x1, edges.y0 - top, bottom - edges.y1);
+}
+
+/**
+ * The vertical range of `box` that counts: its glyphs where they are known, else its box less
+ * `inset` of its height at the top and at the bottom.
+ */
+function vertical(box: TextBox, inset: number): [number, number] {
+  if (box.glyphs !== undefined) return [box.glyphs.y0, box.glyphs.y1];
+  const height = box.y1 - box.y0;
+  return [box.y0 + height * inset, box.y1 - height * inset];
 }
 
 /** The width and the height by which two boxes overlap (negative: apart), the vertical one after `inset`. */
 function overlap(first: TextBox, second: TextBox, inset: number): [number, number] {
-  const cut = (box: TextBox): [number, number] => {
-    const height = box.y1 - box.y0;
-    return [box.y0 + height * inset, box.y1 - height * inset];
-  };
-  const [top1, bottom1] = cut(first);
-  const [top2, bottom2] = cut(second);
+  const [top1, bottom1] = vertical(first, inset);
+  const [top2, bottom2] = vertical(second, inset);
   return [
     Math.min(first.x1, second.x1) - Math.max(first.x0, second.x0),
     Math.min(bottom1, bottom2) - Math.max(top1, top2),
@@ -314,7 +372,7 @@ function plateOf(first: Backing, backings: readonly Backing[], before: number): 
 
 /** How far the glyphs' box (less the font's slack above and below) reaches out of the union of `parts`; 0 when inside. */
 function reachOutside(box: TextBox, parts: readonly Backing[]): number {
-  const slack = (box.y1 - box.y0) * EDGE_INSET;
+  const [top, bottom] = vertical(box, EDGE_INSET);
   const outside = (x: number, y: number): number =>
     Math.min(
       ...parts.map((part) => Math.max(part.x0 - x, x - part.x1, part.y0 - y, y - part.y1, 0)),
@@ -322,7 +380,7 @@ function reachOutside(box: TextBox, parts: readonly Backing[]): number {
   let worst = 0;
   for (let column = 0; column <= SAMPLES; column += 1) {
     const x = box.x0 + ((box.x1 - box.x0) * column) / SAMPLES;
-    for (const y of [box.y0 + slack, (box.y0 + box.y1) / 2, box.y1 - slack]) {
+    for (const y of [top, (top + bottom) / 2, bottom]) {
       worst = Math.max(worst, outside(x, y));
     }
   }
@@ -359,12 +417,16 @@ function backingOf(
   return best;
 }
 
-/** Checks the texts of `frame`, a frame of a pack whose box is `pack`. */
+/**
+ * Checks the texts of `frame`, a frame of a pack whose box is `pack`. With `measurer` (the one
+ * the frame was laid out with) a text of flat letters is held by its glyphs, not its font box.
+ */
 export function checkTextBoxes(
   frame: readonly FrameNode[],
   pack: { readonly width: number; readonly height: number },
+  measurer: TextMeasurer | null = null,
 ): TextReport {
-  const found: Walk = { texts: [], backings: [], plates: new Map(), order: 0 };
+  const found: Walk = { measurer, texts: [], backings: [], plates: new Map(), order: 0 };
   walk(frame, IDENTITY, 1, [], found);
   const violations: Violation[] = [];
   const squeezed: string[] = [];
@@ -424,7 +486,11 @@ export function checkTextBoxes(
       if (sameDrawing(first, second)) continue;
       const [across, down] = overlap(first, second, 0);
       if (across <= TOLERANCE || down <= 0) continue;
-      const shorter = Math.min(first.y1 - first.y0, second.y1 - second.y0);
+      const range = (box: TextBox): number => {
+        const [top, bottom] = vertical(box, 0);
+        return bottom - top;
+      };
+      const shorter = Math.min(range(first), range(second));
       const named = `"${first.text.slice(0, 20)}" and "${second.text.slice(0, 20)}"`;
       if (down > shorter / 2) {
         add('same-row', first, second, `${named} overlap by ${px(across)} across`);

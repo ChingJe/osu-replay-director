@@ -40,7 +40,8 @@ function problemsOf(look: string, fonts: Fonts): Set<string> {
     (found) => found.surface === 'thumbnail' && found.look === look,
   );
   for (const found of cases) {
-    const report = checkTextBoxes(found.frame(fontMeasurer(fonts), found.moments[0]!), found.box);
+    const measuring = fontMeasurer(fonts);
+    const report = checkTextBoxes(found.frame(measuring, found.moments[0]!), found.box, measuring);
     for (const violation of report.violations) {
       lines.add(`${found.tier} | ${violation.rule} | ${violation.a} | ${violation.b ?? ''}`);
     }
