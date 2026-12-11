@@ -30,7 +30,12 @@ export class JudgementSprite {
     this.sprite.visible = false;
   }
 
-  attach(): void {
+  /**
+   * Puts the sprite in the judgements layer at the index of its object: where two judgements
+   * overlap the later object's is on top, whatever order the views were given out in.
+   */
+  attach(objectIndex: number): void {
+    this.sprite.zIndex = objectIndex;
     this.layer.addChild(this.sprite);
   }
 

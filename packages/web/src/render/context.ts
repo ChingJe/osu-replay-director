@@ -52,7 +52,8 @@ export function createObjectLayers(playfield: Container, spinners: Container): O
   const layers: ObjectLayers = {
     // Ordered by the pair's index, not by when its view was attached (see `FollowPointsView.attach`).
     followPoints: sorted(),
-    judgements: new Container(),
+    // Ordered by the object's index, not by when its view was attached (see `JudgementSprite.attach`).
+    judgements: sorted(),
     objects: sorted(),
     sliderBalls: sorted(),
     // The latest mark is in front, as lazer orders its judgements above objects.
