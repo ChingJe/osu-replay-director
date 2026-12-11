@@ -35,6 +35,17 @@ const MORE_MODS = `index == ${MOD_PLACES - 1} and length(play.modList) > ${MOD_P
 /** The mods row's option, as an expression. */
 const MODS_SIZE = 'var(--modsSize)';
 
+/**
+ * The most badges the plain row (see `modsRows`) holds. Three badges, one of them the widest
+ * acronym a mod has (a speed mod written with its rate, nine characters), fit the room of 520 in
+ * every shipped font with room to spare for what a measurer without kerning gets wrong; a row of
+ * more badges is left to the form that fits it to its room.
+ */
+const PLAIN_ROW_MODS = 3;
+
+/** Whether the mods row is drawn in its plain form: badges at the old height, as many as always fit. */
+const PLAIN_ROW = `play.hasModIcons != true and ${MODS_SIZE} <= ${MODS_SIZE_DEFAULT} and length(play.modList) <= ${PLAIN_ROW_MODS}`;
+
 /** `size` (a length at the height `MODS_SIZE_DEFAULT`) as it is at the row's height, in whole pixels. */
 function scaled(size: number): string {
   return `floor(${MODS_SIZE} * ${size} / ${MODS_SIZE_DEFAULT} + 0.5)`;
@@ -71,16 +82,17 @@ const MODS_BOX = { x: 718, y: 490, width: 520 } as const;
 
 /**
  * The mods row of the player block, in the form that suits the data: with the options at their
- * old height (52) and no icon in it, the badges stand in a row as they always did; otherwise
- * (a larger row, or a skin's icons) each mod is its icon, as wide as its picture, or its badge,
- * and the row as a whole is drawn smaller about its left edge when it is wider than 520.
+ * old height (52), no icon in it and up to three mods, the badges stand in a row as they always
+ * did (that row always fits); otherwise (a larger row, a skin's icons, or more mods) each mod is
+ * its icon, as wide as its picture, or its badge, and the row as a whole is drawn smaller about
+ * its left edge when it is wider than 520, measured as drawn in the fonts it is drawn in.
  */
 export function modsRows(look: SetLook): StyleNode[] {
   return [
     {
       type: 'repeat',
       id: 'mods',
-      visible: `play.hasModIcons != true and ${MODS_SIZE} <= ${MODS_SIZE_DEFAULT}`,
+      visible: PLAIN_ROW,
       each: 'play.modList',
       max: MOD_PLACES,
       x: MODS_BOX.x,
@@ -93,12 +105,13 @@ export function modsRows(look: SetLook): StyleNode[] {
     {
       type: 'group',
       id: 'mods-fit',
-      visible: `play.hasModIcons or ${MODS_SIZE} > ${MODS_SIZE_DEFAULT}`,
+      visible: `not (${PLAIN_ROW})`,
       x: MODS_BOX.x,
       y: MODS_BOX.y,
       hug: true,
-      // A row wider than its room is drawn smaller as a whole, at any height: wide icons would
-      // otherwise run past the room (a row of text badges at the old height has its own form).
+      // A row wider than its room is drawn smaller as a whole, at any height: wide icons and many
+      // badges would otherwise run past the room (a short row of badges at the old height has its
+      // own form).
       fitWidth: MODS_BOX.width,
       origin: [0, '50%'],
       children: [

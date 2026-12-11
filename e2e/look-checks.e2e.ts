@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
+import type { NodeBox } from '../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../test-support/frame-text-boxes.ts';
 import type { TextBox } from '../test-support/frame-text-boxes.ts';
 import { shapeProblems, staleEntries, unlisted } from '../test-support/look-allowlist.ts';
@@ -70,7 +71,15 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
   /** The labels measured on their plates, in the cards of the player and of the results. */
   const measured: Measured[] = [];
   /** Each frame checked, with the case and the moment it is of. */
-  const frames: { found: LookCase; moment: string; texts: readonly TextBox[] }[] = [];
+  const frames: {
+    found: LookCase;
+    moment: string;
+    texts: readonly TextBox[];
+    plates: readonly NodeBox[];
+  }[] = [];
+  /** The thumbnails with the most mods, drawn with the widest body font of the shipped ones too. */
+  const heavyMods: { look: string; font: string; texts: readonly TextBox[]; plates: readonly NodeBox[] }[] =
+    [];
   /** The files the frames are saved to, so that two states never share one. */
   const files = new Set<string>();
   const cases = lookCases();
@@ -129,7 +138,12 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         );
       }
       for (const moment of moments) {
-        frames.push({ found, moment: moment.name, texts: moment.report.texts });
+        frames.push({
+          found,
+          moment: moment.name,
+          texts: moment.report.texts,
+          plates: moment.modPlates,
+        });
         checked.push({
           pack: found.pack,
           where: found.moments.length > 1 ? `${found.where}, ${moment.name}` : found.where,
@@ -149,6 +163,21 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     await flush();
+    // The mods row of a thumbnail with the most mods, in the body fonts the row is written in: a
+    // wider font than the look's own must not push the row out of its room.
+    for (const font of ['newsreader', 'nunito'] as const) {
+      const wide = lookCases((theme) => ({ ...theme, fonts: { ...theme.fonts, body: font } }));
+      for (const found of wide) {
+        if (found.surface !== 'thumbnail' || !found.where.includes('heavy-mods')) continue;
+        const [moment] = await draw(found, '');
+        heavyMods.push({
+          look: found.look,
+          font,
+          texts: moment!.report.texts,
+          plates: moment!.modPlates,
+        });
+      }
+    }
     // The player card's first state is drawn with each of the country codes: their letters differ.
     for (const found of countryCases(cases)) {
       for (const code of COUNTRIES) {
@@ -280,6 +309,37 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     expect(near).toEqual([]);
+  });
+
+  it('keep the mods row of a thumbnail with the most mods inside its room, in every look and body font', () => {
+    // The row has 520 px from x 718; each mod's text is on its plate.
+    const left = 718;
+    const right = left + 520;
+    const out: string[] = [];
+    const rows = [
+      ...frames
+        .filter((entry) => entry.found.surface === 'thumbnail' && entry.found.where.includes('heavy-mods'))
+        .map((entry) => ({ look: entry.found.look, font: 'own', ...entry })),
+      ...heavyMods,
+    ];
+    for (const row of rows) {
+      const chips = row.texts.filter((box) => /^mod(-badge)?-text$/.test(box.id ?? ''));
+      if (row.plates.length === 0 || chips.length !== row.plates.length) {
+        out.push(`${row.look} ${row.font}: ${row.plates.length} plates, ${chips.length} chip texts`);
+        continue;
+      }
+      for (const [x0, , x1] of row.plates) {
+        if (x0 < left - 0.5 || x1 > right + 0.5) {
+          out.push(`${row.look} ${row.font}: a plate is at ${x0.toFixed(1)}..${x1.toFixed(1)}, not in ${left}..${right}`);
+        }
+      }
+      for (const chip of chips) {
+        const plate = row.plates.find((box) => chip.x0 >= box[0] - 0.5 && chip.x1 <= box[2] + 0.5);
+        if (plate === undefined) out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
+      }
+    }
+    expect(rows.length).toBeGreaterThanOrEqual(8);
+    expect(out).toEqual([]);
   });
 
   it('end the header of the results card by y 186 in every state, as the texts are drawn', () => {

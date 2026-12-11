@@ -141,7 +141,7 @@ describe('the mods row of the sets', () => {
   const MODS = ['HD', 'DT', 'HR', 'FL', 'SD', 'TD', 'SO', 'EZ'];
   const modTexts = (set: StylePackManifest, count: number, measurer: TextMeasurer): TextBox[] =>
     boxes(set, measurer, { ...WEBSITE_VALUES, mods: MODS.slice(0, count).join('') }).filter(
-      (text) => text.id === 'mod-text',
+      (text) => text.id === 'mod-text' || text.id === 'mod-badge-text',
     );
 
   for (const set of SETS) {

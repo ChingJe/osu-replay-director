@@ -181,10 +181,19 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
     },
   );
 
-  it('draws the text badges at 52 as before: no shrinking form without icons', () => {
+  it('draws up to three text badges at 52 as before: no shrinking form without icons', () => {
+    for (const mods of ['HD', 'HDDT', 'HDDTHR']) {
+      const frame = frameFor(set, mods, {});
+      expect(find(frame, 'mods-fit'), mods).toBeUndefined();
+      expect(find(frame, 'mods'), mods).toBeDefined();
+    }
+  });
+
+  it('draws four or more text badges at 52 in the row that shrinks to its room', () => {
     const frame = frameFor(set, 'HDDTHRFLSDSO', {});
-    expect(find(frame, 'mods-fit')).toBeUndefined();
-    expect(find(frame, 'mods')).toBeDefined();
+    expect(find(frame, 'mods')).toBeUndefined();
+    expect(find(frame, 'mods-fit')).toBeDefined();
+    expect(badgeBoxes(frame)).toHaveLength(6);
   });
 
   it('draws the icons 52 high at the default size, and a mod with no icon as a badge as high', () => {

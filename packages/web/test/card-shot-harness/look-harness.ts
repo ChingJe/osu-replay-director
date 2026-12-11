@@ -24,6 +24,8 @@ import {
 } from '@ord/core';
 import type { FontId, FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import { PlaceTimeline } from '../../../core/src/style-packs/run/follow-places.ts';
+import { modPlates } from '../../../../test-support/frame-node-boxes.ts';
+import type { NodeBox } from '../../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../../test-support/frame-text-boxes.ts';
 import type { TextReport } from '../../../../test-support/frame-text-boxes.ts';
 import { momentsOf } from '../../../../test-support/look-request.ts';
@@ -43,6 +45,8 @@ export interface LookMoment {
   readonly name: string;
   /** The checker's report on the nodes the renderer drew. */
   readonly report: TextReport;
+  /** The plates of the thumbnail's mods row as the renderer drew them (none for the other looks). */
+  readonly modPlates: readonly NodeBox[];
   /** The frame as a PNG data URL, when it was asked for. */
   readonly png?: string;
   /** What the pictures of the smooth shapes take once the moment is drawn, bytes, and how many there are. */
@@ -305,7 +309,12 @@ window.__lookChecks = {
           }),
         );
         if (!options.pictures && options.labels !== true) {
-          results.push({ name, report: { ...report, texts }, shapes });
+          results.push({
+            name,
+            report: { ...report, texts },
+            modPlates: modPlates(draw.nodes),
+            shapes,
+          });
           continue;
         }
         const canvas = await picture(draw.display, manifest.box);
@@ -317,6 +326,7 @@ window.__lookChecks = {
         results.push({
           name,
           report: { ...report, texts },
+          modPlates: modPlates(draw.nodes),
           shapes,
           ...(options.pictures ? { png: onGround(canvas, ground) } : {}),
           ...(ink === null ? {} : { labels: ink }),
