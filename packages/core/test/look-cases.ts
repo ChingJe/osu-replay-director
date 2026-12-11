@@ -22,6 +22,7 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { CHECKED_LOOKS, cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
+import type { CardState } from './card-pack-states.ts';
 import {
   PACK_STATES,
   appliesTo,
@@ -30,6 +31,7 @@ import {
   spacedStandalonePacks,
   stateInputs,
 } from './set-pack-states.ts';
+import type { PackState } from './set-pack-states.ts';
 import {
   optionsOf,
   ownThemeOf,
@@ -37,6 +39,7 @@ import {
   thumbnailInputs,
 } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
+import type { ThumbnailState } from './thumbnail-states.ts';
 
 /** HUD states that are a moment of an animation (rows pass each other, part of a row is out of view). */
 const MOVING = new Set(['follow-swap']);
@@ -67,15 +70,32 @@ const tierOf = (state: { readonly extreme?: true }): Tier =>
 /** The look a pack's id ends with (`arc`, `block`, `hairline`, `arcade`), or `other`. */
 const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)?.[1] ?? 'other';
 
+/** The states the cases are made in: those of the card packs, the HUD packs and the thumbnail styles. */
+export interface LookStates {
+  /** The states a card pack is looked at in; only the settled ones are used. */
+  card(manifest: StylePackManifest): readonly CardState[];
+  readonly hud: readonly PackState[];
+  thumbnail(): readonly ThumbnailState[];
+}
+
+/** The states the unit tests and the end-to-end checks look at: the made-up plays and the extreme data set. */
+const DEFAULT_LOOK_STATES: LookStates = {
+  card: statesOf,
+  hud: PACK_STATES,
+  thumbnail: thumbnailStates,
+};
+
 /**
  * Every case, in the order of cards, HUD packs and thumbnails. `adapt` gives the theme a card or a
  * HUD pack or a thumbnail is drawn in from the one of its look (the look's own when left out);
  * it is given the pack's id too. `dress` changes the manifest of a card or a HUD pack the frames
- * are drawn from (a test of what a property does takes it out).
+ * are drawn from (a test of what a property does takes it out). `states` are the states the packs
+ * are drawn in.
  */
 export function lookCases(
   adapt: (theme: ComponentTheme, pack: string) => ComponentTheme = (theme) => theme,
   dress: (manifest: StylePackManifest) => StylePackManifest = (manifest) => manifest,
+  states: LookStates = DEFAULT_LOOK_STATES,
 ): LookCase[] {
   const cases: LookCase[] = [];
   const add = (request: LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
@@ -90,7 +110,7 @@ export function lookCases(
     );
     // A card is looked at settled and just before it leaves: what moves in and out is not meant to
     // be overlap-free.
-    for (const state of statesOf(manifest).filter((entry) => entry.time === 'settle')) {
+    for (const state of states.card(manifest).filter((entry) => entry.time === 'settle')) {
       // The first moment is the one the unit tests look at.
       const times: Record<string, number> = {
         settle: timeOf(state, manifest),
@@ -123,7 +143,7 @@ export function lookCases(
   for (const { manifest, theme: own } of [...checkedPacks(), ...spacedStandalonePacks()]) {
     const theme = adapt(own, manifest.id);
     const dressed = dress(manifest);
-    for (const state of PACK_STATES.filter(
+    for (const state of states.hud.filter(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
       const inputs = stateInputs(manifest, state);
@@ -155,7 +175,7 @@ export function lookCases(
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
     // A set's thumbnail is drawn in its own set's theme, as the layout preset of the set has it.
     const theme = adapt(ownThemeOf(set.id)!, set.id);
-    for (const state of thumbnailStates()) {
+    for (const state of states.thumbnail()) {
       add(
         {
           surface: 'thumbnail',
