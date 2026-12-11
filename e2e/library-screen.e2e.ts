@@ -564,6 +564,40 @@ describe('the library screen', () => {
     }
   }
 
+  it('decodes banner pictures again, cut to the new band, when the list is resized', async () => {
+    await appearance('a', 'banners');
+    /** The first banner's canvas and its box, in device pixels. */
+    const fit = () =>
+      page.evaluate(() => {
+        const art = document.querySelector<HTMLElement>('#beatmap-sets .library-set__art')!;
+        const canvas = art.querySelector('canvas')!;
+        return {
+          ready: canvas.classList.contains('is-in'),
+          canvas: { w: canvas.width, h: canvas.height },
+          box: {
+            w: art.clientWidth * window.devicePixelRatio,
+            h: art.clientHeight * window.devicePixelRatio,
+          },
+        };
+      });
+    /**
+     * The canvas holds the band the box shows: its height is its width times the box's
+     * proportions (within two pixels of rounding), and it is at least as wide as the box.
+     */
+    const fits = ({ ready, canvas, box }: Awaited<ReturnType<typeof fit>>): boolean =>
+      ready && Math.abs(canvas.h - (canvas.w * box.h) / box.w) <= 2 && canvas.w >= box.w;
+    // The box is a different width at each size, so a band cut for the first no longer fits.
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1920, height: 1080 },
+      { width: 1280, height: 720 },
+    ]) {
+      await page.setViewportSize(size);
+      await until(fit, fits);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
   });

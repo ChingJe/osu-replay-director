@@ -60,6 +60,8 @@ export class SetList {
   private readonly element: HTMLElement;
   private selection: Selection | null = null;
   private filtered = false;
+  /** The list's size and the screen's density when the pictures in view were last asked for. */
+  private thumbnailSizeKey = '';
   private readonly thumbnails = new Thumbnails<ImageBitmap>({
     cache: libraryPictures.scope(),
     decode: decodeThumbnail,
@@ -207,6 +209,16 @@ export class SetList {
     const rendered = new Set<HTMLElement>();
     const box = this.element.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
+    // The list got wider or narrower, or moved to a screen of another density: a picture cut to
+    // the band of the old box does not fit the new one (a banner would show a stretched middle),
+    // so those of the items in view are asked for again, at the new size.
+    const sizeKey = `${this.element.clientWidth}x${this.element.clientHeight}@${ratio}`;
+    if (sizeKey !== this.thumbnailSizeKey) {
+      this.thumbnailSizeKey = sizeKey;
+      for (const controller of this.loads.values()) controller.abort();
+      this.loads.clear();
+      for (const { element } of this.list.entries()) delete element.dataset.thumb;
+    }
     for (const { element, item } of this.list.entries()) {
       rendered.add(element);
       if (element.dataset.thumb !== undefined || this.loads.has(element)) continue;

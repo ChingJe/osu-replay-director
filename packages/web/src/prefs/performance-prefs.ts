@@ -33,8 +33,8 @@ export interface PerformancePrefs {
   readonly studioMemoryMb: number;
   /**
    * The memory the library's decoded pictures (the list's thumbnails and the Top plays covers)
-   * may hold, MB. A picture costs width × height × 4 bytes: a row thumbnail 37 KB, a grid card
-   * 230 KB, a banner about 0.2 MB. When it is full the least recently used go first, so a lower
+   * may hold, MB. A picture costs width × height × 4 bytes: at scale 1 a row thumbnail 37 KB, a
+   * grid card 230 KB, a banner about 0.2 MB (four times as much at scale 2). When it is full the least recently used go first, so a lower
    * limit means a picture decodes again (about 20-45 ms) when the list scrolls back to it.
    */
   readonly libraryPictureCacheMb: number;
