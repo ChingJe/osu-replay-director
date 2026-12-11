@@ -117,6 +117,16 @@ describeWithLocalData(
           one.name,
         ).toEqual([]);
       }
+      // The leaderboards are drawn with the players' pictures and without them.
+      for (const one of cases) {
+        const names = new Set(
+          looks
+            .filter((look) => look.pack.startsWith('builtin:leaderboard.'))
+            .map((look) => look.where),
+        );
+        expect(names.has(one.name), one.name).toBe(true);
+        expect(names.has(`${one.name}, no picture`), one.name).toBe(true);
+      }
       // A frame with no text would pass every check: the looks do draw the cases' texts.
       for (const kind of ['playerCard', 'beatmapCard', 'results', 'leaderboard', 'thumbnail']) {
         const texts = checked.filter((entry) => entry.pack.startsWith(`builtin:${kind}.`));

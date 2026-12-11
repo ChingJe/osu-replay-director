@@ -61,11 +61,21 @@ const PERFECT_CASES = [
 /** The same cases, for the leaderboard that follows the play. */
 const following = (cases: readonly string[]): string[] => cases.map((name) => `${name}, follow`);
 
+/** The same cases with the leaderboard rows drawn without their pictures. */
+const unpictured = (cases: readonly string[]): string[] =>
+  cases.map((name) => `${name}, no picture`);
+
+/** Both states of a leaderboard row: with its picture and without. */
+const withAndWithoutPictures = (cases: readonly string[]): string[] => [
+  ...cases,
+  ...unpictured(cases),
+];
+
 const MODS_SHRUNK =
   'Real rows carry four or five mods (eight to ten characters), which the text of the mods writes whole, shrunk to the room of its column: cutting it would write another combination. It is the same squeeze as the known one of eight mods, from fewer mods, and below the least size worth reading; a skin with icons for the mods draws icons instead.';
 
 const INITIAL_UNDER_GRADE =
-  'The grade is drawn on the corner of the row’s picture, squeezed to the picture’s width; with no picture (the stand-in with the name’s initial) a two-letter grade reaches over the initial. A one-letter grade overlaps it by about two pixels, a two-letter one by up to ten. Rows with a picture are not affected.';
+  'Only in the state without the row’s picture. The grade is drawn on the corner of the row’s picture, squeezed to the picture’s width; the stand-in that replaces a missing picture has the name’s initial in its middle, and a two-letter grade (SS) reaches over it by up to ten pixels. In the listed cases, which all have such a row, a one-letter grade overlaps it by about two pixels too. Rows with their picture are not affected.';
 
 const PERFECT_OUT_OF_BOX =
   'The accuracy line is “100.00%” and the grade “SS” in one row, right-aligned in the box: together they are wider than the box and the value starts left of it. Only a perfect play is this wide; the line has no squeeze of its own to give way.';
@@ -76,7 +86,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
   ).flatMap((pack): Allowed[] => [
     {
       pack,
-      where: MOD_STACK_CASES,
+      where: withAndWithoutPictures(MOD_STACK_CASES),
       rule: 'squashed',
       a: 'mods-text',
       measurers: ['font-widths'],
@@ -85,7 +95,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
     },
     {
       pack,
-      where: following(MOD_STACK_CASES),
+      where: following(withAndWithoutPictures(MOD_STACK_CASES)),
       rule: 'squashed',
       a: 'mods-text-follow',
       measurers: ['font-widths'],
@@ -95,7 +105,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
   ]),
   {
     pack: 'builtin:leaderboard.hairline',
-    where: MOD_STACK_CASES,
+    where: withAndWithoutPictures(MOD_STACK_CASES),
     rule: 'squashed',
     a: 'mods',
     measurers: ['font-widths'],
@@ -104,7 +114,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
   },
   {
     pack: 'builtin:leaderboard.hairline',
-    where: following(MOD_STACK_CASES),
+    where: following(withAndWithoutPictures(MOD_STACK_CASES)),
     rule: 'squashed',
     a: 'mods-follow',
     measurers: ['font-widths'],
@@ -113,7 +123,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
   },
   {
     pack: 'builtin:leaderboard.arc',
-    where: TWO_LETTER_GRADE_CASES,
+    where: unpictured(TWO_LETTER_GRADE_CASES),
     rule: 'stacked',
     a: 'initial',
     b: 'grade',
@@ -123,7 +133,7 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
   },
   {
     pack: 'builtin:leaderboard.arc',
-    where: following(TWO_LETTER_GRADE_CASES),
+    where: following(unpictured(TWO_LETTER_GRADE_CASES)),
     rule: 'stacked',
     a: 'initial-follow',
     b: 'grade-follow',

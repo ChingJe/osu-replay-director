@@ -73,6 +73,9 @@ const GRADES: Readonly<Record<ReplayRank, Grade>> = {
   F: 'F',
 };
 
+/** The hash a placeholder picture has: the layouts do not look at the image. */
+const PLACEHOLDER_PICTURE = 'a'.repeat(64);
+
 /** The time the thumbnail facts are made at (they use it only for a play with no date). */
 const NOW = new Date(2026, 9, 13).getTime();
 
@@ -330,12 +333,23 @@ function caseOf(spec: Spec): VarietyCase {
           pp,
           play.grade,
         );
-  const rows = live === null ? [] : leaderboardRowItems(live.rows, null, client, undefined, userId);
+  // The rows as the HUD makes them from the play's sources: with the players' pictures (a
+  // placeholder for each, the image does not matter to a layout) and, for a row whose picture
+  // is missing, without.
+  const pictured: WidgetSources = {
+    ...widgets,
+    avatars: (live?.rows ?? []).flatMap((row) =>
+      row.userId === null ? [] : [{ userId: row.userId, sha256: PLACEHOLDER_PICTURE }],
+    ),
+  };
+  const rowsOf = (sources: WidgetSources | null): Item[] =>
+    live === null ? [] : leaderboardRowItems(live.rows, sources, client, undefined, userId);
   const at = live === null ? 0 : live.rows.findIndex((row) => row.live);
   return {
     name: spec.name,
     scene,
-    hud: hudValues(scene, rows, live?.liveRank ?? null),
+    hud: hudValues(scene, rowsOf(pictured), live?.liveRank ?? null),
+    hudWithoutPictures: hudValues(scene, rowsOf(null), live?.liveRank ?? null),
     follow: { place: Math.max(0, at), known: live?.liveRank != null },
     thumbnail: sceneFacts(scene, 'Sample skin', NOW, null),
   };

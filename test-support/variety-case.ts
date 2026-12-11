@@ -13,6 +13,8 @@ export interface VarietyCase {
   readonly scene: SceneData;
   /** Values of a set of styles that replace the middle of a play's (see `ExtremeVariant.hud`). */
   readonly hud: Readonly<Record<string, Value>>;
+  /** The same, with every leaderboard row lacking its picture (offline, or one that did not load). */
+  readonly hudWithoutPictures: Readonly<Record<string, Value>>;
   /** Where the play's row is on a leaderboard that follows it. */
   readonly follow: { readonly place: number; readonly known: boolean };
   /** The play as the thumbnail styles take it. */

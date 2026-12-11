@@ -21,17 +21,28 @@ export function varietyStates(cases: readonly VarietyCase[]): LookStates {
         time: 'settle' as const,
         extreme: true as const,
       })),
-    hud: cases.flatMap((one) => [
-      { name: one.name, values: one.hud, extreme: true as const },
-      {
-        name: `${one.name}, follow`,
-        only: ['leaderboard'],
-        values: one.hud,
-        params: { listMode: 'follow' },
-        places: [[Number.NEGATIVE_INFINITY, one.follow.place, one.follow.known]] as const,
-        extreme: true as const,
-      },
-    ]),
+    hud: cases.flatMap((one) =>
+      [
+        { suffix: '', values: one.hud, only: undefined },
+        // Only the leaderboards show pictures of players.
+        { suffix: ', no picture', values: one.hudWithoutPictures, only: ['leaderboard'] },
+      ].flatMap(({ suffix, values, only }) => [
+        {
+          name: `${one.name}${suffix}`,
+          ...(only === undefined ? {} : { only }),
+          values,
+          extreme: true as const,
+        },
+        {
+          name: `${one.name}${suffix}, follow`,
+          only: ['leaderboard'],
+          values,
+          params: { listMode: 'follow' },
+          places: [[Number.NEGATIVE_INFINITY, one.follow.place, one.follow.known]] as const,
+          extreme: true as const,
+        },
+      ]),
+    ),
     thumbnail: () =>
       cases.map((one) => ({
         name: one.name,
