@@ -1,3 +1,8 @@
+/**
+ * Looking at the processes running on the machine, for the tests that check a program the app
+ * started is gone after the app stopped it (ffmpeg after a cancelled conversion, for one). The
+ * listing is asynchronous and bounded, so the tests' own waits and timeouts can cut it short.
+ */
 import { execFile } from 'node:child_process';
 import { readdir, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
@@ -95,12 +100,12 @@ async function runningProcesses(program: string): Promise<ProcessInfo[]> {
 }
 
 /**
- * The processes of the program `program` (a name without `.exe`, any case) whose command line
+ * The processes of the program `program` (a name, with or without `.exe`, any case) whose command line
  * mentions `marker`, such as a folder only this test uses.
  */
 export async function programProcesses(program: string, marker: string): Promise<ProcessInfo[]> {
-  const wanted = program.toLowerCase();
-  return (await runningProcesses(program)).filter((entry) => {
+  const wanted = program.toLowerCase().replace(/\.exe$/, '');
+  return (await runningProcesses(wanted)).filter((entry) => {
     const name = entry.name.toLowerCase().replace(/\.exe$/, '');
     return name === wanted && entry.commandLine.includes(marker);
   });

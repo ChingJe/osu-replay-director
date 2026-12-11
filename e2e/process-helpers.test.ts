@@ -75,6 +75,10 @@ describe('programProcesses', () => {
         // Neither another program's name nor another word finds it.
         expect(await programProcesses('ffmpeg', marker)).toEqual([]);
         expect(await programProcesses('node', `${marker}-other`)).toEqual([]);
+        // The name may be given with its `.exe`, in any case.
+        expect((await programProcesses('NODE.exe', marker)).map((entry) => entry.pid)).toEqual([
+          child.pid,
+        ]);
       } finally {
         const ended = new Promise<void>((resolve) => child.once('exit', () => resolve()));
         child.kill();
