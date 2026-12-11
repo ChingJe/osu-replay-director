@@ -23,11 +23,14 @@ import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
-import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
+import { PACK_STATES, appliesTo, frameIn, spacedStandalonePacks } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 /** The sha256 of the recorded snapshot file (see the test that uses it). */
 const PINNED_DIGEST = 'c1f598bacfd71a74501ad6bd6ffb56a357c00ec6294107e51f63519ec74f0497';
+
+/** The standalone styles are hashed below, in the two themes the layout presets give them. */
+const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
 
 type Measuring = (theme: ComponentTheme) => TextMeasurer;
 const MEASURERS: readonly (readonly [string, Measuring])[] = [
@@ -51,7 +54,9 @@ function allHashes(): Record<string, string> {
     adapt: (theme: ComponentTheme) => ComponentTheme,
     keep: (surface: string, look: string) => boolean,
   ): void => {
-    for (const found of lookCases(adapt).filter((c) => keep(c.surface, c.look))) {
+    for (const found of lookCases(adapt).filter(
+      (c) => !SPACED_STANDALONE.has(c.pack) && keep(c.surface, c.look),
+    )) {
       const theme = found.request.theme;
       for (const [name, measuring] of MEASURERS) {
         put(

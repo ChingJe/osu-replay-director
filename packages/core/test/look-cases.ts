@@ -18,10 +18,18 @@ import {
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { CHECKED_LOOKS, cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
-import { PACK_STATES, appliesTo, checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
+import {
+  PACK_STATES,
+  appliesTo,
+  checkedPacks,
+  frameIn,
+  spacedStandalonePacks,
+  stateInputs,
+} from './set-pack-states.ts';
 import {
   optionsOf,
   ownThemeOf,
@@ -56,14 +64,18 @@ export interface LookCase {
 const tierOf = (state: { readonly extreme?: true }): Tier =>
   state.extreme === true ? 'extreme' : 'ordinary';
 
+/** The look a pack's id ends with (`arc`, `block`, `hairline`, `arcade`), or `other`. */
 const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)?.[1] ?? 'other';
 
 /**
  * Every case, in the order of cards, HUD packs and thumbnails. `adapt` gives the theme a card or a
- * HUD pack or a thumbnail is drawn in from the one of its look (the look's own when left out).
+ * HUD pack or a thumbnail is drawn in from the one of its look (the look's own when left out);
+ * it is given the pack's id too. `dress` changes the manifest of a card or a HUD pack the frames
+ * are drawn from (a test of what a property does takes it out).
  */
 export function lookCases(
-  adapt: (theme: ComponentTheme) => ComponentTheme = (theme) => theme,
+  adapt: (theme: ComponentTheme, pack: string) => ComponentTheme = (theme) => theme,
+  dress: (manifest: StylePackManifest) => StylePackManifest = (manifest) => manifest,
 ): LookCase[] {
   const cases: LookCase[] = [];
   const add = (request: LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
@@ -71,7 +83,8 @@ export function lookCases(
   };
   for (const manifest of CARD_MANIFESTS) {
     const own = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
-    const theme = adapt(own);
+    const theme = adapt(own, manifest.id);
+    const dressed = dress(manifest);
     const timing = sceneTimingOf(
       manifest as typeof manifest & { scene: NonNullable<typeof manifest.scene> },
     );
@@ -102,13 +115,14 @@ export function lookCases(
           where: state.name,
           tier: tierOf(state),
           frame: (measurer, moment) =>
-            cardFrame(manifest, state.data, state.options, times[moment]!, theme, measurer),
+            cardFrame(dressed, state.data, state.options, times[moment]!, theme, measurer),
         },
       );
     }
   }
-  for (const { manifest, theme: own } of checkedPacks()) {
-    const theme = adapt(own);
+  for (const { manifest, theme: own } of [...checkedPacks(), ...spacedStandalonePacks()]) {
+    const theme = adapt(own, manifest.id);
+    const dressed = dress(manifest);
     for (const state of PACK_STATES.filter(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
@@ -133,14 +147,14 @@ export function lookCases(
           box: manifest.box,
           where: state.name,
           tier: tierOf(state),
-          frame: (measurer) => frameIn(manifest, { ...state, measurer }, theme),
+          frame: (measurer) => frameIn(dressed, { ...state, measurer }, theme),
         },
       );
     }
   }
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
     // A set's thumbnail is drawn in its own set's theme, as the layout preset of the set has it.
-    const theme = adapt(ownThemeOf(set.id)!);
+    const theme = adapt(ownThemeOf(set.id)!, set.id);
     for (const state of thumbnailStates()) {
       add(
         {

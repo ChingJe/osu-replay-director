@@ -1,0 +1,211 @@
+/**
+ * Each place a built-in style says `fitSpacing` is there for a reason: take it away and the check
+ * of the widest letter spacing finds the problem it prevents. A place is one piece of the code
+ * that writes a label (a card's caption, a set's label, a standalone style's label), so it can be
+ * several nodes in several looks and rows; the table says which, and which problem comes back in
+ * each style. Another test makes sure no node says `fitSpacing` outside the table.
+ */
+import { describe, expect, it } from 'vitest';
+import type { TextRule } from '../../../test-support/frame-text-boxes.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { THEMES, extraAtWidest, fittingNodes } from './look-spacing.ts';
+
+interface Place {
+  readonly name: string;
+  /** The ids of the nodes (in the packs of `expect`) the place writes. */
+  readonly ids: RegExp;
+  /** The problem that comes back in each pack, found in some combination of fonts of `fonts`. */
+  readonly expect: readonly {
+    readonly pack: string;
+    readonly rule: TextRule;
+    readonly a: string;
+    readonly b?: string;
+  }[];
+  /** The combinations of fonts looked at (the theme's own when left out). */
+  readonly fonts?: readonly string[];
+  /** The theme a standalone style is looked at in (the Showcase's when left out). */
+  readonly theme?: string;
+}
+
+const eachLook = (
+  kind: string,
+  looks: readonly string[],
+  rest: Omit<Place['expect'][number], 'pack'>,
+) => looks.map((look) => ({ pack: `builtin:${kind}.${look}`, ...rest }));
+
+/** Every place a built-in style writes `fitSpacing`. */
+const PLACES: readonly Place[] = [
+  {
+    name: 'the two labels of the top plays header of the results card',
+    ids: /^best-(title|this)$/,
+    expect: eachLook('results', ['arc', 'block', 'hairline', 'arcade'], {
+      rule: 'same-row',
+      a: 'best-title',
+      b: 'best-this',
+    }),
+  },
+  {
+    name: 'the date a beatmap was ranked, at the top right of the beatmap card',
+    ids: /^ranked-text$/,
+    expect: eachLook('beatmapCard', ['block', 'hairline', 'arcade'], {
+      rule: 'same-row',
+      a: 'creator',
+      b: 'ranked-text',
+    }),
+  },
+  {
+    name: 'the labels of the facts of the beatmap card',
+    ids: /^facts-[a-z]+-[1-9]$/,
+    expect: eachLook('beatmapCard', ['arc', 'block', 'hairline', 'arcade'], {
+      rule: 'clipped',
+      a: 'facts-ranked-1',
+    }),
+  },
+  {
+    name: 'the labels of the facts of the player card',
+    ids: /^facts-[a-z]+-[1-9]$/,
+    expect: [{ pack: 'builtin:playerCard.arcade', rule: 'outside-backing', a: 'facts-level-1' }],
+    fonts: ['all=inter'],
+  },
+  {
+    name: 'the now playing label of the player card',
+    ids: /^now-playing$/,
+    expect: eachLook('playerCard', ['arc', 'block', 'hairline', 'arcade'], {
+      rule: 'clipped',
+      a: 'np-artist',
+    }),
+  },
+  {
+    name: 'the name and the skills of the title of the strain graph',
+    ids: /^title-(name|skills)$/,
+    expect: eachLook('strainGraph', ['block', 'hairline', 'arcade'], {
+      rule: 'outside-pack',
+      a: 'title-skills',
+    }),
+  },
+  {
+    name: 'the score, combo, misses, accuracy and mods of a row of the lines leaderboard',
+    ids: /^(score|combo|misses|accuracy|mods)(-follow)?$/,
+    expect: [
+      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'score' },
+      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'combo' },
+      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'misses' },
+      { pack: 'builtin:leaderboard.hairline', rule: 'same-row', a: 'misses', b: 'accuracy' },
+      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'mods' },
+    ],
+  },
+  {
+    name: 'the unit of the speed of a key',
+    ids: /^speed-unit-\d$/,
+    expect: [{ pack: 'builtin:keys.hairline', rule: 'same-row', a: 'speed-unit-1', b: 'count-1' }],
+  },
+  {
+    name: 'the label of a rank of the player info with blocks',
+    ids: /^(global|country)-rank-label$/,
+    expect: [{ pack: 'builtin:playerInfo.block', rule: 'squashed', a: 'global-rank-label' }],
+    fonts: ['body=newsreader'],
+  },
+  {
+    name: 'the label of the small combo',
+    ids: /^label-text$/,
+    expect: [{ pack: 'builtin:combo.small', rule: 'outside-pack', a: 'label-text' }],
+  },
+  {
+    name: 'the label of the combo box',
+    ids: /^label$/,
+    // In the Showcase's own fonts the label has room; in the classic theme's it does not.
+    theme: 'classic',
+    expect: [{ pack: 'builtin:combo.box', rule: 'same-row', a: 'label', b: 'value' }],
+  },
+  {
+    name: 'the label of the pp box',
+    ids: /^label$/,
+    expect: [{ pack: 'builtin:pp.box', rule: 'same-row', a: 'label', b: 'value' }],
+  },
+  {
+    name: 'the count of a key of the trail',
+    ids: /^count-\d$/,
+    expect: [{ pack: 'builtin:keys.trail', rule: 'outside-pack', a: 'count-1' }],
+  },
+  {
+    name: 'the rank of a row of the compact leaderboard',
+    ids: /^rank(-follow)?$/,
+    expect: [{ pack: 'builtin:leaderboard.compact', rule: 'squashed', a: 'rank-follow' }],
+  },
+  {
+    name: 'the stats and the accuracy of a row of the avatar leaderboard',
+    ids: /^(stats|accuracy)(-follow)?$/,
+    expect: [
+      { pack: 'builtin:leaderboard.avatar', rule: 'outside-pack', a: 'stats' },
+      { pack: 'builtin:leaderboard.avatar', rule: 'same-row', a: 'stats', b: 'accuracy' },
+    ],
+  },
+  {
+    name: 'the detail of a row of the Showcase cards',
+    ids: /^detail(-follow)?$/,
+    expect: [{ pack: 'builtin:leaderboard.card', rule: 'same-row', a: 'detail', b: 'value' }],
+  },
+];
+
+/** `manifest` without the `fitSpacing` of the nodes whose id matches. */
+function without(node: unknown, ids: RegExp): unknown {
+  if (Array.isArray(node)) return node.map((entry) => without(entry, ids));
+  if (typeof node !== 'object' || node === null) return node;
+  const record = node as Record<string, unknown>;
+  const matches = typeof record.id === 'string' && ids.test(record.id);
+  return Object.fromEntries(
+    Object.entries(record)
+      .filter(([key]) => !(matches && key === 'fitSpacing'))
+      .map(([key, value]) => [key, without(value, ids)]),
+  );
+}
+
+describe('where the built-in styles say fitSpacing', () => {
+  it('is only where a place of the table writes it (and in the badges label, which has a test of its own)', () => {
+    const outside: string[] = [];
+    for (const { manifest } of BUILTIN_PACKS) {
+      for (const { id } of fittingNodes(manifest.root)) {
+        // The badges label is next to pictures, which the text box checks do not look at.
+        if (id === 'badge-label' && manifest.id.startsWith('builtin:playerCard.')) continue;
+        if (!PLACES.some((place) => place.ids.test(id))) outside.push(`${manifest.id} ${id}`);
+      }
+    }
+    expect(outside).toEqual([]);
+  });
+
+  for (const place of PLACES) {
+    it(`keeps ${place.name} from running into something (the problem is back without it)`, () => {
+      for (const pack of new Set(place.expect.map((entry) => entry.pack))) {
+        const ownTheme = /\.(arc|block|hairline|arcade)$/.test(pack);
+        const found = extraAtWidest(
+          {
+            filter: (one) => one.pack === pack,
+            theme: ownTheme ? null : THEMES.get(place.theme ?? 'director')!,
+          },
+          {
+            dress: (manifest: StylePackManifest) =>
+              manifest.id === pack
+                ? ({ ...manifest, root: without(manifest.root, place.ids) } as StylePackManifest)
+                : manifest,
+            only: place.fonts ?? ['own'],
+            measurers: ['font', 'fixed-width', 'pessimistic'],
+          },
+        );
+        const keys = [...found.extra.keys()];
+        for (const wanted of place.expect.filter((entry) => entry.pack === pack)) {
+          const named = (key: string): boolean => {
+            const [, , rule, a, b] = key.split(' | ');
+            return (
+              rule === wanted.rule && a === wanted.a && (wanted.b === undefined || b === wanted.b)
+            );
+          };
+          expect(
+            keys.some(named),
+            `${pack}: ${wanted.rule} ${wanted.a} ${wanted.b ?? ''} is not found without it (found: ${keys.join('; ')})`,
+          ).toBe(true);
+        }
+      }
+    }, 300_000);
+  }
+});

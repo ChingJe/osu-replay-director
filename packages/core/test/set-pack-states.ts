@@ -8,7 +8,10 @@
  */
 import { extremeFor } from '../../../test-support/extreme-data.ts';
 import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
-import { SETS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { SETS, SET_MANIFESTS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import { THUMBNAIL_MANIFESTS } from '../src/style-packs/builtin/thumbnails/index.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
@@ -18,7 +21,7 @@ import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
@@ -485,4 +488,27 @@ export function checkedPacks(): CheckedPack[] {
     setManifests(tokens).map((manifest) => ({ manifest, theme })),
   );
   return [{ manifest: HEALTH_AVATAR, theme: CLASSIC_THEME }, ...packs];
+}
+
+/** Whether a pack's text is spaced by the theme: it reads `theme.letterSpacing`. */
+export function readsThemeSpacing(manifest: StylePackManifest): boolean {
+  return JSON.stringify(manifest).includes('theme.letterSpacing');
+}
+
+/**
+ * The standalone built-in styles (the ones that are not a card, a thumbnail or a pack of a set)
+ * that read the theme's letter spacing, found by the name they read, so that a style added later
+ * is looked at without being listed. Each is in the theme its built-in layout preset draws it
+ * with: the pp of Stable+ in the classic theme, every other in the Showcase's.
+ */
+export function spacedStandalonePacks(): CheckedPack[] {
+  const owned = new Set(
+    [...SET_MANIFESTS, ...CARD_MANIFESTS, ...THUMBNAIL_MANIFESTS].map((manifest) => manifest.id),
+  );
+  return BUILTIN_PACKS.map((pack) => pack.manifest)
+    .filter((manifest) => !owned.has(manifest.id) && readsThemeSpacing(manifest))
+    .map((manifest) => ({
+      manifest,
+      theme: manifest.id === 'builtin:pp.plain' ? CLASSIC_THEME : DIRECTOR_THEME,
+    }));
 }

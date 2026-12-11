@@ -23,7 +23,133 @@ const MODS_SHRUNK_TO_FIT =
 const NAME_SHRUNK_TO_FIT =
   'A name is a username, never cut and with no least size: when it is wider than the room the rank or the mods leave it (the wide measurer draws every letter as wide as a W) it is made smaller, evenly in width and height, below the least size a title is shrunk to.';
 
+/** For the standalone styles of the Showcase, whose rows were not checked before the extreme data reached them. */
+const VALUE_RUNS_IN =
+  'The value column of the row is as wide as ten digits ask for (an extreme score, or a score the wide measurer draws with wide digits) and the text beside it is not shortened to leave it room: with an ordinary score the row has none of this. It needs the name and the grade to give way to the value, or the value to be shortened.';
+
+const STATS_RUN_INTO_ACCURACY =
+  'Eight mods written out with the combo are wider than the row leaves them (the wide measurer draws every letter as wide as a W) and reach the accuracy at the right of the row; an ordinary combination fits.';
+
+const SCORE_RUNS_IN =
+  'A score of ten digits (an extreme one) is wider than the room the bar leaves it beside the map; the bar does not give way to it. An ordinary score fits.';
+
+const LABEL_RUNS_IN =
+  'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
+
+const CARD_NAME_OUT_OF_PLATE =
+  'The rows of the Showcase cards stand on a plate that is as wide as the name of an ordinary player; a name of fifteen letters (as long as osu! allows) or one drawn with wide letters is wider than the plate and its room beside the value, and is cut or sticks out. A name is never shortened, so the plate or the value would have to give way.';
+
+const COMPACT_NAME_RUNS_IN =
+  'A name of fifteen letters drawn with wide letters is wider than the room the rank and the value leave it in the compact row, where a name is never shortened; an ordinary name fits.';
+
+const SMALL_LABEL_OUT =
+  'The label beside the combo is wider than the box of the small text when it is drawn with wide letters; the combo of an extreme play is as wide as the box and the label has nowhere to go.';
+
 export const ALLOWED: readonly Allowed[] = [
+  {
+    pack: 'builtin:combo.small',
+    rule: 'outside-pack',
+    a: 'label-text',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: SMALL_LABEL_OUT,
+  },
+  {
+    pack: 'builtin:leaderboard.compact',
+    rule: 'same-row',
+    a: 'name',
+    b: 'value',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: COMPACT_NAME_RUNS_IN,
+  },
+  ...['name', 'name-follow', 'grade', 'grade-follow'].map((a): Allowed => ({
+    pack: 'builtin:leaderboard.card',
+    rule: 'outside-backing',
+    a,
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['ordinary'],
+    reason: CARD_NAME_OUT_OF_PLATE,
+  })),
+  ...['name', 'name-follow'].map((a): Allowed => ({
+    pack: 'builtin:leaderboard.card',
+    rule: 'outside-pack',
+    a,
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['ordinary'],
+    reason: CARD_NAME_OUT_OF_PLATE,
+  })),
+  {
+    pack: 'builtin:leaderboard.card',
+    rule: 'clipped',
+    a: 'name-follow',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['ordinary'],
+    reason: CARD_NAME_OUT_OF_PLATE,
+  },
+  {
+    pack: 'builtin:leaderboard.card',
+    rule: 'same-row',
+    a: 'name',
+    b: 'value',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme'],
+    reason: CARD_NAME_OUT_OF_PLATE,
+  },
+  {
+    pack: 'builtin:leaderboard.card',
+    rule: 'same-row',
+    a: 'name-follow',
+    b: 'value-follow',
+    measurers: ['pessimistic'],
+    tiers: ['ordinary'],
+    reason: CARD_NAME_OUT_OF_PLATE,
+  },
+  {
+    pack: 'builtin:leaderboard.avatar',
+    rule: 'same-row',
+    a: 'grade',
+    b: 'value',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme'],
+    reason: VALUE_RUNS_IN,
+  },
+  {
+    pack: 'builtin:leaderboard.avatar',
+    rule: 'same-row',
+    a: 'name',
+    b: 'value',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme'],
+    reason: VALUE_RUNS_IN,
+  },
+  {
+    pack: 'builtin:leaderboard.avatar',
+    rule: 'same-row',
+    a: 'stats',
+    b: 'accuracy',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: STATS_RUN_INTO_ACCURACY,
+  },
+  {
+    pack: 'builtin:mapInfo.broadcast',
+    rule: 'same-row',
+    a: 'map',
+    b: 'score',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: SCORE_RUNS_IN,
+  },
+  {
+    pack: 'builtin:pp.box',
+    rule: 'same-row',
+    a: 'label',
+    b: 'value',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: LABEL_RUNS_IN,
+  },
   ...allow('builtin:playerCard', ['hairline'], {
     rule: 'squashed',
     a: 'name',

@@ -1,0 +1,150 @@
+/**
+ * What the built-in styles say about the letter spacing they were made for: the spacing is the
+ * widest of the themes the built-in layout presets draw the style with; the styles checked at the
+ * widest spacing are those that read the theme's letter spacing; the badges label of the player
+ * card stays clear of the badge pictures.
+ */
+import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
+import { lookCases } from './look-cases.ts';
+import type { Fonts } from './look-spacing.ts';
+import {
+  SPACING_READERS,
+  fittingNodes,
+  THEMES,
+  designSpacingOf,
+  presetThemes,
+  spacedTheme,
+} from './look-spacing.ts';
+import { readsThemeSpacing, spacedStandalonePacks } from './set-pack-states.ts';
+import { MEASURER } from './style-pack-run-fixtures.ts';
+
+const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
+  (manifest) => fittingNodes(manifest.root).length > 0,
+);
+
+describe('the letter spacing the built-in styles were made for', () => {
+  it('is written by 25 styles, all of which read the theme and have a spacing to be made for', () => {
+    expect(FITTING).toHaveLength(25);
+    for (const manifest of FITTING) {
+      expect(readsThemeSpacing(manifest), manifest.id).toBe(true);
+      expect(designSpacingOf(manifest.id), manifest.id).not.toBeNull();
+    }
+  });
+
+  it('is what each style writes in its fitSpacing, in em', () => {
+    for (const manifest of FITTING) {
+      expect(
+        [...new Set(fittingNodes(manifest.root).map((node) => node.fitSpacing))],
+        manifest.id,
+      ).toEqual([`${designSpacingOf(manifest.id)}em`]);
+    }
+  });
+
+  it('is the widest of the themes the layout presets draw the style with', () => {
+    const drawn = presetThemes();
+    let checked = 0;
+    for (const manifest of FITTING) {
+      const themes = drawn.get(manifest.id);
+      if (themes === undefined) continue;
+      const widest = Math.max(...[...themes.values()].map((theme) => theme.text.letterSpacing));
+      expect(designSpacingOf(manifest.id), manifest.id).toBeGreaterThanOrEqual(widest);
+      // Not wider than it has to be: a wider one would leave a label larger than it can be.
+      expect(designSpacingOf(manifest.id), manifest.id).toBe(widest);
+      checked += 1;
+    }
+    // The cards, the packs of the sets and the standalone styles of the presets that say it.
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('reads the six built-in themes, which are all there are', () => {
+    expect([...THEMES.keys()].sort()).toEqual([
+      'arc',
+      'arcade',
+      'block',
+      'classic',
+      'director',
+      'hairline',
+    ]);
+  });
+});
+
+describe('the styles looked at with the letters spaced wide', () => {
+  it('are the ones that read the theme letter spacing: the cards, 17 packs of the sets and 13 standalone styles', () => {
+    const ids = [...SPACING_READERS];
+    const standalone = spacedStandalonePacks().map(({ manifest }) => manifest.id);
+    expect(standalone.sort()).toEqual([
+      'builtin:accuracy.small',
+      'builtin:combo.box',
+      'builtin:combo.small',
+      'builtin:hitError.ur',
+      'builtin:keys.trail',
+      'builtin:leaderboard.avatar',
+      'builtin:leaderboard.card',
+      'builtin:leaderboard.compact',
+      'builtin:mapInfo.broadcast',
+      'builtin:pp.box',
+      'builtin:pp.fc',
+      'builtin:pp.plain',
+      'builtin:strainGraph.area',
+    ]);
+    expect(ids.filter((id) => /^builtin:(playerCard|beatmapCard|results)\./.test(id))).toHaveLength(
+      12,
+    );
+    const sets = ids.filter(
+      (id) =>
+        /\.(arc|block|hairline|arcade)$/.test(id) &&
+        !/^builtin:(playerCard|beatmapCard|results)\./.test(id),
+    );
+    expect(sets).toHaveLength(19);
+  });
+
+  it('include a style that reads it, whoever writes it', () => {
+    const reader = {
+      id: 'test:score.reader',
+      root: [{ type: 'text', text: 'x', letterSpacing: 'theme.letterSpacing * 12' }],
+    } as unknown as StylePackManifest;
+    const other = {
+      id: 'test:score.other',
+      root: [{ type: 'text', text: 'x' }],
+    } as unknown as StylePackManifest;
+    expect(readsThemeSpacing(reader)).toBe(true);
+    expect(readsThemeSpacing(other)).toBe(false);
+  });
+});
+
+describe('the badges label of the player card with the letters spaced wide', () => {
+  const measurers: readonly (readonly [string, (fonts: Fonts) => TextMeasurer])[] = [
+    ['fixed-width', () => MEASURER],
+    ['the fonts of the theme', (fonts) => fontMeasurer(fonts)],
+  ];
+  for (const [name, measuring] of measurers) {
+    it(`ends before the first badge picture (${name})`, () => {
+      let looked = 0;
+      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+        const cases = lookCases((theme) => spacedTheme(theme, theme.fonts, 0.5)).filter(
+          (one) => one.pack === `builtin:playerCard.${look}`,
+        );
+        for (const one of cases) {
+          const frame = one.frame(measuring(one.request.theme.fonts), one.moments[0]!);
+          const label = checkTextBoxes(frame, one.box).texts.find(
+            (box) => box.id === 'badge-label',
+          );
+          const pictures = boxesOfIds(frame, new Set(['badge']));
+          if (label === undefined || pictures.length === 0) continue;
+          looked += 1;
+          expect(
+            label.x1,
+            `${look} ${one.where}: the label ends at ${label.x1}, the first badge starts at ${pictures[0]![0]}`,
+          ).toBeLessThanOrEqual(Math.min(...pictures.map((box) => box[0])));
+        }
+      }
+      expect(looked).toBeGreaterThanOrEqual(4);
+    });
+  }
+});
