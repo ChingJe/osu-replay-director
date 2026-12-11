@@ -5,22 +5,27 @@
 // element is wider than the panel, so the panel has no sideways scroll.
 import { BUILTIN_STYLES } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, rename, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { waitForInspector } from './inspector.ts';
+import { LOCAL_DIR } from '../test-support/local-data.ts';
+import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog } from './launch.ts';
 import { contextFor, pairOf } from '../packages/web/test/clip-independence-pairs.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
-import { savedTimeline } from './timeline-parts.ts';
+import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
 
 let app: PreviewApp;
 let page: Page;
+
+/** A file name with no space in it that is far wider than the panel: it can only be broken inside. */
+const LOST_NAME = `${'Long_Sound_File_'.repeat(4)}.mp3`;
 
 /** The smallest width the inspector can be dragged to. */
 const NARROWEST = 248;
@@ -77,7 +82,7 @@ beforeAll(async () => {
             volume: [],
             source: {
               kind: 'asset',
-              asset: { sha256: '0'.repeat(64), type: 'mp3', name: 'gone.mp3' },
+              asset: { sha256: '0'.repeat(64), type: 'mp3', name: LOST_NAME },
             },
             inPoint: 0,
             duration: 2000,
@@ -248,6 +253,44 @@ describe('the inspector at its narrowest width, in the states of a selection', (
     // The lost file's clip.
     await clickClip(page, 'lost-sound');
     await check('lost file', '.studio-problem [data-studio="replace-file"]');
+    // A picture and a video file on the time line (their transform, curve and fade rows), with
+    // a file name that has no space in it.
+    const folder = path.join(app.launched.tempDir, 'media');
+    await mkdir(folder, { recursive: true });
+    const long = 'Picture_File_Name_'.repeat(3);
+    await writeFile(path.join(folder, `${long}.png`), solidPng(64, 36, [200, 40, 40, 255]));
+    await copyFile(
+      path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'),
+      path.join(folder, `${long}.mp4`),
+    );
+    await page.click('[data-tab="media"]');
+    for (const [name, found] of [
+      [`${long}.png`, (clip: { kind: string; type?: string }) => clip.type === 'image'],
+      [`${long}.mp4`, (clip: { type?: string }) => clip.type === 'video'],
+    ] as const) {
+      const file = path.join(folder, name);
+      // Linked in place, and old enough to be linked rather than copied.
+      const then = new Date(Date.now() - 60_000);
+      await utimes(file, then, then);
+      // Only a video or a sound can be linked; a picture is copied.
+      const linked = name.endsWith('.mp4');
+      await addFileThroughPanel(app.launched, file, linked ? 'link' : 'copy');
+      await putRowOnTimeline(page, name);
+      const timeline = await savedWhen(page, (t) =>
+        t.video.some((track) => track.clips.some(found)),
+      );
+      const made = timeline.video.flatMap((track) => track.clips).find(found)!;
+      await clickClip(page, made.id);
+      await page.waitForSelector('[data-studio="inspector"] [data-field="prop-opacity"]');
+      await check(name, `[data-file="name"]`);
+      if (!linked) continue;
+      // The file taken away: the panel says "Media offline" with its long name.
+      await rename(file, `${file}.moved`);
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForSelector(`[data-clip="${made.id}"][data-offline="true"]`);
+      await clickClip(page, made.id);
+      await check(`${name} offline`, '.studio-problem [data-studio="replace-file"]');
+    }
     // A stretch of empty time: a card deleted leaves one.
     await clickClip(page, 'beatmap-card');
     await page.keyboard.press('Delete');

@@ -88,6 +88,7 @@
 }
 /* A switch with a sentence beside it ("Loop the sound file") wraps it instead of going past the panel. */
 [data-narrow] .studio-row > .switch-row {
+  align-items: flex-start;
   min-width: 0;
   white-space: normal;
 }
