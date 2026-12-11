@@ -398,6 +398,18 @@ export const LOCAL_FILES = {
     false,
     'api-fixtures-badges',
   ),
+  /**
+   * Real answers of the osu! API for players, beatmaps, scores and leaderboard places of many
+   * kinds, chosen by category (api-fixtures-variety/manifest.json), that the look checks draw the
+   * cards, thumbnails and HUD looks from. Other players' data: it stays in the local folder.
+   */
+  apiFixturesVarietyManifest: localFile(
+    '.json',
+    'manifest',
+    'The recorded osu! API answers of many kinds of players (api-fixtures-variety/manifest.json)',
+    false,
+    'api-fixtures-variety',
+  ),
   /** The stable replay `stableSample` of the API sample manifest. */
   apiStableOsr: manifestReplay('api-test', 'stableSample'),
   /** The lazer replay `lazerSample` of the API sample manifest, on the same beatmap. */
