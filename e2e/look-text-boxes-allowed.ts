@@ -49,7 +49,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'grade',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    platforms: ['linux'],
     reason: ROW_RUNS_OUT_OF_PLATE,
   },
   {
@@ -58,7 +57,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'grade',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    platforms: ['linux'],
     reason: ROW_RUNS_OUT_OF_PLATE,
   },
   ...(
@@ -74,7 +72,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     b: 'value',
     measurers: ['real-font'],
     tiers: [tier],
-    platforms: ['linux'],
     reason: ROW_RUNS_IN,
   })),
   ...['name', 'name-follow', 'grade', 'grade-follow'].map((a): Allowed => ({
@@ -83,7 +80,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a,
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    platforms: ['linux'],
     reason: ROW_RUNS_OUT_OF_PLATE,
   })),
   ...['name', 'name-follow'].map((a): Allowed => ({
@@ -92,7 +88,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a,
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    platforms: ['linux'],
     reason: ROW_RUNS_OUT_OF_PLATE,
   })),
   {
@@ -101,9 +96,27 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'name-follow',
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    platforms: ['linux'],
     reason: ROW_RUNS_OUT_OF_PLATE,
   },
+  ...(
+    [
+      ['clipped', 'accuracy-follow'],
+      ['clipped', 'stats-follow'],
+      ['outside-backing', 'accuracy'],
+      ['outside-backing', 'accuracy-follow'],
+      ['outside-backing', 'stats'],
+      ['outside-backing', 'stats-follow'],
+    ] as const
+  ).map(([rule, a]): Allowed => ({
+    pack: 'builtin:leaderboard.avatar',
+    rule,
+    a,
+    measurers: ['real-font'],
+    tiers: ['ordinary'],
+    platforms: ['win32'],
+    reason:
+      'Windows fonts: the stats and the accuracy of a row of the avatar leaderboard are wider than the room the row leaves them and end past the plate or are cut by the row; the same texts fit with the Linux fonts. The row is laid out for ordinary data.',
+  })),
   ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {
     rule: 'squashed',
     a: 'mods-text',
