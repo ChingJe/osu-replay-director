@@ -63,14 +63,29 @@ async function startDrag(): Promise<void> {
  * is no such place.
  */
 async function pressBlock(block: Locator): Promise<void> {
-  const box = await stillBox(block);
-  const found = await block.evaluate((node) => {
+  // A redraw of the lane can put a new element in the place of the one found (a block read in
+  // between has no box): read again until the block is drawn.
+  const deadline = Date.now() + 10_000;
+  let found: { x: number | null; over: string; gone: boolean };
+  let box: Box;
+  do {
+    box = await stillBox(block);
+    found = await measure(block);
+  } while (found.gone && Date.now() < deadline);
+  if (found.gone) throw new Error(`${await block.getAttribute('data-transition')} never drawn`);
+  await pressAt(block, found, box);
+}
+
+/** Looks for a place where `block` is the top element: its x, or what lies over it. */
+function measure(block: Locator): Promise<{ x: number | null; over: string; gone: boolean }> {
+  return block.evaluate((node) => {
     const rect = node.getBoundingClientRect();
+    if (rect.width === 0 || !node.isConnected) return { x: null, over: '', gone: true };
     const y = rect.top + rect.height / 2;
     const over = new Set<string>();
     for (let at = rect.left + 0.5; at < rect.right; at += 1) {
       const top = document.elementFromPoint(at, y);
-      if (top?.closest('.tl-transition') === node) return { x: at, over: '' };
+      if (top?.closest('.tl-transition') === node) return { x: at, over: '', gone: false };
       over.add(top === null ? 'nothing' : `${top.tagName}.${top.getAttribute('class') ?? ''}`);
     }
     const scroller = document.querySelector('[data-studio="timeline-scroll"]')!;
@@ -79,8 +94,15 @@ async function pressBlock(block: Locator): Promise<void> {
       scroller: scroller.getBoundingClientRect(),
       scroll: [scroller.scrollLeft, scroller.scrollTop],
     });
-    return { x: null, over: `${[...over].join(', ')} at ${where}` };
+    return { x: null, over: `${[...over].join(', ')} at ${where}`, gone: false };
   });
+}
+
+async function pressAt(
+  block: Locator,
+  found: { x: number | null; over: string },
+  box: Box,
+): Promise<void> {
   if (found.x === null) {
     throw new Error(
       `No place to press ${await block.getAttribute('data-transition')}: ${found.over}`,
