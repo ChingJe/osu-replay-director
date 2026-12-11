@@ -17,6 +17,7 @@ import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { crowdedLayoutPreset } from '../test-support/layout-presets.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -26,7 +27,8 @@ import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
-import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProjectWhen } from './saved.ts';
+import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
+import { savedWhen } from './timeline-parts.ts';
 import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
@@ -527,5 +529,71 @@ describe('layout presets', () => {
     await letGo(page, { x: box.x + box.width / 2, y: box.y + 40 });
     await page.waitForSelector('.studio-lib[data-drop-target]', { state: 'detached' });
     expect(await page.isVisible('[data-studio="drop-tip"]')).toBe(false);
+  });
+
+  it('bring the Widgets folder back when a layout preset saved with its tracks is applied', async () => {
+    const choose = async (key: string): Promise<void> => {
+      await page.click('[data-tab="layouts"]');
+      await page.click(`[data-layout-preset="${key}"]`);
+      await page.waitForSelector(`[data-layout-preset="${key}"][aria-pressed="true"]`);
+    };
+    const inWidgets = (timeline: { video: { id: string; group: string | null }[] }): string[] =>
+      timeline.video
+        .filter((track) => track.group === 'widgets' && track.id !== 'countdown')
+        .map((track) => track.id);
+    await choose('builtin:showcase');
+    const first = await savedWhen(page, (timeline) =>
+      timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    const widgets = inWidgets(first);
+    expect(widgets.length).toBeGreaterThan(1);
+    // The look saved with its tracks, then No HUD applied over it: the widgets and their folder go.
+    await page.click('[data-studio="save-layout-preset"]');
+    await nameDialog('With widget tracks');
+    const full = await layoutPresetNamed(page, 'With widget tracks');
+    await choose('builtin:no-hud');
+    const without = await savedWhen(
+      page,
+      (timeline) => !timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    expect(widgets.some((id) => without.video.some((track) => track.id === id))).toBe(false);
+    // The saved layout preset applied over it brings the widget tracks back, in their folder.
+    await choose(`layoutPreset:${full.id}`);
+    const back = await savedWhen(page, (timeline) =>
+      timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    expect(inWidgets(back)).toEqual(widgets);
+    expect(back.groups.find((group) => group.id === 'widgets')).toMatchObject({
+      name: 'Widgets',
+      collapsed: true,
+    });
+  });
+
+  it('apply a layout preset with more clips than a time line may have: what fits, what was left out, one undo', async () => {
+    const before = (await savedProject(page)).project.timeline;
+    const stored = await invoke(page, 'layoutPresets.save', {
+      id: null,
+      layoutPreset: crowdedLayoutPreset(),
+    });
+    await page.click('[data-tab="layouts"]');
+    const choice = `[data-layout-preset="layoutPreset:${stored.id}"]`;
+    await page.waitForSelector(choice);
+    await page.click(choice);
+    await page.waitForSelector(`${choice}[aria-pressed="true"]`);
+    const toast = page.locator('.toast[data-kind="warning"] .msg', { hasText: 'left out' });
+    await toast.first().waitFor();
+    expect(await toast.first().innerText()).toMatch(
+      /^Applied Too many clips .*\d+ clips were left out: the time line has no room for them$/,
+    );
+    // The page saves a moment after the change: wait for the applied project, not the old one.
+    const wasSaved = JSON.stringify(before);
+    await savedWhen(page, (timeline) => JSON.stringify(timeline) !== wasSaved);
+    // One undo, and the project is as it was.
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (timeline) => JSON.stringify(timeline) === wasSaved);
+    expect((await savedProject(page)).project.timeline).toEqual(before);
+    expect(launched.consoleErrors.filter((line) => !line.includes('usable layout preset'))).toEqual(
+      [],
+    );
   });
 });

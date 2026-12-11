@@ -1,7 +1,7 @@
 // End-to-end check of the clips of elements that are on screen only at times, on a synthetic map
-// with a long intro and a long break played by Auto: a new project lays the skip button only over
-// the skippable intro and the countdown only over the intro and the break; the timeline shows
-// what a longer clip cannot show as dimmed. Screenshots go to test-results/e2e.
+// with a long intro and a long break played by Auto: the timeline shows what a longer clip cannot
+// show as dimmed (where a new project lays such a clip is checked by the unit tests of the edit
+// time line). Screenshots go to test-results/e2e.
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -70,29 +70,6 @@ afterAll(async () => {
 });
 
 describe('elements seen only at times', () => {
-  it('lays the skip button over the skippable intro and the countdown over the intro and the break', async () => {
-    const timeline = await savedTimeline(page);
-    const play = timeline.video
-      .flatMap((track) => track.clips)
-      .find((c) => c.kind === 'playfield')!;
-    if (play.kind !== 'playfield') throw new Error('no gameplay');
-    const skip = clipsOf(timeline, 'skip');
-    // The attempt starts at 0 and the intro can be skipped up to 7 s (2 s before the first object).
-    expect(skip.map((clip) => [clip.start - play.start, clip.duration])).toEqual([[0, 7000]]);
-    const countdown = clipsOf(timeline, 'countdown');
-    // The intro until the first object appears (9 s − 0.45 s of preempt at AR 9... read from the
-    // clips: it starts with the attempt), then the break.
-    expect(countdown).toHaveLength(2);
-    expect(countdown[0]!.start).toBe(play.start);
-    expect(countdown[0]!.duration).toBeGreaterThan(8000);
-    expect(countdown[0]!.duration).toBeLessThan(9000);
-    expect(countdown[1]!.start - play.start).toBe(12_000);
-    expect(countdown[1]!.duration).toBe(4000);
-    // The other elements of the look keep their clip over the whole play.
-    const accuracy = clipsOf(timeline, 'accuracy');
-    expect(accuracy.map((clip) => clip.duration)).toEqual([play.outPoint - play.inPoint]);
-  });
-
   it('shows no dimmed part on clips that are exactly where the element is seen', async () => {
     const timeline = await savedTimeline(page);
     const group = timeline.groups.find((entry) => entry.kind === 'video' && entry.collapsed)!;

@@ -4,7 +4,9 @@
 // header's menu switches between the versions (the open one's changes written first, the history
 // started again); F2 renames without making the version the one opened by default; opening the
 // play again opens the version edited last; a version deleted while open becomes a draft that
-// keeps its changes. Screenshots go to test-results/e2e.
+// keeps its changes; and what makes a project a file at all (a play that is watched leaves none,
+// the first change writes it, and so does exporting it as a file). Screenshots go to test-results/e2e.
+import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -12,9 +14,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { savedProjectWhen } from './saved.ts';
+import { flushSaves, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
-import { addElement, openAutoStudio } from './studio-elements.ts';
+import { addElement, openAutoStudio, playerJob } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
 
@@ -106,6 +108,85 @@ afterAll(async () => {
 let title = '';
 let firstId = '';
 let secondId = '';
+
+/** The projects the library has files of. */
+async function fileCount(): Promise<number> {
+  await flushSaves(page);
+  return (await invoke(page, 'projects.list', {})).length;
+}
+
+/** What an export of the play as it is would draw (its source and settings are the same each time). */
+async function drawn(): Promise<Pick<ExportJob, 'look' | 'timeline'>> {
+  const job = await playerJob(page);
+  return { look: job.look, timeline: job.timeline };
+}
+
+/** Back to the library and into the play again, as a play that is opened afresh. */
+async function reopen(): Promise<void> {
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+}
+
+describe('when a project becomes a file', () => {
+  let first: Pick<ExportJob, 'look' | 'timeline'>;
+
+  it('leaves no file for a play that is only watched', async () => {
+    expect(await fileCount()).toBe(0);
+    // A look at the parts of the studio changes nothing either.
+    await page.click('[data-tab="elements"]');
+    expect(await fileCount()).toBe(0);
+    first = await drawn();
+    expect(first.timeline.video.length).toBeGreaterThan(0);
+    expect(await fileCount()).toBe(0);
+  });
+
+  it('exports the same video when the play is opened again with no file', async () => {
+    await reopen();
+    expect(await fileCount()).toBe(0);
+    expect(await drawn()).toEqual(first);
+  });
+
+  it('writes the project at the first change', async () => {
+    if (!(await page.isVisible('.playback[data-studio]'))) await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    const text = await addElement(page, 'text');
+    const saved = await savedProjectWhen(page, (project) =>
+      project.project.timeline.video.some((track) => track.clips.some((clip) => clip.id === text)),
+    );
+    expect(await fileCount()).toBe(1);
+    // The default time line, and the clip of the added element on top of it.
+    const clips = (project: { timeline: { video: { clips: unknown[] }[] } }): number =>
+      project.timeline.video.reduce((sum, track) => sum + track.clips.length, 0);
+    expect(clips(saved.project)).toBe(clips(first) + 1);
+  });
+
+  it('writes the project of a play not changed when it is exported as a file', async () => {
+    const [stored] = await invoke(page, 'projects.list', {});
+    await invoke(page, 'projects.delete', { id: stored!.id });
+    expect(await fileCount()).toBe(0);
+    await reopen();
+    expect(await fileCount()).toBe(0);
+    await page.click('#project-menu-button');
+    await page.click('.menu [data-item="export-project"]');
+    await page.waitForSelector('dialog[data-dialog="export-project"]');
+    // The file is written as the dialog opens, a moment after it.
+    await expect.poll(fileCount).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export-project"]', { state: 'detached' });
+  });
+
+  it('leaves the play as a draft with no file, for the tests of versions that follow', async () => {
+    const [stored] = await invoke(page, 'projects.list', {});
+    await invoke(page, 'projects.delete', { id: stored!.id });
+    expect(await fileCount()).toBe(0);
+    await reopen();
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForSelector(NAME);
+  });
+});
 
 describe('the versions of a play', () => {
   it('is an unsaved draft until the first change makes a version named for the play', async () => {

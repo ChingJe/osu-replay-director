@@ -1,7 +1,9 @@
 // End-to-end check of the studio's property panel and library on a synthetic map played by Auto:
 // the panel for the project, a clip, a group row and several clips; the number fields of a clip
 // (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
-// history, a keyframe at the playhead for a property that has keys); the Media tab, adding a
+// history, a keyframe at the playhead for a property that has keys; the
+// limits of opacity, Esc, shortcuts and typing in a field, and a field edited just after the
+// selection changed); the Media tab, adding a
 // sound file as a clip and a picture as an element; a file taken out of the library (the clip
 // shows red, the monitor draws the Media offline card) and replaced (times, transform,
 // keyframes, group and link stay). Screenshots go to test-results/e2e.
@@ -12,13 +14,13 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
-import { waitForInspector } from './inspector.ts';
-import { dragField, largestPerPixel } from './field-drag.ts';
+import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
+import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { settledBox, waitForStableLayout } from './layout.ts';
-import { clickClip, openAutoStudio } from './studio-elements.ts';
+import { addElement, clickClip, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -644,5 +646,92 @@ describe('several items and a group row', () => {
     );
     expect(await page.textContent('[data-studio="inspector"]')).toContain('Disable all');
     await shot('panel-multi');
+  });
+});
+
+describe('a number field of a new text clip', () => {
+  let id: string;
+  /** The corner of the clip's box: the Position fields show it plus the clip's offset. */
+  let origin = { x: 0, y: 0 };
+
+  /** The middle of the field `name`, scrolled into view first (the panel of a text clip has many rows). */
+  async function centreOf(name: string): Promise<{ x: number; y: number }> {
+    await field(name).evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
+    return fieldCentre(field(name));
+  }
+
+  /** The clip's saved position as the fields show it. */
+  async function savedX(): Promise<number> {
+    return origin.x + (await savedElementClip(page, id)).transform.position.value[0];
+  }
+
+  beforeAll(async () => {
+    id = await addElement(page, 'text');
+    await page.waitForSelector('[data-field="prop-position-x"]');
+    // A new clip has no offset: its fields show its box's corner.
+    origin = {
+      x: Number(await field('prop-position-x').inputValue()),
+      y: Number(await field('prop-position-y').inputValue()),
+    };
+  });
+
+  it('shows opacity in half-percent steps and keeps it within 0 to 100', async () => {
+    const drag = await dragField(page, field('prop-opacity'), [4, 40, 80, 400]);
+    expect(drag.after).toBeGreaterThanOrEqual(0);
+    expect(drag.after).toBeLessThanOrEqual(100);
+  });
+
+  it('is taken back by Esc', async () => {
+    // A real pointer lock would take the pointer away from the drag below.
+    await allowPointerLock(page, false);
+    const before = await savedX();
+    const { x, y } = await centreOf('prop-position-x');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + 30, y, { steps: 5 });
+      await page.keyboard.press('Escape');
+    } finally {
+      await page.mouse.up();
+    }
+    // The field was not left with the caret in it.
+    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
+    expect(await field('prop-position-x').inputValue()).toBe(String(before));
+    expect(await savedX()).toBe(before);
+  });
+
+  it('lets a shortcut with Ctrl through while a field is typed in (Ctrl+E exports)', async () => {
+    const x = field('prop-position-x');
+    const centre = await centreOf('prop-position-x');
+    await page.mouse.click(centre.x, centre.y);
+    expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    await page.locator('[data-studio="inspector"]').click({ position: { x: 5, y: 5 } });
+  });
+
+  it('reaches the new selection when a field is edited right after it changed and the studio draws its panels late', async () => {
+    const scaleOf = async (clipId: string): Promise<number> => {
+      const clip = (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.id === clipId)!;
+      return clip.transform.scale.value;
+    };
+    await delayStudioFrames(page, 300);
+    try {
+      // The text clip was added last, and its panel is what the page shows while the play is clicked.
+      await page.locator('[data-clip="playfield-1"]').first().click();
+      // The delay must be in effect: after the click the panel is still the old one, and says so.
+      await page.waitForSelector('[data-studio="inspector"][data-stale]');
+      expect(await page.locator('[data-studio="inspector"][data-stale]').count()).toBe(1);
+      await waitForInspector(page, ['playfield-1']);
+      await setInspectorField(page, 'prop-scale', 150);
+      await expect.poll(() => scaleOf('playfield-1')).toBe(1.5);
+      expect(await scaleOf(id)).toBe(1);
+    } finally {
+      await delayStudioFrames(page, 0);
+    }
   });
 });

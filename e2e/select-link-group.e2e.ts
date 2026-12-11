@@ -178,6 +178,7 @@ describe('selection', () => {
     expect(await startOf('gameplay-audio-1')).not.toBe(audio);
     expect(await startOf('playfield-1')).toBe(picture);
     await page.keyboard.press('Control+KeyZ');
+    await expect.poll(() => startOf('gameplay-audio-1')).toBe(audio);
     await page.keyboard.press('Escape');
   });
 });
