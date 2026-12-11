@@ -63,11 +63,12 @@ export const previewStatus = (page: Page): Promise<PreviewStatus> =>
 /** What `previewStatus` gives. */
 export type PreviewStatus = ReturnType<NonNullable<Window['__ordTestPreview']>['status']>;
 
-/** Polls `read` every 100 ms until `found` accepts what it gives; fails with the last value after `timeout` ms. */
+/** Polls `read` every `intervalMs` until `found` accepts what it gives; fails with the last value after `timeout` ms. */
 async function pollPreview<T>(
   read: () => Promise<T | null>,
   found: (value: T) => boolean,
   timeout: number,
+  intervalMs = 100,
 ): Promise<T> {
   let last: T | null = null;
   try {
@@ -77,7 +78,7 @@ async function pollPreview<T>(
         return last;
       },
       (value): value is T => value !== null && found(value),
-      { timeoutMs: timeout, intervalMs: 100 },
+      { timeoutMs: timeout, intervalMs },
     ).then((value) => value!);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Never matched')) {
@@ -101,6 +102,7 @@ export async function waitForPreview(
   page: Page,
   done: (state: PreviewStatus) => boolean,
   timeout = 60_000,
+  intervalMs = 100,
 ): Promise<Snapshot> {
   const isFull = (state: PreviewStatus): state is Snapshot => 'hash' in state;
   const state = await pollPreview<PreviewStatus>(
@@ -114,6 +116,7 @@ export async function waitForPreview(
     },
     (now) => isFull(now) && done(now),
     timeout,
+    intervalMs,
   );
   return state as Snapshot;
 }
@@ -202,11 +205,16 @@ export function waitForPreviewPixels(
  * The preview's pixels at video time `ms`, once the frame is exactly the video's; `timeout` is
  * how long that may take, ms.
  */
-export async function previewHash(page: Page, ms: number, timeout = 60_000): Promise<string> {
+export async function previewHash(
+  page: Page,
+  ms: number,
+  timeout = 60_000,
+  intervalMs = 100,
+): Promise<string> {
   const index = Math.round(ms / FRAME_MS);
   const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-  const state = await waitForPreview(page, (now) => isExactFrame(now, index), timeout);
+  const state = await waitForPreview(page, (now) => isExactFrame(now, index), timeout, intervalMs);
   exactAfterMs.push(Date.now() - asked);
   return state.hash!;
 }
