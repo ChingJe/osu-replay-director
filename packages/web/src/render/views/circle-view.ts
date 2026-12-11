@@ -48,7 +48,7 @@ export class CircleView implements ObjectView<HitCircle> {
     this.approach.zIndex = -object.index;
     context.layers.objects.addChild(this.container);
     context.layers.approachCircles.addChild(this.approach);
-    this.judgement.attach();
+    this.judgement.attach(object.index);
   }
 
   update(time: number, state: ObjectPlayState, shakeTime: number): void {

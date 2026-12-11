@@ -199,8 +199,8 @@ export class SliderView implements ObjectView<Slider> {
     context.layers.objects.addChild(this.container);
     context.layers.sliderBalls.addChild(this.ballContainer);
     context.layers.approachCircles.addChild(this.approach);
-    this.judgement.attach();
-    this.headSprite.attach();
+    this.judgement.attach(slider.index);
+    this.headSprite.attach(slider.index);
     this.missMarks.attach();
   }
 

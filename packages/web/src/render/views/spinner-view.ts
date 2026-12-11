@@ -185,7 +185,7 @@ export class SpinnerView implements ObjectView<Spinner> {
     this.metreStep = -1;
     this.container.zIndex = -object.index;
     this.context.layers.spinners.addChild(this.container);
-    this.judgement.attach();
+    this.judgement.attach(object.index);
   }
 
   update(time: number, state: ObjectPlayState): void {

@@ -88,7 +88,8 @@ export class SliderMissMarks {
     sprite.alpha = state.alpha;
     sprite.scale.set(circleScale * state.scale);
     sprite.position.set(position.x, position.y);
-    sprite.zIndex = -mark.time;
+    // The latest mark is in front (lazer draws the latest judgement front-most); the slider's index settles equal times.
+    sprite.zIndex = mark.time + slider.index * 1e-7;
     return true;
   }
 

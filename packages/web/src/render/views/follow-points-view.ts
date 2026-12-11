@@ -29,7 +29,12 @@ export class FollowPointsView {
     this.context = context;
   }
 
-  attach(previous: HitObject, next: HitObject): void {
+  /**
+   * Shows the follow points between `previous` and `next`, the pair at `index` in the beatmap.
+   * The index puts the pair's sprites in their own place in the layer, so that where two pairs'
+   * points overlap the one with the higher index is on top whatever order the views were given out in.
+   */
+  attach(previous: HitObject, next: HitObject, index: number): void {
     const from = previous.stackedEndPosition;
     const to = next.stackedPosition;
     this.startX = from.x;
@@ -52,6 +57,7 @@ export class FollowPointsView {
       const sprite = this.sprites[k]!;
       if (k < this.count) {
         sprite.rotation = rotation;
+        sprite.zIndex = index;
         sprite.visible = false;
         layer.addChild(sprite);
       } else {
