@@ -654,6 +654,12 @@ describe('a number field of a new text clip', () => {
   /** The corner of the clip's box: the Position fields show it plus the clip's offset. */
   let origin = { x: 0, y: 0 };
 
+  /** The middle of the field `name`, scrolled into view first (the panel of a text clip has many rows). */
+  async function centreOf(name: string): Promise<{ x: number; y: number }> {
+    await field(name).evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
+    return fieldCentre(field(name));
+  }
+
   /** The clip's saved position as the fields show it. */
   async function savedX(): Promise<number> {
     return origin.x + (await savedElementClip(page, id)).transform.position.value[0];
@@ -680,15 +686,18 @@ describe('a number field of a new text clip', () => {
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
       await page.waitForFunction(() => document.hasFocus());
       await allowPointerLock(page, true);
-      const { x, y } = await fieldCentre(field('prop-position-x'));
+      const { x, y } = await centreOf('prop-position-x');
       await page.mouse.move(x, y);
       await page.mouse.down();
-      await page.mouse.move(x + 30, y, { steps: 5 });
-      await page.waitForFunction(
-        () => document.pointerLockElement?.getAttribute('data-field') === 'prop-position-x',
-      );
-      expect(await field('prop-position-x').getAttribute('data-scrub-locked')).toBe('true');
-      await page.mouse.up();
+      try {
+        await page.mouse.move(x + 30, y, { steps: 5 });
+        await page.waitForFunction(
+          () => document.pointerLockElement?.getAttribute('data-field') === 'prop-position-x',
+        );
+        expect(await field('prop-position-x').getAttribute('data-scrub-locked')).toBe('true');
+      } finally {
+        await page.mouse.up();
+      }
       await page.waitForFunction(() => document.pointerLockElement === null);
     },
   );
@@ -701,12 +710,15 @@ describe('a number field of a new text clip', () => {
 
   it('is taken back by Esc', async () => {
     const before = await savedX();
-    const { x, y } = await fieldCentre(field('prop-position-x'));
+    const { x, y } = await centreOf('prop-position-x');
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 30, y, { steps: 5 });
-    await page.keyboard.press('Escape');
-    await page.mouse.up();
+    try {
+      await page.mouse.move(x + 30, y, { steps: 5 });
+      await page.keyboard.press('Escape');
+    } finally {
+      await page.mouse.up();
+    }
     // The field was not left with the caret in it.
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
     expect(await field('prop-position-x').inputValue()).toBe(String(before));
@@ -715,7 +727,7 @@ describe('a number field of a new text clip', () => {
 
   it('lets a shortcut with Ctrl through while a field is typed in (Ctrl+E exports)', async () => {
     const x = field('prop-position-x');
-    const centre = await fieldCentre(x);
+    const centre = await centreOf('prop-position-x');
     await page.mouse.click(centre.x, centre.y);
     expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
     await page.keyboard.press('Control+KeyE');
@@ -727,7 +739,7 @@ describe('a number field of a new text clip', () => {
 
   it('only focuses the field for a press that does not move, and types a value into it', async () => {
     const x = field('prop-position-x');
-    const centre = await fieldCentre(x);
+    const centre = await centreOf('prop-position-x');
     await page.mouse.click(centre.x, centre.y);
     expect(await x.evaluate((node) => node === document.activeElement)).toBe(true);
     await page.keyboard.type('123');
