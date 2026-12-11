@@ -72,6 +72,18 @@
     "why": "compares frame hashes recorded on one renderer, so no second app may share the GPU"
   },
   {
+    "file": "e2e/leaderboard-follow-sets.e2e.ts",
+    "why": "one of the largest apps of the suite (about 3.3 GB resident, 2.4 GB proportional, at its peak, over four minutes): alone until it is measured beside three workers"
+  },
+  {
+    "file": "e2e/leaderboard-follow-rows.e2e.ts",
+    "why": "one of the largest apps of the suite (about 3.6 GB resident, 2.6 GB proportional, at its peak, over four minutes): alone until it is measured beside three workers"
+  },
+  {
+    "file": "e2e/layout-preset-export.e2e.ts",
+    "why": "seven exports and ffmpeg together peak at about 3.5 GB resident (2.6 GB proportional): alone until it is measured beside three workers"
+  },
+  {
     "file": "e2e/background-windows.e2e.ts",
     "why": "checks that a window is shown without the focus and off the screens, which a second app's windows could confuse"
   },
