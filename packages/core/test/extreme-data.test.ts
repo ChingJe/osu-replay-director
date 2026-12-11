@@ -118,6 +118,22 @@ describe('the extreme data set', () => {
     expect(named('board-one-row').hud['leaderboard.rows']).toHaveLength(1);
   });
 
+  it('has perfect plays: 100.00 % and SS, in gold and in silver with Hidden', () => {
+    for (const name of ['perfect', 'perfect-silver']) {
+      const { scene, hud, thumbnail } = named(name);
+      expect(scene.play.accuracy).toBe(1);
+      expect(scene.play.counts).toMatchObject({ count100: 0, count50: 0, countMiss: 0 });
+      expect(hud).toMatchObject({ 'accuracy.text': '100.00', grade: 'SS' });
+      expect(thumbnail.values.acc).toBe('100.00');
+    }
+    expect(named('perfect').scene.play.grade).toBe('X');
+    expect(named('perfect-silver').scene.play.grade).toBe('XH');
+    expect(named('perfect-silver').scene.play.mods.map((mod) => mod.acronym)).toEqual(['HD']);
+    expect(named('perfect').hud['grade.colour']).not.toEqual(
+      named('perfect-silver').hud['grade.colour'],
+    );
+  });
+
   it('has a failed play with values of 1 to 5', () => {
     const { scene, thumbnail } = named('failed');
     expect(scene.play).toMatchObject({ grade: 'F', pp: null });

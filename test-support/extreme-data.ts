@@ -37,7 +37,8 @@ import type {
   ThumbnailFacts,
 } from '../packages/core/src/index.ts';
 import { sceneFacts } from '../packages/core/src/thumbnail/thumbnail-data.ts';
-import { colourOfHex } from '../packages/core/src/style-packs/run/values.ts';
+import { gradeColour } from '../packages/core/src/grade-colors.ts';
+import { colourOfHex, colourOfNumber } from '../packages/core/src/style-packs/run/values.ts';
 import type { Item, Value } from '../packages/core/src/style-packs/run/values.ts';
 
 /** Where a variant is drawn: the cards, the HUD sets, the thumbnail styles. */
@@ -504,6 +505,41 @@ const BOARD_VARIANTS: readonly ExtremeVariant[] = [
   ),
 ];
 
+/** A play with every note hit at 100.00 %: what an Auto play, or a perfect one, shows. */
+function perfect(name: string, about: string, grade: 'X' | 'XH', modList: AppliedMod[]) {
+  return variant(
+    name,
+    about,
+    scene({
+      play: {
+        grade,
+        accuracy: 1,
+        mods: modList,
+        counts: { count300: 1_200, count100: 0, count50: 0, countMiss: 0 },
+      },
+    }),
+    {
+      accuracy: 1,
+      'accuracy.text': '100.00',
+      grade: 'SS',
+      'grade.colour': colourOfNumber(gradeColour(grade)),
+      'count.great': 1_200,
+      'count.ok': 0,
+      'count.meh': 0,
+      'count.miss': 0,
+    },
+  );
+}
+
+const PERFECT = perfect('perfect', 'accuracy 100.00 % and grade SS, in gold', 'X', []);
+
+const PERFECT_SILVER = perfect(
+  'perfect-silver',
+  'accuracy 100.00 % and grade SS in silver (the grade of a play with Hidden)',
+  'XH',
+  mods('HD'),
+);
+
 /** The play failed with the smallest numbers a card can show. */
 const FAILED = variant(
   'failed',
@@ -551,6 +587,8 @@ export const EXTREME_VARIANTS: readonly ExtremeVariant[] = [
   OLD_REPLAY,
   EMPTY,
   ...BOARD_VARIANTS,
+  PERFECT,
+  PERFECT_SILVER,
   FAILED,
 ];
 
