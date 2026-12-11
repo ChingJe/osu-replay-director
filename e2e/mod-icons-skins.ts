@@ -11,7 +11,7 @@ export const ICON_SKIN = 'Icon Skin';
 export const PLAIN_SKIN = 'Plain Skin';
 
 /** An icon of `width`×`height` pixels with a transparent margin of 10 pixels all around. */
-export function iconPng(
+function iconPng(
   width: number,
   height: number,
   rgb: readonly [number, number, number],
