@@ -11,7 +11,7 @@ import type { Map2 } from './frame-affine.ts';
 export type NodeBox = readonly [number, number, number, number];
 
 /** The box of every group and rectangle of `nodes` (and under them) whose id is in `ids`. */
-export function boxesOfIds(
+function boxesOfIds(
   nodes: readonly FrameNode[],
   ids: ReadonlySet<string>,
   map: Map2 = IDENTITY,
