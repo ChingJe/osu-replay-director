@@ -66,7 +66,9 @@ export function isUnfinishedPlay(
  * What `pp.scores` gets for a replay of the library: the header's counts (and, with Classic and
  * without ScoreV2, the total score) for a stable replay; the full statistics of the score data
  * for a lazer replay, with the maximum statistics when the file stores them (older lazer
- * replays store none). `lazer` is the replay file's score data, unused for stable replays.
+ * replays store none). `lazer` is the replay file's score data, unused for stable replays; the type allows null for a
+ * lazer replay too, which would fall back to the header's counts (the service never asks for it:
+ * a lazer replay without score data gets no input).
  */
 export function scoreInput(
   replay: Pick<ReplayInfo, 'client' | 'mods' | 'score' | 'counts' | 'maxCombo'>,

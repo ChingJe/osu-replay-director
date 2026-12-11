@@ -13,7 +13,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseOsr } from '@ord/core';
+import { parseBeatmap, parseOsr } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../../../test-support/local-data.ts';
@@ -22,11 +22,11 @@ import {
   readPlaysManifest,
   stableSongsFolder,
 } from '../../../test-support/plays-manifest.ts';
-import type { PlaysManifest } from '../../../test-support/plays-manifest.ts';
+import type { PlayCase, PlaysManifest } from '../../../test-support/plays-manifest.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import type { PpScore } from '../src/helper/protocol.ts';
 import { describeReplay } from '../src/model/replays.ts';
-import { scoreInput } from '../src/performance/inputs.ts';
+import { isUnfinishedPlay, scoreInput } from '../src/performance/inputs.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const TIMEOUT = 600_000;
@@ -65,18 +65,26 @@ describeWithLocalData(
         async () => {
           const { calculatorVersion } = await client.ppInfo();
           expect(calculatorVersion).toBe(manifest.calculatorVersion);
-          const finished = manifest.cases.filter((entry) => entry.failed !== true);
+          // The manifest's `failed` flag and the list's own rule (which gives a play no pp) must
+          // agree on every play, so the plays compared are exactly those the list gives a pp.
+          const finished: PlayCase[] = [];
           const labels: string[] = [];
           const inputs: PpScore[] = [];
-          for (const entry of finished) {
+          for (const entry of manifest.cases) {
             const replay = parseOsr(await readFile(playReplayPath(entry.replayFile)));
             const info = describeReplay(replay, path.basename(entry.replayFile));
             expect(info.client, entry.replayFile).toBe(entry.client);
-            labels.push(`${entry.client} ${entry.mods}`);
-            inputs.push(
-              scoreInput(info, path.join(songs, ...entry.osuPath.split('/')), replay.lazer),
+            const beatmapFile = path.join(songs, ...entry.osuPath.split('/'));
+            const objectCount = parseBeatmap(await readFile(beatmapFile, 'utf8')).hitObjects.length;
+            expect(isUnfinishedPlay(info, objectCount), entry.replayFile).toBe(
+              entry.failed === true,
             );
+            if (entry.failed === true) continue;
+            finished.push(entry);
+            labels.push(`${entry.client} ${entry.mods}`);
+            inputs.push(scoreInput(info, beatmapFile, replay.lazer));
           }
+          expect(manifest.cases.length - finished.length).toBeGreaterThan(0);
           // Both clients and a good number of plays must take part.
           expect(finished.length).toBeGreaterThan(10);
           for (const client of ['stable', 'lazer']) {
