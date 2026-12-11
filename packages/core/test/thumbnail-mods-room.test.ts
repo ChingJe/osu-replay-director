@@ -62,28 +62,31 @@ describe.each(SETS)('the mods row of %s', (name, set) => {
   const own = { ...BUILTIN_THEMES[name].fonts } as Fonts;
   for (const fonts of combinations(own)) {
     for (const size of [undefined, 72]) {
-      it.each(ROWS)(`stays in its room in ${JSON.stringify(fonts)}, Mods size ${size ?? 'default'}, with %s`, (mods) => {
-        const theme = { ...BUILTIN_THEMES[name], fonts };
-        const frame = thumbnailFrame(
-          set,
-          size === undefined ? {} : { modsSize: size },
-          played(0, 0, { ...WEBSITE_VALUES, mods }),
-          {},
-          {},
-          fontMeasurer(fonts),
-          null,
-          theme,
-        );
-        const plates = modPlates(frame);
-        expect(plates.length).toBeGreaterThan(0);
-        // A hair of slack for the whole-pixel steps of the shrink.
-        for (const [x0, , x1] of plates) {
-          expect(x0).toBeGreaterThanOrEqual(LEFT - 0.01);
-          expect(x1).toBeLessThanOrEqual(RIGHT + 0.01);
-        }
-        const texts = textsOf(frame, 'mod-text').concat(textsOf(frame, 'mod-badge-text'));
-        expect(texts.length).toBe(plates.length);
-      });
+      it.each(ROWS)(
+        `stays in its room in ${JSON.stringify(fonts)}, Mods size ${size ?? 'default'}, with %s`,
+        (mods) => {
+          const theme = { ...BUILTIN_THEMES[name], fonts };
+          const frame = thumbnailFrame(
+            set,
+            size === undefined ? {} : { modsSize: size },
+            played(0, 0, { ...WEBSITE_VALUES, mods }),
+            {},
+            {},
+            fontMeasurer(fonts),
+            null,
+            theme,
+          );
+          const plates = modPlates(frame);
+          expect(plates.length).toBeGreaterThan(0);
+          // A hair of slack for the whole-pixel steps of the shrink.
+          for (const [x0, , x1] of plates) {
+            expect(x0).toBeGreaterThanOrEqual(LEFT - 0.01);
+            expect(x1).toBeLessThanOrEqual(RIGHT + 0.01);
+          }
+          const texts = textsOf(frame, 'mod-text').concat(textsOf(frame, 'mod-badge-text'));
+          expect(texts.length).toBe(plates.length);
+        },
+      );
     }
   }
 });

@@ -331,24 +331,37 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const out: string[] = [];
     const rows = [
       ...frames
-        .filter((entry) => entry.found.surface === 'thumbnail' && entry.found.where.includes('heavy-mods'))
-        .map((entry) => ({ look: entry.found.look, font: 'own', texts: entry.texts, plates: entry.plates })),
+        .filter(
+          (entry) =>
+            entry.found.surface === 'thumbnail' && entry.found.where.includes('heavy-mods'),
+        )
+        .map((entry) => ({
+          look: entry.found.look,
+          font: 'own',
+          texts: entry.texts,
+          plates: entry.plates,
+        })),
       ...wideFonts.filter((entry) => entry.where === 'heavy-mods'),
     ];
     for (const row of rows) {
       const chips = row.texts.filter((box) => /^mod(-badge)?-text$/.test(box.id ?? ''));
       if (row.plates.length === 0 || chips.length !== row.plates.length) {
-        out.push(`${row.look} ${row.font}: ${row.plates.length} plates, ${chips.length} chip texts`);
+        out.push(
+          `${row.look} ${row.font}: ${row.plates.length} plates, ${chips.length} chip texts`,
+        );
         continue;
       }
       for (const [x0, , x1] of row.plates) {
         if (x0 < left - 0.5 || x1 > right + 0.5) {
-          out.push(`${row.look} ${row.font}: a plate is at ${x0.toFixed(1)}..${x1.toFixed(1)}, not in ${left}..${right}`);
+          out.push(
+            `${row.look} ${row.font}: a plate is at ${x0.toFixed(1)}..${x1.toFixed(1)}, not in ${left}..${right}`,
+          );
         }
       }
       for (const chip of chips) {
         const plate = row.plates.find((box) => chip.x0 >= box[0] - 0.5 && chip.x1 <= box[2] + 0.5);
-        if (plate === undefined) out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
+        if (plate === undefined)
+          out.push(`${row.look} ${row.font}: "${chip.text}" is not on a plate`);
       }
     }
     expect(rows.length).toBeGreaterThanOrEqual(12);
@@ -361,7 +374,10 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const out: string[] = [];
     const rows = [
       ...frames
-        .filter((entry) => entry.found.surface === 'thumbnail' && entry.found.where.includes('big-numbers'))
+        .filter(
+          (entry) =>
+            entry.found.surface === 'thumbnail' && entry.found.where.includes('big-numbers'),
+        )
         .map((entry) => ({ look: entry.found.look, font: 'own', texts: entry.texts })),
       ...wideFonts.filter((entry) => entry.where === 'big-numbers'),
     ];
@@ -373,7 +389,9 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         continue;
       }
       if (stars.x1 > 812 + 0.5 || pp.x0 < stars.x1) {
-        out.push(`${row.look} ${row.font}: the rating ends at ${stars.x1.toFixed(1)}, the pp starts at ${pp.x0.toFixed(1)}`);
+        out.push(
+          `${row.look} ${row.font}: the rating ends at ${stars.x1.toFixed(1)}, the pp starts at ${pp.x0.toFixed(1)}`,
+        );
       }
     }
     expect(rows.length).toBeGreaterThanOrEqual(12);
