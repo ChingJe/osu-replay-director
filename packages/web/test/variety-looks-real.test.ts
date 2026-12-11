@@ -49,7 +49,8 @@ describeWithLocalData(
       cases = varietyCases();
       looks = varietyLookCases(cases);
       checked = checkVariety(looks);
-    });
+      // Every look in every case is a few thousand frames: seconds alone, longer on a busy machine.
+    }, 120_000);
 
     it('has a case for every player, beatmap, score and leaderboard place of the recording, named by category', () => {
       const names = cases.map((one) => one.name);
