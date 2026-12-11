@@ -531,6 +531,44 @@ describe('layout presets', () => {
     expect(await page.isVisible('[data-studio="drop-tip"]')).toBe(false);
   });
 
+  it('bring the Widgets folder back when a layout preset saved with its tracks is applied', async () => {
+    const choose = async (key: string): Promise<void> => {
+      await page.click('[data-tab="layouts"]');
+      await page.click(`[data-layout-preset="${key}"]`);
+      await page.waitForSelector(`[data-layout-preset="${key}"][aria-pressed="true"]`);
+    };
+    const inWidgets = (timeline: { video: { id: string; group: string | null }[] }): string[] =>
+      timeline.video
+        .filter((track) => track.group === 'widgets' && track.id !== 'countdown')
+        .map((track) => track.id);
+    await choose('builtin:showcase');
+    const first = await savedWhen(page, (timeline) =>
+      timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    const widgets = inWidgets(first);
+    expect(widgets.length).toBeGreaterThan(1);
+    // The look saved with its tracks, then No HUD applied over it: the widgets and their folder go.
+    await page.click('[data-studio="save-layout-preset"]');
+    await nameDialog('With widget tracks');
+    const full = await layoutPresetNamed(page, 'With widget tracks');
+    await choose('builtin:no-hud');
+    const without = await savedWhen(
+      page,
+      (timeline) => !timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    expect(widgets.some((id) => without.video.some((track) => track.id === id))).toBe(false);
+    // The saved layout preset applied over it brings the widget tracks back, in their folder.
+    await choose(`layoutPreset:${full.id}`);
+    const back = await savedWhen(page, (timeline) =>
+      timeline.groups.some((group) => group.id === 'widgets'),
+    );
+    expect(inWidgets(back)).toEqual(widgets);
+    expect(back.groups.find((group) => group.id === 'widgets')).toMatchObject({
+      name: 'Widgets',
+      collapsed: true,
+    });
+  });
+
   it('apply a layout preset with more clips than a time line may have: what fits, what was left out, one undo', async () => {
     const before = (await savedProject(page)).project.timeline;
     const stored = await invoke(page, 'layoutPresets.save', {

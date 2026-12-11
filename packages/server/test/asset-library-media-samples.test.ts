@@ -5,32 +5,51 @@
  * kind that was not asked for is refused. The files are the local data folder's media samples,
  * made by `scripts/make-media-samples.mjs`.
  */
-import { mkdir } from 'node:fs/promises';
+import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetType } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../../../test-support/local-data.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
-import { inProcessChecks } from '../src/assets/media-check.ts';
+import { createMediaIndexer } from '../src/media/media-indexer.ts';
+import type { MediaIndexer } from '../src/media/media-indexer.ts';
+import { createMediaInspector } from '../src/media/inspector.ts';
+import type { MediaInspector } from '../src/media/inspector.ts';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const MEDIA: readonly AssetType[] = ['mp4', 'webm', 'mov', 'mkv', 'm4a'];
 
 let root: string;
 let library: AssetLibrary;
+let inspector: MediaInspector;
+let indexer: MediaIndexer;
 
 beforeEach(async () => {
   root = await makeTempRoot();
   const folder = path.join(root, 'assets');
   await mkdir(folder, { recursive: true });
+  // As the application builds it: the files are read by the worker threads, and the index of a
+  // file the library keeps is kept in the cache.
+  inspector = createMediaInspector({ workerFile: mediaWorkers().mediaWorker });
+  indexer = createMediaIndexer({
+    folder: path.join(root, 'media-index'),
+    resolveFile: async () => null,
+    workerFile: mediaWorkers().indexWorker,
+  });
   library = new AssetLibrary({
     folder: () => folder,
     inUse: async () => [],
-    media: inProcessChecks,
+    media: {
+      inspect: (file) => inspector.inspect(file),
+      index: (file, key, keep) => (keep ? indexer.ensure(key, file) : indexer.verify(file)),
+    },
   });
 });
 
 afterEach(async () => {
+  await indexer.close();
+  await inspector.close();
   await removeTempRoot(root);
 });
 
@@ -55,6 +74,10 @@ describeWithLocalData('adding media files', [LOCAL_FILES.mediaSampleManifest], (
       const info = await library.addFile(sample(name), MEDIA);
       expect(info, name).toMatchObject({ type, name });
       expect(info.durationMs, name).toBeGreaterThan(1000);
+      // A movie's index is kept for the windows that read it by range.
+      if (['mp4', 'webm', 'mkv'].includes(type) && name !== 'opus.mka') {
+        await expect(access(indexer.fileOf(info.sha256)), name).resolves.toBeUndefined();
+      }
     }
     expect((await library.list()).map((asset) => asset.type)).toEqual(
       expect.arrayContaining(['mkv', 'm4a', 'mp4', 'webm']),
@@ -77,8 +100,8 @@ describeWithLocalData('adding media files', [LOCAL_FILES.mediaSampleManifest], (
   });
 
   it('refuses a kind that was not asked for', async () => {
-    await expect(library.addFile(sample('mono.m4a'), ['mp4', 'webm'])).rejects.toBeInstanceOf(
-      Error,
-    );
+    await expect(library.addFile(sample('mono.m4a'), ['mp4', 'webm'])).rejects.toMatchObject({
+      code: 'UNSUPPORTED_TYPE',
+    });
   });
 });

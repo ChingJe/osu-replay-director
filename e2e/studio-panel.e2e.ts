@@ -1,7 +1,7 @@
 // End-to-end check of the studio's property panel and library on a synthetic map played by Auto:
 // the panel for the project, a clip, a group row and several clips; the number fields of a clip
 // (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
-// history, a keyframe at the playhead for a property that has keys; the pointer lock, the
+// history, a keyframe at the playhead for a property that has keys; the
 // limits of opacity, Esc, shortcuts and typing in a field, and a field edited just after the
 // selection changed); the Media tab, adding a
 // sound file as a clip and a picture as an element; a file taken out of the library (the clip
@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
-import { dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
+import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -682,6 +682,8 @@ describe('a number field of a new text clip', () => {
   });
 
   it('is taken back by Esc', async () => {
+    // A real pointer lock would take the pointer away from the drag below.
+    await allowPointerLock(page, false);
     const before = await savedX();
     const { x, y } = await centreOf('prop-position-x');
     await page.mouse.move(x, y);
