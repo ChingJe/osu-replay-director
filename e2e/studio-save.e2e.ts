@@ -13,6 +13,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
+import { leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -204,8 +205,7 @@ describe('the save state in the header', () => {
     await page.keyboard.press('Control+KeyS');
     await waitForState('saved');
     expect(await hasFile()).toBe(true);
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     // The file goes in the file manager's way: the app is not told.
     const folder = path.join(launched!.dataDir, 'projects');
     const files = await readdir(folder);

@@ -12,6 +12,7 @@ import { settledBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { clickOnScreen, leaveToLibrary } from './screen-report.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -361,11 +362,14 @@ describe('the timeline', () => {
   });
 
   it('makes a new timeline, and says so, for a stored one that is badly shaped', async () => {
-    await page.click('button:has-text("Library")');
+    // Leaving the studio takes a moment (what it holds is written first). The file is changed
+    // only once the library shows the play's detail, so that no write of the studio's own can
+    // meet the patch, and a play that cannot be started says where the screen is.
+    await leaveToLibrary(page, '#detail[data-state="ready"] #play-button');
     await patchSavedProject(page, (project) => {
       delete (project.timeline as { audio?: unknown }).audio;
     });
-    await page.click('#play-button');
+    await clickOnScreen(page, '#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.waitForSelector('.toast:has-text("could not be used")');
     expect((await saved()).audio.length).toBeGreaterThan(0);
