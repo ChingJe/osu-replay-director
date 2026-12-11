@@ -66,7 +66,7 @@ export async function clickOnScreen(page: Page, selector: string, timeout = 30_0
 }
 
 /** Waits for `selector` to be on the page; fails with what the screen shows when it is not in `timeout` ms. */
-export async function waitOnScreen(page: Page, selector: string, timeout = 30_000): Promise<void> {
+async function waitOnScreen(page: Page, selector: string, timeout = 30_000): Promise<void> {
   try {
     await page.waitForSelector(selector, { timeout });
   } catch (error) {
@@ -75,4 +75,14 @@ export async function waitOnScreen(page: Page, selector: string, timeout = 30_00
       cause: error,
     });
   }
+}
+
+/**
+ * Leaves the studio by its Library button and waits until the library shows `ready` (the library
+ * screen by default). Leaving is asynchronous (what the studio holds is written first), so a
+ * test that acts on the library or on the saved files waits through this.
+ */
+export async function leaveToLibrary(page: Page, ready = '.library-top'): Promise<void> {
+  await page.click('button:has-text("Library")');
+  await waitOnScreen(page, ready);
 }

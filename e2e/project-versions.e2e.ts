@@ -17,6 +17,7 @@ import type { SavedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
+import { leaveToLibrary } from './screen-report.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -243,8 +244,7 @@ describe('the versions of a play', () => {
     const versions = await listed();
     const last = versions[0]!.meta!.name;
     expect(last).toBe(`${title} 2`);
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     // A search is left in the box (it keeps the beatmap, and would keep no project).
     await page.fill('#library-search', 'ar>=0');
     await page.click('#play-button');
@@ -436,8 +436,7 @@ describe('the versions of a play', () => {
     ).toBe(true);
     await page.setViewportSize({ width: 1920, height: 1080 });
     // Leaving without another edit writes them.
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     await expect
       .poll(
         async () =>
