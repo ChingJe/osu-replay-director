@@ -28,10 +28,6 @@ const NAME_SHRUNK_TO_FIT =
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
 
-/** For the grade box of the stand-in avatar, which sticks out on Windows only. */
-const GRADE_BOX_WINDOWS =
-  'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
-
 /** For the mods of a row of an extreme combination (eight mods, sixteen characters), which are written whole. */
 const MODS_SHRUNK_TO_FIT =
   'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
