@@ -58,7 +58,7 @@ async function pressBlock(block: Locator): Promise<void> {
     for (let at = rect.left + 0.5; at < rect.right; at += 1) {
       const top = document.elementFromPoint(at, y);
       if (top?.closest('.tl-transition') === node) return { x: at, over: '' };
-      over.add(top === null ? 'nothing' : `${top.tagName}.${String(top.className)}`);
+      over.add(top === null ? 'nothing' : `${top.tagName}.${top.getAttribute('class') ?? ''}`);
     }
     const scroller = document.querySelector('[data-studio="timeline-scroll"]')!;
     const where = JSON.stringify({
