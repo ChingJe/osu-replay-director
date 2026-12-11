@@ -27,16 +27,19 @@ const BAR = {
   nameSize: 22,
 } as const;
 
-/** What a letter of the grade is given, as a share of the value's size. */
-const GRADE_LETTER = BAR.value * 0.75;
-/** The room of the grade: a letter's room for each letter it has (SS has two). */
-const GRADE_ROOM = `length(grade ?? '') * ${GRADE_LETTER}`;
+/**
+ * The room of the grade, as an expression: a letter of the value's size has the room of three
+ * quarters of its size; the two letters of SS the room they take in the widest font, so that the
+ * accuracy keeps the rest.
+ */
+const GRADE_ROOM = `match(length(grade ?? ''), 1, ${BAR.value * 0.75}, 32)`;
 /**
  * The room of the accuracy: what is left between the score, which ends `BAR.second` from the
- * right edge, and the grade, after a gap of 8 px to the score and 10 px to the grade, so that a
- * full "100.00%" with a two-letter grade is drawn smaller instead of running into the score.
+ * right edge, and the grade, after a gap of 4 px to the score and 10 px to the grade. A full
+ * "100.00%" with a two-letter grade is drawn smaller only where a font is wider than the room,
+ * instead of running into the score.
  */
-const ACCURACY_ROOM = `${BAR.second - BAR.edge - 8 - 10} - ${GRADE_ROOM}`;
+const ACCURACY_ROOM = `${BAR.second - BAR.edge - 4 - 10} - ${GRADE_ROOM}`;
 
 /** A small label above an item, held by its left (`left`) or right edge at `x`. */
 function label(text: string, x: number | string, align: 'left' | 'right'): StyleNode {
