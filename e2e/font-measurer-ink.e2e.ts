@@ -3,6 +3,7 @@
 // each font, weight and slant, and fails when a font file or PixiJS moves them.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FONT_IDS } from '../packages/core/src/theme/theme.ts';
+import { FLAT_GLYPHS, OVERSHOOT } from '../test-support/frame-text-boxes.ts';
 import { fontWidths } from '../test-support/font-widths.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
@@ -56,5 +57,40 @@ describe('the ascent and descent of the measurer that knows the fonts', () => {
     }
     expect(looked).toBe(FONT_IDS.length * 2 * WEIGHTS.length);
     expect(wrong).toEqual([]);
+  });
+
+  it('draws every letter the glyph rule accepts between the baseline and the capital height', async () => {
+    const accepted = [...'ABCDEFGHIKLMNOPRSTUVWXYZ0123456789 .:#%+-/x'].filter(
+      (character) => character !== ' ' && FLAT_GLYPHS.test(character),
+    );
+    const outside: string[] = [];
+    let looked = 0;
+    // Newsreader is held by its box, not by its glyphs (see `FLAT_GLYPHS`).
+    const fonts = FONT_IDS.filter((font) => font !== 'newsreader');
+    for (const font of fonts) {
+      for (const italic of [false, true]) {
+        for (const weight of [400, 800]) {
+          const real = await harness.page.evaluate(
+            ([id, size, wanted, slanted, characters]) =>
+              window.__lookChecks!.glyphInk(id, size, wanted, slanted, characters),
+            [font, SIZE, weight, italic, accepted] as const,
+          );
+          // The checker's range: the capital height and the overshoot, a share of the font box.
+          const slack = real.box * OVERSHOOT;
+          for (const { character, up, down } of real.ink) {
+            looked += 1;
+            if (up > real.capHeight + slack + 0.5 || down > slack + 0.5) {
+              outside.push(
+                `${font} ${weight}${italic ? ' italic' : ''} "${character}": up ${up.toFixed(1)} (capital ${real.capHeight.toFixed(1)}, slack ${slack.toFixed(1)}), down ${down.toFixed(1)}`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(looked).toBe(fonts.length * 4 * accepted.length);
+    // The slash is left out of the rule because it leaves the range in most fonts.
+    expect(FLAT_GLYPHS.test('/')).toBe(false);
+    expect(outside).toEqual([]);
   });
 });

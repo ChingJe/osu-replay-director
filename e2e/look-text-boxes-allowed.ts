@@ -9,8 +9,9 @@ import { allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
 
 /**
- * For a font box taller than its pack. Most of the entries are for Linux only: the font box of
- * the Windows system font does not reach past the pack's edge there.
+ * For a font box taller than its pack, of a text that is held by its font box because it may have
+ * a descender (a comma in a figure). Linux only: the font box of the Windows system font does not
+ * reach past the pack's edge there. A text of capitals and digits only is held by its glyphs.
  */
 const FONT_BOX_TALLER =
   "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.";
@@ -26,10 +27,6 @@ const NAME_SHRUNK_TO_FIT =
 /** For a long figure that is squeezed to fit the space the pack leaves for it. */
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
-
-/** For the grade box of the stand-in avatar, which sticks out on Windows only. */
-const GRADE_BOX_WINDOWS =
-  'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
 
 /** For the mods of a row of an extreme combination (eight mods, sixteen characters), which are written whole. */
 const MODS_SHRUNK_TO_FIT =
@@ -100,10 +97,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   },
   ...(
     [
-      ['clipped', 'accuracy-follow'],
       ['clipped', 'stats-follow'],
-      ['outside-backing', 'accuracy'],
-      ['outside-backing', 'accuracy-follow'],
       ['outside-backing', 'stats'],
       ['outside-backing', 'stats-follow'],
     ] as const
@@ -133,47 +127,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     platforms: ['linux', 'win32'],
     reason: MODS_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline', 'arcade'], {
-    rule: 'same-row',
-    a: 'grade',
-    b: 'caption-accent',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    platforms: ['linux', 'win32'],
-    reason:
-      'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
-  }),
-  ...allow('builtin:accuracy', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'grade',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:accuracy', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'percent',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['extreme', 'ordinary'],
-    reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:accuracy', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'value',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['extreme', 'ordinary'],
-    reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:bpm', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'value',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['extreme', 'ordinary'],
-    reason: FONT_BOX_TALLER,
-  }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-1',
@@ -187,42 +140,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: FIGURE_SQUEEZED,
-  }),
-  ...allow('builtin:leaderboard', ['block'], {
-    rule: 'outside-backing',
-    a: 'grade',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason: GRADE_BOX_WINDOWS,
-  }),
-  ...allow('builtin:leaderboard', ['block'], {
-    rule: 'outside-backing',
-    a: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason: GRADE_BOX_WINDOWS,
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner, which ends at the picture's edge, overlap by more than half their height, so they count as one row, and by about 1 to 3.5 px across (the letters themselves keep their side bearings).",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial',
-    b: 'grade',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner overlap by more than half their height, so they count as one row, and by under 3 px across (on Linux they only stack, see the entry for that).",
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'squashed',
@@ -245,30 +162,10 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'initial',
     b: 'grade',
     measurers: ['real-font'],
-    platforms: ['linux'],
+    platforms: ['linux', 'win32'],
     tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial',
-    b: 'grade',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner, which ends at the picture's edge, overlap by about 2 px across in the real font (they count as one row there).",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'same-row',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner, which ends at the picture's edge, overlap by about 2 px across in the real font (they count as one row there).",
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'stacked',
@@ -277,6 +174,16 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     platforms: ['linux'],
     tiers: ['ordinary'],
+    reason:
+      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'stacked',
+    a: 'initial-follow',
+    b: 'grade-follow',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),
@@ -308,40 +215,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:stars', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'value',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['extreme', 'ordinary'],
-    reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:thumbnail', ['arcade'], {
-    rule: 'outside-pack',
-    a: 'result-text',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The result's text box is taller than its glyphs and reaches under 2 px past the top of the picture; the drawn glyphs do not.",
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'combo-text',
-    b: 'grade',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "Checker limit: the box of the big grade letter (the font's ascent and descent at a very large size) reaches up past the rule that carries the combo; the drawn letter does not touch it.",
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
-    rule: 'same-row',
-    a: 'grade',
-    b: 'caption-plain',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
