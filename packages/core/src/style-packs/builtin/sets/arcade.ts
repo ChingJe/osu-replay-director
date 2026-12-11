@@ -22,6 +22,7 @@ export const ARCADE_TOKENS: SetTokens = {
   description:
     'Slanted plates, rings and chips along the top and bottom and in the side columns, clear of the playfield, moving with the beat.',
   theme: ARCADE_THEME,
+  fitSpacing: 0.04,
   shadow: { x: 3, y: 3 },
   slant: 16,
   ramp: { label: 13, secondary: 20, primary: 28 },

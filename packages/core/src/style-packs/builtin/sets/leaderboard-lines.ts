@@ -40,7 +40,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const detailsGap = 12;
   const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
-    setLabel(tokens, { ...spec, colour: spec.colour ?? muted, shrink: 'both' });
+    setLabel(tokens, { ...spec, colour: spec.colour ?? muted, shrink: 'both', fitsSpacing: true });
   return {
     type: 'group',
     id: 'content',

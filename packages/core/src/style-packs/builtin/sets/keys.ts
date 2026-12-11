@@ -183,6 +183,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
               id: `speed-unit-${index}`,
               visible: 'var(--bpm)',
               text: 'bpm',
+              fitsSpacing: true,
               x: fromLeft(tokens.keys.speedUnit.x),
               y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
             }),

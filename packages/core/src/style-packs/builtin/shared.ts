@@ -22,6 +22,17 @@ const SHADOW_DISTANCE = 2;
  */
 export const ONE_LINE_FLOOR = 0.7;
 
+/** The `fitSpacing` of a text that keeps the room it has at a letter spacing of `em` em. */
+export function fitSpacingIn(em: number): string {
+  return `${em}em`;
+}
+
+/**
+ * The letter spacing, in em, the labels of the standalone styles that read the theme's spacing
+ * were made for: the spacing of the theme the layout presets draw them with (the Showcase's).
+ */
+export const STANDALONE_FIT_SPACING = 0.08;
+
 /**
  * The properties of a text that fits one line in `room` (px): shrunk evenly down to `floor`,
  * and, where it is still too wide, cut and ended with an ellipsis. For titles, versions and
@@ -263,6 +274,8 @@ export function themeLabel(spec: {
   readonly y: number | string;
   readonly size: number;
   readonly colour?: string;
+  /** Drawn smaller, not wider, at a letter spacing wider than the standalone styles were made for. */
+  readonly fitsSpacing?: boolean;
 }): StyleNode {
   return {
     type: 'text',
@@ -274,6 +287,7 @@ export function themeLabel(spec: {
     size: spec.size,
     weight: 600,
     letterSpacing: `theme.letterSpacing * ${spec.size}`,
+    ...(spec.fitsSpacing === true ? { fitSpacing: fitSpacingIn(STANDALONE_FIT_SPACING) } : {}),
     colour: spec.colour ?? 'theme.muted',
     uppercase: 'theme.uppercase',
   };

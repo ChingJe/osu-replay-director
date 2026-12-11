@@ -1,5 +1,11 @@
 import type { StyleNode } from '../types.ts';
-import { builtinManifest, cornerMarks, plateNodes } from './shared.ts';
+import {
+  STANDALONE_FIT_SPACING,
+  builtinManifest,
+  cornerMarks,
+  fitSpacingIn,
+  plateNodes,
+} from './shared.ts';
 
 /** The layout in pixels: the box, the gap between the lanes, the key's label box, the bars' inset. */
 const BOX = { width: 360, height: 96 } as const;
@@ -113,6 +119,7 @@ function lane(index: 1 | 2): StyleNode {
         size: 12,
         weight: 600,
         letterSpacing: 'theme.letterSpacing * 12',
+        fitSpacing: fitSpacingIn(STANDALONE_FIT_SPACING),
         colour: 'theme.muted',
       },
     ],

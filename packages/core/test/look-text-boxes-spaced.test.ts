@@ -1,46 +1,77 @@
 /**
- * The text box checks with the widest text a theme can ask for: each card and each pack of the
- * sets, in every state (the extreme data set among them), with the letters spaced by 0.5 em and
- * the labels in capitals. A pack drawn in its own theme is checked in `look-text-boxes.test.ts`;
- * here what a person can change the theme to is looked at, and the problems that come only with
- * such a theme are listed in `look-text-boxes-spaced-allowed.ts`.
- *
- * The widths of the fonts are not checked here: the measurers of the unit tests do not know fonts
- * (every letter is as wide in any of them), so the width of a font's own letters is looked at where
- * the renderer measures the real fonts.
+ * The text box checks with the widest text a theme can ask for (letters spaced by 0.5 em, labels in
+ * capitals) on each style in each theme a built-in layout preset draws it with: the cards, the
+ * packs of the sets, the thumbnails and the standalone styles of the presets. With the two
+ * measurers that do not know fonts the problems must be those of the usual list
+ * (`look-text-boxes-allowed.ts`); with the measurer that knows the shipped fonts (in the fonts of
+ * that theme) there must be none that the style does not have at the spacing it was made for,
+ * with capitals too. The same with every combination of fonts is in the other
+ * `look-text-boxes-spaced-*` tests.
  */
 import { describe, expect, it } from 'vitest';
-import { shapeProblems, staleEntries, unlisted } from '../../../test-support/look-allowlist.ts';
-import type { ComponentTheme } from '../src/theme/theme.ts';
-import { checkAll } from './look-checks.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { unlisted } from '../../../test-support/look-allowlist.ts';
+import type { Checked } from '../../../test-support/look-allowlist.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import type { LookCase } from './look-cases.ts';
 import { ALLOWED } from './look-text-boxes-allowed.ts';
-import { ALLOWED_SPACED } from './look-text-boxes-spaced-allowed.ts';
+import { designSpacingOf, presetCases, spacedTheme, widest } from './look-spacing.ts';
+import { MEASURER } from './style-pack-run-fixtures.ts';
 
-/** The theme with the letters spaced as far as a theme can and the labels in capitals. */
-function widest(theme: ComponentTheme): ComponentTheme {
-  return { ...theme, text: { ...theme.text, letterSpacing: 0.5, uppercaseLabels: true } };
-}
+const WIDEST = presetCases((theme) => widest(theme));
 
-const CHECKED = checkAll(widest);
+describe('the text boxes of the built-in styles with the widest letter spacing and capital labels', () => {
+  it('cover every style in every theme the layout presets draw it with', () => {
+    expect(WIDEST.length).toBeGreaterThan(1000);
+    const showcase = WIDEST.filter((one) => one.pack === 'builtin:combo.box');
+    expect(showcase.length).toBeGreaterThan(0);
+    // The Arc cards are drawn with three themes: Stable+ and No HUD, Showcase, and Arc's own.
+    const themes = new Set(
+      WIDEST.filter((one) => one.pack === 'builtin:playerCard.arc').map(
+        (one) => one.request.theme.baseId,
+      ),
+    );
+    expect([...themes].sort()).toEqual(['arc', 'classic', 'director']);
+  });
 
-describe('the text boxes of the built-in styles in a theme with the widest letter spacing and capital labels', () => {
-  it('are checked with both measurers and both tiers of states', () => {
-    expect(CHECKED.length).toBeGreaterThan(500);
-    for (const measurer of ['fixed-width', 'pessimistic'] as const) {
-      for (const tier of ['ordinary', 'extreme'] as const) {
-        expect(CHECKED.some((entry) => entry.measurer === measurer && entry.tier === tier)).toBe(
-          true,
-        );
+  it('have no overlap, overflow or squeeze that the usual list of known ones does not name (fixed and wide letters)', () => {
+    const checked: Checked[] = WIDEST.flatMap((one) =>
+      (
+        [
+          ['fixed-width', MEASURER],
+          ['pessimistic', PESSIMISTIC_MEASURER],
+        ] as const
+      ).map(([measurer, measuring]) => ({
+        pack: one.pack,
+        where: one.where,
+        tier: one.tier,
+        measurer,
+        report: checkTextBoxes(one.frame(measuring, one.moments[0]!), one.box),
+      })),
+    );
+    expect(unlisted(checked, ALLOWED)).toEqual([]);
+  });
+
+  it('have no problem in the fonts of the theme that they do not have at the spacing they were made for', () => {
+    const extra: string[] = [];
+    const baseline = presetCases((theme, pack) => {
+      const design = designSpacingOf(pack);
+      return design === null ? widest(theme) : spacedTheme(theme, theme.fonts, design);
+    });
+    const key = (one: LookCase, rule: string, a: string, b: string | null): string =>
+      `${one.pack} | ${one.request.theme.baseId} | ${one.where} | ${rule} | ${a} | ${b ?? ''}`;
+    const problemsOf = (cases: LookCase[]): Set<string> => {
+      const found = new Set<string>();
+      for (const one of cases) {
+        const measuring = fontMeasurer(one.request.theme.fonts);
+        const report = checkTextBoxes(one.frame(measuring, one.moments[0]!), one.box);
+        for (const v of report.violations) found.add(key(one, v.rule, v.a, v.b));
       }
-    }
-  });
-
-  it('have no overlap, overflow or squeeze that is not on a list of known ones', () => {
-    expect(unlisted(CHECKED, [...ALLOWED, ...ALLOWED_SPACED])).toEqual([]);
-  });
-
-  it('leave no entry of the list of the spaced themes that does not match where it says it does', () => {
-    expect(staleEntries(CHECKED, ALLOWED_SPACED, process.platform)).toEqual([]);
-    expect(shapeProblems(ALLOWED_SPACED, ['fixed-width', 'pessimistic'])).toEqual([]);
+      return found;
+    };
+    const base = problemsOf(baseline);
+    for (const found of problemsOf(WIDEST)) if (!base.has(found)) extra.push(found);
+    expect(extra).toEqual([]);
   });
 });

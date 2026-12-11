@@ -269,6 +269,7 @@ function badgesRow(context: PartContext): PanelRow {
         colour: 'theme.muted',
         flat: true,
         caption: true,
+        fitsSpacing: true,
       }),
       {
         type: 'repeat',
@@ -402,6 +403,7 @@ function factsRow(context: PartContext): PanelRow {
           id: 'facts',
           width: WIDTH - 60,
           size: 30,
+          fitsSpacing: true,
           enter: { delay: 1100, duration: 300, step: 90 },
           facts: PLAYER_FACTS.map(({ id, field, name }) => ({
             id,
@@ -547,6 +549,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       colour: 'theme.muted',
                       flat: true,
                       caption: true,
+                      fitsSpacing: true,
                     }),
                     cardText(context, {
                       id: 'np-title',

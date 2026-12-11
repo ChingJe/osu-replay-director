@@ -49,7 +49,13 @@ function rowChildren(): StyleNode[] {
       fill: 'var(--highlight)',
     },
     {
-      ...themeLabel({ id: 'rank', text: '{item.rank.text}', y: 'var(--middle)', size: 11 }),
+      ...themeLabel({
+        id: 'rank',
+        text: '{item.rank.text}',
+        y: 'var(--middle)',
+        size: 11,
+        fitsSpacing: true,
+      }),
       x: ROW.padding,
       maxWidth: rankRoom(RANK_MAX_WIDTH, RANK_TIGHT_WIDTH),
     },

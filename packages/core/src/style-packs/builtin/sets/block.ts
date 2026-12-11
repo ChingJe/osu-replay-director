@@ -11,6 +11,7 @@ export const BLOCK_TOKENS: SetTokens = {
   description:
     'Square black blocks along the top and bottom and in the side columns, clear of the playfield.',
   theme: BLOCK_THEME,
+  fitSpacing: 0.12,
   shadow: null,
   slant: 0,
   ramp: { label: 13, secondary: 20, primary: 28 },

@@ -12,6 +12,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
   description:
     'Light type with no plates: thin rules, small labels over the numbers, along the top and bottom and in the side columns, clear of the playfield.',
   theme: HAIRLINE_THEME,
+  fitSpacing: 0.2,
   shadow: null,
   slant: 0,
   ramp: { label: 12, secondary: 20, primary: 28 },

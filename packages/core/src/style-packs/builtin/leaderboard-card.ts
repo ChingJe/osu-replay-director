@@ -128,6 +128,7 @@ function cardChildren(step: string): StyleNode[] {
         text: "{item.rank == null ? '—' : '#' + item.rank.text} · {item.accuracy.text}%",
         y: `${MIDDLE} + 13`,
         size: 12,
+        fitsSpacing: true,
       }),
       x: TEXT_X,
     },

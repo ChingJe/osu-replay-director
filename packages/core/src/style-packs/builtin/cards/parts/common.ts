@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { oneLine } from '../../shared.ts';
+import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
@@ -38,6 +38,13 @@ export interface CardTextSpec {
   readonly font?: 'display' | 'body' | 'numbers';
   /** A label above a value: in the theme's letter spacing and capitals. */
   readonly caption?: boolean;
+  /**
+   * A caption that would run into its neighbour, a cut edge, a plate or a picture at a wider
+   * letter spacing than the look was made for: it keeps the width it has at the look's own
+   * spacing (`fitSpacing` of the look's tokens) and is drawn smaller as the spacing grows, instead
+   * of wider. Only for a `caption`.
+   */
+  readonly fitsSpacing?: boolean;
   readonly italic?: boolean;
   /** Squeezed to fit this width (`shrink: x`); for a name, which is never cut. */
   readonly fit?: number | string;
@@ -110,6 +117,9 @@ function wrappedTitle(wrapped: {
 /** The text of a card. */
 export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
+  if (spec.fitsSpacing === true && spec.caption !== true) {
+    throw new RangeError(`The text ${spec.id} fits its letter spacing but is not a caption`);
+  }
   const node: StyleNode = {
     type: 'text',
     id: spec.id,
@@ -131,6 +141,9 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
       ? {
           uppercase: 'theme.uppercase',
           letterSpacing: `theme.letterSpacing * ${typeof spec.size === 'number' ? num(spec.size) : spec.size}`,
+          ...(spec.fitsSpacing === true
+            ? { fitSpacing: fitSpacingIn(context.tokens.fitSpacing) }
+            : {}),
         }
       : {}),
     ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),

@@ -10,7 +10,7 @@
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import type { SetElementType } from './geometry.ts';
-import { builtinManifest } from '../shared.ts';
+import { builtinManifest, fitSpacingIn } from '../shared.ts';
 import { fitRoot, fitVars } from './fit.ts';
 import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
@@ -176,6 +176,11 @@ export function setLabel(
     readonly maxWidth?: number | string;
     readonly shrink?: 'both';
     readonly minShrink?: number;
+    /**
+     * Drawn smaller, not wider, at a letter spacing wider than the set was made for
+     * (`SetTokens.fitSpacing`): for a label that would run into what stands beside it.
+     */
+    readonly fitsSpacing?: boolean;
   },
 ): StyleNode {
   const size = spec.size ?? tokens.ramp.label;
@@ -189,6 +194,7 @@ export function setLabel(
       letterSpacing: `theme.letterSpacing * ${size}`,
     }),
     uppercase: 'theme.uppercase',
+    ...(spec.fitsSpacing === true ? { fitSpacing: fitSpacingIn(tokens.fitSpacing) } : {}),
   };
 }
 
