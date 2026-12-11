@@ -29,8 +29,8 @@ import {
 } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
-import type { ProgramSettings } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
+import type { TimelinePlan } from '../test-support/timeline-plan.ts';
 
 /** Exports of a few hundred 1080p frames on a software renderer take minutes. */
 const TIMEOUT = 900_000;
@@ -52,7 +52,7 @@ describeWithLocalData(
     let render: { log: string[]; errors: string[] };
     let job: ExportJob;
     /** The program the job's time line was made from. */
-    let program: ProgramSettings;
+    let program: TimelinePlan;
     let videos: string;
     /** The pixels drawn by the export with the built-in encoder, frame by frame. */
     let builtInDrawn: string[] = [];
@@ -87,14 +87,14 @@ describeWithLocalData(
       };
       // 12 s of the play, from 20 s in, between a player card and the results.
       program = {
-        ...DEFAULT_PROGRAM_SETTINGS,
-        segments: [{ start: 20_000, end: 32_000 }],
+        ...TEST_PLAN,
+        keep: [{ start: 20_000, end: 32_000 }],
         intro: {
-          ...DEFAULT_PROGRAM_SETTINGS.intro,
-          playerCard: { enabled: true, durationMs: 3000 },
-          beatmapCard: { enabled: false, durationMs: 3000 },
+          ...TEST_PLAN.intro,
+          playerCard: { enabled: true, duration: 3000 },
+          beatmapCard: { enabled: false, duration: 3000 },
         },
-        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 3000 } },
+        outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 3000 } },
       };
       job.video = { ...job.video, width: 1920, height: 1080, fps: 60 };
       // The play is taken to be long: the time line keeps the part the program names.
@@ -227,9 +227,9 @@ describeWithLocalData(
               copy.timeline = editTimelineOf(
                 {
                   ...program,
-                  segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
-                  intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
-                  outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
+                  keep: [{ ...program.keep[0]!, start: 24_000, end: 27_000 }],
+                  intro: { ...program.intro, playerCard: { enabled: false, duration: 3000 } },
+                  outro: { ...program.outro, results: { enabled: false, duration: 3000 } },
                 },
                 copy,
                 longPlayFacts(copy.timeline.clockRate),
@@ -293,9 +293,9 @@ describeWithLocalData(
               copy.timeline = editTimelineOf(
                 {
                   ...program,
-                  segments: [{ ...program.segments[0]!, start: 24_000, end: 27_000 }],
-                  intro: { ...program.intro, playerCard: { enabled: false, durationMs: 3000 } },
-                  outro: { ...program.outro, results: { enabled: false, durationMs: 3000 } },
+                  keep: [{ ...program.keep[0]!, start: 24_000, end: 27_000 }],
+                  intro: { ...program.intro, playerCard: { enabled: false, duration: 3000 } },
+                  outro: { ...program.outro, results: { enabled: false, duration: 3000 } },
                 },
                 copy,
                 longPlayFacts(copy.timeline.clockRate),

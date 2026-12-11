@@ -23,7 +23,7 @@ import {
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const FPS = 30;
@@ -62,14 +62,14 @@ beforeAll(async () => {
   // A player card, the play, the results: short, with a second of the play after the card.
   base.timeline = editTimelineOf(
     {
-      ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [{ start: 500, end: 3500 }],
+      ...TEST_PLAN,
+      keep: [{ start: 500, end: 3500 }],
       intro: {
-        ...DEFAULT_PROGRAM_SETTINGS.intro,
-        playerCard: { enabled: true, durationMs: 1500 },
-        beatmapCard: { enabled: false, durationMs: 1500 },
+        ...TEST_PLAN.intro,
+        playerCard: { enabled: true, duration: 1500 },
+        beatmapCard: { enabled: false, duration: 1500 },
       },
-      outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 1500 } },
+      outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 1500 } },
     },
     base,
   );

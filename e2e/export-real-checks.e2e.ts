@@ -32,6 +32,7 @@ import type {
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { editTimelineOf, longPlayFacts, programClipsOf } from './edit-timeline.ts';
+import type { ProgramClip } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { loudness } from './loudness.ts';
@@ -55,8 +56,8 @@ import {
 import type { ExportedItem, ImportedPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
-import type { ProgramSettings, ProgramClip } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
+import type { TimelinePlan } from '../test-support/timeline-plan.ts';
 
 const TIMEOUT = 900_000;
 const FPS = 60;
@@ -412,16 +413,16 @@ describeWithLocalData(
     });
 
     /** The program of `start`–`end` (beatmap ms) and nothing around it. */
-    function programOf(start: number, end: number): ProgramSettings {
+    function programOf(start: number, end: number): TimelinePlan {
       return {
-        ...DEFAULT_PROGRAM_SETTINGS,
-        segments: [{ start, end }],
+        ...TEST_PLAN,
+        keep: [{ start, end }],
         intro: {
-          ...DEFAULT_PROGRAM_SETTINGS.intro,
-          playerCard: { enabled: false, durationMs: 3000 },
-          beatmapCard: { enabled: false, durationMs: 3000 },
+          ...TEST_PLAN.intro,
+          playerCard: { enabled: false, duration: 3000 },
+          beatmapCard: { enabled: false, duration: 3000 },
         },
-        outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: false, durationMs: 3000 } },
+        outro: { ...TEST_PLAN.outro, results: { enabled: false, duration: 3000 } },
       };
     }
 
@@ -586,9 +587,9 @@ describeWithLocalData(
         const start = Math.round(middle);
         const end = failEvent !== undefined ? start + 8000 * play.rate : start + 6000 * play.rate;
         const plain = programOf(start, Math.round(end));
-        const program: ProgramSettings = {
+        const program: TimelinePlan = {
           ...plain,
-          outro: { ...plain.outro, results: { enabled: true, durationMs: 3000 } },
+          outro: { ...plain.outro, results: { enabled: true, duration: 3000 } },
         };
         const item = await runExport(
           page,

@@ -33,7 +33,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -45,14 +45,14 @@ let render: { log: string[]; errors: string[] };
 let base: ExportJob;
 /** The cards, the results and the part of the play every preset's export shows. */
 const PROGRAM = {
-  ...DEFAULT_PROGRAM_SETTINGS,
+  ...TEST_PLAN,
   intro: {
-    ...DEFAULT_PROGRAM_SETTINGS.intro,
-    playerCard: { enabled: true, durationMs: 2000 },
-    beatmapCard: { enabled: true, durationMs: 2000 },
+    ...TEST_PLAN.intro,
+    playerCard: { enabled: true, duration: 2000 },
+    beatmapCard: { enabled: true, duration: 2000 },
   },
-  outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
-  segments: [{ start: 1600, end: 2600 }],
+  outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 2000 } },
+  keep: [{ start: 1600, end: 2600 }],
 };
 
 let videos: string;
