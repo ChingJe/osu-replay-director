@@ -15,7 +15,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import { drawnFrameHashes, runExport } from './export-run.ts';
-import { launchApp, until } from './launch.ts';
+import { launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
@@ -159,7 +160,7 @@ async function editedBoxIsTheExports(
   const before = await previewHash(page, at);
   await edit();
   // The picture that stands still is drawn again by itself.
-  const after = await until(
+  const after = await untilValue(
     async () => (await waitForPreview(page, (now) => now.exact)).hash!,
     (hash) => hash !== before,
     { intervalMs: 100 },

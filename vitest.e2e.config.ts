@@ -13,8 +13,8 @@ export default defineConfig({
     include: lane === 'serial' ? serialFiles : ['e2e/**/*.e2e.ts'],
     exclude:
       lane === 'parallel' ? [...configDefaults.exclude, ...serialFiles] : configDefaults.exclude,
-    globalSetup: ['test-support/e2e-preflight.ts'],
-    setupFiles: ['test-support/e2e-worker-setup.ts'],
+    globalSetup: ['e2e/e2e-preflight.ts'],
+    setupFiles: ['e2e/e2e-worker-setup.ts'],
     environment: 'node',
     pool: 'forks',
     fileParallelism: false,

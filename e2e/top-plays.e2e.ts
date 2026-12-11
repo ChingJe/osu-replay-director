@@ -19,7 +19,8 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
@@ -122,7 +123,7 @@ async function monitorHash(): Promise<string> {
 
 /** The monitor's hash once it is other than `before` (a change is drawn on a frame after it). */
 function hashOtherThan(before: string): Promise<string> {
-  return until(monitorHash, (hash) => hash !== before, { timeoutMs: 30_000 });
+  return untilValue(monitorHash, (hash) => hash !== before, { timeoutMs: 30_000 });
 }
 
 /** Types `text` into the field `name` of the selected score and commits it. */
@@ -152,7 +153,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
 
   it('lists the best scores of the website with this play among them by its pp', async () => {
     await showResults();
-    await until(listedTitles, (titles) => titles.length === BEST.length);
+    await untilValue(listedTitles, (titles) => titles.length === BEST.length);
     expect(await listedTitles()).toEqual(BEST.map(([title]) => title));
     expect(await page.$$eval(`${LISTED} input:checked`, (boxes) => boxes.length)).toBe(BEST.length);
     expect(await topPlaysOf()).toBeUndefined();
@@ -169,30 +170,30 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
 
   it('leaves a score off with its tick, and lists it again', async () => {
     await page.click(`${LISTED}[data-row="s:9000"] input`);
-    await until(topPlaysOf, (own) => own?.edits['s:9000']?.shown === false);
+    await untilValue(topPlaysOf, (own) => own?.edits['s:9000']?.shown === false);
     expect(await page.getAttribute(`${LISTED}[data-row="s:9000"]`, 'class')).toContain('is-off');
     const state = await listState();
     expect(state.pps).toEqual([null, 200, 60]);
     expect(state.place).toBe(expectedGain(state.pps, state.play).place);
     await hashOtherThan(plain);
     await page.click(`${LISTED}[data-row="s:9000"] input`);
-    await until(topPlaysOf, (own) => own === undefined);
+    await untilValue(topPlaysOf, (own) => own === undefined);
     // The card draws as it did before: a change that is taken back leaves no trace.
-    await until(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
+    await untilValue(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
   });
 
   it('types a pp that moves the score up the list, and puts this play below it', async () => {
     await page.click(`${LISTED}[data-row="s:9002"] .studio-rows__name`);
     await page.waitForSelector(`${INSPECTOR} [data-field="top-pp"]`);
     await type('pp', '500');
-    await until(topPlaysOf, (own) => own?.edits['s:9002']?.pp === 500);
+    await untilValue(topPlaysOf, (own) => own?.edits['s:9002']?.pp === 500);
     expect((await listedTitles())[0]).toBe('Fake Song Three');
     const state = await listState();
     expect(state.pps).toEqual([500, 300, 200]);
     expect(state.place).toBe(expectedGain(state.pps, state.play).place);
     await hashOtherThan(plain);
     await page.click(`${INSPECTOR} [data-studio="top-plays-reset-row"]`);
-    await until(topPlaysOf, (own) => own === undefined);
+    await untilValue(topPlaysOf, (own) => own === undefined);
     expect(await listedTitles()).toEqual(BEST.map(([title]) => title));
   });
 
@@ -207,7 +208,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     await type('title', 'Added Song');
     await type('pp', '250');
     // What is typed for the added score is kept with the typed values of the other scores.
-    await until(topPlaysOf, (own) => {
+    await untilValue(topPlaysOf, (own) => {
       const typed = own?.added[0] === undefined ? undefined : own.edits[`a:${own.added[0].id}`];
       return typed?.title === 'Added Song' && typed.pp === 250;
     });
@@ -280,7 +281,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     expect(Math.abs((await printed()) - gain)).toBeLessThan(0.1);
     // Taking a score off the list changes the gain, as it changes the card.
     await page.click(`${LISTED}[data-row="s:9000"] input`);
-    await until(printed, (value) => Math.abs(value - gain) > 0.5);
+    await untilValue(printed, (value) => Math.abs(value - gain) > 0.5);
     const fewer = await listState();
     expect(Math.abs((await printed()) - expectedGain(fewer.pps, fewer.play).gain)).toBeLessThan(
       0.1,
@@ -288,12 +289,12 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     // A typed gain wins over the worked out one, and a reset gives the worked out one back.
     await page.fill(GAIN, '12.5');
     await page.locator(GAIN).blur();
-    await until(
+    await untilValue(
       async () => (await resultsCard()).player,
       (player) => player?.ppGain === 12.5,
     );
     await page.click(`${INSPECTOR} [data-studio="player-reset-ppGain"]`);
-    await until(
+    await untilValue(
       async () => (await resultsCard()).player,
       (player) => player === undefined,
     );
@@ -312,7 +313,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     // The cross shows while the pointer is over the badge.
     await page.hover(`${badges}:first-child`);
     await page.click(`${badges}:first-child [data-studio="player-badge-remove"]`);
-    const removed = await until(
+    const removed = await untilValue(
       async () => (await card()).player?.badges?.removed,
       (list) => list?.length === 1,
     );
@@ -323,14 +324,14 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     const month = (await cell.getAttribute('data-field'))!.replace('player-monthly-', '');
     await cell.fill('4321');
     await cell.blur();
-    await until(
+    await untilValue(
       async () => (await card()).player?.monthly,
       (monthly) => monthly?.[month] === 4321,
     );
     await saveShot(page, 'player-card-lists');
     // Giving the website's lists back leaves nothing on the card.
     await page.click(`${INSPECTOR} [data-studio="player-reset"]`);
-    await until(
+    await untilValue(
       async () => (await card()).player,
       (player) => player === undefined,
     );

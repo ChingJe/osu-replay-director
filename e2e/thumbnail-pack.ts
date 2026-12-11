@@ -4,8 +4,8 @@
  * colour (an option), writes the title and the player large in white from the thumbnail's data,
  * and has a second option, the text's size.
  */
-import { stylePackZip } from './style-packs.ts';
-import type { Manifest } from './style-packs.ts';
+import { stylePackZip } from '../test-support/style-packs.ts';
+import type { Manifest } from '../test-support/style-packs.ts';
 
 /** What of the pack a test varies. */
 export interface ThumbnailPackOptions {

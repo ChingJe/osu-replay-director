@@ -9,7 +9,8 @@ import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, invoke, until } from './launch.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import type { ImportedPlay } from './export-run.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -160,7 +161,7 @@ async function newElementClip(
   known: ReadonlySet<string>,
   type?: ElementClip['type'],
 ): Promise<ElementClip> {
-  const found = await until(
+  const found = await untilValue(
     async () =>
       (await liveElementClips(page)).find(
         (clip) => !known.has(clip.id) && (type === undefined || clip.type === type),

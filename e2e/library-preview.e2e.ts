@@ -10,12 +10,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, until } from './launch.ts';
+import { importFiles, launchApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { effectivePrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const SET_COUNT = 4;
 /** The default volumes (50 % master, 80 % music) as a gain. */
@@ -95,7 +95,7 @@ function snapshot(): Promise<Snapshot> {
 
 /** Looks every 25 ms until `check` takes the snapshot; returns that snapshot. */
 const waitFor = (check: (shot: Snapshot) => boolean, timeoutMs = 25_000): Promise<Snapshot> =>
-  until(snapshot, check, { timeoutMs, intervalMs: 25 });
+  untilValue(snapshot, check, { timeoutMs, intervalMs: 25 });
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 600;

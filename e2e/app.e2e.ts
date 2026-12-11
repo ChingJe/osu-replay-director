@@ -7,8 +7,9 @@ import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleOsuFile } from '../test-support/osu-file.ts';
-import { wavFile } from '../test-support/wav.ts';
-import { answerImportDialog, importFiles, launchApp, until } from './launch.ts';
+import { wavFile } from './wav.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 
@@ -158,7 +159,7 @@ describe('desktop app', () => {
     }, urls);
     // Wait for the console messages of the failed loads to arrive before ending the window.
     const wanted = urls.map((url) => new URL(url).href);
-    await until(
+    await untilValue(
       async () => wanted.filter((url) => !failedUrls.has(url)),
       (missing) => missing.length === 0,
     ).catch((error: unknown) => {

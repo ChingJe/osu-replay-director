@@ -7,7 +7,8 @@ import { PEAKS_PER_WINDOW, parsePeaksFile } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { mkdir } from 'node:fs/promises';
 import { ffmpeg } from './test-videos.ts';
@@ -97,7 +98,7 @@ describeWithFfmpeg('the waveform of a media file', () => {
     };
     // The store creates the file before it writes the window and its flag, so wait for the flag
     // rather than for the file; a read or parse failure means the write is not finished yet.
-    const stored = await until(readStored, (file) => file !== null && file.written[2] === 1);
+    const stored = await untilValue(readStored, (file) => file !== null && file.written[2] === 1);
     if (stored === null) throw new Error('The peaks file was not read');
     expect(stored.windows).toBe(3);
     expect([...stored.written]).toEqual([0, 0, 1]);
@@ -114,7 +115,7 @@ describeWithFfmpeg('the waveform of a media file', () => {
         }),
       info.sha256,
     );
-    await until(
+    await untilValue(
       async () => (await readStored())?.written.join('') ?? '',
       (written) => written === '111',
     );

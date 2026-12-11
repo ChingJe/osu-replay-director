@@ -1,3 +1,4 @@
+import { untilValue } from './timing.ts';
 // Checks of the helpers the end-to-end tests of files in use rely on: finding the processes of a
 // program by what their command line says, and holding a file open against everyone else (which
 // only locks anything on Windows).
@@ -8,7 +9,6 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HOLDS_LOCK, holdFileOpen } from '../test-support/file-hold.ts';
 import { programProcesses } from '../test-support/processes.ts';
-import { until } from './launch.ts';
 
 let folder = '';
 
@@ -25,7 +25,7 @@ describe('programProcesses', () => {
       windowsHide: true,
     });
     try {
-      const found = await until(
+      const found = await untilValue(
         async () => programProcesses('node', marker),
         (list) => list.length > 0,
         { timeoutMs: 20_000, intervalMs: 200 },

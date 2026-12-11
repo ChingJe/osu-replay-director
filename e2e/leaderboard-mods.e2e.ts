@@ -19,7 +19,8 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { failLeaderboardRequests, fakeOnlineAnswers, leaderboardAsks } from './fake-online.ts';
 import type { FakeFilteredBoards } from './fake-online.ts';
 import { exportEnd } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
@@ -147,7 +148,10 @@ async function inspectorDraws(): Promise<number> {
 async function redrawInspector(): Promise<void> {
   const before = await inspectorDraws();
   await page.keyboard.press('ArrowRight');
-  await until(inspectorDraws, (draws) => draws > before, { timeoutMs: 10_000, intervalMs: 50 });
+  await untilValue(inspectorDraws, (draws) => draws > before, {
+    timeoutMs: 10_000,
+    intervalMs: 50,
+  });
 }
 
 /** Picks `mods` in the combination builder (a toggle each) and adds the combination. */
@@ -214,7 +218,7 @@ const previewHash = (): Promise<string | null> =>
 
 /** Waits until the studio preview's picture is not the one with `hash` any more. */
 async function previewChangedFrom(hash: string | null): Promise<void> {
-  await until(previewHash, (now) => now !== null && now !== hash, {
+  await untilValue(previewHash, (now) => now !== null && now !== hash, {
     timeoutMs: 20_000,
     intervalMs: 200,
   });
@@ -516,10 +520,10 @@ describe('the leaderboard mods filter', () => {
 
   it('follows the order and the mods in the inspector as they change', async () => {
     await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
-    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
     expect((await board()).players).toEqual(EVERYONE);
     await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
-    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
     // Another mode: the global leaderboard again, with no filter text.
     await page.click(mode('global'));
     await waitForBoard(GLOBAL_PLAYERS);
@@ -532,17 +536,17 @@ describe('the leaderboard mods filter', () => {
 
   it('keeps the play’s scene data while the answers are the same: another order asks for nothing', async () => {
     const name = (): Promise<number | null> => page.evaluate(() => window.__ordTestPlayScenes!());
-    await until(name, (now) => now !== null, { timeoutMs: 30_000, intervalMs: 300 });
+    await untilValue(name, (now) => now !== null, { timeoutMs: 30_000, intervalMs: 300 });
     const before = await name();
     // The same board: the same data.
     expect(await name()).toBe(before);
     await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
-    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
     // The order only sorts the answers the board already has: no request, no new data (the cards
     // rank the play among boards of their own, which this edit did not touch).
     expect(await name()).toBe(before);
     await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
-    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
   });
 
   it('makes an export of the layout from the board of the layout, changed a moment ago', async () => {
@@ -639,13 +643,13 @@ describe('the leaderboard mods filter', () => {
     await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
     // Leaves before the delay of the live reload has passed.
     await reopenPlayback();
-    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
     await waitForBoard(EVERYONE);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await selectBoard();
     await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
-    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
+    await untilValue(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
   });
 
   it('tells the user when some requests failed, and the export too', async () => {

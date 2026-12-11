@@ -17,7 +17,8 @@ import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { layoutPresetNamed, savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
@@ -73,7 +74,7 @@ async function projectStartedFrom(): Promise<string | null> {
 async function clickRow(id: string, name: string): Promise<void> {
   await page.click(`[data-layout-preset="${id}"]`);
   await page.waitForSelector(`[data-layout-preset="${id}"][aria-pressed="true"]`);
-  await until(
+  await untilValue(
     () => page.textContent('[data-studio="status"]'),
     (text) => text?.includes(name) === true,
   );
@@ -448,7 +449,7 @@ describe('the layout preset new projects start from', () => {
     await closeSettings(page);
     await invoke(page, 'layoutPresets.delete', { id: mine.id });
     await openSettings(page, 'playback');
-    await until(
+    await untilValue(
       () => shownStart(page),
       (text) => text === 'Default',
     );
@@ -479,9 +480,9 @@ describe('the mark of the layout preset new projects start from, in the Layouts 
     expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('true');
     await closeSettings(page);
     await clickRow('builtin:no-hud', 'No HUD');
-    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
+    await untilValue(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
     await clickRow('builtin:showcase', 'Showcase');
-    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:showcase');
+    await untilValue(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:showcase');
     expect(await page.getAttribute(MARK, 'aria-label')).toBe(TIP);
     expect(await page.getAttribute(MARK, 'data-tip')).toBe(TIP);
     expect(await page.$$(`${MARK} svg[data-icon="file-plus"]`)).toHaveLength(1);
@@ -501,12 +502,12 @@ describe('the mark of the layout preset new projects start from, in the Layouts 
     await openSettings(page, 'playback');
     await chooseStart(page, 'builtin:no-hud');
     await closeSettings(page);
-    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
+    await untilValue(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
     // Default is not in the list, so no row has the mark.
     await openSettings(page, 'playback');
     await chooseStart(page, 'default');
     await closeSettings(page);
-    await until(markedRows, (rows) => rows.length === 0);
+    await untilValue(markedRows, (rows) => rows.length === 0);
     await openSettings(page, 'playback');
     await page.click(FOLLOW_SWITCH);
     await closeSettings(page);

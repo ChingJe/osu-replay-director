@@ -9,8 +9,8 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { playedFor, waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
-import { screenshotDir, until } from './launch.ts';
-import { quietFor } from './timing.ts';
+import { screenshotDir } from './launch.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const HINT = '[data-studio="loudness-wait"]';
 
@@ -90,7 +90,7 @@ async function openFresh(): Promise<void> {
     () => {},
   );
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await until(
+  await untilValue(
     () => page.evaluate(() => window.__ordTestPreview?.snapshot().ready ?? false),
     Boolean,
     { timeoutMs: 60_000 },
@@ -166,7 +166,7 @@ describe('the sound of the preview and its loudness gain', () => {
       // The gain comes (it is the guess that tells it; a play that was not cancelled would be
       // released then), and then long enough for a mixing that is late by `SONG_LATE_MS` to have
       // begun: the sound must not start by itself.
-      await until(
+      await untilValue(
         () => page.evaluate(() => window.__ordTestPreview!.snapshot().audio.normalization),
         (gain) => gain !== 1,
         { timeoutMs: 60_000, intervalMs: 50 },

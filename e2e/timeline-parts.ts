@@ -4,9 +4,9 @@ import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
-import { until } from './launch.ts';
 import { stillBox } from './layout.ts';
 import type { Box } from './layout.ts';
+import { untilValue } from './timing.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -107,7 +107,7 @@ export function trackPresses(page: Page): Promise<void> {
 
 /** Waits until the last press in the page is older than the window for a double press. */
 export async function pressesApart(page: Page): Promise<void> {
-  await until(
+  await untilValue(
     () =>
       page.evaluate(
         () =>

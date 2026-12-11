@@ -20,7 +20,8 @@ import { gameSoundClips } from '../test-support/game-sound-clips.ts';
 import { toneWav } from '../test-support/sounds.ts';
 import { exportEnd, renderWindowOf } from './export-run.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
-import { answerImportDialog, invoke, until } from './launch.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import { untilValue } from './timing.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -101,7 +102,7 @@ beforeAll(async () => {
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
   // The import takes a moment: the library lists the skins once it is done.
-  await until(
+  await untilValue(
     () => invoke(page, 'library.listSkins', {}),
     (listed) => TONES.every((tone) => listed.some((skin) => skin.name === tone.name)),
     { timeoutMs: 60_000 },
@@ -218,7 +219,7 @@ describe('the playback screen', () => {
     await skinOfSecond('builtin:flat');
     const [otherFirst, otherSecond] = await onPlaybackScreen(async () => {
       // The skin is loaded for the screen a moment after it is ready: wait for the picture to change.
-      const changed = await until(
+      const changed = await untilValue(
         () => pictureAt(inSecond),
         (now) => !now.equals(sameSecond),
         { timeoutMs: 60_000, intervalMs: 500 },

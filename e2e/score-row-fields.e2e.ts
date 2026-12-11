@@ -19,7 +19,8 @@ import { scenePackFile } from '../test-support/scene-pack.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox } from './layout.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
@@ -115,7 +116,7 @@ async function monitorHash(): Promise<string> {
 
 /** The monitor's hash once it is other than `before` (a change is drawn on a frame after it). */
 function hashOtherThan(before: string): Promise<string> {
-  return until(monitorHash, (hash) => hash !== before, { timeoutMs: 30_000 });
+  return untilValue(monitorHash, (hash) => hash !== before, { timeoutMs: 30_000 });
 }
 
 /** Selects the leaderboard `id` and has its Rows list drawn, with the website's scores. */
@@ -123,7 +124,7 @@ async function showBoard(id = board): Promise<void> {
   await selectClip(page, id);
   await waitForInspector(page, [id]);
   await page.waitForSelector(ROWS);
-  await until(
+  await untilValue(
     () => page.locator(`${ROWS} [data-row^="s:"]`).count(),
     (count) => count === PLAYERS.length,
   );
@@ -135,7 +136,7 @@ async function showCard(selector = '[data-clip="results"]'): Promise<void> {
   await waitForInspector(page);
   await page.waitForSelector(TOP);
   await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
-  await until(
+  await untilValue(
     () => page.locator(`${TOP} [data-row^="s:"]`).count(),
     (count) => count === BEST.length,
   );
@@ -206,14 +207,14 @@ describe('the fields of a row of a leaderboard clip', () => {
     // A grade and a number of misses are typed and written on the clip.
     await page.click(`${ROW_FIELD('grade')} .select__btn`);
     await page.click(`${ROW_FIELD('grade')} [role="option"][data-value="A"]`);
-    await until(rowsOf, (rows) => rows?.edits['s:1']?.grade === 'A');
+    await untilValue(rowsOf, (rows) => rows?.edits['s:1']?.grade === 'A');
     await waitForInspector(page);
     await page.fill(`${ROW_FIELD('misses')} [data-field="row-misses"]`, '7');
     await page.locator(`${ROW_FIELD('misses')} [data-field="row-misses"]`).blur();
-    await until(rowsOf, (rows) => rows?.edits['s:1']?.misses === 7);
+    await untilValue(rowsOf, (rows) => rows?.edits['s:1']?.misses === 7);
     expect((await rowsOf())!.edits['s:1']).toEqual({ grade: 'A', misses: 7 });
     await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
-    await until(rowsOf, (rows) => rows === undefined);
+    await untilValue(rowsOf, (rows) => rows === undefined);
   });
 
   it('adds a row with the values the play ends on, which leaves the place of the play at its end as it was', async () => {
@@ -222,11 +223,11 @@ describe('the fields of a row of a leaderboard clip', () => {
     const end = clip.start + clip.duration - 100;
     // Early in the play its value is still low.
     await seek(clip.start + 300);
-    const early = await until(liveRow, (row) => row.value !== '' && row.value !== '—');
+    const early = await untilValue(liveRow, (row) => row.value !== '' && row.value !== '—');
     await page.click(`${INSPECTOR} [data-studio="rows-add"]`);
     // What is said of the place is read at once: a notice goes away by itself.
     const notice = await page.textContent('.toast .msg:has-text("Added.")');
-    const rows = await until(rowsOf, (own) => own?.added.length === 1);
+    const rows = await untilValue(rowsOf, (own) => own?.added.length === 1);
     const added = rows!.added[0]!;
     expect(added.name).toBe('New player');
     expect(added.pp).toBeGreaterThan(Number(early.value));
@@ -235,7 +236,7 @@ describe('the fields of a row of a leaderboard clip', () => {
     // At the end of the play the play shows the very value the row was added with, and stands
     // right above the row.
     await seek(end);
-    const withRow = await until(liveRow, (row) => row.value === added.pp!.toFixed(1), {
+    const withRow = await untilValue(liveRow, (row) => row.value === added.pp!.toFixed(1), {
       timeoutMs: 30_000,
     });
     const order = await page.$$eval(`${ROWS} [data-row]`, (lines) =>
@@ -248,12 +249,12 @@ describe('the fields of a row of a leaderboard clip', () => {
     expect(await page.isEnabled(`${INSPECTOR} [data-studio="rows-delete"]`)).toBe(true);
     // Without the row the play has the same place there.
     await page.click(`${INSPECTOR} [data-studio="rows-reset"]`);
-    await until(rowsOf, (own) => own === undefined);
-    await until(
+    await untilValue(rowsOf, (own) => own === undefined);
+    await untilValue(
       () => page.locator(`${ROWS} [data-row^="a:"]`).count(),
       (count) => count === 0,
     );
-    const without = await until(liveRow, (row) => row.value === withRow.value);
+    const without = await untilValue(liveRow, (row) => row.value === withRow.value);
     expect(Number(withRow.place)).toBeGreaterThan(1);
     expect(withRow.place).toBe(without.place);
   });
@@ -304,10 +305,10 @@ describe('the fields of a best score of a results card clip', () => {
       op: 'setTopPlays',
       changes: [{ clip: card, row: 's:9000', set: { accuracy: 0.5, title: 'Typed Song' } }],
     });
-    await until(topPlaysOf, (own) => own?.edits['s:9000']?.accuracy === 0.5);
+    await untilValue(topPlaysOf, (own) => own?.edits['s:9000']?.accuracy === 0.5);
     await waitForInspector(page);
     const field = `${TOP_FIELD('accuracy')} [data-field="top-accuracy"]`;
-    await until(
+    await untilValue(
       () => page.inputValue(field),
       (value) => value === '50.00%',
     );
@@ -319,16 +320,20 @@ describe('the fields of a best score of a results card clip', () => {
     expect(await page.isDisabled(`${INSPECTOR} [data-studio="top-plays-reset-title"]`)).toBe(false);
     expect(await page.isVisible(`${INSPECTOR} [data-studio="top-plays-reset-title"]`)).toBe(true);
     await page.click(`${INSPECTOR} [data-studio="top-plays-reset-row"]`);
-    await until(topPlaysOf, (own) => own === undefined);
-    await until(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
+    await untilValue(topPlaysOf, (own) => own === undefined);
+    await untilValue(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
   });
 
   it('draws a cover typed for a score, and the card as it was once the cover is reset', async () => {
     await answerImportDialog(launched.app, [picture]);
     await page.click(`${TOP_FIELD('cover')} [data-asset-pick="cover"]`);
-    await until(topPlaysOf, (own) => own?.edits['s:9000']?.cover?.asset?.name === 'Cover.png', {
-      timeoutMs: 30_000,
-    });
+    await untilValue(
+      topPlaysOf,
+      (own) => own?.edits['s:9000']?.cover?.asset?.name === 'Cover.png',
+      {
+        timeoutMs: 30_000,
+      },
+    );
     await hashOtherThan(plain);
     // The framing of the cover has room in the panel: its button ends inside the field's row.
     const field = await settledBox(page.locator(TOP_FIELD('cover')));
@@ -338,8 +343,8 @@ describe('the fields of a best score of a results card clip', () => {
     expect(reframe.x + reframe.width).toBeLessThanOrEqual(field.x + field.width);
     await saveShot(page, 'score-row-cover');
     await page.click(`${INSPECTOR} [data-studio="top-plays-reset-cover"]`);
-    await until(topPlaysOf, (own) => own === undefined);
-    await until(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
+    await untilValue(topPlaysOf, (own) => own === undefined);
+    await untilValue(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
   });
 
   it('is judged for each card alone: a card whose style draws the difficulty types it, the other’s stays greyed and its picture the same', async () => {
@@ -372,7 +377,7 @@ describe('the fields of a best score of a results card clip', () => {
     expect(await page.isDisabled(field)).toBe(false);
     await page.fill(field, 'Typed Difficulty');
     await page.locator(field).blur();
-    await until(
+    await untilValue(
       () => topPlaysOf(first),
       (own) => own?.edits['s:9000']?.version === 'Typed Difficulty',
     );
@@ -385,7 +390,7 @@ describe('the fields of a best score of a results card clip', () => {
     await page.waitForSelector(field);
     expect(await page.isDisabled(field)).toBe(true);
     expect(await tipOf(TOP_FIELD('version'))).toBe(OFF_TIP);
-    await until(monitorHash, (hash) => hash === secondBefore, { timeoutMs: 30_000 });
+    await untilValue(monitorHash, (hash) => hash === secondBefore, { timeoutMs: 30_000 });
     expect(await topPlaysOf(second)).toBeUndefined();
   });
 });
@@ -450,7 +455,7 @@ describe('the look of the fields', () => {
     await page.fill(accuracy, '91.5');
     await page.locator(accuracy).blur();
     for (const id of boards) {
-      await until(
+      await untilValue(
         () => rowsOf(id),
         (rows) => rows?.edits['s:1']?.accuracy === 0.915 && rows.edits['s:2']?.accuracy === 0.915,
       );
@@ -472,7 +477,7 @@ describe('the look of the fields', () => {
     await shot('score-rows-top-plays-date', TOP_FIELD('date'));
     await page.keyboard.type('29');
     await page.locator(date).blur();
-    await until(
+    await untilValue(
       () => topPlaysOf(plainCard.id),
       (own) => own?.edits['s:9001']?.date === Date.UTC(2024, 1, 29),
     );

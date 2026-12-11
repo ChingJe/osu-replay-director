@@ -9,7 +9,8 @@ import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { programProcesses } from '../test-support/processes.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -55,13 +56,13 @@ async function startConversion(): Promise<void> {
   await confirmImportPanel(page);
   const job = page.locator('[data-job]');
   await job.waitFor({ timeout: 30_000 });
-  await until(
+  await untilValue(
     async () => (await job.locator('[data-job-text]').textContent()) ?? '',
     (text) => text.startsWith('Converting'),
     { timeoutMs: 30_000 },
   );
   // The detector itself works: ffmpeg is there to be found while it converts.
-  await until(
+  await untilValue(
     async () => ffmpegProcesses().length,
     (count) => count > 0,
     { timeoutMs: 10_000 },
@@ -102,7 +103,7 @@ describeWithFfmpeg('a conversion that is stopped', () => {
     const job = page.locator('[data-job]');
     await job.locator('[data-media-cancel]').click();
     await page.waitForSelector('[data-job]', { state: 'detached', timeout: 30_000 });
-    await until(
+    await untilValue(
       async () => ffmpegProcesses(),
       (pids) => pids.length === 0,
       { timeoutMs: 15_000 },
@@ -134,7 +135,7 @@ describeWithFfmpeg('a conversion that is stopped', () => {
       const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
       await page.click(`${QUIT_QUESTION} [data-action="confirm"]`);
       await closed;
-      await until(
+      await untilValue(
         async () => ffmpegProcesses(),
         (pids) => pids.length === 0,
         { timeoutMs: 15_000 },

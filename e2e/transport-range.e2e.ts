@@ -10,8 +10,7 @@ import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { until } from './launch.ts';
-import { playFor, quietFor } from './timing.ts';
+import { playFor, quietFor, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -228,7 +227,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     videoEnd = timelineEnd(timeline);
     await page.click('[data-studio="fit"]');
     await page.waitForSelector(RULER, { state: 'visible' });
-    await until(
+    await untilValue(
       () => page.evaluate(() => window.__ordTestPreview!.snapshot().exact),
       (exact) => exact === true,
       { timeoutMs: 60_000 },
@@ -245,7 +244,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   it('puts the clock, the line and the picture at a click past the play, paused', async () => {
     for (const target of [250_000, 100_000, 330_000]) {
       const at = await clickRuler(target);
-      await until(read, (now) => Math.abs(now.preview - at) < 20 && now.picture >= 0, {
+      await untilValue(read, (now) => Math.abs(now.preview - at) < 20 && now.picture >= 0, {
         timeoutMs: 20_000,
         intervalMs: 100,
       });
@@ -267,13 +266,16 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
 
   it('plays on from there, past the end of the play, with every reading together', async () => {
     const at = await clickRuler(120_000);
-    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
     await page.evaluate(() => window.__ordTestPreview!.play());
     // The first sound of a six-minute clip takes a moment to be mixed; the clock waits for it.
-    await until(read, (now) => now.transport > at + 300, { timeoutMs: 30_000, intervalMs: 100 });
+    await untilValue(read, (now) => now.transport > at + 300, {
+      timeoutMs: 30_000,
+      intervalMs: 100,
+    });
     let last = (await read()).transport;
     for (let i = 0; i < 6; i++) {
       await playFor(250);
@@ -293,7 +295,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await pressMiddle(page.locator('[data-lane="cards"] [data-kind="scene"]').first());
     const placed = await clickRuler(200_000);
     // The click lands first; then it must stay where it was put.
-    await until(read, (now) => Math.abs(now.transport - placed) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - placed) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
@@ -343,7 +345,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       window.__ordTestPreview!.play();
     });
     try {
-      await until(read, (now) => now.playing && now.transport > 20_300, {
+      await untilValue(read, (now) => now.playing && now.transport > 20_300, {
         timeoutMs: 30_000,
         intervalMs: 100,
       });
@@ -358,12 +360,15 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         expect(now.transport, `after ${Date.now() - t0} ms`).toBeGreaterThanOrEqual(at - 30);
         expect(now.transport).toBeLessThan(at + (Date.now() - t0) * 1.5 + 500);
       }
-      await until(read, (now) => now.transport > at + 400, { timeoutMs: 30_000, intervalMs: 100 });
+      await untilValue(read, (now) => now.transport > at + 400, {
+        timeoutMs: 30_000,
+        intervalMs: 100,
+      });
     } finally {
       await page.evaluate(() => window.__ordTestPreview!.slowMix(0));
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await until(read, (now) => !now.playing, { timeoutMs: 20_000, intervalMs: 50 });
+    await untilValue(read, (now) => !now.playing, { timeoutMs: 20_000, intervalMs: 50 });
     const stopped = (await read()).transport;
     expect(stopped).toBeGreaterThan(300_000);
     await expectPlayheadAt(stopped, clip.start, 150);
@@ -381,7 +386,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     const clip = await mediaClip();
     await page.evaluate(() => window.__ordTestPreview!.pause());
     const at = await clickRuler(20_000);
-    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
@@ -393,7 +398,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     });
     try {
       const at = await clickRuler(310_000);
-      await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
         timeoutMs: 20_000,
         intervalMs: 50,
       });
@@ -406,7 +411,10 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         expect(now.transport).toBeGreaterThanOrEqual(at - 30);
         expect(now.transport).toBeLessThan(at + 2500);
       }
-      await until(read, (now) => now.transport > at + 400, { timeoutMs: 30_000, intervalMs: 100 });
+      await untilValue(read, (now) => now.transport > at + 400, {
+        timeoutMs: 30_000,
+        intervalMs: 100,
+      });
     } finally {
       await page.evaluate(() => window.__ordTestPreview!.slowMix(0));
     }
@@ -443,7 +451,10 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       .flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'playfield')!;
     await clickRuler(play.start + 3_000);
-    await until(read, (now) => now.scene === 'Playfield', { timeoutMs: 20_000, intervalMs: 100 });
+    await untilValue(read, (now) => now.scene === 'Playfield', {
+      timeoutMs: 20_000,
+      intervalMs: 100,
+    });
     await page.evaluate(() => window.__ordTestPreview!.play());
     await playFor(800);
     const now = await read();
@@ -455,12 +466,12 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
 
   it('plays to the end of the whole video and stops there', async () => {
     const at = await clickRuler(videoEnd - 1500);
-    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await until(read, (now) => !now.playing, { timeoutMs: 15_000, intervalMs: 100 });
+    await untilValue(read, (now) => !now.playing, { timeoutMs: 15_000, intervalMs: 100 });
     const now = await read();
     expect(Math.abs(now.transport - videoEnd)).toBeLessThan(100);
   });
@@ -478,7 +489,7 @@ describe('selecting on the timeline', () => {
 
   it('leaves the playhead and the transport alone when a clip, a group row or a transition is clicked', async () => {
     const at = await clickRuler(100_000);
-    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
@@ -505,14 +516,14 @@ describe('selecting on the timeline', () => {
     // The far end of the card lane has no clip.
     const x = ruler.x + (videoEnd - 20_000) * px;
     await page.mouse.click(x, box.y + box.height / 2);
-    await until(read, (now) => Math.abs(now.transport - (videoEnd - 20_000)) < 1500, {
+    await untilValue(read, (now) => Math.abs(now.transport - (videoEnd - 20_000)) < 1500, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });
     const now = await read();
     expect(Math.abs(now.transport - (videoEnd - 20_000))).toBeLessThan(1500);
     const at = await clickRuler(30_000);
-    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+    await untilValue(read, (now) => Math.abs(now.transport - at) < 30, {
       timeoutMs: 20_000,
       intervalMs: 50,
     });

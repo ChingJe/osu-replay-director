@@ -18,7 +18,8 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/l
 import { stableBeatmapIndex } from '../test-support/osu-songs.ts';
 import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { layoutPresetNamed, savedProject } from './saved.ts';
 import { openReplayStudio, placeElement, selectClip } from './studio-elements.ts';
@@ -87,9 +88,9 @@ async function clickToApply(selector: string): Promise<void> {
         ).length,
     );
   // The toast of an earlier apply says the same and is not shown twice: it is let go first.
-  await until(told, (now) => now === 0, { timeoutMs: 30_000 });
+  await untilValue(told, (now) => now === 0, { timeoutMs: 30_000 });
   await page.click(selector);
-  await until(told, (now) => now > 0);
+  await untilValue(told, (now) => now > 0);
 }
 
 /** Whether the status line marks the project as modified from its layout preset. */
@@ -205,7 +206,7 @@ describeWithLocalData(
         }
         await page.click('[data-studio="save-to-layout-preset"]');
         await page.waitForSelector(MODIFIED, { state: 'detached' });
-        const after = await until(
+        const after = await untilValue(
           () => invoke(page, 'layoutPresets.list', {}),
           (list) =>
             JSON.stringify(

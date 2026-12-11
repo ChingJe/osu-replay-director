@@ -5,11 +5,11 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { flushSaves } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const launches: LaunchedApp[] = [];
 afterAll(async () => {
@@ -72,7 +72,7 @@ describe('the check for a newer version', () => {
       .waitFor({ timeout: 10_000 });
     await saveShot(page, 'update-notice.png');
     await page.click('[data-toast-action="not for this version"]');
-    await until(
+    await untilValue(
       () => invoke(page, 'updates.status', {}),
       (status) => status.dismissedVersion === NEWER,
     );

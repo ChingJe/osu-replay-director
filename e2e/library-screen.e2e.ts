@@ -10,7 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, until } from './launch.ts';
+import { importFiles, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
@@ -230,7 +231,7 @@ describe('the library screen', () => {
     /** The place once it satisfies `check` (the keys act on the next turn of the page). */
     type Place = Awaited<ReturnType<typeof place>>;
     const placeWhen = (check: (now: Place) => boolean): Promise<Place> =>
-      until(place, check, { timeoutMs: 10_000 });
+      untilValue(place, check, { timeoutMs: 10_000 });
     const differs = (from: Place) => (now: Place) =>
       now.set !== from.set || now.difficulty !== from.difficulty;
     const same = (to: Place) => (now: Place) =>
@@ -593,7 +594,7 @@ describe('the library screen', () => {
       { width: 1280, height: 720 },
     ]) {
       await page.setViewportSize(size);
-      await until(fit, fits);
+      await untilValue(fit, fits);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
   });

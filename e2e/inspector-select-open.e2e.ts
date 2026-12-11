@@ -8,11 +8,11 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
 import { waitForInspector } from './inspector.ts';
-import { launchApp, until } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
-import { spacedBy } from './timing.ts';
+import { spacedBy, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -90,7 +90,7 @@ describe('a list open in a select of the inspector while the playback plays', ()
       document.querySelector(selector)?.setAttribute('data-seen', '');
     }, SKIN);
     const from = await playhead();
-    await until(playhead, (now) => now >= from + MOVED_MS, { timeoutMs: 30_000 });
+    await untilValue(playhead, (now) => now >= from + MOVED_MS, { timeoutMs: 30_000 });
     expect(await page.locator(`${SKIN}[data-seen]`).count()).toBe(1);
     expect(await listNow()).toEqual({ open: true, on: chosen });
     expect((await waitForPreview(page, () => true)).playing).toBe(true);
@@ -118,7 +118,7 @@ describe('a list open in a select of the inspector while the playback plays', ()
     // Longer than two drawings of the panel: a drawing that replaced the item would lose the click.
     await spacedBy(300);
     await page.mouse.up();
-    await until(skinNow, (now) => now === wanted, { timeoutMs: 30_000 });
+    await untilValue(skinNow, (now) => now === wanted, { timeoutMs: 30_000 });
     expect((await listNow()).open).toBe(false);
   });
 });

@@ -16,7 +16,8 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { savedElementClips, playerJob, quickJob, selectClip } from './studio-elements.ts';
@@ -81,7 +82,7 @@ async function importAndPlay(): Promise<void> {
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
   await page.waitForSelector('#detail [data-replay]');
-  await until(
+  await untilValue(
     () => page.locator('#detail [data-replay]').count(),
     (count) => count === 3,
     { timeoutMs: 30_000 },
@@ -122,7 +123,7 @@ async function chooseScoresFrom(from: 'website' | 'local' | 'both'): Promise<voi
   await page.click(
     `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="${from}"]`,
   );
-  await until(
+  await untilValue(
     () => optionsOf(first),
     (options) => (options.scoresFrom ?? 'website') === from,
   );
@@ -157,7 +158,7 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
       'data-value',
     );
     expect(checked).toBe('website');
-    await until(listedNames, (names) => names.length === WEBSITE.length);
+    await untilValue(listedNames, (names) => names.length === WEBSITE.length);
     expect(await listedNames()).toEqual(WEBSITE);
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
       '1 request',
@@ -167,7 +168,7 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
   it('lists the other replays of the difficulty when it is Local: none of the website, no request', async () => {
     const before = await websiteRequests();
     await chooseScoresFrom('local');
-    await until(listedNames, (names) => names.length === LOCAL.length);
+    await untilValue(listedNames, (names) => names.length === LOCAL.length);
     // The replay being played is not among them: it is the replay's own row.
     expect([...(await listedNames())].sort()).toEqual([...LOCAL].sort());
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
@@ -179,15 +180,15 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
       'imported',
     );
     // The playback lists the same replays.
-    await until(playbackNames, (names) => names.length === LOCAL.length);
+    await untilValue(playbackNames, (names) => names.length === LOCAL.length);
     expect([...(await playbackNames())].sort()).toEqual([...LOCAL].sort());
   });
 
   it('lists both beside each other when it is Both', async () => {
     await chooseScoresFrom('both');
-    await until(listedNames, (names) => names.length === WEBSITE.length + LOCAL.length);
+    await untilValue(listedNames, (names) => names.length === WEBSITE.length + LOCAL.length);
     expect([...(await listedNames())].sort()).toEqual([...WEBSITE, ...LOCAL].sort());
-    await until(playbackNames, (names) => names.length === WEBSITE.length + LOCAL.length);
+    await untilValue(playbackNames, (names) => names.length === WEBSITE.length + LOCAL.length);
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
       '1 request',
     );

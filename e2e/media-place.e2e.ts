@@ -21,7 +21,8 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { waitForInspector } from './inspector.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { savedProject } from './saved.ts';
@@ -77,7 +78,7 @@ async function elementsShowing(sha256: string): Promise<string[]> {
 
 /** The file as the library lists it (hash and length), once its import has finished. */
 async function asset(name: string): Promise<AssetInfo> {
-  const found = await until(
+  const found = await untilValue(
     async () => (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name),
     (entry) => entry !== undefined,
     { timeoutMs: 120_000 },
@@ -141,7 +142,7 @@ describeWithLocalData(
       // The frame of the file at the new in point covers the picture, labelled with its time.
       const peek = page.locator('[data-studio="peek"]');
       await peek.waitFor({ state: 'visible' });
-      await until(
+      await untilValue(
         () =>
           page.evaluate(
             () => document.querySelector<HTMLCanvasElement>('[data-peek="frame"]')?.width ?? 0,
@@ -210,7 +211,7 @@ describeWithLocalData(
       };
       const switchOf = (name: string) => page.locator(`[data-switch="${name}"]`);
       const waitFor = async (expected: { option: boolean; sounds: boolean[] }) => {
-        await until(loopsOf, (now) => JSON.stringify(now) === JSON.stringify(expected));
+        await untilValue(loopsOf, (now) => JSON.stringify(now) === JSON.stringify(expected));
       };
       const before = await loopsOf();
       expect(before.sounds).toEqual([false, false]);
@@ -327,7 +328,7 @@ describeWithLocalData(
       const ruler = await rulerBox(page);
       await page.mouse.click(await xOfTime(page, 1000), ruler.y + ruler.height / 2);
       await putRowOnTimeline(page, 'long-2h.mkv');
-      const placed = await until(
+      const placed = await untilValue(
         async () => clipsOf(await savedTimeline(page), await elementsShowing(long.sha256)).pictures,
         (found) => found.length === 1,
       );

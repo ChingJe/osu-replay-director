@@ -10,7 +10,8 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { centreOf, dragOver, letGo, pickUpFiles } from './drop-files.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL } from './media-panel.ts';
 import { savedProject } from './saved.ts';
@@ -53,7 +54,7 @@ const BACK = '[data-tip="Back to the library"]';
 async function comeBack(imported: string[]): Promise<void> {
   await page.waitForSelector('.library-top');
   // The imports that were under way finish in the library, whatever the studio did.
-  await until(
+  await untilValue(
     async () => (await invoke(page, 'assets.list', {})).map((entry) => entry.name),
     (names) => imported.every((name) => names.includes(name)),
     { timeoutMs: 30_000 },

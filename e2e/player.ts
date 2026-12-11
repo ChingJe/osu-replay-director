@@ -2,7 +2,7 @@
 // read-only hook (`window.__ordTest`) and moved by clicking the timeline.
 import type { Page } from 'playwright';
 import { stillBox, waitForStableLayout } from './layout.ts';
-import { until } from './launch.ts';
+import { untilValue } from './timing.ts';
 
 export type PlaybackSnapshot = NonNullable<
   ReturnType<NonNullable<Window['__ordTest']>['playback']>
@@ -18,7 +18,7 @@ export async function waitForPlayback(
   done: (state: PlaybackSnapshot) => boolean,
   timeout = 60_000,
 ): Promise<PlaybackSnapshot> {
-  const state = await until(
+  const state = await untilValue(
     () => playbackSnapshot(page),
     (now) => now !== null && done(now),
     { timeoutMs: timeout, intervalMs: 100 },

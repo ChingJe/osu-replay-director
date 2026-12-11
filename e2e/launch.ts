@@ -1,58 +1,17 @@
 // Starts the built desktop app for an end-to-end test, with its own
 // temporary data folders, and collects the page's console errors.
-// This file is exempt from the wait lint (`npm run lint:waits`): its `until` is the polling loop
-// that the other tests wait with, so it needs a timer of its own.
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
-import { closeOrKill } from '../test-support/close-app.ts';
-import {
-  assertSafeDisplay,
-  displaySwitches,
-  hostGpuEnvironment,
-  x11Environment,
-} from '../test-support/e2e-display.ts';
+import { closeOrKill } from './close-app.ts';
+import { displaySwitches, hostGpuEnvironment } from '../test-support/e2e-display.ts';
+import { desktopDir, electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const desktopDir = path.join(root, 'packages', 'desktop');
-export const screenshotDir = path.join(root, 'test-results', 'e2e');
-
-/** The pause between two looks of `until` (the one place of this file that waits by time). */
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** How a polling helper waits: the app on a busy machine may need much longer than on a quiet one. */
-export interface UntilOptions {
-  /** Gives up after this many milliseconds (default 20 s). */
-  timeoutMs?: number;
-  /** Looks again after this many milliseconds (default 50). */
-  intervalMs?: number;
-}
-
-/**
- * Reads with `read` again and again until `check` accepts what it answers, and answers that
- * value. Fails with the last value read when `timeoutMs` pass first. Use it to wait for the app
- * to have done something (saved a file, redrawn) instead of sleeping for a guessed time.
- */
-export async function until<T>(
-  read: () => Promise<T>,
-  check: (value: T) => boolean,
-  { timeoutMs = 20_000, intervalMs = 50 }: UntilOptions = {},
-): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await read();
-    if (check(value)) return value;
-    if (Date.now() > deadline)
-      throw new Error(`Never matched within ${timeoutMs} ms: ${JSON.stringify(value)}`);
-    await sleep(intervalMs);
-  }
-}
+export const screenshotDir = path.join(repoRoot, 'test-results', 'e2e');
 
 /** Calls `channel` from `page` through its `window.ord` and answers the result as it came. */
 export async function invokeResult<C extends IpcChannel>(
@@ -167,9 +126,9 @@ export async function launchApp(
 
 /** The app's executable (Electron) and the folder of its package, for starting it. */
 export const appLaunch = {
-  executablePath: createRequire(path.join(desktopDir, 'package.json'))('electron') as string,
+  executablePath: electronExecutable(),
   appDir: desktopDir,
-  cwd: root,
+  cwd: repoRoot,
 };
 
 /**
@@ -180,30 +139,25 @@ export function appEnvironment(
   tempDir: string,
   extra: Record<string, string>,
 ): Record<string, string> {
-  // Before anything is started: the window must not open on the user's own desktop.
-  assertSafeDisplay();
-  const appEnv: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined && key !== 'ORD_DEV_SERVER_URL' && key !== 'ELECTRON_RUN_AS_NODE')
-      appEnv[key] = value;
-  }
-  appEnv.ORD_DATA_DIR = path.join(tempDir, 'library');
-  appEnv.ORD_USER_DATA_DIR = path.join(tempDir, 'user-data');
-  appEnv.ORD_CACHE_DIR = path.join(tempDir, 'cache');
-  appEnv.ORD_STABLE_PATH = path.join(tempDir, 'no-osu');
-  appEnv.ORD_LAZER_PATH = path.join(tempDir, 'no-osu');
-  // Exported videos go to the temporary folder, never the user's Videos folder.
-  appEnv.ORD_VIDEO_DIR = path.join(tempDir, 'videos');
-  // Deleted items go to a folder of the test, never the machine's trash.
-  appEnv.ORD_TEST_TRASH_DIR = path.join(tempDir, 'trash');
-  Object.assign(appEnv, hostGpuEnvironment(), extra);
-  // Tests must stay silent and independent of the host's audio device; the audio still runs
-  // (see `AUDIO_SWITCHES`).
-  appEnv.ORD_MUTE_AUDIO = '1';
-  // On a real desktop (Windows) the windows must neither take the focus nor flash the taskbar
-  // while the person at the machine works; Linux runs on a virtual display and needs nothing.
-  if (process.platform === 'win32') appEnv.ORD_TEST_BACKGROUND_WINDOWS = '1';
-  return x11Environment(appEnv);
+  return electronEnvironment(
+    {
+      ORD_DATA_DIR: path.join(tempDir, 'library'),
+      ORD_USER_DATA_DIR: path.join(tempDir, 'user-data'),
+      ORD_CACHE_DIR: path.join(tempDir, 'cache'),
+      ORD_STABLE_PATH: path.join(tempDir, 'no-osu'),
+      ORD_LAZER_PATH: path.join(tempDir, 'no-osu'),
+      // Exported videos go to the temporary folder, never the user's Videos folder.
+      ORD_VIDEO_DIR: path.join(tempDir, 'videos'),
+      // Deleted items go to a folder of the test, never the machine's trash.
+      ORD_TEST_TRASH_DIR: path.join(tempDir, 'trash'),
+      ...hostGpuEnvironment(),
+      ...extra,
+      // Tests must stay silent and independent of the host's audio device; the audio still runs
+      // (see `AUDIO_SWITCHES`).
+      ORD_MUTE_AUDIO: '1',
+    },
+    ['ORD_DEV_SERVER_URL'],
+  );
 }
 
 /**
@@ -310,7 +264,7 @@ async function start(
       executablePath,
       args: [...displaySwitches(), ...AUDIO_SWITCHES, ...extraArgs, desktopDir],
       env: appEnv,
-      cwd: root,
+      cwd: repoRoot,
     }),
   );
   // The preview draws at the display's rate up to 60; the tests compare its frames with the export's at

@@ -26,7 +26,8 @@ import {
 } from '../test-support/layout-presets.ts';
 import { solidPng } from '../test-support/images.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   LIBRARY,
@@ -87,7 +88,7 @@ async function linkVideo(name: string): Promise<void> {
   await openImportPanel(launched, [file]);
   await page.locator(`${PANEL} [data-store="link"]`).check();
   await confirmImportPanel(page);
-  const info = await until(
+  const info = await untilValue(
     async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === name),
     (found) => found !== undefined,
     { timeoutMs: 20_000 },
@@ -231,7 +232,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await ensureOpen();
     const files = (await invoke(page, 'assets.list', {})).length;
     await page.dblclick(libraryFile(key('spare.png')));
-    await until(
+    await untilValue(
       async () =>
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
       (media) => media.includes('spare.png'),
@@ -363,7 +364,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('logo.png')), { state: 'detached' });
     expect(await inTrash()).toHaveLength(1);
     // The row leaves the list a moment before the status line says what was done.
-    await until(status, (text) => text.includes('Deleted 1 file'));
+    await untilValue(status, (text) => text.includes('Deleted 1 file'));
     await originalsIntact();
   });
 
@@ -372,7 +373,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     const file = originals.get('second.mp4')!;
     const away = `${file}.away`;
     await rename(file, away);
-    await until(
+    await untilValue(
       async () => {
         await page.evaluate(() => window.dispatchEvent(new Event('focus')));
         return page.getAttribute(libraryFile(key('second.mp4')), 'data-offline');
@@ -390,7 +391,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     );
     await shot('offline');
     await rename(away, file);
-    await until(
+    await untilValue(
       async () => {
         await page.evaluate(() => window.dispatchEvent(new Event('focus')));
         return page.getAttribute(libraryFile(key('second.mp4')), 'data-offline');
@@ -406,7 +407,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.click(libraryFile(key('second.mp4')));
     // In the project's list, so that the question offers to take it out of the project too.
     await page.click(libraryAction('add'));
-    await until(
+    await untilValue(
       async () =>
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
       (media) => media.includes('second.mp4'),
@@ -424,8 +425,8 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector(libraryFile(key('second.mp4')), { state: 'detached' });
     // The row leaves the list a moment before the status line says what was done.
-    await until(status, (text) => text.includes('Removed 1 link'));
-    await until(
+    await untilValue(status, (text) => text.includes('Removed 1 link'));
+    await untilValue(
       async () =>
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
       (media) => !media.includes('second.mp4'),
@@ -456,7 +457,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('old.png')), { state: 'detached' });
     const left = (await invoke(page, 'assets.list', {})).map((a) => a.name).sort();
     expect(left).toEqual(['recording.mp4', 'spare.png', 'used.png']);
-    await until(status, (text) => text.includes('Removed 1 unused file'));
+    await untilValue(status, (text) => text.includes('Removed 1 unused file'));
     await originalsIntact();
     await closeLibrary(page);
   });
@@ -476,7 +477,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
       await page.locator(`${LIBRARY} [data-library-used]`, { hasText: 'Unused' }).count(),
     ).toBe(0);
     await page.click(`${LIBRARY} [data-library-unused]`);
-    await until(status, (text) => text.startsWith('No unused files'));
+    await untilValue(status, (text) => text.startsWith('No unused files'));
     expect(await page.locator('dialog[data-dialog="library-unused"]').count()).toBe(0);
     expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).toContain('fresh.png');
     // The row is still told as kept afterwards, not as Unused.

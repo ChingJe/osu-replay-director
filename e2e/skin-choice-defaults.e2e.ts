@@ -10,12 +10,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { effectivePrefs, flushSaves, savedPrefs } from './saved.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const FIRST_SET = 'imported:Synthetic Artist - Synthetic Song';
 const SECOND_SET = 'imported:Plain Artist - Plain Song';
@@ -155,7 +155,7 @@ describe("Auto's cursor chosen in the player", () => {
 
     await page.click('[data-select="player-cursor"] .select__btn');
     await page.click('[data-select="player-cursor"] [role="option"][data-value="lazer"]');
-    await until(style, (now) => now === 'lazer');
+    await untilValue(style, (now) => now === 'lazer');
     expect(await settingsCursor()).toBe(settingsBefore);
 
     // One step of the history: the studio's undo gives the cursor back.
@@ -164,7 +164,7 @@ describe("Auto's cursor chosen in the player", () => {
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.locator('body').click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('Control+KeyZ');
-    await until(style, (now) => now === 'natural');
+    await untilValue(style, (now) => now === 'natural');
     expect(await settingsCursor()).toBe(settingsBefore);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
