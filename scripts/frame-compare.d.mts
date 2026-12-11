@@ -4,4 +4,5 @@ export function parseArguments(
   env?: Record<string, string | undefined>,
 ): { base: string; casesDir: string; cases: string | null; workDir: string | null; keep: boolean };
 export function linkLocalData(source: string, target: string): Promise<void>;
-export function baseCommit(base: string, cwd?: string): string;
+export function removeLinkedView(view: string): Promise<void>;
+export function isInside(inner: string, outer: string): boolean;

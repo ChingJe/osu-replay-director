@@ -90,7 +90,7 @@ recording and other large files.
 
 ### Frame comparison against the base commit
 
-A change to drawing or export can prove that the frames it should not touch stay
+Run `git fetch origin` first, so the base is current. A change to drawing or export can prove that the frames it should not touch stay
 the same with `node scripts/frame-compare.mjs`, run like the e2e tests
 (`ORD_E2E_GPU=1 ORD_E2E_XVFB=1 ORD_MUTE_AUDIO=1`, inside `xvfb-run -a` on Linux,
 with the local data variables set). It makes a temporary worktree of the merge
@@ -98,9 +98,9 @@ base with `origin/main` (`--base <ref>` changes it), runs `npm ci` there,
 records the frame hashes of the cases in `cases.json` (the `frame-baselines`
 folder of the local data folder, or `--cases-dir`; `--cases a,b` limits them),
 compares this checkout against those hashes in the same run, and removes the
-worktree. Nothing in the cases folder is changed. The `ORD_FRAME_*` variables
+worktree. Nothing in the cases folder is changed; the compare step builds `dist` and writes `test-results` in this checkout, as any e2e run does. The helper build is taken from this checkout for both runs. `--work-dir <folder>` makes the script's own temporary folder inside `<folder>` (never inside the checkout) and removes only that; keep it short on Windows, where `npm ci` can hit the path length limit. The `ORD_FRAME_*` variables
 (`ORD_FRAME_ALLOW`, `ORD_FRAME_SHORTER`, ...) pass through to the compare step;
-`--keep` keeps the work folder.
+`--keep` keeps the work folder and the base worktree (the script prints the command that removes it).
 
 ## Versions and releases
 

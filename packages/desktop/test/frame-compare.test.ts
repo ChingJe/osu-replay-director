@@ -1,8 +1,14 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_BASE, linkLocalData, parseArguments } from '../../../scripts/frame-compare.mjs';
+import {
+  DEFAULT_BASE,
+  isInside,
+  linkLocalData,
+  parseArguments,
+  removeLinkedView,
+} from '../../../scripts/frame-compare.mjs';
 
 const folders: string[] = [];
 afterEach(async () => {
@@ -60,5 +66,31 @@ describe('the local data view of the frame compare script', () => {
     await linkLocalData(source, path.join(dir, 'view'));
     expect((await readdir(path.join(dir, 'view'))).sort()).toEqual(['paths.json', 'replays']);
     expect(await readFile(path.join(dir, 'view', 'replays', 'a.osr'), 'utf8')).toBe('x');
+  });
+
+  it('removes the view without touching what its links point to', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-link-'));
+    folders.push(dir);
+    const source = path.join(dir, 'source');
+    await mkdir(path.join(source, 'replays'), { recursive: true });
+    await writeFile(path.join(source, 'paths.json'), '{}');
+    await writeFile(path.join(source, 'replays', 'a.osr'), 'x');
+    const view = path.join(dir, 'view');
+    await linkLocalData(source, view);
+    await mkdir(path.join(view, 'frame-baselines'));
+    await writeFile(path.join(view, 'frame-baselines', 'own.json'), '{}');
+    await removeLinkedView(view);
+    await expect(stat(view)).rejects.toThrow();
+    expect(await readFile(path.join(source, 'paths.json'), 'utf8')).toBe('{}');
+    expect(await readFile(path.join(source, 'replays', 'a.osr'), 'utf8')).toBe('x');
+  });
+});
+
+describe('the folder check of the frame compare script', () => {
+  it('knows a folder inside another, and the same folder', () => {
+    expect(isInside(path.resolve('a', 'b'), path.resolve('a'))).toBe(true);
+    expect(isInside(path.resolve('a'), path.resolve('a'))).toBe(true);
+    expect(isInside(path.resolve('ab'), path.resolve('a'))).toBe(false);
+    expect(isInside(path.resolve('c'), path.resolve('a'))).toBe(false);
   });
 });
