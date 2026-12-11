@@ -6,8 +6,9 @@
  * ascent and the descent are those PixiJS measures (the ink of a few letters, see `font-ink.ts`),
  * the height of a capital is the font's; what the measurers of the
  * tests share with it: a shadow adds its distance to the width as PixiJS does, and a text that
- * wraps breaks at spaces and, inside a word longer than the line, between letters. The side
- * bearings are not known (they are 0).
+ * wraps breaks at spaces and, inside a word longer than the line, between letters. The optical
+ * size of a font that has the axis is the run's size, as the browser sets it. Kerning and the side
+ * bearings are not known (the bearings are 0).
  */
 import type { TextMeasurer, TextRun } from '../packages/core/src/style-packs/run/text-measure.ts';
 import { FONT_IDS, FONT_ROLES } from '../packages/core/src/theme/theme.ts';
@@ -51,7 +52,7 @@ function breakLines(text: string, width: number, widthOf: (character: string) =>
 export function fontMeasurer(fonts: Readonly<Record<FontRole, FontId>>): TextMeasurer {
   return {
     measure: (run) => {
-      const widths = fontWidths(fontOf(run, fonts), run.weight, run.italic === true);
+      const widths = fontWidths(fontOf(run, fonts), run.weight, run.italic === true, run.size);
       const glyph = (character: string): number =>
         widths.advance(character) * run.size + run.letterSpacing;
       const widthOf = (text: string): number => [...text].reduce((sum, c) => sum + glyph(c), 0);

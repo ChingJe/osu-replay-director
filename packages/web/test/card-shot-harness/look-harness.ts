@@ -32,6 +32,7 @@ import { momentsOf } from '../../../../test-support/look-request.ts';
 import type { LookRequest } from '../../../../test-support/look-request.ts';
 import { loadHudFont, videoFontFamily } from '../../src/render/hud/font.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
+import { PackTextMeasurer } from '../../src/render/pack/pack-text.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
 import { sceneFill } from '../../src/scenes/scene-pack-view.ts';
@@ -91,6 +92,14 @@ declare global {
       sheet(name: string): Promise<string[]>;
       /** The ascent and descent PixiJS measures for a font at a size, weight and slant, px. */
       fontBox(font: FontId, size: number, weight: number, italic: boolean): Promise<FontBox>;
+      /** The width PixiJS measures for each of `texts` in a font at a size, weight and slant, px. */
+      textWidths(
+        font: FontId,
+        size: number,
+        weight: number,
+        italic: boolean,
+        texts: readonly string[],
+      ): Promise<number[]>;
     };
   }
 }
@@ -257,6 +266,17 @@ window.__lookChecks = {
     const { ascent, descent } = CanvasTextMetrics.measureFont(fontStringFromTextStyle(style));
     return { ascent, descent };
   },
+  async textWidths(font, size, weight, italic, texts) {
+    await loadHudFont();
+    const style = new TextStyle({
+      fontFamily: videoFontFamily(font),
+      fontSize: size,
+      fontWeight: String(weight) as TextStyle['fontWeight'],
+      fontStyle: italic ? 'italic' : 'normal',
+    });
+    await document.fonts.load(fontStringFromTextStyle(style), 'H');
+    return texts.map((text) => CanvasTextMetrics.measureText(text, style).width);
+  },
   async run(request, options) {
     await loadHudFont();
     const manifest = manifestOf(request.pack);
@@ -293,9 +313,13 @@ window.__lookChecks = {
           made: shapeTextures.made - madeBefore,
           largest: shapeTextures.largest(6),
         };
-        const report = checkTextBoxes(draw.nodes, manifest.box);
+        const report = checkTextBoxes(
+          draw.nodes,
+          manifest.box,
+          new PackTextMeasurer(request.theme, draw.resources),
+        );
         const texts = report.texts.map(
-          ({ id, text, x0, y0, x1, y1, shrink, fitScale, size, lines }) => ({
+          ({ id, text, x0, y0, x1, y1, shrink, fitScale, size, lines, glyphs }) => ({
             id,
             text,
             x0,
@@ -306,6 +330,7 @@ window.__lookChecks = {
             fitScale,
             size,
             lines,
+            ...(glyphs === undefined ? {} : { glyphs }),
           }),
         );
         if (!options.pictures && options.labels !== true) {
