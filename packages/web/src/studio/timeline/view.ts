@@ -35,7 +35,7 @@ import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import { pendingNodes } from './pending-view.ts';
-import type { LaneMarks, ViewModel } from './view-model.ts';
+import type { LaneMarks, ReorderMarks, ViewModel } from './view-model.ts';
 import { MARKER_COLOURS, MARKER_KINDS } from '../../playback/timeline-markers.ts';
 import { button, place } from './view-parts.ts';
 
@@ -567,6 +567,27 @@ export function groupsMarked(
   return on;
 }
 
+/**
+ * The attributes a grip drag puts on a row of the track list: `data-dragging` on the dragged
+ * rows and their keyframe rows (`ofId` is the id the row belongs to), `data-lit` on the rows of
+ * the folder or the track the drop would join.
+ */
+export function reorderAttrs(
+  marks: ReorderMarks | null,
+  ofId: string,
+  own: string | null,
+  groupOf: string | null,
+): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  if (marks === null) return attrs;
+  if (marks.dragged.has(ofId)) attrs['data-dragging'] = 'true';
+  const lit = marks.lit;
+  if (lit !== null && (own === lit.id || groupOf === lit.id)) {
+    attrs['data-lit'] = lit.onto ? 'onto' : 'true';
+  }
+  return attrs;
+}
+
 /** The rows of the grid (the ruler and the marker lane first). */
 export function renderRows(model: ViewModel): HTMLElement[] {
   const width = laneWidth(model);
@@ -643,6 +664,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           'data-row': 'group',
           'data-id': entry.group.id,
           'data-group-on': groupOn(entry.group.id),
+          ...reorderAttrs(model.reorder, entry.group.id, entry.group.id, null),
         },
         `tl-row--group${entry.open ? '' : ' tl-row--tail'}`,
       );
@@ -658,6 +680,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           'data-key-prop': entry.property,
           'data-group-of': entry.group?.id ?? '',
           'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
+          ...reorderAttrs(model.reorder, entry.of.id, null, entry.group?.id ?? null),
         },
         ['tl-row--keys', entry.member ? 'tl-row--member' : '', entry.last ? 'tl-row--tail' : '']
           .join(' ')
@@ -681,6 +704,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           'data-id': track.id,
           'data-group-of': entry.group?.id ?? '',
           'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
+          ...reorderAttrs(model.reorder, track.id, track.id, entry.group?.id ?? null),
         },
         classes.join(' ').trim(),
       );

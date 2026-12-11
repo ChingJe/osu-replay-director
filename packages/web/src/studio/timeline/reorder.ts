@@ -9,12 +9,15 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { planDrop } from './drop-plan.ts';
 import type { DropRow } from './drop-plan.ts';
 import type { Drag } from './pointer.ts';
+import type { ReorderMarks } from './view-model.ts';
 import { GRIP_W } from './view.ts';
 
 export interface ReorderHost {
   readonly state: StudioState;
   readonly grid: HTMLElement;
   readonly dropLine: HTMLElement;
+  /** Sets what the drag marks in the track list (null: it is over) and draws the rows again. */
+  mark(marks: ReorderMarks | null): void;
 }
 
 export function reorderDrag(
@@ -24,9 +27,6 @@ export function reorderDrag(
   isGroup: boolean,
 ): Drag {
   const { state, grid, dropLine } = host;
-  const unlight = (): void => {
-    for (const row of grid.querySelectorAll('[data-lit]')) row.removeAttribute('data-lit');
-  };
   const timeline = state.timeline;
   const kind: 'video' | 'audio' = isGroup
     ? timeline.groups.find((group) => group.id === id)!.kind
@@ -41,13 +41,11 @@ export function reorderDrag(
         ]
       : [id],
   );
-  // A track's keyframe rows (`data-key-of`) go with it.
-  for (const row of grid.querySelectorAll<HTMLElement>('.tl-row[data-id], .tl-row[data-key-of]')) {
-    if (dragged.has((row.dataset.id ?? row.dataset.keyOf)!)) row.dataset.dragging = 'true';
-  }
   const x0 = event.clientX;
   const y0 = event.clientY;
   let moved = false;
+  /** What the rows were last marked with (null: not yet). */
+  let marked: string | null = null;
   let edit: ReturnType<typeof planDrop>['edit'] = null;
   const rows = (): DropRow[] => {
     const result: DropRow[] = [];
@@ -102,12 +100,15 @@ export function reorderDrag(
       dropLine.style.left = `${plan.line.indent ? GRIP_W : 0}px`;
       dropLine.dataset.indent = String(plan.line.indent);
     }
-    unlight();
-    if (plan.lit !== null) {
-      for (const row of grid.querySelectorAll<HTMLElement>('.tl-row')) {
-        if (row.dataset.id === plan.lit || row.dataset.groupOf === plan.lit)
-          row.dataset.lit = String(plan.onto ? 'onto' : 'true');
-      }
+    // The marks are drawn with the rows, so a redraw while the pointer is held keeps them.
+    // Only a change of the lit folder draws again (the dragged set is fixed for the drag).
+    const key = plan.lit === null ? '' : `${plan.onto ? 'onto' : 'on'}:${plan.lit}`;
+    if (key !== marked) {
+      marked = key;
+      host.mark({
+        dragged,
+        lit: plan.lit === null ? null : { id: plan.lit, onto: plan.onto },
+      });
     }
     state.say(plan.text);
   };
@@ -118,7 +119,7 @@ export function reorderDrag(
       aim(ev);
     },
     finish: () => {
-      unlight();
+      host.mark(null);
       if (!moved) return false;
       if (edit === null) {
         // The line told where the drop would go; the drop is no change, and the line is not true now.
@@ -129,7 +130,7 @@ export function reorderDrag(
       return true;
     },
     cancel: () => {
-      unlight();
+      host.mark(null);
       state.say('Drag cancelled');
     },
   };

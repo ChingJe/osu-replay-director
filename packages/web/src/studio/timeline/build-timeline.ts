@@ -30,7 +30,7 @@ import { buildToolbar } from './toolbar.ts';
 import type { Toolbar } from './toolbar.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
-import type { LaneMarks } from './view-model.ts';
+import type { LaneMarks, ReorderMarks } from './view-model.ts';
 import type { StudioTimelineConfig } from './timeline.ts';
 
 /** What the parts ask of the timeline itself. */
@@ -45,6 +45,8 @@ export interface TimelineHooks {
   setDrag(drag: Drag | null): void;
   render(): void;
   showZones(on: boolean): void;
+  /** Sets what a grip drag marks in the track list (null: the drag is over) and draws it. */
+  setReorder(marks: ReorderMarks | null): void;
   refreshRuler(): void;
   drawWaves(): void;
   viewChanged(view: PanelView): void;
@@ -290,6 +292,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     setDrag: (drag) => {
       hooks.setDrag(drag);
     },
+    setReorder: (marks) => hooks.setReorder(marks),
   });
   const menus: MenuHost = {
     state,

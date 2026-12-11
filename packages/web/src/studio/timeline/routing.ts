@@ -19,6 +19,7 @@ import { marqueeDrag, marqueeMode } from './marquee.ts';
 import { clickDrag, flagDrag, isClick, moveDrag, snapAt, trimDrag } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
 import { reorderDrag } from './reorder.ts';
+import type { ReorderMarks } from './view-model.ts';
 import { transitionDrag } from './transition-drag.ts';
 import { HEAD_W } from './view.ts';
 
@@ -45,6 +46,8 @@ export interface RouterHost {
   focus(): void;
   /** Keeps `drag` going until the pointer is released. */
   setDrag(drag: Drag): void;
+  /** Sets what a grip drag marks in the track list (null: the drag is over) and draws it. */
+  setReorder(marks: ReorderMarks | null): void;
 }
 
 /**
@@ -131,7 +134,12 @@ export class PointerRouter {
       const group = head.dataset.groupHead;
       this.host.setDrag(
         reorderDrag(
-          { state, grid: this.host.grid, dropLine: this.host.dropLine },
+          {
+            state,
+            grid: this.host.grid,
+            dropLine: this.host.dropLine,
+            mark: (marks) => this.host.setReorder(marks),
+          },
           event,
           group ?? head.dataset.track!,
           group !== undefined,

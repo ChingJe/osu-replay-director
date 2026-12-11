@@ -51,7 +51,7 @@ import {
   rulerLane,
   setCompactRows,
 } from './view.ts';
-import type { LaneMarks, ViewModel } from './view-model.ts';
+import type { LaneMarks, ReorderMarks, ViewModel } from './view-model.ts';
 import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
@@ -129,6 +129,8 @@ export class StudioTimeline {
   private rendering = false;
   /** Whether a transition is being dragged over the lanes (the drop zones are drawn). */
   private zones = false;
+  /** What a drag of a grip marks in the track list; drawn with the rows, so a redraw keeps it. */
+  private reorder: ReorderMarks | null = null;
   /** The snap targets of the razor's hover line (the project or the playhead change them). */
   private readonly hoverTargets = new SnapCache();
   /** The line across the unlocked tracks the razor shows with Shift. */
@@ -166,6 +168,10 @@ export class StudioTimeline {
         this.drag = drag;
       },
       render: () => this.render(),
+      setReorder: (marks) => {
+        this.reorder = marks;
+        this.render();
+      },
       showZones: (on) => {
         this.zones = on;
         this.render();
@@ -536,6 +542,7 @@ export class StudioTimeline {
       inOut: state.project.inOut,
       solo: this.solo,
       zones: this.zones,
+      reorder: this.reorder,
       pending: this.config.pending(),
       open: this.keys.open,
       pointSel: this.audio.selection,
@@ -681,9 +688,8 @@ export class StudioTimeline {
 
   private afterDrag(): void {
     this.dropLine.hidden = true;
-    for (const row of this.grid.querySelectorAll<HTMLElement>('[data-dragging="true"]')) {
-      row.dataset.dragging = 'false';
-    }
+    // Marks of a drag that ended without its own finish or cancel must not stay.
+    this.reorder = null;
   }
 
   /** Takes back the drag in progress (Esc); returns whether there was one. */
