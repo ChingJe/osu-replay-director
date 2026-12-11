@@ -4,19 +4,29 @@
 // clips), several clips selected together, the project panel and the thumbnail's Properties. No
 // element is wider than the panel, so the panel has no sideways scroll.
 import { BUILTIN_STYLES } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, VideoClip } from '@ord/core/edit';
+import { mkdir, rename, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { solidPng } from '../test-support/images.ts';
 import { waitForInspector } from './inspector.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { makeLongVideo } from './test-videos.ts';
+import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
+import { answerImportDialog } from './launch.ts';
 import { contextFor, pairOf } from '../packages/web/test/clip-independence-pairs.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
-import { savedTimeline } from './timeline-parts.ts';
+import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
 
 let app: PreviewApp;
 let page: Page;
+
+/** A file name with no space in it that is far wider than the panel: it can only be broken inside. */
+const LOST_NAME = `${'Long_Sound_File_'.repeat(4)}.mp3`;
 
 /** The smallest width the inspector can be dragged to. */
 const NARROWEST = 248;
@@ -51,6 +61,39 @@ beforeAll(async () => {
     (project) => {
       const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
       project.timeline = pairOf(project.timeline, ctx, 'fail', null).timeline;
+      // A sound file the library does not have: its clip is "Media offline".
+      project.timeline.audio.push({
+        id: 'lost-sounds',
+        kind: 'audio',
+        name: '',
+        group: null,
+        locked: false,
+        muted: false,
+        volumeDb: 0,
+        clips: [
+          {
+            id: 'lost-sound',
+            kind: 'media',
+            start: 0,
+            disabled: false,
+            name: null,
+            gainDb: 0,
+            fadeInMs: 0,
+            fadeOutMs: 0,
+            volume: [],
+            source: {
+              kind: 'asset',
+              asset: { sha256: '0'.repeat(64), type: 'mp3', name: LOST_NAME },
+            },
+            inPoint: 0,
+            duration: 2000,
+            stream: 0,
+            loop: false,
+            speed: 1,
+            keepPitch: true,
+          },
+        ],
+      });
     },
   );
   await page.waitForSelector('[data-clip]');
@@ -159,5 +202,100 @@ describe('the inspector at its narrowest width', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] .thumb-props');
     expect(await overflowOf('.thumb-insp')).toEqual({ scroll: 0, over: [] });
+  });
+});
+
+// The video of one of its states is made with ffmpeg.
+describeWithFfmpeg('the inspector at its narrowest width, in the states of a selection', () => {
+  beforeAll(async () => {
+    // The thumbnail workspace of the test before has its own panel: back to the video's.
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+    await page.waitForSelector('[data-clip]');
+  });
+
+  it('has none for a player card whose pictures are chosen (their framing editors are on screen)', async () => {
+    await narrowest();
+    await clickClip(page, 'player-card');
+    const folder = path.join(app.launched.tempDir, 'pictures');
+    await mkdir(folder, { recursive: true });
+    const picture = path.join(folder, 'Me.png');
+    await writeFile(picture, solidPng(96, 96, [255, 0, 255, 255]));
+    for (const field of ['avatar', 'cover']) {
+      await answerImportDialog(app.launched.app, [picture]);
+      await page.click(`[data-asset-pick="${field}"]`);
+      await page.waitForSelector(`[data-studio="player-frame-${field}"]`);
+    }
+    expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+  });
+
+  it('has none for a track, several tracks, a stretch of empty time, a transition and a lost file', async () => {
+    await narrowest();
+    const found: Record<string, unknown> = {};
+    const check = async (state: string, ready: string): Promise<void> => {
+      await page.waitForSelector(ready);
+      const now = await overflowOf('[data-studio="inspector"]');
+      if (now.scroll > 0 || now.over.length > 0) found[state] = now;
+    };
+    // A track (its name, flags and, on a sound track, the volume), then two tracks together.
+    await page.click('.tl-head--track[data-track="playfield"] .tl-label');
+    await check('video track', '[data-field="track-name"]');
+    const audio = (await savedTimeline(page)).audio[0]!.id;
+    await page.click(`.tl-head--track[data-track="${audio}"] .tl-label`);
+    await check('audio track', '[data-field="track-volume"]');
+    await page.click('.tl-head--track[data-track="playfield"] .tl-label', {
+      modifiers: ['Control'],
+    });
+    await check('tracks', '[data-studio="group-tracks"]');
+    // A transition.
+    const block = page.locator('.tl-transition:not([data-preview])').first();
+    await block.evaluate((node) => node.scrollIntoView({ block: 'nearest', inline: 'center' }));
+    await clickClip(page, 'player-card');
+    await block.click({ force: true });
+    await check('transition', '[data-studio="transition-play"]');
+    // The lost file's clip.
+    await clickClip(page, 'lost-sound');
+    await check('lost file', '.studio-problem [data-studio="replace-file"]');
+    // A picture and a video file on the time line (their transform, curve and fade rows), with
+    // a file name that has no space in it.
+    const folder = path.join(app.launched.tempDir, 'media');
+    await mkdir(folder, { recursive: true });
+    const long = 'Picture_File_Name_'.repeat(3);
+    await writeFile(path.join(folder, `${long}.png`), solidPng(64, 36, [200, 40, 40, 255]));
+    makeLongVideo(path.join(folder, `${long}.mp4`), 3);
+    await page.click('[data-tab="media"]');
+    for (const [name, found] of [
+      [`${long}.png`, (clip: VideoClip) => clip.kind === 'element' && clip.type === 'image'],
+      [`${long}.mp4`, (clip: VideoClip) => clip.kind === 'element' && clip.type === 'video'],
+    ] as const) {
+      const file = path.join(folder, name);
+      // Linked in place, and old enough to be linked rather than copied.
+      const then = new Date(Date.now() - 60_000);
+      await utimes(file, then, then);
+      // Only a video or a sound can be linked; a picture is copied.
+      const linked = name.endsWith('.mp4');
+      await addFileThroughPanel(app.launched, file, linked ? 'link' : 'copy');
+      await putRowOnTimeline(page, name);
+      const timeline = await savedWhen(page, (t) =>
+        t.video.some((track) => track.clips.some(found)),
+      );
+      const made = timeline.video.flatMap((track) => track.clips).find(found)!;
+      await clickClip(page, made.id);
+      await page.waitForSelector('[data-studio="inspector"] [data-field="prop-opacity"]');
+      await check(name, `[data-file="name"]`);
+      if (!linked) continue;
+      // The file taken away: the panel says "Media offline" with its long name.
+      await rename(file, `${file}.moved`);
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForSelector(`[data-clip="${made.id}"][data-offline="true"]`);
+      await clickClip(page, made.id);
+      await check(`${name} offline`, '.studio-problem [data-studio="replace-file"]');
+    }
+    // A stretch of empty time: a card deleted leaves one.
+    await clickClip(page, 'beatmap-card');
+    await page.keyboard.press('Delete');
+    await page.waitForSelector('[data-lane="cards"] [data-gap]');
+    await page.locator('[data-lane="cards"] [data-gap]').first().dblclick();
+    await check('empty space', '[data-studio="close-gap"]');
+    expect(found).toEqual({});
   });
 });

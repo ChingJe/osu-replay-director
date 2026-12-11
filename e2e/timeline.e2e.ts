@@ -111,6 +111,51 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
+  it('keeps the dragged track dimmed and the folder lit when the timeline is drawn again mid-drag', async () => {
+    const timeline = await saved();
+    const group = timeline.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
+    const members = timeline.video.filter((track) => track.group === group.id);
+    const loose = timeline.video.find((track) => track.group === null)!;
+    const grip = await settledBox(page.locator(`[data-track="${loose.id}"] [data-grip="track"]`));
+    const target = await settledBox(
+      page.locator(`[data-row="track"][data-id="${members[0]!.id}"]`),
+    );
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 120, target.y + target.height + 1, { steps: 8 });
+    await page.waitForFunction(
+      (id) =>
+        document.querySelector(`[data-row="track"][data-id="${id}"]`)?.hasAttribute('data-lit'),
+      members[0]!.id,
+    );
+    const marks = (): Promise<{ dragging: number; lit: number }> =>
+      page.evaluate(() => ({
+        dragging: document.querySelectorAll('.tl-row[data-dragging="true"]').length,
+        lit: document.querySelectorAll('.tl-row[data-lit]').length,
+      }));
+    const before = await marks();
+    expect(before.dragging).toBeGreaterThan(0);
+    expect(before.lit).toBeGreaterThan(0);
+    // A zoom draws the rows again while the pointer is held (a script click moves no pointer).
+    const scale = (): Promise<string | undefined> =>
+      page.evaluate(() => document.querySelector<HTMLElement>('[data-px-per-ms]')?.dataset.pxPerMs);
+    const was = await scale();
+    await page
+      .locator('[data-studio="zoom-in"]')
+      .evaluate((button) => (button as HTMLElement).click());
+    await page.waitForFunction(
+      (old) => document.querySelector<HTMLElement>('[data-px-per-ms]')?.dataset.pxPerMs !== old,
+      was,
+    );
+    expect(await marks()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await marks()).toEqual({ dragging: 0, lit: 0 });
+    await page
+      .locator('[data-studio="zoom-out"]')
+      .evaluate((button) => (button as HTMLElement).click());
+  });
+
   it('switches to the razor with C and back with V, and splits a clip it hits', async () => {
     await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('KeyC');

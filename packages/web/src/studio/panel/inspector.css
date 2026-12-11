@@ -70,8 +70,8 @@
 }
 /*
  * In a panel narrower than its usual width (`data-narrow`, see `ui/narrow-panel.ts`): an option
- * that does not fit is cut with an ellipsis (its tip shows the whole name), and a slider's value
- * gives way before the row is wider than the panel.
+ * that does not fit is cut with an ellipsis (its tip shows the whole name), a switch's sentence
+ * wraps, and a slider's value gives way before the row is wider than the panel.
  */
 [data-narrow] .studio-row > .segmented,
 [data-narrow] .studio-row--stack .segmented {
@@ -85,6 +85,12 @@
   padding: 0 var(--space-1-5);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A switch with a sentence beside it ("Loop the sound file") wraps it instead of going past the panel. */
+[data-narrow] .studio-row > .switch-row {
+  align-items: flex-start;
+  min-width: 0;
+  white-space: normal;
 }
 [data-narrow] .studio-row .setting-slider {
   gap: var(--space-2);

@@ -30,6 +30,14 @@ export interface LaneMarks {
   readonly multi: readonly Span[];
 }
 
+/** What a drag of a track's or a folder's grip marks in the track list (drawn with the rows). */
+export interface ReorderMarks {
+  /** The ids of the dragged tracks and folders; their rows, and their keyframe rows, dim. */
+  readonly dragged: ReadonlySet<string>;
+  /** The folder the drop would join (or the track it would go onto); its rows light up. */
+  readonly lit: { readonly id: string; readonly onto: boolean } | null;
+}
+
 export interface ViewModel extends KeyViewModel {
   readonly facts: Readonly<PlayFacts>;
   /** The tracks whose keyframe rows are shown. */
@@ -60,6 +68,8 @@ export interface ViewModel extends KeyViewModel {
   readonly solo: ReadonlySet<string>;
   /** A transition is dragged over the timeline: the places it may go are drawn. */
   readonly zones: boolean;
+  /** A track or a folder is dragged in the track list: what dims and what lights up; null for no such drag. */
+  readonly reorder: ReorderMarks | null;
   /** The places held for files that are being imported (not clips of the project). */
   readonly pending: readonly PendingBlockView[];
 }

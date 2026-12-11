@@ -27,7 +27,7 @@ import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 /** The sha256 of the recorded snapshot file (see the test that uses it). */
-const PINNED_DIGEST = 'a885cd985ae94e350bd6c23ec37fb55fd6cc849febbe0f75018723fb93c9cb24';
+const PINNED_DIGEST = 'ecf1ec2f6f3160983aaf5fbcbdd37973deca2095882ffd44dd47f78f7fcadcec';
 
 type Measuring = (theme: ComponentTheme) => TextMeasurer;
 const MEASURERS: readonly (readonly [string, Measuring])[] = [

@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
 import type { FontId } from '../packages/core/src/theme/theme.ts';
+import { inkBox } from './font-ink.ts';
 
 /** The folder of the font files. */
 const FONTS = new URL('../packages/web/src/fonts/', import.meta.url);
@@ -108,9 +109,6 @@ interface WidthVariation {
 /** One face of a font: the letters' widths, and how they change with the weight. */
 export interface Face {
   readonly unitsPerEm: number;
-  readonly ascender: number;
-  readonly descender: number;
-  readonly lineGap: number;
   readonly capHeight: number;
   /** The glyph of each code point. */
   readonly glyphs: ReadonlyMap<number, number>;
@@ -351,9 +349,6 @@ function faceOf(file: string): Face {
   const axes = tables.has('fvar') ? axesOf(table('fvar')) : { count: 0, weight: null };
   return {
     unitsPerEm: head.readUInt16BE(18),
-    ascender: hhea.readInt16BE(4),
-    descender: hhea.readInt16BE(6),
-    lineGap: hhea.readInt16BE(8),
     capHeight: os2.readUInt16BE(0) >= 2 ? os2.readInt16BE(88) : 0,
     glyphs: cmapOf(table('cmap')),
     advances,
@@ -440,9 +435,9 @@ function facesOf(font: FontId, weight: number, italic: boolean): Face[] {
 export interface FontWidths {
   /** The width of `character`, in sizes of the font. */
   advance(character: string): number;
+  /** The ascent and the descent PixiJS gives the text (`font-ink.ts`), not the font's own. */
   readonly ascent: number;
   readonly descent: number;
-  readonly lineGap: number;
   readonly capHeight: number;
 }
 
@@ -476,9 +471,7 @@ export function fontWidths(font: FontId, weight: number, italic = false): FontWi
   const fallback = advanceOf(0x6e) ?? 0.5;
   return {
     advance: (character) => advanceOf(character.codePointAt(0)!) ?? fallback,
-    ascent: main.ascender / main.unitsPerEm,
-    descent: -main.descender / main.unitsPerEm,
-    lineGap: main.lineGap / main.unitsPerEm,
+    ...inkBox(font, weight),
     capHeight: main.capHeight / main.unitsPerEm,
   };
 }
