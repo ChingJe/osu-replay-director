@@ -16,6 +16,7 @@ import { addElement, openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 import { spacedBy } from './timing.ts';
+import { leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -60,8 +61,7 @@ const playKeys = (): Promise<(string | null)[]> =>
 
 async function projectsTab(): Promise<void> {
   if ((await page.locator('.library-top').count()) === 0) {
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
   }
   await page.click('.tabs [data-tab="projects"]');
   await page.waitForSelector(`${LIST}[data-state="ready"]`);
@@ -122,8 +122,7 @@ beforeAll(async () => {
   await invoke(page, 'projects.duplicate', { id: neon, name: 'Neon cut 2' });
   await spacedBy(DISTINCT_TIME_MS);
   await invoke(page, 'projects.duplicate', { id: savedFirst, name: 'Highlights' });
-  await page.click('button:has-text("Library")');
-  await page.waitForSelector('.library-top');
+  await leaveToLibrary(page);
   await projectsTab();
 });
 
@@ -172,8 +171,7 @@ describe('the Projects tab', () => {
     await group(realKey).locator('[data-action="open-latest"]').click();
     await inStudio();
     expect(await openName()).toBe('Highlights');
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     // The library comes back on the same tab.
     await page.waitForSelector(`${LIST}[data-state="ready"]`);
     await group(realKey).locator('[data-action="open-version-menu"]').click();
@@ -186,8 +184,7 @@ describe('the Projects tab', () => {
     await items.nth(1).click();
     await inStudio();
     expect(await openName()).toBe(title);
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     await page.waitForSelector(`${LIST}[data-state="ready"]`);
   });
 

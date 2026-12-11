@@ -46,6 +46,9 @@ export interface PlayContextParts {
 export function createPlayContext(parts: PlayContextParts): PlayContext {
   const { options, project, controller, music, chrome, resume } = parts;
   const { master } = options;
+  let leaving = false;
+  let pending: { show?: ProjectPlay | undefined; importTokens?: readonly string[] | undefined } =
+    {};
   const ctx: PlayContext = {
     options,
     project,
@@ -93,11 +96,29 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       };
     },
     exit(show?: ProjectPlay, importTokens?: readonly string[]) {
-      void options.canLeave().then((leave) => {
-        if (!leave) return;
-        parts.dispose();
-        options.onExit(show, importTokens);
-      });
+      // A leave under way (waiting for the saves, or for the answer to the unsaved dialog) takes
+      // the later asks in: Esc and a click on Library must not take the playback down twice. A
+      // later ask that names where to go (a play's versions, files to show) replaces the
+      // arguments the leave goes on with; a plain one keeps them. A context that has left stays
+      // left.
+      if (show !== undefined || importTokens !== undefined) pending = { show, importTokens };
+      if (leaving) return;
+      leaving = true;
+      options.canLeave().then(
+        (leave) => {
+          if (!leave) {
+            leaving = false;
+            return;
+          }
+          // `leaving` stays set: the playback is gone, and no later ask leaves it again.
+          parts.dispose();
+          options.onExit(pending.show, pending.importTokens);
+        },
+        (error: unknown) => {
+          leaving = false;
+          throw error;
+        },
+      );
     },
     wake: () => controller.wake(),
     applyPrefs: parts.applyPrefs,

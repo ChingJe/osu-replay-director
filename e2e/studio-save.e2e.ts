@@ -13,6 +13,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
+import { describeScreen, leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -56,6 +57,33 @@ async function hasFile(): Promise<boolean> {
   return id !== null && (await invoke(page, 'projects.get', { id })).status === 'ok';
 }
 
+/**
+ * Waits for the chip to show `wanted`. When it does not in time, the failure says where the screen
+ * is (see `describeScreen`) and what the chip shows.
+ */
+async function waitForState(wanted: string, timeout = 30_000): Promise<void> {
+  try {
+    await page.waitForFunction(
+      ([selector, want]) =>
+        document.querySelector<HTMLElement>(selector as string)?.dataset.state === want,
+      [chip, wanted],
+      { timeout },
+    );
+  } catch (error) {
+    const where = await describeScreen(page).catch((reason: unknown) => `unreadable: ${reason}`);
+    const shown = await page
+      .evaluate((selector) => {
+        const node = document.querySelector<HTMLElement>(selector);
+        return node === null ? 'missing' : `${node.dataset.state ?? '?'} "${node.textContent}"`;
+      }, chip)
+      .catch(() => 'unreadable');
+    throw new Error(
+      `The save state did not become "${wanted}" within ${timeout} ms; the chip shows ${shown}. The screen: ${where}`,
+      { cause: error },
+    );
+  }
+}
+
 /** Deletes the first scene clip of the cards track: an edit of the project. */
 async function edit(): Promise<void> {
   await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
@@ -80,10 +108,7 @@ describe('the save state in the header', () => {
         const act = label === 'draft' ? async () => {} : () => page.keyboard.press('Control+KeyS');
         await act();
         if (label === 'saved') {
-          await page.waitForFunction(
-            (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-            chip,
-          );
+          await waitForState('saved');
           await waitForStableLayout(page, [chip, '.playback-top']);
         }
         const box = await page.locator(chip).evaluate((node) => ({
@@ -121,17 +146,10 @@ describe('the save state in the header', () => {
     await shot('studio-save-draft');
     await edit();
     // A moment after the change it is written: "Saving…", then "Saved · just now".
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saving',
-      chip,
-    );
+    await waitForState('saving');
     expect(await text()).toBe('Saving…');
     await shot('studio-save-saving');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
     expect(await hasFile()).toBe(true);
     expect(await page.locator('[data-studio="project-name"]').getAttribute('data-draft')).toBe(
@@ -143,26 +161,16 @@ describe('the save state in the header', () => {
   it('writes at once with Ctrl+S, lights "Saved" for a moment, then goes back to the time', async () => {
     await open();
     await page.keyboard.press('Control+KeyS');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'flash',
-      chip,
-    );
+    await waitForState('flash');
     expect(await text()).toBe('Saved');
     // A draft got its file, with no change made.
     expect(await hasFile()).toBe(true);
     await shot('studio-save-flash');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
     // Again with a file: the same.
     await page.keyboard.press('Control+KeyS');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'flash',
-      chip,
-    );
+    await waitForState('flash');
     expect((await lastSavedProject(page))?.id).toMatch(/^[0-9a-z]{12}$/);
   });
 
@@ -170,17 +178,10 @@ describe('the save state in the header', () => {
     if (process.platform === 'win32') return;
     await open();
     await page.keyboard.press('Control+KeyS');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'flash',
-      chip,
-    );
+    await waitForState('flash');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o500);
     await edit();
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'failed',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('failed', 10_000);
     expect(await text()).toBe('Save failed · Retry');
     await shot('studio-save-failed');
     // Ctrl+S on a failure does not claim a save.
@@ -190,25 +191,16 @@ describe('the save state in the header', () => {
     expect(await state()).toBe('failed');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o700);
     await page.locator(chip).click();
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
   });
 
   it('opens as an unsaved draft when its file was deleted on disk while it was not open', async () => {
     await open();
     await page.keyboard.press('Control+KeyS');
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('saved', 10_000);
     expect(await hasFile()).toBe(true);
-    await page.click('button:has-text("Library")');
-    await page.waitForSelector('.library-top');
+    await leaveToLibrary(page);
     // The file goes in the file manager's way: the app is not told.
     const folder = path.join(launched!.dataDir, 'projects');
     const files = await readdir(folder);
@@ -224,11 +216,7 @@ describe('the save state in the header', () => {
     expect(await hasFile()).toBe(false);
     // Nothing breaks: the next change makes a file again.
     await edit();
-    await page.waitForFunction(
-      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
-      chip,
-      { timeout: 10_000 },
-    );
+    await waitForState('saved', 10_000);
     expect(await hasFile()).toBe(true);
     expect(launched!.consoleErrors).toEqual([]);
   });
