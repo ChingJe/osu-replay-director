@@ -554,5 +554,8 @@ describe('layout presets', () => {
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (timeline) => JSON.stringify(timeline) === wasSaved);
     expect((await savedProject(page)).project.timeline).toEqual(before);
+    expect(launched.consoleErrors.filter((line) => !line.includes('usable layout preset'))).toEqual(
+      [],
+    );
   });
 });
