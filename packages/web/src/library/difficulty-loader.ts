@@ -10,9 +10,19 @@ import { beatmapSetFileUrlByName } from './files.ts';
 import { call } from '../ipc.ts';
 import { LruCache } from './lru-cache.ts';
 
+/**
+ * How many parsed difficulties are kept: a parsed beatmap holds about 320 KB on average (250 KB
+ * for a small one, 1.5 MB for 2,400 objects) and a miss costs a fetch and about 1-5 ms of
+ * parsing, so 32 are about 10 MB and let a walk through 30 beatmaps and back read nothing again.
+ */
+const PARSED_ENTRIES = 32;
+
+/** How many set manifests (file name lists, about 3 KB each) are kept. */
+const MANIFEST_ENTRIES = 16;
+
 export class DifficultyLoader {
-  private readonly parsed = new LruCache<string, Promise<Beatmap | null>>(16);
-  private readonly manifests = new LruCache<string, Promise<BeatmapSetManifest>>(8);
+  private readonly parsed = new LruCache<string, Promise<Beatmap | null>>(PARSED_ENTRIES);
+  private readonly manifests = new LruCache<string, Promise<BeatmapSetManifest>>(MANIFEST_ENTRIES);
   private controller = new AbortController();
 
   /**

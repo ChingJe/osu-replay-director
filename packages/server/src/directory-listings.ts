@@ -8,6 +8,12 @@ interface Listing {
   byFoldedName: ReadonlyMap<string, string>;
 }
 
+/**
+ * How many listings are kept. A beatmap folder's listing takes about 3 KB and a skin's about
+ * 70 KB (185 KB for one of 2,000 files), so 256 are under 1 MB for beatmaps and 45 MB only if
+ * every one is a huge skin; a listing that is missing is read again in 0.1-4 ms. There is no
+ * trade-off worth a setting.
+ */
 const DEFAULT_MAX_DIRECTORIES = 256;
 
 async function readListing(dir: string): Promise<Listing | null> {
