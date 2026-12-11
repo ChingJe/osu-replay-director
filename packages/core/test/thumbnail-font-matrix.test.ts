@@ -41,7 +41,12 @@ function problemsOf(look: string, fonts: Fonts): Set<string> {
   );
   for (const found of cases) {
     const measuring = fontMeasurer(fonts);
-    const report = checkTextBoxes(found.frame(measuring, found.moments[0]!), found.box, measuring);
+    const report = checkTextBoxes(
+      found.frame(measuring, found.moments[0]!),
+      found.box,
+      measuring,
+      fonts,
+    );
     for (const violation of report.violations) {
       lines.add(`${found.tier} | ${violation.rule} | ${violation.a} | ${violation.b ?? ''}`);
     }
@@ -67,7 +72,11 @@ describe('the thumbnails with each font in each role', () => {
   const found = classes();
 
   it('has no overlap, overflow or cut text of a class that is not on the list of known ones', () => {
-    expect([...found.keys()].filter((key) => !KNOWN.includes(key))).toEqual([]);
+    expect(
+      [...found]
+        .filter(([key]) => !KNOWN.includes(key))
+        .map(([key, names]) => `${key} @ ${names.join(',')}`),
+    ).toEqual([]);
   });
 
   it('has every known class still found', () => {

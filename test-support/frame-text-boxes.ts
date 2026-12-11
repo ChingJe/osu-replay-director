@@ -91,9 +91,14 @@ export interface TextBox {
 }
 
 /** The share of the text's height the round letters reach beyond the baseline and the capital height. */
-const OVERSHOOT = 0.015;
-/** The letters whose glyphs stay between the baseline and the capital height (a digit stands as high as a capital). */
-const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-/x]+$/u;
+export const OVERSHOOT = 0.025;
+/**
+ * The letters whose glyphs stay between the baseline and the capital height (a digit stands as
+ * high as a capital) in every shipped font but Newsreader, whose serifs and round letters reach up
+ * to 4 % of the box past the capital `H`: a text in it is held by its box. The slash is not here: it
+ * dips under the baseline and rises over the capital height in most fonts.
+ */
+export const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-x]+$/u;
 
 export interface Violation {
   readonly rule: TextRule;
@@ -135,6 +140,8 @@ interface Edges {
 
 interface Walk {
   readonly measurer: TextMeasurer | null;
+  /** The shipped font each role of the theme stands for. */
+  readonly fonts: Readonly<Record<string, string>>;
   readonly texts: (TextBox & { readonly order: number; readonly clips: readonly Edges[] })[];
   readonly backings: Backing[];
   readonly plates: Map<TextBox, Backing>;
@@ -175,8 +182,13 @@ function localBox(node: TextFrame): Edges {
  * The range of `node`'s glyphs in the node's own coordinates (top, bottom) when they are only the
  * flat ones the capital height tells, else null.
  */
-function glyphRange(node: TextFrame, measurer: TextMeasurer | null): [number, number] | null {
+function glyphRange(
+  node: TextFrame,
+  measurer: TextMeasurer | null,
+  fonts: Readonly<Record<string, string>>,
+): [number, number] | null {
   if (measurer === null || node.lines.length > 0 || node.wrap) return null;
+  if ((fonts[node.font] ?? node.font) === 'newsreader') return null;
   if (node.lineHeight !== undefined || node.ascent <= 0) return null;
   const shown = node.uppercase ? node.text.toUpperCase() : node.text;
   if (!FLAT_GLYPHS.test(shown)) return null;
@@ -248,7 +260,7 @@ function walk(
       [local.x1, local.y1],
       [local.x0, local.y1],
     ]);
-    const range = glyphRange(node, into.measurer);
+    const range = glyphRange(node, into.measurer, into.fonts);
     let glyphs: TextBox['glyphs'];
     if (range !== null) {
       const [, top, , bottom] = corners(map, [
@@ -425,8 +437,9 @@ export function checkTextBoxes(
   frame: readonly FrameNode[],
   pack: { readonly width: number; readonly height: number },
   measurer: TextMeasurer | null = null,
+  fonts: Readonly<Record<string, string>> = {},
 ): TextReport {
-  const found: Walk = { measurer, texts: [], backings: [], plates: new Map(), order: 0 };
+  const found: Walk = { measurer, fonts, texts: [], backings: [], plates: new Map(), order: 0 };
   walk(frame, IDENTITY, 1, [], found);
   const violations: Violation[] = [];
   const squeezed: string[] = [];

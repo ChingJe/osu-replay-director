@@ -65,7 +65,12 @@ describe('the text boxes of the built-in styles with the widest letter spacing a
       const found = new Set<string>();
       for (const one of cases) {
         const measuring = fontMeasurer(one.request.theme.fonts);
-        const report = checkTextBoxes(one.frame(measuring, one.moments[0]!), one.box, measuring);
+        const report = checkTextBoxes(
+          one.frame(measuring, one.moments[0]!),
+          one.box,
+          measuring,
+          one.request.theme.fonts,
+        );
         for (const v of report.violations) found.add(key(one, v.rule, v.a, v.b));
       }
       return found;

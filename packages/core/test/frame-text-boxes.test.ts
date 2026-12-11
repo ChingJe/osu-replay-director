@@ -335,8 +335,8 @@ describe('a text of flat letters held by its glyphs', () => {
     expect(found([grade('S'), caption], null)).toEqual(['same-row grade']);
     expect(found([grade('S'), caption], MEASURER)).toEqual([]);
     const [one] = checkTextBoxes([grade('S')], PACK, MEASURER).texts;
-    expect(one!.glyphs!.y0).toBeCloseTo(160 - 140 - 3, 5);
-    expect(one!.glyphs!.y1).toBeCloseTo(163, 5);
+    expect(one!.glyphs!.y0).toBeCloseTo(160 - 140 - 5, 5);
+    expect(one!.glyphs!.y1).toBeCloseTo(165, 5);
   });
 
   it('still finds the glyphs that do touch the text', () => {
@@ -355,6 +355,17 @@ describe('a text of flat letters held by its glyphs', () => {
     }
   });
 
+  it("keeps the box of a slash, and of a text in Newsreader (by the theme's role too)", () => {
+    expect(found([grade('1/2'), caption], MEASURER)).toEqual(['same-row grade']);
+    const serif = { ...grade('FC'), font: 'newsreader' };
+    expect(found([serif, caption], MEASURER)).toEqual(['same-row grade']);
+    const role = { ...grade('FC'), font: 'display' };
+    const report = (fonts: Record<string, string>) =>
+      checkTextBoxes([role, caption], PACK, MEASURER, fonts).violations.length;
+    expect(report({ display: 'newsreader' })).toBe(1);
+    expect(report({ display: 'inter' })).toBe(0);
+  });
+
   it('sees capitals in a text written in capitals', () => {
     expect(found([{ ...grade('sss'), uppercase: true }, caption], MEASURER)).toEqual([]);
     expect(found([grade('sss'), caption], MEASURER)).toEqual(['same-row grade']);
@@ -362,7 +373,7 @@ describe('a text of flat letters held by its glyphs', () => {
 
   it('holds the glyphs, not the box, to the edge of the pack', () => {
     const low = text({ id: 'low', x: 0, y: 30, size: 200, ascent: 160, descent: 40, text: 'FC' });
-    // The box ends at 230, 10 px past the pack's 200 once its tenth is let go; the glyphs end at 193.
+    // The box ends at 230, 10 px past the pack's 200 once its tenth is let go; the glyphs end at 195.
     expect(found([low], null)).toEqual(['outside-pack low']);
     expect(found([low], MEASURER)).toEqual([]);
   });

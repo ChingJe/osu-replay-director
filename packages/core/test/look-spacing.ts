@@ -149,6 +149,7 @@ function lookAt(
       one.frame(measuring, one.moments[0]!),
       one.box,
       knowsFonts ? measuring : null,
+      one.request.theme.fonts,
     );
     for (const violation of report.violations) looked.problems.add(problemKey(one, violation));
     const seen = new Map<string, number>();
