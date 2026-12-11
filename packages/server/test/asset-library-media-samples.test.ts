@@ -8,7 +8,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetType } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../../../test-support/local-data.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { inProcessChecks } from '../src/assets/media-check.ts';

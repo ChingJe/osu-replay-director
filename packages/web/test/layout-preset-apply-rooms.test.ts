@@ -13,7 +13,7 @@ import { crowdedLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { projectFromParts, currentParts } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, loadProject, newState, projectMemory } from './project-fixtures.ts';
+import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const SCENES = builtinSceneLooks();
 const FRAME_MS = 1000 / 60;
