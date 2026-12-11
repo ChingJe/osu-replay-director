@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkPrTitle } from '../../../scripts/check-pr-title.mjs';
+import { checkPrTitle } from '../check-pr-title.mjs';
 
-const script = path.resolve(__dirname, '../../../scripts/check-pr-title.mjs');
+const script = path.resolve(__dirname, '../check-pr-title.mjs');
 
 describe('pull request title check', () => {
   it('accepts Conventional Commits titles', () => {

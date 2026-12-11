@@ -6,13 +6,9 @@ import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HOLDS_LOCK, holdFileOpen } from '../test-support/file-hold.ts';
-import {
-  parseWindowsList,
-  programProcesses,
-  windowsListCommand,
-} from '../test-support/processes.ts';
-import { until } from './launch.ts';
+import { HOLDS_LOCK, holdFileOpen } from './file-hold.ts';
+import { parseWindowsList, programProcesses, windowsListCommand } from './processes.ts';
+import { untilValue } from './timing.ts';
 
 let folder = '';
 
@@ -66,7 +62,7 @@ describe('programProcesses', () => {
         windowsHide: true,
       });
       try {
-        const found = await until(
+        const found = await untilValue(
           () => programProcesses('node', marker),
           (list) => list.length > 0,
           { timeoutMs: 20_000, intervalMs: POLL_MS },

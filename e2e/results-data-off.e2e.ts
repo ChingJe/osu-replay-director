@@ -12,7 +12,8 @@ import { fakeOnlineAnswers, leaderboardAsks } from './fake-online.ts';
 import type { FakeFilteredBoards } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox } from './layout.ts';
-import { launchApp, until } from './launch.ts';
+import { launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
@@ -100,7 +101,7 @@ async function tipOf(selector: string): Promise<string> {
 async function setTopPlays(id: string, on: boolean): Promise<void> {
   const state = await page.getAttribute(TOP_PLAYS, 'aria-checked');
   if (state !== String(on)) await page.click(TOP_PLAYS);
-  await until(
+  await untilValue(
     async () => (await resultsCards()).find((card) => card.id === id)!.options.topPlays,
     (value) => value === on,
   );
@@ -132,18 +133,18 @@ describe('the Data section of a results card that draws no place', () => {
     await page.click(`${ORDER}[data-value="score"]`);
     await page.click(`${SIZE}[data-value="50"]`);
     await page.click(`${MODS}[data-value="replay"]`);
-    kept = await until(
+    kept = await untilValue(
       () => dataKeysOf(first),
       (keys) =>
         keys.order === 'score' && keys.boardSize !== undefined && keys.modsMode === 'replay',
     );
-    await until(
+    await untilValue(
       () => page.$$eval(VARIANTS[0]!, (nodes) => nodes.length),
       (count) => count === 1,
     );
 
     await setTopPlays(first, false);
-    await until(dataDisabled, (state) => state === true);
+    await untilValue(dataDisabled, (state) => state === true);
     // The card still shows what it stores.
     expect(await choiceOf(ORDER)).toBe('score');
     expect(await choiceOf(SIZE)).toBe('50');
@@ -157,17 +158,17 @@ describe('the Data section of a results card that draws no place', () => {
 
   it('comes back editable with the same values when Top plays is turned on again', async () => {
     await setTopPlays(first, true);
-    await until(dataDisabled, (state) => state === false);
+    await untilValue(dataDisabled, (state) => state === false);
     expect(await choiceOf(ORDER)).toBe('score');
     expect(await dataKeysOf(first)).toEqual(kept);
     await page.click(`${ORDER}[data-value="pp"]`);
-    await until(
+    await untilValue(
       () => dataKeysOf(first),
       (keys) => keys.order === 'pp',
     );
     // Back to the values the next tests expect.
     await page.click(`${ORDER}[data-value="score"]`);
-    await until(
+    await untilValue(
       () => dataKeysOf(first),
       (keys) => keys.order === 'score',
     );
@@ -178,19 +179,19 @@ describe('the Data section of a results card that draws no place', () => {
     expect(await page.isDisabled(PLACE)).toBe(false);
     await page.fill(PLACE, '7');
     await page.locator(PLACE).blur();
-    await until(
+    await untilValue(
       async () => (await resultsCards()).find((card) => card.id === first)!.player?.place,
       (place) => place === 7,
     );
     await setTopPlays(first, false);
-    await until(
+    await untilValue(
       () => page.isDisabled(PLACE),
       (disabled) => disabled,
     );
     expect(await page.inputValue(PLACE)).toBe('7');
     expect(await tipOf(`${INSPECTOR} [data-prop="player:place"]`)).toContain('draws no place');
     await setTopPlays(first, true);
-    await until(
+    await untilValue(
       () => page.isDisabled(PLACE),
       (disabled) => !disabled,
     );
@@ -208,18 +209,18 @@ describe('the Data section of a results card that draws no place', () => {
       .map((card) => card.id) as [string, string];
     await showCard(first);
     await setTopPlays(first, false);
-    await until(dataDisabled, (state) => state === true);
+    await untilValue(dataDisabled, (state) => state === true);
     await showCard(second);
-    await until(dataDisabled, (state) => state === false);
+    await untilValue(dataDisabled, (state) => state === false);
     const firstBefore = await dataKeysOf(first);
     await page.click(`${ORDER}[data-value="pp"]`);
-    await until(
+    await untilValue(
       () => dataKeysOf(second),
       (keys) => keys.order === 'pp',
     );
     expect(await dataKeysOf(first)).toEqual(firstBefore);
     await showCard(first);
-    await until(dataDisabled, (state) => state === true);
+    await untilValue(dataDisabled, (state) => state === true);
     expect(await choiceOf(ORDER)).toBe('score');
   });
 });
@@ -252,7 +253,7 @@ describe('the boards of results cards', () => {
     await setTopPlays(first, false);
     await showCard(second);
     await setTopPlays(second, true);
-    await until(
+    await untilValue(
       () => Promise.all([markCount(first), markCount(second)]),
       ([off, on]) => off === 0 && on === 1,
     );
@@ -261,7 +262,7 @@ describe('the boards of results cards', () => {
     await filterCard(first, 'DT');
     // The other card's board is asked for after it (one load takes every board that is missing).
     await filterCard(second, 'HR');
-    await until(
+    await untilValue(
       async () => (await leaderboardAsks(launched)).slice(before),
       (asked) => asked.includes('HR'),
     );
@@ -273,11 +274,11 @@ describe('the boards of results cards', () => {
     // The card draws its place again: its board is asked for as usual.
     await showCard(first);
     await setTopPlays(first, true);
-    await until(
+    await untilValue(
       async () => (await leaderboardAsks(launched)).slice(before),
       (now) => now.includes('DT'),
     );
-    await until(
+    await untilValue(
       () => markCount(first),
       (count) => count === 1,
     );
@@ -336,7 +337,7 @@ describe('the boards asked for when a project is opened', () => {
   it('are those of the cards that draw their place, and not of one that draws none', async () => {
     // Two filters the website has not been asked for yet: EZ for the card with no best scores.
     const asked = await askedAtStart(['EZ', 'FL'], [false, true]);
-    await until(
+    await untilValue(
       async () => (await leaderboardAsks(launched)).some((mods) => mods.includes('FL')),
       (asking) => asking,
     );
@@ -371,7 +372,7 @@ describe('the boards asked for when an Auto project is opened', () => {
         },
       );
       await autoPage.waitForSelector('[data-clip] .tl-clip__label');
-      await until(
+      await untilValue(
         async () => (await leaderboardAsks(auto)).slice(before).some((mods) => mods.includes('FL')),
         (asked) => asked,
       );

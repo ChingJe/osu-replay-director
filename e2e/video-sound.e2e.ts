@@ -17,7 +17,8 @@ import { sampleExportJob } from '../test-support/export-job.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { soundsOf } from './edit-timeline.ts';
 import { difficultyKey, renderWindowOf, runExport, watchRenderWindow } from './export-run.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, confirmImportPanel, openImportPanel, putRowOnTimeline } from './media-panel.ts';
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
@@ -46,7 +47,7 @@ afterAll(async () => {
 
 /** The file as the library lists it, once its import has finished. */
 async function asset(name: string): Promise<AssetInfo> {
-  const found = await until(
+  const found = await untilValue(
     async () => (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name),
     (entry) => entry !== undefined,
     { timeoutMs: 120_000 },
@@ -67,7 +68,7 @@ async function placeVideo(
   await page.click('[data-tab="media"]');
   const had = (await savedElementClips(page)).length;
   await putRowOnTimeline(page, path.basename(file));
-  await until(
+  await untilValue(
     async () => (await savedElementClips(page)).length,
     (count) => count > had,
     { timeoutMs: 30_000 },

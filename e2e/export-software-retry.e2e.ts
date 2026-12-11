@@ -12,7 +12,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import type { ProgramSettings } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
+import type { TimelinePlan } from '../test-support/timeline-plan.ts';
 import { editTimelineOf } from './edit-timeline.ts';
 import {
   difficultyKey,
@@ -22,7 +23,8 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 
@@ -32,15 +34,15 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].
 const QUIET_MS = 1500;
 
 /** Two seconds of the play, no cards: 60 frames at 30 fps. */
-const PROGRAM: ProgramSettings = {
-  segments: [{ start: 500, end: 2500 }],
+const PROGRAM: TimelinePlan = {
+  ...TEST_PLAN,
+  keep: [{ start: 500, end: 2500 }],
   intro: {
-    playerCard: { enabled: false, durationMs: 2000 },
-    beatmapCard: { enabled: false, durationMs: 2000 },
+    playerCard: { enabled: false, duration: 2000 },
+    beatmapCard: { enabled: false, duration: 2000 },
     music: 'none',
   },
-  outro: { results: { enabled: false, durationMs: 2000 }, music: 'none' },
-  failure: { style: 'freeze', effectMs: 1500 },
+  outro: { results: { enabled: false, duration: 2000 }, music: 'none' },
 };
 
 let launched: LaunchedApp;
@@ -107,7 +109,7 @@ describeWithFfmpeg('The built-in encoder when the hardware encoder stalls', () =
     expect(item.state).toBe('done');
     // The queue row said so, and the log has the step.
     expect(item.progress?.softwareRetry).toBe(true);
-    const lines = await until(logLines, (all) => all.some((line) => /software/i.test(line)), {
+    const lines = await untilValue(logLines, (all) => all.some((line) => /software/i.test(line)), {
       timeoutMs: 10_000,
       intervalMs: 100,
     });
@@ -135,7 +137,7 @@ describeWithFfmpeg('The built-in encoder when the hardware encoder stalls', () =
     });
     const stateOf = async () =>
       (await invoke(page, 'export.queue', {})).items.find((item) => item.id === queued.id);
-    await until(
+    await untilValue(
       stateOf,
       (item) => item?.state === 'running' && item.progress?.softwareRetry === true,
       { timeoutMs: 60_000, intervalMs: 50 },

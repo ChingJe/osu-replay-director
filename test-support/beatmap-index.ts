@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { workerCount } from './e2e-parallel.ts';
+import { md5Hex } from './hashes.ts';
 
 const CACHE_FORMAT = 1;
 
@@ -103,9 +104,7 @@ export function buildBeatmapIndex(
     }
   }
   toHash.forEach(([relative, stat], index) => {
-    const md5 = createHash('md5')
-      .update(readFileSync(path.join(songsDir, relative)))
-      .digest('hex');
+    const md5 = md5Hex(readFileSync(path.join(songsDir, relative)));
     files[relative] = { size: stat.size, mtimeMs: stat.mtimeMs, md5 };
     if (index % 500 === 499) onProgress(index + 1, toHash.length);
   });

@@ -1,25 +1,23 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
 import { closeOrKill } from './close-app.ts';
-import { settlesWithin } from './timing.ts';
+import { electronEnvironment, electronExecutable } from './electron-env.ts';
+import { settlesWithin } from '../test-support/timing.ts';
 import {
   AUDIO_SWITCHES,
   audioClockProblem,
   audioClockScript,
   type AudioClockReading,
-} from './audio-clock.ts';
+} from '../test-support/audio-clock.ts';
 import {
-  assertSafeDisplay,
   displaySwitches,
   gpuProblem,
   GPU_REQUEST,
   hostGpuEnvironment,
   onHostGpu,
-  x11Environment,
-} from './e2e-display.ts';
+} from '../test-support/e2e-display.ts';
 
 /**
  * The main script of the probe app: opens a hidden page and reads what the tests depend on, the
@@ -48,21 +46,14 @@ interface Probe {
 
 /** Starts a throwaway app (with the switches of the tests) and reads what it sees. */
 async function probe(): Promise<Probe | null> {
-  assertSafeDisplay();
   const dir = await mkdtemp(path.join(os.tmpdir(), 'ord-preflight-'));
   try {
     const main = path.join(dir, 'main.cjs');
     await writeFile(main, PROBE_MAIN);
-    const executablePath = createRequire(
-      path.join(process.cwd(), 'packages', 'desktop', 'package.json'),
-    )('electron') as string;
-    const env: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env))
-      if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
     const app = await electron.launch({
-      executablePath,
+      executablePath: electronExecutable(),
       args: [...displaySwitches(), ...AUDIO_SWITCHES, '--enable-unsafe-swiftshader', main],
-      env: x11Environment({ ...env, ...hostGpuEnvironment() }),
+      env: electronEnvironment(hostGpuEnvironment()),
     });
     try {
       const result = app.evaluate(() => (globalThis as { ordProbe?: unknown }).ordProbe);

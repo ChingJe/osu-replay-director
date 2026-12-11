@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AssetType } from '@ord/core';
 import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { solidPng } from '../../../test-support/images.ts';
-import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import {
   CONVERSIONS,
   convertSound,

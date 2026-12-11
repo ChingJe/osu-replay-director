@@ -3,7 +3,7 @@ import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo, ImportDone, ImportProgress } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sha256Hex } from '../../../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { diskName, requireSpace, sizeText } from '../src/media/disk-space.ts';

@@ -3,17 +3,13 @@
  * an `osu!.db` that does not match the folders exactly, as after stable ran
  * without exiting), Skins, `Data/r` and `Replays`.
  */
-import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { md5Hex, sha256Hex } from './hashes.ts';
 import { osrFile } from './osr.ts';
 import { osuDbFile } from './osu-db.ts';
 import type { OsuDbEntry } from './osu-db.ts';
 import { sampleOsuFile } from './osu-file.ts';
-
-function md5(text: string): string {
-  return createHash('md5').update(text).digest('hex');
-}
 
 async function put(file: string, content: string | Uint8Array): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
@@ -49,7 +45,7 @@ function entry(folder: string, osuFile: string, text: string, extra: OsuDbEntry 
   return {
     folder,
     osuFile,
-    md5: md5(text),
+    md5: md5Hex(text),
     artist: 'Test Artist',
     title: 'Test Song',
     creator: 'Test Mapper',
@@ -113,21 +109,21 @@ export async function makeFakeStableInstall(root: string): Promise<FakeStableIns
   await put(path.join(root, 'Skins', 'packed.osk'), 'not a folder');
 
   const replays = {
-    alpha: osrFile({ beatmapMd5: md5(alpha), timestamp: Date.UTC(2026, 0, 1), score: 1 }),
-    beta: osrFile({ beatmapMd5: md5(betaEasy), timestamp: Date.UTC(2026, 0, 2), score: 2 }),
-    exported: osrFile({ beatmapMd5: md5(alpha), timestamp: Date.UTC(2026, 0, 3), score: 3 }),
+    alpha: osrFile({ beatmapMd5: md5Hex(alpha), timestamp: Date.UTC(2026, 0, 1), score: 1 }),
+    beta: osrFile({ beatmapMd5: md5Hex(betaEasy), timestamp: Date.UTC(2026, 0, 2), score: 2 }),
+    exported: osrFile({ beatmapMd5: md5Hex(alpha), timestamp: Date.UTC(2026, 0, 3), score: 3 }),
   };
   const dataR = path.join(root, 'Data', 'r');
-  await put(path.join(dataR, `${md5(alpha)}-1.osr`), replays.alpha);
-  await put(path.join(dataR, `${md5(betaEasy)}-2.osr`), replays.beta);
-  await put(path.join(dataR, `${md5(betaTaiko)}-3.osr`), osrFile({ mode: 1 }));
-  await put(path.join(dataR, `${md5(betaEasy)}-2.osg`), 'unknown');
+  await put(path.join(dataR, `${md5Hex(alpha)}-1.osr`), replays.alpha);
+  await put(path.join(dataR, `${md5Hex(betaEasy)}-2.osr`), replays.beta);
+  await put(path.join(dataR, `${md5Hex(betaTaiko)}-3.osr`), osrFile({ mode: 1 }));
+  await put(path.join(dataR, `${md5Hex(betaEasy)}-2.osg`), 'unknown');
   await put(path.join(root, 'Replays', 'copy of alpha.osr'), replays.alpha);
   await put(path.join(root, 'Replays', 'exported.OSR'), replays.exported);
 
   return {
     root,
-    md5: { alpha: md5(alpha), betaEasy: md5(betaEasy), gamma: md5(gamma) },
+    md5: { alpha: md5Hex(alpha), betaEasy: md5Hex(betaEasy), gamma: md5Hex(gamma) },
     folders,
     deletedFolder,
     replays,
@@ -143,11 +139,7 @@ export async function snapshotTree(dir: string): Promise<Record<string, string>>
   for (const relative of (await readdir(dir, { recursive: true })).sort()) {
     const file = path.join(dir, relative);
     const info = await stat(file);
-    const hash = info.isFile()
-      ? createHash('sha256')
-          .update(await readFile(file))
-          .digest('hex')
-      : 'dir';
+    const hash = info.isFile() ? sha256Hex(await readFile(file)) : 'dir';
     snapshot[relative.split(path.sep).join('/')] = `${info.size} ${info.mtimeMs} ${hash}`;
   }
   return snapshot;

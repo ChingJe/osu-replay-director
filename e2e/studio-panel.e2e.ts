@@ -17,7 +17,8 @@ import { toneWav } from '../test-support/sounds.ts';
 import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
 import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { settledBox, waitForStableLayout } from './layout.ts';
 import { addElement, clickClip, openAutoStudio, savedElementClip } from './studio-elements.ts';
@@ -177,7 +178,7 @@ describe('the property panel', () => {
     await page.waitForSelector('[data-field="prop-scale"]');
     const elementRows = ['Position', 'Size', 'Scale', 'Rotation', 'Opacity', 'Crop', 'Anchor'];
     expect(
-      await until(rowLabels, (labels) => labels.length === elementRows.length, {
+      await untilValue(rowLabels, (labels) => labels.length === elementRows.length, {
         timeoutMs: 10_000,
       }),
     ).toEqual(elementRows);
@@ -191,7 +192,7 @@ describe('the property panel', () => {
       await clip.click();
       await waitForInspector(page, [id]);
       // The panel is drawn on the next frame: wait for the clip's own rows.
-      const labels = await until(rowLabels, (found) => found.includes('Position'), {
+      const labels = await untilValue(rowLabels, (found) => found.includes('Position'), {
         timeoutMs: 10_000,
       });
       expect(labels, select).not.toContain('Size');
@@ -348,7 +349,7 @@ describe('the property panel', () => {
         return sign === '-' ? -ms : ms;
       });
     const replayInIs = async (ms: number): Promise<void> => {
-      await until(replayInShown, (shown) => shown !== null && Math.abs(shown - ms) <= 10, {
+      await untilValue(replayInShown, (shown) => shown !== null && Math.abs(shown - ms) <= 10, {
         timeoutMs: 5000,
         intervalMs: 100,
       }).catch(() => undefined);

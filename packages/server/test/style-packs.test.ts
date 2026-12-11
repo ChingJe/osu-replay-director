@@ -2,6 +2,7 @@ import { appendFile, mkdir, open, readFile, readdir, stat, writeFile } from 'nod
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STYLE_PACK_LIMITS } from '@ord/core';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
 import {
   exampleManifest,
@@ -12,12 +13,7 @@ import {
 } from '../../../test-support/style-packs.ts';
 import { StylePackService } from '../src/index.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
-import { createHash } from 'node:crypto';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-
-function sha256Hex(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
 
 const hooks = vi.hoisted(() => ({
   afterCopy: null as null | ((to: string) => Promise<void>),

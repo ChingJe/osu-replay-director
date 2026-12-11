@@ -17,10 +17,10 @@ import { ProjectStore } from '../src/projects/store.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import {
   projectArchiveBytes,
   sampleProjectArchive,
-  sha256Hex,
 } from '../../../test-support/project-archives.ts';
 import {
   importBytes,

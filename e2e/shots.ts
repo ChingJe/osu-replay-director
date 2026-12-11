@@ -1,6 +1,6 @@
 // The one place where the end-to-end tests save screenshots. They go to `test-results/e2e`;
 // `ORD_E2E_SHOTS_DIR`, when set, gets a copy of every one (a folder to collect a run's pictures in).
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from 'playwright';
 import { screenshotDir } from './launch.ts';
@@ -35,19 +35,35 @@ export async function saveShot(
 ): Promise<Buffer> {
   const { stable, clip } = options;
   if (stable !== undefined) await waitForStableLayout(pageOf(target), stable);
+  const png =
+    clip === undefined ? await target.screenshot() : await (target as Page).screenshot({ clip });
+  await saveShotBytes(png, name);
+  return png;
+}
+
+/**
+ * Saves a picture a test made itself (a canvas read back, a crop of a frame) as `name` (`.png` is
+ * added when missing), the way `saveShot` saves a screenshot.
+ */
+export async function saveShotBytes(png: Uint8Array, name: string): Promise<void> {
   const file = shotFile(name);
   await mkdir(screenshotDir, { recursive: true });
-  const filePath = path.join(screenshotDir, file);
-  const png =
-    clip === undefined
-      ? await target.screenshot({ path: filePath })
-      : await (target as Page).screenshot({ path: filePath, clip });
+  await writeFile(path.join(screenshotDir, file), png);
   const extra = process.env.ORD_E2E_SHOTS_DIR;
   if (extra) {
     await mkdir(extra, { recursive: true });
     await writeFile(path.join(extra, file), png);
   }
-  return png;
+}
+
+/**
+ * Adds `line` to the notes file `name` of a run: in `ORD_E2E_SHOTS_DIR` when that is set (where
+ * the run's report is made from), else next to the screenshots.
+ */
+export async function appendShotNote(name: string, line: string): Promise<void> {
+  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
+  await mkdir(folder, { recursive: true });
+  await appendFile(path.join(folder, name), `${line}\n`);
 }
 
 /**

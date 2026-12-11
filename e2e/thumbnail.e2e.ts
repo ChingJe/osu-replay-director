@@ -18,6 +18,8 @@ import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
+import { answerSaveDialog, shownDefaultPaths } from './save-dialog.ts';
+import { pngSize } from './png-size.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames, stillBox } from './layout.ts';
@@ -53,35 +55,6 @@ async function shot(name: string): Promise<void> {
   // Two frames: the canvas is drawn after the fonts, on the next one.
   await nextFrames(page);
   await saveShot(page, name);
-}
-
-/** Answers the next save dialogs with `file`, keeping the options each was shown with. */
-async function answerSaveDialog(file: string): Promise<void> {
-  await launched.app.evaluate(({ dialog }, target) => {
-    const holder = globalThis as { __saveDialogs?: unknown[] };
-    const shown = holder.__saveDialogs ?? [];
-    holder.__saveDialogs = shown;
-    dialog.showSaveDialog = (async (...args: unknown[]) => {
-      shown.push(args[args.length - 1]);
-      return { canceled: false, filePath: target };
-    }) as unknown as typeof dialog.showSaveDialog;
-  }, file);
-}
-
-/** The `defaultPath` of each save dialog shown so far. */
-async function shownDefaultPaths(): Promise<Array<string | undefined>> {
-  return launched.app.evaluate(() =>
-    ((globalThis as { __saveDialogs?: Array<{ defaultPath?: string }> }).__saveDialogs ?? []).map(
-      (options) => options.defaultPath,
-    ),
-  );
-}
-
-/** The width and height a PNG's header gives. */
-function pngSize(bytes: Buffer): { width: number; height: number } {
-  expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  expect(bytes.subarray(12, 16).toString('latin1')).toBe('IHDR');
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
 async function fieldValue(selector: string): Promise<string> {
@@ -123,7 +96,7 @@ async function clipboardText(): Promise<string> {
 
 /** Exports the thumbnail to `file` (the save dialog answered), waiting for it to be saved. */
 async function exportTo(file: string): Promise<Buffer> {
-  await answerSaveDialog(file);
+  await answerSaveDialog(launched.app, file);
   await page.click('[data-thumb="export"]');
   await page.waitForSelector(`.toast >> text=/Saved ${path.basename(file).replace('.', '\\.')}/`);
   return readFile(file);
@@ -370,7 +343,7 @@ describe('the thumbnail workspace', () => {
     expect(b.equals(a)).toBe(true);
     // The first dialog starts in the folder videos go to; the second starts in the folder the
     // first ended in.
-    const [first, second] = await shownDefaultPaths();
+    const [first, second] = await shownDefaultPaths(launched.app);
     expect(path.dirname(first!)).toBe(path.join(launched.tempDir, 'videos'));
     expect(path.dirname(second!)).toBe(folder);
     expect(path.basename(second!)).toBe(path.basename(first!));

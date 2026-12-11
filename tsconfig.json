@@ -1,4 +1,4 @@
-// Owns the type checking of `test-support`, the end-to-end tests and the root configuration files.
+// Owns the type checking of `test-support`, the tests of the scripts, the end-to-end tests and the root configuration files.
 // The packages' own configurations check only the helpers their tests import.
 {
   "extends": "./tsconfig.base.json",
@@ -10,6 +10,7 @@
     "vitest.config.ts",
     "vitest.e2e.config.ts",
     "test-support",
+    "scripts/test",
     "e2e",
     "packages/web/src/env.d.ts"
   ]

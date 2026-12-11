@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const SCRIPT = fileURLToPath(new URL('../../../scripts/compare-fingerprints.mjs', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('../compare-fingerprints.mjs', import.meta.url));
 const RATE = 48_000;
 
 /** White noise of `seconds` seconds, deterministic. */

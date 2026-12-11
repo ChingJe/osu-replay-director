@@ -2,13 +2,13 @@
 // several difficulties of varied settings and lengths, a generated gradient background each,
 // and replays of some of them by made-up players. Everything is made at test time; nothing
 // here is a third-party asset or names a real player.
-import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { makeZip } from '../test-support/archives.ts';
+import { md5Hex } from '../test-support/hashes.ts';
 import { osrFile } from '../test-support/osr.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { wavFile } from '../test-support/wav.ts';
+import { wavFile } from './wav.ts';
 
 const WORDS = [
   'Amber',
@@ -176,7 +176,7 @@ export async function makeFakeLibrary(folder: string, count: number): Promise<Fa
     sets.push({ archive, title, versions });
     if (i % 3 === 0) {
       const last = files.at(-1)!;
-      const md5 = createHash('md5').update(last.text).digest('hex');
+      const md5 = md5Hex(last.text);
       for (let r = 0; r < 2; r++) {
         const replay = path.join(folder, `replay ${i}-${r}.osr`);
         await writeFile(

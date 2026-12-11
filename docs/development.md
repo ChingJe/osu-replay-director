@@ -62,7 +62,7 @@ to the Electron that `npm run dev` runs as well as to a downloaded release: eith
 
 | Configuration                                | Checks                                                                                                                          |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `tsconfig.json` (root)                       | `test-support`, `e2e` and the root configuration files: the one owner of `test-support`                                         |
+| `tsconfig.json` (root)                       | `test-support`, `scripts/test`, `e2e` and the root configuration files: the one owner of `test-support`                         |
 | `packages/*/tsconfig.json`                   | The `src` and `test` of `server`, `desktop` and `builtin-skin`; `web`'s without its `*-real.test.ts` files; `core`'s `src` only |
 | `packages/core/tsconfig.test.json`           | `core`'s tests, which need Node types that its `src` must not use                                                               |
 | `packages/web/tsconfig.vite-config.json`     | `vite.config.ts`, which runs in Node                                                                                            |
@@ -110,15 +110,15 @@ What the version numbers mean and how a release is made: [releasing.md](releasin
 
 `npm run lint` runs these checks; each also has its own script:
 
-| Script                | Tool                                   | Checks                                                                                                                                                                                                                              |
-| --------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                                                              |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                                                       |
-| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.config.ts`)                                                                                                                                                                           |
-| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`, `scripts`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`, `test-support`); exceptions in `file-size.config.json`             |
-| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/core/src`, `web/src`, `server/src` and `desktop/src` (and in core every module at the top of `src`) is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                 |
-| `npm run lint:waits`  | `scripts/check-test-waits.mjs`         | A test (unit or `e2e/`) that imports or calls `sleep` or `waitForTimeout`, or builds a promise around `setTimeout` (see below)                                                                                                      |
-| `npm run lint:spawns` | `scripts/check-child-processes.mjs`    | A program started through `node:child_process` (in the app, the tests or the scripts) without `windowsHide` in the call: on Windows a console program started by a process without a console (the app) would flash a console window |
+| Script                | Tool                                   | Checks                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                                                                  |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                                                           |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.config.ts`)                                                                                                                                                                               |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`, `scripts`) or 1,500 in tests (`packages/*/test`, `scripts/test`, `helpers/*/tests`, `e2e`, `test-support`); exceptions in `file-size.config.json` |
+| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/core/src`, `web/src`, `server/src` and `desktop/src` (and in core every module at the top of `src`) is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                     |
+| `npm run lint:waits`  | `scripts/check-test-waits.mjs`         | A test (unit or `e2e/`) that imports or calls `sleep` or `waitForTimeout`, or builds a promise around `setTimeout` (see below)                                                                                                          |
+| `npm run lint:spawns` | `scripts/check-child-processes.mjs`    | A program started through `node:child_process` (in the app, the tests or the scripts) without `windowsHide` in the call: on Windows a console program started by a process without a console (the app) would flash a console window     |
 
 `npm run audit:deps` (not part of `npm run check` or `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
@@ -137,11 +137,11 @@ proposes the updates.
 
 ### Waiting in unit tests
 
-A fixed sleep in a test is a guess that a slow machine can prove wrong, so unit tests (`packages/*/test`
-and `test-support`) do not use one; `npm run lint:waits` fails when they do. `test-support/timing.ts`
+A fixed sleep in a test is a guess that a slow machine can prove wrong, so unit tests (`packages/*/test`,
+`scripts/test` and `test-support`) do not use one; `npm run lint:waits` fails when they do. `test-support/timing.ts`
 has the waits to use instead:
 
-- `until(() => condition, { what })` waits for the thing itself (a request recorded, a state
+- `until(() => condition, { what })` (it answers nothing; `untilValue` of `e2e/timing.ts` is its end-to-end counterpart, which answers the value it waited for) waits for the thing itself (a request recorded, a state
   reached) and names what it waited for if it never happens. When nothing can be observed, give
   the fake a seam (a counter, a callback) rather than a longer sleep.
 - `nextTurn()` lets the event loop turn once, for code whose asynchronous steps are all
@@ -150,9 +150,11 @@ has the waits to use instead:
   test checks afterwards that it did not.
 
 End-to-end tests (`e2e/`) follow the same rule. They wait with Playwright's own waiting
-(`expect.poll`, `page.waitForFunction`, `locator.waitFor`), with `until` from `e2e/launch.ts` for what is
-not on the page, or with `waitForStableLayout` before a screenshot. Real time passes only where the time
-is the point of the test, through the named helpers of `e2e/timing.ts`: `quietFor` (nothing may happen),
+(`expect.poll`, `page.waitForFunction`, `locator.waitFor`), with `untilValue(read, check)` from
+`e2e/timing.ts` (the e2e counterpart of `until`: it reads a value until `check` accepts it and
+answers it) for what is not on the page, or with `waitForStableLayout` before a screenshot. Real
+time passes only where the time is the point of the test, through the named helpers of
+`e2e/timing.ts`: `quietFor` (nothing may happen),
 `playFor` (media plays in real time), `letTimePass` (a clock is compared with the wall clock),
 `spacedBy` (the spacing of inputs matters) and `sampleEvery` (the cadence of a sampler).
 
@@ -486,10 +488,8 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_REAL_TRASH`               | `npm run test:e2e`                                    | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                                         |
 | `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                                       |
 | `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                                       |
-| `ORD_ELEMENT_SHOTS_DIR`        | `npm run test:e2e`                                    | Folder the element clip test also saves its pictures to (default: not saved)                                                                                                                             |
 | `ORD_CARD_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the card pictures test writes to; the test runs only when it is set                                                                                                                               |
 | `ORD_LOOK_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the look checks save the frames and the sheets of every built-in look to; the checks run without it, and then save nothing                                                                        |
-| `ORD_TRANSFORM_SHOTS_DIR`      | `npm run test:e2e`                                    | Folder the transform test also saves its pictures to (default: not saved)                                                                                                                                |
 | `ORD_PIE_LABEL`                | `npm run test:e2e`                                    | Name of the progress pie picture the HUD test keeps (default `after`), to compare two builds                                                                                                             |
 | `ORD_SITE_SHOTS`               | `npm run site:shots`                                  | Set by that script: makes `site-screenshots.e2e.ts` take the pictures of the manual site                                                                                                                 |
 | `ORD_SMOKE_ARGS`               | `node scripts/smoke-package.mjs`                      | Space-separated command-line switches for the packaged app, e.g. `--no-sandbox` on a hosted CI runner                                                                                                    |

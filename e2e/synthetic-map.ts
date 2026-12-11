@@ -4,7 +4,7 @@
 // Everything is made at test time; nothing here is a third-party asset.
 
 import { osuFile } from '../test-support/osu-file.ts';
-import { wavFile } from '../test-support/wav.ts';
+import { wavFile } from './wav.ts';
 
 /** Beat length of the map (120 BPM), in ms. */
 const BEAT = 500;

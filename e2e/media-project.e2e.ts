@@ -14,7 +14,8 @@ import {
   stableSongsFolder,
 } from '../test-support/plays-manifest.ts';
 import { importRealPlays } from './export-run.ts';
-import { launchApp, until } from './launch.ts';
+import { launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -124,7 +125,7 @@ describe('the Project section (Auto)', () => {
       clipsOf(t, 'cards').every((clip) => !(clip.kind === 'scene' && clip.scene === 'beatmapCard')),
     );
     // The row is drawn again after the saved project changes, a moment later.
-    await until(
+    await untilValue(
       () => useOf(page, 'beatmapCard'),
       (text) => text === 'not used',
     );

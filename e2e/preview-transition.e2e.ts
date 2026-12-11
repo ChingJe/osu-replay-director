@@ -11,14 +11,15 @@
 // the run-up's, which finds a card that costs something in every frame. A round that is over a
 // limit is measured again, up to three rounds, since a busy machine can add the slow frame to one
 // play and not to the next.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { invoke, screenshotDir, until } from './launch.ts';
+import { invoke } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { FRAME_MS, onFrameGrid, snapshot, waitForPreview } from './preview-rig.ts';
 import { DEFAULT_MAP_MS, launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
+import { appendShotNote } from './shots.ts';
 
 /** The time of the long map's last circle, ms. */
 const LONG_MS = 22 * 60_000;
@@ -69,10 +70,7 @@ async function blurOn(app: LaunchedApp): Promise<void> {
 
 /** Writes a measurement down where the run's report is made from. */
 async function note(line: string): Promise<void> {
-  const { appendFile, mkdir } = await import('node:fs/promises');
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, 'preview-transition-notes.txt'), `${line}\n`);
+  await appendShotNote('preview-transition-notes.txt', line);
 }
 
 /** What playing over the cut into the results card did to the page. */
@@ -115,7 +113,7 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
     await waitForPreview(page, (now) => now.exact && now.frame === index);
     await beat(page);
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await until(
+    await untilValue(
       () => snapshot(page),
       (state) => !state.playing || state.time > cut + 3000,
       { timeoutMs: 300_000, intervalMs: 100 },

@@ -15,10 +15,7 @@ import {
 import type { AssetInfo, ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
-import {
-  DEFAULT_PROGRAM_SETTINGS,
-  programTimeline,
-} from '../../../test-support/program-settings.ts';
+import { TEST_PLAN, timelineOfPlan } from '../../../test-support/timeline-plan.ts';
 import { loadProject, projectMemory } from './project-fixtures.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import type { ScenePackOptions } from '../../../test-support/scene-pack.ts';
@@ -77,10 +74,7 @@ const job = (
   scenes: ReturnType<typeof builtinSceneChoices>,
   assets?: ReadonlyMap<string, AssetInfo>,
 ) => {
-  const timeline = programTimeline(
-    { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
-    { facts: FACTS, frameMs: 1000 / 60 },
-  );
+  const timeline = timelineOfPlan({ ...TEST_PLAN, keep: [] }, { facts: FACTS, frameMs: 1000 / 60 });
   // Every card is drawn in the look its scene has in `scenes`.
   for (const card of cardClipsOf(timeline)) {
     card.styleId = scenes[card.scene].styleId;

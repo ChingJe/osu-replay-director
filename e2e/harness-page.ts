@@ -5,24 +5,16 @@
  * are collected. Used by the tests that draw scenes without the studio around them.
  */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { Page } from 'playwright';
 import { build } from 'vite';
-import { closeOrKill } from '../test-support/close-app.ts';
+import { closeOrKill } from './close-app.ts';
 import { launchDrawing } from './launch.ts';
 import { backgroundSwitches } from '../packages/desktop/src/windows/background-windows.ts';
-import {
-  assertSafeDisplay,
-  displaySwitches,
-  GPU_REQUEST,
-  x11Environment,
-} from '../test-support/e2e-display.ts';
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+import { displaySwitches, GPU_REQUEST } from '../test-support/e2e-display.ts';
+import { electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
 
 /**
  * Chromium flags: WebGL through SwiftShader, so that the scenes draw with the WebGL renderer (and
@@ -76,29 +68,22 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
   const pageDir = path.join(tempDir, 'page');
   await build({
     configFile: false,
-    root: path.join(root, 'packages', 'web', 'test', folder),
+    root: path.join(repoRoot, 'packages', 'web', 'test', folder),
     base: './',
     logLevel: 'warn',
     build: { outDir: pageDir, emptyOutDir: true, chunkSizeWarningLimit: 4000 },
   });
   const mainScript = path.join(tempDir, 'main.cjs');
   await writeFile(mainScript, MAIN_SCRIPT);
-  const desktopDir = path.join(root, 'packages', 'desktop');
-  const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env))
-    if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
-  env.ORD_SCENE_HARNESS = path.join(pageDir, 'index.html');
-  if (process.platform === 'win32') env.ORD_TEST_BACKGROUND_WINDOWS = '1';
+  const env = electronEnvironment({ ORD_SCENE_HARNESS: path.join(pageDir, 'index.html') });
   // The same Chromium switches as the application's own background windows.
   const backgroundArgs =
     env.ORD_TEST_BACKGROUND_WINDOWS === '1'
       ? backgroundSwitches('').map(([name, value]) => (value ? `--${name}=${value}` : `--${name}`))
       : [];
-  assertSafeDisplay();
   const { app, page } = await launchDrawing(() =>
     electron.launch({
-      executablePath,
+      executablePath: electronExecutable(),
       // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
       args: [
         ...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }),
@@ -106,8 +91,8 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
         ...backgroundArgs,
         mainScript,
       ],
-      env: x11Environment(env),
-      cwd: root,
+      env,
+      cwd: repoRoot,
     }),
   );
   const errors: string[] = [];

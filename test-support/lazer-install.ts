@@ -6,8 +6,8 @@
  * fake helper (`fake-helper.mjs`, behaviour `indexFile`). Everything is made
  * at test time.
  */
-import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { md5Hex, sha256Hex } from './hashes.ts';
 import path from 'node:path';
 
 export interface FakeLazerBeatmap {
@@ -52,14 +52,6 @@ export interface FakeLazerContent {
   scores?: FakeLazerScore[];
 }
 
-function sha256(data: string | Uint8Array): string {
-  return createHash('sha256').update(data).digest('hex');
-}
-
-function md5(data: string | Uint8Array): string {
-  return createHash('md5').update(data).digest('hex');
-}
-
 /** A Realm file header of file format 24 followed by zeros: copied like lazer's database. */
 function fakeRealmBytes(size = 4096): Buffer {
   const bytes = Buffer.alloc(size);
@@ -81,7 +73,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
     },
   ];
   for (const set of content.sets ?? []) {
-    const files = Object.entries(set.files).map(([name, data]) => [name, sha256(data)]);
+    const files = Object.entries(set.files).map(([name, data]) => [name, sha256Hex(data)]);
     lines.push({
       type: 'set',
       id: set.id,
@@ -97,8 +89,8 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
           id: `${set.id.slice(0, -2)}${String(index).padStart(2, '0')}`,
           ruleset: beatmap.ruleset ?? 'osu',
           difficultyName: beatmap.difficultyName ?? 'Normal',
-          md5: md5(data),
-          sha256: sha256(data),
+          md5: md5Hex(data),
+          sha256: sha256Hex(data),
           osuFile: beatmap.osuFile,
           title: beatmap.title ?? 'Lazer Song',
           titleUnicode: '',
@@ -130,7 +122,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
       protected: false,
       instantiation: 'osu.Game.Skinning.LegacySkin, osu.Game',
       deletePending: false,
-      files: Object.entries(skin.files).map(([name, data]) => [name, sha256(data)]),
+      files: Object.entries(skin.files).map(([name, data]) => [name, sha256Hex(data)]),
     });
   }
   for (const score of content.scores ?? []) {
@@ -143,7 +135,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
       isLegacy: false,
       deletePending: false,
       date: Date.UTC(2026, 0, 1),
-      files: [[score.fileName ?? 'replay.osr', sha256(score.replay)]],
+      files: [[score.fileName ?? 'replay.osr', sha256Hex(score.replay)]],
     });
   }
   return `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`;
@@ -151,7 +143,7 @@ export function fakeLazerIndex(content: FakeLazerContent): string {
 
 /** The SHA-256 of a file, as lazer names it. */
 export function lazerHash(data: string | Uint8Array): string {
-  return sha256(data);
+  return sha256Hex(data);
 }
 
 /**
@@ -170,7 +162,7 @@ export async function makeFakeLazerInstall(
     ...(content.scores ?? []).map((score) => score.replay),
   ];
   for (const data of all) {
-    const hash = sha256(data);
+    const hash = sha256Hex(data);
     const dir = path.join(root, 'files', hash.slice(0, 1), hash.slice(0, 2));
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, hash), data);

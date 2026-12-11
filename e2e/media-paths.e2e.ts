@@ -10,7 +10,8 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { probe, runExport, watchRenderWindow } from './export-run.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { ffmpeg, makeVideo } from './test-videos.ts';
@@ -54,7 +55,7 @@ async function lookAgain(): Promise<void> {
 
 /** Waits for the row of the linked file to be in `state`. */
 async function inState(state: 'ok' | 'offline'): Promise<void> {
-  await until(
+  await untilValue(
     async () => {
       await lookAgain();
       return page.locator(`${row()}[data-state="${state}"]`).count();
@@ -107,7 +108,7 @@ describeWithFfmpeg('files in folders with non-ASCII names and long paths', () =>
     await openImportPanel(launched, [original]);
     await page.locator(`${PANEL} [data-store="link"]`).check();
     await confirmImportPanel(page);
-    const info = await until(
+    const info = await untilValue(
       async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === NAME),
       (found) => found !== undefined,
       { timeoutMs: 20_000 },
@@ -152,7 +153,7 @@ describeWithFfmpeg('files in folders with non-ASCII names and long paths', () =>
     const card = page.locator(`${PANEL} [data-verdict-card]`);
     expect(await card.getAttribute('data-verdict-card')).toBe('convert');
     await confirmImportPanel(page);
-    const converted = await until(
+    const converted = await untilValue(
       async () =>
         (await invoke(page, 'assets.list', {})).find((asset) => asset.converted !== undefined),
       (found) => found !== undefined,

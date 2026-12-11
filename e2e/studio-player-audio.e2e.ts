@@ -1,15 +1,14 @@
 // End-to-end check that nothing but the studio's preview sounds while the studio is open: the
 // player under it has its own audio output (music and hit sounds), and a test build records what
 // that output plays and what level reaches its speakers.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { wavFile } from '../test-support/wav.ts';
-import { screenshotDir, until } from './launch.ts';
+import { wavFile } from './wav.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
+import { appendShotNote } from './shots.ts';
 import {
   FRAME_MS,
   dragFaderSlowly,
@@ -29,17 +28,14 @@ let page: Page;
 let gameId = '';
 
 async function note(line: string): Promise<void> {
-  const { appendFile, mkdir } = await import('node:fs/promises');
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, 'studio-player-audio-notes.txt'), `${line}\n`);
+  await appendShotNote('studio-player-audio-notes.txt', line);
 }
 
 const lineText = (): Promise<string> =>
   page.evaluate((selector) => document.querySelector(selector)?.textContent ?? '', RESULT);
 
 async function waitLine(test: (text: string) => boolean, timeout = 120_000): Promise<void> {
-  await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
+  await untilValue(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
     throw new Error(`The Loudness line never said the wanted thing; it says "${await lineText()}"`);
   });
 }
@@ -49,7 +45,7 @@ async function playerPlayedFor(ms: number): Promise<void> {
   const time = (): Promise<number> =>
     page.evaluate(() => window.__ordTest!.playback()?.time ?? Number.NaN);
   const wanted = (await time()) + ms;
-  await until(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
+  await untilValue(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
 }
 
 /** Presses Play with the key and waits until the preview in the studio is playing. */

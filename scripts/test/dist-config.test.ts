@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { helperExecutableName } from '@ord/server';
 import { describe, expect, it } from 'vitest';
-import { resolveAppPaths } from '../src/app/app-paths.ts';
+import { resolveAppPaths } from '../../packages/desktop/src/app/app-paths.ts';
 
 interface Resource {
   from: string;
@@ -35,9 +35,7 @@ interface Config {
   directories: { app: string; output: string };
   [key: string]: unknown;
 }
-const config = (await import(
-  new URL('../../../scripts/dist-config.mjs', import.meta.url).href
-)) as {
+const config = (await import(new URL('../dist-config.mjs', import.meta.url).href)) as {
   PLATFORMS: Record<string, { helperRid: string; targets: string[]; nodePlatform: string }>;
   hostPlatform(platform: string, arch: string): string | null;
   stagedPackageJson(desktop: Record<string, unknown>): Record<string, unknown>;
@@ -46,7 +44,7 @@ const config = (await import(
   distConfig(options: Record<string, unknown>): Config;
 };
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const desktopPackage = JSON.parse(
   readFileSync(path.join(root, 'packages', 'desktop', 'package.json'), 'utf8'),
 ) as Record<string, unknown> & { version: string; devDependencies: { electron: string } };

@@ -38,7 +38,7 @@ import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { playReplayPath, stableSongsFolder } from '../test-support/plays-manifest.ts';
-import { cutEveryTrack } from '../test-support/program-settings.ts';
+import { cutEveryTrack } from '../test-support/timeline-plan.ts';
 import {
   drawnFrameHashes,
   exportedExtent,
@@ -93,7 +93,8 @@ import {
   putProjectFile,
 } from './frame-project-file.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { invoke, launchApp, screenshotDir, until } from './launch.ts';
+import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
@@ -235,7 +236,7 @@ async function planOfQueued(
   job: ExportJob,
 ): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
   const queued = await invoke(page, 'export.enqueue', { job });
-  const found = await until(
+  const found = await untilValue(
     async () => {
       const state = (await invoke(page, 'export.queue', {})).items.find((i) => i.id === queued.id);
       if (!state || state.state === 'failed') {

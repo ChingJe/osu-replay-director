@@ -8,8 +8,9 @@ import path from 'node:path';
 import { timelineEnd } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { wavFile } from '../test-support/wav.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { wavFile } from './wav.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFromLibrary } from './library-window.ts';
 import { savedProject } from './saved.ts';
@@ -58,7 +59,7 @@ beforeAll(async () => {
   const row = `[data-media="${added!.sha256}"]`;
   await page.hover(row);
   await page.click(`${row} [data-media-use]`);
-  await until(
+  await untilValue(
     async () => (await savedProject(page)).project.timeline.audio,
     (tracks) =>
       tracks.some((track) =>

@@ -15,7 +15,8 @@ import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProjectWhen } from './saved.ts';
 import {
@@ -50,7 +51,7 @@ async function addPlayerInfo(): Promise<string> {
     return window.__ordTestEdit!({ op: 'addElement', type: 'playerInfo', at: play.start });
   });
   if (refused !== null) throw new Error(`addElement was refused: ${refused}`);
-  const found = await until(
+  const found = await untilValue(
     async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
     (clips) => clips.length > 0,
     { timeoutMs: 30_000 },
@@ -152,13 +153,13 @@ describeWithFfmpeg('the player values of a clip', () => {
     expect(await playerOf(second)).toBeUndefined();
 
     await page.click('[data-studio="player-reset-name"]');
-    await until(
+    await untilValue(
       () => playerOf(first),
       (player) => player === undefined,
     );
     await page.fill(NAME, 'Typed Player');
     await page.locator(NAME).blur();
-    await until(
+    await untilValue(
       () => playerOf(first),
       (player) => player !== undefined,
     );
@@ -173,7 +174,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     await waitForInspector(page, [first]);
     await page.fill(field, 'abc');
     await page.press(field, 'Enter');
-    await until(
+    await untilValue(
       () => page.getAttribute(field, 'aria-invalid'),
       (invalid) => invalid === 'true',
     );
@@ -182,12 +183,12 @@ describeWithFfmpeg('the player values of a clip', () => {
     // A rank typed as none is a value of its own: no rank.
     await page.fill(field, 'none');
     await page.press(field, 'Enter');
-    await until(
+    await untilValue(
       async () => (await playerOf(first)) as { globalRank?: number | null },
       (player) => player.globalRank === null,
     );
     await page.click('[data-studio="player-reset-globalRank"]');
-    await until(
+    await untilValue(
       async () => (await playerOf(first)) as { globalRank?: number | null },
       (player) => !('globalRank' in player),
     );
@@ -196,7 +197,7 @@ describeWithFfmpeg('the player values of a clip', () => {
   it('take a picture through the open dialog, framed as the Scale and Reset framing say', async () => {
     await answerImportDialog(launched.app, [picture]);
     await page.click('[data-prop="player:avatar"] [data-asset-pick="avatar"]');
-    await until(
+    await untilValue(
       async () => (await playerOf(first)) as { avatar?: { frame: { scale: number } } } | undefined,
       (player) => player?.avatar !== undefined,
       { timeoutMs: 30_000 },
@@ -208,12 +209,12 @@ describeWithFfmpeg('the player values of a clip', () => {
     await page.waitForSelector('[data-studio="player-frame-avatar"]');
     await page.fill('[data-field="player-scale-avatar"]', '200');
     await page.locator('[data-field="player-scale-avatar"]').blur();
-    await until(
+    await untilValue(
       async () => (await playerOf(first)) as { avatar: { frame: { scale: number } } },
       (player) => player.avatar.frame.scale === 2,
     );
     await page.click('[data-studio="player-reframe-avatar"]');
-    await until(
+    await untilValue(
       async () => (await playerOf(first)) as { avatar: { frame: { scale: number } } },
       (player) => player.avatar.frame.scale === 1,
     );
@@ -237,7 +238,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     const centre = await at();
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.wheel(0, -400);
-    await until(frameOf, (framing) => framing.scale > 1.2);
+    await untilValue(frameOf, (framing) => framing.scale > 1.2);
     const zoomed = await frameOf();
     expect(zoomed.x).toBe(0);
     await page.mouse.move(centre.x, centre.y);
@@ -245,20 +246,20 @@ describeWithFfmpeg('the player values of a clip', () => {
     await page.mouse.move(centre.x + 15, centre.y + 10, { steps: 5 });
     await page.mouse.up();
     // The picture follows the pointer: right and down is towards the left and top edges.
-    const moved = await until(frameOf, (framing) => framing.x < 0 && framing.y < 0);
+    const moved = await untilValue(frameOf, (framing) => framing.x < 0 && framing.y < 0);
     expect(moved.scale).toBe(zoomed.scale);
     // The other clip is untouched, and the clip itself did not move.
     expect(await playerOf(second)).toBeUndefined();
     expect(await frame.count()).toBe(1);
     await page.click('[data-studio="player-reframe-avatar"]');
-    await until(frameOf, (framing) => framing.scale === 1 && framing.x === 0);
+    await untilValue(frameOf, (framing) => framing.scale === 1 && framing.x === 0);
   });
 
   it('are found by "Select Clips That Show the Player" in the clip menu', async () => {
     await page.click(`.tl-clip[data-clip="${first}"]`, { button: 'right' });
     await page.waitForSelector('[role="menu"] [data-item="select-player"]');
     await page.click('[role="menu"] [data-item="select-player"]');
-    await until(
+    await untilValue(
       () =>
         page.evaluate(() =>
           [...document.querySelectorAll('.tl-clip[aria-selected="true"]')].map((node) =>

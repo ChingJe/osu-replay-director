@@ -1,7 +1,8 @@
 // Helpers of the end-to-end tests that bring a file into a project through the Media tab's
 // "Add file…" (the open dialog, then the import panel) and put it on the timeline from its row.
 import type { Locator, Page } from 'playwright';
-import { answerImportDialog, until } from './launch.ts';
+import { answerImportDialog } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** The import panel's dialog. */
@@ -46,7 +47,7 @@ export async function putRowOnTimeline(page: Page, name: string): Promise<void> 
 
 /** Waits (up to a second) until no dialog of `open` is left; a dialog that refuses to close is not an error here. */
 const closed = (open: Locator): Promise<void> =>
-  until(
+  untilValue(
     () => open.count(),
     (count) => count === 0,
     { timeoutMs: 1000, intervalMs: 25 },

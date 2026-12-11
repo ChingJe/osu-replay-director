@@ -10,13 +10,13 @@ import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { until } from './launch.ts';
 import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { clickClip, savedElementClips } from './studio-elements.ts';
 import { waitForInspector } from './inspector.ts';
+import { untilValue } from './timing.ts';
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -168,7 +168,7 @@ describe('two Arc leaderboards', () => {
     const timeline = (await savedProject(page)).project.timeline;
     const known = new Set((await savedElementClips(page)).map((clip) => clip.id));
     await edit({ op: 'addElement', type: 'leaderboard', at: playStart(timeline) });
-    const second = (await until(
+    const second = (await untilValue(
       async () => (await savedElementClips(page)).find((clip) => !known.has(clip.id)),
       (clip) => clip !== undefined,
       { timeoutMs: 30_000 },
@@ -205,7 +205,7 @@ describe('two Arc leaderboards', () => {
         (clip) => clip.id === FIRST && clip.options.modsGap === 0,
       ),
     );
-    await until(
+    await untilValue(
       async () => (await pixelsIn(NEW_BOXES.leaderboard!)).equals(beforeFirst),
       (same) => !same,
       { timeoutMs: 30_000 },

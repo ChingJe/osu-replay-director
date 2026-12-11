@@ -10,7 +10,8 @@ import { cardLooksOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
+import { sha256Hex } from '../test-support/hashes.ts';
+import { layoutPresetArchive } from '../test-support/layout-preset-archives.ts';
 import {
   TINY_PNG,
   TINY_PNG_SHA256,

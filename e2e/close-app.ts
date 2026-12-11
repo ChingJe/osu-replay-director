@@ -1,5 +1,5 @@
 import type { ElectronApplication } from 'playwright';
-import { settlesWithin } from './timing.ts';
+import { settlesWithin } from '../test-support/timing.ts';
 
 /** How long an app may take to close before it is killed, ms. */
 const CLOSE_TIMEOUT_MS = 10_000;

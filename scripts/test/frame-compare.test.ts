@@ -9,7 +9,7 @@ import {
   linkLocalData,
   parseArguments,
   removeLinkedView,
-} from '../../../scripts/frame-compare.mjs';
+} from '../frame-compare.mjs';
 
 const folders: string[] = [];
 afterEach(async () => {

@@ -7,6 +7,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { pngSize } from './png-size.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import {
@@ -28,11 +29,6 @@ const RESULTS = [
   { name: 'both', misses: '3', sliderbreaks: '2' },
   { name: 'sb', misses: '0', sliderbreaks: '1' },
 ] as const;
-
-/** The width and height a PNG's header gives. */
-function pngSize(bytes: Buffer): { width: number; height: number } {
-  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-}
 
 describeWithLocalData(
   'The four set thumbnails on a real replay (local data)',

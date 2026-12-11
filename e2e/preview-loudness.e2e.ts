@@ -3,18 +3,15 @@
 // mix is measured, the Master says how far the measure is, the gain is then corrected, a new
 // target or switching the normalisation off and on needs no new measure, nor does an edit that
 // leaves the sound alone, and the project file keeps the measure for the next time it is opened.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { savedWhen } from './timeline-parts.ts';
-import { saveShot } from './shots.ts';
-import { screenshotDir } from './launch.ts';
-import { quietFor } from './timing.ts';
+import { saveShot, appendShotNote } from './shots.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 /** The time of the map's last circle, ms. */
 const LAST_MS = 12 * 60_000;
@@ -36,10 +33,7 @@ interface Said {
 
 /** Writes a measurement down where the run's report is made from. */
 async function note(line: string): Promise<void> {
-  const { appendFile, mkdir } = await import('node:fs/promises');
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, 'preview-loudness-notes.txt'), `${line}\n`);
+  await appendShotNote('preview-loudness-notes.txt', line);
 }
 
 /** Records what the line says every time it changes, with the gain the sound has at that moment. */
@@ -103,7 +97,7 @@ describe('the loudness of a long project', () => {
       { timeout: 600_000, polling: 100 },
     );
     await saveShot(page.locator('[data-mixer-master]'), 'pf-loudness-measuring');
-    const seen = await until(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
+    const seen = await untilValue(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
       timeoutMs: 600_000,
       intervalMs: 250,
     });
@@ -125,7 +119,7 @@ describe('the loudness of a long project', () => {
   }, 900_000);
 
   it('keeps the measure in the project file', async () => {
-    const stored = await until(
+    const stored = await untilValue(
       async () => (await savedProject(page)).project.loudness,
       (loudness) => loudness !== null,
       { timeoutMs: 20_000 },
@@ -179,12 +173,12 @@ describe('the loudness of a long project', () => {
     const asked = Date.now();
     await page.keyboard.press('Enter');
     // The time to the sound is the sound's own gain changing, not the project being written to disk.
-    const after = await until(gain, (value) => value !== before, {
+    const after = await untilValue(gain, (value) => value !== before, {
       timeoutMs: 5000,
       intervalMs: 10,
     });
     const took = Date.now() - asked;
-    const order = await until(
+    const order = await untilValue(
       () => page.evaluate(() => (window as unknown as { __order: string[] }).__order),
       (events) => events.includes('frame'),
       { timeoutMs: 5000, intervalMs: 10 },
@@ -223,10 +217,13 @@ describe('the loudness of a long project', () => {
     const count = (await said()).length;
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (timeline) => !timeline.master.normalize);
-    await until(gain, (value) => value === 1, { timeoutMs: 5000, intervalMs: 20 });
+    await untilValue(gain, (value) => value === 1, { timeoutMs: 5000, intervalMs: 20 });
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (timeline) => timeline.master.normalize);
-    const back = await until(gain, (value) => value !== 1, { timeoutMs: 5000, intervalMs: 20 });
+    const back = await untilValue(gain, (value) => value !== 1, {
+      timeoutMs: 5000,
+      intervalMs: 20,
+    });
     expect(back).toBeCloseTo(before, 6);
     const lines = (await said()).slice(count);
     await note(`off and on again: ${lines.map((entry) => entry.text).join(' | ')}`);
@@ -259,7 +256,7 @@ describe('the loudness of a long project', () => {
     await showMixer();
     await watch();
     await waitForPreview(page, (now) => now.ready);
-    const seen = await until(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
+    const seen = await untilValue(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
       timeoutMs: 5000,
       intervalMs: 50,
     });

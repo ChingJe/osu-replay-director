@@ -8,9 +8,10 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from '../test-support/file-hold.ts';
-import type { FileHold } from '../test-support/file-hold.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from './file-hold.ts';
+import type { FileHold } from './file-hold.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, openImportPanel } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -84,7 +85,7 @@ describeWithFfmpeg('files another program is using', () => {
           .allTextContents()
           .then((texts) => texts.join(' | '));
       // `until` names the last text the app showed when it never matches.
-      await until(said, (text) => inUse.test(text), { timeoutMs: 30_000, intervalMs: 200 });
+      await untilValue(said, (text) => inUse.test(text), { timeoutMs: 30_000, intervalMs: 200 });
       expect(await page.locator(`${PANEL} [data-action="confirm"]`).count()).toBe(0);
       await closeOpenDialogs(page);
       await hold.release();

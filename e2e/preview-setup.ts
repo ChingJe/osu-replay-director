@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { makePng } from '../test-support/images.ts';
-import { wavFile } from '../test-support/wav.ts';
+import { wavFile } from './wav.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';

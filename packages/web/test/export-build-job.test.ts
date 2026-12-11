@@ -7,11 +7,8 @@ import type { ExportJobSource } from '../src/export/build-job.ts';
 import { cardClipsOf, elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import { gameSoundClips } from '../../../test-support/game-sound-clips.ts';
 import type { EditTimeline, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
-import {
-  DEFAULT_PROGRAM_SETTINGS,
-  programTimeline,
-} from '../../../test-support/program-settings.ts';
-import type { ProgramSettings, Segment } from '../../../test-support/program-settings.ts';
+import { TEST_PLAN, timelineOfPlan } from '../../../test-support/timeline-plan.ts';
+import type { TimelinePlan, KeptPart } from '../../../test-support/timeline-plan.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
@@ -46,17 +43,17 @@ const auto: ExportJobSource = {
 
 /** A project with `tracks` and the time line of `segments` (the cards and the failure as `program` says). */
 function project(
-  segments: Segment[] = [],
+  segments: KeptPart[] = [],
   tracks: typeof DEFAULT_PRESET_TRACKS = DEFAULT_PRESET_TRACKS,
-  program: Partial<ProgramSettings> = {},
+  program: Partial<TimelinePlan> = {},
   frameMs = 1000 / 60,
   facts: PlayFacts = FACTS,
   seed: PlayfieldSeed = playfieldSeed(DEFAULT_PREFS),
 ): ProjectVideo & { skipIntro: boolean; timeline: EditTimeline } {
   return {
     skipIntro: DEFAULT_PREFS.playback.skipIntro,
-    timeline: programTimeline(
-      { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
+    timeline: timelineOfPlan(
+      { ...TEST_PLAN, ...program, keep: segments },
       { tracks, facts, frameMs, seed },
     ),
   };

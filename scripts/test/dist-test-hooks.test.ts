@@ -10,10 +10,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
-const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const marker = await import(
-  new URL('../../../scripts/test-hooks-marker.mjs', import.meta.url).href
-);
+const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const marker = await import(new URL('../test-hooks-marker.mjs', import.meta.url).href);
 
 let temp = '';
 afterEach(async () => {

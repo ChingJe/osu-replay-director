@@ -12,7 +12,8 @@ import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   addFromLibrary,
@@ -78,7 +79,7 @@ async function importFiles(...names: string[]): Promise<void> {
 async function putOnTimeline(name: string): Promise<void> {
   await page.hover(row(name));
   await page.click(`${row(name)} [data-media-use]`);
-  await until(
+  await untilValue(
     () => savedElementClips(page),
     (clips) => clips.some((clip) => clip.options.file === sha(name)),
   );
@@ -168,20 +169,20 @@ describe('Library…', () => {
   it('is one step: Ctrl+Z takes the files out of the list again', async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
-    await until(mediaOf, (media) => media.length === 0);
+    await untilValue(mediaOf, (media) => media.length === 0);
     await page.waitForSelector(row('spare.png'), { state: 'detached' });
     await page.keyboard.press('Control+Shift+KeyZ');
-    await until(mediaOf, (media) => media.length === 1);
+    await untilValue(mediaOf, (media) => media.length === 1);
   });
 });
 
 describe('Remove from project', () => {
   it('takes out a file nothing uses without asking, and Undo in the toast puts it back', async () => {
     await openMenu('spare.png', 'remove');
-    await until(mediaOf, (media) => media.length === 0);
+    await untilValue(mediaOf, (media) => media.length === 0);
     expect(await page.locator('dialog[open]').count()).toBe(0);
     await page.click('[data-toast-action="undo"]');
-    await until(mediaOf, (media) => media.includes('spare.png'));
+    await untilValue(mediaOf, (media) => media.includes('spare.png'));
     await page.waitForSelector(row('spare.png'));
   });
 
@@ -211,7 +212,7 @@ describe('Remove from project', () => {
     await page.waitForSelector('dialog[data-dialog="media-remove"][open]');
     await page.click('dialog[data-dialog="media-remove"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="media-remove"]', { state: 'detached' });
-    const after = await until(
+    const after = await untilValue(
       async () => (await savedProject(page)).project,
       (saved) =>
         !saved.timeline.video.some((track) =>
@@ -230,7 +231,7 @@ describe('Remove from project', () => {
     // One step brings the file and every clip back.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
-    await until(contents, (text) => text === before);
+    await untilValue(contents, (text) => text === before);
     await page.waitForSelector(row('logo.png'));
   });
 });
@@ -253,7 +254,9 @@ describe('Delete file from library…', () => {
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
     // In the trash right away, and the clips and the preview show it as missing.
-    expect(await until(inTrash, (names) => names.length > 0)).toEqual([`${sha('shared.png')}.png`]);
+    expect(await untilValue(inTrash, (names) => names.length > 0)).toEqual([
+      `${sha('shared.png')}.png`,
+    ]);
     await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
     await page.waitForSelector('[data-clip][data-offline="true"]');
     expect(await page.textContent(`${row('shared.png')} .studio-media__offline`)).toContain(
@@ -291,12 +294,12 @@ describe('Delete file from library…', () => {
     await page.check('[data-also-remove]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
-    await until(contents, (text) => text !== before);
+    await untilValue(contents, (text) => text !== before);
     expect(await mediaOf()).not.toContain('logo.png');
-    await until(inTrash, (names) => names.includes(`${sha('logo.png')}.png`));
+    await untilValue(inTrash, (names) => names.includes(`${sha('logo.png')}.png`));
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
-    await until(contents, (text) => text === before);
+    await untilValue(contents, (text) => text === before);
     // The project is back, the file is not.
     await page.waitForSelector(`${row('logo.png')}[data-missing="true"]`);
     expect(await inAssets()).not.toContain(`${sha('logo.png')}.png`);

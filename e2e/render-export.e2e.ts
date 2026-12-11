@@ -36,16 +36,17 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { answerImportDialog, invoke, invokeResult, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
-import type { ProgramSettings } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
+import type { TimelinePlan } from '../test-support/timeline-plan.ts';
 import { savedProject } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { settledBox } from './layout.ts';
-import { sampleEvery } from './timing.ts';
+import { sampleEvery, untilValue } from './timing.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -63,18 +64,18 @@ let videos: string;
 let builtInDrawn: string[] = [];
 
 /** A player card, two segments cut one after the other, and the results. */
-const PROGRAM: ProgramSettings = {
-  segments: [
+const PROGRAM: TimelinePlan = {
+  ...TEST_PLAN,
+  keep: [
     { start: 500, end: 3000 },
     { start: 4400, end: 6800 },
   ],
   intro: {
-    playerCard: { enabled: true, durationMs: 2000 },
-    beatmapCard: { enabled: false, durationMs: 2000 },
+    playerCard: { enabled: true, duration: 2000 },
+    beatmapCard: { enabled: false, duration: 2000 },
     music: 'preview',
   },
-  outro: { results: { enabled: true, durationMs: 2000 }, music: 'continue' },
-  failure: { style: 'freeze', effectMs: 1500 },
+  outro: { results: { enabled: true, duration: 2000 }, music: 'continue' },
 };
 
 beforeAll(async () => {
@@ -122,7 +123,7 @@ afterAll(async () => {
 });
 
 /** A copy of the job that also holds the `program` and the play's `facts` its time line is made from. */
-type Variation = ExportJob & { program: ProgramSettings; facts: PlayFacts };
+type Variation = ExportJob & { program: TimelinePlan; facts: PlayFacts };
 
 /** The job with `change` made to a copy; its time line is made from the copy's `program` and `facts`. */
 function variant(change: (copy: Variation) => void): ExportJob {
@@ -198,9 +199,9 @@ describeWithFfmpeg('Exporting real videos', () => {
         };
         copy.program = {
           ...copy.program,
-          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [{ start: 500, end: 5500 }],
+          intro: { ...copy.program.intro, playerCard: { enabled: false, duration: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, duration: 2000 } },
+          keep: [{ start: 500, end: 5500 }],
         };
       }),
     });
@@ -236,9 +237,9 @@ describeWithFfmpeg('Exporting real videos', () => {
         };
         copy.program = {
           ...copy.program,
-          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [
+          intro: { ...copy.program.intro, playerCard: { enabled: false, duration: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, duration: 2000 } },
+          keep: [
             { start: 1800, end: 2700 },
             { start: 2900, end: 3800 },
             { start: 4500, end: 5200 },
@@ -272,9 +273,9 @@ describeWithFfmpeg('Exporting real videos', () => {
         };
         copy.program = {
           ...copy.program,
-          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [{ start: 1800, end: 3000 }],
+          intro: { ...copy.program.intro, playerCard: { enabled: false, duration: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, duration: 2000 } },
+          keep: [{ start: 1800, end: 3000 }],
         };
       });
     const exported: { drawn: string[]; frames: number | undefined }[] = [];
@@ -317,9 +318,9 @@ describeWithFfmpeg('Exporting real videos', () => {
         copy.output.fileNameTemplate = 'cuts';
         copy.program = {
           ...copy.program,
-          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-          segments: [
+          intro: { ...copy.program.intro, playerCard: { enabled: false, duration: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, duration: 2000 } },
+          keep: [
             {
               start: 500,
               end: 1400,
@@ -350,7 +351,7 @@ describeWithFfmpeg('Exporting real videos', () => {
       variant((copy) => {
         failing(copy);
         copy.output.fileNameTemplate = 'fail-probe';
-        copy.program = { ...copy.program, segments: [{ ...PROGRAM.segments[0]!, end: 1000 }] };
+        copy.program = { ...copy.program, keep: [{ ...PROGRAM.keep[0]!, end: 1000 }] };
       }),
     );
     expect(probed.error).toBeNull();
@@ -362,7 +363,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         failing(copy);
         copy.output.fileNameTemplate = 'failed';
         copy.facts = syntheticFacts({ failTime });
-        copy.program = { ...copy.program, segments: [] };
+        copy.program = { ...copy.program, keep: [] };
       }),
     );
     expect(failed.error).toBeNull();
@@ -395,9 +396,9 @@ describeWithFfmpeg('Exporting real videos', () => {
       };
       copy.program = {
         ...copy.program,
-        intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
-        outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
-        segments: [{ start: 2000, end: 2600 }],
+        intro: { ...copy.program.intro, playerCard: { enabled: false, duration: 2000 } },
+        outro: { ...copy.program.outro, results: { enabled: false, duration: 2000 } },
+        keep: [{ start: 2000, end: 2600 }],
       };
     });
     const edited = structuredClone(plain);
@@ -453,7 +454,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
       }),
     });
-    const renderPage = await until(
+    const renderPage = await untilValue(
       async () => launched.app.windows().find((window) => window.url().includes('/export.html')),
       (window) => window !== undefined,
       { timeoutMs: 30_000, intervalMs: 100 },
@@ -478,13 +479,17 @@ describeWithFfmpeg('Exporting real videos', () => {
     const stateOf = async () =>
       (await invoke(page, 'export.queue', {})).items.find((item) => item.id === queued.id);
     // Cancelled while it draws its frames.
-    await until(stateOf, (item) => item?.state === 'running' && item.progress?.phase === 'video', {
-      timeoutMs: 60_000,
-      intervalMs: 100,
-    }).catch(() => undefined);
+    await untilValue(
+      stateOf,
+      (item) => item?.state === 'running' && item.progress?.phase === 'video',
+      {
+        timeoutMs: 60_000,
+        intervalMs: 100,
+      },
+    ).catch(() => undefined);
     expect((await stateOf())?.progress?.phase).toBe('video');
     await invoke(page, 'export.cancel', { id: queued.id });
-    await until(stateOf, (item) => item?.state === 'cancelled', {
+    await untilValue(stateOf, (item) => item?.state === 'cancelled', {
       timeoutMs: 30_000,
       intervalMs: 100,
     }).catch(() => undefined);
@@ -495,7 +500,7 @@ describeWithFfmpeg('Exporting real videos', () => {
       page,
       variant((copy) => {
         copy.output.fileNameTemplate = 'after-cancel';
-        copy.program = { ...copy.program, segments: [copy.program.segments[1]!] };
+        copy.program = { ...copy.program, keep: [copy.program.keep[1]!] };
       }),
     );
     expect(after.error).toBeNull();

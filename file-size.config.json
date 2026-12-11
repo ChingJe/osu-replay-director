@@ -5,6 +5,7 @@
     "e2e": 1500,
     "test-support": 1500,
     "scripts": 800,
+    "scripts/test": 1500,
     "helpers/*/src": 800,
     "helpers/*/tests": 1500,
     "helpers/*/tools": 800

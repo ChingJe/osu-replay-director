@@ -7,13 +7,13 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { makeLongVideo } from './test-videos.ts';
+import { untilValue } from './timing.ts';
 import { timelineEnd } from '@ord/core/edit';
 
 const SECONDS = 6 * 60;
@@ -55,7 +55,7 @@ describeWithFfmpeg('a video of six minutes on the time line', () => {
         .first()
         .textContent({ timeout: 1000 })
         .catch(() => null)) ?? '';
-    const line = await until(said, (text) => /^(Measured|Could not)/.test(text), {
+    const line = await untilValue(said, (text) => /^(Measured|Could not)/.test(text), {
       timeoutMs: 420_000,
       intervalMs: 500,
     });

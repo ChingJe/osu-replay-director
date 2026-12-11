@@ -10,7 +10,8 @@ import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFromLibrary } from './library-window.ts';
 import { closeOpenDialogs } from './media-panel.ts';
@@ -37,7 +38,7 @@ async function addFromMedia(name: string, types: ('png' | 'mp4')[]): Promise<voi
   await page.waitForSelector(row(name));
   await page.hover(row(name));
   await page.click(`${row(name)} [data-media-use]`);
-  await until(
+  await untilValue(
     () => savedElementClips(page),
     (clips) => clips.some((clip) => clip.options.file === added!.sha256),
   );
@@ -121,7 +122,7 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     // One Ctrl+Z takes all of it back.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
-    await until(
+    await untilValue(
       () => savedElementClips(page),
       (clips) => !clips.some((c) => c.options.file === hashes.get('tall.mp4')),
     );

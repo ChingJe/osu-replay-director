@@ -7,7 +7,8 @@ import { spawn } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
-import { appEnvironment, appLaunch, launchApp, until } from './launch.ts';
+import { appEnvironment, appLaunch, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** How long a second instance may take to end by itself, ms (it only has to ask the first). */
@@ -107,7 +108,7 @@ describe('a second instance', () => {
     });
     const second = await startSecond();
     expect(second.code).toBe(0);
-    const calls = await until(
+    const calls = await untilValue(
       () =>
         launched.app.evaluate(
           () => (globalThis as { ordWindowCalls?: string[] }).ordWindowCalls ?? [],

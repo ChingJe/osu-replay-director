@@ -7,7 +7,7 @@
 // caps and joins, italic Newsreader, a separator in thousands() and bins() of a list) is drawn
 // and read back pixel by pixel; so is a pack that hugs and centres groups and draws plates and
 // strokes of every alignment. The pictures of the run are kept in the shots folder.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { elementClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
@@ -16,7 +16,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exampleManifest, framedPack, stylePackZip } from '../test-support/style-packs.ts';
 import type { Manifest } from '../test-support/style-packs.ts';
-import { answerImportDialog, invoke, until } from './launch.ts';
+import { answerImportDialog, invoke } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -28,7 +29,7 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotBytes } from './shots.ts';
 import { savedElementClips, selectClip } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -271,7 +272,7 @@ describe('a pack whose font cannot be loaded', () => {
     // probe is clear of the skin's health bar, which the play's own layout draws over the top of it.
     const [r, g, b] = pixel(frame, 290, 70);
     expect([r, g, b]).toEqual([200, 40, 40]);
-    await until(
+    await untilValue(
       async () =>
         warnings.filter((text) => text.includes('Test Display') || text.includes('headline')),
       (found) => found.length > 0,
@@ -388,11 +389,7 @@ const NEW_FORMAT: Manifest = {
 async function saveFrame(name: string): Promise<void> {
   const url = await page.evaluate(() => window.__ordTestPreview!.png());
   const png = Buffer.from(url!.split(',')[1]!, 'base64');
-  const folder = process.env.ORD_E2E_SHOTS_DIR;
-  if (folder) {
-    await mkdir(folder, { recursive: true });
-    await writeFile(path.join(folder, `${name}.png`), png);
-  }
+  await saveShotBytes(png, name);
 }
 
 /** The horizontal middle of the white pixels in the rows `y0` up to `y1` of the box at (`x`, `y`). */

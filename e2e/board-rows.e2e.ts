@@ -18,7 +18,8 @@ import { solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import {
@@ -64,7 +65,7 @@ async function addLeaderboard(): Promise<string> {
     return window.__ordTestEdit!({ op: 'addElement', type: 'leaderboard', at: play.start });
   });
   if (refused !== null) throw new Error(`addElement was refused: ${refused}`);
-  const found = await until(
+  const found = await untilValue(
     async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
     (clips) => clips.length > 0,
     { timeoutMs: 30_000 },
@@ -190,7 +191,7 @@ afterAll(async () => {
 describeWithFfmpeg('the rows of a leaderboard clip', () => {
   it('lists the scores of the website, each ticked', async () => {
     await select(first);
-    await until(listedNames, (names) => names.length === PLAYERS.length);
+    await untilValue(listedNames, (names) => names.length === PLAYERS.length);
     expect(await listedNames()).toEqual(PLAYERS.map(([name]) => name));
     expect(await page.$$eval(`${LISTED} input:checked`, (boxes) => boxes.length)).toBe(
       PLAYERS.length,
@@ -220,7 +221,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
 
   it('leaves a score off with its tick, writing it only on that clip, and lists it again', async () => {
     await page.click(`${LISTED}[data-row="s:2"] input`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows?.edits?.['s:2']?.shown === false,
     );
@@ -228,7 +229,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     // The second leaderboard keeps every score.
     expect(await rowsOf(second)).toBeUndefined();
     await page.click(`${LISTED}[data-row="s:2"] input`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows === undefined,
     );
@@ -239,7 +240,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
     await type('name', 'Typed Rival');
     await type('pp', '500');
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows?.edits?.['s:5']?.name === 'Typed Rival' && rows.edits['s:5'].pp === 500,
     );
@@ -247,7 +248,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     expect((await listedNames())[0]).toBe('Typed Rival');
     expect(await rowsOf(second)).toBeUndefined();
     await page.click(`${INSPECTOR} [data-studio="rows-reset-pp"]`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows?.edits?.['s:5']?.pp === undefined && rows?.edits?.['s:5']?.name !== undefined,
     );
@@ -255,7 +256,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       PLAYERS.map(([name], index) => (index === 4 ? 'Typed Rival' : name)),
     );
     await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows === undefined,
     );
@@ -264,19 +265,19 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
   it('selects the scores with the same name', async () => {
     await page.click(`${LISTED}[data-row="s:2"] .studio-rows__name`);
     await page.click(`${INSPECTOR} [data-studio="rows-same-name"]`);
-    await until(
+    await untilValue(
       () =>
         page.$$eval(`${LISTED}.is-selected`, (rows) => rows.map((r) => r.getAttribute('data-row'))),
       (ids) => ids.length === 2 && ids.includes('s:2') && ids.includes('s:3'),
     );
     // A typed value reaches both selected rows.
     await type('combo', '777');
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows?.edits?.['s:2']?.combo === 777 && rows.edits['s:3']?.combo === 777,
     );
     await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows === undefined,
     );
@@ -307,7 +308,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     // What is typed for the added row is kept with the typed values of the other rows.
     const typedForAdded = (rows: ElementClip['rows']): RowEdit | undefined =>
       rows?.added[0] === undefined ? undefined : rows.edits[`a:${rows.added[0].id}`];
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => typedForAdded(rows)?.name === 'Added Rival' && typedForAdded(rows)?.pp === 5000,
     );
@@ -317,7 +318,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     );
     await answerImportDialog(launched.app, [picture]);
     await page.click(`${INSPECTOR} [data-prop="rows:avatar"] [data-asset-pick="avatar"]`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => typedForAdded(rows)?.avatar?.asset?.name === 'Row.png',
       { timeoutMs: 30_000 },
@@ -369,7 +370,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
   it('gives the website’s scores back with the heading’s reset', async () => {
     await select(first);
     await page.click(`${INSPECTOR} [data-studio="rows-reset"]`);
-    await until(
+    await untilValue(
       () => rowsOf(first),
       (rows) => rows === undefined,
     );

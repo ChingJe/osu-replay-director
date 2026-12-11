@@ -11,7 +11,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
-import type { ExportJob, ExportWork, IpcResult, StoredLayoutPreset } from '@ord/core';
+import type { StoredLayoutPreset } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -19,7 +19,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { crowdedLayoutPreset } from '../test-support/layout-presets.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerSaveDialog } from './save-dialog.ts';
+import { exportedJob } from './export-worker.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { elementLooksOf } from './edit-timeline.ts';
@@ -56,43 +59,6 @@ function mapFile(): string {
 
 const shot = (name: string): Promise<unknown> =>
   saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
-
-/** Calls a render window channel from the main process, as the render window would. */
-async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
-  const result = (await launched.app.evaluate(
-    (_electron, [name, body]) =>
-      (
-        globalThis as unknown as {
-          ordTestExportWorker: (channel: string, request: unknown) => Promise<unknown>;
-        }
-      ).ordTestExportWorker(name, body),
-    [channel, request] as const,
-  )) as IpcResult<T>;
-  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
-  return result.value;
-}
-
-/** Queues an export of what the player shows and returns the job the render window would get. */
-async function exportedJob(): Promise<ExportJob> {
-  await page.keyboard.press('Control+KeyE');
-  await page.waitForSelector('dialog[data-dialog="export"][open]');
-  await page.click('#export-start');
-  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
-  const work = await worker<ExportWork | null>('exportWorker.next', {});
-  expect(work).not.toBeNull();
-  await worker('exportWorker.fail', { id: work!.id, message: 'Stopped by the test.' });
-  return work!.job;
-}
-
-/** Answers the next save dialogs with `file`. */
-async function answerSaveDialog(file: string): Promise<void> {
-  await launched.app.evaluate(({ dialog }, target) => {
-    dialog.showSaveDialog = (async () => ({
-      canceled: false,
-      filePath: target,
-    })) as unknown as typeof dialog.showSaveDialog;
-  }, file);
-}
 
 async function layoutPresets(): Promise<StoredLayoutPreset[]> {
   return invoke(page, 'layoutPresets.list', {});
@@ -299,7 +265,7 @@ describe('layout presets', () => {
     await page.click('[data-tab="layouts"]');
     await page.click('[data-layout-preset="builtin:showcase"]');
     await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
-    const after = await until(ppClips, (found) => {
+    const after = await untilValue(ppClips, (found) => {
       return found[0]?.transform.rect?.x === wanted.transform.rect?.x;
     });
     // The times and the cut are the user's; the look is Showcase's.
@@ -320,7 +286,7 @@ describe('layout presets', () => {
     );
     // It is one step: undo gives the cut project back.
     await page.keyboard.press('Control+KeyZ');
-    const undone = await until(ppClips, (found) => {
+    const undone = await untilValue(ppClips, (found) => {
       return found[0]?.transform.rect?.x === trimmed[0]!.transform.rect?.x;
     });
     expect(undone.map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
@@ -387,14 +353,14 @@ describe('layout presets', () => {
     const savedPp = saved.layoutPreset.parts
       .tracks!.video.flatMap((track) => ('clips' in track ? track.clips : []))
       .find((clip) => clip.type === 'pp')!;
-    await until(ppClips, (found) => found[0]?.options.showFc === savedPp.options.showFc);
+    await untilValue(ppClips, (found) => found[0]?.options.showFc === savedPp.options.showFc);
     expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
   });
 
   it('export, delete and import a layout preset with its preview, and apply it to the export', async () => {
     const file = path.join(launched.tempDir, 'shared', 'Channel look.ordlayout');
     await mkdir(path.dirname(file), { recursive: true });
-    await answerSaveDialog(file);
+    await answerSaveDialog(launched.app, file);
     await page.click(`[data-layout-preset-menu="${saved.id}"]`);
     await page.click('[data-item="export"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-export"][open]');
@@ -450,7 +416,7 @@ describe('layout presets', () => {
     await page.click('[data-tab="layouts"]');
     await settledBox(page.locator('[data-studio="import-layout-preset"]'));
     await shot('layout-presets-mine');
-    const job = await exportedJob();
+    const job = await exportedJob(page, launched.app);
     const savedClips = imported.layoutPreset.parts.tracks!.video.flatMap((track) =>
       'clips' in track ? track.clips : [],
     );

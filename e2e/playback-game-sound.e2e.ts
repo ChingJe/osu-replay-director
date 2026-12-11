@@ -3,12 +3,11 @@
 // silent, so what the player's output carries is the hit sounds alone); unmuted, they play again.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { wavFile } from '../test-support/wav.ts';
-import { until } from './launch.ts';
+import { wavFile } from './wav.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { playFor } from './timing.ts';
+import { playFor, untilValue } from './timing.ts';
 
 const LAST_MS = 60_000;
 /** What the output carries while hit sounds play (the quietest hit is far above this) and when nothing does. */
@@ -25,7 +24,7 @@ async function playedFor(ms: number): Promise<void> {
   const time = (): Promise<number> =>
     page.evaluate(() => window.__ordTest!.playback()?.time ?? Number.NaN);
   const wanted = (await time()) + ms;
-  await until(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
+  await untilValue(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
 }
 
 /** Records the player's output while the playback plays on for `ms`, and says its loudest peak. */
@@ -65,13 +64,13 @@ beforeAll(async () => {
   await page.keyboard.press('KeyE');
   await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
   await page.keyboard.press('Space');
-  await until(
+  await untilValue(
     () => page.evaluate(() => window.__ordTest!.playback()?.playing ?? false),
     (playing) => playing,
     { timeoutMs: 60_000, intervalMs: 50 },
   );
   // The play starts in its intro: from just before the first circle, every circle is heard.
-  await until(
+  await untilValue(
     () => page.evaluate(() => window.__ordTest!.playback()?.time ?? Number.NaN),
     (now) => now >= 800,
     { timeoutMs: 60_000, intervalMs: 50 },

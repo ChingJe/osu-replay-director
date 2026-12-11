@@ -2,7 +2,8 @@
 // without the focus, inside a screen other than the primary one when there is one (else off every
 // screen), and renders like a normal one.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp, until } from './launch.ts';
+import { launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 
 let launched: LaunchedApp;
@@ -50,7 +51,7 @@ describe('a window in the background', () => {
           focused: window.isFocused(),
         };
       });
-    const state = await until(read, (value) => value.visible);
+    const state = await untilValue(read, (value) => value.visible);
     expect(state.visible).toBe(true);
     expect(state.minimized).toBe(false);
     // Never over the primary screen; inside another screen when one exists, else off every screen.

@@ -11,14 +11,14 @@ import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { flushSaves, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { addElement, openAutoStudio, playerJob } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 import { leaveToLibrary } from './screen-report.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -208,7 +208,7 @@ describe('the versions of a play', () => {
   it('saves as a new version with the next number, and goes on in the copy', async () => {
     // The preview measures the mix on its own time: the copy is taken once the original's file
     // holds the measure, so that both can hold it.
-    await until(
+    await untilValue(
       async () => {
         await page.evaluate(() => window.__ordTestFlush?.());
         return (await fileOf(firstId)).project as { loudness: unknown };
@@ -373,7 +373,7 @@ describe('the versions of a play', () => {
     expect((await fileOf(firstId)).project).toMatchObject({ loudness: null });
     await switchTo(firstId, 'Rough cut');
     // The preview measures the mix once the version is open, and the page writes the measure.
-    const measured = await until(
+    const measured = await untilValue(
       async () => {
         await page.evaluate(() => window.__ordTestFlush?.());
         return (await fileOf(firstId)).project as { loudness: unknown };

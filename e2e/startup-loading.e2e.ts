@@ -9,7 +9,7 @@ import { _electron as electron } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
-import { closeOrKill } from '../test-support/close-app.ts';
+import { closeOrKill } from './close-app.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
 import { settlesWithin } from '../test-support/timing.ts';
 import {
@@ -17,9 +17,9 @@ import {
   appEnvironment,
   appLaunch,
   launchDrawing,
-  until,
   loadingPageHasLeft,
 } from './launch.ts';
+import { untilValue } from './timing.ts';
 
 interface Held {
   app: ElectronApplication;
@@ -125,7 +125,7 @@ describe('start-up', () => {
     expect(opacities).toEqual({ delay: 500, early: '0', justBefore: '0', shown: '1', later: '1' });
 
     // The script has run meanwhile and waits for the services: that is the line it says.
-    await until(
+    await untilValue(
       () => page.evaluate(() => document.getElementById('boot-step')?.textContent ?? ''),
       (text) => text === 'Opening the library…',
     );
@@ -141,7 +141,7 @@ describe('start-up', () => {
     });
     expect(await page.evaluate(() => (globalThis as { answer?: unknown }).answer)).toBeUndefined();
     await release(app);
-    const answer = await until(
+    const answer = await untilValue(
       () => page.evaluate(() => (globalThis as { answer?: unknown }).answer),
       (value) => value !== undefined,
     );
@@ -169,7 +169,7 @@ describe('start-up', () => {
         .toLowerCase(),
     );
     expect(themeColor).toMatch(/^#[0-9a-f]{6}$/);
-    const kept = await until(
+    const kept = await untilValue(
       () => readFile(first.colorFile, 'utf8').catch(() => ''),
       (text) => text !== '',
     );

@@ -10,9 +10,10 @@ import type { ImportResult } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from '../test-support/file-hold.ts';
-import type { FileHold } from '../test-support/file-hold.ts';
-import { importFiles, invoke, launchApp, until } from './launch.ts';
+import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from './file-hold.ts';
+import type { FileHold } from './file-hold.ts';
+import { importFiles, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { openAutoPlay } from './studio-elements.ts';
@@ -150,7 +151,7 @@ describe('importing again the set that is being played', () => {
       await hold!.release();
       hold = null;
       const archive = await archiveWith('fourth', { 'notes.txt': 'fourth' });
-      const result = await until(
+      const result = await untilValue(
         () => importArchive(archive),
         (answer) => answer.ok,
         {

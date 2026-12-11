@@ -27,7 +27,7 @@ import { saveShot } from './shots.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** A time with the first two circles on screen and not yet hit. */
@@ -366,17 +366,17 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
       job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
       job.timeline = editTimelineOf(
         {
-          ...DEFAULT_PROGRAM_SETTINGS,
+          ...TEST_PLAN,
           intro: {
-            ...DEFAULT_PROGRAM_SETTINGS.intro,
-            playerCard: { enabled: false, durationMs: 2000 },
-            beatmapCard: { enabled: false, durationMs: 2000 },
+            ...TEST_PLAN.intro,
+            playerCard: { enabled: false, duration: 2000 },
+            beatmapCard: { enabled: false, duration: 2000 },
           },
           outro: {
-            ...DEFAULT_PROGRAM_SETTINGS.outro,
-            results: { enabled: false, durationMs: 2000 },
+            ...TEST_PLAN.outro,
+            results: { enabled: false, duration: 2000 },
           },
-          segments: [{ start: 600, end: 1200 }],
+          keep: [{ start: 600, end: 1200 }],
         },
         job,
         longPlayFacts(1),

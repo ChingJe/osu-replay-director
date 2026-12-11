@@ -3,7 +3,7 @@
 // history; the Reset of the Transform section puts a moved, scaled and keyframed clip back in its
 // default place; and a picture sized with the handle on the monitor is exported at that size. Shots
 // of the section (one clip, several of one type, several of different types) and of the handle go
-// to `ORD_TRANSFORM_SHOTS_DIR` when it is set.
+// to `test-results/e2e`.
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,7 +17,7 @@ import { solidPng } from '../test-support/images.ts';
 import { runExport } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { stillBox, waitForStableLayout } from './layout.ts';
+import { stillBox } from './layout.ts';
 import { savedProject } from './saved.ts';
 import {
   addElement,
@@ -33,19 +33,13 @@ import {
   selectClipOnMonitor,
 } from './studio-elements.ts';
 import { rulerBox, savedWhen, xOfTime } from './timeline-parts.ts';
-
-const SHOTS = process.env.ORD_TRANSFORM_SHOTS_DIR;
+import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
-/** A shot of the studio into `SHOTS` (a folder for screenshots), when it is set. */
-async function keepShot(name: string): Promise<void> {
-  if (SHOTS === undefined) return;
-  await mkdir(SHOTS, { recursive: true });
-  await waitForStableLayout(page, ['.playback-stage canvas', '[data-studio="library"]']);
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
-}
+const shot = (name: string): Promise<unknown> =>
+  saveShot(page, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
 /** The element clips of `timeline` of `type`, in time order. */
 const clipsOfType = (timeline: EditTimeline, type: ElementClip['type']): ElementClip[] =>
@@ -99,7 +93,7 @@ describe('several clips selected together', () => {
     expect(await page.locator('[data-studio="style-picker"] [aria-pressed="true"]').count()).toBe(
       0,
     );
-    await keepShot('transform-multi-same-type');
+    await shot('transform-multi-same-type');
   });
 
   it('are given one style as one step of the history', async () => {
@@ -130,7 +124,7 @@ describe('several clips selected together', () => {
     );
     expect(await page.locator('[data-studio="style-picker"]').count()).toBe(0);
     expect(await page.locator('[data-studio="transform-reset"]').count()).toBe(1);
-    await keepShot('transform-multi-different-types');
+    await shot('transform-multi-different-types');
   });
 });
 
@@ -150,7 +144,7 @@ describe('the Reset of the Transform section', () => {
     const moved = elementClipsOf(set).find((entry) => entry.id === id)!;
     expect(moved.transform.position.value).toEqual([30, 40]);
     expect(moved.transform.scale.value).toBe(1.5);
-    await keepShot('transform-single');
+    await shot('transform-single');
     const tip = await page.getAttribute('[data-studio="transform-reset"]', 'data-tip');
     expect(tip).toContain('default place of Text');
     await page.click('[data-studio="transform-reset"]');
@@ -241,7 +235,7 @@ describeWithFfmpeg('the Size handle of the monitor', () => {
     const box = await stillBox(page.locator('[data-studio="selection"]'));
     const handleBox = await stillBox(handle);
     const from = { x: handleBox.x + handleBox.width / 2, y: handleBox.y + handleBox.height / 2 };
-    await keepShot('transform-monitor-size-handle');
+    await shot('transform-monitor-size-handle');
     // Along the box's diagonal by its own size: it comes to about twice the size (Alt: no snapping).
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();

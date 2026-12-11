@@ -6,12 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const PAGE = fileURLToPath(
-  new URL('../../../site/reference/third-party-licences.md', import.meta.url),
+  new URL('../../site/reference/third-party-licences.md', import.meta.url),
 );
-const CONFIG = fileURLToPath(new URL('../../../site/.vitepress/config.ts', import.meta.url));
-const GENERATOR = fileURLToPath(
-  new URL('../../../scripts/generate-site-licences.mjs', import.meta.url),
-);
+const CONFIG = fileURLToPath(new URL('../../site/.vitepress/config.ts', import.meta.url));
+const GENERATOR = fileURLToPath(new URL('../generate-site-licences.mjs', import.meta.url));
 
 function run(...args: string[]) {
   return spawnSync(process.execPath, [GENERATOR, ...args], { encoding: 'utf8', windowsHide: true });

@@ -11,7 +11,8 @@ import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { canToneMap, withFfmpegFound, withoutZscale } from './ffmpeg-tools.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
@@ -45,7 +46,7 @@ async function projectMedia(): Promise<string[]> {
 
 /** Waits until the project's media list names `name`. */
 async function listed(name: string, timeoutMs = 60_000): Promise<void> {
-  await until(projectMedia, (names) => names.includes(name), { timeoutMs, intervalMs: 200 });
+  await untilValue(projectMedia, (names) => names.includes(name), { timeoutMs, intervalMs: 200 });
 }
 
 /** What the file of the sample is, as the filesystem tells (to show the original was not touched). */
@@ -403,7 +404,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       // The job has its row, with its bar and a Cancel.
       const job = page.locator('[data-job]');
       await job.waitFor({ timeout: 20_000 });
-      await until(
+      await untilValue(
         async () => (await job.locator('[data-job-text]').textContent()) ?? '',
         (text) => text.startsWith('Converting'),
         { timeoutMs: 20_000 },
@@ -411,7 +412,7 @@ describeWithFfmpeg('Add file and the import panel', () => {
       await shot('progress');
       const jobId = await job.getAttribute('data-job');
       await job.locator('[data-media-cancel]').click();
-      const ended = await until(
+      const ended = await untilValue(
         async () => watched(),
         (started) => started.ended.length > 0,
         { timeoutMs: 30_000 },

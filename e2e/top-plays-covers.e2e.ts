@@ -13,7 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { coverAddress, fakeImageHost, fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { openSyntheticReplayStudio } from './studio-elements.ts';
@@ -82,7 +83,7 @@ afterAll(async () => {
 
 describe('the covers of the Top plays list of a results card clip', () => {
   it('shows the downloaded cover of a score, and the empty frame for the others', async () => {
-    const colour = await until(
+    const colour = await untilValue(
       () => coverColour('s:9000'),
       (found) => found !== null,
     );
@@ -101,7 +102,7 @@ describe('the covers of the Top plays list of a results card clip', () => {
     }, LIST);
     for (const id of ['s:9001', 's:9002', 's:9000'])
       await page.click(`${LINE(id)} .studio-rows__name`);
-    await until(
+    await untilValue(
       () => coverColour('s:9000'),
       (found) => found !== null,
     );
@@ -113,7 +114,7 @@ describe('the covers of the Top plays list of a results card clip', () => {
     await page.click(`${LINE('s:9000')} .studio-rows__name`);
     await answerImportDialog(launched.app, [picture]);
     await page.click(`${INSPECTOR} [data-prop="topPlays:cover"] [data-asset-pick="cover"]`);
-    const colour = await until(
+    const colour = await untilValue(
       () => coverColour('s:9000'),
       (found) => found !== null && found[0] === TYPED_MAGENTA[0],
       { timeoutMs: 30_000 },
@@ -130,7 +131,7 @@ describe('the covers of the Top plays list of a results card clip', () => {
     const field = `${INSPECTOR} [data-prop="topPlays:title"] [data-field="top-title"]`;
     await page.fill(field, long);
     await page.locator(field).blur();
-    await until(
+    await untilValue(
       () => page.textContent(`${LINE('s:9000')} .studio-rows__name`),
       (text) => (text ?? '').startsWith('WWWW'),
     );

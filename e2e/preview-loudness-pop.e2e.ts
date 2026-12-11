@@ -2,11 +2,9 @@
 // by the test build's tap) while the loudness of the mix is measured again after an edit: no
 // block of it may be louder than the steady sound around it when the measure finishes or when
 // playing starts during a measure.
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { wavFile } from '../test-support/wav.ts';
-import { screenshotDir, until } from './launch.ts';
+import { wavFile } from './wav.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -21,6 +19,8 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { addedSound, bumps, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
+import { appendShotNote } from './shots.ts';
+import { untilValue } from './timing.ts';
 
 const LAST_MS = 60_000;
 /** The map's circles are 400 ms apart: 40 blocks of 10 ms. */
@@ -45,17 +45,14 @@ let page: Page;
 let gameId = '';
 
 async function note(line: string): Promise<void> {
-  const { appendFile, mkdir } = await import('node:fs/promises');
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, 'preview-loudness-pop-notes.txt'), `${line}\n`);
+  await appendShotNote('preview-loudness-pop-notes.txt', line);
 }
 
 const lineText = (): Promise<string> =>
   page.evaluate((selector) => document.querySelector(selector)?.textContent ?? '', RESULT);
 
 async function waitLine(test: (text: string) => boolean, timeout = 120_000): Promise<void> {
-  await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
+  await untilValue(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
     throw new Error(`The Loudness line never said the wanted thing; it says "${await lineText()}"`);
   });
 }
@@ -176,7 +173,7 @@ describe('the sound that is output when a loudness measure finishes', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await during();
     // The play is recorded up to video time `ms`, whatever `during` took.
-    await until(
+    await untilValue(
       () => previewStatus(page),
       (now) => now.time >= start + ms,
       { timeoutMs: 120_000, intervalMs: 50 },

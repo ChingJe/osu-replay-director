@@ -15,9 +15,7 @@ interface Judged {
   lines: string[];
   warnings: string[];
 }
-const { judgeAudit } = (await import(
-  new URL('../../../scripts/audit-report.mjs', import.meta.url).href
-)) as {
+const { judgeAudit } = (await import(new URL('../audit-report.mjs', import.meta.url).href)) as {
   judgeAudit: (output: string, exceptions?: string, now?: Date) => Judged;
 };
 
@@ -213,7 +211,7 @@ function withNpmExecpath(npm: string): NodeJS.ProcessEnv {
 describe('scripts/audit.mjs', () => {
   const scratch = mkdtempSync(path.join(os.tmpdir(), 'ord-audit-'));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-  const script = fileURLToPath(new URL('../../../scripts/audit.mjs', import.meta.url));
+  const script = fileURLToPath(new URL('../audit.mjs', import.meta.url));
 
   /** Runs the script with an "npm" that prints `report`, started through `entry`. */
   function run(report: object, entry: string = script) {

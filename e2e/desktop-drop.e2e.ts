@@ -17,7 +17,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { centreOf, dragAway, dragOver, dropTip, letGo, pickUpFiles } from './drop-files.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import { settledBox, waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
@@ -25,7 +25,7 @@ import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -69,7 +69,7 @@ const TOP_LANE = '.tl-lane[data-lane-kind="video"]';
 /** The point of the timeline at video time `ms` on the top video lane. */
 async function onTimeline(ms: number): Promise<{ x: number; y: number }> {
   // The lane may be drawn again between looking for it and measuring it.
-  const lane = await until(
+  const lane = await untilValue(
     () => centreOf(page, TOP_LANE).catch(() => null),
     (found) => found !== null,
     { timeoutMs: 10_000 },
@@ -95,7 +95,7 @@ function newClips(before: EditTimeline, after: EditTimeline) {
 
 /** The file as the library lists it, once its import has finished. */
 async function asset(name: string): Promise<AssetInfo> {
-  const found = await until(
+  const found = await untilValue(
     async () => (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name),
     (entry) => entry !== undefined,
     { timeoutMs: 120_000 },
@@ -401,7 +401,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     const before = await savedTimeline(page);
     // A ready file dropped on the Media tab: no panel, nothing is placed.
     await drop([sample('rotated.mkv')], await centreOf(page, '[data-studio="library"]'));
-    await until(projectMedia, (names) => names.includes('rotated.mkv'), { timeoutMs: 60_000 });
+    await untilValue(projectMedia, (names) => names.includes('rotated.mkv'), { timeoutMs: 60_000 });
     expect(await page.locator(PANEL).count()).toBe(0);
     expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
     // Several files dropped on another place of the window: the panel says they are only imported.
@@ -417,7 +417,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       'Import all (2)',
     );
     await confirmImportPanel(page);
-    await until(
+    await untilValue(
       projectMedia,
       (names) => names.includes('aac-44k.mp4') && names.includes('aac-48k.mp4'),
       {
@@ -569,7 +569,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       await confirmImportPanel(page);
       await page.waitForSelector('[data-studio="pending"] [data-pending]');
       await shot('placeholder-monitor', false);
-      await until(
+      await untilValue(
         async () => page.locator('[data-studio="pending"] [data-pending]').count(),
         (count) => count === 0,
         { timeoutMs: 120_000 },

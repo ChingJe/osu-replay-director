@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { findFixedWaits } from '../../../scripts/check-test-waits.mjs';
+import { findFixedWaits } from '../check-test-waits.mjs';
 
 const lines = (text: string) => findFixedWaits(text).map((found) => found.line);
 
 describe('the check for fixed waits in tests', () => {
   it('finds a call of sleep and its import', () => {
     const text = [
-      "import { sleep, until } from '../../../test-support/timing.ts';",
+      "import { sleep, until } from '../../test-support/timing.ts';",
       'it("x", async () => {',
       '  await sleep(50);',
       '});',
@@ -64,7 +64,7 @@ describe('the check for fixed waits in tests', () => {
 
   it('leaves alone what is not a fixed wait', () => {
     const text = [
-      "import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';",
+      "import { nextTurn, quietFor, until } from '../../test-support/timing.ts';",
       'const wait = clock.sleep(5);',
       'const options = { sleep: clock.sleep };',
       // A timer that only rejects is a deadline.

@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   PANEL,
@@ -22,7 +22,7 @@ import {
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
-import { quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -52,7 +52,7 @@ async function aged(file: string): Promise<void> {
 
 /** Waits for the row of the linked file to be in `state`. */
 async function inState(state: 'ok' | 'offline' | 'changed'): Promise<void> {
-  await until(
+  await untilValue(
     async () => {
       await lookAgain();
       return page.locator(`${row()}[data-state="${state}"]`).count();
@@ -90,7 +90,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await openImportPanel(launched, [original]);
     await page.locator(`${PANEL} [data-store="link"]`).check();
     await confirmImportPanel(page);
-    const info = await until(
+    const info = await untilValue(
       async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === NAME),
       (found) => found !== undefined,
       { timeoutMs: 20_000 },
@@ -168,7 +168,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await page.click(`${row()} [data-media-menu]`);
     await page.click('.menu [data-item="remove-link"]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
-    await until(
+    await untilValue(
       async () => (await invoke(page, 'assets.list', {})).some((asset) => asset.sha256 === key),
       (present) => !present,
       { timeoutMs: 10_000 },
@@ -183,7 +183,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await openImportPanel(launched, [watched]);
     await page.locator(`${PANEL} [data-store="link"]`).check();
     await confirmImportPanel(page);
-    const info = await until(
+    const info = await untilValue(
       async () =>
         (await invoke(page, 'assets.list', {})).find((asset) => asset.name === 'watched.mp4'),
       (found) => found !== undefined,
@@ -199,7 +199,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     bytes[bytes.length - 40] = ~bytes[bytes.length - 40]! & 0xff;
     await writeFile(watched, bytes);
     await aged(watched);
-    await until(
+    await untilValue(
       async () => {
         await lookAgain();
         return page.locator(`${watchedRow}[data-state="changed"]`).count();
@@ -216,7 +216,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await page.click(`${watchedRow} [data-media-menu]`);
     await page.click('.menu [data-item="remove-link"]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
-    await until(
+    await untilValue(
       async () =>
         (await invoke(page, 'assets.list', {})).some((asset) => asset.name === 'watched.mp4'),
       (present) => !present,
@@ -240,7 +240,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await page.click(`[data-media="${info.sha256}"] [data-media-menu]`);
     await page.click('.menu [data-item="remove-link"]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
-    await until(
+    await untilValue(
       async () =>
         (await invoke(page, 'assets.list', {})).some((asset) => asset.name === 'kept.mp4'),
       (present) => !present,
@@ -264,7 +264,7 @@ describeWithLocalData(
       await openImportPanel(launched, [file]);
       await page.locator(`${PANEL} [data-store="link"]`).check();
       await confirmImportPanel(page);
-      const info = await until(
+      const info = await untilValue(
         async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === name),
         (found) => found !== undefined,
         { timeoutMs: 20_000 },
@@ -287,7 +287,7 @@ describeWithLocalData(
     it('takes the clips out with it when the box is ticked, and one Ctrl+Z brings them back', async () => {
       const bare = await clips();
       const { key: linked, file } = await linkedAndUsed('with-box.mp4');
-      const used = await until(clips, (count) => count > bare, { timeoutMs: 10_000 });
+      const used = await untilValue(clips, (count) => count > bare, { timeoutMs: 10_000 });
       const before = { bytes: await readFile(file), mtimeMs: (await stat(file)).mtimeMs };
       await removeLinkOf(linked);
       const text = (await page.textContent('dialog[data-dialog="library-remove"]'))!;
@@ -297,12 +297,12 @@ describeWithLocalData(
       await shot('remove-link-box');
       await page.check('dialog[data-dialog="library-remove"] [data-also-remove]');
       await confirm();
-      await until(clips, (count) => count === bare, { timeoutMs: 10_000 });
+      await untilValue(clips, (count) => count === bare, { timeoutMs: 10_000 });
       await page.waitForSelector(`[data-media="${linked}"]`, { state: 'detached' });
       // One step brings the file and every clip back; the original was never touched.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press('Control+KeyZ');
-      await until(clips, (count) => count === used, { timeoutMs: 10_000 });
+      await untilValue(clips, (count) => count === used, { timeoutMs: 10_000 });
       await page.waitForSelector(`[data-media="${linked}"]`);
       expect((await readFile(file)).equals(before.bytes)).toBe(true);
       expect((await stat(file)).mtimeMs).toBe(before.mtimeMs);
@@ -311,13 +311,13 @@ describeWithLocalData(
     it('leaves the clips, showing Media offline, when the box is not ticked', async () => {
       const bare = await clips();
       const { key: linked } = await linkedAndUsed('without-box.mp4');
-      const used = await until(clips, (count) => count > bare, { timeoutMs: 10_000 });
+      const used = await untilValue(clips, (count) => count > bare, { timeoutMs: 10_000 });
       await removeLinkOf(linked);
       expect(
         await page.locator('dialog[data-dialog="library-remove"] [data-also-remove]').isChecked(),
       ).toBe(false);
       await confirm();
-      await until(
+      await untilValue(
         async () =>
           (await invoke(page, 'assets.list', {})).some((asset) => asset.sha256 === linked),
         (present) => !present,

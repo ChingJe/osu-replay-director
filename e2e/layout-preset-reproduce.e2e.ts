@@ -20,7 +20,7 @@ import { answerImportDialog, dropLayoutPresetFile, invoke, launchApp } from './l
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
+import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -35,7 +35,7 @@ afterEach(async () => {
 });
 
 /** The kept part of the play every job shows. */
-const PROGRAM = { ...DEFAULT_PROGRAM_SETTINGS, segments: [{ start: 1600, end: 2600 }] };
+const PROGRAM = { ...TEST_PLAN, keep: [{ start: 1600, end: 2600 }] };
 
 /**
  * `base` as the layout preset makes it: its parts applied to the job and its tracks laid on the

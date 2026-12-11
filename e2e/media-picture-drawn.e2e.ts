@@ -7,7 +7,8 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -51,7 +52,7 @@ async function expectRed(elementId: string, ms: number): Promise<void> {
     colour[0]! > 150 && colour[1]! < 100 && colour[2]! < 100;
   let colour: number[] = [];
   try {
-    colour = await until(() => colourOfElement(elementId, ms), isRed, {
+    colour = await untilValue(() => colourOfElement(elementId, ms), isRed, {
       timeoutMs: 10_000,
       intervalMs: 500,
     });
@@ -64,7 +65,7 @@ async function expectRed(elementId: string, ms: number): Promise<void> {
 
 /** The (last) clip of the saved project that shows the file `name` of the library (once it is placed). */
 async function elementShowing(name: string): Promise<string> {
-  return until(
+  return untilValue(
     async () => {
       const file = (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name);
       if (file === undefined) return null;
@@ -117,7 +118,7 @@ it('draws a picture dropped on the monitor, over a card and over the play', asyn
     await saveShot(page, `media-picture-drawn-dropped-${ms}`);
     await page.keyboard.press('Control+z');
     // The drop is undone: the next one starts from the clips there were before it.
-    await until(
+    await untilValue(
       async () => (await savedElementClips(page)).length,
       (count) => count === clipsBefore,
     );

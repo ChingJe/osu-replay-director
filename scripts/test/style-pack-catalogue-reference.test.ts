@@ -11,29 +11,33 @@ import {
   OWN_VALUES,
   THEME_INFO,
   VALUES,
-} from '../src/style-packs/catalogue.ts';
-import { LIST_FIELD_INFO, LIST_FIELDS } from '../src/style-packs/catalogue-lists.ts';
-import { FUNCTIONS } from '../src/style-packs/catalogue-functions.ts';
-import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+} from '../../packages/core/src/style-packs/catalogue.ts';
+import {
+  LIST_FIELD_INFO,
+  LIST_FIELDS,
+} from '../../packages/core/src/style-packs/catalogue-lists.ts';
+import { FUNCTIONS } from '../../packages/core/src/style-packs/catalogue-functions.ts';
+import {
+  STYLE_PACK_LIMIT_INFO,
+  STYLE_PACK_LIMITS,
+} from '../../packages/core/src/style-packs/limits.ts';
 import {
   SCENE_FIELD_NOTES,
   SCENE_FIELD_TYPES,
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
-} from '../src/style-packs/scene-names.ts';
-import { THUMBNAIL_VALUE_INFO } from '../src/style-packs/thumbnail-names.ts';
-import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
+} from '../../packages/core/src/style-packs/scene-names.ts';
+import { THUMBNAIL_VALUE_INFO } from '../../packages/core/src/style-packs/thumbnail-names.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../../packages/core/src/style-packs/types.ts';
 
 const REFERENCE = fileURLToPath(
-  new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
+  new URL('../../docs/reference/style-pack-catalogue.md', import.meta.url),
 );
 const SITE_PAGE = fileURLToPath(
-  new URL('../../../site/reference/style-pack-catalogue.md', import.meta.url),
+  new URL('../../site/reference/style-pack-catalogue.md', import.meta.url),
 );
-const GUIDE = fileURLToPath(new URL('../../../site/guide/style-packs.md', import.meta.url));
-const GENERATOR = fileURLToPath(
-  new URL('../../../scripts/generate-catalogue-reference.mjs', import.meta.url),
-);
+const GUIDE = fileURLToPath(new URL('../../site/guide/style-packs.md', import.meta.url));
+const GENERATOR = fileURLToPath(new URL('../generate-catalogue-reference.mjs', import.meta.url));
 
 function check(...args: string[]) {
   return spawnSync(process.execPath, [GENERATOR, '--check', ...args], {

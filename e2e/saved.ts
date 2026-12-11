@@ -6,8 +6,9 @@ import type { ProjectMeta, StoredLayoutPreset } from '@ord/core';
 import type { EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { parsePrefs } from '../packages/web/src/prefs/prefs.ts';
-import { invoke, until } from './launch.ts';
-import type { UntilOptions } from './launch.ts';
+import { invoke } from './launch.ts';
+import { untilValue } from './timing.ts';
+import type { UntilValueOptions } from './timing.ts';
 
 /** Has the page write the projects and prefs that are still waiting. */
 export async function flushSaves(page: Page): Promise<void> {
@@ -72,9 +73,9 @@ export async function savedProject(page: Page): Promise<SavedProject> {
 export async function savedProjectWhen(
   page: Page,
   check: (saved: SavedProject) => boolean,
-  options?: UntilOptions,
+  options?: UntilValueOptions,
 ): Promise<SavedProject> {
-  const saved = await until(
+  const saved = await untilValue(
     () => lastSavedProject(page),
     (now) => now !== null && check(now),
     options,
@@ -130,9 +131,9 @@ export async function effectivePrefs(page: Page): Promise<Record<string, unknown
 export async function layoutPresetNamed(
   page: Page,
   name: string,
-  options?: UntilOptions,
+  options?: UntilValueOptions,
 ): Promise<StoredLayoutPreset> {
-  const found = await until(
+  const found = await untilValue(
     async () =>
       (await invoke(page, 'layoutPresets.list', {})).find(
         (entry) => entry.layoutPreset.manifest.name === name,

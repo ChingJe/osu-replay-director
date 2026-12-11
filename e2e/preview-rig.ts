@@ -27,9 +27,9 @@ import {
   rememberedJob,
 } from './export-run.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
-import { invoke, screenshotDir, until } from './launch.ts';
+import { invoke, screenshotDir } from './launch.ts';
 import { saveShot } from './shots.ts';
-import { spacedBy } from './timing.ts';
+import { spacedBy, untilValue } from './timing.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
 const FPS = 60;
@@ -72,7 +72,7 @@ async function pollPreview<T>(
 ): Promise<T> {
   let last: T | null = null;
   try {
-    return await until(
+    return await untilValue(
       async () => {
         last = (await read()) ?? last;
         return last;
@@ -144,7 +144,7 @@ export async function playedFor(page: Page, ms: number, timeout = 60_000): Promi
   let stoppedSince: number | null = null;
   let last: PreviewStatus | null = null;
   try {
-    await until(
+    await untilValue(
       () => previewStatus(page),
       (now) => {
         last = now;
@@ -177,7 +177,7 @@ export async function playedFor(page: Page, ms: number, timeout = 60_000): Promi
  */
 export async function previewDrained(page: Page, timeout = 10_000): Promise<void> {
   let before = -1;
-  await until(
+  await untilValue(
     () => page.evaluate(() => window.__ordTestPreview!.tap.state()),
     (now) => {
       const standing = now.frame === before;

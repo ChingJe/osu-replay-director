@@ -8,9 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
-import { TEST_HOOKS_MARKER } from '../../../scripts/test-hooks-marker.mjs';
+import { TEST_HOOKS_MARKER } from '../test-hooks-marker.mjs';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+/** The web package, whose pages the test builds. */
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'web');
+
 /**
  * Text that only the capture's code and worklet have: the worklet's name, the stream names, the
  * toasts, and the strings of the capture class itself (its files and their texts), so that the

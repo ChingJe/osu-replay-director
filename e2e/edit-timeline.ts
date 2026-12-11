@@ -1,6 +1,6 @@
 /**
  * Edit time lines for the end-to-end tests of exports: the time line of the studio's choices
- * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
+ * (`TimelinePlan`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
 import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
@@ -27,8 +27,10 @@ import type { EditContext, TimelineEdit } from '../packages/core/src/edit/ops/ti
 import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
-import { programTimeline } from '../test-support/program-settings.ts';
-import type { ProgramClip, ProgramSettings } from '../test-support/program-settings.ts';
+import { timelineOfPlan } from '../test-support/timeline-plan.ts';
+import type { TimelinePlan } from '../test-support/timeline-plan.ts';
+import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
+import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
 
 /**
  * The play of the synthetic map the end-to-end tests export, Auto without mods: it starts at the
@@ -64,12 +66,12 @@ export function syntheticFacts(change: {
  * frame rate `job` is drawn at.
  */
 export function editTimelineOf(
-  program: Readonly<ProgramSettings>,
+  program: Readonly<TimelinePlan>,
   job: Pick<ExportJob, 'look' | 'video'>,
   facts: PlayFacts = SYNTHETIC_FACTS,
   tracks?: Readonly<LayoutPresetTracks>,
 ): EditTimeline {
-  return programTimeline(program, {
+  return timelineOfPlan(program, {
     ...(tracks === undefined ? {} : { tracks }),
     facts,
     frameMs: 1000 / job.video.fps,
@@ -89,6 +91,19 @@ export function longPlayFacts(clockRate: number, failTime: number | null = null)
     appears: {},
   };
 }
+
+/** A clip of the structure (the cards, the kept parts of the play, the failure effect) as the tests look for what is where. */
+export type ProgramClip =
+  | { kind: 'scene'; scene: SceneKind; start: number; duration: number }
+  | {
+      kind: 'playfield';
+      start: number;
+      duration: number;
+      from: number;
+      to: number;
+      segment: number;
+    }
+  | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
 
 /** The cards and the play (and its failure effect) of `timeline`, in the order of the video. */
 function structureClipsOf(timeline: Readonly<EditTimeline>): VideoClip[] {
