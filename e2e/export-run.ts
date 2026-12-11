@@ -111,7 +111,7 @@ export async function importRealPlays(
  * Imports beatmap set folders (each packed into an .osz in the app's temporary folder) and the
  * replay files `replays` through the import dialog, and waits until the library lists the sets.
  */
-export async function importFolders(
+async function importFolders(
   launched: LaunchedApp,
   folders: readonly string[],
   replays: readonly string[] = [],
