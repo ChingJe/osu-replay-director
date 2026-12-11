@@ -5,13 +5,14 @@
 // element is wider than the panel, so the panel has no sideways scroll.
 import { BUILTIN_STYLES } from '@ord/core';
 import type { EditTimeline, VideoClip } from '@ord/core/edit';
-import { copyFile, mkdir, rename, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, rename, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { waitForInspector } from './inspector.ts';
-import { LOCAL_DIR } from '../test-support/local-data.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { makeLongVideo } from './test-videos.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog } from './launch.ts';
 import { contextFor, pairOf } from '../packages/web/test/clip-independence-pairs.ts';
@@ -204,7 +205,8 @@ describe('the inspector at its narrowest width', () => {
   });
 });
 
-describe('the inspector at its narrowest width, in the states of a selection', () => {
+// The video of one of its states is made with ffmpeg.
+describeWithFfmpeg('the inspector at its narrowest width, in the states of a selection', () => {
   beforeAll(async () => {
     // The thumbnail workspace of the test before has its own panel: back to the video's.
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
@@ -259,10 +261,7 @@ describe('the inspector at its narrowest width, in the states of a selection', (
     await mkdir(folder, { recursive: true });
     const long = 'Picture_File_Name_'.repeat(3);
     await writeFile(path.join(folder, `${long}.png`), solidPng(64, 36, [200, 40, 40, 255]));
-    await copyFile(
-      path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'),
-      path.join(folder, `${long}.mp4`),
-    );
+    makeLongVideo(path.join(folder, `${long}.mp4`), 3);
     await page.click('[data-tab="media"]');
     for (const [name, found] of [
       [`${long}.png`, (clip: VideoClip) => clip.kind === 'element' && clip.type === 'image'],
