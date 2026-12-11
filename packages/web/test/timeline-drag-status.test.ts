@@ -9,6 +9,7 @@ import { fadeDrag } from '../src/studio/timeline/fade-drag.ts';
 import { moveDrag } from '../src/studio/timeline/pointer.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
 import { reorderDrag } from '../src/studio/timeline/reorder.ts';
+import type { ReorderMarks } from '../src/studio/timeline/view-model.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -85,6 +86,7 @@ describe('a drag that was refused all along', () => {
 describe('the drag of a track header in the list', () => {
   /** The list of the two audio tracks, 40 px high each, and a drag of the second from its place. */
   function rows() {
+    const marked: (ReorderMarks | null)[] = [];
     const { state } = setUp();
     const grid = new FakeElement('div');
     state.timeline.audio.forEach((track, index) => {
@@ -102,10 +104,10 @@ describe('the drag of a track header in the list', () => {
       });
       grid.append(row);
     });
-    const host = { state, grid, dropLine: new FakeElement('div') };
+    const host = { state, grid, dropLine: new FakeElement('div'), mark: (marks: ReorderMarks | null) => marked.push(marks) };
     const second = state.timeline.audio[1]!.id;
     const drag = reorderDrag(host as never, at(0, 60), second, false);
-    return { state, drag };
+    return { state, drag, marked };
   }
 
   it('says where it would drop, and nothing when dropped where it was', () => {
@@ -131,6 +133,23 @@ describe('the drag of a track header in the list', () => {
     expect(state.status).toMatch(/^Drop outside groups/);
     drag.cancel();
     expect(state.status).toBe('Drag cancelled');
+  });
+
+  it('marks the dragged track once it moves, and clears the marks when it ends', () => {
+    const { state, drag, marked } = rows();
+    const second = state.timeline.audio[1]!.id;
+    expect(marked).toEqual([]);
+    drag.move(at(0, 5));
+    expect(marked.at(-1)?.dragged).toEqual(new Set([second]));
+    drag.finish(at(0, 5));
+    expect(marked.at(-1)).toBeNull();
+  });
+
+  it('clears the marks when it is cancelled', () => {
+    const { drag, marked } = rows();
+    drag.move(at(0, 5));
+    drag.cancel();
+    expect(marked.at(-1)).toBeNull();
   });
 
   it('says nothing when it was not moved', () => {
