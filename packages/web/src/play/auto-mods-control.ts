@@ -29,8 +29,8 @@ export interface AutoModsControlConfig {
 
 /** The label's hover text. */
 const LABEL_TIP =
-  'Auto’s mods and speed of this project. The library’s Auto tab sets them for new projects; in the studio, Mods changes this project’s';
-const BUTTON_TIP = 'Auto’s mods and speed of this project; Apply changes them';
+  "Auto's mods and speed of this project. The library's Auto tab sets them for new projects; in the studio, Mods changes this project's";
+const BUTTON_TIP = "Auto's mods and speed of this project; Apply changes them";
 
 /** The space left between the picker and the edge of the window, px. */
 const EDGE = 8;
