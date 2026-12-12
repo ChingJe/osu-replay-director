@@ -406,7 +406,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
     await putProjectFile(page, launched, c.projectFile);
     await openReplayStudio(page, play);
-    await expectProjectOpened(page, c.projectFile);
+    await expectProjectOpened(page, c.projectFile, c.clipChanges);
     if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
     if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
     if (CONTROL_SKIN !== undefined) await changeLastPlayfieldSkin(CONTROL_SKIN);

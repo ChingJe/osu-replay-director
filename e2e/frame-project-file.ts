@@ -5,7 +5,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECT_FORMAT } from '@ord/core';
 import type { Page } from 'playwright';
-import { projectFilePath } from './frame-baseline.ts';
+import { openedClipsProblem, projectFilePath } from './frame-baseline.ts';
+import type { ExpectedClipChanges } from './frame-baseline.ts';
 import type { LaunchedApp } from './launch.ts';
 import { newestStoredProject, patchSavedProject, savedProject } from './saved.ts';
 
@@ -52,25 +53,33 @@ export async function putProjectFile(
   await writeFile(target, fileText({ ...given, id: onDisk.id, meta: onDisk.meta }));
 }
 
-/** The ids of every clip of a time line, sorted. */
+/** The ids of every clip of a time line. */
 function clipIds(timeline: unknown): string[] {
   const { video } = timeline as { video: { clips: { id: string }[] }[] };
-  return video.flatMap((track) => track.clips.map((clip) => clip.id)).sort();
+  return video.flatMap((track) => track.clips.map((clip) => clip.id));
 }
 
 /**
  * Throws when the project the studio has opened is not the one of file `name`: a file the app
  * cannot use is set aside and the play starts afresh, which would make the case compare a project
- * nobody asked for.
+ * nobody asked for. Opening a file fits it to the play it is opened with, which can drop or add
+ * clips (a sample made for a longer play loses the clips that start after this play's end); a case
+ * that expects that names the clips (`changes`) and the check demands exactly them.
  */
-export async function expectProjectOpened(page: Page, name: string): Promise<void> {
+export async function expectProjectOpened(
+  page: Page,
+  name: string,
+  changes?: ExpectedClipChanges,
+): Promise<void> {
   const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
   const opened = await savedProject(page);
-  const wanted = clipIds((given.project as { timeline: unknown }).timeline);
-  const got = clipIds(opened.project.timeline);
-  if (JSON.stringify(wanted) !== JSON.stringify(got)) {
-    throw new Error(`The play did not open with the project of ${name} (its clips are not there)`);
-  }
+  const problem = openedClipsProblem(
+    clipIds((given.project as { timeline: unknown }).timeline),
+    clipIds(opened.project.timeline),
+    changes,
+  );
+  if (problem !== null)
+    throw new Error(`The play did not open with the project of ${name}: ${problem}`);
 }
 
 /** The theme a case expects every clip of the upgraded project to carry. */

@@ -27,6 +27,12 @@ export interface Span {
  */
 export type WindowProfile = 'full' | 'short' | 'whole';
 
+/** The ids of the clips a project file loses or gains when the studio opens it with a play. */
+export interface ExpectedClipChanges {
+  readonly dropped?: readonly string[];
+  readonly added?: readonly string[];
+}
+
 /** One case: a play (or Auto) and how its default project is exported. */
 export interface FrameCase {
   /** The name of the baseline files. */
@@ -66,6 +72,12 @@ export interface FrameCase {
    */
   readonly projectFile?: string;
   /**
+   * The clips opening the project file changes: the studio fits a file to the play it opens with,
+   * so a sample made for another play can lose clips (those that start after the play's end) or
+   * gain some. The check that the project opened demands exactly these changes.
+   */
+  readonly clipChanges?: ExpectedClipChanges;
+  /**
    * The theme every clip of the project must carry once the file is opened (the version that keeps
    * a theme on each clip upgrades a file of one that kept one theme for the project).
    */
@@ -75,6 +87,32 @@ export interface FrameCase {
   /** The picture the thumbnail workspace exports is hashed too. */
   readonly thumbnail?: boolean;
   readonly windows: WindowProfile;
+}
+
+/**
+ * What is wrong with the clips a project opened with, or null: the clips of the file `given` less
+ * those `changes` says are dropped and plus those it says are added must be exactly the clips
+ * `opened` (as sets of ids: a clip that is not where the file put it, is no other clip).
+ */
+export function openedClipsProblem(
+  given: readonly string[],
+  opened: readonly string[],
+  changes: ExpectedClipChanges = {},
+): string | null {
+  const dropped = changes.dropped ?? [];
+  const added = changes.added ?? [];
+  const stray = [
+    ...dropped.filter((id) => !given.includes(id)),
+    ...added.filter((id) => given.includes(id)),
+  ];
+  if (stray.length > 0)
+    return `the case expects changes the file does not allow (${stray.join(', ')})`;
+  const wanted = [...given.filter((id) => !dropped.includes(id)), ...added].sort();
+  const got = [...opened].sort();
+  if (JSON.stringify(wanted) === JSON.stringify(got)) return null;
+  const missing = wanted.filter((id) => !got.includes(id));
+  const extra = got.filter((id) => !wanted.includes(id));
+  return `its clips are not there (missing: ${missing.join(', ') || 'none'}; unexpected: ${extra.join(', ') || 'none'})`;
 }
 
 export interface FrameCases {
