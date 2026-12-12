@@ -29,7 +29,7 @@ import { snapshotTree } from '../test-support/stable-install.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { closeOpenDialogs } from './media-panel.ts';
+import { closeOpenDialogs, untilFileRead } from './media-panel.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { previewPixels } from './preview-rig.ts';
 import { effectivePrefs, flushSaves, savedPrefs, savedProject } from './saved.ts';
@@ -378,6 +378,7 @@ describeWithFfmpeg('the beatmap video', () => {
     await row.waitFor();
     const file = path.join(stableRoot, 'Songs', FOLDER, 'video.mp4');
     const away = `${file}.away`;
+    await untilFileRead(row);
     // The fake folder is put back as it was before the check at the end.
     await rename(file, away);
     try {

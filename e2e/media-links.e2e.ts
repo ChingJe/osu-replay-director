@@ -18,6 +18,7 @@ import {
   confirmImportPanel,
   openImportPanel,
   putRowOnTimeline,
+  untilFileRead,
 } from './media-panel.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -106,6 +107,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
   });
 
   it('shows Media offline when the file is gone: where it was, Relink…, the clip in red', async () => {
+    await untilFileRead(page.locator(row()));
     await rename(original, moved);
     await inState('offline');
     const trouble = (await page.textContent(`${row()} [data-trouble="offline"]`)) ?? '';
