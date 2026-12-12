@@ -120,6 +120,8 @@ export interface Loaded extends Omit<
   readonly panel: PlayerPanel;
   /** The studio around the picture. */
   readonly studio: Studio;
+  /** Where a video time of the studio before this load is now (see `Attached.videoMap`). */
+  readonly videoMap: (t: number) => number;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
   /** What the export's time line is cut from (the play's extent and speed). */
@@ -173,6 +175,8 @@ export interface PlayContext {
   wanted(): PlaybackOptions;
   /** Auto's options changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
+  /** Auto's mods were applied in the studio: the project's, as a step of its own. */
+  changeAutoMods(auto: AutoSettings): void;
   /**
    * The studio opened (`open`) or closed. The picture is the project's either way, so nothing
    * is loaded again for the view; a project whose skin the library lacks is repaired when it opens.

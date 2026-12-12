@@ -19,6 +19,7 @@ function contextWith(canLeave: () => Promise<boolean>) {
     wanted: () => ({}) as never,
     applyPrefs: () => {},
     changeAuto: () => {},
+    changeAutoMods: () => {},
     syncLook: () => {},
     repairSkin: () => Promise.resolve(),
     skinOf: () => null,

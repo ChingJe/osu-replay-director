@@ -151,6 +151,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     reload,
     applyPrefs,
     changeAuto: (auto) => autoCommit.set(auto),
+    changeAutoMods: (auto) => autoCommit.setMods(auto),
   };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
@@ -199,6 +200,8 @@ interface Looks {
   applyPrefs(next: Prefs): void;
   /** Auto's options were changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
+  /** Auto's mods were applied in the studio: the project's, as a step of its own. */
+  changeAutoMods(auto: AutoSettings): void;
 }
 
 /** Mounts the playback once; a reload (another skin, other settings) mounts it again. */
@@ -286,6 +289,7 @@ function mountOnce(
     wanted: looks.wanted,
     applyPrefs,
     changeAuto: looks.changeAuto,
+    changeAutoMods: looks.changeAutoMods,
     // Not at once: what asks (a toggle) goes on with the rest of its work first.
     syncLook: (open) => queueMicrotask(() => void (open ? settleLook() : syncLook())),
     repairSkin: () => looks.repairSkin(),

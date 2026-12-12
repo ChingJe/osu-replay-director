@@ -11,6 +11,7 @@ import './ui/controls.css';
 import './ui/containers.css';
 import './ui/backdrop.css';
 import './ui/volume-overlay.css';
+import './ui/auto-mods-picker.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/screen/library.css';
