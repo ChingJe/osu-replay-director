@@ -46,21 +46,47 @@ export async function putRowOnTimeline(page: Page, name: string): Promise<void> 
 }
 
 /**
- * Waits until the page has finished what it does with a file it was just given, which is to read
- * it for the picture of its Media row: while that goes on, the page asks for the file's bytes
- * (`ord://asset/…`), and a file that is taken away at that moment answers 404, which the console
- * reports. A row of a sound has no picture to make. Call it before a test moves, renames or
- * deletes a linked file the page may still be reading.
+ * Waits until the page has finished reading a file it was just given, which it does to draw the
+ * picture of its Media row: the row shows the file as there (its state `ok`, not missing, no
+ * "Indexing…" in its detail), and then its picture is made or has failed (`data-thumb` is not
+ * `loading`). While the reading goes on, the page asks for the file's bytes (`ord://asset/…`), and
+ * a file that is taken away at that moment answers 404, which the console reports. A sound or a
+ * picture has nothing to wait for here. Call it before a test moves, renames or deletes a linked file.
  */
 export async function untilFileRead(row: Locator): Promise<void> {
-  await row.waitFor();
-  const picture = row.locator('[data-thumb]');
-  await untilValue(
-    async () =>
-      (await picture.count()) === 0 ? 'none' : await picture.first().getAttribute('data-thumb'),
-    (state) => state !== 'loading',
-    { timeoutMs: 20_000, intervalMs: 50 },
+  const seen: string[] = [];
+  const look = async (): Promise<string> => {
+    const now = await lookAtFile(row);
+    if (seen.at(-1) !== now) seen.push(now);
+    return now;
+  };
+  await untilValue(look, (now) => now === 'read', { timeoutMs: 20_000, intervalMs: 50 }).catch(
+    (error: Error) => {
+      throw new Error(
+        `Waiting for the file of the row to be read: ${error.message} (seen: ${seen.join(' > ')})`,
+      );
+    },
   );
+}
+
+/** What the row of a file says about the page reading it: `read` when it is done. */
+async function lookAtFile(row: Locator): Promise<string> {
+  if ((await row.count()) === 0) return 'the row is not there';
+  const [missing, state, kind, detail] = await Promise.all([
+    row.getAttribute('data-missing'),
+    row.getAttribute('data-state'),
+    row.getAttribute('data-kind'),
+    row.locator('.studio-media__detail').textContent(),
+  ]);
+  if (missing !== 'false' || state !== 'ok')
+    return `the row is ${missing === 'true' ? 'missing' : state}`;
+  if ((detail ?? '').includes('Indexing…')) return 'the file is being indexed';
+  // Only a video has a picture made from its bytes (a sound has a note, a picture is drawn by the browser).
+  if (kind !== 'video') return 'read';
+  const picture = row.locator('[data-thumb]');
+  if ((await picture.count()) === 0) return 'the row has no picture yet';
+  const made = await picture.first().getAttribute('data-thumb');
+  return made === 'loading' ? 'the picture is loading' : 'read';
 }
 
 /** Waits (up to a second) until no dialog of `open` is left; a dialog that refuses to close is not an error here. */
