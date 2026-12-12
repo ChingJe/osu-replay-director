@@ -348,34 +348,22 @@ describe('a video that lost its idle tail', () => {
 });
 
 describe('openedClipsProblem', () => {
-  const given = ['a', 'b', 'c'];
+  const given = ['a:element', 'b:element', 'c:scene'];
 
   it('accepts the same clips in any order', () => {
-    expect(openedClipsProblem(given, ['c', 'a', 'b'])).toBeNull();
+    expect(openedClipsProblem(given, ['c:scene', 'a:element', 'b:element'])).toBeNull();
   });
 
   it('names a missing clip and an unexpected one', () => {
-    expect(openedClipsProblem(given, ['a', 'b', 'x'])).toBe(
-      'its clips are not there (missing: c; unexpected: x)',
+    expect(openedClipsProblem(given, ['a:element', 'b:element', 'x:element'])).toBe(
+      'its clips are not there (missing: c:scene; unexpected: x:element)',
     );
   });
 
-  it('refuses a clip the studio dropped when the case expects none dropped', () => {
-    expect(openedClipsProblem(given, ['a', 'b'])).toContain('missing: c');
-  });
-
-  it('accepts exactly the dropped and the added clips a case names', () => {
-    const changes = { dropped: ['c'], added: ['x'] };
-    expect(openedClipsProblem(given, ['a', 'b', 'x'], changes)).toBeNull();
-    // Another clip lost, the expected one kept, or the added one not made: each is refused.
-    expect(openedClipsProblem(given, ['a', 'x'], changes)).toContain('missing: b');
-    expect(openedClipsProblem(given, ['a', 'b', 'c', 'x'], changes)).toContain('unexpected: c');
-    expect(openedClipsProblem(given, ['a', 'b'], changes)).toContain('missing: x');
-  });
-
-  it('refuses changes the file cannot have', () => {
-    expect(openedClipsProblem(given, ['a', 'b'], { dropped: ['z'] })).toContain('z');
-    expect(openedClipsProblem(given, ['a', 'b', 'c'], { added: ['a'] })).toContain('a');
+  it('tells a clip of the same id and another kind from the clip', () => {
+    expect(openedClipsProblem(given, ['a:element', 'b:element', 'c:fail'])).toContain(
+      'missing: c:scene',
+    );
   });
 });
 

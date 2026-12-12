@@ -1,20 +1,16 @@
 // The play screen in a frame case: the studio's playback view draws the play itself (through the
-// renderer of each skin the project uses, and the failure effect's own), not through the
+// renderer of each skin the project uses), not through the
 // compositor the export and the preview draw with, so a case pauses it at fixed moments and
 // hashes the picture. The same case recorded on the base commit and compared on a change shows a
 // change to that drawing.
 import { createHash } from 'node:crypto';
 import { playfieldClipsOf } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import type { ScreenShot, ScreenSpec } from './frame-baseline.ts';
 import { giveSkinFrom, splitPlayAt } from './frame-skins.ts';
 import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import { savedProject } from './saved.ts';
 import { untilValue } from './timing.ts';
-
-/** How long before the failure the play starts to run for the picture of the failure's end, ms. */
-const FAILURE_LEAD_MS = 1000;
 
 /** The picture of the play screen, as the PNG the page shows and its hash. */
 export interface ScreenPicture {
@@ -24,16 +20,9 @@ export interface ScreenPicture {
 
 const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 
-/** The failure effect clip of a time line; null for a play that did not fail. */
-function failClipOf(timeline: EditTimeline) {
-  return (
-    timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'fail') ?? null
-  );
-}
-
 /**
- * Cuts the open project's play in two and gives the part after the cut, and the failure effect,
- * the skins `spec` names. The studio must be showing the project.
+ * Cuts the open project's play in two and gives the part after the cut the skin `spec` names.
+ * The studio must be showing the project.
  */
 export async function prepareScreen(page: Page, spec: ScreenSpec): Promise<void> {
   if (spec.cutAtMs !== undefined) {
@@ -42,11 +31,6 @@ export async function prepareScreen(page: Page, spec: ScreenSpec): Promise<void>
     const cut = first.start + spec.cutAtMs;
     await splitPlayAt(page, cut);
     if (spec.secondSkin !== undefined) await giveSkinFrom(page, cut, spec.secondSkin);
-  }
-  if (spec.failSkin !== undefined) {
-    const fail = failClipOf((await savedProject(page)).project.timeline);
-    if (fail === null) throw new Error('The project has no failure effect to give a skin');
-    await giveSkinFrom(page, fail.start, spec.failSkin);
   }
 }
 
@@ -79,12 +63,6 @@ export async function screenPictures(page: Page, spec: ScreenSpec): Promise<Scre
   const [first] = playfieldClipsOf(timeline);
   if (first === undefined) throw new Error('The project has no playfield clip');
   const moments = spec.at.map((ms) => ({ why: `at ${ms}`, offset: ms }));
-  let failure: { offset: number } | null = null;
-  if (spec.failureEnd === true) {
-    const fail = failClipOf(timeline);
-    if (fail === null) throw new Error('The project has no failure effect');
-    failure = { offset: fail.start - first.start };
-  }
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback:not([data-studio])');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
@@ -109,15 +87,6 @@ export async function screenPictures(page: Page, spec: ScreenSpec): Promise<Scre
       await seek(why, offset);
       const png = await stablePicture(page);
       pictures.push({ shot: { why, hash: sha256(png) }, png });
-    }
-    if (failure !== null) {
-      // A second before the failure, then play: the effect slows the play to a stop in real time
-      // and stays where it ends, which is the picture taken (once it stops changing).
-      await seek('before the failure', failure.offset - FAILURE_LEAD_MS);
-      await page.keyboard.press('Space');
-      await waitForPlayback(page, (now) => now.time >= first.inPoint + failure.offset - 1, 60_000);
-      const png = await stablePicture(page);
-      pictures.push({ shot: { why: 'failure end', hash: sha256(png) }, png });
     }
   } finally {
     await page.keyboard.press('KeyE');

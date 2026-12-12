@@ -37,17 +37,8 @@ export interface ScreenSpec {
   readonly cutAtMs?: number;
   /** The skin the part after the cut (and everything that has a skin from there on) takes. */
   readonly secondSkin?: string;
-  /** The skin the failure effect takes (a failed play), after the cut's skin is given. */
-  readonly failSkin?: string;
   /** Moments to pause at, ms into the play. */
   readonly at: readonly number[];
-  /**
-   * For a failed play: plays from a second before the failure to the end of the failure effect
-   * and takes the picture there. The effect runs in real time (the screen cannot be paused in it)
-   * and stays where it ends; the play has sunk and faded by then, so the picture tells whether
-   * the effect and the screen under it are drawn, not in which skin the play was.
-   */
-  readonly failureEnd?: boolean;
 }
 
 /** The picture of the play screen at one moment: `why` names the moment, `hash` is the picture's. */
@@ -76,12 +67,6 @@ export function screenProblems(
     if (!recorded.some((r) => r.why === shot.why)) problems.push(`${shot.why}: not recorded`);
   }
   return problems;
-}
-
-/** The ids of the clips a project file loses or gains when the studio opens it with a play. */
-export interface ExpectedClipChanges {
-  readonly dropped?: readonly string[];
-  readonly added?: readonly string[];
 }
 
 /** One case: a play (or Auto) and how its default project is exported. */
@@ -129,12 +114,6 @@ export interface FrameCase {
    * file is open (the file's play must be cut in two). Needs `projectFile`.
    */
   readonly skins?: readonly string[];
-  /**
-   * The clips opening the project file changes: the studio fits a file to the play it opens with,
-   * so a sample made for another play can lose clips (those that start after the play's end) or
-   * gain some. The check that the project opened demands exactly these changes.
-   */
-  readonly clipChanges?: ExpectedClipChanges;
   /** The play screen is paused at fixed moments and its pictures hashed (see `ScreenSpec`). */
   readonly screen?: ScreenSpec;
   /**
@@ -150,24 +129,14 @@ export interface FrameCase {
 }
 
 /**
- * What is wrong with the clips a project opened with, or null: the clips of the file `given` less
- * those `changes` says are dropped and plus those it says are added must be exactly the clips
- * `opened` (as sets of ids: a clip that is not where the file put it, is no other clip).
+ * What is wrong with the clips a project opened with, or null: `opened` must be exactly the clips
+ * of the file, `given` (each as `id:kind`, in any order).
  */
 export function openedClipsProblem(
   given: readonly string[],
   opened: readonly string[],
-  changes: ExpectedClipChanges = {},
 ): string | null {
-  const dropped = changes.dropped ?? [];
-  const added = changes.added ?? [];
-  const stray = [
-    ...dropped.filter((id) => !given.includes(id)),
-    ...added.filter((id) => given.includes(id)),
-  ];
-  if (stray.length > 0)
-    return `the case expects changes the file does not allow (${stray.join(', ')})`;
-  const wanted = [...given.filter((id) => !dropped.includes(id)), ...added].sort();
+  const wanted = [...given].sort();
   const got = [...opened].sort();
   if (JSON.stringify(wanted) === JSON.stringify(got)) return null;
   const missing = wanted.filter((id) => !got.includes(id));
@@ -224,7 +193,7 @@ export function readCases(file: string): FrameCases {
     if (c.screen?.secondSkin !== undefined && c.screen.cutAtMs === undefined) {
       throw new Error(`${file}: the case "${c.id}" gives a second skin and no cut`);
     }
-    if (c.screen !== undefined && c.screen.at.length === 0 && c.screen.failureEnd !== true) {
+    if (c.screen !== undefined && c.screen.at.length === 0) {
       throw new Error(`${file}: the case "${c.id}" has a play screen and no moment to pause at`);
     }
   }

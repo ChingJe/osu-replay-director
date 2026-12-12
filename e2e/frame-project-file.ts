@@ -6,7 +6,6 @@ import path from 'node:path';
 import { PROJECT_FORMAT } from '@ord/core';
 import type { Page } from 'playwright';
 import { openedClipsProblem, projectFilePath } from './frame-baseline.ts';
-import type { ExpectedClipChanges } from './frame-baseline.ts';
 import type { LaunchedApp } from './launch.ts';
 import { newestStoredProject, patchSavedProject, savedProject } from './saved.ts';
 
@@ -57,30 +56,30 @@ export async function putProjectFile(
   await writeFile(target, fileText({ ...given, id: onDisk.id, meta: onDisk.meta }));
 }
 
-/** The ids of every clip of a time line. */
-function clipIds(timeline: unknown): string[] {
-  const { video } = timeline as { video: { clips: { id: string }[] }[] };
-  return video.flatMap((track) => track.clips.map((clip) => clip.id));
+/** Every clip of a time line as `id:kind`: a clip replaced by another kind of the same id is another clip. */
+function clipKeys(timeline: unknown): string[] {
+  const { video } = timeline as { video: { clips: { id: string; kind: string }[] }[] };
+  return video.flatMap((track) => track.clips.map((clip) => `${clip.id}:${clip.kind}`));
 }
 
 /**
  * Throws when the project the studio has opened is not the one of file `name`: a file the app
- * cannot use is set aside and the play starts afresh, which would make the case compare a project
- * nobody asked for. Opening a file fits it to the play it is opened with, which can drop or add
- * clips (a sample made for a longer play loses the clips that start after this play's end); a case
- * that expects that names the clips (`changes`) and the check demands exactly them.
+ * cannot use is set aside and a new one is made from the defaults (it says so in a notice), which
+ * would make the case compare a project nobody asked for. Every clip of the file must be there,
+ * by id and kind, and no other.
  */
-export async function expectProjectOpened(
-  page: Page,
-  name: string,
-  changes?: ExpectedClipChanges,
-): Promise<void> {
+export async function expectProjectOpened(page: Page, name: string): Promise<void> {
+  const rebuilt = await page.locator('.toast:has-text("could not be used")').count();
+  if (rebuilt > 0) {
+    throw new Error(
+      `The app could not use the timeline of ${name} and made a new one from the defaults`,
+    );
+  }
   const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
   const opened = await savedProject(page);
   const problem = openedClipsProblem(
-    clipIds((given.project as { timeline: unknown }).timeline),
-    clipIds(opened.project.timeline),
-    changes,
+    clipKeys((given.project as { timeline: unknown }).timeline),
+    clipKeys(opened.project.timeline),
   );
   if (problem !== null)
     throw new Error(`The play did not open with the project of ${name}: ${problem}`);

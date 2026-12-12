@@ -1,6 +1,7 @@
 // Real skins in a frame case: importing skin files of the local data folder into the app's library,
 // and giving the later part of a project that was cut in two a second skin, with the editor's own
 // edits (the project files an earlier version stored name one skin for the whole video).
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { clipEnd, playfieldClipsOf } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, TimelineEdit } from '@ord/core/edit';
@@ -34,6 +35,9 @@ export async function importLocalSkins(
   const { page } = launched;
   const ids: string[] = [];
   for (const file of files) {
+    if (!existsSync(path.join(LOCAL_DIR, file))) {
+      throw new Error(`The skin file ${file} is not in the local data folder`);
+    }
     const known = new Set((await invoke(page, 'library.listSkins', {})).map((s) => s.id));
     await answerImportDialog(launched.app, [path.join(LOCAL_DIR, file)]);
     await page.click('#import-button');
@@ -72,9 +76,14 @@ export async function splitPlayAt(page: Page, at: number): Promise<void> {
  * Gives every clip that has a skin and starts at or after video time `from` the skin `skinId`
  * (the playfield, failure effect, skin element and game sound clips); the skin elements that run
  * across `from` are cut there first, so that only their later part changes. Waits until the
- * playback has loaded the skin.
+ * playback has loaded the skin. Throws unless a clip of each kind in `required` takes it.
  */
-export async function giveSkinFrom(page: Page, from: number, skinId: string): Promise<void> {
+export async function giveSkinFrom(
+  page: Page,
+  from: number,
+  skinId: string,
+  required: readonly AnyClip['kind'][] = ['playfield'],
+): Promise<void> {
   const before = (await savedProject(page)).project.timeline;
   const across = before.video
     .flatMap((track) => track.clips)
@@ -91,8 +100,22 @@ export async function giveSkinFrom(page: Page, from: number, skinId: string): Pr
   const wanted = skinClipsFrom(before, from).length + across.length;
   const timeline = await savedWhen(page, (t) => skinClipsFrom(t, from).length >= wanted);
   const later = skinClipsFrom(timeline, from);
-  await edit(page, { op: 'setClipSkin', clips: later.map((clip) => clip.id), skinId });
-  await savedWhen(page, (t) => skinClipsFrom(t, from).every((clip) => skinIdOf(clip) === skinId));
+  for (const kind of required) {
+    if (!later.some((clip) => clip.kind === kind)) {
+      throw new Error(`No ${kind} clip with a skin starts at ${from} ms or later`);
+    }
+  }
+  const ids = later.map((clip) => clip.id);
+  await edit(page, { op: 'setClipSkin', clips: ids, skinId });
+  const done = await savedWhen(page, (t) =>
+    skinClipsFrom(t, from).every((clip) => skinIdOf(clip) === skinId),
+  );
+  // Each of those clips, found again by id, has the skin (a check over none would pass).
+  const now = skinClipsFrom(done, from);
+  const missing = ids.filter(
+    (id) => !now.some((clip) => clip.id === id && skinIdOf(clip) === skinId),
+  );
+  if (missing.length > 0) throw new Error(`The skin did not reach ${missing.join(', ')}`);
   // A skin that changes what the playback is loaded with loads it again: wait for that to start
   // (nothing starts when only a later clip's skin changed), then for it to be ready.
   await page
@@ -107,7 +130,7 @@ export async function giveSkinFrom(page: Page, from: number, skinId: string): Pr
 export async function giveSecondPartSkin(page: Page, skinId: string): Promise<void> {
   const playfield = playfieldClipsOf((await savedProject(page)).project.timeline);
   if (playfield.length < 2) throw new Error('The project has no play cut in two');
-  await giveSkinFrom(page, playfield[1]!.start, skinId);
+  await giveSkinFrom(page, playfield[1]!.start, skinId, ['playfield', 'element', 'gameplayAudio']);
 }
 
 /** The skin a clip with one has. */
