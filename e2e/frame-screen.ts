@@ -43,17 +43,6 @@ export async function prepareScreen(page: Page, spec: ScreenSpec): Promise<void>
     await splitPlayAt(page, cut);
     if (spec.secondSkin !== undefined) await giveSkinFrom(page, cut, spec.secondSkin);
   }
-  if (spec.failureStyle !== undefined) {
-    const fail = failClipOf((await savedProject(page)).project.timeline);
-    if (fail === null) throw new Error('The project has no failure effect to restyle');
-    const refused = await page.evaluate((e) => window.__ordTestEdit!(e), {
-      op: 'setClip',
-      clip: fail.id,
-      patch: { style: spec.failureStyle },
-      alone: true,
-    } as const);
-    if (refused !== null) throw new Error(`The studio refused the failure style: ${refused}`);
-  }
   if (spec.failSkin !== undefined) {
     const fail = failClipOf((await savedProject(page)).project.timeline);
     if (fail === null) throw new Error('The project has no failure effect to give a skin');

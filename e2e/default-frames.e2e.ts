@@ -368,14 +368,19 @@ async function changeResultsCardAccent(accent: string): Promise<void> {
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
 async function prepareStudio(c: FrameCase): Promise<void> {
-  if (c.introMusic || c.exportAccent) {
-    // The page reads its settings when it loads: the project is made with the song under the cards
-    // and the accent of the export settings.
+  const failureStyle = c.screen?.failureStyle;
+  if (c.introMusic || c.exportAccent || failureStyle) {
+    // The page reads its settings when it loads: the project is made with the song under the cards,
+    // the accent and the failure effect's style of the export settings (the play screen's failure
+    // effect is made from the settings too).
     await invoke(page, 'settings.writePortable', {
       settings: {
         export: {
           ...(c.exportAccent ? { accent: c.exportAccent } : {}),
-          ...(c.introMusic ? { timeline: { intro: { music: c.introMusic } } } : {}),
+          timeline: {
+            ...(c.introMusic ? { intro: { music: c.introMusic } } : {}),
+            ...(failureStyle ? { failure: { style: failureStyle } } : {}),
+          },
         },
       },
     });
