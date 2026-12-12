@@ -11,7 +11,7 @@
 //    and in core and web Node.js modules.
 // The render window's page check in packages/web/vite.config.ts reads the web table itself.
 import { builtinModules } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,6 +129,17 @@ async function checkTable(name, table, srcDir) {
   return problems;
 }
 
+/** Whether an import's path names a file: as written, with a known extension, or as a folder's index. */
+function resolvesToFile(target) {
+  const bare = target.replace(/[?#].*$/, '');
+  const isFile = (file) => existsSync(file) && statSync(file).isFile();
+  if (isFile(bare)) return true;
+  const stem = bare.replace(/\.[cm]?[jt]sx?$/, '');
+  return ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '.jsx'].some(
+    (extension) => isFile(stem + extension) || isFile(path.join(bare, `index${extension}`)),
+  );
+}
+
 /** The place of a path under src: a folder or a module at the top of src (or nothing, for src itself). */
 function unitOf(rel, folders) {
   const segments = rel.split(path.sep).filter((segment) => segment !== '');
@@ -158,6 +169,8 @@ async function checkImports(repo, name, table, bans) {
     );
 
   let imports = 0;
+  let computed = 0;
+  const used = new Set();
   const files = await sourceFiles(packageDir);
   for (const file of files) {
     const fromSrc = !path.relative(srcDir, file).startsWith('..');
@@ -165,10 +178,25 @@ async function checkImports(repo, name, table, bans) {
     const text = await readFile(file, 'utf8');
     const own = fromSrc ? unitOf(path.relative(srcDir, file), folders) : null;
     const ownTier = own === null ? -1 : tierOf(own);
-    for (const { specifier, line, kind } of findImports(text)) {
+    let found;
+    try {
+      found = findImports(text, file);
+    } catch (error) {
+      problems.push(`${where}: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    for (const { specifier, line, kind } of found) {
       imports++;
+      if (specifier === null) {
+        computed++;
+        continue;
+      }
       const fail = (rule) => problems.push(`${where}:${line}: ${kind} of "${specifier}": ${rule}`);
       const target = specifier.startsWith('.') ? path.resolve(path.dirname(file), specifier) : null;
+      if (target !== null && !resolvesToFile(target)) {
+        fail('the path resolves to no file, so its layer cannot be checked.');
+        continue;
+      }
 
       // What the package may not import: by name, by path, a module, a Node.js module.
       for (const other of [...(bans?.packages ?? []), ...(bans?.pathOnlyPackages ?? [])]) {
@@ -216,14 +244,17 @@ async function checkImports(repo, name, table, bans) {
         continue;
       }
       const importedTier = tierOf(imported);
-      if (importedTier === -1) continue;
       const tier = tiers[ownTier];
+      if (!imported.isFolder && entries.includes(imported.name) && importedTier === -1) {
+        fail(`${imported.name} is an entry of the package, which nothing in src imports.`);
+        continue;
+      }
+      if (importedTier === -1) continue;
       const label = imported.isFolder ? `${imported.name}/` : imported.name;
       const ownLabel = own.isFolder ? `${own.name}/` : own.name;
-      if (
-        importedTier > ownTier &&
-        !(tier.allowedAbove ?? []).some((p) => matches(p, imported.name))
-      ) {
+      const allowance = (tier.allowedAbove ?? []).find((p) => matches(p, imported.name));
+      if (importedTier > ownTier && allowance !== undefined) used.add(`${ownTier}:${allowance}`);
+      if (importedTier > ownTier && allowance === undefined) {
         fail(
           `${ownLabel} (tier "${tier.name}") may not import ${label} of the higher tier "${tiers[importedTier].name}".`,
         );
@@ -238,7 +269,16 @@ async function checkImports(repo, name, table, bans) {
       }
     }
   }
-  return { problems, files: files.length, imports };
+  tiers.forEach((tier, index) => {
+    for (const item of tier.allowedAbove ?? []) {
+      if (!used.has(`${index}:${item}`)) {
+        problems.push(
+          `packages/${name}/folder-tiers.json: tier "${tier.name}" allows "${item}", but no file of it imports one. Remove the allowance.`,
+        );
+      }
+    }
+  });
+  return { problems, files: files.length, imports, computed };
 }
 
 /** The package's paragraph of docs/architecture.md on its layers names every folder and module of its table. */
@@ -311,7 +351,11 @@ export async function checkLayers(repo, { docs = true } = {}) {
         table === undefined
           ? 'no folder tiers'
           : `${table.tiers.flatMap((t) => t.folders).length} folders in ${table.tiers.length} tiers`;
-      summary.push(`${name} OK (${layers}; ${result.imports} imports in ${result.files} files).`);
+      const computed =
+        result.computed === 0 ? '' : `, ${result.computed} computed imports not checked`;
+      summary.push(
+        `${name} OK (${layers}; ${result.imports} imports in ${result.files} files${computed}).`,
+      );
     }
   }
   return { problems, summary };

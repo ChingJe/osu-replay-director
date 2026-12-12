@@ -50,7 +50,7 @@ const BASE_FILES: Record<string, string> = {
   'core/src/types.ts': 'export type T = 1;\n',
   'core/src/rules/a.ts': 'export const a = 1;\n',
   'core/src/styles/a.ts': 'export const a = 1;\n',
-  'core/src/edit/a.ts': 'export const a = 1;\n',
+  'core/src/edit/a.ts': "import { api } from '../api.ts';\nexport const a = api;\n",
   'core/src/scenes/a.ts': 'export const a = 1;\n',
   'core/src/layout/a.ts': 'export const a = 1;\n',
   'core/src/api.ts': 'export const api = 1;\n',
@@ -431,6 +431,9 @@ describe('the paragraph of docs/architecture.md on the layers', () => {
 });
 
 describe('the reader of imports', () => {
+  const specifiers = (text: string, file = 'file.ts') =>
+    findImports(text, file).map((found) => [found.specifier, found.line, found.kind]);
+
   it('reads every kind of import with its line', () => {
     const text = [
       "import a from 'one';",
@@ -442,16 +445,122 @@ describe('the reader of imports', () => {
       'export const y = 1;',
       "import * as ns from 'seven';",
       "export * as other from 'eight';",
+      'import { "a-b" as c } from \'nine\';',
+      "import q = require('ten');",
+      "const r = require('eleven');",
+      "type T = typeof import('twelve');",
+      'const t = import(`thirteen`);',
+      "const u = `${import('fourteen')}`;",
     ].join('\r\n');
-    expect(findImports(text).map((found) => [found.specifier, found.line])).toEqual([
-      ['one', 1],
-      ['two', 2],
-      ['three', 3],
-      ['four', 4],
-      ['five.css', 5],
-      ['six', 6],
-      ['seven', 8],
-      ['eight', 9],
+    expect(specifiers(text)).toEqual([
+      ['one', 1, 'static'],
+      ['two', 2, 'static'],
+      ['three', 3, 'reexport'],
+      ['four', 4, 'reexport'],
+      ['five.css', 5, 'side-effect'],
+      ['six', 6, 'dynamic'],
+      ['seven', 8, 'static'],
+      ['eight', 9, 'reexport'],
+      ['nine', 10, 'static'],
+      ['ten', 11, 'require'],
+      ['eleven', 12, 'require'],
+      ['twelve', 13, 'dynamic'],
+      ['thirteen', 14, 'dynamic'],
+      ['fourteen', 15, 'dynamic'],
     ]);
+  });
+
+  it('reports a computed specifier with none', () => {
+    expect(specifiers('const m = import(name);\nconst t = import(`./${x}.ts`);')).toEqual([
+      [null, 1, 'dynamic'],
+      [null, 2, 'dynamic'],
+    ]);
+  });
+
+  it('finds imports after what a lexer would take for a quote, a template or a comment', () => {
+    const text = [
+      'const a = s.replace(/\'/g, "\\\\\'");',
+      "const b = import('first');",
+      'const c = /`/;',
+      "const d = import('second');",
+      'const e = /^\\/*$/;',
+      "const f = import('third');",
+      "// import('comment');",
+      'const g = "import(\'string\')";',
+    ].join('\n');
+    expect(specifiers(text).map((found) => found[0])).toEqual(['first', 'second', 'third']);
+  });
+
+  it('reads JSX and tells a file that cannot be parsed by its name', () => {
+    expect(specifiers("import a from 'x';\nexport const v = <a.b />;", 'view.tsx')).toEqual([
+      ['x', 1, 'static'],
+    ]);
+    expect(() => findImports('import { from', 'broken.ts')).toThrow(/broken\.ts cannot be parsed/);
+  });
+});
+
+describe('what the check does with the reader', () => {
+  const FILE = 'core/src/images/x.ts';
+
+  it('finds a forbidden import behind an unclosed quote, a template and a regular expression', async () => {
+    const text =
+      "const a = s.replace(/'/g, \"x\");\nawait import('electron');\nconst t = `${import('pixi.js')}`;\n";
+    const found = await problemsWith(FILE, text);
+    expect(found).toHaveLength(2);
+    expect(found[0]).toContain(':2:');
+    expect(found[1]).toContain(':3:');
+  });
+
+  it('finds require, an import equals and a type import', async () => {
+    const text =
+      "import a = require('electron');\nconst r = require('electron');\ntype T = typeof import('electron');\n";
+    expect(await problemsWith(FILE, text)).toHaveLength(3);
+  });
+
+  it('fails for a file that cannot be parsed, naming it', async () => {
+    await write(FILE, 'import { from');
+    const problems = await problemsOf();
+    expect(
+      problems.some(
+        (p) => p.startsWith('packages/core/src/images/x.ts') && p.includes('cannot be parsed'),
+      ),
+    ).toBe(true);
+  });
+
+  it('counts the computed imports it cannot check', async () => {
+    await write(FILE, 'export const m = (name: string) => import(name);\n');
+    const { summary, problems } = await checkLayers(repo, { docs: false });
+    expect(problems).toEqual([]);
+    expect(summary.join('\n')).toContain('core OK (');
+    expect(summary.find((line) => line.startsWith('core'))).toContain(
+      '1 computed imports not checked',
+    );
+  });
+
+  it('fails for a relative import that resolves to no file, and accepts a query', async () => {
+    const lost = await problemsWith(FILE, "import { a } from '../edit/missing.ts';\n");
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toContain('resolves to no file');
+    expect(await problemsWith('core/src/images/y.ts', "import { a } from './x.ts?raw';\n")).toEqual(
+      [],
+    );
+    expect(await problemsWith('core/src/images/z.ts', "import { a } from './a';\n")).toEqual([]);
+  });
+
+  it('fails for a folder importing an entry of its package', async () => {
+    const found = await problemsWith(FILE, "import { a } from '../index.ts';\n");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain('an entry of the package');
+  });
+
+  it('fails for an allowance that no file uses', async () => {
+    const table = TABLES.core as { tiers: { name: string; allowedAbove?: string[] }[] };
+    const tiers = table.tiers.map((tier) =>
+      tier.name === 'rules' ? { ...tier, allowedAbove: ['api*.ts'] } : tier,
+    );
+    await write('core/folder-tiers.json', JSON.stringify({ ...table, tiers }));
+    expect((await problemsOf()).join('\n')).toContain(
+      'tier "rules" allows "api*.ts", but no file of it imports one',
+    );
   });
 });

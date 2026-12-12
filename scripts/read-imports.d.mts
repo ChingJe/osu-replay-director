@@ -1,2 +1,5 @@
-export type ImportKind = 'static' | 'reexport' | 'side-effect' | 'dynamic';
-export function findImports(text: string): { specifier: string; line: number; kind: ImportKind }[];
+export type ImportKind = 'static' | 'reexport' | 'side-effect' | 'dynamic' | 'require';
+export function findImports(
+  text: string,
+  file?: string,
+): { specifier: string | null; line: number; kind: ImportKind }[];

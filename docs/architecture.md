@@ -174,8 +174,20 @@ Biome does not check the layers. `npm run lint:layers` (`scripts/check-folder-la
 every `import`, `export ... from`, `import type` and dynamic `import()` in `packages/` and fails,
 naming the file and the line, for an import of a higher tier, of a package, module or Node.js
 module that the package may not use (`packages/import-bans.json`), or a folder that is in no tier.
-Adding a folder means adding it to the `folder-tiers.json` of its package, and naming it in the
-paragraph above.
+The imports are read with a parser, so an import behind a regular expression or inside a template
+literal is found; a file that cannot be parsed fails the check, and an `import()` whose specifier
+is computed cannot be checked and is counted in the output. A relative import that names no file
+fails too. An entry of a package (`index.ts`, `main.ts`) is imported by nothing in `src`, and an
+`allowedAbove` entry of a table that no file uses fails.
+
+- A new folder: add it to a tier of its package's `folder-tiers.json`, and name it in the
+  paragraph of that package above. A web folder of the interface goes in a tier marked
+  `"interface": true` (the render window's build checks that its page bundles none of them).
+- A new top-level module of `core/src`: list it in `files` of the lowest tier that holds
+  everything it imports (usually the first, the leaf modules), or in `entries` if it brings
+  everything together and nothing imports it.
+- A new package: add its entry to `packages/import-bans.json` (an empty one if it may import
+  anything), and a `folder-tiers.json` if its `src` has folders.
 
 A file that has to stay over the size limit for now is listed in `file-size.config.json` with the
 reason.

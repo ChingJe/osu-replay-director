@@ -50,14 +50,14 @@
     { "name": "scenes", "folders": ["scenes"], "allowedAbove": ["api*.ts"] },
     { "name": "thumbnail", "folders": ["thumbnail"], "allowedAbove": ["api*.ts"] },
     { "name": "style-packs", "folders": ["style-packs"], "allowedAbove": ["api*.ts"] },
-    { "name": "edit", "folders": ["edit"], "allowedAbove": ["api*.ts"] },
+    { "name": "edit", "folders": ["edit"] },
     {
       "name": "export",
       "folders": ["export"],
       "files": ["usable-encoders.ts"],
       "allowedAbove": ["api*.ts"]
     },
-    { "name": "project-format", "folders": ["project-format"], "allowedAbove": ["api*.ts"] },
+    { "name": "project-format", "folders": ["project-format"] },
     {
       "name": "layout presets and the IPC contract",
       "folders": ["layout-presets"],
