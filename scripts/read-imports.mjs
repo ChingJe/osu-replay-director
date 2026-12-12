@@ -7,18 +7,6 @@
 // null `specifier`), `vi.mock('x')` and `import.meta.glob`.
 import { parseSync } from 'oxc-parser';
 
-/**
- * Parses with the parser's raw transfer of the syntax tree, which is about three times faster than
- * reading it as objects, and without it where the platform does not support it.
- */
-function parse(file, text) {
-  try {
-    return parseSync(file, text, { experimentalRawTransfer: true });
-  } catch {
-    return parseSync(file, text);
-  }
-}
-
 /** The string a node of the syntax tree holds: a literal, or a template without an expression. */
 function stringOf(node) {
   if (node === null || node === undefined) return null;
@@ -38,7 +26,7 @@ function stringOf(node) {
  * @throws {Error} when the file cannot be parsed, naming it
  */
 export function findImports(text, file = 'file.ts') {
-  const parsed = parse(file, text);
+  const parsed = parseSync(file, text);
   if (parsed.errors.length > 0) {
     throw new Error(`${file} cannot be parsed: ${parsed.errors[0].message}`);
   }
