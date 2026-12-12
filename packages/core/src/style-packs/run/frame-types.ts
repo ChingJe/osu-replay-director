@@ -163,7 +163,8 @@ export interface TextPlate {
   /**
    * Set for a plate that is a parallelogram: its top edge is moved right by this much, px (the
    * plate's box is as wide as the top and the bottom edge together span), and it has no rounded
-   * corners and no stroke; left out for a rectangle.
+   * corners (its stroke, if any, is placed along the slanted outline by `align`, with mitred
+   * corners); left out for a rectangle.
    */
   readonly slant?: number;
 }

@@ -316,7 +316,8 @@ const PLATE_KEYS = ['fill', 'stroke', 'radius', 'padding', 'height', 'slant'];
  * size follows the text; a number written out for `radius`, `padding` or `slant` must not be below
  * 0 and one for `height` must be above 0. `slant` makes the plate a parallelogram, drawn as one
  * shape (a plate and two triangles leave a seam where they meet); it is a property of format
- * version 3, and a plate with one takes no stroke for now.
+ * version 3. Its stroke is placed by `align` against the parallelogram's outline, as a
+ * rectangle's is against its own.
  */
 export function checkPlate(
   context: PackContext,
@@ -351,12 +352,6 @@ export function checkPlate(
     }
   }
   if (Object.hasOwn(value, 'slant') && context.has(`${path}.slant`, FORMAT_VERSION_3)) {
-    // A stroke of a rectangular plate is drawn inside it; the outline of a parallelogram is drawn
-    // as a path, centred on its edge. Until the two agree, the two are not used together: the two
-    // keys are refused side by side, whatever they hold.
-    if (Object.hasOwn(value, 'stroke')) {
-      context.report(`${path}.slant`, 'cannot be used with a stroke yet');
-    }
     checkValue(context, `${path}.slant`, value.slant, 'number', scope);
     if (finite(value.slant) && value.slant < 0)
       context.report(`${path}.slant`, `${value.slant} is below 0`);

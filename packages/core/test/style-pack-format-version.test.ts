@@ -152,15 +152,21 @@ describe('what version 3 added: overflow, textEdge and the slant of a plate', ()
       ['root[0].textEdge', { textEdge: 'cap' }],
       ['root[0].textEdge', { wrap: true, width: 40, valign: 'middle', textEdge: 'cap' }],
       ['root[0].plate.slant', { plate: { fill: '#102030', slant: -1 } }],
-      [
-        'root[0].plate.slant',
-        { plate: { fill: '#102030', slant: 4, stroke: { width: 1, colour: '#fff' } } },
-      ],
     ];
     for (const [path, node] of wrong) {
       expect(problems(textPack(3, node)), JSON.stringify(node)).not.toEqual([]);
       expect(problems(textPack(2, node)), JSON.stringify(node)).toEqual([
         `${path}: needs formatVersion 3 or later (this pack says 2)`,
+      ]);
+    }
+  });
+
+  it('allows a slanted plate with a stroke in version 3 and names only the version before it', () => {
+    const node = { plate: { fill: '#102030', slant: 4, stroke: { width: 1, colour: '#fff' } } };
+    expect(problems(textPack(3, node))).toEqual([]);
+    for (const version of [1, 2]) {
+      expect(problems(textPack(version, node))).toEqual([
+        `root[0].plate.slant: needs formatVersion 3 or later (this pack says ${version})`,
       ]);
     }
   });

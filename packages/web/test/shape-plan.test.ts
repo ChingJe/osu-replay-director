@@ -16,6 +16,7 @@ import {
   rasterPlate,
   rasterPolygon,
   rasterRect,
+  slantedPoints,
   slicedSize,
 } from '../src/render/pack/shape-plan.ts';
 import type { BoxShape, RasterShape } from '../src/render/pack/shape-plan.ts';
@@ -109,6 +110,39 @@ describe('which shapes are drawn smooth', () => {
       points: [4, 0, 20, 0, 16, 10, 0, 10],
     });
     expect(rasterPlate({ ...plate, radius: 3, slant: 4 })).toMatchObject({ kind: 'polygon' });
+  });
+
+  it('lays the stroke of a slanted plate by its alignment, as a box does', () => {
+    const stroke = { width: 2, colour: RED } as const;
+    const plate = { x: 0, y: 0, width: 20, height: 10, radius: 0, fill: RED, slant: 4 };
+    const inside = planShape(rasterPlate({ ...plate, stroke })!, 1);
+    // Inside the outline: the picture is the plate's box and one texel each side, as a box's is.
+    expect([inside.width, inside.height]).toEqual([22, 12]);
+    expect(inside.shape).toMatchObject({ slant: 4, points: [4, 0, 20, 0, 16, 10, 0, 10] });
+    const outside = planShape(
+      rasterPlate({ ...plate, stroke: { ...stroke, align: 'outside' } })!,
+      1,
+    );
+    // Outside: the outline moves out by the line's width, 2 px along the normal.
+    expect(outside.width).toBeGreaterThan(inside.width + 3);
+    expect(outside.height).toBe(inside.height + 4);
+    expect(outside.key).not.toBe(inside.key);
+    expect(planShape(rasterPlate({ ...plate, stroke: null })!, 1).key).not.toBe(inside.key);
+  });
+
+  it('moves the corners of a slanted outline out along its edges', () => {
+    expect(slantedPoints(20, 10, 4, 0)).toEqual([4, 0, 20, 0, 16, 10, 0, 10]);
+    const out = slantedPoints(20, 10, 4, 1);
+    // One further out: the top and bottom move 1, and a slanted edge moves 1 along its normal.
+    expect(out[1]).toBe(-1);
+    expect(out[5]).toBe(11);
+    const across = Math.hypot(4, 10) / 10;
+    expect(out[0]).toBeCloseTo(4 * 1.1 - across, 9);
+    expect(out[2]).toBeCloseTo(20 - (4 * -1) / 10 + across, 9);
+    // Inwards by the same offset gives the offset outline of the other side.
+    const inner = slantedPoints(20, 10, 4, -1);
+    expect(inner[1]).toBe(1);
+    expect(inner[5]).toBe(9);
   });
 
   it('takes every ellipse and polygon that draws something', () => {

@@ -16,6 +16,7 @@ import type { ICanvas } from 'pixi.js';
 import { radialLayout } from '@ord/core';
 import type { FrameShadow, FrameStroke, Paint, Radii } from '@ord/core';
 import { cssColour, gradientAxis, spreadStops, withoutRepeats } from './pack-shapes.ts';
+import { slantedPoints } from './shape-plan.ts';
 import type { PolygonShape, RasterShape, TexturePlan } from './shape-plan.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -230,7 +231,14 @@ function drawPolygon(context: Context, shape: PolygonShape): void {
     // which drew this fill before); its line is the node's own, so that its angle is the same.
     fillPath(context, shape.fill, shape.width, shape.height, boundsOfPoints(shape.points));
   }
-  const { stroke } = shape;
+  const { stroke, slant } = shape;
+  if (stroke !== null && slant !== undefined) {
+    // A slanted plate's stroke is placed as a box's is: by `align`, inside by default.
+    strokeShape(context, stroke, shape.width, shape.height, (out) =>
+      polygonPath(context, slantedPoints(shape.width, shape.height, slant, out), true),
+    );
+    return;
+  }
   if (stroke !== null) {
     // The stroke follows the polygon's own points when it is not the outline that is filled.
     if (shape.linePoints !== undefined) {

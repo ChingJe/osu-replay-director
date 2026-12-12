@@ -50,6 +50,27 @@ export interface PolygonShape {
   readonly linePoints?: readonly number[];
   readonly fill: Paint | null;
   readonly stroke: PolygonFrame['stroke'];
+  /**
+   * Set for the parallelogram of a slanted plate (its points are those of {@link slantedPoints}
+   * at no offset): its stroke is then placed by `align` as a box's is, with mitred corners,
+   * and not drawn along the points as a polygon's is.
+   */
+  readonly slant?: number;
+}
+
+/**
+ * The corners of a parallelogram whose box is `width`×`height` and whose top edge is moved right
+ * by `slant`, with each edge `out` further out (in when negative): the mitred corners of the
+ * offset outline, clockwise from the top left. At 0 they are the parallelogram's own corners.
+ */
+export function slantedPoints(width: number, height: number, slant: number, out: number): number[] {
+  // A slanted edge moves `out` along its normal, which is this far along a horizontal line.
+  const across = height > 0 ? (out * Math.hypot(slant, height)) / height : out;
+  const left = (y: number): number => slant * (1 - y / height) - across;
+  const right = (y: number): number => width - (slant * y) / height + across;
+  const top = 0 - out;
+  const bottom = height + out;
+  return [left(top), top, right(top), top, right(bottom), bottom, left(bottom), bottom];
 }
 
 export type RasterShape = BoxShape | EllipseShape | PolygonShape;
@@ -160,10 +181,11 @@ export function rasterPlate(plate: TextPlate): BoxShape | PolygonShape | null {
       kind: 'polygon',
       width,
       height,
-      points: [slant, 0, width, 0, width - slant, height, 0, height],
+      points: slantedPoints(width, height, slant, 0),
       closed: true,
       fill: plate.fill,
       stroke: plate.stroke,
+      slant,
     };
   }
   if (!(plate.radius > 0)) return null;
@@ -270,6 +292,12 @@ function growToPoints(
 /** What a polygon covers: the fill's points, and the line's with the reach of the stroke. */
 function polygonInk(shape: PolygonShape): { x0: number; y0: number; x1: number; y1: number } {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  if (shape.slant !== undefined) {
+    // The outline moved out as far as its stroke reaches (the stroke is laid by `align`).
+    const out = strokeReach(shape.stroke);
+    growToPoints(slantedPoints(shape.width, shape.height, shape.slant, out), 0, box);
+    return box;
+  }
   // The stroke follows the points themselves unless the polygon has a line of its own.
   const reach = shape.stroke === null ? 0 : lineReach(shape);
   growToPoints(shape.points, shape.linePoints === undefined ? reach : 0, box);
@@ -340,6 +368,7 @@ function keyOf(shape: RasterShape, density: number, sliced: boolean): string {
       p: hashNumbers(shape.points),
       l: shape.linePoints === undefined ? null : hashNumbers(shape.linePoints),
       c: shape.closed,
+      sl: shape.slant ?? null,
     });
   }
   return JSON.stringify(common);

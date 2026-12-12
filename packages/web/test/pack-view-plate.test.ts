@@ -156,6 +156,25 @@ describe('the plate of a pack text', () => {
     view.destroy();
   });
 
+  it('has a border drawn inside its slanted outline, as a rectangle has inside its box', () => {
+    const view = new PackView();
+    const stroke = { width: 2, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;
+    view.update([textFrame({ plate: { ...PLATE, radius: 0, slant: 5, stroke } })], CONTEXT);
+    const strokes = canvasOf(plateOf(view)!).painted.filter((entry) => entry.action === 'stroke');
+    expect(strokes).toHaveLength(1);
+    // The path is the outline moved in by half the line, and the line is the stroke's width.
+    expect(strokes[0]!.lineWidth).toBe(2);
+    expect(strokes[0]!.clip).toBeNull();
+    const corners = strokes[0]!.path
+      .slice(0, 4)
+      .map((op) => op.args.map((n) => Math.round(n * 1e6) / 1e6));
+    const top = 1;
+    const shift = (Math.hypot(5, 14) / 14) * 1;
+    expect(corners[0]).toEqual([Math.round((5 * (1 - top / 14) + shift) * 1e6) / 1e6, top]);
+    expect(corners[2]![1]).toBe(13);
+    view.destroy();
+  });
+
   it('has a border drawn inside its box', () => {
     const view = new PackView();
     const stroke = { width: 2, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;

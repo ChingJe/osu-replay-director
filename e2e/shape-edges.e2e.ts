@@ -605,3 +605,116 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
     });
   }
 });
+
+// The stroke of a plate is drawn inside its outline whatever the plate's shape: a slanted one has
+// the same band along its top and bottom as a rectangle with the same stroke, a band along its
+// slanted ends that is as thick as that measured across the edge, and nothing outside its outline.
+describe('the stroke of a slanted plate is drawn inside it, as a rectangle’s is', () => {
+  const SLANT = 14;
+  const LINE = 4;
+  const HEIGHT = 44;
+  const CROP = { x: 60, y: 270, width: 240, height: 140 };
+  const label = (y: number, slant: number): Json => ({
+    type: 'text',
+    text: 'Score',
+    x: 100,
+    y,
+    size: 30,
+    weight: 700,
+    colour: 'alpha(#000000, 0)',
+    align: 'left',
+    valign: 'middle',
+    plate: {
+      fill: '#ff8800',
+      radius: 0,
+      padding: [SLANT, 0],
+      height: HEIGHT,
+      ...(slant > 0 ? { slant } : {}),
+      stroke: { width: LINE, colour: '#00ff00' },
+    },
+  });
+  const isStroke = (c: number[]): boolean => c[3] === 255 && c[1]! > 200 && c[0]! < 80;
+  const isAnything = (c: number[]): boolean => c[3]! > 0;
+
+  async function drawn(root: Json[], density: number, name: string) {
+    const pictures = await harness.page.evaluate((shot) => window.__shapeEdges!.draw(shot), {
+      manifest: thumbnail(root, 3),
+      density,
+      crop: CROP,
+    });
+    const png = Buffer.from(pictures.comparison.split(',')[1]!, 'base64');
+    for (const dir of [
+      outDir,
+      ...(extraDir === undefined ? [] : [path.join(extraDir, 'shape-edges')]),
+    ]) {
+      await mkdir(dir, { recursive: true });
+      await writeFile(path.join(dir, `${name}-${density}x.png`), png);
+    }
+    const pixels = decode(pictures.smooth);
+    const colour = (px: number, py: number): number[] => {
+      const at = (Math.round(py * density) * pixels.width + Math.round(px * density)) * 4;
+      return [...pixels.rgba.subarray(at, at + 4)];
+    };
+    return colour;
+  }
+
+  /** The length, in pixels of the pack, of the run of `test` pixels along a line from `from`. */
+  function run(
+    colour: (x: number, y: number) => number[],
+    test: (c: number[]) => boolean,
+    from: [number, number],
+    step: [number, number],
+    density: number,
+  ): number {
+    let count = 0;
+    for (let i = 0; i < 400 * density; i++) {
+      const at: [number, number] = [
+        from[0] + (step[0] * i) / density,
+        from[1] + (step[1] * i) / density,
+      ];
+      if (!test(colour(at[0], at[1]))) break;
+      count++;
+    }
+    return count / density;
+  }
+
+  for (const density of [1, 2]) {
+    describe(`${density} pixel(s) to a pixel of the pack`, () => {
+      beforeAll(freshPage, 120_000);
+
+      it('has the band of a rectangle along its top and bottom and none outside its outline', async () => {
+        const colour = await drawn(
+          [label(300, SLANT), label(380, 0)],
+          density,
+          'slanted-plate-stroke',
+        );
+        for (const [y, name] of [
+          [30, 'slanted'],
+          [110, 'rectangle'],
+        ] as const) {
+          // Down the column well inside the plate, from its top edge.
+          const column = 160 - CROP.x;
+          let first = y - 30;
+          while (!isAnything(colour(column, first))) first += 1 / density;
+          const above = run(colour, isStroke, [column, first], [0, 1], density);
+          expect(above, `${name} top band`).toBeGreaterThan(LINE - 0.6);
+          expect(above, `${name} top band`).toBeLessThan(LINE + 0.6);
+          // The plate is as tall as it says: the stroke does not grow it.
+          const whole = run(colour, isAnything, [column, first], [0, 1], density);
+          expect(whole, `${name} plate height`).toBeGreaterThan(HEIGHT - 1);
+          expect(whole, `${name} plate height`).toBeLessThan(HEIGHT + 1);
+        }
+        // Along the row of the middle: the band is as thick across the slanted edge as the line.
+        let left = 0;
+        while (colour(left, 30)[3] !== 255) left += 1 / density;
+        const across = run(colour, isStroke, [left, 30], [1, 0], density);
+        const expected = (LINE * Math.hypot(SLANT, HEIGHT)) / HEIGHT;
+        expect(across).toBeGreaterThan(expected - 1.6);
+        expect(across).toBeLessThan(expected + 1.6);
+        let flat = 0;
+        while (colour(flat, 110)[3] !== 255) flat += 1 / density;
+        expect(run(colour, isStroke, [flat, 110], [1, 0], density)).toBeGreaterThan(LINE - 1.1);
+      });
+    });
+  }
+});
