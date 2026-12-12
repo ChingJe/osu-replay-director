@@ -1,12 +1,13 @@
 /**
  * The cache of the pictures of smooth shapes: a picture is made once for a key, kept while a view
- * shows it, and of the others the least recently used go first when they are over the budget.
+ * shows it, and of the others the ones idle for a while go a few at a time, and the least recently
+ * used go first when they are over the budget.
  */
 import type { Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { planShape } from '../src/render/pack/shape-plan.ts';
 import type { BoxShape, TexturePlan } from '../src/render/pack/shape-plan.ts';
-import { ShapeTextures } from '../src/render/pack/shape-textures.ts';
+import { IDLE_MS, MOST_PER_SWEEP, ShapeTextures } from '../src/render/pack/shape-textures.ts';
 
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 
@@ -27,6 +28,7 @@ function plan(width: number): TexturePlan {
 function cache(budget: number) {
   const made: string[] = [];
   const destroyed: string[] = [];
+  const clock = { now: 0 };
   const textures = new ShapeTextures(
     () => budget,
     (wanted) => {
@@ -36,8 +38,9 @@ function cache(budget: number) {
         destroy: () => destroyed.push(wanted.key),
       } as unknown as Texture;
     },
+    () => clock.now,
   );
-  return { textures, made, destroyed };
+  return { textures, made, destroyed, clock };
 }
 
 const BYTES = (width: number): number => (width + 2) * 12 * 8;
@@ -145,5 +148,105 @@ describe('the pictures of smooth shapes', () => {
     textures.clear();
     expect(destroyed).toEqual([plan(21).key]);
     expect(textures.count).toBe(1);
+  });
+
+  describe('letting go of what nobody shows for a while', () => {
+    const FRAME = 20;
+
+    it('keeps an idle picture until it was not shown for the idle time, then lets it go', () => {
+      const { textures, destroyed, clock } = cache(1e9);
+      textures.acquire(plan(20));
+      textures.release(plan(20).key);
+      clock.now = IDLE_MS - 1;
+      textures.acquire(plan(30));
+      expect(destroyed).toEqual([]);
+      clock.now = IDLE_MS + FRAME;
+      textures.acquire(plan(30));
+      expect(destroyed).toEqual([plan(20).key]);
+      expect(textures.count).toBe(1);
+      expect(textures.bytes).toBe(BYTES(30));
+    });
+
+    it('never lets go of a picture a view shows, however long it has been shown', () => {
+      const { textures, destroyed, clock } = cache(1e9);
+      textures.acquire(plan(20));
+      textures.acquire(plan(30));
+      clock.now = IDLE_MS * 10;
+      textures.acquire(plan(30));
+      textures.release(plan(30).key);
+      expect(destroyed).toEqual([]);
+      expect(textures.count).toBe(2);
+    });
+
+    it('counts the time from when the last view let go, and a picture used again is not drawn again', () => {
+      const { textures, made, destroyed, clock } = cache(1e9);
+      const first = textures.acquire(plan(20));
+      textures.release(plan(20).key);
+      clock.now = IDLE_MS - FRAME;
+      expect(textures.acquire(plan(20))).toBe(first);
+      textures.release(plan(20).key);
+      // The first release is older than the idle time by now, the second is not.
+      clock.now = IDLE_MS + FRAME;
+      textures.acquire(plan(30));
+      expect(destroyed).toEqual([]);
+      expect(made).toEqual([plan(20).key, plan(30).key]);
+      clock.now = 2 * IDLE_MS - FRAME;
+      textures.acquire(plan(30));
+      expect(destroyed).toEqual([plan(20).key]);
+    });
+
+    it('lets go of at most a few pictures in a call, and of one call in a frame', () => {
+      const { textures, destroyed, clock } = cache(1e9);
+      const count = MOST_PER_SWEEP * 3;
+      for (let width = 10; width < 10 + count; width++) {
+        textures.acquire(plan(width));
+        textures.release(plan(width).key);
+      }
+      clock.now = IDLE_MS + 1000;
+      textures.acquire(plan(500));
+      expect(destroyed).toHaveLength(MOST_PER_SWEEP);
+      // The next call in the same frame does nothing; the one a frame later lets go of more.
+      textures.acquire(plan(500));
+      expect(destroyed).toHaveLength(MOST_PER_SWEEP);
+      clock.now += FRAME;
+      textures.acquire(plan(500));
+      expect(destroyed).toHaveLength(MOST_PER_SWEEP * 2);
+      // The oldest go first.
+      expect(destroyed.slice(0, 3)).toEqual([10, 11, 12].map((width) => plan(width).key));
+    });
+
+    it('spreads a thousand idle pictures over many frames', () => {
+      const { textures, destroyed, clock } = cache(1e9);
+      for (let width = 10; width < 1010; width++) {
+        textures.acquire(plan(width));
+        textures.release(plan(width).key);
+      }
+      const alone = cache(1e9).textures;
+      alone.acquire(plan(1500));
+      textures.acquire(plan(1500));
+      clock.now = IDLE_MS + 1000;
+      let worst = 0;
+      let frames = 0;
+      while (textures.count > 1) {
+        const before = destroyed.length;
+        textures.acquire(plan(1500));
+        worst = Math.max(worst, destroyed.length - before);
+        clock.now += FRAME;
+        frames++;
+        expect(frames).toBeLessThan(1000);
+      }
+      expect(worst).toBe(MOST_PER_SWEEP);
+      expect(frames).toBeGreaterThanOrEqual(1000 / MOST_PER_SWEEP);
+      expect(destroyed).toHaveLength(1000);
+      expect(textures.bytes).toBe(alone.bytes);
+    });
+
+    it('does not look for idle pictures when there are none', () => {
+      const { textures, destroyed, clock } = cache(1e9);
+      textures.acquire(plan(20));
+      clock.now = IDLE_MS * 5;
+      textures.acquire(plan(20));
+      expect(destroyed).toEqual([]);
+    });
   });
 });
