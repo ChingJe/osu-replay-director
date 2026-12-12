@@ -98,9 +98,19 @@ base with `origin/main` (`--base <ref>` changes it), runs `npm ci` there,
 records the frame hashes of the cases in `cases.json` (the `frame-baselines`
 folder of the local data folder, or `--cases-dir`; `--cases a,b` limits them),
 compares this checkout against those hashes in the same run, and removes the
-worktree. Nothing in the cases folder is changed; the compare step builds `dist` and writes `test-results` in this checkout, as any e2e run does. The helper build is taken from this checkout for both runs. `--work-dir <folder>` makes the script's own temporary folder inside `<folder>` (never inside the checkout) and removes only that; keep it short on Windows, where `npm ci` can hit the path length limit. The `ORD_FRAME_*` variables
+worktree. The test code that draws the cases (`e2e/` and `test-support/`) is this checkout's in both runs: it is copied over those folders of the base worktree before the base is recorded, so that a case or a check the change adds can be recorded on the base (`--harness base` leaves the base's own). Nothing in the cases folder is changed; the compare step builds `dist` and writes `test-results` in this checkout, as any e2e run does. The helper build is taken from this checkout for both runs. `--work-dir <folder>` makes the script's own temporary folder inside `<folder>` (never inside the checkout) and removes only that; keep it short on Windows, where `npm ci` can hit the path length limit. The `ORD_FRAME_*` variables
 (`ORD_FRAME_ALLOW`, `ORD_FRAME_SHORTER`, ...) pass through to the compare step;
 `--keep` keeps the work folder and the base worktree (the script prints the command that removes it).
+
+Besides the frames of the exported video, a case can ask for more: `skins` imports skin files of the local data folder (the
+first replaces the skin a stored project file names, the second goes to the part of the play after the cut), `clipChanges`
+names the clips that opening a stored project file drops or adds (the studio fits a file to the play it opens with, and the
+check that the file opened demands exactly those), and `screen` pauses the studio's play screen (the playback view, which
+draws the play through its own renderers and not through the compositor of the export) at fixed moments and hashes its
+picture: `cutAtMs` and `secondSkin` cut the play in two skins, `failSkin` and `failureStyle` give the failure effect a skin
+and a style, `at` lists the moments (ms into the play) and `failureEnd` plays the failure effect to where it stops. The
+pictures are kept in `test-results/e2e/default-frames`. `e2e/playback-history.e2e.ts` is the standing check that the play
+screen draws a moment the same however it was reached; it needs no local data.
 
 ## Versions and releases
 
