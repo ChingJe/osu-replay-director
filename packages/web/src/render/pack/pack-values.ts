@@ -17,6 +17,7 @@ import {
   gradeLetter,
   colourOfHex,
   keyBpmAt,
+  normalClockRate,
   shownStars,
   starColor,
 } from '@ord/core';
@@ -103,6 +104,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     time: (f: Frame) => f.time / f.rate,
     beatmapTime: (f: Frame) => f.time,
     rate: (f: Frame) => f.rate,
+    'rate.normal': (f: Frame) => (f.sources === null ? null : normalClockRate(f.sources.mods)),
     client: (f: Frame) => f.state.client,
     failed: (f: Frame) => f.play?.failTime != null && f.time >= f.play.failTime,
     inBreak: (f: Frame) => f.beatmap?.inBreakAt(f.time) ?? false,

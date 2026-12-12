@@ -16,7 +16,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
-- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `play.hasModIcons`, `leaderboard.rowMods`, the properties `overflow`, `textEdge` and `fitSpacing` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, the properties `overflow`, `textEdge` and `fitSpacing` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 
@@ -100,6 +100,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `progress.intro` | `boolean` | - | - | True before the first object. |
 | `progress.total` | `number` | ms | - | Time from the first object to the end of the last, in real time. |
 | `rate` | `number` | - | - | Clock rate of the play: 1.5 with DT, 0.75 with HT, 1 otherwise. |
+| `rate.normal` | `number` | - | - | The clock rate the play’s speed mod has when it is not set to a rate of its own: 1.5 with DT or NC, 0.75 with HT or DC, 1 without one. `rate` is different from it exactly when the speed is a custom one (`rate` 1.3 with DT). Needs `formatVersion` 3. |
 | `score` | `number` | - | - | Score so far. |
 | `skip.visible` | `boolean` | - | - | True while the skip button shows. |
 | `stars` | `number` | - | `performance` | Star rating of the beatmap under the play’s mods, so far. |

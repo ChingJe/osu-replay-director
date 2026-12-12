@@ -271,6 +271,18 @@ describe('the values a style pack reads of a frame', () => {
     expect(capped).toHaveLength(32);
   });
 
+  it('gives the rate the play’s speed mod normally runs at: 1.5, 0.75, or 1 without one', () => {
+    const normal = (mods: { acronym: string; settings?: Record<string, number> }[]) =>
+      read(['rate.normal'], {
+        widgetSources: { clockRate: 1, client: 'lazer', mods } as unknown as WidgetSources,
+      }).get('rate.normal');
+    expect(normal([{ acronym: 'HD' }, { acronym: 'DT' }])).toBe(1.5);
+    expect(normal([{ acronym: 'DT', settings: { speed_change: 1.3 } }])).toBe(1.5);
+    expect(normal([{ acronym: 'HT' }])).toBe(0.75);
+    expect(normal([{ acronym: 'HD' }])).toBe(1);
+    expect(read(['rate.normal']).get('rate.normal')).toBeNull();
+  });
+
   it('gives the grade colour, the order and filter of the leaderboards and the countdown opacity', () => {
     const colour = (grade: string) =>
       read(['grade.colour'], { widgets: { grade } as unknown as WidgetFrame }).get('grade.colour');
