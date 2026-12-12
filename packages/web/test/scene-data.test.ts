@@ -226,8 +226,7 @@ describe('buildSceneData', () => {
 describe('a play whose player the website did not give', () => {
   // A leaderboard and the beatmap's page that the website did give, and no player: Auto, or a
   // replay whose player was renamed or restricted.
-  const withoutPlayer = (name: string) =>
-    widgetSources({ player: null, playerName: name });
+  const withoutPlayer = (name: string) => widgetSources({ player: null, playerName: name });
 
   it('has no online part, but keeps the beatmap’s own website data', async () => {
     for (const name of ['Auto', 'renamed']) {

@@ -62,7 +62,11 @@ describe.each(CHECKED_LOOKS)('the cards in the $tokens.id look', (look) => {
       ['no API', OFFLINE, false],
       ['Auto without the website', AUTO, false],
       // The player is known but the beatmap is not on the website: nothing of it stands alone.
-      ['a known player, no beatmap page', { ...ONLINE, beatmap: { ...ONLINE.beatmap, online: null } }, false],
+      [
+        'a known player, no beatmap page',
+        { ...ONLINE, beatmap: { ...ONLINE.beatmap, online: null } },
+        false,
+      ],
     ] as const) {
       const frame = settled('beatmapCard', look, data);
       for (const id of ['ranked-text', 'ranked-top', 'ranked-bottom']) {
