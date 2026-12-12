@@ -39,7 +39,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { newThumbnailOptions } from '../thumbnail/edit.ts';
 

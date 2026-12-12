@@ -1,7 +1,7 @@
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';

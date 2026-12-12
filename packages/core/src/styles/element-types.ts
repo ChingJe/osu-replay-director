@@ -41,7 +41,7 @@ export type ThumbnailType = typeof THUMBNAIL_TYPE;
 
 /**
  * What can have a style: an element type, a scene (the scene's style is its card: which
- * elements it has and where; see `scenes/scene-styles.ts`), or the thumbnail. The three lists
+ * elements it has and where; see `style-packs/scene-styles.ts`), or the thumbnail. The three lists
  * share no name.
  */
 export type StyledType = ElementType | SceneKind | ThumbnailType;

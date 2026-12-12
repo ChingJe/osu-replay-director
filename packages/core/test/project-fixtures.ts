@@ -3,7 +3,7 @@
 // video and two texts, in an open folder).
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';

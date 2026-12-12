@@ -24,7 +24,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import type { SceneLooks } from '../src/scenes/scene-styles.ts';
+import type { SceneLooks } from '../src/style-packs/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { cardClipsOf, cardLooksOf } from '../src/edit/card-look.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';

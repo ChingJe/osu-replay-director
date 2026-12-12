@@ -17,7 +17,7 @@ import { elementClipsOf } from '../src/edit/element-look.ts';
 import { gameSoundClipsOf, playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { styleDrawsSkin } from '../src/styles/skin-reads.ts';
 import {

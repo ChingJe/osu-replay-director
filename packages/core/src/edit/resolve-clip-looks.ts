@@ -8,7 +8,7 @@ import { copyData } from '../field-checks.ts';
 import type { OptionIssue } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import { resolveSceneChoice } from '../scenes/scene-styles.ts';
+import { resolveSceneChoice } from '../style-packs/scene-styles.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { styleKey } from './clip-look.ts';
