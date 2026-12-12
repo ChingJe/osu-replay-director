@@ -102,6 +102,12 @@ function nameRoom(context: PartContext, tokens: CardTokens): string {
   return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
 }
 
+/** How wide the rank may be: the room the name's share was worked out leaving it. */
+function rankRoom(context: PartContext, tokens: CardTokens): string {
+  const { widest } = estimates(context, tokens);
+  return context.tests.use(`${widest} * ${rankShare(context, tokens)}`);
+}
+
 /** How wide the name of the card without the API may be: the row less the width its mod chips are estimated to take. */
 function offlineNameRoom(context: PartContext): string {
   return context.tests.use(`${OFFLINE_ROW_ROOM} - ${modChipsWidth(OFFLINE_CHIPS)}`);
@@ -223,6 +229,9 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         weight: 900,
         colour: 'theme.text',
         font: 'numbers',
+        // The name was left the room of the rank's estimate; digits wider than it says (a wider
+        // font than the look was made for) make the rank smaller instead of running into the name.
+        evenFit: rankRoom(context, tokens),
       }),
       cardText(context, {
         id: 'total-pp',
