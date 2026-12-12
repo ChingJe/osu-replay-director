@@ -425,7 +425,7 @@ text each is written as on the cards is the `<field>.text` below.
 | --- | --- | --- | --- | --- |
 | `scene.time` | `number` | ms | - | Time since the scene started, in the pack’s own time: a scene shorter than its natural length runs its time faster by natural ÷ length. |
 | `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
-| `scene.online` | `boolean` | - | `online` | True when the osu! API gave data for the play. |
+| `scene.online` | `boolean` | - | `online` | True when the osu! website gave the play’s player; false without the osu! API, for Auto and for a player the website does not have. The beatmap’s website data does not depend on it (`beatmap.status.text` has no value when the website has no beatmap). |
 | `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
 | `online.previousFirst.name` | `text` | - | `online` | Not provided any more: the leaderboard is read now, not when the play was set, so no value. |
 | `online.previousFirst.pp` | `number` | pp | `online` | Not provided any more; no value. |

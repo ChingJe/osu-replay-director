@@ -227,8 +227,8 @@ preset has for that kind of card. So a style you chose for the player card carri
 
 The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
 type of the card's own theme. The player card shows the player's cover, badges, plays per month and
-a few facts (each can be switched off in the style's options) and, without the osu! API or for
-Auto, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
+a few facts (each can be switched off in the style's options) and, without the osu! API, for
+Auto or for a player the website does not have, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
 white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
 Whatever data is missing is left out and the card closes up around the rest. The results card has
 the same four looks (Arc, Block, Hairline and Arcade), and the card's theme sets its colours.

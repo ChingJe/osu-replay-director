@@ -38,7 +38,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up).',
     { unit: 'ms' },
   ),
-  'scene.online': sceneField('boolean', 'True when the osu! API gave data for the play.', {
+  'scene.online': sceneField('boolean', 'True when the osu! website gave the play’s player; false without the osu! API, for Auto and for a player the website does not have. The beatmap’s website data does not depend on it (`beatmap.status.text` has no value when the website has no beatmap).', {
     need: 'online',
   }),
   'online.topPlayIndex': sceneField(
