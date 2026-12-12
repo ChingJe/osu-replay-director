@@ -26,8 +26,14 @@ import { lookCases } from './look-cases.ts';
 import { PACK_STATES, appliesTo, frameIn, spacedStandalonePacks } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
-/** The sha256 of the recorded snapshot file (see the test that uses it). */
-const PINNED_DIGEST = 'a3733a153564341aa6756b7cd7f791a4406988922643435994a11aaa2bb416d9';
+/**
+ * The sha256 of the recorded snapshot file (see the test that uses it). Recorded again when the
+ * facts row of the beatmap and player cards, the mod chips of the card without website data and
+ * the title row of the strain graph became groups that draw themselves smaller when too wide:
+ * the trees of those packs gained a hugging group (the nodes inside stand where they stood, which
+ * the checks of the texts' places confirm); no other pack changed.
+ */
+const PINNED_DIGEST = '4f45493b08119d3ccf1b508176d838dc7b8262b5504c70c76975c0013bd41d0c';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

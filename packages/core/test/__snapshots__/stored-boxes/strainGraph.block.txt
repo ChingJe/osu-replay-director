@@ -4,9 +4,9 @@ group#fit 0,0 0x0
     group#title 0,0 0x0
       rect#title-block 0,0 304x26 fill #0b0b0c
       rect#title-mark 0,0 5x26 fill #ffd200
-      group#title-words 14,0 290x0
-        text#title-name 0,13 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
-        text#title-skills 66.08,13.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
+      group#title-words 14,6 235.34x14
+        text#title-name 0,7 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
+        text#title-skills 66.08,7.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
     rect#chart 0,26 304x136 fill #0b0b0c
     group#bars 0,0 0x0
       rect 10,106 3.73x48 fill #f4f4f0
@@ -138,9 +138,9 @@ group#fit 0,0 0x0
     group#title 0,0 0x0
       rect#title-block 0,0 340x26 fill #0b0b0c
       rect#title-mark 0,0 5x26 fill #ffd200
-      group#title-words 14,0 326x0
-        text#title-name 0,13 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
-        text#title-skills 66.08,13.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
+      group#title-words 14,6 235.34x14
+        text#title-name 0,7 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
+        text#title-skills 66.08,7.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
     rect#chart 0,26 340x136 fill #0b0b0c
     group#bars 0,0 0x0
       rect 10,106 4.33x48 fill #f4f4f0
@@ -272,9 +272,9 @@ group#fit 0,0 0x0
     group#title 0,0 0x0
       rect#title-block 0,0 304x26 fill #0b0b0c
       rect#title-mark 0,0 5x26 fill #ffd200
-      group#title-words 14,0 290x0
-        text#title-name 0,13 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
-        text#title-skills 66.08,13.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
+      group#title-words 14,6 235.34x14
+        text#title-name 0,7 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
+        text#title-skills 66.08,7.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
     rect#chart 0,26 304x136 fill #0b0b0c
     group#bars 0,0 0x0
       rect 10,106 3.73x48 fill #f4f4f0
@@ -406,9 +406,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
     group#title 0,0 0x0
       rect#title-block 0,0 304x26 fill #0b0b0c
       rect#title-mark 0,0 5x26 fill #ffd200
-      group#title-words 14,0 290x0
-        text#title-name 0,13 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
-        text#title-skills 66.08,13.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
+      group#title-words 14,6 235.34x14
+        text#title-name 0,7 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
+        text#title-skills 66.08,7.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
     rect#chart 0,26 304x136 fill #0b0b0c
     group#bars 0,0 0x0
       rect 10,106 3.73x48 fill #f4f4f0
@@ -540,9 +540,9 @@ group#fit 0,0 0x0 scale 0.99,0.99 origin 0,0
     group#title 0,0 0x0
       rect#title-block 0,0 304x26 fill #0b0b0c
       rect#title-mark 0,0 5x26 fill #ffd200
-      group#title-words 14,0 290x0
-        text#title-name 0,13 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
-        text#title-skills 66.08,13.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
+      group#title-words 14,6 235.34x14
+        text#title-name 0,7 0x0 "STRAIN" body 14 w800 left/middle #f4f4f0
+        text#title-skills 66.08,7.5 0x0 "AIM + SPEED + READING" body 13 w800 left/middle #8d8d93
     rect#chart 0,26 304x136 fill #0b0b0c
     group#bars 0,0 0x0
       rect 10,106 3.73x48 fill #f4f4f0

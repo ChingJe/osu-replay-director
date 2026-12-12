@@ -2,10 +2,10 @@
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 4,0 300x0
-        text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
-        rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-        text#title-skills 81.36,11.5 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      group#title-words 4,4.5 233.03x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+        rect#title-swatch 60.36,3 7x7 fill #c6f432
+        text#title-skills 81.36,7 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
     group#bars 0,0 0x0
       rect 2,104.8 3x51.2 fill #c6f432
       rect 7,94.18 3x61.82 fill #c6f432
@@ -134,10 +134,10 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 340x162
     group#title 0,0 0x0
-      group#title-words 4,0 336x0
-        text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
-        rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-        text#title-skills 81.36,11.5 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      group#title-words 4,4.5 233.03x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+        rect#title-swatch 60.36,3 7x7 fill #c6f432
+        text#title-skills 81.36,7 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
     group#bars 0,0 0x0
       rect 2,104.8 3.6x51.2 fill #c6f432
       rect 7.6,94.18 3.6x61.82 fill #c6f432
@@ -266,10 +266,10 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 4,0 300x0
-        text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
-        rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-        text#title-skills 81.36,11.5 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      group#title-words 4,4.5 233.03x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+        rect#title-swatch 60.36,3 7x7 fill #c6f432
+        text#title-skills 81.36,7 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
     group#bars 0,0 0x0
       rect 2,104.8 3x51.2 fill #c6f432
       rect 7,94.18 3x61.82 fill #c6f432
@@ -398,10 +398,10 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 4,0 300x0
-        text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
-        rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-        text#title-skills 81.36,11.5 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      group#title-words 4,4.5 233.03x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+        rect#title-swatch 60.36,3 7x7 fill #c6f432
+        text#title-skills 81.36,7 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
     group#bars 0,0 0x0
       rect 2,104.8 3x51.2 fill #c6f432
       rect 7,94.18 3x61.82 fill #c6f432
@@ -530,10 +530,10 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
 group#fit 0,0 0x0 scale 0.99,0.99 origin 0,0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 4,0 300x0
-        text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
-        rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-        text#title-skills 81.36,11.5 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      group#title-words 4,4.5 233.03x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+        rect#title-swatch 60.36,3 7x7 fill #c6f432
+        text#title-skills 81.36,7 0x0 "AIM + SPEED + READING" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
     group#bars 0,0 0x0
       rect 2,104.8 3x51.2 fill #c6f432
       rect 7,94.18 3x61.82 fill #c6f432

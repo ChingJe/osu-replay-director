@@ -2,9 +2,9 @@
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -133,9 +133,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -264,9 +264,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -395,9 +395,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -526,9 +526,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -660,9 +660,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8@0.18
       rect 6.03,95.35 3.03x66.65 fill #f2efe8@0.18
@@ -791,9 +791,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -922,9 +922,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 168.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8
@@ -992,9 +992,9 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      group#title-words 12,0 292x0
-        text#title-name 0,12 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
-        text#title-skills 68.6,12.5 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
+      group#title-words 12,5.5 259.7x13.5
+        text#title-name 0,6.5 0x0 "STRAIN" body 13 w500 left/middle #f2efe8
+        text#title-skills 68.6,7 0x0 "AIM + SPEED + READING" body 13 w500 left/middle #f2efe8@0.62
     group#bars 0,0 0x0
       rect 1,106.8 3.03x55.2 fill #f2efe8
       rect 6.03,95.35 3.03x66.65 fill #f2efe8

@@ -67,20 +67,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #a9b1c2@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 188x30
+            group#facts 0,2 793x34
+              group#facts-accuracy 0,4 188x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
                 text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #a9b1c2
-              rect#facts-line1 214,2 1x30 fill #a9b1c2@0.24
-              group#facts-plays 241,6 155x30
+              rect#facts-line1 214,0 1x30 fill #a9b1c2@0.24
+              group#facts-plays 241,4 155x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
                 text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #a9b1c2
-              rect#facts-line2 422,2 1x30 fill #a9b1c2@0.24
-              group#facts-played 449,6 181x30
+              rect#facts-line2 422,0 1x30 fill #a9b1c2@0.24
+              group#facts-played 449,4 181x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
                 text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #a9b1c2
-              rect#facts-line3 656,2 1x30 fill #a9b1c2@0.24
-              group#facts-level 683,6 110x30
+              rect#facts-line3 656,0 1x30 fill #a9b1c2@0.24
+              group#facts-level 683,4 110x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
                 text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #a9b1c2
 

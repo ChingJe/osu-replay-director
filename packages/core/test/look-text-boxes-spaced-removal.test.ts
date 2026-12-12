@@ -22,6 +22,12 @@ interface Place {
     readonly a: string;
     readonly b?: string;
   }[];
+  /**
+   * The ids of the groups (in the packs of `expect`) that draw their row smaller as a whole when it
+   * is wider than its room: without them as well, the problem the label's spacing fit prevents is
+   * back (the row's own fit would otherwise hide it).
+   */
+  readonly rows?: RegExp;
   /** The combinations of fonts looked at (the theme's own when left out). */
   readonly fonts?: readonly string[];
   /** The theme a standalone style is looked at in (the Showcase's when left out). */
@@ -57,6 +63,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the labels of the facts of the beatmap card',
     ids: /^facts-[a-z]+-[1-9]$/,
+    rows: /^facts$/,
     expect: eachLook('beatmapCard', ['arc', 'block', 'hairline', 'arcade'], {
       rule: 'clipped',
       a: 'facts-ranked-1',
@@ -65,6 +72,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the labels of the facts of the player card',
     ids: /^facts-[a-z]+-[1-9]$/,
+    rows: /^facts$/,
     expect: [{ pack: 'builtin:playerCard.arcade', rule: 'outside-backing', a: 'facts-level-1' }],
     fonts: ['all=newsreader'],
   },
@@ -79,6 +87,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the name and the skills of the title of the strain graph',
     ids: /^title-(name|skills)$/,
+    rows: /^title-words$/,
     expect: eachLook('strainGraph', ['block', 'hairline', 'arcade'], {
       rule: 'outside-pack',
       a: 'title-skills',
@@ -147,16 +156,21 @@ const PLACES: readonly Place[] = [
   },
 ];
 
-/** `manifest` without the `fitSpacing` of the nodes whose id matches. */
-function without(node: unknown, ids: RegExp): unknown {
-  if (Array.isArray(node)) return node.map((entry) => without(entry, ids));
+/**
+ * `manifest` without the `fitSpacing` of the nodes whose id matches `ids` and without the
+ * `fitWidth` of the groups whose id matches `rows`.
+ */
+function without(node: unknown, ids: RegExp, rows: RegExp | undefined): unknown {
+  if (Array.isArray(node)) return node.map((entry) => without(entry, ids, rows));
   if (typeof node !== 'object' || node === null) return node;
   const record = node as Record<string, unknown>;
-  const matches = typeof record.id === 'string' && ids.test(record.id);
+  const named = typeof record.id === 'string' ? record.id : '';
+  const label = ids.test(named);
+  const row = rows?.test(named) === true;
   return Object.fromEntries(
     Object.entries(record)
-      .filter(([key]) => !(matches && key === 'fitSpacing'))
-      .map(([key, value]) => [key, without(value, ids)]),
+      .filter(([key]) => !(label && key === 'fitSpacing') && !(row && key === 'fitWidth'))
+      .map(([key, value]) => [key, without(value, ids, rows)]),
   );
 }
 
@@ -185,7 +199,10 @@ describe('where the built-in styles say fitSpacing', () => {
           {
             dress: (manifest: StylePackManifest) =>
               manifest.id === pack
-                ? ({ ...manifest, root: without(manifest.root, place.ids) } as StylePackManifest)
+                ? ({
+                    ...manifest,
+                    root: without(manifest.root, place.ids, place.rows),
+                  } as StylePackManifest)
                 : manifest,
             only: place.fonts ?? ['own'],
             measurers: ['font', 'fixed-width', 'pessimistic'],
