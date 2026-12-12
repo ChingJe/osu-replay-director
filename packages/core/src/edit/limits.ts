@@ -46,11 +46,6 @@ export const MIN_CLIP_MS = 100;
 export const SCENE_CLIP_LIMITS = Object.freeze({ min: 1000, max: MAX_VIDEO_MS });
 /** The length a card has in the rules a new time line is made by: 1–60 s. */
 export const CARD_RULE_LIMITS = Object.freeze({ min: 1000, max: 60_000 });
-/** What a background clip's dimming (0–1) and blur (reference pixels) may be. */
-export const BACKGROUND_LIMITS = Object.freeze({
-  dim: { min: 0, max: 1 },
-  blur: { min: 0, max: 100 },
-});
 /** A failure effect's length (and its audio's). */
 export const FAIL_CLIP_LIMITS = Object.freeze({ min: 500, max: 3000 });
 

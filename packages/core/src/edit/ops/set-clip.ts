@@ -6,7 +6,8 @@
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES } from '../clips.ts';
-import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
+import { BACKGROUND_LIMITS } from '../../styles/background-limits.ts';
+import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
 import { playfieldTimeAt } from '../replay.ts';

@@ -39,7 +39,8 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
-import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
+import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
+import { FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
 import { playerProperties, rowProperties, topPlayProperties } from './clip-properties-rows.ts';
 import { themeProperties } from './clip-properties-theme.ts';

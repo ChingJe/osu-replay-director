@@ -30,8 +30,8 @@ import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
+import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import {
-  BACKGROUND_LIMITS,
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
