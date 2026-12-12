@@ -36,11 +36,13 @@ export function blanked(text, onComment) {
       while (j < text.length && text[j] !== here && (here === '`' || text[j] !== '\n')) {
         j += text[j] === '\\' ? 2 : 1;
       }
-      end = Math.min(j + 1, text.length);
+      const closed = text[j] === here;
+      end = closed ? j + 1 : Math.min(j, text.length);
+      // An unclosed string keeps the line break that ended it, so positions stay the same.
       out +=
         here +
-        text.slice(i + 1, end - 1).replace(/[^\n]/g, ' ') +
-        (text[end - 1] === here ? here : '');
+        text.slice(i + 1, closed ? end - 1 : end).replace(/[^\n]/g, ' ') +
+        (closed ? here : '');
       i = end;
       continue;
     }
