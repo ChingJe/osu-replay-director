@@ -11,7 +11,11 @@ import { clipProperties } from '../src/edit/clip-properties.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { boardRowFieldsOf, rowFieldEditable, topPlayFieldsOf } from '../src/scores/row-fields.ts';
+import {
+  boardRowFieldsOf,
+  rowFieldEditable,
+  topPlayFieldsOf,
+} from '../src/style-packs/row-fields.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import { TOP_PLAYS_LIMITS } from '../src/scenes/top-plays.ts';
 import type { TopPlayEdit, TopPlays } from '../src/scenes/top-plays.ts';

@@ -220,7 +220,11 @@ export { boardRows } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';
 export { playEndPlace } from './widgets/leaderboard-places.ts';
-export { boardRowFieldsOf, rowFieldEditableInAny, topPlayFieldsOf } from './scores/row-fields.ts';
+export {
+  boardRowFieldsOf,
+  rowFieldEditableInAny,
+  topPlayFieldsOf,
+} from './style-packs/row-fields.ts';
 export { ROW_GRADES } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
