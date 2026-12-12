@@ -27,6 +27,48 @@ export interface Span {
  */
 export type WindowProfile = 'full' | 'short' | 'whole';
 
+/**
+ * What a case checks of the play screen (the studio's playback view, which draws the play itself
+ * and not through the video's compositor): the screen is paused at fixed moments and its picture
+ * hashed. Moments are ms of the play's own time, counted from the first playfield clip's start.
+ */
+export interface ScreenSpec {
+  /** Cuts the play in two at this many ms into it (the clips linked to the play are cut with it). */
+  readonly cutAtMs?: number;
+  /** The skin the part after the cut (and everything that has a skin from there on) takes. */
+  readonly secondSkin?: string;
+  /** Moments to pause at, ms into the play. */
+  readonly at: readonly number[];
+}
+
+/** The picture of the play screen at one moment: `why` names the moment, `hash` is the picture's. */
+export interface ScreenShot {
+  readonly why: string;
+  readonly hash: string;
+}
+
+/**
+ * How the pictures `drawn` differ from the `recorded` ones, one sentence for each moment that
+ * differs, is missing or is new; empty when they are the same.
+ */
+export function screenProblems(
+  recorded: readonly ScreenShot[] | undefined,
+  drawn: readonly ScreenShot[],
+): string[] {
+  if (recorded === undefined) return ['the baseline has no play screen pictures'];
+  const problems: string[] = [];
+  const now = new Map(drawn.map((shot) => [shot.why, shot.hash]));
+  for (const shot of recorded) {
+    const hash = now.get(shot.why);
+    if (hash === undefined) problems.push(`${shot.why}: not drawn`);
+    else if (hash !== shot.hash) problems.push(`${shot.why}: the picture differs`);
+  }
+  for (const shot of drawn) {
+    if (!recorded.some((r) => r.why === shot.why)) problems.push(`${shot.why}: not recorded`);
+  }
+  return problems;
+}
+
 /** One case: a play (or Auto) and how its default project is exported. */
 export interface FrameCase {
   /** The name of the baseline files. */
@@ -66,6 +108,15 @@ export interface FrameCase {
    */
   readonly projectFile?: string;
   /**
+   * Skin files (relative to the local data folder), imported into the app's library before the
+   * project file opens: the first replaces the skin the file names for the whole video, and the
+   * second, if there is one, is given to everything from the second playfield clip on once the
+   * file is open (the file's play must be cut in two). Needs `projectFile`.
+   */
+  readonly skins?: readonly string[];
+  /** The play screen is paused at fixed moments and its pictures hashed (see `ScreenSpec`). */
+  readonly screen?: ScreenSpec;
+  /**
    * The theme every clip of the project must carry once the file is opened (the version that keeps
    * a theme on each clip upgrades a file of one that kept one theme for the project).
    */
@@ -75,6 +126,22 @@ export interface FrameCase {
   /** The picture the thumbnail workspace exports is hashed too. */
   readonly thumbnail?: boolean;
   readonly windows: WindowProfile;
+}
+
+/**
+ * What is wrong with the clips a project opened with, or null: `opened` must be exactly the clips
+ * of the file, `given` (each as `id:kind`, in any order).
+ */
+export function openedClipsProblem(
+  given: readonly string[],
+  opened: readonly string[],
+): string | null {
+  const wanted = [...given].sort();
+  const got = [...opened].sort();
+  if (JSON.stringify(wanted) === JSON.stringify(got)) return null;
+  const missing = wanted.filter((id) => !got.includes(id));
+  const extra = got.filter((id) => !wanted.includes(id));
+  return `its clips are not there (missing: ${missing.join(', ') || 'none'}; unexpected: ${extra.join(', ') || 'none'})`;
 }
 
 export interface FrameCases {
@@ -110,6 +177,8 @@ export interface CaseBaseline {
   readonly windows: readonly HashedWindow[];
   /** The hash of the exported thumbnail picture, for a case that asks for it. */
   readonly thumbnail?: string;
+  /** The pictures of the play screen, for a case that asks for them. */
+  readonly screen?: readonly ScreenShot[];
 }
 
 /** The cases of `file`; read when the suite is declared, to make a test of each. */
@@ -121,6 +190,12 @@ export function readCases(file: string): FrameCases {
     // The id names the baseline files: two cases with one would overwrite each other.
     if (ids.has(c.id)) throw new Error(`${file}: the case id "${c.id}" is used twice`);
     ids.add(c.id);
+    if (c.screen?.secondSkin !== undefined && c.screen.cutAtMs === undefined) {
+      throw new Error(`${file}: the case "${c.id}" gives a second skin and no cut`);
+    }
+    if (c.screen !== undefined && c.screen.at.length === 0) {
+      throw new Error(`${file}: the case "${c.id}" has a play screen and no moment to pause at`);
+    }
   }
   return cases;
 }
@@ -155,6 +230,15 @@ export async function writeBaseline(baseline: CaseBaseline, mixPlan: unknown): P
 export async function writeBaselineThumbnail(id: string, hash: string): Promise<void> {
   const baseline = await readBaseline(id);
   await writeFile(baselineFile(id), `${JSON.stringify({ ...baseline, thumbnail: hash })}\n`);
+}
+
+/** Adds the pictures of the play screen to the baseline of `id`. */
+export async function writeBaselineScreen(
+  id: string,
+  screen: readonly ScreenShot[],
+): Promise<void> {
+  const baseline = await readBaseline(id);
+  await writeFile(baselineFile(id), `${JSON.stringify({ ...baseline, screen })}\n`);
 }
 
 export async function readBaseline(id: string): Promise<CaseBaseline> {

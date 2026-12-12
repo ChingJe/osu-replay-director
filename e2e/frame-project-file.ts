@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECT_FORMAT } from '@ord/core';
 import type { Page } from 'playwright';
-import { projectFilePath } from './frame-baseline.ts';
+import { openedClipsProblem, projectFilePath } from './frame-baseline.ts';
 import type { LaunchedApp } from './launch.ts';
 import { newestStoredProject, patchSavedProject, savedProject } from './saved.ts';
 
@@ -35,11 +35,14 @@ function fileText(file: StoredFile): string {
  * Puts the project file `name` (see `projectFilePath`) in place of the file of the play open in
  * the studio, keeping the file's id and the play it belongs to, so that the play opens with the
  * project of the file (the app opens a play with its newest version). Open the play again after.
+ * `skinId` replaces the skin the file names for the whole video (a file of an earlier version has
+ * one, which the upgrade gives to every clip).
  */
 export async function putProjectFile(
   page: Page,
   launched: LaunchedApp,
   name: string,
+  skinId?: string,
 ): Promise<void> {
   // A play nobody changed has no file yet; saving it unchanged makes one.
   if ((await savedProject(page)).id === null) await patchSavedProject(page, () => undefined);
@@ -49,28 +52,37 @@ export async function putProjectFile(
   const onDisk = JSON.parse(await readFile(target, 'utf8')) as StoredFile;
   const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
   if (given.format !== PROJECT_FORMAT) throw new Error(`${name} is not a project file`);
+  if (skinId !== undefined) (given.project as { skinId: string }).skinId = skinId;
   await writeFile(target, fileText({ ...given, id: onDisk.id, meta: onDisk.meta }));
 }
 
-/** The ids of every clip of a time line, sorted. */
-function clipIds(timeline: unknown): string[] {
-  const { video } = timeline as { video: { clips: { id: string }[] }[] };
-  return video.flatMap((track) => track.clips.map((clip) => clip.id)).sort();
+/** Every clip of a time line as `id:kind`: a clip replaced by another kind of the same id is another clip. */
+function clipKeys(timeline: unknown): string[] {
+  const { video } = timeline as { video: { clips: { id: string; kind: string }[] }[] };
+  return video.flatMap((track) => track.clips.map((clip) => `${clip.id}:${clip.kind}`));
 }
 
 /**
  * Throws when the project the studio has opened is not the one of file `name`: a file the app
- * cannot use is set aside and the play starts afresh, which would make the case compare a project
- * nobody asked for.
+ * cannot use is set aside and a new one is made from the defaults (it says so in a notice), which
+ * would make the case compare a project nobody asked for. Every clip of the file must be there,
+ * by id and kind, and no other.
  */
 export async function expectProjectOpened(page: Page, name: string): Promise<void> {
+  const rebuilt = await page.locator('.toast:has-text("could not be used")').count();
+  if (rebuilt > 0) {
+    throw new Error(
+      `The app could not use the timeline of ${name} and made a new one from the defaults`,
+    );
+  }
   const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
   const opened = await savedProject(page);
-  const wanted = clipIds((given.project as { timeline: unknown }).timeline);
-  const got = clipIds(opened.project.timeline);
-  if (JSON.stringify(wanted) !== JSON.stringify(got)) {
-    throw new Error(`The play did not open with the project of ${name} (its clips are not there)`);
-  }
+  const problem = openedClipsProblem(
+    clipKeys((given.project as { timeline: unknown }).timeline),
+    clipKeys(opened.project.timeline),
+  );
+  if (problem !== null)
+    throw new Error(`The play did not open with the project of ${name}: ${problem}`);
 }
 
 /** The theme a case expects every clip of the upgraded project to carry. */
