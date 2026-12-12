@@ -4,6 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_BASE,
+  HARNESS_FOLDERS,
+  copyHarness,
   isInside,
   isInsideReal,
   linkLocalData,
@@ -24,6 +26,7 @@ describe('the arguments of the frame compare script', () => {
       casesDir: path.resolve('data', 'frame-baselines'),
       cases: null,
       workDir: null,
+      harness: 'checkout',
       keep: false,
     });
     expect(DEFAULT_BASE).toBe('origin/main');
@@ -31,7 +34,19 @@ describe('the arguments of the frame compare script', () => {
 
   it('take the base, folders, cases and keep flag from the command line', () => {
     const options = parseArguments(
-      ['--base', 'main', '--cases-dir', 'c', '--cases', 'a,b', '--work-dir', 'w', '--keep'],
+      [
+        '--base',
+        'main',
+        '--cases-dir',
+        'c',
+        '--cases',
+        'a,b',
+        '--work-dir',
+        'w',
+        '--harness',
+        'base',
+        '--keep',
+      ],
       {},
     );
     expect(options).toEqual({
@@ -39,6 +54,7 @@ describe('the arguments of the frame compare script', () => {
       casesDir: path.resolve('c'),
       cases: 'a,b',
       workDir: path.resolve('w'),
+      harness: 'base',
       keep: true,
     });
   });
@@ -52,6 +68,39 @@ describe('the arguments of the frame compare script', () => {
   it('refuse an unknown or incomplete argument', () => {
     expect(() => parseArguments(['--nope', 'x'], {})).toThrow(/Unknown/);
     expect(() => parseArguments(['--base'], {})).toThrow(/incomplete/);
+    expect(() => parseArguments(['--harness', 'both'], {})).toThrow(/checkout or base/);
+  });
+});
+
+describe('the test code of the base worktree in the frame compare script', () => {
+  it("is replaced by the checkout's, folder by folder, and nothing else is touched", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'ord-harness-'));
+    folders.push(root);
+    const checkout = path.join(root, 'checkout');
+    const base = path.join(root, 'base');
+    for (const [tree, text] of [
+      [checkout, 'new'],
+      [base, 'old'],
+    ] as const) {
+      for (const folder of HARNESS_FOLDERS) {
+        await mkdir(path.join(tree, folder, 'inner'), { recursive: true });
+        await writeFile(path.join(tree, folder, 'inner', 'file.ts'), `${text} ${folder}`);
+        await writeFile(path.join(tree, folder, `${text}-only.ts`), text);
+      }
+      await mkdir(path.join(tree, 'packages'), { recursive: true });
+      await writeFile(path.join(tree, 'packages', 'product.ts'), `${text} product`);
+    }
+    await copyHarness(checkout, base);
+    for (const folder of HARNESS_FOLDERS) {
+      expect(await readFile(path.join(base, folder, 'inner', 'file.ts'), 'utf8')).toBe(
+        `new ${folder}`,
+      );
+      expect(await readdir(path.join(base, folder))).toEqual(['inner', 'new-only.ts']);
+    }
+    expect(await readFile(path.join(base, 'packages', 'product.ts'), 'utf8')).toBe('old product');
+    expect(await readFile(path.join(checkout, 'packages', 'product.ts'), 'utf8')).toBe(
+      'new product',
+    );
   });
 });
 

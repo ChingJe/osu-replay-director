@@ -17,6 +17,46 @@ export interface ProcessInfo {
 /** How long one listing on Windows may take before it is given up (and its PowerShell ended). */
 const LIST_TIMEOUT_MS = 15_000;
 
+/**
+ * How many times a listing that was ended for time is asked in all (the first time and one more).
+ * One listing normally takes about two seconds; an occasional one on a busy machine takes far
+ * longer, and asking again usually finds it quick.
+ */
+const LIST_ATTEMPTS = 2;
+
+/**
+ * The longest one call of `programProcesses` can take: every attempt used up its whole time.
+ * A test that waits on such a call must have at least this much room for each call it makes.
+ */
+export const MAX_LISTING_MS = LIST_TIMEOUT_MS * LIST_ATTEMPTS;
+
+/** A listing that was ended because it took longer than its limit (not one that failed). */
+export class ProcessListTimeoutError extends Error {
+  constructor(limitMs: number, detail = '') {
+    super(
+      `Listing the processes timed out after ${limitMs} ms${detail === '' ? '' : `: ${detail}`}`,
+    );
+    this.name = 'ProcessListTimeoutError';
+  }
+}
+
+/**
+ * Asks `run` for a listing, again when it was ended for time, up to `attempts` times in all.
+ * Any other error is thrown at once; when every attempt timed out, the last timeout is thrown.
+ */
+export async function listWithRetry(
+  run: () => Promise<string>,
+  attempts = LIST_ATTEMPTS,
+): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (!(error instanceof ProcessListTimeoutError) || attempt >= attempts) throw error;
+    }
+  }
+}
+
 /** The shape PowerShell's `ConvertTo-Json` gives one process in. */
 interface WindowsEntry {
   ProcessId: number;
@@ -48,6 +88,24 @@ export function parseWindowsList(output: string): ProcessInfo[] {
   }));
 }
 
+/** What `execFile` tells of a command that did not end well. */
+export interface CommandFailure {
+  readonly message: string;
+  readonly killed?: boolean;
+  readonly signal?: NodeJS.Signals | null;
+}
+
+/**
+ * The error of a listing whose PowerShell did not end well. When its time is up, `execFile` ends
+ * it with a signal and marks it as killed (on Windows too). A query that failed has an exit code
+ * and no signal; a missing PowerShell and an output over the limit have neither.
+ */
+export function listingError(failure: CommandFailure, stderr: string): Error {
+  if (failure.killed === true && failure.signal != null)
+    return new ProcessListTimeoutError(LIST_TIMEOUT_MS, stderr.trim());
+  return new Error(`The processes could not be listed: ${failure.message} ${stderr}`);
+}
+
 /** Runs the PowerShell command, giving up (and ending it) after `LIST_TIMEOUT_MS`. */
 function runPowerShell(command: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -61,8 +119,7 @@ function runPowerShell(command: string): Promise<string> {
         timeout: LIST_TIMEOUT_MS,
       },
       (error, stdout, stderr) => {
-        if (error)
-          reject(new Error(`The processes could not be listed: ${error.message} ${stderr}`));
+        if (error) reject(listingError(error, stderr));
         else resolve(stdout);
       },
     );
@@ -73,9 +130,10 @@ function runPowerShell(command: string): Promise<string> {
  * The processes now running whose program is `program`: on Windows through PowerShell asked for
  * that program only, on Linux every process of `/proc` (the program is matched afterwards).
  */
-async function runningProcesses(program: string): Promise<ProcessInfo[]> {
+export async function runningProcesses(program: string): Promise<ProcessInfo[]> {
   if (process.platform === 'win32') {
-    return parseWindowsList(await runPowerShell(windowsListCommand(program)));
+    const command = windowsListCommand(program);
+    return parseWindowsList(await listWithRetry(() => runPowerShell(command)));
   }
   // The name `ps` shows is the main thread's, which a runtime may rename (Node's is "MainThread").
   // The program's own file name is what the tests mean.
@@ -100,13 +158,25 @@ async function runningProcesses(program: string): Promise<ProcessInfo[]> {
 }
 
 /**
- * The processes of the program `program` (a name, with or without `.exe`, any case) whose command line
- * mentions `marker`, such as a folder only this test uses.
+ * Of `listed`, the processes of the program `program` (a name, with or without `.exe`, any case)
+ * whose command line mentions `marker`.
  */
-export async function programProcesses(program: string, marker: string): Promise<ProcessInfo[]> {
+export function matchProcesses(
+  listed: readonly ProcessInfo[],
+  program: string,
+  marker: string,
+): ProcessInfo[] {
   const wanted = program.toLowerCase().replace(/\.exe$/, '');
-  return (await runningProcesses(wanted)).filter((entry) => {
+  return listed.filter((entry) => {
     const name = entry.name.toLowerCase().replace(/\.exe$/, '');
     return name === wanted && entry.commandLine.includes(marker);
   });
+}
+
+/**
+ * The processes of the program `program` (a name, with or without `.exe`, any case) whose command
+ * line mentions `marker`, such as a folder only this test uses. Takes at most `MAX_LISTING_MS`.
+ */
+export async function programProcesses(program: string, marker: string): Promise<ProcessInfo[]> {
+  return matchProcesses(await runningProcesses(program), program, marker);
 }

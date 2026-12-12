@@ -75,6 +75,8 @@ import {
   windowsContain,
   windowsWithin,
   writeBaseline,
+  writeBaselineScreen,
+  screenProblems,
 } from './frame-baseline.ts';
 import type {
   CaseBaseline,
@@ -92,6 +94,8 @@ import {
   expectThemes,
   putProjectFile,
 } from './frame-project-file.ts';
+import { importLocalSkins, giveSecondPartSkin } from './frame-skins.ts';
+import { prepareScreen, screenPictures } from './frame-screen.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { invoke, launchApp, screenshotDir } from './launch.ts';
 import { untilValue } from './timing.ts';
@@ -378,6 +382,8 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await page.reload();
     await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
   }
+  // The library's import button is on the screen before the play is opened.
+  const skinIds = c.skins === undefined ? [] : await importLocalSkins(launched, c.skins);
   let imported: ImportedPlay | null = null;
   if (c.play.kind === 'auto') {
     await openAutoStudio(launched);
@@ -401,13 +407,17 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       `${c.id}: ORD_FRAME_CONTROL_ACCENT needs a case that opens a project file (select cases with ORD_FRAME_CASES)`,
     );
   }
+  if (c.skins !== undefined && c.projectFile === undefined) {
+    throw new Error(`${c.id}: skins need a project file`);
+  }
   if (c.projectFile !== undefined) {
     const play = imported;
     if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
-    await putProjectFile(page, launched, c.projectFile);
+    await putProjectFile(page, launched, c.projectFile, skinIds[0]);
     await openReplayStudio(page, play);
     await expectProjectOpened(page, c.projectFile);
     if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
+    if (skinIds[1] !== undefined) await giveSecondPartSkin(page, skinIds[1]);
     if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
     if (CONTROL_SKIN !== undefined) await changeLastPlayfieldSkin(CONTROL_SKIN);
   }
@@ -423,6 +433,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       openReplayStudio(page, play),
     );
   }
+  if (c.screen) await prepareScreen(page, c.screen);
 }
 
 /** The time line of the case being run before its cut was made; null for a case without a cut. */
@@ -687,6 +698,29 @@ async function keepPictures(
   }
 }
 
+/**
+ * The play screen of the case at the moments it names: recorded in the baseline, or compared with
+ * it. The pictures are kept (for looking at when they differ).
+ */
+async function playScreen(c: FrameCase, baseline: CaseBaseline): Promise<void> {
+  const pictures = await screenPictures(page, c.screen!);
+  await mkdir(OUT_DIR, { recursive: true });
+  for (const { shot, png } of pictures) {
+    await writeFile(
+      path.join(OUT_DIR, `${c.id}-screen-${MODE}-${shot.why.replace(/\W+/g, '_')}.png`),
+      png,
+    );
+  }
+  const shots = pictures.map((picture) => picture.shot);
+  // A picture of one colour (a screen that drew nothing) would make every comparison pass.
+  expect(
+    new Set(shots.map((shot) => shot.hash)).size,
+    `${c.id}: different pictures`,
+  ).toBeGreaterThan(1);
+  if (MODE === 'record') await writeBaselineScreen(c.id, shots);
+  else expect(screenProblems(baseline.screen, shots), `${c.id}: play screen`).toEqual([]);
+}
+
 /** One case: its studio, its job, the plan, then the windows. */
 async function runCase(c: FrameCase): Promise<void> {
   const started = Date.now();
@@ -703,6 +737,7 @@ async function runCase(c: FrameCase): Promise<void> {
   if (MODE === 'compare' && c.cut && uncutTimeline !== null) {
     await checkCutResultsCard(c, job, uncutTimeline);
   }
+  if (c.screen) await playScreen(c, done.baseline);
   if (c.thumbnail) {
     const hash = await exportedThumbnailHash(launched, path.join(OUT_DIR, `${c.id}-${MODE}`));
     if (MODE === 'record') await writeBaselineThumbnail(c.id, hash);

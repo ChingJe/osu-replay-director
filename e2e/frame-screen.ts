@@ -1,0 +1,96 @@
+// The play screen in a frame case: the studio's playback view draws the play itself (through the
+// renderer of each skin the project uses), not through the
+// compositor the export and the preview draw with, so a case pauses it at fixed moments and
+// hashes the picture. The same case recorded on the base commit and compared on a change shows a
+// change to that drawing.
+import { createHash } from 'node:crypto';
+import { playfieldClipsOf } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import type { ScreenShot, ScreenSpec } from './frame-baseline.ts';
+import { giveSkinFrom, splitPlayAt } from './frame-skins.ts';
+import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
+import { savedProject } from './saved.ts';
+import { untilValue } from './timing.ts';
+
+/** The picture of the play screen, as the PNG the page shows and its hash. */
+export interface ScreenPicture {
+  readonly shot: ScreenShot;
+  readonly png: Buffer;
+}
+
+const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * Cuts the open project's play in two and gives the part after the cut the skin `spec` names.
+ * The studio must be showing the project.
+ */
+export async function prepareScreen(page: Page, spec: ScreenSpec): Promise<void> {
+  if (spec.cutAtMs !== undefined) {
+    const [first] = playfieldClipsOf((await savedProject(page)).project.timeline);
+    if (first === undefined) throw new Error('The project has no playfield clip');
+    const cut = first.start + spec.cutAtMs;
+    await splitPlayAt(page, cut);
+    if (spec.secondSkin !== undefined) await giveSkinFrom(page, cut, spec.secondSkin);
+  }
+}
+
+/** The picture the playback screen shows now, once two reads of it agree (a frame may be under way). */
+async function stablePicture(page: Page): Promise<Buffer> {
+  const read = (): Promise<Buffer> =>
+    page.locator('.playback-stage canvas:visible').first().screenshot();
+  let last = await read();
+  const found = await untilValue(
+    async () => {
+      const now = await read();
+      const same = now.equals(last);
+      last = now;
+      return same ? now : null;
+    },
+    (now) => now !== null,
+    { timeoutMs: 30_000, intervalMs: 200 },
+  );
+  return found!;
+}
+
+/**
+ * Shows the play screen (paused), pauses it at each moment `spec` names and returns the pictures,
+ * then goes back to the studio. Moments are counted from the first playfield clip's start; the
+ * play's own time at a moment is the clip's in point plus the offset, which holds at the speed
+ * the play has in the project (the clips of a play cut in two carry on from each other).
+ */
+export async function screenPictures(page: Page, spec: ScreenSpec): Promise<ScreenPicture[]> {
+  const timeline = (await savedProject(page)).project.timeline;
+  const [first] = playfieldClipsOf(timeline);
+  if (first === undefined) throw new Error('The project has no playfield clip');
+  const moments = spec.at.map((ms) => ({ why: `at ${ms}`, offset: ms }));
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback:not([data-studio])');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
+  if ((await playbackSnapshot(page))?.playing) await page.keyboard.press('Space');
+  const state = await waitForPlayback(page, (now) => !now.playing);
+  const pictures: ScreenPicture[] = [];
+  /** Pauses the play screen at `offset` ms into the play (a click on the timeline). */
+  const seek = async (why: string, offset: number): Promise<void> => {
+    const time = first.inPoint + offset;
+    try {
+      await clickTimeline(page, time, state.range);
+    } catch (error) {
+      const range = JSON.stringify(state.range);
+      throw new Error(
+        `The play screen did not reach "${why}" (play time ${time} ms, range ${range})`,
+        { cause: error },
+      );
+    }
+  };
+  try {
+    for (const { why, offset } of moments) {
+      await seek(why, offset);
+      const png = await stablePicture(page);
+      pictures.push({ shot: { why, hash: sha256(png) }, png });
+    }
+  } finally {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  }
+  return pictures;
+}
