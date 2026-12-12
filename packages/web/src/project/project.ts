@@ -46,7 +46,7 @@ import {
   buildEditTimeline,
   firstLooksOf,
   editTimelineProblem,
-  fitTimelineToPlay,
+  fitTimelineToPlayWithMap,
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
@@ -391,7 +391,14 @@ function inOutWithin(marks: InOut, end: number): InOut {
     : { in: start, out: stop };
 }
 
-/** How a project's time line came to be. */
+/** `marks` at the video times `map` takes them to. */
+function movedMarks(marks: InOut, map: (t: number) => number): InOut {
+  return {
+    in: marks.in === null ? null : map(marks.in),
+    out: marks.out === null ? null : map(marks.out),
+  };
+}
+
 /**
  * How a project's time line came to be: `kept` as stored, `fitted` to a play that changed, `new`
  * for a project with none, `rebuilt` made again because the stored one could not be used.
@@ -546,14 +553,18 @@ export function projectOf(
     // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
     // file is not written because of it; it is written with them at the next save.
     const read = withClipSkins(stored, currentStyles());
-    const timeline = fitTimelineToPlay(read, facts);
+    const fit = fitTimelineToPlayWithMap(read, facts);
+    const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
     return {
       project: {
         ...look,
         auto,
         timeline: same ? read : timeline,
-        inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
+        // A play at another rate moves the marks with the clips they lie over.
+        inOut: same
+          ? kept.inOut
+          : inOutWithin(movedMarks(kept.inOut, fit.map), timelineEnd(timeline)),
         // A time line fitted to the play sounds different: its measure is made again.
         loudness: same ? kept.loudness : null,
         media: kept.media,
