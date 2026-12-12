@@ -16,7 +16,6 @@ import type { ICanvas } from 'pixi.js';
 import { radialLayout } from '@ord/core';
 import type { FrameShadow, FrameStroke, Paint, Radii } from '@ord/core';
 import { cssColour, gradientAxis, spreadStops, withoutRepeats } from './pack-shapes.ts';
-import { slantedPoints } from './shape-plan.ts';
 import type { PolygonShape, RasterShape, TexturePlan } from './shape-plan.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -233,10 +232,17 @@ function drawPolygon(context: Context, shape: PolygonShape): void {
   }
   const { stroke, slant } = shape;
   if (stroke !== null && slant !== undefined) {
-    // A slanted plate's stroke is placed as a box's is: by `align`, inside by default.
-    strokeShape(context, stroke, shape.width, shape.height, (out) =>
-      polygonPath(context, slantedPoints(shape.width, shape.height, slant, out), true),
-    );
+    // A slanted plate's stroke is the band of the stroke's width inside its outline: a line twice
+    // as wide on the outline, cut to the outline. It cannot cross itself or leave the plate, and
+    // it fills the plate when it is wider than the plate is. The mitre is long enough that no
+    // corner is bevelled before the cut takes the tip off.
+    context.save();
+    polygonPath(context, shape.points, true);
+    context.clip();
+    context.lineJoin = 'miter';
+    context.miterLimit = 1000;
+    strokePath(context, stroke, stroke.width * 2);
+    context.restore();
     return;
   }
   if (stroke !== null) {

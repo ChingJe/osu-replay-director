@@ -118,8 +118,9 @@ Version 3 adds four properties of a text:
   look of the spacing changes, the width and the letters kept do not. It cannot be used on a text
   that wraps. Nothing makes a text smaller for its spacing unless it says `fitSpacing`.
 - `plate.slant`: a number of pixels that makes the plate behind a text a parallelogram. A slanted
-  plate has square corners, and its `stroke` follows the slanted outline, placed by `align` (inside
-  the plate by default) as on a rectangular plate, with pointed corners.
+  plate has square corners, and its `stroke` is drawn inside the slanted outline, as on a
+  rectangular plate, with pointed corners; where the plate is narrower than the line is wide, the
+  line fills the plate.
 
 Version 3 also adds the icons of mods: each item of a list of mods (`play.modList`,
 `play.modBadges`, `online.topPlays.mods` and the new `leaderboard.rowMods`) has `icon` and

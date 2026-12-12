@@ -51,8 +51,8 @@ export interface PolygonShape {
   readonly fill: Paint | null;
   readonly stroke: PolygonFrame['stroke'];
   /**
-   * Set for the parallelogram of a slanted plate (its points are those of {@link slantedPoints}
-   * at no offset): its stroke is then placed by `align` as a box's is, with mitred corners,
+   * Set for the parallelogram of a slanted plate (its points are those of {@link slantedPoints}):
+   * its stroke is then a band of the stroke's width inside the outline, as a rectangle plate's is,
    * and not drawn along the points as a polygon's is.
    */
   readonly slant?: number;
@@ -60,17 +60,10 @@ export interface PolygonShape {
 
 /**
  * The corners of a parallelogram whose box is `width`×`height` and whose top edge is moved right
- * by `slant`, with each edge `out` further out (in when negative): the mitred corners of the
- * offset outline, clockwise from the top left. At 0 they are the parallelogram's own corners.
+ * by `slant`, clockwise from the top left.
  */
-export function slantedPoints(width: number, height: number, slant: number, out: number): number[] {
-  // A slanted edge moves `out` along its normal, which is this far along a horizontal line.
-  const across = height > 0 ? (out * Math.hypot(slant, height)) / height : out;
-  const left = (y: number): number => slant * (1 - y / height) - across;
-  const right = (y: number): number => width - (slant * y) / height + across;
-  const top = 0 - out;
-  const bottom = height + out;
-  return [left(top), top, right(top), top, right(bottom), bottom, left(bottom), bottom];
+function slantedPoints(width: number, height: number, slant: number): number[] {
+  return [slant, 0, width, 0, width - slant, height, 0, height];
 }
 
 export type RasterShape = BoxShape | EllipseShape | PolygonShape;
@@ -181,7 +174,7 @@ export function rasterPlate(plate: TextPlate): BoxShape | PolygonShape | null {
       kind: 'polygon',
       width,
       height,
-      points: slantedPoints(width, height, slant, 0),
+      points: slantedPoints(width, height, slant),
       closed: true,
       fill: plate.fill,
       stroke: plate.stroke,
@@ -292,14 +285,9 @@ function growToPoints(
 /** What a polygon covers: the fill's points, and the line's with the reach of the stroke. */
 function polygonInk(shape: PolygonShape): { x0: number; y0: number; x1: number; y1: number } {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  if (shape.slant !== undefined) {
-    // The outline moved out as far as its stroke reaches (the stroke is laid by `align`).
-    const out = strokeReach(shape.stroke);
-    growToPoints(slantedPoints(shape.width, shape.height, shape.slant, out), 0, box);
-    return box;
-  }
   // The stroke follows the points themselves unless the polygon has a line of its own.
-  const reach = shape.stroke === null ? 0 : lineReach(shape);
+  // The stroke of a slanted plate lies inside its outline: it reaches nowhere.
+  const reach = shape.stroke === null || shape.slant !== undefined ? 0 : lineReach(shape);
   growToPoints(shape.points, shape.linePoints === undefined ? reach : 0, box);
   if (shape.linePoints !== undefined) growToPoints(shape.linePoints, reach, box);
   return Number.isFinite(box.x0 + box.y0 + box.x1 + box.y1) ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };

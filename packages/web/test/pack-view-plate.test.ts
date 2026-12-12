@@ -156,23 +156,60 @@ describe('the plate of a pack text', () => {
     view.destroy();
   });
 
-  it('has a border drawn inside its slanted outline, as a rectangle has inside its box', () => {
+  it('has a border drawn inside its slanted outline: a line twice as wide, cut to the outline', () => {
     const view = new PackView();
     const stroke = { width: 2, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;
     view.update([textFrame({ plate: { ...PLATE, radius: 0, slant: 5, stroke } })], CONTEXT);
     const strokes = canvasOf(plateOf(view)!).painted.filter((entry) => entry.action === 'stroke');
     expect(strokes).toHaveLength(1);
-    // The path is the outline moved in by half the line, and the line is the stroke's width.
-    expect(strokes[0]!.lineWidth).toBe(2);
-    expect(strokes[0]!.clip).toBeNull();
-    const corners = strokes[0]!.path
-      .slice(0, 4)
-      .map((op) => op.args.map((n) => Math.round(n * 1e6) / 1e6));
-    const top = 1;
-    const shift = (Math.hypot(5, 14) / 14) * 1;
-    expect(corners[0]).toEqual([Math.round((5 * (1 - top / 14) + shift) * 1e6) / 1e6, top]);
-    expect(corners[2]![1]).toBe(13);
+    const outline = [5, 0, 28, 0, 23, 14, 0, 14];
+    const corners = (path: readonly { args: readonly number[] }[]) =>
+      path.slice(0, 4).flatMap((op) => op.args);
+    expect(strokes[0]!.lineWidth).toBe(4);
+    expect(corners(strokes[0]!.path)).toEqual(outline);
+    expect(corners(strokes[0]!.clip!)).toEqual(outline);
     view.destroy();
+  });
+
+  it('never has a border that leaves its outline, at any slant, size or width of line', () => {
+    // The line is cut to the outline, so a steep slant, a slant as wide as the plate and a line
+    // wider than the plate is thick can neither cross the outline nor spill out of it.
+    for (const width of [20, 100, 400]) {
+      for (const height of [10, 20, 60]) {
+        for (const line of [1, 4, 30]) {
+          for (const part of [0.1, 0.5, 0.9, 0.99, 1]) {
+            const slant = width * part;
+            const view = new PackView();
+            const stroke = { width: line, colour: WHITE };
+            view.update(
+              [textFrame({ plate: { ...PLATE, width, height, radius: 0, slant, stroke } })],
+              CONTEXT,
+            );
+            const strokes = canvasOf(plateOf(view)!).painted.filter(
+              (entry) => entry.action === 'stroke',
+            );
+            const label = `${width}x${height} slant ${slant} line ${line}`;
+            expect(strokes, label).toHaveLength(1);
+            expect(strokes[0]!.lineWidth, label).toBe(2 * line);
+            expect(strokes[0]!.clip, label).not.toBeNull();
+            expect(
+              strokes[0]!.clip!.slice(0, 4).map((op) => op.args),
+              label,
+            ).toEqual([
+              [slant, 0],
+              [width, 0],
+              [width - slant, height],
+              [0, height],
+            ]);
+            expect(
+              strokes[0]!.path.slice(0, 4).map((op) => op.args),
+              label,
+            ).toEqual(strokes[0]!.clip!.slice(0, 4).map((op) => op.args));
+            view.destroy();
+          }
+        }
+      }
+    }
   });
 
   it('has a border drawn inside its box', () => {

@@ -15,8 +15,8 @@ import type { TextMetrics } from './text-measure.ts';
  * when it has a width (then it is the node's width and starts at the node's left edge); its
  * height is `height`, or the lines' block plus the padding above and below. It is centred on the
  * lines, wherever the alignment put them, and its corners are held to half its short side. A
- * `slant` makes it a parallelogram (and its corners square, with or without a stroke), held to
- * the plate's width. Null
+ * `slant` makes it a parallelogram (and its corners square, with or without a stroke), held to the
+ * plate's width. Null
  * where the plate's fill is not a paint.
  */
 export function plateOf(

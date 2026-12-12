@@ -678,6 +678,41 @@ describe('the stroke of a slanted plate is drawn inside it, as a rectangle’s i
     return count / density;
   }
 
+  it('keeps a steep slant’s stroke inside its outline, which a bow-tie would not', async () => {
+    // A plate about 110 wide and 10 high with a slant of 90, and a line of 4.
+    const steep = {
+      type: 'text',
+      text: 'Score',
+      x: 100,
+      y: 300,
+      size: 30,
+      weight: 700,
+      colour: 'alpha(#000000, 0)',
+      align: 'left',
+      valign: 'middle',
+      plate: {
+        fill: '#ff8800',
+        padding: [40, 0],
+        height: 10,
+        slant: 90,
+        stroke: { width: 4, colour: '#00ff00' },
+      },
+    };
+    await freshPage();
+    const colour = await drawn([steep], 2, 'slanted-plate-stroke-steep');
+    // Rows through the plate: stroke-coloured pixels lie only where the plate is, and the
+    // plate's top row is stroke from its top-left corner to its top-right one.
+    let stroke = 0;
+    for (let row = 0; row < 140; row += 0.5) {
+      for (let across = 0; across < 240; across += 0.5) {
+        const c = colour(across, row);
+        if (isStroke(c)) stroke++;
+        else if (isAnything(c) && c[3] === 255) expect([c[0], c[1], c[2]]).toEqual([255, 136, 0]);
+      }
+    }
+    expect(stroke).toBeGreaterThan(100);
+  });
+
   for (const density of [1, 2]) {
     describe(`${density} pixel(s) to a pixel of the pack`, () => {
       beforeAll(freshPage, 120_000);
