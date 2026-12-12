@@ -7,7 +7,7 @@
 
 import {
   MAX_BADGE_LIST,
-  isReplayRank,
+  isReplayGrade,
   isSettingValue,
   normalizeMods,
   websitePictureKind,
@@ -272,7 +272,7 @@ export function mapScore(value: unknown): OsuScore {
     statistics: mapStatistics(score.statistics),
     maxCombo: count(score.max_combo, 'score.max_combo'),
     accuracy: Math.min(1, Math.max(0, accuracy)),
-    rank: isReplayRank(rank) ? rank : 'F',
+    rank: isReplayGrade(rank) ? rank : 'F',
     pp: pp === undefined || pp === null ? null : finite(pp, 'score.pp'),
     totalScore: count(score.total_score, 'score.total_score'),
     legacyTotalScore: stable ? count(score.legacy_total_score, 'score.legacy_total_score') : null,

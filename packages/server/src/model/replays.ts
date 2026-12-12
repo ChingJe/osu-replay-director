@@ -19,7 +19,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   isMd5Hex,
-  isReplayRank,
+  isReplayGrade,
   isSettingValue,
   parseOsr,
   replayContinuesAfterFail,
@@ -144,7 +144,7 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
   if (apiScoreId === null) return null;
   const { rank, accuracy, continuedAfterFail } = value;
   if (continuedAfterFail !== undefined && continuedAfterFail !== true) return null;
-  if (rank !== undefined && !isReplayRank(rank)) return null;
+  if (rank !== undefined && !isReplayGrade(rank)) return null;
   if (accuracy !== undefined && !(isFiniteNumber(accuracy) && accuracy >= 0 && accuracy <= 1)) {
     return null;
   }

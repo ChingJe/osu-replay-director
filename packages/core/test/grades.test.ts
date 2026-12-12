@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  REPLAY_RANKS,
+  REPLAY_GRADES,
   formatAccuracy,
   gradeLetter,
-  isReplayRank,
-  rankOfGrade,
+  isReplayGrade,
+  replayGradeOf,
   replayAccuracy,
   replayHitCounts,
 } from '../src/grades.ts';
@@ -14,22 +14,22 @@ const counts = { n300: 90, n100: 8, n50: 1, geki: 20, katu: 3, miss: 1 };
 
 describe('grades', () => {
   it('lists every grade once, best first, and recognises only those', () => {
-    expect(REPLAY_RANKS).toEqual(['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F']);
-    for (const rank of REPLAY_RANKS) expect(isReplayRank(rank)).toBe(true);
+    expect(REPLAY_GRADES).toEqual(['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F']);
+    for (const grade of REPLAY_GRADES) expect(isReplayGrade(grade)).toBe(true);
     for (const value of ['x', 'SS', 'SSH', '', null, 1, undefined]) {
-      expect(isReplayRank(value)).toBe(false);
+      expect(isReplayGrade(value)).toBe(false);
     }
   });
 
   it('names the rules’ grades as replay files do', () => {
-    expect(rankOfGrade('SSH')).toBe('XH');
-    expect(rankOfGrade('SS')).toBe('X');
-    expect(rankOfGrade('SH')).toBe('SH');
-    expect(rankOfGrade('D')).toBe('D');
+    expect(replayGradeOf('SSH')).toBe('XH');
+    expect(replayGradeOf('SS')).toBe('X');
+    expect(replayGradeOf('SH')).toBe('SH');
+    expect(replayGradeOf('D')).toBe('D');
   });
 
   it('shows the silver grades with their letter', () => {
-    expect(REPLAY_RANKS.map(gradeLetter)).toEqual(['SS', 'SS', 'S', 'S', 'A', 'B', 'C', 'D', 'F']);
+    expect(REPLAY_GRADES.map(gradeLetter)).toEqual(['SS', 'SS', 'S', 'S', 'A', 'B', 'C', 'D', 'F']);
   });
 });
 

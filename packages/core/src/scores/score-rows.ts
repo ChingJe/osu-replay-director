@@ -13,7 +13,7 @@
  * same for both, so that they cannot drift apart.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { OsuScore } from '../api-osu.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { copyData, fail, list, object, oneOf, pattern, record } from '../field-checks.ts';
@@ -43,7 +43,7 @@ interface Named {
 }
 
 /** The grades a row can show, best first. */
-export const ROW_GRADES: readonly ReplayRank[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
+export const ROW_GRADES: readonly ReplayGrade[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
 
 /** The id an added row has inside its list. */
 const ADDED_ID = /^[A-Za-z0-9_-]{1,24}$/;
@@ -259,7 +259,7 @@ export function removeRowPictures(
 }
 
 /** The grade of a row that has only an accuracy: the usual bands, whatever the hits were. */
-export function gradeOfAccuracy(accuracy: number): ReplayRank {
+export function gradeOfAccuracy(accuracy: number): ReplayGrade {
   if (accuracy >= 1) return 'X';
   if (accuracy >= 0.95) return 'S';
   if (accuracy >= 0.9) return 'A';

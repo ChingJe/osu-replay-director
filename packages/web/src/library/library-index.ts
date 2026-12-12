@@ -14,11 +14,11 @@ import {
   foldName,
   hasSilverGrades,
   parseLibraryId,
-  rankOfGrade,
+  replayGradeOf,
   replayAccuracy,
   replayHitCounts,
 } from '@ord/core';
-import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo, ReplayRank } from '@ord/core';
+import type { BeatmapSetInfo, DifficultyInfo, ReplayInfo, ReplayGrade } from '@ord/core';
 import { BEATMAP_SOURCES } from './filter.ts';
 import type { BeatmapSource } from './filter.ts';
 
@@ -121,7 +121,7 @@ export interface IndexedReplay {
    * or n300 > 90 %; `B` when (n300 > 70 % and no miss) or n300 > 80 %; `C` when n300 > 60 %;
    * else `D`.
    */
-  readonly grade: ReplayRank;
+  readonly grade: ReplayGrade;
   /**
    * 0–1: `info.accuracy` when present, else from the header counts by stable's formula
    * (core's `accuracy`, the same as the current list's).
@@ -238,8 +238,8 @@ function compareReplays(a: IndexedReplay, b: IndexedReplay): number {
 }
 
 /** The grade of the header counts, as the player computes it (see {@link IndexedReplay.grade}). */
-function countsGrade(info: ReplayInfo): ReplayRank {
-  return rankOfGrade(computeGrade(replayHitCounts(info), hasSilverGrades(info.mods)));
+function countsGrade(info: ReplayInfo): ReplayGrade {
+  return replayGradeOf(computeGrade(replayHitCounts(info), hasSilverGrades(info.mods)));
 }
 
 /** The order in which sources are preferred for a replay of an MD5 listed in several sets. */

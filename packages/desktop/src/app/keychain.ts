@@ -93,3 +93,17 @@ function unavailable(): OrdError {
     'This system offers no keychain to keep the osu! API secret in.',
   );
 }
+
+/**
+ * An `Encryption` that makes the real one (`create`) on first use, so that nothing asks the
+ * system before the osu! API first needs the keychain.
+ */
+export function lazyEncryption(create: () => Encryption): Encryption {
+  let made: Encryption | null = null;
+  const real = (): Encryption => (made ??= create());
+  return {
+    keychain: () => real().keychain(),
+    encrypt: (text) => real().encrypt(text),
+    decrypt: (data) => real().decrypt(data),
+  };
+}

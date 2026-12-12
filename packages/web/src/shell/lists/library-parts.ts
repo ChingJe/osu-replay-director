@@ -5,7 +5,7 @@
  */
 
 import { formatAccuracy, formatStars, gradeLetter, starColor, starTextColor } from '@ord/core';
-import type { AppliedMod, ReplayRank, RulesClient } from '@ord/core';
+import type { AppliedMod, ReplayGrade, RulesClient } from '@ord/core';
 import { el } from '../../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../../library/library-index.ts';
 import { icon } from '../../ui/icons.ts';
@@ -68,7 +68,7 @@ export function difficultyDots(
 }
 
 /** A grade badge (`SS`, silver for XH/SH with HD or FL; `F` for a failed play). */
-export function gradeBadge(grade: ReplayRank, large = false): HTMLElement {
+export function gradeBadge(grade: ReplayGrade, large = false): HTMLElement {
   return el('span', {
     class: `grade g-${grade}${large ? ' grade--lg' : ''}`,
     text: gradeLetter(grade),

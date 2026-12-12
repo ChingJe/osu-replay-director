@@ -10,15 +10,14 @@ import type { AddableThumbnailType, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
 import { layerRow } from '../ui/layer-row.ts';
 import type { LayerDrag } from '../ui/layer-row.ts';
-import { undrawnBadge } from './render.ts';
-import type { ThumbnailScene } from './render.ts';
+import type { EditorScene } from './render.ts';
 
 /** The id the style's own row is selected by (a layer's id is `user-` and a number). */
 export const STYLE_LAYER = 'style';
 
 export interface LibraryColumnConfig {
   /** The scene drawn now. */
-  scene(): ThumbnailScene;
+  scene(): EditorScene;
   /** The selected layer's id, or {@link STYLE_LAYER}. */
   selected(): string;
   select(id: string): void;
@@ -132,7 +131,7 @@ export class LibraryColumn {
 
   private layerRow(element: ThumbnailElement): HTMLElement {
     const { config } = this;
-    const undrawn = undrawnBadge(element, config.scene().data);
+    const undrawn = config.scene().undrawn.get(element.id) ?? null;
     return layerRow({
       id: element.id,
       name: element.name,

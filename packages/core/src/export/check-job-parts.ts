@@ -3,7 +3,7 @@
  * audio and the output (see `validate.ts`).
  */
 
-import { REPLAY_RANKS } from '../grades.ts';
+import { REPLAY_GRADES } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
 import { LOCAL_ROW_LIMITS, LOCAL_ROW_SOURCES } from '../widgets/local-rows.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
@@ -245,7 +245,7 @@ function checkLocalRow(value: unknown, path: string): string {
   number(fields.accuracy, `${path}.accuracy`, 0, 1);
   integer(fields.combo, `${path}.combo`, combo.min, combo.max);
   integer(fields.misses, `${path}.misses`, misses.min, misses.max);
-  oneOf(fields.grade, `${path}.grade`, REPLAY_RANKS);
+  oneOf(fields.grade, `${path}.grade`, REPLAY_GRADES);
   if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
   if (fields.scoreId !== undefined) {
     integer(fields.scoreId, `${path}.scoreId`, scoreId.min, scoreId.max);

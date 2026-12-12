@@ -9,7 +9,7 @@
  * never in the video.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
@@ -101,7 +101,7 @@ export interface SceneData {
     accuracy: number;
     maxCombo: number;
     counts: HitCounts;
-    grade: ReplayRank;
+    grade: ReplayGrade;
     /** null until computed (or for a failed play, which the website gives none; see `failed`). */
     pp: number | null;
     fcPp: number | null;

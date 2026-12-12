@@ -11,9 +11,8 @@ import path from 'node:path';
 import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
+  builtinAsLayoutPreset,
   LAYOUT_PRESET_FILE_EXTENSION,
-  LAYOUT_PRESET_FORMAT,
-  LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   SCENE_KINDS,
   checkLayoutPreset,
@@ -23,7 +22,6 @@ import {
   skinByName,
 } from '@ord/core';
 import type {
-  BuiltinLayoutPreset,
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetImportPreview,
@@ -80,31 +78,6 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   return [...ids]
     .filter((id) => id.startsWith('builtin:') && BUILTIN_STYLES.get(id) === undefined)
     .sort();
-}
-
-/**
- * A built-in layout preset as a layout preset, so that the command line applies it as the app
- * does (the same parts, as a saved layout preset's are applied). Built-in ones have no skin,
- * export settings, files or style packs. The manifest is only a stand-in: it is never saved or
- * shown.
- */
-function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPreset {
-  const { tracks, scenes, thumb } = builtin.parts;
-  return {
-    format: LAYOUT_PRESET_FORMAT,
-    version: LAYOUT_PRESET_FORMAT_VERSION,
-    manifest: {
-      name: builtin.name,
-      author: '',
-      createdAt: new Date(0).toISOString(),
-      appVersion: 'builtin',
-      description: builtin.description,
-      baseLayoutPreset: builtin.id,
-    },
-    parts: structuredClone({ tracks, scenes, ...(thumb === undefined ? {} : { thumb }) }),
-    assets: [],
-    stylePacks: [],
-  };
 }
 
 /**

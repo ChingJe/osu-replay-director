@@ -4,14 +4,14 @@
  * counts and accuracy, and the accuracy written to two decimals.
  */
 
-import type { ReplayInfo, ReplayRank } from './api-library.ts';
+import type { ReplayInfo, ReplayGrade } from './api-library.ts';
 import type { HitCounts } from './rules/results.ts';
 import { accuracy } from './rules/stable/scoring.ts';
 import type { Grade } from './rules/types.ts';
 import type { RulesClient } from './types.ts';
 
 /** Every grade, best first: XH and SH are the silver SS and S (with HD or FL); F is a failed play. */
-export const REPLAY_RANKS: readonly ReplayRank[] = Object.freeze([
+export const REPLAY_GRADES: readonly ReplayGrade[] = Object.freeze([
   'XH',
   'X',
   'SH',
@@ -23,18 +23,18 @@ export const REPLAY_RANKS: readonly ReplayRank[] = Object.freeze([
   'F',
 ] as const);
 
-// Fails to compile when a grade is added to ReplayRank but not to REPLAY_RANKS.
-type MissingRanks = Exclude<ReplayRank, (typeof REPLAY_RANKS)[number]>;
-const allRanksListed: [MissingRanks] extends [never] ? true : false = true;
-void allRanksListed;
+// Fails to compile when a grade is added to ReplayGrade but not to REPLAY_GRADES.
+type MissingGrades = Exclude<ReplayGrade, (typeof REPLAY_GRADES)[number]>;
+const allGradesListed: [MissingGrades] extends [never] ? true : false = true;
+void allGradesListed;
 
-/** True for one of the grades of {@link REPLAY_RANKS}. */
-export function isReplayRank(value: unknown): value is ReplayRank {
-  return (REPLAY_RANKS as readonly unknown[]).includes(value);
+/** True for one of the grades of {@link REPLAY_GRADES}. */
+export function isReplayGrade(value: unknown): value is ReplayGrade {
+  return (REPLAY_GRADES as readonly unknown[]).includes(value);
 }
 
 /** Core's grades (`Grade`) under the names replay files use. */
-const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = Object.freeze({
+const REPLAY_GRADE_OF: Readonly<Record<Grade, ReplayGrade>> = Object.freeze({
   SSH: 'XH',
   SS: 'X',
   SH: 'SH',
@@ -47,15 +47,15 @@ const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = Object.freeze({
 });
 
 /** The replay file name of a grade the rules computed. */
-export function rankOfGrade(grade: Grade): ReplayRank {
-  return RANK_OF_GRADE[grade];
+export function replayGradeOf(grade: Grade): ReplayGrade {
+  return REPLAY_GRADE_OF[grade];
 }
 
 /** The letter shown for a grade: SS for X and XH, S for SH (the silver ones keep their letter). */
-export function gradeLetter(rank: ReplayRank): string {
-  if (rank === 'X' || rank === 'XH') return 'SS';
-  if (rank === 'SH') return 'S';
-  return rank;
+export function gradeLetter(grade: ReplayGrade): string {
+  if (grade === 'X' || grade === 'XH') return 'SS';
+  if (grade === 'SH') return 'S';
+  return grade;
 }
 
 /** A replay's judgement counts (from its header) in the form the rules count them. */
