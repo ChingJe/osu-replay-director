@@ -15,7 +15,7 @@ export interface ProcessInfo {
 }
 
 /** How long one listing on Windows may take before it is given up (and its PowerShell ended). */
-export const LIST_TIMEOUT_MS = 15_000;
+const LIST_TIMEOUT_MS = 15_000;
 
 /**
  * How many times a listing that was ended for time is asked in all (the first time and one more).
