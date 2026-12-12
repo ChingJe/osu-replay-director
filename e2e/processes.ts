@@ -22,7 +22,7 @@ const LIST_TIMEOUT_MS = 15_000;
  * One listing normally takes about two seconds; an occasional one on a busy machine takes far
  * longer, and asking again usually finds it quick.
  */
-export const LIST_ATTEMPTS = 2;
+const LIST_ATTEMPTS = 2;
 
 /**
  * The longest one call of `programProcesses` can take: every attempt used up its whole time.
@@ -88,6 +88,24 @@ export function parseWindowsList(output: string): ProcessInfo[] {
   }));
 }
 
+/** What `execFile` tells of a command that did not end well. */
+export interface CommandFailure {
+  readonly message: string;
+  readonly killed?: boolean;
+  readonly signal?: NodeJS.Signals | null;
+}
+
+/**
+ * The error of a listing whose PowerShell did not end well. When its time is up, `execFile` ends
+ * it with a signal and marks it as killed (on Windows too). A query that failed has an exit code
+ * and no signal; a missing PowerShell and an output over the limit have neither.
+ */
+export function listingError(failure: CommandFailure, stderr: string): Error {
+  if (failure.killed === true && failure.signal != null)
+    return new ProcessListTimeoutError(LIST_TIMEOUT_MS, stderr.trim());
+  return new Error(`The processes could not be listed: ${failure.message} ${stderr}`);
+}
+
 /** Runs the PowerShell command, giving up (and ending it) after `LIST_TIMEOUT_MS`. */
 function runPowerShell(command: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -101,11 +119,8 @@ function runPowerShell(command: string): Promise<string> {
         timeout: LIST_TIMEOUT_MS,
       },
       (error, stdout, stderr) => {
-        if (!error) resolve(stdout);
-        // `execFile` ends the child with a signal when its time is up and marks it as killed.
-        else if (error.killed === true && error.signal != null)
-          reject(new ProcessListTimeoutError(LIST_TIMEOUT_MS, stderr.trim()));
-        else reject(new Error(`The processes could not be listed: ${error.message} ${stderr}`));
+        if (error) reject(listingError(error, stderr));
+        else resolve(stdout);
       },
     );
   });
@@ -163,6 +178,5 @@ export function matchProcesses(
  * line mentions `marker`, such as a folder only this test uses. Takes at most `MAX_LISTING_MS`.
  */
 export async function programProcesses(program: string, marker: string): Promise<ProcessInfo[]> {
-  const wanted = program.toLowerCase().replace(/\.exe$/, '');
-  return matchProcesses(await runningProcesses(wanted), program, marker);
+  return matchProcesses(await runningProcesses(program), program, marker);
 }

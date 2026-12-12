@@ -128,18 +128,24 @@ describeWithFfmpeg('a conversion that is stopped', () => {
   );
 
   describe('closing the application meanwhile', () => {
-    it('asks first, and keeps converting when the answer is Cancel', async () => {
-      await startConversion();
-      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
-      await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
-      expect(await page.textContent(`${QUIT_QUESTION} .dialog__head`)).toContain(
-        '1 import will be cancelled',
-      );
-      await page.click(`${QUIT_QUESTION} [data-action="cancel"]`);
-      await page.waitForSelector(QUIT_QUESTION, { state: 'detached' });
-      expect(await page.locator('[data-job]').count()).toBe(1);
-      expect(await ffmpegProcesses()).not.toHaveLength(0);
-    });
+    it(
+      'asks first, and keeps converting when the answer is Cancel',
+      async () => {
+        await startConversion();
+        await launched.app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0]!.close(),
+        );
+        await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
+        expect(await page.textContent(`${QUIT_QUESTION} .dialog__head`)).toContain(
+          '1 import will be cancelled',
+        );
+        await page.click(`${QUIT_QUESTION} [data-action="cancel"]`);
+        await page.waitForSelector(QUIT_QUESTION, { state: 'detached' });
+        expect(await page.locator('[data-job]').count()).toBe(1);
+        expect(await ffmpegProcesses()).not.toHaveLength(0);
+      },
+      120_000 + LISTING_ROOM_MS,
+    );
 
     it(
       'ends the application and ffmpeg when the answer is Quit anyway',
