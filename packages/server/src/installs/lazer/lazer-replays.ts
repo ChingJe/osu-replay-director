@@ -6,7 +6,7 @@
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseOsr } from '@ord/core';
+import { readOsrHeader } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import { readReplayFile } from '../../model/replay-file.ts';
 import { isRecord } from '../../fs/json-guards.ts';
@@ -92,7 +92,7 @@ export async function readLazerReplays(
           lazerFilePath(options.root, score.hash),
           options.maxReplayBytes,
         );
-        info = describeReplay(parseOsr(bytes), score.fileName);
+        info = describeReplay(readOsrHeader(bytes), score.fileName);
         readNow++;
       } catch (error) {
         if (!options.reported?.has(score.hash)) {

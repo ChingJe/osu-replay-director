@@ -21,10 +21,16 @@ import {
   isMd5Hex,
   isReplayGrade,
   isSettingValue,
-  parseOsr,
+  readOsrHeader,
   replayContinuesAfterFail,
 } from '@ord/core';
-import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
+import type {
+  AppliedMod,
+  ModSettingValue,
+  ReplayCounts,
+  ReplayHeader,
+  ReplayInfo,
+} from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { readReplayFile } from './replay-file.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
@@ -69,7 +75,7 @@ export function replayFileName(id: string): string {
  * What the library keeps of a parsed replay. A beatmap MD5 that is not 32
  * hexadecimal digits cannot match any difficulty and is kept as null.
  */
-export function describeReplay(replay: Replay, fileName: string): StoredReplay {
+export function describeReplay(replay: ReplayHeader, fileName: string): StoredReplay {
   const md5 = replay.beatmapMd5?.toLowerCase() ?? null;
   const stored: StoredReplay = {
     fileName,
@@ -299,7 +305,7 @@ export class ReplayLibrary {
       try {
         const bytes = await readReplayFile(path.join(this.dir, fileName), this.maxBytes);
         const hints = oldHints.get(id);
-        const stored = describeReplay(parseOsr(bytes), hints?.fileName ?? fileName);
+        const stored = describeReplay(readOsrHeader(bytes), hints?.fileName ?? fileName);
         if (hints?.apiScoreId !== undefined) stored.apiScoreId = hints.apiScoreId;
         replays.set(id, stored);
       } catch (error) {
