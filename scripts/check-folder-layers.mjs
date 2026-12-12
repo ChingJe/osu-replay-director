@@ -1,274 +1,121 @@
-// Fails when the layering of the folders in a package's src (packages/core, web, server and desktop) is
-// not the one in the package's folder-tiers.json, which lists every folder once, lowest tier first:
-//  - a folder of src that the table does not list (or a listed folder that is gone); in core, also
-//    a module at the top of src that the table lists in no tier (core's modules are part of its tiers);
-//  - a tier's noRestrictedImports override in biome.jsonc that does not ban exactly the folders
-//    of the tiers above it (or is missing), or the override of the modules at the top of src, or
-//    that does not ban exactly the other packages the package may not import (core also keeps its
-//    package-wide override, and its ban on Node.js modules);
-//  - an interface tier that is followed by one that is not;
-//  - a folder that the package's own layering paragraph in docs/architecture.md does not name.
+// Fails when a file of packages/* imports what the layering of the repository does not allow. It
+// reads the imports of every source file itself (`import`, `import type`, `export ... from`, a
+// side-effect `import 'x'` and a dynamic `import()`), so the table is the only list of the layers:
+//  - packages/<name>/folder-tiers.json lists the folders of that package's src, lowest tier first.
+//    A file may import only the folders of its own tier and the ones below it, and not the folders
+//    that the table bans for its tier (types count). A folder, or in core a module at the top of src,
+//    that is in no tier, in two tiers, or listed but gone, fails too, and so does a docs/architecture.md
+//    paragraph that does not name every folder of a package;
+//  - packages/import-bans.json lists what each package may not import: other packages (by name and
+//    by a path into their src or test folders), modules such as electron and pixi.js, its own name,
+//    and in core and web Node.js modules.
 // The render window's page check in packages/web/vite.config.ts reads the web table itself.
-import { readFileSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { builtinModules } from 'node:module';
+import { existsSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { root } from './lib.mjs';
+import { fileURLToPath } from 'node:url';
+import { findImports } from './read-imports.mjs';
 
-/** The packages whose folders are layered. */
-const PACKAGES = ['core', 'web', 'server', 'desktop'];
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist']);
+const NODE_MODULES = new Set(builtinModules);
 
-/** The entry that tells an override's group of banned packages from its group of banned folders. */
-const PACKAGE_MARKER = {
-  core: 'electron',
-  web: 'electron',
-  server: 'electron',
-  desktop: '@ord/web',
-};
+/** A table entry written with `*` as a pattern for a module name. */
+const matches = (pattern, name) =>
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(name);
 
-/** What each override of a package bans besides folders: the packages (and modules) it may not import. */
-const PACKAGE_BANS = {
-  core: [
-    '@ord/server',
-    '@ord/server/**',
-    '**/server/src/**',
-    '**/server/test/**',
-    '@ord/desktop',
-    '@ord/desktop/**',
-    '**/desktop/src/**',
-    '**/desktop/test/**',
-    '@ord/web',
-    '@ord/web/**',
-    '**/web/src/**',
-    '**/web/test/**',
-    '@ord/builtin-skin',
-    '@ord/builtin-skin/**',
-    '**/builtin-skin/src/**',
-    '**/builtin-skin/test/**',
-    'electron',
-    'pixi.js',
-  ],
-  web: [
-    '@ord/server',
-    '@ord/server/**',
-    '**/server/src/**',
-    '**/server/test/**',
-    '@ord/desktop',
-    '@ord/desktop/**',
-    '**/desktop/src/**',
-    '**/desktop/test/**',
-    '@ord/builtin-skin',
-    '@ord/builtin-skin/**',
-    '**/builtin-skin/src/**',
-    '**/builtin-skin/test/**',
-    'electron',
-  ],
-  server: [
-    '@ord/desktop',
-    '@ord/desktop/**',
-    '**/desktop/src/**',
-    '**/desktop/test/**',
-    '@ord/web',
-    '@ord/web/**',
-    '**/web/src/**',
-    '**/web/test/**',
-    '@ord/builtin-skin',
-    '@ord/builtin-skin/**',
-    '**/builtin-skin/src/**',
-    '**/builtin-skin/test/**',
-    'electron',
-    'pixi.js',
-  ],
-  desktop: [
-    '@ord/web',
-    '@ord/web/**',
-    '**/web/src/**',
-    '**/web/test/**',
-    '**/builtin-skin/src/**',
-    '**/builtin-skin/test/**',
-    'pixi.js',
-  ],
-};
+const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
+const slashes = (file) => file.split(path.sep).join('/');
 
-/** What the files of a package's src ban: the package bans, and in core its own package name too. */
-const srcBansOf = (name) =>
-  name === 'core' ? [...PACKAGE_BANS.core, '@ord/core', '@ord/core/**'] : PACKAGE_BANS[name];
-
-const problems = [];
-
-/** Biome's configuration is JSON with comments and trailing commas; this reads it as data. */
-function parseJsonc(text) {
-  let out = '';
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inString) {
-      out += c;
-      if (c === '\\') out += text[++i];
-      else if (c === '"') inString = false;
-    } else if (c === '"') {
-      inString = true;
-      out += c;
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++;
-      out += '\n';
-    } else {
-      out += c;
-    }
+/** Every source file below a folder, as absolute paths. */
+async function sourceFiles(dir) {
+  const files = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!SKIPPED_FOLDERS.has(entry.name))
+        files.push(...(await sourceFiles(path.join(dir, entry.name))));
+    } else if (SOURCE_FILE.test(entry.name)) files.push(path.join(dir, entry.name));
   }
-  return JSON.parse(out.replace(/,(\s*[\]}])/g, '$1'));
+  return files;
 }
 
-const biome = parseJsonc(readFileSync(path.join(root, 'biome.jsonc'), 'utf8'));
-// A checkout with Windows line endings must read like any other: paragraphs end at a blank line.
-const architecture = readFileSync(path.join(root, 'docs', 'architecture.md'), 'utf8').replace(
-  /\r\n/g,
-  '\n',
-);
+/** Whether `specifier` is the module `name` or one of its subpaths. */
+const isModule = (specifier, name) => specifier === name || specifier.startsWith(`${name}/`);
 
-/** Checks the folders of one package against its table, the overrides and docs/architecture.md. */
-async function checkPackage(name) {
-  const problemsBefore = problems.length;
-  const SRC = `packages/${name}/src`;
-  const srcBans = srcBansOf(name);
-  const table = JSON.parse(
-    readFileSync(path.join(root, 'packages', name, 'folder-tiers.json'), 'utf8'),
-  );
-  const listed = table.tiers.flatMap((tier) => tier.folders);
-  const duplicates = listed.filter((folder, i) => listed.indexOf(folder) !== i);
-  for (const folder of new Set(duplicates))
-    problems.push(`folder-tiers.json lists "${folder}" twice.`);
-
-  // (a) The folders of src are the listed ones.
-  const actual = (await readdir(path.join(root, SRC), { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  for (const folder of actual) {
-    if (!listed.includes(folder)) {
-      problems.push(
-        `${SRC}/${folder}/ is in no tier of packages/${name}/folder-tiers.json. Add it to the tier it belongs to, and add its override to biome.jsonc.`,
-      );
-    }
-  }
-  for (const folder of listed) {
-    if (!actual.includes(folder)) {
-      problems.push(`folder-tiers.json lists "${folder}", which is not a folder of ${SRC}.`);
-    }
-  }
-
-  // In core the modules at the top of src belong to the tiers: each one is in a tier (or an entry).
+/**
+ * The problems of one package's table: folders and modules that are in no tier, in two, or gone.
+ * @returns {string[]}
+ */
+async function checkTable(name, table, srcDir) {
+  const problems = [];
+  const src = `packages/${name}/src`;
   const tiered = table.topLevelFiles === 'tiered';
   const entries = table.entries ?? [];
+  const listed = table.tiers.flatMap((tier) => tier.folders);
+  for (const folder of new Set(listed.filter((folder, i) => listed.indexOf(folder) !== i))) {
+    problems.push(`packages/${name}/folder-tiers.json lists "${folder}" twice.`);
+  }
+  const dirEntries = await readdir(srcDir, { withFileTypes: true });
+  const actual = dirEntries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  for (const folder of actual.filter((folder) => !listed.includes(folder))) {
+    problems.push(
+      `${src}/${folder}/ is in no tier of packages/${name}/folder-tiers.json. Add it to the tier it belongs to.`,
+    );
+  }
+  for (const folder of listed.filter((folder) => !actual.includes(folder))) {
+    problems.push(
+      `packages/${name}/folder-tiers.json lists "${folder}", which is not a folder of ${src}.`,
+    );
+  }
+
+  // In core the modules at the top of src belong to the tiers; elsewhere a tier may list some too.
+  const tierFiles = table.tiers.flatMap((tier) => tier.files ?? []);
+  const patterns = [...tierFiles, ...entries];
+  const actualFiles = dirEntries
+    .filter((entry) => entry.isFile() && SOURCE_FILE.test(entry.name))
+    .map((entry) => entry.name);
   if (tiered) {
-    const patterns = [...table.tiers.flatMap((tier) => tier.files ?? [])];
-    const actualFiles = (await readdir(path.join(root, SRC), { withFileTypes: true }))
-      .filter((entry) => entry.isFile() && /\.(ts|mts|cts|tsx)$/.test(entry.name))
-      .map((entry) => entry.name);
-    const matches = (pattern, file) =>
-      new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '.*')}$`).test(file);
     for (const file of actualFiles) {
-      const hits = [...patterns, ...entries].filter((pattern) => matches(pattern, file));
+      const hits = patterns.filter((pattern) => matches(pattern, file));
       if (hits.length === 0) {
         problems.push(
-          `${SRC}/${file} is in no tier of packages/${name}/folder-tiers.json. Add it to the tier it belongs to.`,
+          `${src}/${file} is in no tier of packages/${name}/folder-tiers.json. Add it to the tier it belongs to.`,
         );
       } else if (hits.length > 1) {
         problems.push(
-          `${SRC}/${file} matches more than one entry of folder-tiers.json (${hits.join(', ')}); it belongs to exactly one.`,
+          `${src}/${file} matches more than one entry of folder-tiers.json (${hits.join(', ')}); it belongs to exactly one.`,
         );
       }
     }
-    for (const pattern of [...patterns, ...entries]) {
-      if (!actualFiles.some((file) => matches(pattern, file))) {
-        problems.push(`folder-tiers.json lists "${pattern}", which matches no module of ${SRC}.`);
-      }
+  }
+  for (const pattern of patterns) {
+    if (!actualFiles.some((file) => matches(pattern, file))) {
+      problems.push(
+        `packages/${name}/folder-tiers.json lists "${pattern}", which matches no module of ${src}.`,
+      );
     }
-    const filesListed = [...patterns, ...entries];
-    for (const file of filesListed.filter((file, i) => filesListed.indexOf(file) !== i)) {
-      problems.push(`folder-tiers.json lists "${file}" twice.`);
-    }
+  }
+  // A module of a tier outside core may also be an entry (the render window's entry is in a tier).
+  const counted = tiered ? patterns : tierFiles;
+  for (const file of new Set(counted.filter((file, i) => counted.indexOf(file) !== i))) {
+    problems.push(`packages/${name}/folder-tiers.json lists "${file}" twice.`);
   }
 
   // The interface tiers are the last ones: the render window's page may bundle all the others.
   let seenInterface = false;
   for (const tier of table.tiers) {
     if (tier.interface === true) seenInterface = true;
-    else if (seenInterface) {
+    else if (seenInterface)
       problems.push(`Tier "${tier.name}" is not an interface tier but follows one.`);
-    }
   }
-
-  // (b) The overrides of biome.jsonc.
-  const overrides = biome.overrides.filter((override) =>
-    override.includes.some(
-      (entry) => entry.startsWith(`${SRC}/`) || entry === `packages/${name}/**`,
-    ),
-  );
-
-  /** The sorted entries of `includes` an override should have. */
-  const sorted = (list) => [...list].sort();
-
-  /** The folders an override bans, apart from the packages the package may not import. */
-  function bannedFolders(override) {
-    const patterns = override.linter.rules.style.noRestrictedImports.options.patterns;
-    const folders = [];
-    const packages = [];
-    for (const { group } of patterns) {
-      if (group.includes(PACKAGE_MARKER[name])) packages.push(...group);
-      else folders.push(...group);
-    }
-    return { folders, packages };
-  }
-
-  /** Checks that the override with exactly these `includes` bans exactly the patterns `want`. */
-  function checkOverride(label, includes, want, packageBans = PACKAGE_BANS[name]) {
-    const override = overrides.find(
-      (entry) =>
-        JSON.stringify(sorted(entry.includes)) === JSON.stringify(sorted(includes)) &&
-        entry.linter?.rules?.style?.noRestrictedImports !== undefined,
-    );
-    if (override === undefined) {
-      problems.push(`biome.jsonc has no override for ${label} (includes ${includes.join(', ')}).`);
-      return;
-    }
-    const found = bannedFolders(override);
-    for (const pattern of packageBans) {
-      if (!found.packages.includes(pattern)) {
-        problems.push(`biome.jsonc: the override for ${label} must ban ${pattern}.`);
-      }
-    }
-    for (const pattern of found.packages) {
-      if (!packageBans.includes(pattern)) {
-        problems.push(`biome.jsonc: the override for ${label} must not ban ${pattern}.`);
-      }
-    }
-    for (const pattern of want) {
-      if (!found.folders.includes(pattern)) {
-        problems.push(`biome.jsonc: the override for ${label} must ban ${pattern}.`);
-      }
-    }
-    for (const pattern of found.folders) {
-      if (!want.includes(pattern)) {
-        problems.push(`biome.jsonc: the override for ${label} must not ban ${pattern}.`);
-      }
-    }
-  }
-
-  // The patterns that ban a folder and a module of the tiers.
-  const folderPattern = (folder) => `**/${folder}/**`;
-  const filePattern = (file) => `**/${file}`;
-  const itemPatterns = (tier) => [
-    ...tier.folders.map(folderPattern),
-    ...(tiered ? (tier.files ?? []).map(filePattern) : []),
-  ];
 
   table.tiers.forEach((tier, index) => {
-    const above = table.tiers.slice(index + 1).flatMap(itemPatterns);
-    const allowed = (tier.allowedAbove ?? []).flatMap((item) => [
-      folderPattern(item),
-      filePattern(item),
-    ]);
+    const above = table.tiers
+      .slice(index + 1)
+      .flatMap((higher) => [...higher.folders, ...(higher.files ?? [])]);
     for (const item of tier.allowedAbove ?? []) {
-      if (!above.includes(folderPattern(item)) && !above.includes(filePattern(item))) {
+      if (!above.some((candidate) => matches(item, candidate))) {
         problems.push(`Tier "${tier.name}" allows "${item}", which is in no tier above it.`);
       }
     }
@@ -278,77 +125,202 @@ async function checkPackage(name) {
         problems.push(`Tier "${tier.name}" also bans "${folder}", which is in no tier below it.`);
       }
     }
-    const banned = [
-      ...above.filter((pattern) => !allowed.includes(pattern)),
-      ...(tier.alsoBans ?? []).map(folderPattern),
-    ];
-    if (banned.length === 0) return;
-    const includes = [
-      ...tier.folders.map((folder) => `${SRC}/${folder}/**`),
-      ...(tier.files ?? []).map((file) => `${SRC}/${file}`),
-    ];
-    checkOverride(`the tier "${tier.name}"`, includes, banned, srcBans);
   });
-  if (tiered) {
-    // The top tier bans nothing but the other packages: its override is the package-wide one.
-    checkOverride('the whole package', [`packages/${name}/**`], []);
-    // The source also may not import its own package by name (no folder pattern matches it); its tests may.
-    checkOverride('the source of the package', [`${SRC}/**`], [], srcBans);
-    const nodeOverride = biome.overrides.find(
-      (entry) =>
-        entry.includes.length === 1 &&
-        entry.includes[0] === `${SRC}/**` &&
-        entry.linter?.rules?.correctness !== undefined,
-    );
-    if (nodeOverride?.linter?.rules?.correctness?.noNodejsModules !== 'error') {
-      problems.push(
-        `biome.jsonc has no override of ${SRC}/** that sets correctness.noNodejsModules to "error".`,
-      );
-    }
-  } else {
-    checkOverride(
-      'the modules at the top of src',
-      [`${SRC}/*.ts`, ...entries.map((file) => `!${SRC}/${file}`)],
-      listed.map(folderPattern),
-    );
-  }
-
-  // The package's own layering paragraph of docs/architecture.md names every folder (folders such as
-  // `library/` exist in both packages, so the other package's paragraph does not count).
-  const start = architecture.indexOf(`Inside \`${name}\` the folders are layered`);
-  if (start === -1) {
-    problems.push(
-      `docs/architecture.md has no paragraph starting "Inside \`${name}\` the folders are layered".`,
-    );
-  } else {
-    const end = architecture.indexOf('\n\n', start);
-    const paragraph = architecture.slice(start, end === -1 ? undefined : end);
-    for (const folder of listed) {
-      if (!paragraph.includes(`\`${folder}/\``)) {
-        problems.push(
-          `docs/architecture.md does not name the folder \`${folder}/\` in its paragraph on the layers inside \`${name}\`.`,
-        );
-      }
-    }
-    for (const file of tiered ? table.tiers.flatMap((tier) => tier.files ?? []) : []) {
-      if (!paragraph.includes(`\`${file}\``)) {
-        problems.push(
-          `docs/architecture.md does not name the module \`${file}\` in its paragraph on the layers inside \`${name}\`.`,
-        );
-      }
-    }
-  }
-
-  if (problems.length === problemsBefore) {
-    console.log(
-      `${name} folder layers OK (${listed.length} folders in ${table.tiers.length} tiers).`,
-    );
-  }
+  return problems;
 }
 
-for (const name of PACKAGES) await checkPackage(name);
+/** The place of a path under src: a folder or a module at the top of src (or nothing, for src itself). */
+function unitOf(rel, folders) {
+  const segments = rel.split(path.sep).filter((segment) => segment !== '');
+  if (segments.length === 0 || segments[0] === '..') return null;
+  const [first] = segments;
+  return { name: first, isFolder: segments.length > 1 || folders.has(first) };
+}
 
-if (problems.length > 0) {
+/**
+ * The problems of the imports of one package's files against its table and its bans.
+ * @returns {Promise<{ problems: string[]; files: number; imports: number }>}
+ */
+async function checkImports(repo, name, table, bans) {
+  const problems = [];
+  const packageDir = path.join(repo, 'packages', name);
+  const srcDir = path.join(packageDir, 'src');
+  const tiers = table?.tiers ?? [];
+  const tiered = table?.topLevelFiles === 'tiered';
+  const entries = table?.entries ?? [];
+  const folders = new Set(tiers.flatMap((tier) => tier.folders));
+  const tierOf = (unit) =>
+    tiers.findIndex((tier) =>
+      unit.isFolder
+        ? tier.folders.includes(unit.name)
+        : (tiered || tier.files?.includes(unit.name)) &&
+          (tier.files ?? []).some((p) => matches(p, unit.name)),
+    );
+
+  let imports = 0;
+  const files = await sourceFiles(packageDir);
+  for (const file of files) {
+    const fromSrc = !path.relative(srcDir, file).startsWith('..');
+    const where = slashes(path.relative(repo, file));
+    const text = await readFile(file, 'utf8');
+    const own = fromSrc ? unitOf(path.relative(srcDir, file), folders) : null;
+    const ownTier = own === null ? -1 : tierOf(own);
+    for (const { specifier, line, kind } of findImports(text)) {
+      imports++;
+      const fail = (rule) => problems.push(`${where}:${line}: ${kind} of "${specifier}": ${rule}`);
+      const target = specifier.startsWith('.') ? path.resolve(path.dirname(file), specifier) : null;
+
+      // What the package may not import: by name, by path, a module, a Node.js module.
+      for (const other of [...(bans?.packages ?? []), ...(bans?.pathOnlyPackages ?? [])]) {
+        if ((bans.packages ?? []).includes(other) && isModule(specifier, `@ord/${other}`)) {
+          fail(`${name} may not import the package ${other} (${bans.why}).`);
+        }
+        const inOther = (base) =>
+          target !== null &&
+          !path.relative(path.join(repo, 'packages', other, base), target).startsWith('..');
+        if (
+          new RegExp(`(?:^|/)${other}/(?:src|test)/`).test(specifier) ||
+          inOther('src') ||
+          inOther('test')
+        ) {
+          fail(`${name} may not import the package ${other} by a path (${bans.why}).`);
+        }
+      }
+      for (const module of bans?.modules ?? []) {
+        if (isModule(specifier, module)) fail(`${name} may not import ${module} (${bans.why}).`);
+      }
+      if (fromSrc && bans?.srcOnly?.ownName === true && isModule(specifier, `@ord/${name}`)) {
+        fail(`the source of ${name} may not import its own package by name (${bans.why}).`);
+      }
+      if (
+        fromSrc &&
+        bans?.srcOnly?.nodeModules === true &&
+        (specifier.startsWith('node:') || NODE_MODULES.has(specifier))
+      ) {
+        fail(`the source of ${name} imports no Node.js module.`);
+      }
+
+      // The layers of the folders inside src.
+      if (!fromSrc || own === null || target === null || tiers.length === 0) continue;
+      const imported = unitOf(path.relative(srcDir, target), folders);
+      if (imported === null || (imported.name === own.name && imported.isFolder === own.isFolder))
+        continue;
+      if (ownTier === -1) {
+        // A module at the top of src that no tier lists: an entry may import anything, any other
+        // imports no folder (in core such a module is reported as being in no tier).
+        if (!tiered && !entries.includes(own.name) && imported.isFolder) {
+          fail(
+            `${where} is a module at the top of src, which imports no folder (it imports ${imported.name}/).`,
+          );
+        }
+        continue;
+      }
+      const importedTier = tierOf(imported);
+      if (importedTier === -1) continue;
+      const tier = tiers[ownTier];
+      const label = imported.isFolder ? `${imported.name}/` : imported.name;
+      const ownLabel = own.isFolder ? `${own.name}/` : own.name;
+      if (
+        importedTier > ownTier &&
+        !(tier.allowedAbove ?? []).some((p) => matches(p, imported.name))
+      ) {
+        fail(
+          `${ownLabel} (tier "${tier.name}") may not import ${label} of the higher tier "${tiers[importedTier].name}".`,
+        );
+      } else if (
+        importedTier < ownTier &&
+        imported.isFolder &&
+        (tier.alsoBans ?? []).includes(imported.name)
+      ) {
+        fail(
+          `${ownLabel} (tier "${tier.name}") may not import ${label}: the table bans it for this tier.`,
+        );
+      }
+    }
+  }
+  return { problems, files: files.length, imports };
+}
+
+/** The package's paragraph of docs/architecture.md on its layers names every folder and module of its table. */
+function checkDocs(name, table, architecture) {
+  const problems = [];
+  const start = architecture.indexOf(`Inside \`${name}\` the folders are layered`);
+  if (start === -1) {
+    return [
+      `docs/architecture.md has no paragraph starting "Inside \`${name}\` the folders are layered".`,
+    ];
+  }
+  const end = architecture.indexOf('\n\n', start);
+  const paragraph = architecture.slice(start, end === -1 ? undefined : end);
+  for (const folder of table.tiers.flatMap((tier) => tier.folders)) {
+    if (!paragraph.includes(`\`${folder}/\``)) {
+      problems.push(
+        `docs/architecture.md does not name the folder \`${folder}/\` in its paragraph on the layers inside \`${name}\`.`,
+      );
+    }
+  }
+  const tiered = table.topLevelFiles === 'tiered';
+  for (const file of tiered ? table.tiers.flatMap((tier) => tier.files ?? []) : []) {
+    if (!paragraph.includes(`\`${file}\``)) {
+      problems.push(
+        `docs/architecture.md does not name the module \`${file}\` in its paragraph on the layers inside \`${name}\`.`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Checks every package under `repo`.
+ * @param {string} repo the root of the repository
+ * @param {{ docs?: boolean }} [options] `docs: false` skips the check of docs/architecture.md
+ * @returns {Promise<{ problems: string[]; summary: string[] }>}
+ */
+export async function checkLayers(repo, { docs = true } = {}) {
+  const problems = [];
+  const summary = [];
+  const bans = await readJson(path.join(repo, 'packages', 'import-bans.json'));
+  const packages = (await readdir(path.join(repo, 'packages'), { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name))
+    .map((entry) => entry.name);
+  for (const name of Object.keys(bans).filter((key) => key !== 'comment')) {
+    if (!packages.includes(name))
+      problems.push(`packages/import-bans.json lists "${name}", which is not a package.`);
+  }
+  const architecture = docs
+    ? (await readFile(path.join(repo, 'docs', 'architecture.md'), 'utf8')).replace(/\r\n/g, '\n')
+    : '';
+  for (const name of packages) {
+    if (bans[name] === undefined) {
+      problems.push(
+        `packages/${name} has no entry in packages/import-bans.json (an empty one if it may import anything).`,
+      );
+      continue;
+    }
+    const tableFile = path.join(repo, 'packages', name, 'folder-tiers.json');
+    const table = existsSync(tableFile) ? await readJson(tableFile) : undefined;
+    const before = problems.length;
+    if (table !== undefined) {
+      problems.push(...(await checkTable(name, table, path.join(repo, 'packages', name, 'src'))));
+      if (docs) problems.push(...checkDocs(name, table, architecture));
+    }
+    const result = await checkImports(repo, name, table, bans[name]);
+    problems.push(...result.problems);
+    if (problems.length === before) {
+      const layers =
+        table === undefined
+          ? 'no folder tiers'
+          : `${table.tiers.flatMap((t) => t.folders).length} folders in ${table.tiers.length} tiers`;
+      summary.push(`${name} OK (${layers}; ${result.imports} imports in ${result.files} files).`);
+    }
+  }
+  return { problems, summary };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { root } = await import('./lib.mjs');
+  const { problems, summary } = await checkLayers(root);
+  for (const line of summary) console.log(line);
   for (const problem of problems) console.error(problem);
-  process.exitCode = 1;
+  if (problems.length > 0) process.exitCode = 1;
 }
