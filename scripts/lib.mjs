@@ -71,6 +71,7 @@ function endTree(child) {
     spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
       stdio: 'ignore',
       windowsHide: true,
+      timeout: 5000,
     });
   }
   child.kill('SIGKILL');

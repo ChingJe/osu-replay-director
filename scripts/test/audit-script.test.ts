@@ -83,6 +83,10 @@ describe('judgeAudit', () => {
       const coded = { error: { code, summary: `request failed: ${code}`, detail: '' } };
       expect(judgeAudit(JSON.stringify(coded)).verdict, code).toBe('offline');
     }
+    const noCode = {
+      error: { summary: 'network timeout at: https://registry.example/', detail: '' },
+    };
+    expect(judgeAudit(JSON.stringify(noCode)).verdict).toBe('offline');
     const certificate = {
       error: { code: 'CERT_HAS_EXPIRED', summary: 'certificate has expired', detail: '' },
     };
