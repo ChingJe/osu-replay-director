@@ -57,7 +57,7 @@ function badgeStateOf(element: Readonly<BadgeElement>, data: Readonly<ThumbnailD
  * when it is not drawn, else null. A layer the user hid is not one (hiding is their choice, not a
  * fact of the data).
  */
-export function undrawnBadge(
+function undrawnBadge(
   element: Readonly<ThumbnailElement>,
   data: Readonly<ThumbnailData>,
 ): UndrawnState | null {
