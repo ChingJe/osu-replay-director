@@ -101,6 +101,11 @@ function barsGraph(
             id: 'title-words',
             x: title.x,
             width: `${FIT_WIDTH} - ${title.x}`,
+            // The words are as wide as they are; a title that comes out wider than the graph
+            // (a wider font than the set was made for, capitals) is drawn smaller as a whole.
+            hug: true,
+            fitWidth: `${FIT_WIDTH} - ${title.x}`,
+            origin: [0, '50%'],
             layout: { direction: 'row', gap: 14, align: 'start' },
             children: [
               {
