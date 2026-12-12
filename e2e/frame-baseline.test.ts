@@ -20,6 +20,7 @@ import {
   parseShorter,
   pictureFrames,
   readCases,
+  screenProblems,
   sameDuration,
   windowsContain,
   windowsWithin,
@@ -275,6 +276,28 @@ describe('readCases', () => {
   });
 });
 
+describe('readCases and a play screen', () => {
+  const read = (screen: unknown): unknown => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'ord-cases-'));
+    try {
+      const file = path.join(dir, 'cases.json');
+      const one = { id: 'a', play: { kind: 'auto' }, video: {}, windows: 'full', screen };
+      writeFileSync(file, JSON.stringify({ version: 1, cases: [one] }));
+      return readCases(file);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('refuses a second skin with no cut, and a play screen with no moment', () => {
+    expect(() => read({ secondSkin: 'builtin:flat', at: [1000] })).toThrow(
+      /second skin and no cut/,
+    );
+    expect(() => read({ cutAtMs: 5000, at: [] })).toThrow(/no moment to pause at/);
+    expect(() => read({ cutAtMs: 5000, secondSkin: 'builtin:flat', at: [1000] })).not.toThrow();
+  });
+});
+
 describe('a video that lost its idle tail', () => {
   it('names the frames per case and refuses anything that is not a count', () => {
     expect(parseShorter(undefined).size).toBe(0);
@@ -353,5 +376,29 @@ describe('openedClipsProblem', () => {
   it('refuses changes the file cannot have', () => {
     expect(openedClipsProblem(given, ['a', 'b'], { dropped: ['z'] })).toContain('z');
     expect(openedClipsProblem(given, ['a', 'b', 'c'], { added: ['a'] })).toContain('a');
+  });
+});
+
+describe('screenProblems', () => {
+  const shots = [
+    { why: 'at 1000', hash: 'a' },
+    { why: 'at 2000', hash: 'b' },
+  ];
+
+  it('finds nothing in pictures that are the same', () => {
+    expect(screenProblems(shots, [...shots].reverse())).toEqual([]);
+  });
+
+  it('names a picture that differs, one that was not drawn and one that is new', () => {
+    expect(
+      screenProblems(shots, [
+        { why: 'at 1000', hash: 'x' },
+        { why: 'at 3000', hash: 'c' },
+      ]),
+    ).toEqual(['at 1000: the picture differs', 'at 2000: not drawn', 'at 3000: not recorded']);
+  });
+
+  it('refuses a baseline that has no pictures at all', () => {
+    expect(screenProblems(undefined, shots)).toEqual(['the baseline has no play screen pictures']);
   });
 });

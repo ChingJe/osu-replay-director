@@ -75,6 +75,8 @@ import {
   windowsContain,
   windowsWithin,
   writeBaseline,
+  writeBaselineScreen,
+  screenProblems,
 } from './frame-baseline.ts';
 import type {
   CaseBaseline,
@@ -93,6 +95,7 @@ import {
   putProjectFile,
 } from './frame-project-file.ts';
 import { importLocalSkins, giveSecondPartSkin } from './frame-skins.ts';
+import { prepareScreen, screenPictures } from './frame-screen.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { invoke, launchApp, screenshotDir } from './launch.ts';
 import { untilValue } from './timing.ts';
@@ -430,6 +433,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       openReplayStudio(page, play),
     );
   }
+  if (c.screen) await prepareScreen(page, c.screen);
 }
 
 /** The time line of the case being run before its cut was made; null for a case without a cut. */
@@ -694,6 +698,29 @@ async function keepPictures(
   }
 }
 
+/**
+ * The play screen of the case at the moments it names: recorded in the baseline, or compared with
+ * it. The pictures are kept (for looking at when they differ).
+ */
+async function playScreen(c: FrameCase, baseline: CaseBaseline): Promise<void> {
+  const pictures = await screenPictures(page, c.screen!);
+  await mkdir(OUT_DIR, { recursive: true });
+  for (const { shot, png } of pictures) {
+    await writeFile(
+      path.join(OUT_DIR, `${c.id}-screen-${MODE}-${shot.why.replace(/\W+/g, '_')}.png`),
+      png,
+    );
+  }
+  const shots = pictures.map((picture) => picture.shot);
+  // A picture of one colour (a screen that drew nothing) would make every comparison pass.
+  expect(
+    new Set(shots.map((shot) => shot.hash)).size,
+    `${c.id}: different pictures`,
+  ).toBeGreaterThan(1);
+  if (MODE === 'record') await writeBaselineScreen(c.id, shots);
+  else expect(screenProblems(baseline.screen, shots), `${c.id}: play screen`).toEqual([]);
+}
+
 /** One case: its studio, its job, the plan, then the windows. */
 async function runCase(c: FrameCase): Promise<void> {
   const started = Date.now();
@@ -710,6 +737,7 @@ async function runCase(c: FrameCase): Promise<void> {
   if (MODE === 'compare' && c.cut && uncutTimeline !== null) {
     await checkCutResultsCard(c, job, uncutTimeline);
   }
+  if (c.screen) await playScreen(c, done.baseline);
   if (c.thumbnail) {
     const hash = await exportedThumbnailHash(launched, path.join(OUT_DIR, `${c.id}-${MODE}`));
     if (MODE === 'record') await writeBaselineThumbnail(c.id, hash);

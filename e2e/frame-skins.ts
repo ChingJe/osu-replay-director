@@ -58,37 +58,61 @@ function skinClipsFrom(timeline: EditTimeline, from: number): AnyClip[] {
 }
 
 /**
- * Gives everything the video shows and plays from the second playfield clip on the skin
- * `skinId`: the skin elements that run across the cut are cut there first, then the playfield,
- * failure, skin element and game sound clips from the cut on take the skin. The project must have
- * two playfield clips (a play cut in two).
+ * Cuts the play in two at video time `at`: the playfield clip, and the clips linked to it (the
+ * game sound), are split there.
  */
-export async function giveSecondPartSkin(page: Page, skinId: string): Promise<void> {
-  const playfield = playfieldClipsOf((await savedProject(page)).project.timeline);
-  if (playfield.length < 2) throw new Error('The project has no play cut in two');
-  const cut = playfield[1]!.start;
-  const across = [...(await savedProject(page)).project.timeline.video]
+export async function splitPlayAt(page: Page, at: number): Promise<void> {
+  const [playfield] = playfieldClipsOf((await savedProject(page)).project.timeline);
+  if (playfield === undefined) throw new Error('The project has no playfield clip');
+  await edit(page, { op: 'split', clips: [playfield.id], at, alone: false });
+  await savedWhen(page, (t) => playfieldClipsOf(t).length >= 2);
+}
+
+/**
+ * Gives every clip that has a skin and starts at or after video time `from` the skin `skinId`
+ * (the playfield, failure effect, skin element and game sound clips); the skin elements that run
+ * across `from` are cut there first, so that only their later part changes. Waits until the
+ * playback has loaded the skin.
+ */
+export async function giveSkinFrom(page: Page, from: number, skinId: string): Promise<void> {
+  const before = (await savedProject(page)).project.timeline;
+  const across = before.video
     .flatMap((track) => track.clips)
     .filter(
       (clip) =>
-        clip.kind === 'element' && clipHasSkin(clip) && clip.start < cut && clipEnd(clip) > cut,
+        clip.kind === 'element' &&
+        clipHasSkin(clip) &&
+        clip.start < from &&
+        clipEnd(clip, before.clockRate) > from,
     );
-  for (const clip of across)
-    await edit(page, { op: 'split', clips: [clip.id], at: cut, alone: true });
-  const timeline = await savedWhen(page, (t) => skinClipsFrom(t, cut).length >= across.length + 2);
-  const second = skinClipsFrom(timeline, cut);
-  await edit(page, { op: 'setClipSkin', clips: second.map((clip) => clip.id), skinId });
-  await savedWhen(page, (t) => skinClipsFrom(t, cut).every((clip) => skinIdOf(clip) === skinId));
-  // The playback loads the skin again; wait until it is ready.
+  for (const clip of across) {
+    await edit(page, { op: 'split', clips: [clip.id], at: from, alone: true });
+  }
+  const wanted = skinClipsFrom(before, from).length + across.length;
+  const timeline = await savedWhen(page, (t) => skinClipsFrom(t, from).length >= wanted);
+  const later = skinClipsFrom(timeline, from);
+  await edit(page, { op: 'setClipSkin', clips: later.map((clip) => clip.id), skinId });
+  await savedWhen(page, (t) => skinClipsFrom(t, from).every((clip) => skinIdOf(clip) === skinId));
+  // A skin that changes what the playback is loaded with loads it again: wait for that to start
+  // (nothing starts when only a later clip's skin changed), then for it to be ready.
   await page
     .waitForSelector('.playback[data-state="loading"]', { timeout: 5000 })
     .catch(() => undefined);
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 180_000 });
 }
 
+/**
+ * Gives everything from the second playfield clip on the skin `skinId` (a play cut in two).
+ */
+export async function giveSecondPartSkin(page: Page, skinId: string): Promise<void> {
+  const playfield = playfieldClipsOf((await savedProject(page)).project.timeline);
+  if (playfield.length < 2) throw new Error('The project has no play cut in two');
+  await giveSkinFrom(page, playfield[1]!.start, skinId);
+}
+
 /** The skin a clip with one has. */
 function skinIdOf(clip: AnyClip): string | undefined {
   return clip.kind === 'playfield' || clip.kind === 'fail'
-    ? clip.look.skinId
+    ? clip.look?.skinId
     : (clip as { skinId?: string }).skinId;
 }
