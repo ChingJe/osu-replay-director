@@ -25,8 +25,13 @@ import type {
   ProjectPlay,
   ProjectSummary,
 } from '@ord/core';
-import { newPlayfieldSeed, storedPlayfieldSeed, timelineEnd } from '@ord/core/edit';
-import type { PlayfieldSeed } from '@ord/core/edit';
+import {
+  fitTimelineToPlayWithMap,
+  newPlayfieldSeed,
+  storedPlayfieldSeed,
+  timelineEnd,
+} from '@ord/core/edit';
+import type { EditTimeline, PlayfieldSeed } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -39,7 +44,7 @@ import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
 import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
-import { openProject, projectOf, projectPlay } from '../../project/project.ts';
+import { marksThrough, openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call, onEvent } from '../../ipc.ts';
@@ -164,6 +169,12 @@ export class ProjectHost {
   private context: (() => PageEditContext) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: Readonly<PlayFacts> | null = null;
+  /**
+   * The last time line of the project that was cut for the play loaded (its rate is the play's):
+   * what the In and Out marks were set on, so that an undo or a redo to another rate can take
+   * them through the fit of it.
+   */
+  private shown: EditTimeline | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
@@ -559,6 +570,7 @@ export class ProjectHost {
       );
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
+        this.noteShown(state);
         if (state.dragging || this.fitting) return;
         // A measure of the loudness is kept with a project that has a file; one that has none (a play
         // nobody edited) gets it with its first write, which takes the project as it is.
@@ -572,6 +584,7 @@ export class ProjectHost {
         }
       });
       this.current = state;
+      this.noteShown(state);
       this.attachedLook = loadedWith;
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
@@ -621,6 +634,7 @@ export class ProjectHost {
       this.attachedLook = loadedWith;
       return { state, origin: 'kept', notes: [] };
     }
+    this.keepMarksOnRate(state, facts);
     const { project, origin, notes } = fitted(state.committed);
     if (origin !== 'kept') {
       // The play changed because the last step changed the skin or the gameplay look (Skip intro
@@ -633,7 +647,35 @@ export class ProjectHost {
       else this.asFitting(() => state.reset(project));
     }
     this.attachedLook = loadedWith;
+    this.noteShown(state);
     return { state, origin, notes };
+  }
+
+  /** Remembers the project's time line when it is cut for the play loaded. */
+  private noteShown(state: StudioState): void {
+    const { timeline } = state.committed;
+    if (this.facts !== null && timeline.clockRate === this.facts.play.clockRate) {
+      this.shown = timeline;
+    }
+  }
+
+  /**
+   * An undo or a redo brought a time line of another rate than the one the marks were set on: the
+   * marks go through the fit of the time line shown before to the play loaded now, so that they
+   * stay on their beatmap time. They are no step of the history.
+   */
+  private keepMarksOnRate(state: StudioState, facts: Readonly<PlayFacts>): void {
+    const was = this.shown;
+    if (was === null || was.clockRate === facts.play.clockRate) return;
+    if (state.committed.timeline.clockRate !== facts.play.clockRate) return;
+    try {
+      const { map } = fitTimelineToPlayWithMap(was, facts);
+      const marks = state.committed.inOut;
+      state.setInOut(marksThrough(marks, map, timelineEnd(state.committed.timeline)));
+    } catch (error) {
+      // A play the old time line cannot be fitted to: the marks stay as they are.
+      if (!(error instanceof RangeError)) throw error;
+    }
   }
 
   /** Runs `run`, a change of the project that is no edit of the user's, so nothing is written for it. */

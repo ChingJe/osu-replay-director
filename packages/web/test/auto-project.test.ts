@@ -20,11 +20,19 @@ import {
   prefsFromParts,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
+import { AUTO_MODS_STEP_LABEL, AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
+import { autoChange } from '../src/play/auto-options.ts';
 import { flushProjects, loadStoredProject } from '../src/project/project-files.ts';
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { FACTS, LOAD_LOOK, editContext, loadProject, newState } from './project-fixtures.ts';
+import {
+  FACTS,
+  LOAD_LOOK,
+  editContext,
+  loadProject,
+  loadStart,
+  newState,
+} from './project-fixtures.ts';
 import type { PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 
@@ -251,6 +259,45 @@ describe('a project host', () => {
     expect(state.committed.auto).toBeNull();
   });
 
+  it('keeps the In and Out marks on their beatmap time through the mods, an undo and a redo', async () => {
+    savePrefs(withSettings({ ...SETTINGS, mods: [] }));
+    const fast: PlayFacts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
+    const fastLook = { ...LOAD_LOOK, autoMods: [{ acronym: 'DT' }] };
+    const first = await opened(AUTO_PLAY);
+    hosts.push(first.made);
+    const { made, state } = first;
+    const play = state.committed.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'playfield')!;
+    // Beatmap ms into the play, as the marks lie over it at each rate.
+    const into = (video: number, start: number, rate: number): number => (video - start) * rate;
+    state.setInOut({ in: play.start + 2000, out: play.start + 6000 });
+    const reload = (facts: PlayFacts, look: typeof LOAD_LOOK) =>
+      made.attach(facts, context, look, loadStart(made));
+    state.commit({ auto: { ...state.committed.auto!, mods: [{ acronym: 'DT' }] } }, 'Auto mods');
+    reload(fast, fastLook);
+    const startNow = () =>
+      state.committed.timeline.video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.kind === 'playfield')!.start;
+    const marks = () => state.committed.inOut;
+    expect(into(marks().in!, startNow(), 1.5)).toBeCloseTo(2000, 0);
+    expect(into(marks().out!, startNow(), 1.5)).toBeCloseTo(6000, 0);
+    // The user moves a mark before the undo (300 ms of this video, 450 ms of the beatmap).
+    state.setInOut({ in: marks().in! + 300, out: marks().out! });
+    state.undo();
+    reload(FACTS, LOAD_LOOK);
+    expect(into(marks().in!, startNow(), 1)).toBeCloseTo(2450, 0);
+    expect(into(marks().out!, startNow(), 1)).toBeCloseTo(6000, 0);
+    state.redo();
+    reload(fast, fastLook);
+    expect(into(marks().in!, startNow(), 1.5)).toBeCloseTo(2450, 0);
+    expect(into(marks().out!, startNow(), 1.5)).toBeCloseTo(6000, 0);
+    // Not a step of the history: the three steps are the commit only.
+    state.undo();
+    expect(state.undoLabel).toBeNull();
+  });
+
   it('keeps what the project has when it is opened again, whatever the settings are', async () => {
     savePrefs(withSettings(SETTINGS));
     const first = await opened(AUTO_PLAY);
@@ -405,6 +452,85 @@ describe('the Auto options in the studio', () => {
 
   it('do nothing before the studio has a project', () => {
     expect(() => new AutoCommit(() => null).set(SETTINGS)).not.toThrow();
+    expect(() => new AutoCommit(() => null).setMods(SETTINGS)).not.toThrow();
+  });
+});
+
+describe('the mods Apply writes in the studio', () => {
+  const projectWith = (auto: AutoSettings) => ({ ...loadProject('k', builtinSceneLooks()), auto });
+  const seed = (value: number): AutoSettings => ({
+    ...SETTINGS,
+    cursor: { ...SETTINGS.cursor, seed: value },
+  });
+  const modded = (auto: AutoSettings): AutoSettings => ({
+    ...auto,
+    mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
+  });
+
+  it('are a step of their own, called Auto mods, and the settings stay as they are', () => {
+    const before = loadPrefs();
+    const state = newState(projectWith(SETTINGS));
+    new AutoCommit(() => state).setMods(modded(SETTINGS));
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+    expect(AUTO_MODS_STEP_LABEL).toBe('Auto mods');
+    expect(loadPrefs()).toBe(before);
+    state.undo();
+    expect(state.committed.auto).toEqual(SETTINGS);
+    state.redo();
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+  });
+
+  it('do not join the cursor step a moment before them: one undo brings back the mods only', () => {
+    let at = 0;
+    const state = newState(projectWith(SETTINGS));
+    const commit = new AutoCommit(
+      () => state,
+      () => at,
+    );
+    commit.set(seed(5));
+    at += 100;
+    commit.setMods(modded(seed(5)));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(seed(5));
+    expect(state.undoLabel).toBe(AUTO_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(SETTINGS);
+  });
+
+  it('are not joined by a cursor change a moment after them', () => {
+    let at = 0;
+    const state = newState(projectWith(SETTINGS));
+    const commit = new AutoCommit(
+      () => state,
+      () => at,
+    );
+    commit.setMods(modded(SETTINGS));
+    at += 100;
+    commit.set(modded(seed(9)));
+    expect(state.undoLabel).toBe(AUTO_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+  });
+
+  it('leave another project alone', () => {
+    const a = newState(projectWith(SETTINGS));
+    const b = newState(projectWith(SETTINGS));
+    new AutoCommit(() => a).setMods(modded(SETTINGS));
+    expect(b.committed.auto).toEqual(SETTINGS);
+  });
+});
+
+describe('what a play needs when its Auto settings are replaced', () => {
+  it('is nothing for the same settings, the cursor for another cursor, and a reload for other mods', () => {
+    const other = { ...SETTINGS, cursor: { ...SETTINGS.cursor, seed: 3 } };
+    expect(autoChange(SETTINGS, { ...SETTINGS })).toBe('none');
+    expect(autoChange(SETTINGS, other)).toBe('regenerate');
+    expect(autoChange(SETTINGS, { ...SETTINGS, mods: [] })).toBe('reload');
+    // The cursor does not decide it when the mods differ.
+    expect(autoChange(SETTINGS, { ...other, mods: [{ acronym: 'FL' }] })).toBe('reload');
   });
 });
 

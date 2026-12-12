@@ -391,6 +391,14 @@ function inOutWithin(marks: InOut, end: number): InOut {
     : { in: start, out: stop };
 }
 
+/**
+ * `marks` taken through `map` (a fit of the time line they were set on) and kept within a video
+ * of `end` ms: the marks of a time line whose rate changed, kept on their beatmap time.
+ */
+export function marksThrough(marks: InOut, map: (t: number) => number, end: number): InOut {
+  return inOutWithin(movedMarks(marks, map), end);
+}
+
 /** `marks` at the video times `map` takes them to. */
 function movedMarks(marks: InOut, map: (t: number) => number): InOut {
   return {
