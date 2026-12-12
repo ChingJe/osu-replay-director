@@ -45,6 +45,24 @@ export async function putRowOnTimeline(page: Page, name: string): Promise<void> 
   await row.locator('[data-media-use]').click();
 }
 
+/**
+ * Waits until the page has finished what it does with a file it was just given, which is to read
+ * it for the picture of its Media row: while that goes on, the page asks for the file's bytes
+ * (`ord://asset/…`), and a file that is taken away at that moment answers 404, which the console
+ * reports. A row of a sound has no picture to make. Call it before a test moves, renames or
+ * deletes a linked file the page may still be reading.
+ */
+export async function untilFileRead(row: Locator): Promise<void> {
+  await row.waitFor();
+  const picture = row.locator('[data-thumb]');
+  await untilValue(
+    async () =>
+      (await picture.count()) === 0 ? 'none' : await picture.first().getAttribute('data-thumb'),
+    (state) => state !== 'loading',
+    { timeoutMs: 20_000, intervalMs: 50 },
+  );
+}
+
 /** Waits (up to a second) until no dialog of `open` is left; a dialog that refuses to close is not an error here. */
 const closed = (open: Locator): Promise<void> =>
   untilValue(

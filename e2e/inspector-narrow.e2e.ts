@@ -13,7 +13,7 @@ import { solidPng } from '../test-support/images.ts';
 import { waitForInspector } from './inspector.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeLongVideo } from './test-videos.ts';
-import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
+import { addFileThroughPanel, putRowOnTimeline, untilFileRead } from './media-panel.ts';
 import { answerImportDialog } from './launch.ts';
 import { contextFor, pairOf } from '../packages/web/test/clip-independence-pairs.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -284,6 +284,7 @@ describeWithFfmpeg('the inspector at its narrowest width, in the states of a sel
       await check(name, `[data-file="name"]`);
       if (!linked) continue;
       // The file taken away: the panel says "Media offline" with its long name.
+      await untilFileRead(page.locator('[data-media]', { hasText: name }).first());
       await rename(file, `${file}.moved`);
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await page.waitForSelector(`[data-clip="${made.id}"][data-offline="true"]`);

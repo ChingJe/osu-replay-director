@@ -13,7 +13,13 @@ import { probe, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
+import {
+  PANEL,
+  closeOpenDialogs,
+  confirmImportPanel,
+  openImportPanel,
+  untilFileRead,
+} from './media-panel.ts';
 import { ffmpeg, makeVideo } from './test-videos.ts';
 import { openAutoStudio, playerJob, quickJob } from './studio-elements.ts';
 
@@ -121,6 +127,8 @@ describeWithFfmpeg('files in folders with non-ASCII names and long paths', () =>
 
   it('shows Media offline when it is taken away, and finds it again with Relink…', async () => {
     const moved = path.join(elsewhere, NAME);
+    // The page reads a file it was just given for its picture; taking it away then answers 404.
+    await untilFileRead(page.locator(row()));
     await rename(path.join(home, NAME), moved);
     await inState('offline');
     expect(await page.textContent(`${row()} [data-trouble="offline"]`)).toContain(NAME);
