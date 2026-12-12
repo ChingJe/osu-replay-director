@@ -12,7 +12,9 @@
 import { copyData } from '../field-checks.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
+import { isBeatmapVideoTrack } from './beatmap-video.ts';
 import type {
+  Animated,
   AudioClip,
   AudioTrack,
   EditTimeline,
@@ -21,7 +23,7 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
-import { CLOCK_RATE_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
+import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -107,6 +109,25 @@ function refitRange(
   return { in: start, out: start + minimum, fits: false };
 }
 
+/** A time line fitted to a play, and where the video times of the old one went. */
+export interface PlayFit {
+  readonly timeline: EditTimeline;
+  /**
+   * Where video time `t` of the old time line is in the fitted one (what the project keeps beside
+   * the time line, the In and Out marks, goes through it). With the same rate it is the identity:
+   * only a change of the rate moves what lies inside the clips.
+   */
+  map(t: number): number;
+}
+
+/** {@link fitTimelineToPlayWithMap} without the map. */
+export function fitTimelineToPlay(
+  timeline: Readonly<EditTimeline>,
+  facts: Readonly<PlayFacts>,
+): EditTimeline {
+  return fitTimelineToPlayWithMap(timeline, facts).timeline;
+}
+
 /**
  * `timeline` fitted to `facts`; `timeline` itself is not changed.
  *
@@ -125,15 +146,20 @@ function refitRange(
  *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
  *   the same beatmap time and a clip after the replay moves as a whole.
  * - A clip that would now overlap the one before it on its track starts where that one ends.
+ * - A new rate also moves what lies inside the clips: the keys of a video clip's properties are
+ *   mapped like the clip's edges (they stay at the same beatmap time, and strictly in order), and
+ *   the beatmap's own video, when it still plays at the old rate, plays at the new one from the
+ *   same place in its file. The volume lines are in the sound's own time and need nothing. With the
+ *   same rate none of this is done.
  * - Links keep their offsets: a natural pair's sync stays 0; any other pair's `sync` is set
  *   again (a card and its song at the play's rate, say).
  *
  * Throws a `RangeError` for facts without a play of at least `MIN_SEGMENT_MS`.
  */
-export function fitTimelineToPlay(
+export function fitTimelineToPlayWithMap(
   timeline: Readonly<EditTimeline>,
   facts: Readonly<PlayFacts>,
-): EditTimeline {
+): PlayFit {
   const rate = facts.play.clockRate;
   if (!(rate >= CLOCK_RATE_LIMITS.min && rate <= CLOCK_RATE_LIMITS.max)) {
     throw new RangeError(
@@ -220,6 +246,7 @@ export function fitTimelineToPlay(
   }
 
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
+  if (rates.from !== rates.to) retimeContents(before, after, map, rates);
   settleTimelineTransitions(after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
   for (const track of tracks) {
@@ -227,7 +254,57 @@ export function fitTimelineToPlay(
       fitFades(clip, clipDuration(clip, rate));
     }
   }
-  return after;
+  return { timeline: after, map: (t) => (rates.from === rates.to ? t : map.map(t)) };
+}
+
+/** The least distance, ms, between two keys of one property that the map brought together. */
+const KEY_GAP_MS = 0.001;
+
+/** `animated`'s keys (ms from the clip's start) moved by `move`, kept in strict order within the limits of a key. */
+function moveKeys(animated: Animated<unknown>, move: (at: number) => number): void {
+  let previous = Number.NEGATIVE_INFINITY;
+  for (const key of animated.keys) {
+    const moved = Math.min(MAX_VIDEO_MS, Math.max(-MAX_VIDEO_MS, move(key.at)));
+    key.at = moved > previous ? moved : previous + KEY_GAP_MS;
+    previous = key.at;
+  }
+}
+
+/**
+ * What lies inside the clips of a play whose rate changed: the keys of every video clip's
+ * properties go through the time map from the clip's old start to its new one, and the beatmap's
+ * video, if it plays at the old rate, at the new one.
+ */
+function retimeContents(
+  before: Readonly<EditTimeline>,
+  after: EditTimeline,
+  map: TimeMap,
+  rates: { from: number; to: number },
+): void {
+  const olds = new Map<string, VideoClip>();
+  for (const track of before.video) for (const clip of track.clips) olds.set(clip.id, clip);
+  for (const track of after.video) {
+    for (const clip of track.clips) {
+      const old = olds.get(clip.id)!;
+      const { transform } = clip;
+      for (const property of [
+        transform.position,
+        transform.scale,
+        transform.rotation,
+        transform.opacity,
+        transform.crop,
+      ] as Animated<unknown>[]) {
+        moveKeys(property, (at) => map.map(old.start + at) - clip.start);
+      }
+      if (
+        clip.kind === 'element' &&
+        isBeatmapVideoTrack(track) &&
+        Math.abs(clip.media.speed - rates.from) <= TIME_EPSILON
+      ) {
+        clip.media.speed = rates.to;
+      }
+    }
+  }
 }
 
 /** Moves `clip` (a copy of `old`) through `map`; a reading clip takes its new range. */
