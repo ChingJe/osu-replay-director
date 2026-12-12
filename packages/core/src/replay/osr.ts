@@ -12,7 +12,7 @@ import { decodeFrames } from './frames.ts';
 import { LegacyMod, modsFromLegacyBits } from './legacy-mods.ts';
 import { parseLazerScoreInfo } from './lazer-info.ts';
 import { ByteReader, ReplayParseError, decodeUtf8 } from './reader.ts';
-import type { LifeBarPoint, Replay } from './types.ts';
+import type { LifeBarPoint, Replay, ReplayHeader } from './types.ts';
 
 /** The first version number lazer writes; stable's are build dates below it. */
 const FIRST_LAZER_VERSION = 30_000_000;
@@ -78,17 +78,15 @@ function parseLifeBar(text: string | null): LifeBarPoint[] {
   return points;
 }
 
-/**
- * Reads an `.osr` file of osu!standard. Throws a `ReplayParseError` when the
- * file is not a replay of that mode, ends early, is corrupt or holds more
- * than any real replay (`MAX_DECOMPRESSED_SIZE`, `MAX_FRAMES`).
- *
- * The frames are decoded and corrected as the game does (see `decodeFrames`).
- * A stable replay's `mods` include `CL` (Classic) to say it was played by
- * stable's rules, as lazer marks them; a lazer replay's are those of its
- * score information.
- */
-export function parseOsr(bytes: Uint8Array): Replay {
+/** What the file holds before it is decompressed: every field, with the compressed blocks as bytes. */
+interface OsrLayout {
+  header: Omit<ReplayHeader, 'lazer'>;
+  compressedFrames: Uint8Array | null;
+  compressedScoreInfo: Uint8Array | null;
+}
+
+/** Reads every field of an `.osr` file, leaving its compressed blocks compressed. */
+function readLayout(bytes: Uint8Array): OsrLayout {
   const reader = new ByteReader(bytes);
   const mode = reader.byte('the game mode');
   if (mode !== MODE_OSU) {
@@ -115,6 +113,7 @@ export function parseOsr(bytes: Uint8Array): Replay {
   const modsBits = reader.int32('the mods');
   const lifeBar = parseLifeBar(reader.string('the life bar graph'));
   const timestamp = reader.dateTime('the timestamp');
+  // The frames are the largest block; they are skipped by their length until a caller wants them.
   const compressedFrames = reader.byteArray('the frames');
 
   let onlineScoreId: number | null = null;
@@ -131,43 +130,76 @@ export function parseOsr(bytes: Uint8Array): Replay {
     version >= FIRST_SCORE_INFO_VERSION ? reader.byteArray('the score information') : null;
 
   const client = version >= FIRST_LAZER_VERSION ? 'lazer' : 'stable';
-  const { frames, rngSeed } =
-    compressedFrames && compressedFrames.length > 0
-      ? decodeFrames(decompressText(compressedFrames, 'frames'), {
-          backInTime: client === 'lazer' ? 'drop' : 'keep',
-        })
-      : { frames: [], rngSeed: null };
+  const mods =
+    client === 'stable'
+      ? normalizeMods([...modsFromLegacyBits(modsBits), { acronym: 'CL' }])
+      : modsFromLegacyBits(modsBits);
+  return {
+    header: {
+      mode,
+      version,
+      client,
+      beatmapMd5,
+      playerName,
+      replayMd5,
+      counts,
+      score,
+      maxCombo,
+      perfect,
+      modsBits,
+      mods,
+      lifeBar,
+      timestamp,
+      onlineScoreId,
+      targetPracticeAccuracy,
+    },
+    compressedFrames,
+    compressedScoreInfo,
+  };
+}
+
+/** The header with lazer's score information, which replaces the mods it lists. */
+function withScoreInfo(layout: OsrLayout): ReplayHeader {
+  const { compressedScoreInfo, header } = layout;
   const lazer =
     compressedScoreInfo && compressedScoreInfo.length > 0
       ? parseLazerScoreInfo(decompressText(compressedScoreInfo, 'score information'))
       : null;
+  return { ...header, mods: lazer !== null ? lazer.mods : header.mods, lazer };
+}
 
-  const mods =
-    lazer !== null
-      ? lazer.mods
-      : client === 'stable'
-        ? normalizeMods([...modsFromLegacyBits(modsBits), { acronym: 'CL' }])
-        : modsFromLegacyBits(modsBits);
+/**
+ * Reads everything of an `.osr` file of osu!standard except its frames: the
+ * header, the life bar, the ids after the frames and lazer's score
+ * information. The compressed frames are skipped by their length and never
+ * decompressed, so a file whose frames are damaged still reads. It throws a
+ * `ReplayParseError` for a file that is not a replay of that mode, ends
+ * early before the score information, or has damaged score information.
+ *
+ * The result has no frames, so it cannot be taken for a replay to play.
+ */
+export function readOsrHeader(bytes: Uint8Array): ReplayHeader {
+  return withScoreInfo(readLayout(bytes));
+}
 
-  return {
-    mode,
-    version,
-    client,
-    beatmapMd5,
-    playerName,
-    replayMd5,
-    counts,
-    score,
-    maxCombo,
-    perfect,
-    modsBits,
-    mods,
-    lifeBar,
-    timestamp,
-    frames,
-    rngSeed,
-    onlineScoreId,
-    targetPracticeAccuracy,
-    lazer,
-  };
+/**
+ * Reads an `.osr` file of osu!standard. Throws a `ReplayParseError` when the
+ * file is not a replay of that mode, ends early, is corrupt or holds more
+ * than any real replay (`MAX_DECOMPRESSED_SIZE`, `MAX_FRAMES`).
+ *
+ * The frames are decoded and corrected as the game does (see `decodeFrames`).
+ * A stable replay's `mods` include `CL` (Classic) to say it was played by
+ * stable's rules, as lazer marks them; a lazer replay's are those of its
+ * score information.
+ */
+export function parseOsr(bytes: Uint8Array): Replay {
+  const layout = readLayout(bytes);
+  const { compressedFrames } = layout;
+  const { frames, rngSeed } =
+    compressedFrames && compressedFrames.length > 0
+      ? decodeFrames(decompressText(compressedFrames, 'frames'), {
+          backInTime: layout.header.client === 'lazer' ? 'drop' : 'keep',
+        })
+      : { frames: [], rngSeed: null };
+  return { ...withScoreInfo(layout), frames, rngSeed };
 }

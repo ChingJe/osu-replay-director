@@ -107,8 +107,8 @@ export interface LazerScoreInfo {
   readonly pauses: readonly number[];
 }
 
-/** A parsed `.osr` file. */
-export interface Replay {
+/** Everything of a parsed `.osr` file except its frames. */
+export interface ReplayHeader {
   /** Game mode: 0 is osu!standard, the only mode `parseOsr` accepts. */
   readonly mode: number;
   /**
@@ -138,9 +138,6 @@ export interface Replay {
   readonly lifeBar: readonly LifeBarPoint[];
   /** When the play was set, in milliseconds since 1970-01-01 UTC. */
   readonly timestamp: number;
-  readonly frames: readonly ReplayFrame[];
-  /** The seed of the random number generator frame; null when there is none. */
-  readonly rngSeed: number | null;
   /**
    * The score id in the header: stable's online score id. Lazer writes none
    * there (see `LazerScoreInfo.onlineId`). Null when there is none.
@@ -150,4 +147,11 @@ export interface Replay {
   readonly targetPracticeAccuracy: number | null;
   /** Lazer's extra information; null for stable replays. */
   readonly lazer: LazerScoreInfo | null;
+}
+
+/** A parsed `.osr` file: its header and the recorded frames. */
+export interface Replay extends ReplayHeader {
+  readonly frames: readonly ReplayFrame[];
+  /** The seed of the random number generator frame; null when there is none. */
+  readonly rngSeed: number | null;
 }
