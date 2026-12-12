@@ -7,7 +7,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HOLDS_LOCK, holdFileOpen } from './file-hold.ts';
-import { parseWindowsList, programProcesses, windowsListCommand } from './processes.ts';
+import {
+  LIST_ATTEMPTS,
+  MAX_LISTING_MS,
+  ProcessListTimeoutError,
+  listWithRetry,
+  matchProcesses,
+  parseWindowsList,
+  programProcesses,
+  runningProcesses,
+  windowsListCommand,
+} from './processes.ts';
 import { untilValue } from './timing.ts';
 
 let folder = '';
@@ -21,6 +31,7 @@ afterEach(async () => {
  * One listing on Windows takes a second or two when the machine is busy and is ended after 15 s,
  * so polling that often only piles queries up: the wait below asks once a second there.
  */
+const WAIT_MS = 20_000;
 const POLL_MS = process.platform === 'win32' ? 1000 : 200;
 
 describe('windowsListCommand', () => {
@@ -52,6 +63,44 @@ describe('parseWindowsList', () => {
   });
 });
 
+describe('listWithRetry', () => {
+  const timeout = (): Error => new ProcessListTimeoutError(15_000);
+
+  it('asks again when a listing was ended for time, and answers the second', async () => {
+    const answers = [timeout(), 'fine'];
+    let asked = 0;
+    const run = async (): Promise<string> => {
+      const next = answers[asked++]!;
+      if (next instanceof Error) throw next;
+      return next;
+    };
+    expect(await listWithRetry(run)).toBe('fine');
+    expect(asked).toBe(2);
+  });
+
+  it('fails with the timeout after the last allowed attempt', async () => {
+    let asked = 0;
+    const run = async (): Promise<string> => {
+      asked++;
+      throw timeout();
+    };
+    const failure = await listWithRetry(run).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ProcessListTimeoutError);
+    expect((failure as Error).message).toContain('timed out after 15000 ms');
+    expect(asked).toBe(LIST_ATTEMPTS);
+  });
+
+  it('does not ask again after any other error', async () => {
+    let asked = 0;
+    const run = async (): Promise<string> => {
+      asked++;
+      throw new Error('powershell.exe is missing');
+    };
+    await expect(listWithRetry(run)).rejects.toThrow('powershell.exe is missing');
+    expect(asked).toBe(1);
+  });
+});
+
 describe('programProcesses', () => {
   it(
     'finds a running program by its name and a word of its command line, and not after it ends',
@@ -65,16 +114,17 @@ describe('programProcesses', () => {
         const found = await untilValue(
           () => programProcesses('node', marker),
           (list) => list.length > 0,
-          { timeoutMs: 20_000, intervalMs: POLL_MS },
+          { timeoutMs: WAIT_MS, intervalMs: POLL_MS },
         );
         expect(found.map((entry) => entry.pid)).toEqual([child.pid]);
-        // Neither another program's name nor another word finds it.
-        expect(await programProcesses('ffmpeg', marker)).toEqual([]);
-        expect(await programProcesses('node', `${marker}-other`)).toEqual([]);
-        // The name may be given with its `.exe`, in any case.
-        expect((await programProcesses('NODE.exe', marker)).map((entry) => entry.pid)).toEqual([
+        // One listing of the program, given with its `.exe` in any case, answers the rest: the
+        // name finds it, and neither another program's name nor another word does.
+        const listed = await runningProcesses('NODE.exe');
+        expect(matchProcesses(listed, 'NODE.exe', marker).map((entry) => entry.pid)).toEqual([
           child.pid,
         ]);
+        expect(matchProcesses(listed, 'ffmpeg', marker)).toEqual([]);
+        expect(matchProcesses(listed, 'node', `${marker}-other`)).toEqual([]);
       } finally {
         const ended = new Promise<void>((resolve) => child.once('exit', () => resolve()));
         child.kill();
@@ -82,8 +132,9 @@ describe('programProcesses', () => {
       }
       expect(await programProcesses('node', marker)).toEqual([]);
     },
-    // The wait (20 s) plus the listings around it (15 s each at most) with room to spare.
-    90_000,
+    // The wait (20 s, and its last listing may start just before it ends), the one listing
+    // after it and the one after the program ended: 20 s + 3 x MAX_LISTING_MS, with 10 s to spare.
+    WAIT_MS + 3 * MAX_LISTING_MS + 10_000,
   );
 });
 
