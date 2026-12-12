@@ -33,6 +33,8 @@ const MAX_ROW_MODS = 20;
 export interface ModBadgeLook {
   /** The colour of a badge's plate (an expression). */
   readonly fill: string;
+  /** The corner radius of its plate; 3 when left out. */
+  readonly radius?: number;
   /** Writes `text` centred on (`x`, `y`) in at most `maxWidth`, squeezed to it. */
   readonly text: (spec: {
     readonly id: string;
@@ -44,8 +46,8 @@ export interface ModBadgeLook {
 }
 
 /** The width a mod takes in the row before the icons are laid over each other (an expression of the mod). */
-function ownWidth(high: number, scale: number): string {
-  return `(item.icon != null ? ${high} * item.icon.aspect : ${BADGE_LETTER * scale} * length(item.acronym) + ${BADGE_ROOM * scale})`;
+function ownWidth(high: number, letter: number, room: number): string {
+  return `(item.icon != null ? ${high} * item.icon.aspect : ${letter} * length(item.acronym) + ${room})`;
 }
 
 /** Where along its column a row that is drawn smaller as a whole stays put (CSS `transform-origin`). */
@@ -79,8 +81,9 @@ export function modIconsGroup(spec: {
   readonly badge: ModBadgeLook;
   /** How high an icon is; `MOD_ICON_HEIGHT` when left out. */
   readonly iconHeight?: number;
-  /** How many times larger than on a leaderboard row the badge of a mod without an icon is; 1 when left out. */
-  readonly badgeScale?: number;
+  /** The width of one letter of a badge and the room around its letters, px (for a size of text other than a leaderboard row's). */
+  readonly badgeLetter?: number;
+  readonly badgeRoom?: number;
   /** The space between two icons, px; none when left out. The icons give up their share of the column to it before they are laid over each other. */
   readonly gap?: number;
   /** What the group is drawn when (an expression of the row); `item.hasModIcons` when left out. */
@@ -112,7 +115,7 @@ export function modIconsGroup(spec: {
   const { column, height, badge } = spec;
   const high = spec.iconHeight ?? MOD_ICON_HEIGHT;
   const align = spec.align ?? 'start';
-  const OWN_WIDTH = ownWidth(high, spec.badgeScale ?? 1);
+  const OWN_WIDTH = ownWidth(high, spec.badgeLetter ?? BADGE_LETTER, spec.badgeRoom ?? BADGE_ROOM);
   const suffix = spec.suffix ?? '';
   const gap = spec.gap ?? 0;
   const shown = spec.reserve === undefined ? column : `(${column}) - (${spec.reserve})`;
@@ -153,7 +156,7 @@ export function modIconsGroup(spec: {
               id: `mod-badge-plate${suffix}`,
               width: OWN_WIDTH,
               height: high,
-              radius: 3,
+              radius: badge.radius ?? 3,
               fill: badge.fill,
             },
             badge.text({

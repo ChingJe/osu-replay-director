@@ -158,7 +158,7 @@ export const ARCADE_TOKENS: SetTokens = {
     padding: 8,
     shape: { kind: 'plate', fill: 'theme.surface', radius: 0, lean: 8 },
     speed: { kind: 'accent', weight: 900, lead: 12, padding: 0 },
-    icons: { height: 36, badge: { fill: '#2a2a2a', ink: '#c9ced4', size: 16, weight: 900 } },
+    icons: { height: 40, badge: { fill: '#2a2a2a', ink: '#c9ced4', weight: 900 } },
   },
   scoreSeparator: 'space',
   capitals: false,

@@ -130,7 +130,7 @@ export const ARC_TOKENS: SetTokens = {
     padding: 10,
     shape: { kind: 'plate', fill: '#2a2d31', radius: 4, lean: 0 },
     speed: { kind: 'ink', weight: 700, lead: 6, padding: 0 },
-    icons: { height: 36, badge: { fill: '#2a2d31', ink: '#c9ced4', size: 16, weight: 800 } },
+    icons: { height: 40, badge: { fill: '#2a2d31', ink: '#c9ced4', weight: 800 } },
   },
   scoreSeparator: 'space',
   capitals: false,

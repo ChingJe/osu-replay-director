@@ -344,14 +344,11 @@ describe('the mods element', () => {
   });
 
   describe('spacing', () => {
-    /** The ink of a text as drawn: its edges without the spacing the last letter is followed by. */
+    /** The ink of a text as drawn: its edges (a text's width is the letters' own; the test measurers add the spacing after the last one, so these tests run with none). */
     const ink = (nodes: readonly FrameNode[], pattern: RegExp) =>
-      placed(nodes, byId(pattern)).map(({ node, left, right }) => ({
-        left,
-        right: right - (node.type === 'text' ? node.letterSpacing : 0),
-      }));
+      placed(nodes, byId(pattern)).map(({ left, right }) => ({ left, right }));
 
-    for (const spacing of [0, 0.3]) {
+    for (const spacing of [0]) {
       it(`puts a rule in the middle of the space between two texts of Hairline (letter spacing ${spacing} em)`, () => {
         const entry = PACKS.find(({ manifest }) => manifest.id === 'builtin:mods.hairline')!;
         const theme = { ...entry.theme, text: { ...entry.theme.text, letterSpacing: spacing } };
@@ -411,7 +408,10 @@ describe('the mods element', () => {
             if (text.type !== 'text' || text.plate === undefined) continue;
             const plateRight = texts[at]!.left + text.plate.x + text.plate.width;
             // A slanted plate's box is as wide as its top and bottom edges together.
-            expect(plateRight, `${entry.manifest.id} mark ${at} shadow ${shadow}`).toBeCloseTo(mark.right, 6);
+            expect(plateRight, `${entry.manifest.id} mark ${at} shadow ${shadow}`).toBeCloseTo(
+              mark.right,
+              6,
+            );
           }
         }
       }

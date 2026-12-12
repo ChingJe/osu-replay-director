@@ -114,20 +114,20 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#mod-icons-right-icons 0,0 296x40
-      group#mod-icons-row-right-icons 83.08,2 212.92x36
-        group#mod-icons-run-right-icons 0,0 141.68x36
-          group#mod-icons-list-right-icons 0,0 0x36
-            group#mod-right-icons 0,0 46.59x36
-              image#mod-icon-right-icons 0,0 46.59x36 modIcon:HD|skin:a contain
-            group#mod-right-icons 50.59,0 40.5x36
-              group#mod-badge-right-icons 0,0 40.5x36
-                rect#mod-badge-plate-right-icons 0,0 40.5x36 fill #2a2a2a
-                text#mod-badge-text-right-icons 20.25,18.5 0x0 "CL" numbers 16 w900 center/middle #c9ced4 shadow 3,3 blur 0 #000000
-            group#mod-right-icons 95.09,0 46.59x36
-              image#mod-icon-right-icons 0,0 46.59x36 modIcon:DT|skin:a contain
-        group#speed-right-icons 141.68,0 71.24x36
-          rect#speed-strut-right-icons 12,0 0x36 fill none
-          text#speed-text-right-icons 12,18 0x0 "1.30×" numbers 22 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+      group#mod-icons-row-right-icons 53.03,0 242.97x40
+        group#mod-icons-run-right-icons 0,0 171.73x40
+          group#mod-icons-list-right-icons 0,0 0x40
+            group#mod-right-icons 0,0 51.76x40
+              image#mod-icon-right-icons 0,0 51.76x40 modIcon:HD|skin:a contain
+            group#mod-right-icons 55.76,0 60.2x40
+              group#mod-badge-right-icons 0,0 60.2x40
+                rect#mod-badge-plate-right-icons 0,0 60.2x40 fill #2a2a2a
+                text#mod-badge-text-right-icons 30.1,20.5 0x0 "CL" numbers 22 w900 center/middle #c9ced4 shadow 3,3 blur 0 #000000
+            group#mod-right-icons 119.96,0 51.76x40
+              image#mod-icon-right-icons 0,0 51.76x40 modIcon:DT|skin:a contain
+        group#speed-right-icons 171.73,0 71.24x40
+          rect#speed-strut-right-icons 12,0 0x40 fill none
+          text#speed-text-right-icons 12,20 0x0 "1.30×" numbers 22 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
 
 ## mods-none
 group#fit 0,0 0x0

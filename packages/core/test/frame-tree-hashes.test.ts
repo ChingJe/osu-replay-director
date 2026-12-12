@@ -34,7 +34,7 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * the checks of the texts' places confirm); no other pack changed. Recorded again when the mods
  * element was added: its lines are new and every other line is as it was.
  */
-const PINNED_DIGEST = 'acbed1cbc5b5653584ef3fad64a383bb6c61f67632d520bb6feb27e0371b76c1';
+const PINNED_DIGEST = 'a653ce4a95c20f6790516285a6b5ab8c321bab9f11b6a407b6938a7d9d0fe154';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

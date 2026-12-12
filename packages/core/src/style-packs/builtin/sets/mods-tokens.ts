@@ -51,7 +51,6 @@ export interface ModsIcons {
   readonly badge: {
     readonly fill: string;
     readonly ink: string;
-    readonly size: number;
     readonly weight: number;
   };
 }

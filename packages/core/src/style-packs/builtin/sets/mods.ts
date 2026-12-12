@@ -18,9 +18,6 @@ import type { SetTokens } from './token-types.ts';
 
 const HEIGHT = SET_BOXES.mods.height;
 
-/** The height of an icon on a leaderboard row, which the badge of a mod without an icon is made for. */
-const LEADERBOARD_ICON_HEIGHT = 16;
-
 /** The three places the row can stand at in its box: which end of the box it keeps. */
 const ALIGNS = ['left', 'center', 'right'] as const;
 type Align = (typeof ALIGNS)[number];
@@ -114,23 +111,28 @@ function acronym(
 
 /**
  * Where a rule and the text after it stand in a group that starts with the rule: the rule is
- * `space` from the ink of what is before it (the letter spacing after the last letter is part of
- * that text's width, so it comes off), and the text is `space` after the one-pixel rule.
+ * `space` from the end of what is before it (a text's width is that of its letters; the spacing
+ * after the last one is not in it), and the text is `space` after the rule.
  */
-function ruleSpace(tokens: SetTokens, space: number): { rule: string; text: string } {
-  const rule = `max(0, ${space} - theme.letterSpacing * ${tokens.mods.size})`;
-  return { rule, text: `${rule} + 1 + ${space}` };
+function ruleSpace(space: number): { rule: number; text: number } {
+  return { rule: space, text: space + RULE_WIDTH + space };
 }
 
-/** A rule of a line style: one pixel wide and as high as the row, at `x`. */
+/**
+ * How wide a rule is, px. A line one pixel wide that the row is drawn smaller as a whole (even by
+ * a little) leaves no pixel centre under it at some places, and is not drawn there.
+ */
+const RULE_WIDTH = 1.5;
+
+/** A rule of a line style: as high as the row, at `x`. */
 function rule(
   id: string,
-  x: string,
+  x: number,
   visible: string,
   fill: string,
   height: number = HEIGHT,
 ): StyleNode {
-  return { type: 'rect', id, visible, x, y: 0, width: 1, height, fill };
+  return { type: 'rect', id, visible, x, y: 0, width: RULE_WIDTH, height, fill };
 }
 
 /** The gap between two icons: the one between two badges, and for the line style the space a rule has either side. */
@@ -152,7 +154,7 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
   const { shape } = tokens.mods;
   if (shape.kind === 'line') {
     const { padding } = tokens.mods;
-    const space = ruleSpace(tokens, padding);
+    const space = ruleSpace(padding);
     return {
       type: 'group',
       id: `mod${suffix}`,
@@ -193,7 +195,7 @@ function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
   const room = block ? look.padding : 0;
   // A line style sets the speed off with a rule, as it does the mods from each other.
   const line = shape.kind === 'line' ? shape : null;
-  const space = line === null ? null : ruleSpace(tokens, look.lead);
+  const space = line === null ? null : ruleSpace(look.lead);
   return {
     type: 'group',
     id: `speed${suffix}`,
@@ -300,7 +302,8 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     gap: iconGap(tokens),
     height: HEIGHT,
     iconHeight: icons.height,
-    badgeScale: icons.height / LEADERBOARD_ICON_HEIGHT,
+    badgeLetter: Math.round(tokens.mods.size * 0.64 * 10) / 10,
+    badgeRoom: 2 * sideRoom(tokens),
     visible: `var(--align) == '${align}' and play.hasModIcons`,
     each: 'play.modList',
     max: STYLE_PACK_LIMITS.mods,
@@ -308,11 +311,11 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     suffix,
     badge: {
       fill: icons.badge.fill,
+      radius: tokens.mods.shape.kind === 'plate' ? tokens.mods.shape.radius : 3,
       text: (spec) =>
         modsText(tokens, {
           ...spec,
           align: 'center',
-          size: icons.badge.size,
           weight: icons.badge.weight,
           shrink: 'both',
           colour: icons.badge.ink,
