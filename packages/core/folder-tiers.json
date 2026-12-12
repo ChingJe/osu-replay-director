@@ -40,22 +40,24 @@
       "alsoBans": ["beatmap", "skin", "objects", "rules", "game", "replay", "auto", "hud", "assist"]
     },
     {
-      "name": "what is built on the styles",
-      "folders": [
-        "export",
-        "edit",
-        "scenes",
-        "scores",
-        "widgets",
-        "thumbnail",
-        "library",
-        "osu-api",
-        "style-packs",
-        "project-format"
-      ],
-      "files": ["grades.ts", "grade-colors.ts", "usable-encoders.ts"],
+      "name": "library ids and the osu! API links",
+      "folders": ["library", "osu-api"],
+      "files": ["grades.ts", "grade-colors.ts"],
       "allowedAbove": ["api*.ts"]
     },
+    { "name": "scores", "folders": ["scores"], "allowedAbove": ["api*.ts"] },
+    { "name": "widgets", "folders": ["widgets"], "allowedAbove": ["api*.ts"] },
+    { "name": "scenes", "folders": ["scenes"], "allowedAbove": ["api*.ts"] },
+    { "name": "thumbnail", "folders": ["thumbnail"], "allowedAbove": ["api*.ts"] },
+    { "name": "style-packs", "folders": ["style-packs"], "allowedAbove": ["api*.ts"] },
+    { "name": "edit", "folders": ["edit"], "allowedAbove": ["api*.ts"] },
+    {
+      "name": "export",
+      "folders": ["export"],
+      "files": ["usable-encoders.ts"],
+      "allowedAbove": ["api*.ts"]
+    },
+    { "name": "project-format", "folders": ["project-format"], "allowedAbove": ["api*.ts"] },
     {
       "name": "layout presets and the IPC contract",
       "folders": ["layout-presets"],
