@@ -264,20 +264,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24 opacity 0
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30 opacity 0
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30 opacity 0
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-plays 252.53,6 161.64x30 opacity 0
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-plays 252.53,0 161.64x30 opacity 0
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-played 469.41,6 188.52x30 opacity 0
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-played 469.41,0 188.52x30 opacity 0
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-level 713.18,6 116.64x30 opacity 0
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-level 713.18,0 116.64x30 opacity 0
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -547,20 +547,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24 opacity 0
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30 opacity 0
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30 opacity 0
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-plays 252.53,6 161.64x30 opacity 0
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-plays 252.53,0 161.64x30 opacity 0
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-played 469.41,6 188.52x30 opacity 0
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-played 469.41,0 188.52x30 opacity 0
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-level 713.18,6 116.64x30 opacity 0
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-level 713.18,0 116.64x30 opacity 0
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -830,20 +830,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24 opacity 0.42
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30 opacity 0.7
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30 opacity 0.7
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.1
-              group#facts-plays 252.53,6 161.64x30 opacity 0.1
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.1
+              group#facts-plays 252.53,0 161.64x30 opacity 0.1
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-played 469.41,6 188.52x30 opacity 0
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-played 469.41,0 188.52x30 opacity 0
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
-              group#facts-level 713.18,6 116.64x30 opacity 0
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0
+              group#facts-level 713.18,0 116.64x30 opacity 0
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -1113,20 +1113,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -1396,20 +1396,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -1688,20 +1688,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -1980,20 +1980,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24 opacity 0.88
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.97
-              group#facts-plays 252.53,6 161.64x30 opacity 0.97
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.97
+              group#facts-plays 252.53,0 161.64x30 opacity 0.97
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.78
-              group#facts-played 469.41,6 188.52x30 opacity 0.78
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.78
+              group#facts-played 469.41,0 188.52x30 opacity 0.78
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.27
-              group#facts-level 713.18,6 116.64x30 opacity 0.27
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000 opacity 0.27
+              group#facts-level 713.18,0 116.64x30 opacity 0.27
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -2020,13 +2020,14 @@ group#card 0,0 1920x1080
         text#off-played-at 112.24,0 0x0 "2026-10-12" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     group#play-info 0,380 0x0 opacity 0.67
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 458,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
-          group#mods-chip 532,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
+        group#mods-fit 458,0 142x56
+          group#mods -458,0 600x56
+            group#mods-chip 458,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
+            group#mods-chip 532,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x0 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2064,13 +2065,14 @@ group#card 0,0 1920x1080
         text#off-played-at 112.24,0 0x0 "2026-10-12" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 458,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
-          group#mods-chip 532,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
+        group#mods-fit 458,0 142x56
+          group#mods -458,0 600x56
+            group#mods-chip 458,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
+            group#mods-chip 532,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2108,13 +2110,14 @@ group#card 0,0 1920x1080
         text#off-played-at 112.24,0 0x0 "2026-10-12" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 458,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
-          group#mods-chip 532,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
+        group#mods-fit 458,0 142x56
+          group#mods -458,0 600x56
+            group#mods-chip 458,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
+            group#mods-chip 532,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2150,13 +2153,14 @@ group#card 0,0 1920x1080
       group#off-second-row 0,102 0x0
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 458,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
-          group#mods-chip 532,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
+        group#mods-fit 458,0 142x56
+          group#mods -458,0 600x56
+            group#mods-chip 458,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
+            group#mods-chip 532,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "Auto" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2194,46 +2198,47 @@ group#card 0,0 1920x1080
         text#off-played-at 112.24,0 0x0 "2026-10-12" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 152.3,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MA" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 187.2,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MB" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 222.1,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MC" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 257,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MD" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 291.9,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "ME" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 326.8,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MF" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 361.7,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MG" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 396.6,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MH" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 431.5,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MI" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 466.4,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MJ" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 501.3,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MK" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 536.2,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "ML" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
-          group#mods-chip 571.1,16.1 28.9x23.8
-            rect#mods-strut 5.95,0 0x23.8 fill none
-            text#mods-text 5.95,11.9 0x0 "MM" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+        group#mods-fit 152.3,16.1 447.7x23.8
+          group#mods -152.3,-16.1 600x56
+            group#mods-chip 152.3,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MA" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 187.2,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MB" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 222.1,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MC" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 257,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MD" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 291.9,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "ME" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 326.8,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MF" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 361.7,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MG" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 396.6,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MH" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 431.5,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MI" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 466.4,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MJ" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 501.3,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MK" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 536.2,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "ML" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
+            group#mods-chip 571.1,16.1 28.9x23.8
+              rect#mods-strut 5.95,0 0x23.8 fill none
+              text#mods-text 5.95,11.9 0x0 "MM" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2283,20 +2288,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -2341,20 +2346,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -2624,20 +2629,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -2907,20 +2912,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -3190,20 +3195,20 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
@@ -3230,13 +3235,14 @@ group#card 0,0 1920x1080
         text#off-played-at 112.24,0 0x0 "2026-10-12" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
-        group#mods 0,0 600x56
-          group#mods-chip 458,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
-          group#mods-chip 532,0 68x56
-            rect#mods-strut 14,0 0x56 fill none
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
+        group#mods-fit 458,0 142x56
+          group#mods -458,0 600x56
+            group#mods-chip 458,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
+            group#mods-chip 532,0 68x56
+              rect#mods-strut 14,0 0x56 fill none
+              text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -3544,19 +3550,19 @@ group#card 0,0 1920x1080
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
           group#facts-at 30,12 0x0
-            group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 197.28x30
+            group#facts 0,6 829.82x30
+              group#facts-accuracy 0,0 197.28x30
                 text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
-              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-plays 252.53,6 161.64x30
+              text#facts-line1 215.28,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,0 161.64x30
                 text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
-              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-played 469.41,6 188.52x30
+              text#facts-line2 432.17,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,0 188.52x30
                 text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
-              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-              group#facts-level 713.18,6 116.64x30
+              text#facts-line3 675.93,24 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,0 116.64x30
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf

@@ -191,6 +191,33 @@ describe.each(looksOf('playerCard'))('%s mods', (_id, manifest, theme) => {
     const none = cardFrame(manifest, data, {}, manifest.scene!.settle!, theme, undefined, null);
     expect(nodesOf(none, 'mods-icon')).toHaveLength(0);
   });
+
+  const frameWith = (mods: string[], icons: ModIconLookup | null) =>
+    cardFrame(
+      manifest,
+      { ...OFFLINE, play: { ...OFFLINE.play, mods: mods.map((acronym) => ({ acronym })) } },
+      {},
+      manifest.scene!.settle!,
+      theme,
+      undefined,
+      icons,
+    );
+  const textsIn = (frame: FrameNode[], id: string) =>
+    nodesOf(frame, id).map((entry) => (entry.node as TextFrame).text);
+
+  it('draws the plain chips, and only them, when the skin has an icon for none of the mods', () => {
+    const frame = frameWith(['HR'], SKIN);
+    expect(textsIn(frame, 'mods-text')).toEqual(['HR']);
+    expect(nodesOf(frame, 'mods-icon')).toHaveLength(0);
+    expect(textsIn(frame, 'mods-badge-text')).toEqual([]);
+  });
+
+  it('draws icons for the mods that have one and chips for the rest, with no plain row beside them', () => {
+    const frame = frameWith(['HD', 'HR', 'DT'], SKIN);
+    expect(nodesOf(frame, 'mods-icon')).toHaveLength(2);
+    expect(textsIn(frame, 'mods-badge-text')).toEqual(['HR']);
+    expect(textsIn(frame, 'mods-text')).toEqual([]);
+  });
 });
 
 describe('the best scores’ mods in the values of a card', () => {

@@ -37,6 +37,11 @@ export interface FactsSpec {
   readonly facts: readonly Fact[];
   /** The labels are drawn smaller, not wider, at a letter spacing wider than the look's own. */
   readonly fitsSpacing?: boolean;
+  /**
+   * A row wider than `width` (a wider font than the look was made for, a long value) is drawn
+   * smaller as a whole, from its left end, instead of running past it.
+   */
+  readonly fitsWidth?: boolean;
   /** The facts fade in one after another from this timing. */
   readonly enter: Timing;
 }
@@ -143,6 +148,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
     y: 0,
     width: spec.width,
     height: Math.round(size * 1.3),
+    ...(spec.fitsWidth === true ? { hug: true, fitWidth: spec.width, origin: [0, '50%'] } : {}),
     layout: { direction: 'row', gap: AROUND[style.kind] },
     children,
   };

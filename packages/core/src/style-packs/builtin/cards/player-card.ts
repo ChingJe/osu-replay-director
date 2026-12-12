@@ -102,6 +102,22 @@ function nameRoom(context: PartContext, tokens: CardTokens): string {
   return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
 }
 
+/**
+ * How much wider than its estimate the rank may come out before it is made smaller: a share of
+ * the estimate and a part of the rank's size (the `#` is wider than a digit in some fonts: Block's
+ * numbers font is 0.048 of the size over at one digit and 1.1 % over at seven). Measured over
+ * every digit count from 1 to 9 in each look's own fonts the rank stays at least a hundredth of
+ * its size under this, so the rank is made smaller only for a wider font than the look's own.
+ */
+export const RANK_SLACK = { share: 1.01, size: 0.06 } as const;
+
+/** How wide the rank may be: the room the name's share was worked out leaving it, and a little more. */
+function rankRoom(context: PartContext, tokens: CardTokens): string {
+  const { widest } = estimates(context, tokens);
+  const room = `(${widest} * ${RANK_SLACK.share} + ${num(RANK_SLACK.size * tokens.sizes.rank)})`;
+  return context.tests.use(`${room} * ${rankShare(context, tokens)}`);
+}
+
 /** How wide the name of the card without the API may be: the row less the width its mod chips are estimated to take. */
 function offlineNameRoom(context: PartContext): string {
   return context.tests.use(`${OFFLINE_ROW_ROOM} - ${modChipsWidth(OFFLINE_CHIPS)}`);
@@ -223,6 +239,10 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         weight: 900,
         colour: 'theme.text',
         font: 'numbers',
+        // The name was left the room of the rank's estimate; digits much wider than it says (a
+        // wider font than the look was made for) make the rank smaller instead of running into
+        // the name.
+        evenFit: rankRoom(context, tokens),
       }),
       cardText(context, {
         id: 'total-pp',
@@ -404,6 +424,7 @@ function factsRow(context: PartContext): PanelRow {
           width: WIDTH - 60,
           size: 30,
           fitsSpacing: true,
+          fitsWidth: true,
           enter: { delay: 1100, duration: 300, step: 90 },
           facts: PLAYER_FACTS.map(({ id, field, name }) => ({
             id,
@@ -497,7 +518,12 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
             y: 52,
             width: 600,
             height: 56,
-            children: modChips(context, { id: 'mods', ...OFFLINE_CHIPS, align: 'end' }),
+            children: modChips(context, {
+              id: 'mods',
+              ...OFFLINE_CHIPS,
+              align: 'end',
+              fitsWidth: true,
+            }),
           },
           cardText(context, {
             id: 'client',

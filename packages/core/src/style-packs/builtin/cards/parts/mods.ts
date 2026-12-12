@@ -42,6 +42,12 @@ export interface ModChipsSpec {
    * that would otherwise show through them. The other kinds of chip are filled already.
    */
   readonly backing?: string;
+  /**
+   * The plain chips are drawn smaller as a whole when they come out wider than the estimate of
+   * `modChipsWidth` (a little more, `CHIPS_SLACK`), so a name given the room that is left of it
+   * is never reached.
+   */
+  readonly fitsWidth?: boolean;
 }
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
@@ -57,6 +63,20 @@ const LEAST_SIZE = 17;
 export function modChipsWidth(spec: { readonly size: number; readonly width: number }): string {
   return `min(${num(spec.width)}, max(1, length(play.modBadges)) * ${num(CHIP_SHARE * spec.size)})`;
 }
+
+/**
+ * How much wider than `modChipsWidth` a row of chips drawn with `fitsWidth` may come out: the
+ * estimate takes a chip as wide as two capitals, and the real acronyms (three letters for `SV2`)
+ * in the look's own fonts are within 4 % of it, as the widest two-letter ones are in Newsreader.
+ */
+const CHIPS_SLACK = 1.04;
+
+/** Where along a row the chips stand, as the share of its width a smaller row is drawn about. */
+const ROW_ORIGIN: Readonly<Record<ModChipsSpec['align'], number | string>> = {
+  start: 0,
+  center: '50%',
+  end: '100%',
+};
 
 /** How high a skin's icon is drawn in a row of chips, as a share of the chips' text size (64 for a text of 40). */
 const ICON_SHARE = 1.6;
@@ -170,8 +190,22 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
     layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
     item: content,
   });
-  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this.
-  const chips = row(spec.id, 'play.hasModIcons != true', chipOf(spec.id));
+  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this. With
+  // `fitsWidth`, chips that come out wider than the estimate says (letters wider than two capitals
+  // of the look's font) are drawn smaller as a whole, towards the end of the row they stand at,
+  // so that the row never takes more than its width.
+  const chips: StyleNode =
+    spec.fitsWidth === true
+      ? {
+          type: 'group',
+          id: `${spec.id}-fit`,
+          visible: 'play.hasModIcons != true',
+          hug: true,
+          fitWidth: `${modChipsWidth(spec)} * ${CHIPS_SLACK}`,
+          origin: [ROW_ORIGIN[spec.align], '50%'],
+          children: [row(spec.id, undefined, chipOf(spec.id))],
+        }
+      : row(spec.id, 'play.hasModIcons != true', chipOf(spec.id));
   return [chips, iconRow(spec, { size, fitting, rowHeight, chip: chipOf(`${spec.id}-badge`) })];
 }
 

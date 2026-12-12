@@ -169,21 +169,13 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'clipped',
+  ...allow('builtin:beatmapCard', ['arcade'], {
+    rule: 'outside-backing',
     a: 'facts-ranked-1',
     measurers: ['pessimistic'],
     tiers: ['extreme', 'ordinary'],
     reason:
-      'The second word of the ranked-date label is cut by the clip of the facts group when the facts are measured wide.',
-  }),
-  ...allow('builtin:strainGraph', ['hairline'], {
-    rule: 'outside-pack',
-    a: 'title-skills',
-    measurers: ['pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      'The skills after the title end about 10 px past the box when measured wide (wide letters with the label spacing); in the real font they end well inside it.',
+      'Measured with wide letters the facts row is drawn smaller to the width of the panel and its last word reaches the slanted corner of the strip by 2 px; in the real fonts the row ends well inside it.',
   }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',

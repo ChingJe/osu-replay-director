@@ -246,6 +246,7 @@ function factsRow(context: PartContext): PanelRow {
           width: WIDTH - 60,
           size: 26,
           fitsSpacing: true,
+          fitsWidth: true,
           enter: { delay: 1300, duration: 300, step: 90 },
           facts: FACTS,
         }),
