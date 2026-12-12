@@ -28,7 +28,9 @@ import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import type { FailPlan } from './playback-controller.ts';
+import { AutoModsVideo } from './auto-mods-video.ts';
 import { AutoOptions } from './auto-options.ts';
+import { pickerBaseOf } from '../playback/auto-mods-edit.ts';
 import { PlayerSounds } from './player-sounds.ts';
 import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
@@ -95,6 +97,17 @@ function autoOptions(
   const auto = new AutoOptions({
     settings,
     generator,
+    picker: {
+      base: () => pickerBaseOf(setup.data.parsed),
+      beatmap: setup.data.parsed,
+      video: new AutoModsVideo({
+        data: setup.data,
+        songLength: setup.songLength,
+        skipIntro: () => ctx.look.skipIntro,
+        timeline: () => ctx.project.state?.committed.timeline ?? null,
+      }),
+    },
+    onMods: (next) => ctx.changeAutoMods(next),
     // Where a change goes is decided when it is made: the studio can open and close on this panel.
     onChange: (next) => ctx.changeAuto(next),
     onFrames: (frames) => ctx.controller.playAutoFrames(frames),
@@ -269,6 +282,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       toast: (message, kind) => showToast(message, kind),
       wake: () => ctx.wake(),
       syncLook: (open) => ctx.syncLook(open),
+      onStudio: (open) => ctx.loaded?.auto?.options.setStudio(open),
     }),
     auto: options.replay ? null : autoOptions(ctx, setup, auto),
     facts,

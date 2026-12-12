@@ -28,7 +28,8 @@ function built(rate: number, extra: ElementClip[] = [], play = {}): EditTimeline
   return value;
 }
 
-const allClips = (value: EditTimeline) => [...value.video, ...value.audio].flatMap((t) => t.clips);
+const allClips = (value: EditTimeline): { id: string }[] =>
+  [...value.video, ...value.audio].flatMap((t) => t.clips as { id: string }[]);
 const clipOf = <T>(value: EditTimeline, id: string): T =>
   allClips(value).find((c) => c.id === id) as never as T;
 const playfield = (value: EditTimeline) => clipOf<PlayfieldClip>(value, 'playfield-1');

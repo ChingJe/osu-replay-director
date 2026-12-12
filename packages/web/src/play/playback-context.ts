@@ -32,6 +32,8 @@ export interface PlayContextParts {
   readonly wanted: () => PlaybackOptions;
   /** Auto's options changed: the project's Auto play. */
   readonly changeAuto: (auto: AutoSettings) => void;
+  /** Auto's mods were applied in the studio: the project's, as a step of its own. */
+  readonly changeAutoMods: (auto: AutoSettings) => void;
   /** The studio opened (`true`) or closed: sets the look again, and loads the playback again if it changed. */
   readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
@@ -124,6 +126,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     applyPrefs: parts.applyPrefs,
     wanted: parts.wanted,
     changeAuto: (auto) => parts.changeAuto(auto),
+    changeAutoMods: (auto) => parts.changeAutoMods(auto),
     syncLook: parts.syncLook,
     repairSkin: parts.repairSkin,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error),

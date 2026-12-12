@@ -173,6 +173,8 @@ export interface PlayContext {
   wanted(): PlaybackOptions;
   /** Auto's options changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
+  /** Auto's mods were applied in the studio: the project's, as a step of its own. */
+  changeAutoMods(auto: AutoSettings): void;
   /**
    * The studio opened (`open`) or closed. The picture is the project's either way, so nothing
    * is loaded again for the view; a project whose skin the library lacks is repaired when it opens.

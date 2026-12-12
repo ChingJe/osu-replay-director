@@ -13,6 +13,9 @@ const MERGE_MS = 1000;
 /** The name of the step in the history. */
 export const AUTO_STEP_LABEL = 'Auto cursor';
 
+/** The name of the step a change of the mods is: it loads the play again, and fits the time line to it. */
+export const AUTO_MODS_STEP_LABEL = 'Auto mods';
+
 export class AutoCommit {
   /** The step the last change made and when, while it is the last step of the history. */
   private last: { readonly step: object | null; readonly at: number } | null = null;
@@ -39,5 +42,16 @@ export class AutoCommit {
     }
     state.commit({ auto }, AUTO_STEP_LABEL);
     this.last = { step: state.undoStep, at };
+  }
+
+  /**
+   * Makes `auto`, whose mods are other than the project's, a step of its own: never part of the
+   * cursor step before it, and the cursor changes after it do not join it.
+   */
+  setMods(auto: AutoSettings): void {
+    const state = this.state();
+    if (state === null) return;
+    state.commit({ auto }, AUTO_MODS_STEP_LABEL);
+    this.last = null;
   }
 }

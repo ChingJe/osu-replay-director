@@ -35,6 +35,8 @@ export interface AutoModsPickerOptions {
   readonly beatmap: Beatmap | null;
   /** A mod was clicked or the speed was released: the mods now chosen. */
   onChange(mods: AppliedMod[]): void;
+  /** The speed is being dragged: the mods it would make, before they are chosen. */
+  onPreview?(mods: AppliedMod[]): void;
 }
 
 export interface AutoModsPicker {
@@ -86,7 +88,11 @@ function values(options: AutoModsPickerOptions, mods: readonly AppliedMod[]): HT
 }
 
 /** The speed row of `mods`' speed mod; null without one. */
-function speedRow(options: AutoModsPickerOptions, mods: readonly AppliedMod[]): HTMLElement | null {
+function speedRow(
+  options: AutoModsPickerOptions,
+  mods: readonly AppliedMod[],
+  showValues: (mods: readonly AppliedMod[]) => void,
+): HTMLElement | null {
   const speed = autoSpeed(mods);
   if (speed === null) return null;
   const output = el('output', { text: `${speed.speed.toFixed(2)}×` });
@@ -103,6 +109,9 @@ function speedRow(options: AutoModsPickerOptions, mods: readonly AppliedMod[]): 
   });
   slider.addEventListener('input', () => {
     output.textContent = `${Number(slider.value).toFixed(2)}×`;
+    const dragged = withAutoSpeed(mods, Number(slider.value));
+    showValues(dragged);
+    options.onPreview?.(dragged);
   });
   slider.addEventListener('change', () =>
     options.onChange(withAutoSpeed(mods, Number(slider.value))),
@@ -128,14 +137,17 @@ export function createAutoModsPicker(options: AutoModsPickerOptions): AutoModsPi
     button.addEventListener('click', () => options.onChange(toggleAutoMod(mods, acronym)));
     return button;
   });
+  const shown = el('div', { class: 'auto-picker__values' }, values(options, mods));
+  const showValues = (now: readonly AppliedMod[]): void =>
+    shown.replaceChildren(...values(options, now));
   const element = el('div', { class: 'auto-picker' }, [
     el(
       'div',
       { class: 'auto-picker__mods', attrs: { role: 'group', 'aria-label': 'Auto mods' } },
       buttons,
     ),
-    speedRow(options, mods),
-    el('div', { class: 'auto-picker__values' }, values(options, mods)),
+    speedRow(options, mods, showValues),
+    shown,
   ]);
   return { element };
 }
