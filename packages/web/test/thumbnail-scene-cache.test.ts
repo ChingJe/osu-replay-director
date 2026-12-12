@@ -69,4 +69,26 @@ describe('SceneCache', () => {
     expect(other.data).not.toBe(first.data);
     expect(other.undrawn.size).toBe(0);
   });
+
+  it('works data and undrawn badges out again when only the typed fields change', () => {
+    const cache = new SceneCache();
+    const shown = design();
+    const source = facts(THIRD);
+    const first = cache.scene(shown, source, PICTURES);
+    const typed = { ...shown, fields: { title: { kind: 'manual' as const, value: 'Typed' } } };
+    const other = cache.scene(typed, source, PICTURES);
+    expect(other.data).not.toBe(first.data);
+    expect(other.data.values.title).toBe('Typed');
+    expect(other.undrawn).not.toBe(first.undrawn);
+  });
+
+  it('works data and undrawn badges out again when only the player overrides change', () => {
+    const cache = new SceneCache();
+    const shown = design();
+    const source = facts(THIRD);
+    const first = cache.scene(shown, source, PICTURES);
+    const other = cache.scene({ ...shown, player: { country: 'JP' } }, source, PICTURES);
+    expect(other.data).not.toBe(first.data);
+    expect(other.undrawn).not.toBe(first.undrawn);
+  });
 });
