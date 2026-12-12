@@ -3,7 +3,7 @@
  * row has where the play ends.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import { countsAt } from '../hud/hud-values.ts';
 import type { PlayRecord } from '../hud/play-record.ts';
 import { textOfMods } from '../scores/score-rows.ts';
@@ -27,7 +27,7 @@ export function addedRowAtPlayEnd(
   id: string,
   sources: WidgetSources,
   record: PlayRecord,
-  grade: ReplayRank,
+  grade: ReplayGrade,
 ): AddedRow {
   const { score, combo, misses } = BOARD_ROWS_LIMITS;
   const within = (value: number, limits: { min: number; max: number }): number =>

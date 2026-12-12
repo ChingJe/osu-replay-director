@@ -24,7 +24,7 @@ import type {
   OsuBeatmap,
   OsuScore,
   OsuUser,
-  ReplayRank,
+  ReplayGrade,
   RulesClient,
   SceneData,
   WidgetSources,
@@ -61,7 +61,7 @@ interface Manifest {
 }
 
 /** The engine's grade of a rank the website gives (it writes X where the engine writes SS). */
-const GRADES: Readonly<Record<ReplayRank, Grade>> = {
+const GRADES: Readonly<Record<ReplayGrade, Grade>> = {
   XH: 'SSH',
   X: 'SS',
   SH: 'SH',

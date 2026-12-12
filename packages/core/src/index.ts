@@ -154,11 +154,11 @@ export * from './rules/results.ts';
 export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
 export { computeGrade } from './rules/stable/scoring.ts';
 export {
-  REPLAY_RANKS,
+  REPLAY_GRADES,
   formatAccuracy,
   gradeLetter,
-  isReplayRank,
-  rankOfGrade,
+  isReplayGrade,
+  replayGradeOf,
   replayAccuracy,
   replayHitCounts,
 } from './grades.ts';

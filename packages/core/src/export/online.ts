@@ -13,7 +13,7 @@
 
 import { MAX_PICTURES, SHA256_HEX, checkAvatarRefs } from '../asset-refs.ts';
 import type { AvatarRef, PictureRef } from '../asset-refs.ts';
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import { isWebsitePictureUrl, websitePictureKind } from '../osu-api/picture-url.ts';
 import { MAX_BADGE_LIST } from '../api-osu.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
@@ -30,7 +30,7 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
-import { REPLAY_RANKS } from '../grades.ts';
+import { REPLAY_GRADES } from '../grades.ts';
 import { effectiveModsFilter, MODS_MODES } from '../widgets/leaderboard-filter.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 import { checkMods } from './check-job-parts.ts';
@@ -239,7 +239,7 @@ function checkScore(value: unknown, path: string): number {
   for (const key of STATISTICS) count(statistics[key], `${path}.statistics.${key}`);
   count(fields.maxCombo, `${path}.maxCombo`);
   number(fields.accuracy, `${path}.accuracy`, 0, 1);
-  oneOf(fields.rank, `${path}.rank`, REPLAY_RANKS as readonly ReplayRank[]);
+  oneOf(fields.rank, `${path}.rank`, REPLAY_GRADES as readonly ReplayGrade[]);
   nullable(fields.pp, (pp) => number(pp, `${path}.pp`, 0, 1e6));
   count(fields.totalScore, `${path}.totalScore`);
   nullable(fields.legacyTotalScore, (score) => count(score, `${path}.legacyTotalScore`));

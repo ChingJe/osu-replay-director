@@ -6,8 +6,8 @@
  * Copyright (c) ppy Pty Ltd <contact@ppy.sh>).
  */
 
-import { isReplayRank } from '@ord/core';
-import type { LazerHitResult, LazerScoreInfo, LazerStatistics, ReplayRank } from '@ord/core';
+import { isReplayGrade } from '@ord/core';
+import type { LazerHitResult, LazerScoreInfo, LazerStatistics, ReplayGrade } from '@ord/core';
 
 /**
  * The base score of each result that counts towards accuracy. Misses, bonuses (spinner
@@ -34,8 +34,8 @@ function baseScoreSum(statistics: LazerStatistics): number {
 }
 
 /** The grade lazer stored with the score; undefined when it has none (or an unknown one). */
-export function lazerRank(info: LazerScoreInfo): ReplayRank | undefined {
-  return isReplayRank(info.rank) ? info.rank : undefined;
+export function lazerRank(info: LazerScoreInfo): ReplayGrade | undefined {
+  return isReplayGrade(info.rank) ? info.rank : undefined;
 }
 
 /**

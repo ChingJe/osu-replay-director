@@ -5,7 +5,7 @@
  * `StudioHooks`.
  */
 
-import { addedRowAtPlayEnd, playEndPlace, rankOfGrade } from '@ord/core';
+import { addedRowAtPlayEnd, playEndPlace, replayGradeOf } from '@ord/core';
 import type { CardPlaceJudge } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -449,7 +449,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       if (session === undefined || sources === null) return null;
       // The values of the end of the play, wherever the playhead is.
       return (id) =>
-        addedRowAtPlayEnd(id, sources, session.record, rankOfGrade(session.result.grade));
+        addedRowAtPlayEnd(id, sources, session.record, replayGradeOf(session.result.grade));
     },
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
     facts: () => config.facts,

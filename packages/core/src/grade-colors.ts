@@ -4,12 +4,12 @@
  */
 
 import { CLASSIC_THEME } from './theme/theme.ts';
-import type { ReplayRank } from './api-library.ts';
+import type { ReplayGrade } from './api-library.ts';
 
 /** The failure colour: the classic theme's miss colour (the video's theme does not change grades). */
 const FAILURE = Number.parseInt(CLASSIC_THEME.colours.judgement.miss.slice(1), 16);
 
-const GRADE_COLOURS: Readonly<Record<ReplayRank, number>> = {
+const GRADE_COLOURS: Readonly<Record<ReplayGrade, number>> = {
   XH: 0xd5dbe6,
   X: 0xffe08a,
   SH: 0xd5dbe6,
@@ -21,6 +21,6 @@ const GRADE_COLOURS: Readonly<Record<ReplayRank, number>> = {
   F: FAILURE,
 };
 
-export function gradeColour(grade: ReplayRank): number {
+export function gradeColour(grade: ReplayGrade): number {
   return GRADE_COLOURS[grade];
 }

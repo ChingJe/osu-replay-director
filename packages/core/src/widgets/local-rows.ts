@@ -9,8 +9,8 @@
  * replay in two sources is one row, and what was typed for a row stays with it.
  */
 
-import type { ReplayInfo, ReplayRank } from '../api-library.ts';
-import { rankOfGrade, replayAccuracy, replayHitCounts } from '../grades.ts';
+import type { ReplayInfo, ReplayGrade } from '../api-library.ts';
+import { replayGradeOf, replayAccuracy, replayHitCounts } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
 import { changedRateAcronyms, hasSilverGrades } from '../mods.ts';
 import { computeGrade } from '../rules/stable/scoring.ts';
@@ -47,7 +47,7 @@ export interface LocalRow {
   mods: string[];
   /** The acronyms among `mods` set to a rate of their own (`DT(1.3x)`); absent: none. */
   rateMods?: string[];
-  grade: ReplayRank;
+  grade: ReplayGrade;
   /** The pp the library worked out for the replay; null for a play that has none (or not yet). */
   pp: number | null;
   /**
@@ -93,8 +93,10 @@ function nameOf(info: Pick<ReplayInfo, 'playerName'>): string {
 }
 
 /** The grade of a replay: the one its file carries, else the one its judgement counts give. */
-function gradeOf(info: ReplayInfo): ReplayRank {
-  return info.rank ?? rankOfGrade(computeGrade(replayHitCounts(info), hasSilverGrades(info.mods)));
+function gradeOf(info: ReplayInfo): ReplayGrade {
+  return (
+    info.rank ?? replayGradeOf(computeGrade(replayHitCounts(info), hasSilverGrades(info.mods)))
+  );
 }
 
 /** A replay of the library as a row; null for one whose id is not the content id of a file. */

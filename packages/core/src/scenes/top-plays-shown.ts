@@ -16,7 +16,7 @@
 
 import type { OsuScore } from '../api-osu.ts';
 import { TOP_PLAYS_SIZE } from '../api-osu.ts';
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import { modAcronyms } from '../mods.ts';
 import { placeAmongRows, rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
@@ -71,7 +71,7 @@ export interface ShownTopPlay {
    */
   readonly cover?: FramedPicture;
   /** For a score the user added with no grade of its own, the usual band of its accuracy. */
-  readonly grade: ReplayRank;
+  readonly grade: ReplayGrade;
   /** As the card writes them (`NM` for none). */
   readonly mods: readonly string[];
   readonly maxCombo: number;

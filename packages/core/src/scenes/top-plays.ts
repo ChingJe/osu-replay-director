@@ -10,7 +10,7 @@
  * typed over them. This module says only which values a best score has and what each may hold.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { integer, number, text } from '../field-checks.ts';
 import {
@@ -35,7 +35,7 @@ export interface TopPlayEdit {
   version?: string;
   /** A picture of the user's in place of the beatmap's cover; with no file: no cover. */
   cover?: FramedPicture;
-  grade?: ReplayRank;
+  grade?: ReplayGrade;
   /** Acronyms written together (`HDDT`), upper case; empty: no mods. */
   mods?: string;
   /** 0–1. */
@@ -60,7 +60,7 @@ export interface AddedTopPlay {
   accuracy: number;
   pp: number;
   /** Absent (a score stored before scores had grades): the usual band of the accuracy it shows. */
-  grade?: ReplayRank;
+  grade?: ReplayGrade;
   /** Absent: none. */
   combo?: number;
 }

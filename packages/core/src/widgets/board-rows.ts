@@ -11,7 +11,7 @@
  * leaderboard has and what each may hold.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { integer, number, text } from '../field-checks.ts';
 import {
@@ -35,7 +35,7 @@ export interface RowEdit {
   shown?: boolean;
   name?: string;
   avatar?: FramedPicture;
-  grade?: ReplayRank;
+  grade?: ReplayGrade;
   /** Acronyms written together (`HDDT`), upper case. */
   mods?: string;
   /** 0–1. */
@@ -63,7 +63,7 @@ export interface AddedRow {
   pp: number | null;
   avatar?: FramedPicture;
   /** Absent (a row stored before rows had grades): the usual band of the accuracy the row shows. */
-  grade?: ReplayRank;
+  grade?: ReplayGrade;
   /** Absent: none. */
   misses?: number;
 }
