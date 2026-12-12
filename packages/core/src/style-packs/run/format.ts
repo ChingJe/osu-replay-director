@@ -1,6 +1,6 @@
 /** The functions that write a number as text (`fixed`, `thousands`, `pad`). */
 
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 
 /** `value` with `digits` decimals (0–20). */
 export function fixed(value: number, digits: number): string {

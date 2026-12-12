@@ -6,7 +6,7 @@
  */
 
 import { firstProblem } from '../../field-checks.ts';
-import { checkLibraryId } from '../../export/check-job-parts.ts';
+import { checkLibraryId } from '../../library/check-library-id.ts';
 import { checkPlayfieldLook } from '../check-playfield-look.ts';
 import { clipHasSkin } from '../clip-skins.ts';
 import type { PlayfieldLook } from '../edit-timeline.ts';

@@ -9,7 +9,7 @@
  */
 
 import { groupThousands } from '../../text.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 
 /** `text`, cut to the longest text an expression may give (never in the middle of a pair). */
 export function clipText(text: string): string {

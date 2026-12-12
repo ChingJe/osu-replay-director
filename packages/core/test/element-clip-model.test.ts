@@ -2,7 +2,7 @@
 // split), its keys and resolving, saving and laying the clips that are seen only at times, and
 // what a project changed of the layout preset it was made from.
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';

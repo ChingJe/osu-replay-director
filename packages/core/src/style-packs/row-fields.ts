@@ -17,8 +17,8 @@ import {
   TOP_PLAY_FIELDS,
   boardRowFieldsRead,
   topPlayFieldsRead,
-} from '../style-packs/row-reads.ts';
-import type { BoardRowField, TopPlayField } from '../style-packs/row-reads.ts';
+} from './row-reads.ts';
+import type { BoardRowField, TopPlayField } from './row-reads.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';

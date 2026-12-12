@@ -9,7 +9,7 @@ import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
-import { resolveStoredOptions } from '../edit/stored-options.ts';
+import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from './same-data.ts';

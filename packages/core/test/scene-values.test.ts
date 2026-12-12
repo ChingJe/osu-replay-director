@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/scenes/scene-data.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import {
   SCENE_FIELD_TYPES,
   SCENE_GENERAL_VALUES,

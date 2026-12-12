@@ -11,7 +11,7 @@ import { statusKind } from '../../text-status.ts';
 import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
 import { captionParts } from '../../thumbnail/thumbnail-result.ts';
 import { tokensFor } from '../../text-template.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { modItem } from './mod-icon-items.ts';
 import type { ModIconLookup } from './mod-icon-items.ts';
 import type { Item, Value } from './values.ts';

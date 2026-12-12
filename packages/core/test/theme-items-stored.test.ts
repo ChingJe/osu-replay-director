@@ -26,7 +26,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { ARC_THEME, BLOCK_THEME, checkComponentTheme } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { THEME_ITEMS, themeItemSamples, themeItemValue, withThemeItem } from '../src/index.ts';
-import { newThumbnailDesign } from '../src/thumbnail/edit.ts';
+import { newThumbnailDesign } from '../src/edit/thumbnail-edit.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 

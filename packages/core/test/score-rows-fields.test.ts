@@ -12,7 +12,7 @@ import {
   rowFieldEditable,
   rowFieldEditableInAny,
   topPlayFieldsOf,
-} from '../src/scores/row-fields.ts';
+} from '../src/style-packs/row-fields.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import { topPlayEntries } from '../src/scenes/top-plays-shown.ts';
 import type { TopPlayEntry } from '../src/scenes/top-plays-shown.ts';

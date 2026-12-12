@@ -3,8 +3,8 @@
  * those) and its check (which requires them).
  */
 
-import { boardQueriesOf } from '../edit/stored-options.ts';
-import type { BoardOwner } from '../edit/stored-options.ts';
+import { boardQueriesOf } from '../scenes/stored-options.ts';
+import type { BoardOwner } from '../scenes/stored-options.ts';
 import { cardClipsOf } from '../edit/card-look.ts';
 import type { EditTimeline, SceneClip } from '../edit/edit-timeline.ts';
 import type { StyleRegistry } from '../styles/registry.ts';

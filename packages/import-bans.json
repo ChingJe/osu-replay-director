@@ -1,0 +1,31 @@
+{
+  "comment": "What the files of each package may not import, by package name and by path (src and test folders of the other packages). scripts/check-folder-layers.mjs reads this file together with each package's folder-tiers.json. packages: workspace packages that the package may not import; pathOnlyPackages: packages it may not reach by a path into their src or test folders (it may use them by name); modules: other modules it may not import; srcOnly.ownName: the source may not import its own package by name (its tests may); srcOnly.nodeModules: the source imports no Node.js module.",
+  "core": {
+    "packages": ["server", "desktop", "web", "builtin-skin"],
+    "modules": ["electron", "pixi.js"],
+    "srcOnly": { "ownName": true, "nodeModules": true },
+    "why": "core is pure logic and imports no other workspace package, nor itself by its package name."
+  },
+  "server": {
+    "packages": ["desktop", "web", "builtin-skin"],
+    "modules": ["electron", "pixi.js"],
+    "why": "server may only import @ord/core."
+  },
+  "desktop": {
+    "packages": ["web"],
+    "pathOnlyPackages": ["builtin-skin"],
+    "modules": ["pixi.js"],
+    "why": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC."
+  },
+  "web": {
+    "packages": ["server", "desktop", "builtin-skin"],
+    "modules": ["electron"],
+    "srcOnly": { "nodeModules": true },
+    "why": "web may only import @ord/core; it reaches server and desktop through the IPC bridge."
+  },
+  "builtin-skin": {
+    "packages": ["core", "server", "desktop", "web"],
+    "modules": ["electron", "pixi.js"],
+    "why": "builtin-skin is standalone and imports no other workspace package."
+  }
+}

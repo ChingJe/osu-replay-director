@@ -1,7 +1,7 @@
 /** Checking how a playfield clip draws the play (`PlayfieldLook`). */
 
 import { boolean, number, object } from '../field-checks.ts';
-import { checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 
 /** The cursor sizes a look may have (1 is the skin's own). */
 const CURSOR_SIZE_LIMITS = Object.freeze({ min: 0.5, max: 2 });

@@ -7,7 +7,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import { FOLLOW_LIST, FOLLOW_SINCE } from './follow-names.ts';
 import type { PackContext } from './pack-context.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { checkKeyword, checkValue } from './properties.ts';
 
 const FOLLOW_KEYS = ['rows', 'anchor', 'duration', 'places', 'stretch'];

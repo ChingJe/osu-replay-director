@@ -1,7 +1,7 @@
 // The context `layoutPresetChanges` places a layout preset's tracks on: the structure of a
 // project built from the default look on the sample play, on a 50 fps grid.
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';

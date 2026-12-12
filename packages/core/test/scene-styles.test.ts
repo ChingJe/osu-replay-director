@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '../src/widgets/board-query.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
-import type { SceneChoice } from '../src/scenes/scene-styles.ts';
+import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { StyleRegistry } from '../src/styles/registry.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import {
   builtinSceneChoice,
   builtinSceneChoices,
   resolveSceneLooks,
-} from '../src/scenes/scene-styles.ts';
+} from '../src/style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';

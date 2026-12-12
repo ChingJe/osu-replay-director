@@ -7,7 +7,7 @@
  */
 
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import type { SceneChoice, SceneLooks } from '../scenes/scene-styles.ts';
+import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
 
 /** `looks` with each look's `skinId` turned into the `skinName` of that skin; a skin the library has no name for is not saved. */
 export function withSceneSkinNames(

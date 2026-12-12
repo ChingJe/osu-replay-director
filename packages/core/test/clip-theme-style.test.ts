@@ -16,7 +16,11 @@ import {
 } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { BOARD_DATA_KEYS } from '../src/widgets/board-query.ts';
-import { newElement, newThumbnailDesign, switchThumbnailStyle } from '../src/thumbnail/edit.ts';
+import {
+  newElement,
+  newThumbnailDesign,
+  switchThumbnailStyle,
+} from '../src/edit/thumbnail-edit.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { clipOf, CTX, ok } from './edit-ops-fixtures.ts';

@@ -3,7 +3,7 @@
  * whose list is worked out in the outer item: what they give, and what the checker asks of them.
  */
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { countUpText } from '../src/style-packs/run/text-functions.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';

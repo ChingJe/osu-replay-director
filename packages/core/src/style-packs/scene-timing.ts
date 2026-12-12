@@ -5,7 +5,7 @@
  * keep their real length.
  *
  * Scene timing comes in four modules: this one resolves a pack's timing and its clock;
- * `scenes/scene-style-timing.ts` looks the timing up for a style id; in `web`, `scenes/drawn-timing.ts`
+ * `style-packs/scene-style-timing.ts` looks the timing up for a style id; in `web`, `scenes/drawn-timing.ts`
  * applies it to the style a scene is drawn in now, and `scenes/scene-timing.ts` is the card's own
  * entrance and exit motion.
  */

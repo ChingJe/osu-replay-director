@@ -13,7 +13,7 @@ import type { ExprScope, Usage } from './check-scope.ts';
 import type { ExprType } from './catalogue.ts';
 import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';
 import type { Expr, TemplatePart } from './expression.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 
 /** The list of the mods of the player's best scores, which each row reads a part of. */
 const TOP_PLAY_MODS = 'online.topPlays.mods';

@@ -3,7 +3,7 @@
 import type { StyleRegistry } from '../styles/registry.ts';
 import { styledClipsOf } from './card-look.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
-import { playerFieldsOf } from './stored-options.ts';
+import { playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** The clips of `timeline` (elements and cards) whose style shows some value of the player. */
 export function clipsShowingPlayer(

@@ -4,7 +4,7 @@
  * installed is drawn in the scene's default, and that is the timing.
  *
  * One of four scene timing modules: this one picks the style a scene is drawn in and asks `core`
- * (`scenes/scene-style-timing.ts`, built on `style-packs/scene-timing.ts`) for its timing;
+ * (`style-packs/scene-style-timing.ts`, built on `style-packs/scene-timing.ts`) for its timing;
  * `scene-timing.ts` here is the card's entrance and exit motion.
  */
 

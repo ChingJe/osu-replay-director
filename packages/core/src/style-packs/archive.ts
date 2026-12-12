@@ -8,7 +8,7 @@
 
 import { entryProblem } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 
 export const STYLE_PACK_FILE_EXTENSION = '.ordstyle';
 export const STYLE_PACK_JSON_NAME = 'style.json';

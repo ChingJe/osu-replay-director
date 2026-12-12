@@ -220,7 +220,11 @@ export { boardRows } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';
 export { playEndPlace } from './widgets/leaderboard-places.ts';
-export { boardRowFieldsOf, rowFieldEditableInAny, topPlayFieldsOf } from './scores/row-fields.ts';
+export {
+  boardRowFieldsOf,
+  rowFieldEditableInAny,
+  topPlayFieldsOf,
+} from './style-packs/row-fields.ts';
 export { ROW_GRADES } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
@@ -235,8 +239,8 @@ export {
   playerFieldsOf,
   readsBoard,
   resolveStoredOptions,
-} from './edit/stored-options.ts';
-export type { BoardOwner } from './edit/stored-options.ts';
+} from './scenes/stored-options.ts';
+export type { BoardOwner } from './scenes/stored-options.ts';
 export * from './widgets/board-query.ts';
 export {
   exportBoardId,
@@ -359,7 +363,7 @@ export type {
   RadialGradient,
   Value,
 } from './style-packs/run/values.ts';
-export { STYLE_PACK_LIMITS } from './style-packs/limits.ts';
+export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
@@ -580,8 +584,8 @@ export {
   withThumbnailSkinId,
   withThumbnailSkinName,
   withoutPlayValues,
-} from './thumbnail/edit.ts';
-export type { AddableThumbnailType } from './thumbnail/edit.ts';
+} from './edit/thumbnail-edit.ts';
+export type { AddableThumbnailType } from './edit/thumbnail-edit.ts';
 export {
   badgeState,
   beatmapFacts,
@@ -602,9 +606,9 @@ export {
   builtinSceneChoices,
   builtinSceneLooks,
   resolveSceneChoice,
-} from './scenes/scene-styles.ts';
-export type { SceneChoice, SceneLooks } from './scenes/scene-styles.ts';
-export { sceneSettleAt, sceneStyleTiming } from './scenes/scene-style-timing.ts';
+} from './style-packs/scene-styles.ts';
+export type { SceneChoice, SceneLooks } from './style-packs/scene-styles.ts';
+export { sceneSettleAt, sceneStyleTiming } from './style-packs/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
   PROJECT_ARCHIVE_FORMAT,

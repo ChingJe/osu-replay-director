@@ -34,7 +34,7 @@ import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
 import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
 import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { SCENE_FIELD_TYPES } from '../scene-names.ts';
 import { modItem, withoutIconsFor } from './mod-icon-items.ts';
 import type { ModIconLookup } from './mod-icon-items.ts';

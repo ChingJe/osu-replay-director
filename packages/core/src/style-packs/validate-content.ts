@@ -5,7 +5,7 @@
 
 import type { ExprScope } from './check-scope.ts';
 import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
-import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
+import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { FORMAT_VERSION_3 } from './types.ts';
 import {

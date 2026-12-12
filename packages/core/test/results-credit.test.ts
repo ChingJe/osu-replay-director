@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { builtinSceneChoices, resolveSceneLooks } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices, resolveSceneLooks } from '../src/style-packs/scene-styles.ts';
 
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';

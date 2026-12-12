@@ -4,7 +4,7 @@
  * existed drew is written into it by the upgrade of what it stored).
  */
 import { describe, expect, it } from 'vitest';
-import { resolveStoredOptions } from '../src/edit/stored-options.ts';
+import { resolveStoredOptions } from '../src/scenes/stored-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';

@@ -10,10 +10,10 @@ import { copyData } from '../field-checks.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { BUILTIN_STYLES } from './builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
-import { keptBoardData, resolveStoredOptions } from '../edit/stored-options.ts';
+import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 

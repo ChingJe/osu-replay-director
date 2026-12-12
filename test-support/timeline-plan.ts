@@ -4,7 +4,7 @@
  * rules build the time line (`buildEditTimeline`); each part kept is cut out of the whole play
  * with the edits the editor itself makes, so the sound, the elements and the links follow it.
  */
-import { builtinSceneChoices } from '../packages/core/src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../packages/core/src/style-packs/scene-styles.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../packages/core/src/edit/playfield-look.ts';
 import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../packages/core/src/theme/theme.ts';

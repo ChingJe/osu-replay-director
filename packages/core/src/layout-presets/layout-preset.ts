@@ -17,7 +17,7 @@ import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
-import type { SceneLooks } from '../scenes/scene-styles.ts';
+import type { SceneLooks } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { YOUTUBE_TEMPLATE_LIMITS } from '../thumbnail/youtube-text.ts';

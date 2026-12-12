@@ -33,17 +33,17 @@ is the leaf modules (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts
 `beatmap/` and `skin/`. Then come `objects/`, `rules/`, `game/` and `replay/`, and `auto/`, `hud/`
 and `assist/` on top of them. `theme/` (the component theme) and `styles/` (element types, the
 style registry, option schemas and the reference frame that boxes are placed in) are design data:
-they import only the leaf modules (and `theme/`, for `styles/`), never the game layers. The next
-tier builds on all of those: `grades.ts`, `grade-colors.ts`, `usable-encoders.ts`, `export/`,
-`edit/` (the time line), `scenes/`, `scores/` (the rows of a list of scores a clip changed: the
-rule a leaderboard's rows and a card's best scores share), `widgets/`, `thumbnail/`, `library/`
-(library ids and `ord://` URLs), `osu-api/` (profile picture URLs and score links), `style-packs/`
-and `project-format/` (upgrading what an earlier version stored: projects, layout presets). Above
-it come
-`layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and their
-guards), which name each other's types, and `project/` (ids, metadata, versions and the
+they import only the leaf modules (and `theme/`, for `styles/`), never the game layers. The tiers
+that build on all of those hold one or two folders each, lowest first, so that no two import each
+other: `library/` (library ids and `ord://` URLs), `osu-api/` (profile picture URLs and score
+links) and `grades.ts` and `grade-colors.ts`; `scores/` (the rows of a list of scores a clip
+changed: the rule a leaderboard's rows and a card's best scores share); `widgets/`; `scenes/`;
+`thumbnail/`; `style-packs/`; `edit/` (the time line); `export/` and `usable-encoders.ts`; and
+`project-format/` (upgrading what an earlier version stored: projects, layout presets). Above
+them come `layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and
+their guards), which name each other's types, and `project/` (ids, metadata, versions and the
 `.ordproject` archive, which packs layout presets) on top. `index.ts` is the package entry and
-nothing imports it. The tier below the contract may still import the contract, although the
+nothing imports it. The tiers below the contract may still import the contract, although the
 contract names the types of layout presets.
 
 Core's `library/` (library ids and `ord://` URLs) and server's `library/` (the composition of the
@@ -170,9 +170,24 @@ from `test-support`, `e2e` or `scripts`.
 
 ## Lint configuration
 
-`biome.jsonc` explains these layers in its comments. An override's `noRestrictedImports` replaces
-the options of any earlier override that matches the same file instead of adding to them, so each
-of these folder rules repeats the list of packages its package must not import.
+Biome does not check the layers. `npm run lint:layers` (`scripts/check-folder-layers.mjs`) reads
+every `import`, `export ... from`, `import type` and dynamic `import()` in `packages/` and fails,
+naming the file and the line, for an import of a higher tier, of a package, module or Node.js
+module that the package may not use (`packages/import-bans.json`), or a folder that is in no tier.
+The imports are read with a parser, so an import behind a regular expression or inside a template
+literal is found; a file that cannot be parsed fails the check, and an `import()` whose specifier
+is computed cannot be checked and is counted in the output. A relative import that names no file
+fails too. An entry of a package (`index.ts`, `main.ts`) is imported by nothing in `src`, and an
+`allowedAbove` entry of a table that no file uses fails.
+
+- A new folder: add it to a tier of its package's `folder-tiers.json`, and name it in the
+  paragraph of that package above. A web folder of the interface goes in a tier marked
+  `"interface": true` (the render window's build checks that its page bundles none of them).
+- A new top-level module of `core/src`: list it in `files` of the lowest tier that holds
+  everything it imports (usually the first, the leaf modules), or in `entries` if it brings
+  everything together and nothing imports it.
+- A new package: add its entry to `packages/import-bans.json` (an empty one if it may import
+  anything), and a `folder-tiers.json` if its `src` has folders.
 
 A file that has to stay over the size limit for now is listed in `file-size.config.json` with the
 reason.

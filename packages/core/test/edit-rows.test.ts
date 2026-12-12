@@ -17,7 +17,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { jobAssetHashes } from '../src/style-packs/style-assets.ts';
 import { BOARD_ROWS_LIMITS } from '../src/widgets/board-rows.ts';
 import type { AddedRow, BoardRows } from '../src/widgets/board-rows.ts';
-import { boardQueryOf } from '../src/edit/stored-options.ts';
+import { boardQueryOf } from '../src/scenes/stored-options.ts';
 import { boardViewKey, boardQueryKey } from '../src/widgets/board-query.ts';
 import { clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';

@@ -10,7 +10,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { facts } from './edit-fixtures.ts';
 import { problemOf } from './edit-ops-fixtures.ts';
 

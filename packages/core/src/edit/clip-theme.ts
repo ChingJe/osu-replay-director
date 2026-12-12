@@ -12,7 +12,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
 import type { EditTimeline, ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
-import { resolveStoredOptions } from './stored-options.ts';
+import { resolveStoredOptions } from '../scenes/stored-options.ts';
 
 /** A clip that is drawn with a component theme of its own. */
 export type ThemedClip = ElementClip | SceneClip | FailClip;

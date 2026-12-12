@@ -6,7 +6,7 @@
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
 import { orderedCardsOf } from './card-look.ts';

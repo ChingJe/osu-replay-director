@@ -8,7 +8,8 @@
  */
 
 import { firstProblem, isPlainObject } from '../field-checks.ts';
-import { checkGameplayLook, checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
+import { checkGameplayLook } from '../export/check-job-parts.ts';
 
 /** The fields of the gameplay look that a playfield clip's look keeps. */
 const LOOK_FIELDS = [

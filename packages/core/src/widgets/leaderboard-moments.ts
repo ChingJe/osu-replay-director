@@ -6,7 +6,7 @@
 
 import { countsAt } from '../hud/hud-values.ts';
 import type { PlayRecord } from '../hud/play-record.ts';
-import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { BoardQuery } from './board-query.ts';
 import { leaderboardPlaces, valueAt } from './leaderboard-places.ts';
 import type { LiveValues, WidgetSources } from './widget-data.ts';

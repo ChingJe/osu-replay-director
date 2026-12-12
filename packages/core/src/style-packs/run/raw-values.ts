@@ -4,7 +4,7 @@
  * wrong kind reads as the fallback or as none.
  */
 
-import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from '../limits.ts';
+import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import type {
   FrameGlow,
   FrameOutline,

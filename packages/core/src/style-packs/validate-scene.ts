@@ -4,7 +4,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { BACKGROUND_LIMITS } from '../edit/limits.ts';
+import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import { isSceneType } from './catalogue.ts';
 import type { PackContext } from './pack-context.ts';
 

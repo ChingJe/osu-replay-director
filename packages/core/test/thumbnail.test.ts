@@ -18,7 +18,7 @@ import {
   resetElement,
   resolveThumbnailStyle,
   withoutPlayValues,
-} from '../src/thumbnail/edit.ts';
+} from '../src/edit/thumbnail-edit.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 

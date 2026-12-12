@@ -17,14 +17,18 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import { defaultStyleId, resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import type { ThumbnailDesign, ThumbnailElement, ThumbnailElementType } from './design.ts';
+import type {
+  ThumbnailDesign,
+  ThumbnailElement,
+  ThumbnailElementType,
+} from '../thumbnail/design.ts';
 import {
   badgeElement,
   imageElement,
   modsElement,
   rectElement,
   textElement,
-} from './element-defaults.ts';
+} from '../thumbnail/element-defaults.ts';
 
 /** The key of the option that sets the height of the mods row of a thumbnail style. */
 const MODS_SIZE_KEY = 'modsSize';
