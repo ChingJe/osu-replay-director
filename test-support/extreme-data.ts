@@ -38,6 +38,7 @@ import type {
 } from '../packages/core/src/index.ts';
 import { sceneFacts } from '../packages/core/src/thumbnail/thumbnail-data.ts';
 import { gradeColour } from '../packages/core/src/grade-colors.ts';
+import { modIconRef } from '../packages/core/src/style-packs/run/mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from '../packages/core/src/style-packs/run/values.ts';
 import type { Item, Value } from '../packages/core/src/style-packs/run/values.ts';
 
@@ -371,6 +372,72 @@ const HEAVY_MODS = variant(
   },
 );
 
+/**
+ * Every mod of the osu!standard ruleset, which is more than a play can have (lazer allows far
+ * fewer together; 30 here) and under the most the style packs' list of a play's mods holds (32): the widest row
+ * the mods element is asked to draw, with the speed written after it.
+ */
+const EVERY_MOD = [
+  'EZ',
+  'NF',
+  'HT',
+  'DC',
+  'HR',
+  'SD',
+  'PF',
+  'DT',
+  'NC',
+  'HD',
+  'FL',
+  'BL',
+  'ST',
+  'AC',
+  'TP',
+  'DA',
+  'CL',
+  'RX',
+  'AP',
+  'SO',
+  'TD',
+  'MR',
+  'AL',
+  'SG',
+  'CN',
+  'TC',
+  'FI',
+  'WU',
+  'WD',
+  'SV2',
+];
+
+/** The list of a play's mods as the mods element reads it, with an icon for each when `icons`. */
+function everyModList(icons: boolean): Item[] {
+  return EVERY_MOD.map((acronym) =>
+    icons ? { acronym, icon: modIconRef('skin:a', acronym), 'icon.aspect': 2.1 } : { acronym },
+  );
+}
+
+const EVERY_MOD_VARIANT = variant(
+  'every-mod',
+  'every mod at once, a custom speed written after them',
+  scene({ play: { mods: mods(...EVERY_MOD) } }),
+  { 'play.modList': everyModList(false), rate: 1.37, 'rate.normal': 1.5 },
+  { surfaces: ['hud'] },
+);
+
+const EVERY_MOD_ICONS = variant(
+  'every-mod-icons',
+  'every mod at once as the widest icons a skin has, a custom speed after them',
+  scene({ play: { mods: mods(...EVERY_MOD) } }),
+  {
+    'play.modList': everyModList(true),
+    'play.hasModIcons': true,
+    rate: 1.37,
+    'rate.normal': 1.5,
+  },
+  { surfaces: ['hud'] },
+);
+
 /** A card without the website: the widest name the replay can carry beside the most chips the row keeps clear for. */
 const OFFLINE_SIX_MODS = variant(
   'offline-six-mods',
@@ -583,6 +650,8 @@ export const EXTREME_VARIANTS: readonly ExtremeVariant[] = [
   CJK,
   BIG_NUMBERS,
   HEAVY_MODS,
+  { ...EVERY_MOD_VARIANT, elements: ['mods'] },
+  { ...EVERY_MOD_ICONS, elements: ['mods'] },
   OFFLINE_SIX_MODS,
   OLD_REPLAY,
   EMPTY,

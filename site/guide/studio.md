@@ -316,7 +316,17 @@ The Arc leaderboard also has **Mods gap**, the space between the pp and the mods
 A new Arc leaderboard has 4 px; the built-in Arc layout preset sets 13 px, to match its wider box. A
 clip saved without the option keeps the 4 px it always had.
 
-The strain graph, the leaderboard and the keys of these styles fill their box: they draw at the
+The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
+after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing
+for a play with no mods (no "NM"), and no speed when it is the usual one of the speed mod. **Speed**
+turns the speed off, and **Align** (Left, Center or Right; Right by default) says which edge of its
+box the marks keep. A clip that has a skin chosen under **Mod icons** draws that skin's icons
+instead of the marks; a mod the skin has no icon for keeps a mark of the style's own. A row wider
+than its box is drawn smaller as a whole. A new project does not have the element and the built-in
+layout presets do not place it: add it from the Elements tab (it stands at the right, above the
+keys). Applying a built-in layout preset replaces a Mods track; save your own layout preset to keep it.
+
+The strain graph, the leaderboard, the keys and the mods of these styles fill their box: they draw at the
 scale the box's height gives them and spread their columns across its width, so a narrow box keeps
 its text at its size. A leaderboard in a box taller than 400 pixels (in the 1920 by 1080 frame) may be
 laid out up to about 2% narrower than its natural width, so that its columns end at the box's right

@@ -127,7 +127,9 @@ Version 3 also adds the icons of mods: each item of a list of mods (`play.modLis
 `icon.aspect` when the clip chose a skin that has an icon for the mod, and `item.modStart` and
 `item.modEnd` of a leaderboard row say where its mods are in `leaderboard.rowMods`. A clip whose
 pack reads `item.icon` gets the **Mod icons** row in the inspector. `play.hasModIcons` says whether
-any mod of the play has an icon.
+any mod of the play has an icon. `rate.normal` is the rate the play's speed mod has when it is not
+set to a rate of its own (1.5 with DT or NC, 0.75 with HT or DC, 1 without one), so that a pack of
+type `mods` can write the speed (`1.30×`) when `rate` is not equal to it.
 
 A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
 says that the pack needs a newer version.

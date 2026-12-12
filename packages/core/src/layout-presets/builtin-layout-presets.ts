@@ -5,7 +5,7 @@
  * - **Showcase**: for showcase videos: a map info bar across the top, the strain graph and the
  *   leaderboard on the left, boxes for the combo, the unstable rate and the pp along the bottom,
  *   and a key overlay with trails.
- * - **Arc** (and each set of styles that follows it, `SETS`): the twelve information elements in the Arc set of styles (`sets/`): a bar across the
+ * - **Arc** (and each set of styles that follows it, `SETS`): the information elements in the Arc set of styles (`sets/`): a bar across the
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
@@ -25,7 +25,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import { LAYOUT_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
+import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
@@ -181,7 +181,7 @@ function setThumbnail(look: LookId, theme: ComponentTheme): Required<LayoutPrese
 }
 
 /**
- * The layout preset of a set: its twelve packs in their boxes, the cards and the thumbnail of its look and
+ * The layout preset of a set: its packs in their boxes, the cards and the thumbnail of its look and
  * the theme the set comes with.
  */
 function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
@@ -191,7 +191,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
     description: tokens.description,
     parts: {
       tracks: builtinTracks(
-        [...GAME_PROMPTS, ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type))],
+        [...GAME_PROMPTS, ...PRESET_ELEMENT_TYPES.map((type) => setElement(tokens, type))],
         tokens.theme,
       ),
       scenes: cardScenes(tokens.id, tokens.theme),

@@ -1,13 +1,13 @@
 /**
- * The mods of a leaderboard row drawn as the icons of the clip's skin: each mod in the row's mods
- * is an icon of the height `MOD_ICON_HEIGHT`, as wide as its picture (`item.icon.aspect`), and a
+ * A list of mods drawn as the icons of the clip's skin: each mod of a leaderboard row (or of any
+ * other list of mods the caller names) is an icon of the height `MOD_ICON_HEIGHT`, as wide as its picture (`item.icon.aspect`), and a
  * mod the skin has no icon for is a small badge of the same height. They stand in a column of a
  * fixed width, from its left edge. When they do not all fit, each later one is drawn on top of
  * the one before, which shows only part of its width (the same share for all of them, never less
  * than `LEAST_SHOWN` of it), and when even that is too wide the whole row is drawn smaller.
  *
  * The nodes are those of any style pack: the list `leaderboard.rowMods` and the row's `modStart`
- * and `modEnd` are the names a third party can read too.
+ * and `modEnd` (or the list `play.modList`) are the names a third party can read too.
  */
 
 import type { StyleNode } from '../../types.ts';
@@ -31,8 +31,16 @@ const MAX_ROW_MODS = 20;
 
 /** What a style supplies so that the badges are written in its own hand. */
 export interface ModBadgeLook {
-  /** The colour of a badge's plate (an expression). */
-  readonly fill: string;
+  /** The colour of a badge's plate (an expression); none when `plate` draws it. */
+  readonly fill?: string;
+  /** A plate of the style's own shape, `width` (an expression) by `height` px; drawn instead of the rectangle of `fill`. */
+  readonly plate?: (spec: {
+    readonly id: string;
+    readonly width: string;
+    readonly height: number;
+  }) => StyleNode;
+  /** The corner radius of its plate; 3 when left out. */
+  readonly radius?: number;
   /** Writes `text` centred on (`x`, `y`) in at most `maxWidth`, squeezed to it. */
   readonly text: (spec: {
     readonly id: string;
@@ -44,110 +52,165 @@ export interface ModBadgeLook {
 }
 
 /** The width a mod takes in the row before the icons are laid over each other (an expression of the mod). */
-function ownWidth(high: number): string {
-  return `(item.icon != null ? ${high} * item.icon.aspect : ${BADGE_LETTER} * length(item.acronym) + ${BADGE_ROOM})`;
+function ownWidth(high: number, letter: number, room: number): string {
+  return `(item.icon != null ? ${high} * item.icon.aspect : ${letter} * length(item.acronym) + ${room})`;
 }
+
+/** Where along its column a row that is drawn smaller as a whole stays put (CSS `transform-origin`). */
+const ALIGN_ORIGIN = { start: 0, center: '50%', end: '100%' } as const;
+
+/** The mods of a leaderboard row: its slice of the list of all the rows' mods. */
+const ROW_MODS = 'slice(leaderboard.rowMods, item.modStart, item.modEnd)';
 
 /**
  * The width an item takes along the row: all of it for the last, and for the others the share
  * that leaves the whole row the column's width when it is as wide as this one (at least
  * `LEAST_SHOWN`, at most all of it).
  */
-function footprint(column: number, own: string): string {
-  const share = `max(${LEAST_SHOWN}, min(1, (${column} - ${own}) / (max(count - 1, 1) * ${own})))`;
+function footprint(column: number | string, own: string, gap: number): string {
+  // The gaps between the icons are not the icons' to give up: they come off the column first.
+  const room = `${column} - ${own} - ${gap} * (count - 1)`;
+  const share = `max(${LEAST_SHOWN}, min(1, (${room}) / (max(count - 1, 1) * ${own})))`;
   return `index == count - 1 ? ${own} : ${share} * ${own}`;
 }
 
 /**
- * The group of a row's mods as icons: `column` px wide, `height` high, at (`x`, `y`) in the row,
- * drawn only when `item.hasModIcons` says the row's mods are icons.
+ * The group of a list of mods as icons: `column` px wide, `height` high, at (`x`, `y`) in its
+ * parent, drawn only when `visible` (`item.hasModIcons`, the row's) says the mods are icons.
  */
 export function modIconsGroup(spec: {
   readonly x: number | string;
   readonly y: number | string;
-  readonly column: number;
+  /** How wide the icons may be before they are laid over each other (px, or an expression). */
+  readonly column: number | string;
   readonly height: number;
   readonly badge: ModBadgeLook;
   /** How high an icon is; `MOD_ICON_HEIGHT` when left out. */
   readonly iconHeight?: number;
+  /** The width of one letter of a badge and the room around its letters, px (for a size of text other than a leaderboard row's). */
+  readonly badgeLetter?: number;
+  readonly badgeRoom?: number;
+  /** The space between two icons, px; none when left out. The icons give up their share of the column to it before they are laid over each other. */
+  readonly gap?: number;
   /** What the group is drawn when (an expression of the row); `item.hasModIcons` when left out. */
   readonly visible?: string;
+  /** The list of the mods (an expression); the row's slice of `leaderboard.rowMods` when left out. */
+  readonly each?: string;
+  /** The most mods drawn; `MAX_ROW_MODS` when left out. */
+  readonly max?: number;
+  /**
+   * Which end of the column the icons stand at, and so which end a row that is drawn smaller
+   * keeps; the start when left out.
+   */
+  readonly align?: keyof typeof ALIGN_ORIGIN;
+  /**
+   * Room, in px (or an expression), the nodes of `after` take of the column: the icons are laid
+   * over each other when they would not fit the rest of it, so that they give way before the
+   * whole row is drawn smaller.
+   */
+  readonly reserve?: number | string;
+  /** Added to the id of every node, for a pack that draws the group more than once. */
+  readonly suffix?: string;
+  /**
+   * Nodes drawn after the icons in the same row (written in the row's own coordinates: `y` is
+   * counted from the top of an icon, `iconHeight` high), `gap` px after the last icon; the row,
+   * with them in it, is drawn smaller as a whole when it is wider than the column.
+   */
+  readonly after?: { readonly gap: number; readonly nodes: readonly StyleNode[] };
 }): StyleNode {
   const { column, height, badge } = spec;
   const high = spec.iconHeight ?? MOD_ICON_HEIGHT;
-  const OWN_WIDTH = ownWidth(high);
+  const align = spec.align ?? 'start';
+  const OWN_WIDTH = ownWidth(high, spec.badgeLetter ?? BADGE_LETTER, spec.badgeRoom ?? BADGE_ROOM);
+  const suffix = spec.suffix ?? '';
+  const gap = spec.gap ?? 0;
+  const shown = spec.reserve === undefined ? column : `(${column}) - (${spec.reserve})`;
+  const list: StyleNode = {
+    type: 'repeat',
+    id: `mod-icons-list${suffix}`,
+    each: spec.each ?? ROW_MODS,
+    max: spec.max ?? MAX_ROW_MODS,
+    layout: { direction: 'row', gap },
+    x: 0,
+    y: 0,
+    width: 0,
+    height: high,
+    item: {
+      type: 'group',
+      id: `mod${suffix}`,
+      width: footprint(shown, OWN_WIDTH, gap),
+      height: high,
+      children: [
+        {
+          type: 'image',
+          id: `mod-icon${suffix}`,
+          visible: 'item.icon != null',
+          src: 'item.icon',
+          width: `${high} * item.icon.aspect`,
+          height: high,
+          fit: 'contain',
+        },
+        {
+          type: 'group',
+          id: `mod-badge${suffix}`,
+          visible: 'item.icon == null',
+          width: OWN_WIDTH,
+          height: high,
+          children: [
+            ...(badge.plate !== undefined
+              ? [badge.plate({ id: `mod-badge-plate${suffix}`, width: OWN_WIDTH, height: high })]
+              : badge.fill === undefined
+                ? []
+                : [
+                    {
+                      type: 'rect' as const,
+                      id: `mod-badge-plate${suffix}`,
+                      width: OWN_WIDTH,
+                      height: high,
+                      radius: badge.radius ?? 3,
+                      fill: badge.fill,
+                    },
+                  ]),
+            badge.text({
+              id: `mod-badge-text${suffix}`,
+              text: '{item.acronym}',
+              x: `${OWN_WIDTH} / 2`,
+              y: high / 2 + 0.5,
+              maxWidth: `${OWN_WIDTH} - 2`,
+            }),
+          ],
+        },
+      ],
+    },
+  };
+  const row: StyleNode = {
+    type: 'group',
+    id: `mod-icons-row${suffix}`,
+    hug: true,
+    y: (height - high) / 2,
+    height: high,
+    origin: [ALIGN_ORIGIN[align], '50%'],
+    fitWidth: column,
+    children:
+      spec.after === undefined
+        ? [list]
+        : [
+            { type: 'group', id: `mod-icons-run${suffix}`, hug: true, children: [list] },
+            ...spec.after.nodes,
+          ],
+    // The icons and what follows them stand in a row, `gap` apart.
+    ...(spec.after === undefined ? {} : { layout: { direction: 'row', gap: spec.after.gap } }),
+  };
   return {
     type: 'group',
-    id: 'mod-icons',
+    id: `mod-icons${suffix}`,
     visible: spec.visible ?? 'item.hasModIcons',
     x: spec.x,
     y: spec.y,
     width: column,
     height,
-    children: [
-      {
-        type: 'group',
-        id: 'mod-icons-row',
-        hug: true,
-        y: (height - high) / 2,
-        height: high,
-        origin: [0, '50%'],
-        fitWidth: column,
-        children: [
-          {
-            type: 'repeat',
-            id: 'mod-icons-list',
-            each: 'slice(leaderboard.rowMods, item.modStart, item.modEnd)',
-            max: MAX_ROW_MODS,
-            layout: { direction: 'row', gap: 0 },
-            x: 0,
-            y: 0,
-            width: 0,
-            height: high,
-            item: {
-              type: 'group',
-              id: 'mod',
-              width: footprint(column, OWN_WIDTH),
-              height: high,
-              children: [
-                {
-                  type: 'image',
-                  id: 'mod-icon',
-                  visible: 'item.icon != null',
-                  src: 'item.icon',
-                  width: `${high} * item.icon.aspect`,
-                  height: high,
-                  fit: 'contain',
-                },
-                {
-                  type: 'group',
-                  id: 'mod-badge',
-                  visible: 'item.icon == null',
-                  width: OWN_WIDTH,
-                  height: high,
-                  children: [
-                    {
-                      type: 'rect',
-                      id: 'mod-badge-plate',
-                      width: OWN_WIDTH,
-                      height: high,
-                      radius: 3,
-                      fill: badge.fill,
-                    },
-                    badge.text({
-                      id: 'mod-badge-text',
-                      text: '{item.acronym}',
-                      x: `${OWN_WIDTH} / 2`,
-                      y: high / 2 + 0.5,
-                      maxWidth: `${OWN_WIDTH} - 2`,
-                    }),
-                  ],
-                },
-              ],
-            },
-          },
-        ],
-      },
-    ],
+    // The row is laid at the end of the column it stands in, or in its middle.
+    ...(align === 'start' ? {} : { layout: { direction: 'row', gap: 0, align } }),
+    children: [row],
   };
 }

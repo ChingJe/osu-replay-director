@@ -88,6 +88,13 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     unit: 'ms',
   }),
   rate: general('number', 'Clock rate of the play: 1.5 with DT, 0.75 with HT, 1 otherwise.'),
+  'rate.normal': {
+    ...general(
+      'number',
+      'The clock rate the play’s speed mod has when it is not set to a rate of its own: 1.5 with DT or NC, 0.75 with HT or DC, 1 without one. `rate` is different from it exactly when the speed is a custom one (`rate` 1.3 with DT).',
+    ),
+    since: FORMAT_VERSION_3,
+  },
   client: general('text', 'The game the play is judged by: `stable` or `lazer`.'),
   failed: general('boolean', 'True once the play has failed.'),
   inBreak: general('boolean', 'True inside a break of the beatmap.'),

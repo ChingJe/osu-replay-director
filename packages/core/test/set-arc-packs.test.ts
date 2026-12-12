@@ -23,7 +23,7 @@ const { pack, draw } = setDrawing(ARC_TOKENS);
 const PACKS = new Map(setManifests(ARC_TOKENS).map((manifest) => [manifest.id, manifest]));
 
 describe('the Arc packs', () => {
-  it('are named Arc, one for each of the twelve elements', () => {
+  it('are named Arc, one for each of the thirteen elements', () => {
     expect([...PACKS.keys()].sort()).toEqual(
       [
         'accuracy',
@@ -33,6 +33,7 @@ describe('the Arc packs', () => {
         'hitError',
         'keys',
         'leaderboard',
+        'mods',
         'playerInfo',
         'pp',
         'score',

@@ -18,6 +18,9 @@ export const FIT_WIDTH = 'var(--fitWidth)';
  */
 export const FIT_SHIFT = 'var(--fitShift)';
 
+/** The packs that fill their box with a single row that fits itself to any width: no columns, so no least width. */
+const ROWS: readonly SetElementType[] = ['mods'];
+
 /**
  * The least width, in the pack's own pixels, that a leaderboard taller than its natural height is
  * laid out across. At scale 1.06 (a box 424 high) the natural 304 px would be 322 px wide, 6 past
@@ -35,8 +38,11 @@ const BOARD_FLOOR_WIDTH = 298;
  * squeezed to its natural width over the scale, but not below `BOARD_FLOOR_WIDTH`. At or below
  * its natural height (every box a project stored before the layout presets' box was taller, and
  * the natural one) the minimum is the natural width, so those are drawn as they always were.
+ * The row of mods has no columns: it is as wide as its mods are and is drawn smaller as a whole
+ * when the box is narrower than that, so it has no least width (`ROWS`).
  */
 function leastWidth(type: SetElementType, naturalWidth: number): string {
+  if (ROWS.includes(type)) return '1';
   if (type !== 'leaderboard') return String(naturalWidth);
   return `var(--fitScale) <= 1 ? ${naturalWidth} : max(${BOARD_FLOOR_WIDTH}, ${naturalWidth} / var(--fitScale))`;
 }

@@ -51,7 +51,7 @@ function coloursOf(nodes: readonly FrameNode[]): Colour[] {
 const sameInk = (a: Colour, b: Colour): boolean => a.r === b.r && a.g === b.g && a.b === b.b;
 
 describe('the Hairline packs', () => {
-  it('are named Hairline, one for each of the twelve elements, each with an ink and no shadow', () => {
+  it('are named Hairline, one for each of the thirteen elements, each with an ink and no shadow', () => {
     const manifests = setManifests(HAIRLINE_TOKENS);
     expect(manifests.map((manifest) => manifest.id).sort()).toEqual(
       [
@@ -62,6 +62,7 @@ describe('the Hairline packs', () => {
         'hitError',
         'keys',
         'leaderboard',
+        'mods',
         'playerInfo',
         'pp',
         'score',

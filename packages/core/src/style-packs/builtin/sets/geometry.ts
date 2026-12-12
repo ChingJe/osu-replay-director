@@ -1,5 +1,5 @@
 /**
- * The boxes of the twelve information elements in the 1920 by 1080 reference frame. There are two
+ * The boxes of the thirteen elements of a set in the 1920 by 1080 reference frame. There are two
  * lists. `SET_BOXES` holds each pack's natural box: its size, which a clip that has no box of its
  * own (and one stored at it) is drawn in, and its place. `LAYOUT_BOXES` holds the boxes the
  * built-in layout presets put the elements in; they are the natural ones but for the three side
@@ -24,8 +24,8 @@ export interface SetBox {
 
 /**
  * The elements of a set, by type: each one's natural box, the size its pack is drawn in and the
- * place it has when a clip gives it no box. This is the one list of the twelve elements: its
- * order is the order of a set's packs and of its layout preset.
+ * place it has when a clip gives it no box. This is the one list of the elements of a set: its
+ * order is the order of a set's packs and, for the elements a layout preset places, of the preset.
  */
 export const SET_BOXES = {
   health: { x: 460, y: 0, width: 1000, height: 64 },
@@ -40,12 +40,14 @@ export const SET_BOXES = {
   combo: { x: 560, y: 1000, width: 240, height: 56 },
   hitError: { x: 816, y: 1000, width: 288, height: 56 },
   pp: { x: 1120, y: 1000, width: 240, height: 56 },
+  mods: { x: 1604, y: 206, width: 296, height: 40 },
 } as const satisfies Record<string, SetBox>;
 
 export type SetElementType = keyof typeof SET_BOXES;
 
 /**
- * The boxes of the built-in layout presets of the four sets: the natural ones, but the left column
+ * The boxes of the built-in layout presets of the four sets (and of the elements a user adds to
+ * one: `mods` has a box here though no preset places it): the natural ones, but the left column
  * (the strain graph and the leaderboard) is 316 wide, the leaderboard 424 high (1.06 times its
  * natural height, so that its rows are about 50 px apart) and the keys start at x 1604, so that
  * the sides are the same width. A pack of a side block keeps its text at the scale its box's
@@ -58,8 +60,19 @@ export const LAYOUT_BOXES = {
   keys: { x: 1604, y: 396, width: 296, height: 104 },
 } as const satisfies Record<SetElementType, SetBox>;
 
-/** The twelve element types, in the order of `SET_BOXES`. */
+/** The element types of a set, in the order of `SET_BOXES`. */
 export const SET_ELEMENT_TYPES = Object.keys(SET_BOXES) as readonly SetElementType[];
+
+/**
+ * The elements of a set that its layout preset does not place: a layout preset is stored as it
+ * is, so what a preset leaves out the user adds from the library when it is wanted.
+ */
+const NOT_IN_PRESETS: readonly SetElementType[] = ['mods'];
+
+/** The element types the layout preset of a set places, in the order of `SET_BOXES`. */
+export const PRESET_ELEMENT_TYPES: readonly SetElementType[] = SET_ELEMENT_TYPES.filter(
+  (type) => !NOT_IN_PRESETS.includes(type),
+);
 
 /**
  * The elements whose packs fill their box (`box.resize: 'fill'`): drawn at the scale their box's
@@ -72,6 +85,7 @@ const FILL_TYPES = [
   'strainGraph',
   'leaderboard',
   'keys',
+  'mods',
 ] as const satisfies readonly SetElementType[];
 
 /** Whether the pack of `type` fills its box. */
