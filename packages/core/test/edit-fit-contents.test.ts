@@ -268,6 +268,17 @@ describe('fitTimelineToPlay: the beatmap’s video', () => {
     expect(clipOf<ElementClip>(fitted, 'video-1').media.speed).toBe(1.5);
   });
 
+  it('follows only a video: a picture or text on the beatmap video track keeps its speed', () => {
+    const value = built(1.5);
+    const play = playfield(value);
+    const text = element('text-1', 'text', play.start + 500, 10_000, {
+      media: { inPoint: 0, speed: 1.5 },
+    });
+    value.video.push(videoTrack('video-track', [text], { beatmapVideo: true }));
+    const fitted = fitTimelineToPlay(value, facts({ clockRate: 0.75 }));
+    expect(clipOf<ElementClip>(fitted, 'text-1').media.speed).toBe(1.5);
+  });
+
   it('keeps the speed with the same rate', () => {
     const fitted = fitTimelineToPlay(
       withVideo(1.5, 1.5, true),

@@ -298,6 +298,7 @@ function retimeContents(
       }
       if (
         clip.kind === 'element' &&
+        clip.type === 'video' &&
         isBeatmapVideoTrack(track) &&
         Math.abs(clip.media.speed - rates.from) <= TIME_EPSILON
       ) {
