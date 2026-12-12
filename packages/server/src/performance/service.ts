@@ -12,7 +12,7 @@
  */
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { findListed, ordUrl, parseLibraryId, parseOsr, replayUrl } from '@ord/core';
+import { findListed, ordUrl, parseLibraryId, readOsrHeader, replayUrl } from '@ord/core';
 import type {
   BeatmapKey,
   BeatmapSetInfo,
@@ -497,7 +497,8 @@ export class PerformanceService {
     );
     if (replayFile === null) return null;
     try {
-      const lazer = parseOsr(await readReplayFile(replayFile, this.#maxReplayBytes())).lazer;
+      const bytes = await readReplayFile(replayFile, this.#maxReplayBytes());
+      const { lazer } = readOsrHeader(bytes);
       return lazer === null ? 'none' : scoreInput(replay, file, lazer);
     } catch (error) {
       this.#log(`Replay ${replay.id} could not be read`, error);

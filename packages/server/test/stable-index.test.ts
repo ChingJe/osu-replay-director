@@ -1,6 +1,7 @@
 import { chmod, cp, mkdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { osrFile } from '../../../test-support/osr.ts';
 import { osuDbFile } from '../../../test-support/osu-db.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
@@ -210,6 +211,21 @@ describe('scanStable', () => {
     // Replays are compared by size and time; unchanged ones are not read again.
     expect(report.replays.readNow).toBe(0);
     await expectUntouched();
+  });
+
+  it('lists a replay whose frames are damaged: the list shows only its header', async () => {
+    const damaged = osrFile({
+      beatmapMd5: install.md5.alpha,
+      score: 77,
+      rawFrames: Uint8Array.from([0xff, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+    });
+    await writeFile(path.join(install.root, 'Replays', 'damaged.osr'), damaged);
+    const { index, report } = await scan();
+    expect(report.replays).toMatchObject({ count: 4, files: 6, unreadable: 0 });
+    expect(index.listReplays().find((replay) => replay.score === 77)).toMatchObject({
+      id: `stable:${replayIdOf(damaged)}`,
+      fileName: 'damaged.osr',
+    });
   });
 
   it('re-reads a replay whose size changed on a forced scan', async () => {

@@ -11,7 +11,7 @@
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ReplayParseError, parseOsr } from '@ord/core';
+import { ReplayParseError, readOsrHeader } from '@ord/core';
 import { readReplayFile } from '../../model/replay-file.ts';
 import { describeReplay, replayIdOf } from '../../model/replays.ts';
 import type { StoredReplay } from '../../model/replays.ts';
@@ -70,7 +70,7 @@ async function readReplay(
     const bytes = await readReplayFile(file, maxBytes);
     return {
       id: replayIdOf(bytes),
-      info: describeReplay(parseOsr(bytes), fileName),
+      info: describeReplay(readOsrHeader(bytes), fileName),
       otherMode: false,
     };
   } catch (error) {

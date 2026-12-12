@@ -192,7 +192,7 @@ export {
 } from './auto/natural/tuning.ts';
 export type { NaturalTuning, NaturalTuningScalar } from './auto/natural/tuning.ts';
 export type * from './replay/types.ts';
-export { parseOsr } from './replay/osr.ts';
+export { parseOsr, readOsrHeader } from './replay/osr.ts';
 export { ReplayParseError } from './replay/reader.ts';
 export { replayFrames } from './replay/frames.ts';
 export { replayContinuesAfterFail, replayRulesOptions } from './replay/rules-options.ts';
