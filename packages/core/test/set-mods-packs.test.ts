@@ -342,4 +342,97 @@ describe('the mods element', () => {
       expect(group.scaleX).toBeCloseTo(group.scaleY, 9);
     });
   });
+
+  describe('spacing', () => {
+    /** The ink of a text as drawn: its edges without the spacing the last letter is followed by. */
+    const ink = (nodes: readonly FrameNode[], pattern: RegExp) =>
+      placed(nodes, byId(pattern)).map(({ node, left, right }) => ({
+        left,
+        right: right - (node.type === 'text' ? node.letterSpacing : 0),
+      }));
+
+    for (const spacing of [0, 0.3]) {
+      it(`puts a rule in the middle of the space between two texts of Hairline (letter spacing ${spacing} em)`, () => {
+        const entry = PACKS.find(({ manifest }) => manifest.id === 'builtin:mods.hairline')!;
+        const theme = { ...entry.theme, text: { ...entry.theme.text, letterSpacing: spacing } };
+        const frame = drawn(
+          entry,
+          { mods: [plain('HD'), plain('DT'), plain('HR')], rate: 1.3, normal: 1.5 },
+          theme,
+        );
+        const texts = ink(frame, /^(mod|speed)-text-right-plain$/).sort((a, b) => a.left - b.left);
+        const rules = placed(frame, byId(/^(mod|speed)-rule-right-plain$/)).sort(
+          (a, b) => a.left - b.left,
+        );
+        // Two rules between the mods and one before the speed.
+        expect(texts).toHaveLength(4);
+        expect(rules).toHaveLength(3);
+        for (const [at, rule] of rules.entries()) {
+          const before = rule.left - texts[at]!.right;
+          const after = texts[at + 1]!.left - rule.right;
+          expect(before).toBeCloseTo(after, 6);
+          expect(before).toBeGreaterThan(5);
+        }
+      });
+    }
+
+    it('keeps the end of the last text, with no letter spacing, at the end of the box', () => {
+      for (const entry of PACKS) {
+        for (const align of ['right', 'left'] as const) {
+          const frame = drawn(entry, {
+            mods: [plain('HD'), plain('DT')],
+            rate: 1.3,
+            normal: 1.5,
+            params: { align },
+          });
+          const edge = extent(frame);
+          // The speed's text is the last thing on the row; a plate or block behind it ends with it.
+          const last = ink(frame, new RegExp(`^speed-text-${align}-plain$`))[0]!;
+          if (align === 'right') {
+            expect(Math.max(edge.right, last.right)).toBeCloseTo(BOX.width, 6);
+          } else {
+            expect(edge.left).toBeCloseTo(0, 6);
+          }
+        }
+      }
+    });
+
+    it('ends a plate where its mark does, with the shadow on or off', () => {
+      for (const entry of PACKS.filter(({ manifest }) => manifest.id !== 'builtin:mods.hairline')) {
+        for (const shadow of [true, false]) {
+          const frame = drawn(entry, {
+            mods: [plain('HD'), plain('DT')],
+            params: { shadow },
+          });
+          const marks = placed(frame, byId(/^mod-right-plain$/));
+          const texts = placed(frame, byId(/^mod-text-right-plain$/));
+          for (const [at, mark] of marks.entries()) {
+            const text = texts[at]!.node;
+            if (text.type !== 'text' || text.plate === undefined) continue;
+            const plateRight = texts[at]!.left + text.plate.x + text.plate.width;
+            // A slanted plate's box is as wide as its top and bottom edges together.
+            expect(plateRight, `${entry.manifest.id} mark ${at} shadow ${shadow}`).toBeCloseTo(mark.right, 6);
+          }
+        }
+      }
+    });
+
+    it('stands the icons side by side with the gap of the badges while they fit the box', () => {
+      for (const entry of PACKS) {
+        const frame = drawn(entry, {
+          mods: [withIcon('HD', 2), plain('CL'), withIcon('DT', 2)],
+          icons: true,
+          rate: 1.3,
+          normal: 1.5,
+        });
+        const items = placed(frame, byId(/^mod-right-icons$/)).sort((a, b) => a.left - b.left);
+        expect(items).toHaveLength(3);
+        const gaps = [0, 1].map((at) => items[at + 1]!.left - items[at]!.right);
+        expect(gaps[0]).toBeCloseTo(gaps[1]!, 6);
+        expect(gaps[0]).toBeGreaterThan(0);
+        // A badge of a mod without an icon is made for the larger icons: wider than a sliver.
+        expect(items[1]!.right - items[1]!.left).toBeGreaterThan(30);
+      }
+    });
+  });
 });

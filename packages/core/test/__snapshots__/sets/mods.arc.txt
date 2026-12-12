@@ -2,13 +2,13 @@
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -16,13 +16,13 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -30,13 +30,13 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -44,13 +44,13 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -58,13 +58,13 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -72,13 +72,13 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 198.25,0 97.75x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 202.72,0 93.28x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -86,10 +86,10 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 249.12,0 46.88x40
-        group#run-right-plain 0,0 46.88x40
+      group#fit-right-plain 251.36,0 44.64x40
+        group#run-right-plain 0,0 44.64x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -97,16 +97,16 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-right-plain 0,0 296x40
-      group#fit-right-plain 135.01,0 160.99x40
-        group#run-right-plain 0,0 97.75x40
+      group#fit-right-plain 139.48,0 156.52x40
+        group#run-right-plain 0,0 93.28x40
           group#mods-right-plain 0,0 0x40
-            group#mod-right-plain 0,0 46.88x40
+            group#mod-right-plain 0,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-right-plain 50.88,0 46.88x40
+            group#mod-right-plain 48.64,0 44.64x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
               text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-        group#speed-right-plain 97.75,0 63.24x40
+        group#speed-right-plain 93.28,0 63.24x40
           rect#speed-strut-right-plain 6,0 0x40 fill none
           text#speed-text-right-plain 6,20 0x0 "1.30×" numbers 22 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -114,18 +114,18 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#mod-icons-right-icons 0,0 296x40
-      group#mod-icons-row-right-icons 99.09,2 196.91x36
-        group#mod-icons-run-right-icons 0,0 133.68x36
+      group#mod-icons-row-right-icons 91.09,2 204.91x36
+        group#mod-icons-run-right-icons 0,0 141.68x36
           group#mod-icons-list-right-icons 0,0 0x36
             group#mod-right-icons 0,0 46.59x36
               image#mod-icon-right-icons 0,0 46.59x36 modIcon:HD|skin:a contain
-            group#mod-right-icons 46.59,0 40.5x36
+            group#mod-right-icons 50.59,0 40.5x36
               group#mod-badge-right-icons 0,0 40.5x36
                 rect#mod-badge-plate-right-icons 0,0 40.5x36 fill #2a2d31
                 text#mod-badge-text-right-icons 20.25,18.5 0x0 "CL" numbers 16 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
-            group#mod-right-icons 87.09,0 46.59x36
+            group#mod-right-icons 95.09,0 46.59x36
               image#mod-icon-right-icons 0,0 46.59x36 modIcon:DT|skin:a contain
-        group#speed-right-icons 133.68,0 63.24x36
+        group#speed-right-icons 141.68,0 63.24x36
           rect#speed-strut-right-icons 6,0 0x36 fill none
           text#speed-text-right-icons 6,18 0x0 "1.30×" numbers 22 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -136,16 +136,16 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-left-plain 0,0 296x40
-      group#fit-left-plain 0,0 160.99x40
-        group#run-left-plain 0,0 97.75x40
+      group#fit-left-plain 0,0 156.52x40
+        group#run-left-plain 0,0 93.28x40
           group#mods-left-plain 0,0 0x40
-            group#mod-left-plain 0,0 46.88x40
+            group#mod-left-plain 0,0 44.64x40
               rect#mod-strut-left-plain 10,0 0x40 fill none
               text#mod-text-left-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-left-plain 50.88,0 46.88x40
+            group#mod-left-plain 48.64,0 44.64x40
               rect#mod-strut-left-plain 10,0 0x40 fill none
               text#mod-text-left-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-        group#speed-left-plain 97.75,0 63.24x40
+        group#speed-left-plain 93.28,0 63.24x40
           rect#speed-strut-left-plain 6,0 0x40 fill none
           text#speed-text-left-plain 6,20 0x0 "1.30×" numbers 22 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
@@ -153,15 +153,15 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#row-center-plain 0,0 296x40
-      group#fit-center-plain 67.51,0 160.99x40
-        group#run-center-plain 0,0 97.75x40
+      group#fit-center-plain 69.74,0 156.52x40
+        group#run-center-plain 0,0 93.28x40
           group#mods-center-plain 0,0 0x40
-            group#mod-center-plain 0,0 46.88x40
+            group#mod-center-plain 0,0 44.64x40
               rect#mod-strut-center-plain 10,0 0x40 fill none
               text#mod-text-center-plain 10,20 0x0 "HD" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-            group#mod-center-plain 50.88,0 46.88x40
+            group#mod-center-plain 48.64,0 44.64x40
               rect#mod-strut-center-plain 10,0 0x40 fill none
               text#mod-text-center-plain 10,20 0x0 "DT" numbers 22 w800 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-        group#speed-center-plain 97.75,0 63.24x40
+        group#speed-center-plain 93.28,0 63.24x40
           rect#speed-strut-center-plain 6,0 0x40 fill none
           text#speed-text-center-plain 6,20 0x0 "1.30×" numbers 22 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000

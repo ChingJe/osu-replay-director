@@ -59,8 +59,10 @@ const ROW_MODS = 'slice(leaderboard.rowMods, item.modStart, item.modEnd)';
  * that leaves the whole row the column's width when it is as wide as this one (at least
  * `LEAST_SHOWN`, at most all of it).
  */
-function footprint(column: number | string, own: string): string {
-  const share = `max(${LEAST_SHOWN}, min(1, (${column} - ${own}) / (max(count - 1, 1) * ${own})))`;
+function footprint(column: number | string, own: string, gap: number): string {
+  // The gaps between the icons are not the icons' to give up: they come off the column first.
+  const room = `${column} - ${own} - ${gap} * (count - 1)`;
+  const share = `max(${LEAST_SHOWN}, min(1, (${room}) / (max(count - 1, 1) * ${own})))`;
   return `index == count - 1 ? ${own} : ${share} * ${own}`;
 }
 
@@ -79,6 +81,8 @@ export function modIconsGroup(spec: {
   readonly iconHeight?: number;
   /** How many times larger than on a leaderboard row the badge of a mod without an icon is; 1 when left out. */
   readonly badgeScale?: number;
+  /** The space between two icons, px; none when left out. The icons give up their share of the column to it before they are laid over each other. */
+  readonly gap?: number;
   /** What the group is drawn when (an expression of the row); `item.hasModIcons` when left out. */
   readonly visible?: string;
   /** The list of the mods (an expression); the row's slice of `leaderboard.rowMods` when left out. */
@@ -110,13 +114,14 @@ export function modIconsGroup(spec: {
   const align = spec.align ?? 'start';
   const OWN_WIDTH = ownWidth(high, spec.badgeScale ?? 1);
   const suffix = spec.suffix ?? '';
+  const gap = spec.gap ?? 0;
   const shown = spec.reserve === undefined ? column : `(${column}) - (${spec.reserve})`;
   const list: StyleNode = {
     type: 'repeat',
     id: `mod-icons-list${suffix}`,
     each: spec.each ?? ROW_MODS,
     max: spec.max ?? MAX_ROW_MODS,
-    layout: { direction: 'row', gap: 0 },
+    layout: { direction: 'row', gap },
     x: 0,
     y: 0,
     width: 0,
@@ -124,7 +129,7 @@ export function modIconsGroup(spec: {
     item: {
       type: 'group',
       id: `mod${suffix}`,
-      width: footprint(shown, OWN_WIDTH),
+      width: footprint(shown, OWN_WIDTH, gap),
       height: high,
       children: [
         {

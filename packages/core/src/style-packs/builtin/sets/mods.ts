@@ -39,7 +39,7 @@ const SPEED_TEXT = '{fixed(rate, 2)}×';
 const SPEED_SHOWN = 'var(--speed) and (rate ?? 1) != (rate.normal ?? rate ?? 1)';
 
 /** How wide the speed is, as a share of the text's size, and the room it takes when it is written (an estimate, for icons to give way). */
-const SPEED_WIDTH = 3.4;
+const SPEED_WIDTH = 3;
 
 const SPEED_PARAM: StyleParam = {
   key: 'speed',
@@ -112,31 +112,55 @@ function acronym(
   });
 }
 
+/**
+ * Where a rule and the text after it stand in a group that starts with the rule: the rule is
+ * `space` from the ink of what is before it (the letter spacing after the last letter is part of
+ * that text's width, so it comes off), and the text is `space` after the one-pixel rule.
+ */
+function ruleSpace(tokens: SetTokens, space: number): { rule: string; text: string } {
+  const rule = `max(0, ${space} - theme.letterSpacing * ${tokens.mods.size})`;
+  return { rule, text: `${rule} + 1 + ${space}` };
+}
+
+/** A rule of a line style: one pixel wide and as high as the row, at `x`. */
+function rule(
+  id: string,
+  x: string,
+  visible: string,
+  fill: string,
+  height: number = HEIGHT,
+): StyleNode {
+  return { type: 'rect', id, visible, x, y: 0, width: 1, height, fill };
+}
+
+/** The gap between two icons: the one between two badges, and for the line style the space a rule has either side. */
+function iconGap(tokens: SetTokens): number {
+  return tokens.mods.shape.kind === 'line' ? tokens.mods.padding : tokens.mods.gap;
+}
+
+/**
+ * How much wider than its letters a text of the element is measured: the length of its shadow's
+ * offset (a shadow that is switched off is still measured, only drawn clear).
+ */
+function shadowWidth(tokens: SetTokens): number {
+  const { shadow } = tokens;
+  return shadow === null ? 0 : Math.hypot(shadow.x, shadow.y);
+}
+
 /** The mark of one mod on its plate, or as writing with a rule before it: a group as wide as its acronym. */
 function mark(tokens: SetTokens, suffix: string): StyleNode {
   const { shape } = tokens.mods;
   if (shape.kind === 'line') {
     const { padding } = tokens.mods;
+    const space = ruleSpace(tokens, padding);
     return {
       type: 'group',
       id: `mod${suffix}`,
       hug: true,
-      // The rule stands in the middle of the space between two acronyms: `padding` after one, and
-      // before the next one; the last acronym has none after it (the speed has its own lead).
-      padding: [0, `index < count - 1 ? ${padding} : 0`, 0, 0],
       children: [
         strut(`mod-strut${suffix}`, HEIGHT),
-        {
-          type: 'rect',
-          id: `mod-rule${suffix}`,
-          visible: 'index > 0',
-          x: 0,
-          y: 0,
-          width: 1,
-          height: HEIGHT,
-          fill: shape.rule,
-        },
-        acronym(tokens, `mod-text${suffix}`, `index > 0 ? ${padding} : 0`),
+        rule(`mod-rule${suffix}`, space.rule, 'index > 0', shape.rule),
+        acronym(tokens, `mod-text${suffix}`, `index > 0 ? ${space.text} : 0`),
       ],
     };
   }
@@ -145,7 +169,10 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
     type: 'group',
     id: `mod${suffix}`,
     hug: true,
-    padding: [0, room, 0, room],
+    // A text is measured with its shadow's distance added to its width, which its plate (as wide as
+    // the letters) does not have: the room after it is that much less, so the plate ends where the
+    // mark does.
+    padding: [0, room - shadowWidth(tokens), 0, room],
     children: [
       strut(`mod-strut${suffix}`, HEIGHT),
       acronym(tokens, `mod-text${suffix}`, 0, {
@@ -161,24 +188,29 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
 
 /** The speed of the play after the mods: text in the ink or the accent, or on a block in the accent, `height` high. */
 function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
-  const { speed: look } = tokens.mods;
+  const { speed: look, shape } = tokens.mods;
   const block = look.kind === 'block';
   const room = block ? look.padding : 0;
+  // A line style sets the speed off with a rule, as it does the mods from each other.
+  const line = shape.kind === 'line' ? shape : null;
+  const space = line === null ? null : ruleSpace(tokens, look.lead);
   return {
     type: 'group',
     id: `speed${suffix}`,
     visible: 'var(--speedShown)',
     hug: true,
-    padding: [0, room, 0, look.lead + room],
+    padding: space === null ? [0, room, 0, look.lead + room] : [0, 0, 0, 0],
     children: [
       strut(`speed-strut${suffix}`, height),
+      ...(space === null || line === null
+        ? []
+        : [rule(`speed-rule${suffix}`, space.rule, 'true', line.rule, height)]),
       modsText(tokens, {
         id: `speed-text${suffix}`,
         text: SPEED_TEXT,
-        x: 0,
+        x: space === null ? 0 : space.text,
         y: height / 2,
         weight: look.weight,
-        tabular: true,
         colour: speedInk(tokens, look),
         ...(block
           ? {
@@ -265,6 +297,7 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     y: 0,
     column: FIT_WIDTH,
     reserve: speedRoom(tokens),
+    gap: iconGap(tokens),
     height: HEIGHT,
     iconHeight: icons.height,
     badgeScale: icons.height / LEADERBOARD_ICON_HEIGHT,
