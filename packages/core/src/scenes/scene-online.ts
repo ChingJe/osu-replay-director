@@ -86,12 +86,15 @@ function givesPp(beatmap: OsuBeatmap): boolean {
 }
 
 /**
- * The online data of a play; null when the website gave nothing (no API). `topPlays` is empty
- * when the best scores are not known; `topPlayIndex` and `totalPpAfter` are null when the play
- * does not count among them or that cannot be told.
+ * The online data of a play; null when the website gave no player (no API, Auto, a player the
+ * website does not have): everything it holds is about the player, so that without one there is
+ * no place, no best scores and no total to tell. A leaderboard or a beatmap the website gave
+ * does not make a player; the beatmap's own data is `SceneData.beatmap.online`. `topPlays` is
+ * empty when the best scores are not known; `topPlayIndex` and `totalPpAfter` are null when the
+ * play does not count among them or that cannot be told.
  */
 export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
-  if (input.player === null && input.board === null) return null;
+  if (input.player === null) return null;
   const place = placeOnLeaderboard(input);
   // The filter says what a place is among, so it goes with a place only.
   const leaderboardFilter =
@@ -99,7 +102,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       ? null
       : input.board.filter;
   const before = input.topPlays ?? [];
-  const totalPpBefore = input.player?.pp ?? null;
+  const totalPpBefore = input.player.pp ?? null;
   const { beatmap } = input;
   // A score of the same beatmap is replaced when this play is better, else this play does not
   // count. A score of the same pp is this play itself, already on the website: it is replaced
@@ -118,7 +121,6 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   const counts =
     !input.failed &&
     input.pp !== null &&
-    input.player !== null &&
     input.topPlays !== null &&
     beatmap !== null &&
     givesPp(beatmap) &&

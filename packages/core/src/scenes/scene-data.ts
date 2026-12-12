@@ -4,7 +4,7 @@
  * draws the card on a 1920x1080 canvas at any instant of the scene (`sceneTime`). The built-in
  * card styles are packs like any other (the results card also covers a failed play).
  *
- * Without the osu! API the online fields are null and the elements that need them are not
+ * Without the osu! API (or a player the website has) the online fields are null and the elements that need them are not
  * drawn (nothing shows an empty box); a hint to connect the API is shown by the application,
  * never in the video.
  */
@@ -120,7 +120,11 @@ export interface SceneData {
      */
     failed: { atMs: number; fraction: number } | null;
   };
-  /** null without the API. */
+  /**
+   * What the website told of the player and this play among the player's scores; null when it
+   * gave no player (no API, Auto, a player it does not have). The beatmap's own website data is
+   * `beatmap.online`.
+   */
   online: {
     /**
      * Where the play's row is on the leaderboard element at the end of the play (its order and

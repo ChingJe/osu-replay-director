@@ -49,10 +49,7 @@ export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null
  * not known is not left out). Each card is judged from its own look, options and values only.
  */
 export function cardPlaceJudge(data: SceneData | null): CardPlaceJudge {
-  // Without a known player no board gives the play a place, whether or not a board is loaded
-  // (the data has an online part with one, and has none without): the cards are judged as the
-  // data stands without any, so that the judgement is the same before the boards are loaded
-  // (when the playback starts) and after (the preview's data).
-  const basis = data !== null && data.player.online === null ? { ...data, online: null } : data;
-  return (card) => basis === null || (basis.play.failed == null && drawsPlace(card, basis));
+  // Without a known player the data has no online part, board or not, so that the judgement is
+  // the same before the boards are loaded (when the playback starts) and after (the preview's data).
+  return (card) => data === null || (data.play.failed == null && drawsPlace(card, data));
 }
