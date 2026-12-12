@@ -4,7 +4,12 @@
 // (`ORD_FRAME_BASELINE=compare`) and removes the worktree.
 //
 //   node scripts/frame-compare.mjs [--base <ref>] [--cases-dir <folder>] [--cases a,b]
-//                                  [--work-dir <folder>] [--keep]
+//                                  [--work-dir <folder>] [--harness checkout|base] [--keep]
+//
+// The test code that draws the cases (`e2e/` and `test-support/`) is the checkout's in both runs
+// (`--harness checkout`, the default): it is copied over those folders of the base worktree before
+// the base is recorded, so that a case or a check this change adds can be recorded on the base,
+// and both sides are drawn by the same test code. `--harness base` leaves the base worktree's own.
 //
 // The cases and the project files they open (`cases.json`, `projects/`) are read from the folder
 // the frame suite uses, `<ORD_LOCAL_DATA>/frame-baselines`, or from `--cases-dir` (or
@@ -41,7 +46,7 @@ export const DEFAULT_BASE = 'origin/main';
  * The options from the command line and the environment.
  * @param {string[]} argv the arguments after the script's name
  * @param {Record<string, string | undefined>} env
- * @returns {{ base: string, casesDir: string, cases: string | null, workDir: string | null, keep: boolean }}
+ * @returns {{ base: string, casesDir: string, cases: string | null, workDir: string | null, harness: 'checkout' | 'base', keep: boolean }}
  */
 export function parseArguments(argv, env = {}) {
   const localData = env.ORD_LOCAL_DATA
@@ -54,6 +59,7 @@ export function parseArguments(argv, env = {}) {
       : path.join(localData, 'frame-baselines'),
     cases: env.ORD_FRAME_CASES || null,
     workDir: null,
+    harness: 'checkout',
     keep: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -67,7 +73,13 @@ export function parseArguments(argv, env = {}) {
     else if (flag === 'cases-dir') options.casesDir = path.resolve(argv[++i]);
     else if (flag === 'cases') options.cases = argv[++i];
     else if (flag === 'work-dir') options.workDir = path.resolve(argv[++i]);
-    else throw new Error(`Unknown or incomplete argument: ${argument}`);
+    else if (flag === 'harness') {
+      const harness = argv[++i];
+      if (harness !== 'checkout' && harness !== 'base') {
+        throw new Error(`--harness is checkout or base, not ${harness}`);
+      }
+      options.harness = harness;
+    } else throw new Error(`Unknown or incomplete argument: ${argument}`);
   }
   return options;
 }
@@ -147,6 +159,20 @@ function baseCommit(base, cwd = root) {
     throw new Error(`No merge base of ${base} and HEAD: ${found.stderr.trim() || 'git failed'}`);
   }
   return found.stdout.trim();
+}
+
+/** The folders of the test code that draws the cases, which the base worktree is given from the checkout. */
+export const HARNESS_FOLDERS = ['e2e', 'test-support'];
+
+/**
+ * Replaces the test code folders (`HARNESS_FOLDERS`) of the worktree `target` with those of the
+ * checkout `source`, so that the base is recorded by the same test code that compares.
+ */
+export async function copyHarness(source, target) {
+  for (const folder of HARNESS_FOLDERS) {
+    await rm(path.join(target, folder), { recursive: true, force: true });
+    await cp(path.join(source, folder), path.join(target, folder), { recursive: true });
+  }
 }
 
 /** The npm child that is running, so a signal can stop it by its process id. */
@@ -269,6 +295,7 @@ async function main() {
     if (existsSync(helper)) {
       await cp(helper, path.join(baseTree, 'helpers', 'ord-helper', 'dist'), { recursive: true });
     }
+    if (options.harness === 'checkout') await copyHarness(root, baseTree);
     let code = await runNpmTracked(['ci'], { cwd: baseTree });
     if (code !== 0) return code;
     console.info('Recording the base commit...');
