@@ -143,7 +143,7 @@ export function createAutoModsPicker(options: AutoModsPickerOptions): AutoModsPi
   const element = el('div', { class: 'auto-picker' }, [
     el(
       'div',
-      { class: 'auto-picker__mods', attrs: { role: 'group', 'aria-label': 'Auto mods' } },
+      { class: 'auto-picker__mods', attrs: { role: 'group', 'aria-label': 'Mods' } },
       buttons,
     ),
     speedRow(options, mods, showValues),

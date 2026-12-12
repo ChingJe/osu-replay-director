@@ -71,7 +71,6 @@ export class AutoModsControl {
           type: 'button',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
-          'aria-label': 'Auto mods',
           'data-tip': BUTTON_TIP,
           'data-player': 'auto-mods-button',
         },
@@ -118,7 +117,13 @@ export class AutoModsControl {
     const close = new AbortController();
     const element = el('div', {
       class: 'menu is-open auto-mods-pop',
-      attrs: { role: 'dialog', 'aria-label': 'Auto mods', 'data-player': 'auto-mods-pop' },
+      attrs: {
+        role: 'dialog',
+        'aria-label': 'Auto mods',
+        // A click on an empty part of it keeps the keyboard here, away from the studio's keys.
+        tabindex: '-1',
+        'data-player': 'auto-mods-pop',
+      },
     });
     this.popup = {
       element,
@@ -136,11 +141,32 @@ export class AutoModsControl {
       () => this.close(false),
       close.signal,
     );
-    element.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      this.close(true);
+    // Esc closes it wherever the keyboard is, before the studio's keys see it.
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.close(true);
+      },
+      { capture: true, signal: close.signal },
+    );
+    // Tab past either end leaves it, which closes it, as a menu of the app does; the keyboard
+    // never goes on to act on the studio behind an open popup.
+    element.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Node | null;
+      if (to !== null) {
+        if (!element.contains(to) && to !== this.button) this.close(false);
+        return;
+      }
+      // No element takes it at once (a redraw of the popup, a click on its empty part): where it
+      // is a moment later counts.
+      setTimeout(() => {
+        if (this.popup?.element === element && !element.contains(document.activeElement)) {
+          this.close(false);
+        }
+      }, 0);
     });
     window.addEventListener('resize', () => this.place(), { signal: close.signal });
     element.querySelector<HTMLElement>('[data-auto-mod]')?.focus({ preventScroll: true });
