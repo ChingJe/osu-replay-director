@@ -310,17 +310,18 @@ describe('the judgement of a card', () => {
     expect(judge(cardOf(off, a))).toBe(false);
   });
 
-  it('is the same before the boards are loaded and after, whoever the player is', () => {
+  it('judges a play of an unknown player alike before the boards are loaded and after', () => {
     const { timeline, a } = twoCards();
     const card = cardOf(timeline, a);
-    // The preview's data has an online part when a board is loaded, even for a player that is
-    // not known; the data made when the playback starts has none. Without a player no board
-    // gives the play a place, so both are judged alike.
-    const unknown = { ...ONLINE.player, online: null };
-    const withBoard: SceneData = { ...ONLINE, player: unknown };
-    const withoutBoard: SceneData = { ...ONLINE, player: unknown, online: null };
-    expect(cardPlaceJudge(withoutBoard)(card)).toBe(false);
-    expect(cardPlaceJudge(withBoard)(card)).toBe(cardPlaceJudge(withoutBoard)(card));
+    // The data of a player the website does not have has no online part, whether or not a board
+    // is loaded (see `sceneOnline`), so the data made when the playback starts and the preview's
+    // are judged alike: no place for the play.
+    const unknown: SceneData = {
+      ...ONLINE,
+      player: { ...ONLINE.player, online: null },
+      online: null,
+    };
+    expect(cardPlaceJudge(unknown)(card)).toBe(false);
     // A known player is judged by what the data says.
     expect(cardPlaceJudge(ONLINE)(card)).toBe(true);
   });

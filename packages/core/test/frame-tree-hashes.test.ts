@@ -31,9 +31,12 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * facts row of the beatmap and player cards, the mod chips of the card without website data and
  * the title row of the strain graph became groups that draw themselves smaller when too wide:
  * the trees of those packs gained a hugging group (the nodes inside stand where they stood, which
- * the checks of the texts' places confirm); no other pack changed.
+ * the checks of the texts' places confirm); no other pack changed. Recorded again when the
+ * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
+ * the extreme set's play without a website player (its beatmap is the website's) changed, by
+ * drawing the status.
  */
-const PINNED_DIGEST = '0b2a0e7ea18e8eefffc57da520a6cfac15a301673a2b4c91a9b0ce3cec175e28';
+const PINNED_DIGEST = '6528a1cc34b595045943bb6fe9061c97fabc92b67c490d48f8282f0cd1e57896';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
