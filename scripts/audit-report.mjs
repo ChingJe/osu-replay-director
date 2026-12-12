@@ -6,10 +6,14 @@ const FAILING = ['high', 'critical'];
 
 /**
  * What npm says when the registry could not be reached. An answer with an HTTP status (401, 403,
- * 429, 5xx...) is not this: the registry is there, and the audit failed.
+ * 429, 5xx...) is not this: the registry is there, and the audit failed. A certificate error is
+ * not this either. The codes of npm's fetch layer come from `make-fetch-happen` (`lib/remote.js`:
+ * ECONNRESET, ECONNREFUSED, ETIMEDOUT, and the note that ENOTFOUND means a bad host name or no
+ * connection) and from `@npmcli/agent` (`lib/errors.js`: ECONNECTIONTIMEOUT, EIDLETIMEOUT,
+ * ERESPONSETIMEOUT, ETRANSFERTIMEOUT, all "no answer in time").
  */
 const OFFLINE =
-  /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPROXY|socket hang up|fetch failed/i;
+  /ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ECONNECTIONTIMEOUT|EIDLETIMEOUT|ERESPONSETIMEOUT|ETRANSFERTIMEOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPROXY|socket hang up|fetch failed/i;
 
 /**
  * Reads the exception list: advisories that may be skipped until a date, because no fixed release
