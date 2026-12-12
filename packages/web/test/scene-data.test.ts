@@ -223,6 +223,38 @@ describe('buildSceneData', () => {
   });
 });
 
+describe('a play whose player the website did not give', () => {
+  // A leaderboard and the beatmap's page that the website did give, and no player: Auto, or a
+  // replay whose player was renamed or restricted.
+  const withoutPlayer = (name: string) => widgetSources({ player: null, playerName: name });
+
+  it('has no online part, but keeps the beatmap’s own website data', async () => {
+    for (const name of ['Auto', 'renamed']) {
+      const widgets = withoutPlayer(name);
+      expect(widgets.boards(DEFAULT_BOARD_QUERY)?.scores.length, name).toBeGreaterThan(0);
+      const data = await buildSceneData(dataInput(widgets));
+      expect(data.online, name).toBeNull();
+      expect(data.player.online, name).toBeNull();
+      expect(data.beatmap.online, name).toEqual(ONLINE_BEATMAP);
+      expect(sceneText(data, 'beatmap.status'), name).toBe('Ranked');
+    }
+  });
+
+  it('is still a play with an online part where the website gave the player, board or not', async () => {
+    const known = await buildSceneData(dataInput(widgetSources()));
+    expect(known.online).not.toBeNull();
+    const noBoard = await buildSceneData(dataInput(widgetSources({ leaderboard: null })));
+    expect(noBoard.online).not.toBeNull();
+  });
+
+  it('is not made without a player, whatever the leaderboard', () => {
+    const known = sceneOnline(onlineInput())!;
+    expect(known.leaderboardRank).not.toBeNull();
+    expect(sceneOnline(onlineInput({ player: null }))).toBeNull();
+    expect(sceneOnline(onlineInput({ player: null, leaderboard: null }))).toBeNull();
+  });
+});
+
 describe('scenePlayOf', () => {
   it('gives the play’s pp, or none and a failure for a play marked failed', () => {
     expect(scenePlayOf(widgetSources())).toMatchObject({ pp: 584.3, failed: false });

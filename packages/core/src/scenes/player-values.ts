@@ -9,6 +9,7 @@
 import type { OsuUser } from '../api-osu.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { SceneData } from './scene-data.ts';
+import { noTopPlays } from './top-plays.ts';
 import type { TopPlays } from './top-plays.ts';
 import type { PictureFrame } from '../styles/picture-frame.ts';
 import { shownBadges, shownMonthly } from '../styles/player-lists.ts';
@@ -137,6 +138,38 @@ export function playerValues(
     monthly: shownMonthly(player?.monthly, user?.monthlyPlayCounts ?? []),
     ppGain: player?.ppGain ?? null,
   };
+}
+
+/**
+ * Whether the overrides `player` (and the card's own best scores `topPlays`) hold a value that
+ * only a website's profile gives: a rank, the profile's pp, accuracy, level, play count or play
+ * time, a country, a cover picture, an added badge, a month of plays or a best score of the
+ * card's own. What the clip types is data like the website's and wins over it, so a card that
+ * has one draws the profile layout whether or not the website gave the player. A typed name or
+ * avatar does not count (the title bar draws those), nor does a value that says there is none (no
+ * rank, no country, no cover picture), a badge left off or a place and a pp gain (they belong to
+ * the play, not the profile).
+ */
+export function typedWebsiteValues(
+  player: Readonly<PlayerOverrides> | undefined,
+  topPlays?: Readonly<TopPlays>,
+): boolean {
+  if (topPlays !== undefined && !noTopPlays(topPlays)) return true;
+  if (player === undefined) return false;
+  const numbers = [
+    'globalRank',
+    'countryRank',
+    'pp',
+    'accuracy',
+    'level',
+    'playCount',
+    'playTime',
+  ] as const;
+  if (numbers.some((field) => typeof player[field] === 'number')) return true;
+  if (typeof player.country === 'string') return true;
+  if (player.cover !== undefined && player.cover.asset !== null) return true;
+  if (player.badges !== undefined && player.badges.added.length > 0) return true;
+  return player.monthly !== undefined && Object.keys(player.monthly).length > 0;
 }
 
 /** What a card changed of what the data says: its own player values and best scores. */

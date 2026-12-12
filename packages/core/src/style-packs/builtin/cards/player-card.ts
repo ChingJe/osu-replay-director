@@ -1,9 +1,10 @@
 /**
  * The player card: the player on a banner over a panel. With the osu! API the banner is the
  * player's cover (or the beatmap's picture), the panel holds the badges, the plays per month and
- * a row of facts; without it (and for Auto) the card is a deliberate title bar: the beatmap's
- * picture, the player's name and, in a slim panel, what is being played. Which of the two is
- * drawn follows `scene.online`.
+ * a row of facts; without it (and for Auto, and for a player the website does not have) the card
+ * is a deliberate title bar: the beatmap's picture, the player's name and, in a slim panel, what
+ * is being played. Which of the two is drawn follows `scene.online`, which is true when the
+ * website gave the player.
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';

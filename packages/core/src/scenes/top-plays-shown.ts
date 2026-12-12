@@ -257,10 +257,13 @@ function onlineRows(online: NonNullable<SceneData['online']>): ShownTopPlay[] {
  */
 export function shownTopPlaysFrom(input: TopPlaysInput): ShownTopPlays {
   const { online, player, playPp, typedPp } = input;
-  if (online === null) {
-    return { rows: [], index: null, gain: null, totalBefore: null, totalAfter: null };
-  }
   const own = noTopPlays(input.own) ? undefined : input.own;
+  if (online === null) {
+    // The website gave no player: what follows from its scores stays empty, but the card's own
+    // best scores are the clip's data and are shown; there is no total to add a gain to.
+    const rows = own === undefined ? [] : listedRows([], own);
+    return { rows, index: null, gain: null, totalBefore: null, totalAfter: null };
+  }
   const base = onlineRows(online);
   const dataGain =
     online.totalPpBefore === null || online.totalPpAfter === null

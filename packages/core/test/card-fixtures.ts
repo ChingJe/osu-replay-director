@@ -39,6 +39,22 @@ export const AUTO: SceneData = {
   play: { ...OFFLINE.play, auto: true },
 };
 
+/**
+ * Auto's play on a beatmap the website has: no player, so no online part, but the beatmap's own
+ * page (its status and date) is there.
+ */
+export const AUTO_ON_WEBSITE: SceneData = {
+  ...AUTO,
+  beatmap: { ...AUTO.beatmap, online: SAMPLE_SCENE_DATA.beatmap.online },
+};
+
+/** A replay of a player the website does not have, on a beatmap it does: the same without the name's profile. */
+export const UNKNOWN_PLAYER: SceneData = {
+  ...SAMPLE_SCENE_DATA,
+  player: { ...SAMPLE_SCENE_DATA.player, online: null },
+  online: null,
+};
+
 /** The sample play with the website's data, a player and a beatmap that have given no more of it. */
 export function withoutOnline(parts: {
   readonly badges?: boolean;

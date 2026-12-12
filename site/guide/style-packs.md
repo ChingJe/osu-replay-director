@@ -131,6 +131,12 @@ any mod of the play has an icon. `rate.normal` is the rate the play's speed mod 
 set to a rate of its own (1.5 with DT or NC, 0.75 with HT or DC, 1 without one), so that a pack of
 type `mods` can write the speed (`1.30×`) when `rate` is not equal to it.
 
+From 0.3.0 `scene.online` is true when the website gave the play's player, or when the clip has a
+value typed for a profile figure (a rank, the profile's pp, a cover…); it is no longer true just
+because a leaderboard was loaded, so for Auto and for a player the website does not have it is
+false. The beatmap's website data (`beatmap.status.text`, `beatmap.favourites`…) does not depend
+on it.
+
 A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
 says that the pack needs a newer version.
 

@@ -291,7 +291,7 @@ function rankedStatus(context: PartContext): StyleNode {
           },
           cardText(context, {
             id: 'ranked-text',
-            text: '{beatmap.status.text} {beatmap.rankedDate.text}',
+            text: "{beatmap.status.text + (beatmap.rankedDate.text != null ? ' ' + beatmap.rankedDate.text : '')}",
             y: 2,
             size: 22,
             weight: 700,
@@ -301,7 +301,12 @@ function rankedStatus(context: PartContext): StyleNode {
         ],
       },
     ],
-    { visible: 'scene.online', motion: motions.from(0, 8, { delay: 1300, duration: 600 }) },
+    // The status is the beatmap's own data: drawn when the website knows the beatmap, whether or not
+    // it gave a player or a board.
+    {
+      visible: 'beatmap.status.text != null',
+      motion: motions.from(0, 8, { delay: 1300, duration: 600 }),
+    },
   );
 }
 

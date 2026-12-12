@@ -17,6 +17,16 @@ describe('sceneOnline', () => {
     expect(sceneOnline(onlineInput({ player: null, leaderboard: null }))).toBeNull();
   });
 
+  it('has nothing without a player, though the website gave a leaderboard and the beatmap', () => {
+    // Auto, or a player the website does not have: no place, no best scores and no total to tell.
+    const input = onlineInput({ player: null });
+    expect(input.board).not.toBeNull();
+    expect(input.beatmap).not.toBeNull();
+    expect(sceneOnline(input)).toBeNull();
+    // The same play with its player has a place.
+    expect(sceneOnline(onlineInput())!.leaderboardRank).not.toBeNull();
+  });
+
   describe('the place on the leaderboard, as the game lists it', () => {
     /** A score of another player with the given total (and a pp that says the opposite order). */
     const rival = (i: number, totalScore: number, extra: Parameters<typeof sampleScore>[1] = {}) =>
@@ -133,7 +143,8 @@ describe('sceneOnline', () => {
       expect(place({ leaderboard: [], score: 100 })).toBe(1);
       expect(place({ leaderboard: null, score: 100 })).toBeNull();
       expect(place({ score: null })).toBeNull();
-      expect(place({ player: null })).toBeNull();
+      // Without a player there is no online part at all, whatever the leaderboard.
+      expect(sceneOnline(onlineInput({ player: null }))).toBeNull();
       expect(place({ failed: true })).toBeNull();
     });
 

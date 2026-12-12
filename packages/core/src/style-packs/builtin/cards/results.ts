@@ -539,7 +539,8 @@ function leftWithGraph(context: PartContext): StyleNode {
     },
     {
       id: 'offline',
-      visible: 'not scene.online and not play.auto',
+      // Only when the website gave neither the player nor the beatmap.
+      visible: 'not scene.online and beatmap.status.text == null and not play.auto',
       pieces: [{ text: 'offline', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' }],
     },
     {
