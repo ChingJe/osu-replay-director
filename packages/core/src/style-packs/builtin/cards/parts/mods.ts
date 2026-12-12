@@ -69,7 +69,7 @@ export function modChipsWidth(spec: { readonly size: number; readonly width: num
  * estimate takes a chip as wide as two capitals, and the real acronyms (three letters for `SV2`)
  * in the look's own fonts are within 4 % of it, as the widest two-letter ones are in Newsreader.
  */
-export const CHIPS_SLACK = 1.04;
+const CHIPS_SLACK = 1.04;
 
 /** Where along a row the chips stand, as the share of its width a smaller row is drawn about. */
 const ROW_ORIGIN: Readonly<Record<ModChipsSpec['align'], number | string>> = {
