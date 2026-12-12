@@ -133,6 +133,10 @@ const known = new Set(KNOWN_VIOLATIONS.map((entry) => `${entry.property} @ ${ent
 beforeAll(async () => {
   app = await launchWithLongMap();
   page = app.page;
+  // The play is Auto's, with HD and DT: the mods element has something to draw.
+  await page.click('[data-subtab="auto"]');
+  await page.click('[data-auto-mod="HD"]');
+  await page.click('[data-auto-mod="DT"]');
   await openStudioWith(
     page,
     true,
