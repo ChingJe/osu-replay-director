@@ -60,10 +60,34 @@ function badgeStateOf(element: Readonly<BadgeElement>, data: Readonly<ThumbnailD
 export function undrawnBadge(
   element: Readonly<ThumbnailElement>,
   data: Readonly<ThumbnailData>,
-): Extract<BadgeState, { drawn: false }> | null {
+): UndrawnState | null {
   if (element.type !== 'badge' || element.hidden) return null;
   const state = badgeStateOf(element, data);
   return state.drawn ? null : state;
+}
+
+/** What the editor says of a badge the data takes out of the picture. */
+export type UndrawnState = Extract<BadgeState, { drawn: false }>;
+
+/** The badges the picture leaves out because of the data, by layer id. */
+export type UndrawnBadges = ReadonlyMap<string, UndrawnState>;
+
+/** {@link undrawnBadge} for every layer of `design`: worked out once for each scene. */
+export function undrawnBadges(
+  design: Readonly<ThumbnailDesign>,
+  data: Readonly<ThumbnailData>,
+): UndrawnBadges {
+  const undrawn = new Map<string, UndrawnState>();
+  for (const element of design.layers) {
+    const state = undrawnBadge(element, data);
+    if (state !== null) undrawn.set(element.id, state);
+  }
+  return undrawn;
+}
+
+/** The scene the editor shows: what is drawn, and which of its badges the data leaves out. */
+export interface EditorScene extends ThumbnailScene {
+  readonly undrawn: UndrawnBadges;
 }
 
 /** What a text or badge element shows (filled in); null for the others. */

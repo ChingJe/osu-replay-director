@@ -14,7 +14,7 @@
  */
 
 import {
-  BUILTIN_LAYOUT_PRESETS,
+  builtinLayoutPresetById,
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_YOUTUBE_TEMPLATES,
@@ -197,8 +197,7 @@ function readLook(value: unknown): ProjectLook | null {
   const stored = typeof source.layoutPresetId === 'string' ? source.layoutPresetId : null;
   // A built-in layout preset this version no longer has (or not yet): the look is the user's own now.
   const gone =
-    stored?.startsWith('builtin:') === true &&
-    !BUILTIN_LAYOUT_PRESETS.some((preset) => preset.id === stored);
+    stored?.startsWith('builtin:') === true && builtinLayoutPresetById(stored) === undefined;
   return {
     scenes,
     skipIntro: source.skipIntro,
@@ -593,7 +592,7 @@ export const projectPlay = {
  * or not at all.
  */
 export function layoutPresetFallbacks(layoutPresetId: string): number {
-  const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
+  const builtin = builtinLayoutPresetById(layoutPresetId);
   if (builtin === undefined) return 0;
   const { warnings, tracks } = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   const clips = savedElementClips(tracks).filter(
@@ -610,7 +609,7 @@ export function layoutPresetLook(layoutPresetId: string):
       thumbnail: StudioProject['thumbnail'] | null;
     })
   | null {
-  const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
+  const builtin = builtinLayoutPresetById(layoutPresetId);
   if (builtin === undefined) return null;
   const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   return {

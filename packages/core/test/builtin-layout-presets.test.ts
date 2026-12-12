@@ -7,8 +7,14 @@ import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { applyBuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  builtinLayoutPresetById,
+} from '../src/layout-presets/builtin-layout-presets.ts';
+import {
+  applyBuiltinLayoutPreset,
+  builtinAsLayoutPreset,
+} from '../src/layout-presets/builtin-layout-preset.ts';
 import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
 import { SETS } from '../src/style-packs/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
@@ -348,5 +354,37 @@ describe('a new time line from the built-in tracks', () => {
       name: 'Overlays',
       collapsed: false,
     });
+  });
+});
+
+describe('builtinAsLayoutPreset', () => {
+  it('wraps every built-in preset with copies of its parts, as a deep clone would give', () => {
+    for (const builtin of BUILTIN_LAYOUT_PRESETS) {
+      const wrapped = builtinAsLayoutPreset(builtin);
+      expect(wrapped.manifest).toMatchObject({
+        name: builtin.name,
+        description: builtin.description,
+        baseLayoutPreset: builtin.id,
+        appVersion: 'builtin',
+      });
+      expect(wrapped.assets).toEqual([]);
+      expect(wrapped.stylePacks).toEqual([]);
+      const { tracks, scenes, thumb } = builtin.parts;
+      expect(wrapped.parts).toStrictEqual(
+        structuredClone({ tracks, scenes, ...(thumb === undefined ? {} : { thumb }) }),
+      );
+      expect(wrapped.parts.tracks).not.toBe(builtin.parts.tracks);
+    }
+  });
+});
+
+describe('builtinLayoutPresetById', () => {
+  it('finds a preset by its id, and nothing for an unknown or missing one', () => {
+    for (const builtin of BUILTIN_LAYOUT_PRESETS) {
+      expect(builtinLayoutPresetById(builtin.id)).toBe(builtin);
+    }
+    expect(builtinLayoutPresetById('builtin:nope')).toBeUndefined();
+    expect(builtinLayoutPresetById(null)).toBeUndefined();
+    expect(builtinLayoutPresetById(undefined)).toBeUndefined();
   });
 });

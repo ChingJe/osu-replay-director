@@ -9,7 +9,8 @@
  * scenes fall back to their type's default style, and the warnings say so.
  */
 
-import type { LayoutPresetParts } from './layout-preset.ts';
+import { LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION } from './layout-preset.ts';
+import type { LayoutPreset, LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../scenes/scene-styles.ts';
 import type { SceneLooks } from '../scenes/scene-styles.ts';
@@ -57,5 +58,30 @@ export function applyBuiltinLayoutPreset(
     scenes,
     thumb: preset.parts.thumb === undefined ? null : copyData(preset.parts.thumb),
     warnings: { scenes: sceneWarnings },
+  };
+}
+
+/**
+ * A built-in layout preset as a layout preset, so that the command line applies it as the app
+ * does (the same parts, as a saved layout preset's are applied). Built-in ones have no skin,
+ * export settings, files or style packs. The manifest is only a stand-in: it is never saved or
+ * shown.
+ */
+export function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPreset {
+  const { tracks, scenes, thumb } = builtin.parts;
+  return {
+    format: LAYOUT_PRESET_FORMAT,
+    version: LAYOUT_PRESET_FORMAT_VERSION,
+    manifest: {
+      name: builtin.name,
+      author: '',
+      createdAt: new Date(0).toISOString(),
+      appVersion: 'builtin',
+      description: builtin.description,
+      baseLayoutPreset: builtin.id,
+    },
+    parts: copyData({ tracks, scenes, ...(thumb === undefined ? {} : { thumb }) }),
+    assets: [],
+    stylePacks: [],
   };
 }

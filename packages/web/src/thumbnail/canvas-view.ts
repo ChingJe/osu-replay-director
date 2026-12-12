@@ -25,8 +25,8 @@ import { ELEMENT_HANDLES, findElement, moveBox, resizeElement } from './design-e
 import { thumbnailFamily } from './fonts.ts';
 import type { Box } from './paint.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
-import { renderThumbnail, shownText, undrawnBadge } from './render.ts';
-import type { ThumbnailScene } from './render.ts';
+import { renderThumbnail, shownText } from './render.ts';
+import type { EditorScene } from './render.ts';
 
 const { width: W, height: H } = THUMBNAIL_FRAME;
 
@@ -52,7 +52,7 @@ const YOUTUBE_ZONES: readonly (Box & { readonly name: string })[] = [
 
 export interface CanvasConfig {
   /** What to draw: the design as it is now (with an edit in progress), its data and pictures. */
-  scene(): ThumbnailScene;
+  scene(): EditorScene;
   /** The layer selected; null when it is the style's own row. */
   selected(): string | null;
   /** What the box over the whole canvas says when the style's row is selected (hidden: null). */
@@ -135,6 +135,8 @@ export class ThumbnailCanvas {
     readonly initial: string;
   } | null = null;
   private frame = 0;
+  /** Whether the picture is shown as it is exported (the editor's own marks hidden, no editing). */
+  private exportPreview = false;
   /** How many times the canvas was drawn: only the newest draw is shown. */
   private drawn = 0;
   private readonly lifetime = new AbortController();
@@ -217,11 +219,9 @@ export class ThumbnailCanvas {
   /** Shows the picture as it is exported: nothing that only the editor shows is over it. */
   setExportPreview(on: boolean): void {
     if (on && this.typing !== null) this.endTyping(true);
+    this.exportPreview = on;
+    // The style sheet hides what only the editor shows under this attribute.
     this.element.dataset.export = String(on);
-  }
-
-  private get exportPreview(): boolean {
-    return this.element.dataset.export === 'true';
   }
 
   /** Draws the canvas again on the next frame (however many times it is asked). */
@@ -270,14 +270,14 @@ export class ThumbnailCanvas {
    * user's choice.
    */
   private showUndrawn(): void {
-    const { design, data } = this.config.scene();
+    const { design, undrawn } = this.config.scene();
     const { scale } = this;
     const frames: HTMLElement[] = [];
     for (const element of design.layers) {
-      const state = undrawnBadge(element, data);
+      const state = undrawn.get(element.id);
       const box = this.boxes.get(element.id);
       // Not under the field the badge's text is typed in.
-      if (state === null || box === undefined || element.type !== 'badge') continue;
+      if (state === undefined || box === undefined || element.type !== 'badge') continue;
       if (element.id === this.typing?.id) continue;
       const frame = el('div', {
         class: 'thumb-undrawn',
@@ -332,8 +332,7 @@ export class ThumbnailCanvas {
     this.selection.dataset.locked = String(element.locked);
     this.selection.dataset.kind = element.type;
     this.tag.textContent =
-      element.name +
-      (undrawnBadge(element, this.config.scene().data) === null ? '' : ' · not drawn');
+      element.name + (this.config.scene().undrawn.has(element.id) ? ' · not drawn' : '');
     const handles = element.locked ? [] : ELEMENT_HANDLES[element.type];
     this.selection.replaceChildren(
       this.tag,

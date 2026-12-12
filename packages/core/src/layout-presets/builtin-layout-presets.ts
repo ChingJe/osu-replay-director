@@ -250,3 +250,10 @@ export function defaultPresetTracks(theme: Readonly<ComponentTheme>): LayoutPres
     theme,
   );
 }
+
+/** The built-in preset with the id `id` (`builtin:<name>`); undefined when there is none. */
+export function builtinLayoutPresetById(
+  id: string | null | undefined,
+): Readonly<BuiltinLayoutPreset> | undefined {
+  return BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id);
+}

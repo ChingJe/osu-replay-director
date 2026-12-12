@@ -14,6 +14,7 @@ import type {
 } from '@ord/core';
 import { formRow } from '../ui/options-form.ts';
 import { choice, colour, slider } from './property-controls.ts';
+import type { UndrawnState } from './render.ts';
 
 /** The actions of an element (the buttons over its properties, and its menu on the canvas). */
 export type ElementAction = 'reset' | 'duplicate' | 'hide' | 'front' | 'back' | 'delete';
@@ -27,6 +28,8 @@ export interface PropertiesConfig {
    */
   current(id: string): ThumbnailElement | undefined;
   data(): ThumbnailData;
+  /** Why the badge `id` is left out of the picture; null when it is drawn (or not a badge). */
+  undrawn(id: string): UndrawnState | null;
   accent(): string;
   preview(id: string, change: Partial<ThumbnailElement>): void;
   finish(label: string): void;

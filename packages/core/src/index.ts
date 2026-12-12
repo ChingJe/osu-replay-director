@@ -417,10 +417,14 @@ export type {
   ThemeItemSection,
   ThemeItemValue,
 } from './theme/theme-items.ts';
-export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
+export {
+  applyBuiltinLayoutPreset,
+  builtinAsLayoutPreset,
+} from './layout-presets/builtin-layout-preset.ts';
 export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
+  builtinLayoutPresetById,
   defaultPresetTracks,
 } from './layout-presets/builtin-layout-presets.ts';
 export {
