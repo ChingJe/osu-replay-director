@@ -6,7 +6,7 @@
  */
 
 import { firstProblem } from '../../field-checks.ts';
-import { checkLibraryId } from '../../export/check-job-parts.ts';
+import { checkLibraryId } from '../../library/check-library-id.ts';
 import { clipReadsModIcons } from '../../styles/mod-icon-reads.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';

@@ -7,7 +7,7 @@
  */
 
 import { SHA256_HEX } from '../asset-refs.ts';
-import { checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import type { AssetRef, AssetType } from '../asset-refs.ts';
 import {

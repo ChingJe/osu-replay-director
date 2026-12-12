@@ -4,7 +4,7 @@
  * (`field-checks.ts`).
  */
 
-import { checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 import { fail, list, object, pattern, text } from '../field-checks.ts';
 import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';

@@ -21,7 +21,7 @@ import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
-import { checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
 import { checkTopPlays } from '../scenes/top-plays.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
