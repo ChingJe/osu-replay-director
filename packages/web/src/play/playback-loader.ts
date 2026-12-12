@@ -284,6 +284,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       syncLook: (open) => ctx.syncLook(open),
       onStudio: (open) => ctx.loaded?.auto?.options.setStudio(open),
     }),
+    videoMap: attached.videoMap,
     auto: options.replay ? null : autoOptions(ctx, setup, auto),
     facts,
     songLength: setup.songLength,
@@ -409,7 +410,7 @@ export function showLoadedPlayback(
   if (resume?.studio) {
     result.studio.toggle();
     if (resume.video !== undefined) {
-      result.studio.resumeAt(resume.video.time, resume.video.playing, resume.view);
+      result.studio.resumeAt(result.videoMap(resume.video.time), resume.video.playing, resume.view);
     }
   }
   const from = resume?.time ?? null;

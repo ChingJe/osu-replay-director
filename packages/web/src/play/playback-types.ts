@@ -120,6 +120,8 @@ export interface Loaded extends Omit<
   readonly panel: PlayerPanel;
   /** The studio around the picture. */
   readonly studio: Studio;
+  /** Where a video time of the studio before this load is now (see `Attached.videoMap`). */
+  readonly videoMap: (t: number) => number;
   /** Auto's cursor and options; null for a replay. */
   readonly auto: { readonly options: AutoOptions; readonly generator: AutoGenerator } | null;
   /** What the export's time line is cut from (the play's extent and speed). */

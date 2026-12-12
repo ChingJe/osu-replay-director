@@ -124,12 +124,19 @@ export type PageEditContext = Omit<
   | 'fallbackSkin'
 >;
 
+const identity = (t: number): number => t;
+
 /** What `attach` found of the project's time line. */
 export interface Attached {
   readonly state: StudioState;
   readonly origin: TimelineOrigin;
   /** What laying the look's tracks on a new time line could not do as they have it. */
   readonly notes: readonly string[];
+  /**
+   * Where a video time of the time line shown before is in this one: the identity unless the rate
+   * of the play changed (mods applied, or undone or redone), when it keeps the beatmap time.
+   */
+  readonly videoMap: (t: number) => number;
 }
 
 /** What a load of the playback began from, which `attach` needs to put its play to the right step. */
@@ -592,7 +599,7 @@ export class ProjectHost {
         if (id !== null) holdProjectWrites(() => call('projects.setAside', { id }));
         this.ident.hasFile = false;
       }
-      return { state, origin, notes };
+      return { state, origin, notes, videoMap: identity };
     }
     const state = this.current;
     // The project fitted to the play, with what a time line made again needs of the project.
@@ -632,10 +639,10 @@ export class ProjectHost {
     state.rebase(edit);
     if (!sameLook(started.wanted(), loadedWith)) {
       this.attachedLook = loadedWith;
-      return { state, origin: 'kept', notes: [] };
+      return { state, origin: 'kept', notes: [], videoMap: identity };
     }
-    this.keepMarksOnRate(state, facts);
-    const { project, origin, notes } = fitted(state.committed);
+    const undone = this.keepMarksOnRate(state, facts);
+    const { project, origin, notes, map } = fitted(state.committed);
     if (origin !== 'kept') {
       // The play changed because the last step changed the skin or the gameplay look (Skip intro
       // moves where the gameplay starts): the step keeps the history and takes the fitted time
@@ -648,7 +655,7 @@ export class ProjectHost {
     }
     this.attachedLook = loadedWith;
     this.noteShown(state);
-    return { state, origin, notes };
+    return { state, origin, notes, videoMap: undone ?? map ?? identity };
   }
 
   /** Remembers the project's time line when it is cut for the play loaded. */
@@ -662,19 +669,25 @@ export class ProjectHost {
   /**
    * An undo or a redo brought a time line of another rate than the one the marks were set on: the
    * marks go through the fit of the time line shown before to the play loaded now, so that they
-   * stay on their beatmap time. They are no step of the history.
+   * stay on their beatmap time. They are no step of the history. Gives the map, or null when the
+   * rate did not change.
    */
-  private keepMarksOnRate(state: StudioState, facts: Readonly<PlayFacts>): void {
+  private keepMarksOnRate(
+    state: StudioState,
+    facts: Readonly<PlayFacts>,
+  ): ((t: number) => number) | null {
     const was = this.shown;
-    if (was === null || was.clockRate === facts.play.clockRate) return;
-    if (state.committed.timeline.clockRate !== facts.play.clockRate) return;
+    if (was === null || was.clockRate === facts.play.clockRate) return null;
+    if (state.committed.timeline.clockRate !== facts.play.clockRate) return null;
     try {
       const { map } = fitTimelineToPlayWithMap(was, facts);
       const marks = state.committed.inOut;
       state.setInOut(marksThrough(marks, map, timelineEnd(state.committed.timeline)));
+      return map;
     } catch (error) {
       // A play the old time line cannot be fitted to: the marks stay as they are.
       if (!(error instanceof RangeError)) throw error;
+      return null;
     }
   }
 

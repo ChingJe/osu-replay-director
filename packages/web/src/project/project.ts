@@ -502,7 +502,13 @@ export function projectOf(
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
   gameplayDim: number,
-): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
+): {
+  project: StudioProject;
+  origin: TimelineOrigin;
+  notes: string[];
+  /** Where a video time of the stored time line went in the fitted one (the identity for the same rate); absent for a time line made new. */
+  map?: (t: number) => number;
+} {
   const { look, kept, tracks: laidTracks, auto } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
@@ -579,6 +585,7 @@ export function projectOf(
       },
       origin: same ? 'kept' : 'fitted',
       notes,
+      map: fit.map,
     };
   } catch (error) {
     // Only a time line that does not pass or fit is made again (made by another version, edited

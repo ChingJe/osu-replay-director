@@ -275,7 +275,15 @@ describe('a project host', () => {
     const reload = (facts: PlayFacts, look: typeof LOAD_LOOK) =>
       made.attach(facts, context, look, loadStart(made));
     state.commit({ auto: { ...state.committed.auto!, mods: [{ acronym: 'DT' }] } }, 'Auto mods');
-    reload(fast, fastLook);
+    const applied = reload(fast, fastLook);
+    // The playhead goes with the beatmap: inside the play, before it and after it.
+    const wasStart = play.start;
+    const wasEnd = play.start + (FACTS.play.end - FACTS.play.start);
+    expect(applied.videoMap(wasStart + 3000) - (wasStart + 3000 / 1.5)).toBeCloseTo(0, 0);
+    expect(applied.videoMap(1000)).toBe(1000);
+    expect(
+      applied.videoMap(wasEnd + 500) - (wasStart + (wasEnd - wasStart) / 1.5 + 500),
+    ).toBeCloseTo(0, 0);
     const startNow = () =>
       state.committed.timeline.video
         .flatMap((track) => track.clips)
@@ -286,7 +294,8 @@ describe('a project host', () => {
     // The user moves a mark before the undo (300 ms of this video, 450 ms of the beatmap).
     state.setInOut({ in: marks().in! + 300, out: marks().out! });
     state.undo();
-    reload(FACTS, LOAD_LOOK);
+    const undone = reload(FACTS, LOAD_LOOK);
+    expect(undone.videoMap(startNow() + 2000) - (startNow() + 3000)).toBeCloseTo(0, 0);
     expect(into(marks().in!, startNow(), 1)).toBeCloseTo(2450, 0);
     expect(into(marks().out!, startNow(), 1)).toBeCloseTo(6000, 0);
     state.redo();
@@ -296,6 +305,14 @@ describe('a project host', () => {
     // Not a step of the history: the three steps are the commit only.
     state.undo();
     expect(state.undoLabel).toBeNull();
+  });
+
+  it('does not move the playhead when the rate stays', async () => {
+    const { made, state } = await opened(AUTO_PLAY);
+    hosts.push(made);
+    state.commit({ layoutPresetId: 'edited' }, 'Edit');
+    const again = made.attach(FACTS, context, LOAD_LOOK, loadStart(made));
+    for (const t of [0, 1234.567, 99_999]) expect(again.videoMap(t)).toBe(t);
   });
 
   it('keeps what the project has when it is opened again, whatever the settings are', async () => {
