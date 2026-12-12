@@ -495,6 +495,44 @@ describe('Auto’s mods in the studio', () => {
     expect((prefs.auto as { mods?: unknown[] } | undefined)?.mods ?? []).toEqual([]);
   });
 
+  it('keeps the whole top bar in the window with the longest mods, at the narrow sizes', async () => {
+    // Back in the studio of this project (the tests before left it open).
+    expect(await page.isVisible('.playback[data-studio]')).toBe(true);
+    const longest = '+EZNFHDFLHT 0.75×';
+    await page.evaluate((text) => {
+      document.querySelector(`${'[data-player="auto-mods-button"]'} .val`)!.textContent = text;
+    }, longest);
+    const wanted = [
+      BUTTON,
+      '[data-select="player-cursor"]',
+      '[data-player="auto-options"]',
+      '[data-select="player-skin"]',
+      '[aria-label="Settings"]',
+    ];
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1536, height: 864 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.waitForSelector(BUTTON);
+      await saveShot(page, `auto-mods-bar-${size.width}`, { stable: ['.playback-top'] });
+      const bar = await page.locator('.playback-top').evaluate((node) => ({
+        over: node.scrollWidth > node.clientWidth + 1,
+        width: window.innerWidth,
+      }));
+      expect(bar.over, `${size.width}: the top bar overflows`).toBe(false);
+      for (const selector of wanted) {
+        const box = await page.locator(selector).first().boundingBox();
+        expect(box, `${size.width}: ${selector} is shown`).not.toBeNull();
+        expect(box!.width, `${selector} has width`).toBeGreaterThan(20);
+        expect(box!.x + box!.width, `${size.width}: ${selector} is inside`).toBeLessThanOrEqual(
+          bar.width,
+        );
+      }
+    }
+    await page.setViewportSize({ width: 1600, height: 900 });
+  });
+
   it('keeps its looks and its box with the longest values', async () => {
     // Left over from the tests above: the library, on the one set.
     await page.click('[data-tip="Back to the library"]');

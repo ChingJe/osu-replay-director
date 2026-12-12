@@ -370,6 +370,44 @@ body[data-manual='open'] .playback {
   display: none;
 }
 
+/* The Mods button gives way like the Skin menu: its value is cut (the tip has it whole) and, on
+   a narrower window, the word and the arrow go, so the bar holds what it held beside a label. */
+.playback-top .auto-mods {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.playback-top .auto-mods .select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.auto-mods .select__btn .val {
+  max-width: 12em;
+}
+
+@media (max-width: 1599px) {
+  .auto-mods .select__btn > .faint,
+  .auto-mods .select__btn > .icon {
+    display: none;
+  }
+
+  .auto-mods .select__btn {
+    padding: 0 var(--space-2);
+  }
+
+  .auto-mods .select__btn .val {
+    max-width: 9.5em;
+  }
+}
+
+@media (max-width: 1399px) {
+  .auto-mods .select__btn .val {
+    max-width: 6em;
+  }
+}
+
 .auto-mods {
   display: inline-flex;
   flex: none;

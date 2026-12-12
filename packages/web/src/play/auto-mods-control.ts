@@ -71,7 +71,7 @@ export class AutoModsControl {
           type: 'button',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
-          'data-tip': BUTTON_TIP,
+          'data-tip': `${text}: ${BUTTON_TIP}`,
           'data-player': 'auto-mods-button',
         },
       },
