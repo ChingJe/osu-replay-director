@@ -44,8 +44,8 @@ export interface ModBadgeLook {
 }
 
 /** The width a mod takes in the row before the icons are laid over each other (an expression of the mod). */
-function ownWidth(high: number): string {
-  return `(item.icon != null ? ${high} * item.icon.aspect : ${BADGE_LETTER} * length(item.acronym) + ${BADGE_ROOM})`;
+function ownWidth(high: number, scale: number): string {
+  return `(item.icon != null ? ${high} * item.icon.aspect : ${BADGE_LETTER * scale} * length(item.acronym) + ${BADGE_ROOM * scale})`;
 }
 
 /** Where along its column a row that is drawn smaller as a whole stays put (CSS `transform-origin`). */
@@ -77,6 +77,8 @@ export function modIconsGroup(spec: {
   readonly badge: ModBadgeLook;
   /** How high an icon is; `MOD_ICON_HEIGHT` when left out. */
   readonly iconHeight?: number;
+  /** How many times larger than on a leaderboard row the badge of a mod without an icon is; 1 when left out. */
+  readonly badgeScale?: number;
   /** What the group is drawn when (an expression of the row); `item.hasModIcons` when left out. */
   readonly visible?: string;
   /** The list of the mods (an expression); the row's slice of `leaderboard.rowMods` when left out. */
@@ -106,7 +108,7 @@ export function modIconsGroup(spec: {
   const { column, height, badge } = spec;
   const high = spec.iconHeight ?? MOD_ICON_HEIGHT;
   const align = spec.align ?? 'start';
-  const OWN_WIDTH = ownWidth(high);
+  const OWN_WIDTH = ownWidth(high, spec.badgeScale ?? 1);
   const suffix = spec.suffix ?? '';
   const shown = spec.reserve === undefined ? column : `(${column}) - (${spec.reserve})`;
   const list: StyleNode = {

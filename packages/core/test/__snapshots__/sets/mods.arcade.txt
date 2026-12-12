@@ -114,18 +114,18 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 296x40
     group#mod-icons-right-icons 0,0 296x40
-      group#mod-icons-row-right-icons 113.58,2 182.42x36
-        group#mod-icons-run-right-icons 0,0 111.18x36
+      group#mod-icons-row-right-icons 91.08,2 204.92x36
+        group#mod-icons-run-right-icons 0,0 133.68x36
           group#mod-icons-list-right-icons 0,0 0x36
             group#mod-right-icons 0,0 46.59x36
               image#mod-icon-right-icons 0,0 46.59x36 modIcon:HD|skin:a contain
-            group#mod-right-icons 46.59,0 18x36
-              group#mod-badge-right-icons 0,0 18x36
-                rect#mod-badge-plate-right-icons 0,0 18x36 fill #2a2a2a
-                text#mod-badge-text-right-icons 9,18.5 0x0 "CL" numbers 10 w900 center/middle #c9ced4 shadow 3,3 blur 0 #000000
-            group#mod-right-icons 64.59,0 46.59x36
+            group#mod-right-icons 46.59,0 40.5x36
+              group#mod-badge-right-icons 0,0 40.5x36
+                rect#mod-badge-plate-right-icons 0,0 40.5x36 fill #2a2a2a
+                text#mod-badge-text-right-icons 20.25,18.5 0x0 "CL" numbers 16 w900 center/middle #c9ced4 shadow 3,3 blur 0 #000000
+            group#mod-right-icons 87.09,0 46.59x36
               image#mod-icon-right-icons 0,0 46.59x36 modIcon:DT|skin:a contain
-        group#speed-right-icons 111.18,0 71.24x36
+        group#speed-right-icons 133.68,0 71.24x36
           rect#speed-strut-right-icons 12,0 0x36 fill none
           text#speed-text-right-icons 12,18 0x0 "1.30×" numbers 22 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
 

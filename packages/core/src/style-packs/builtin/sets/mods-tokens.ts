@@ -48,5 +48,10 @@ export interface ModsSpeed {
 export interface ModsIcons {
   readonly height: number;
   /** The plate of a mod the skin has no icon for, and the ink and weight its acronym is written in. */
-  readonly badge: { readonly fill: string; readonly ink: string; readonly weight: number };
+  readonly badge: {
+    readonly fill: string;
+    readonly ink: string;
+    readonly size: number;
+    readonly weight: number;
+  };
 }

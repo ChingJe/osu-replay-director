@@ -132,7 +132,7 @@ export const BLOCK_TOKENS: SetTokens = {
     padding: 12,
     shape: { kind: 'plate', fill: 'theme.surface', radius: 0, lean: 0 },
     speed: { kind: 'block', weight: 800, lead: 3, padding: 12 },
-    icons: { height: 36, badge: { fill: '#26262a', ink: '#f4f4f0', weight: 800 } },
+    icons: { height: 36, badge: { fill: '#26262a', ink: '#f4f4f0', size: 16, weight: 800 } },
   },
   scoreSeparator: 'comma',
   capitals: true,

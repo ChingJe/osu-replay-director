@@ -125,7 +125,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     speed: { kind: 'accent', weight: 400, lead: 14, padding: 0 },
     icons: {
       height: 36,
-      badge: { fill: 'alpha(theme.text, 0.14)', ink: 'var(--ink)', weight: 500 },
+      badge: { fill: 'alpha(theme.text, 0.14)', ink: 'var(--ink)', size: 16, weight: 500 },
     },
   },
   scoreSeparator: 'comma',

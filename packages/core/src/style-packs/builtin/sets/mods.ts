@@ -18,6 +18,9 @@ import type { SetTokens } from './token-types.ts';
 
 const HEIGHT = SET_BOXES.mods.height;
 
+/** The height of an icon on a leaderboard row, which the badge of a mod without an icon is made for. */
+const LEADERBOARD_ICON_HEIGHT = 16;
+
 /** The three places the row can stand at in its box: which end of the box it keeps. */
 const ALIGNS = ['left', 'center', 'right'] as const;
 type Align = (typeof ALIGNS)[number];
@@ -113,10 +116,14 @@ function acronym(
 function mark(tokens: SetTokens, suffix: string): StyleNode {
   const { shape } = tokens.mods;
   if (shape.kind === 'line') {
+    const { padding } = tokens.mods;
     return {
       type: 'group',
       id: `mod${suffix}`,
       hug: true,
+      // The rule stands in the middle of the space between two acronyms: `padding` after one, and
+      // before the next one; the last acronym has none after it (the speed has its own lead).
+      padding: [0, `index < count - 1 ? ${padding} : 0`, 0, 0],
       children: [
         strut(`mod-strut${suffix}`, HEIGHT),
         {
@@ -129,7 +136,7 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
           height: HEIGHT,
           fill: shape.rule,
         },
-        acronym(tokens, `mod-text${suffix}`, `index > 0 ? ${tokens.mods.padding} : 0`),
+        acronym(tokens, `mod-text${suffix}`, `index > 0 ? ${padding} : 0`),
       ],
     };
   }
@@ -260,6 +267,7 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     reserve: speedRoom(tokens),
     height: HEIGHT,
     iconHeight: icons.height,
+    badgeScale: icons.height / LEADERBOARD_ICON_HEIGHT,
     visible: `var(--align) == '${align}' and play.hasModIcons`,
     each: 'play.modList',
     max: STYLE_PACK_LIMITS.mods,
@@ -271,7 +279,7 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
         modsText(tokens, {
           ...spec,
           align: 'center',
-          size: 10,
+          size: icons.badge.size,
           weight: icons.badge.weight,
           shrink: 'both',
           colour: icons.badge.ink,
