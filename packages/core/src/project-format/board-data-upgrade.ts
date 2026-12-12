@@ -8,7 +8,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { resolveStoredOptions } from '../edit/stored-options.ts';
+import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';

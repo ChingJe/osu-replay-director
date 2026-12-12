@@ -19,7 +19,7 @@ import type { AddedTopPlay, TopPlayEdit } from '../scenes/top-plays.ts';
 import type { AnyClip, ClipProperty, PropertyOwner } from './clip-properties.ts';
 import type { ElementClip, SceneClip } from './edit-timeline.ts';
 import type { TimelineEdit } from './ops/timeline-edit.ts';
-import { playerFieldsOf } from './stored-options.ts';
+import { playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
 export interface SharedSamples {

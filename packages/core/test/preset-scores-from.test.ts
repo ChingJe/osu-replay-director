@@ -9,7 +9,7 @@ import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { boardQueryOf } from '../src/edit/stored-options.ts';
+import { boardQueryOf } from '../src/scenes/stored-options.ts';
 import { scoresFromOf } from '../src/widgets/board-query.ts';
 import { ok } from './edit-ops-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';

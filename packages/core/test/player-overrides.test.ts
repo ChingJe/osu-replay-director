@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packPlayerFields } from '../src/style-packs/player-reads.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { playerFieldsOf } from '../src/edit/stored-options.ts';
+import { playerFieldsOf } from '../src/scenes/stored-options.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
 import { playerValues, sceneDataForCard, shownPlace } from '../src/scenes/player-values.ts';

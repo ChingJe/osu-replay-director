@@ -235,8 +235,8 @@ export {
   playerFieldsOf,
   readsBoard,
   resolveStoredOptions,
-} from './edit/stored-options.ts';
-export type { BoardOwner } from './edit/stored-options.ts';
+} from './scenes/stored-options.ts';
+export type { BoardOwner } from './scenes/stored-options.ts';
 export * from './widgets/board-query.ts';
 export {
   exportBoardId,

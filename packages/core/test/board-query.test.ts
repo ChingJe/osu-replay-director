@@ -7,10 +7,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { resolveOptions } from '../src/styles/option-schema.ts';
-import { keptBoardData } from '../src/edit/stored-options.ts';
+import { keptBoardData } from '../src/scenes/stored-options.ts';
 import { boardQueryFromOptions } from '../src/widgets/board-query.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
-import { boardQueriesOf, boardQueryOf, readsBoard } from '../src/edit/stored-options.ts';
+import { boardQueriesOf, boardQueryOf, readsBoard } from '../src/scenes/stored-options.ts';
 import {
   BOARD_DATA_KEYS,
   BOARD_SCORES_FROM_KEY,
