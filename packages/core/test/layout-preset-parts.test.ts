@@ -32,7 +32,7 @@ import {
 import { LAYOUT_PRESET_PARTS } from '../src/layout-presets/layout-preset.ts';
 import { CLASSIC_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import { applyStyle, newElement } from '../src/thumbnail/edit.ts';
+import { applyStyle, newElement } from '../src/edit/thumbnail-edit.ts';
 
 describe('the themes of a layout preset in a job', () => {
   const PINK = classicThemeWithAccent('#ff5fa2');

@@ -20,7 +20,7 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
 } from '../packages/core/src/layout-presets/layout-preset.ts';
-import { newElement, newThumbnailDesign } from '../packages/core/src/thumbnail/edit.ts';
+import { newElement, newThumbnailDesign } from '../packages/core/src/edit/thumbnail-edit.ts';
 
 /** The accent every clip, card and the thumbnail of {@link sampleLayoutPreset} draws with. */
 export const SAMPLE_ACCENT = '#ff5fa2';

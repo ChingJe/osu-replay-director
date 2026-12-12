@@ -580,8 +580,8 @@ export {
   withThumbnailSkinId,
   withThumbnailSkinName,
   withoutPlayValues,
-} from './thumbnail/edit.ts';
-export type { AddableThumbnailType } from './thumbnail/edit.ts';
+} from './edit/thumbnail-edit.ts';
+export type { AddableThumbnailType } from './edit/thumbnail-edit.ts';
 export {
   badgeState,
   beatmapFacts,

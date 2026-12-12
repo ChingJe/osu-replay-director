@@ -13,7 +13,7 @@ import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { newThumbnailDesign } from '../src/thumbnail/edit.ts';
+import { newThumbnailDesign } from '../src/edit/thumbnail-edit.ts';
 
 const PINK = '#ff5fa2';
 
