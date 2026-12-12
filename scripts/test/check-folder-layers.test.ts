@@ -450,7 +450,7 @@ describe('the reader of imports', () => {
       "const r = require('eleven');",
       "type T = typeof import('twelve');",
       'const t = import(`thirteen`);',
-      "const u = `${import('fourteen')}`;",
+      'const u = `$' + "{import('fourteen')}`;",
     ].join('\r\n');
     expect(specifiers(text)).toEqual([
       ['one', 1, 'static'],
@@ -471,7 +471,7 @@ describe('the reader of imports', () => {
   });
 
   it('reports a computed specifier with none', () => {
-    expect(specifiers('const m = import(name);\nconst t = import(`./${x}.ts`);')).toEqual([
+    expect(specifiers('const m = import(name);\nconst t = import(`./$' + '{x}.ts`);')).toEqual([
       [null, 1, 'dynamic'],
       [null, 2, 'dynamic'],
     ]);
@@ -504,7 +504,8 @@ describe('what the check does with the reader', () => {
 
   it('finds a forbidden import behind an unclosed quote, a template and a regular expression', async () => {
     const text =
-      "const a = s.replace(/'/g, \"x\");\nawait import('electron');\nconst t = `${import('pixi.js')}`;\n";
+      "const a = s.replace(/'/g, \"x\");\nawait import('electron');\nconst t = `$" +
+      "{import('pixi.js')}`;\n";
     const found = await problemsWith(FILE, text);
     expect(found).toHaveLength(2);
     expect(found[0]).toContain(':2:');
