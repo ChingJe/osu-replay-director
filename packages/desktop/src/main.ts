@@ -12,7 +12,7 @@
 // only load the app itself, and talks to this process exclusively through the
 // validated `window.ord.invoke` channel, of which each window may call only its
 // share (window-access.ts).
-import { mkdir, readFile, rename } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -29,7 +29,7 @@ import {
 } from 'electron';
 import type { IpcEventName, IpcEvents } from '@ord/core';
 import { resolveCacheDir, resolveDataDir } from '@ord/server';
-import type { AppServices, Encryption } from '@ord/server';
+import type { AppServices } from '@ord/server';
 import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
@@ -43,7 +43,7 @@ import { startupDispatch } from './ipc/startup-dispatch.ts';
 import { createCloseGuard } from './windows/close-guard.ts';
 import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
 import { buildServices } from './handlers/build-services.ts';
-import { keychainEncryption } from './app/keychain.ts';
+import { keychainEncryption, lazyEncryption } from './app/keychain.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
 import { createStartupGate, withinLimit } from './app/startup-gate.ts';
 import { failStart } from './app/start-failure.ts';
@@ -56,6 +56,9 @@ import {
   createBootBackground,
 } from './files/boot-background.ts';
 import type { BootBackground } from './files/boot-background.ts';
+import { openFolder } from './files/open-folder.ts';
+import { trashItem } from './files/trash.ts';
+import { defaultVideoFolder } from './files/video-folder.ts';
 import { EVENT_CHANNEL, FRAME_PORT_CHANNEL } from './shared.ts';
 import { acceptFramePorts } from './ipc/frame-channel.ts';
 import {
@@ -220,49 +223,6 @@ let cliExport: CliExport | null = null;
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
 /** The pages the windows load. */
 const pages = appPages(devServer);
-
-/** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (not in a packaged build). */
-function defaultVideoFolder(): string {
-  if (overrides.videoDir) return path.resolve(overrides.videoDir);
-  let videos: string;
-  try {
-    videos = app.getPath('videos');
-  } catch {
-    // Linux without a known Videos folder.
-    videos = path.join(app.getPath('home'), 'Videos');
-  }
-  return path.join(videos, 'osu-replay-director');
-}
-
-/**
- * Moves a deleted item to the system's trash. End-to-end tests name a folder to move it to
- * instead (`ORD_TEST_TRASH_DIR`, never in a packaged build), so that they leave nothing in the
- * trash of the machine they run on.
- */
-async function trashItem(item: string): Promise<void> {
-  const testTrash = packaged ? undefined : process.env.ORD_TEST_TRASH_DIR;
-  if (!testTrash) return shell.trashItem(item);
-  await mkdir(testTrash, { recursive: true });
-  await rename(item, path.join(testTrash, `${Date.now()}-${path.basename(item)}`));
-}
-
-/** Opens a folder in the file manager; rejects with what went wrong (`shell.openPath` resolves to it). */
-async function openFolder(folder: string): Promise<void> {
-  const problem = await shell.openPath(folder);
-  if (problem !== '') throw new Error(`The folder could not be opened: ${problem}`);
-}
-
-let keychain: Encryption | null = null;
-/** The system's keychain, asked for only when the osu! API first needs it. */
-function systemKeychain(): Encryption {
-  keychain ??= keychainEncryption(safeStorage, process.platform);
-  return keychain;
-}
-const encryption: Encryption = {
-  keychain: () => systemKeychain().keychain(),
-  encrypt: (text) => systemKeychain().encrypt(text),
-  decrypt: (data) => systemKeychain().decrypt(data),
-};
 
 /**
  * Sends an event to the main frame of the app's windows (the main window and the render
@@ -520,15 +480,20 @@ async function startServices(): Promise<AppServices> {
     webDist: devServer ? null : appPaths.webDist,
     appVersion: app.getVersion(),
     platform: process.platform,
-    encryption,
-    defaultVideoFolder: defaultVideoFolder(),
+    encryption: lazyEncryption(() => keychainEncryption(safeStorage, process.platform)),
+    defaultVideoFolder: defaultVideoFolder(app, overrides.videoDir),
     // Chromium's network stack, so that the system's proxy settings apply.
     fetch: (url, init) => net.fetch(url, init),
     updateFetch: updateFeedFor(packaged, process.env),
     emit: sendEvent,
     log: appLog,
-    trashItem,
-    openFolder,
+    trashItem: (item) =>
+      trashItem(
+        item,
+        (p) => shell.trashItem(p),
+        packaged ? undefined : process.env.ORD_TEST_TRASH_DIR,
+      ),
+    openFolder: (folder) => openFolder(folder, (p) => shell.openPath(p)),
     dialogs: {
       open: async (options) => {
         const result = mainWindow

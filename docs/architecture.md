@@ -80,8 +80,8 @@ server's `createAppServices`, and `main.ts` wires them to Electron.
 Inside `desktop` the folders are layered the same way (`packages/desktop/folder-tiers.json`),
 lowest first: `app/` (the log file, the menu, the paths and URLs of the application, the
 developer tools, the keychain, the `ord://` protocol and the update feed), `files/` (the folders
-and files the user picks or the application writes), `validate/` (the shapes of the IPC requests)
-and `windows/` (what each window may call, the render window and its keeper, and closing and
+and files the user picks or the application writes, the default video folder, the trash and
+opening a folder), `validate/` (the shapes of the IPC requests) and `windows/` (what each window may call, the render window and its keeper, and closing and
 quitting); then `ipc/` (the dispatcher and the frame channel); then `handlers/` (what each channel
 does, and `build-services.ts`, which builds the services and the handlers over them) and `cli/` (the command line). The modules at the top of `packages/desktop/src` (`bridge.ts`,
 `shared.ts`) import no folder; `main.ts` and `preload.ts` bring them together.
