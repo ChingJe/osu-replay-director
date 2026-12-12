@@ -154,11 +154,11 @@ export * from './rules/results.ts';
 export { approximateMods, createRules, unsupportedMods, unverifiedMods } from './rules/create.ts';
 export { computeGrade } from './rules/stable/scoring.ts';
 export {
-  REPLAY_RANKS,
+  REPLAY_GRADES,
   formatAccuracy,
   gradeLetter,
-  isReplayRank,
-  rankOfGrade,
+  isReplayGrade,
+  replayGradeOf,
   replayAccuracy,
   replayHitCounts,
 } from './grades.ts';
@@ -417,10 +417,13 @@ export type {
   ThemeItemSection,
   ThemeItemValue,
 } from './theme/theme-items.ts';
-export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
-export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
+export {
+  applyBuiltinLayoutPreset,
+  builtinAsLayoutPreset,
+} from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
+  builtinLayoutPresetById,
   defaultPresetTracks,
 } from './layout-presets/builtin-layout-presets.ts';
 export {

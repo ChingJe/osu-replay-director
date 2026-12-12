@@ -8,13 +8,7 @@
  * history (undone as the video's edits are), and its accent is the video's.
  */
 
-import {
-  THUMBNAIL_LIMITS,
-  THUMBNAIL_SIZES,
-  THUMBNAIL_TYPE_NAMES,
-  thumbnailData,
-  withThemeItem,
-} from '@ord/core';
+import { THUMBNAIL_LIMITS, THUMBNAIL_SIZES, THUMBNAIL_TYPE_NAMES, withThemeItem } from '@ord/core';
 import type {
   AddableThumbnailType,
   AssetRef,
@@ -58,7 +52,8 @@ import type { ModIconsControl } from './mod-icons-control.ts';
 import { LibraryColumn, STYLE_LAYER } from './library-column.ts';
 import { propertiesContent } from './properties-panel.ts';
 import type { ElementAction } from './property-editor.ts';
-import type { ThumbnailScene } from './render.ts';
+import type { EditorScene } from './render.ts';
+import { SceneCache } from './scene-cache.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
@@ -124,6 +119,7 @@ export class ThumbnailWorkspace {
   /** Counts the pictures and data that arrived: the style tiles are drawn again for each. */
   private arrivals = 0;
   private snap = true;
+  private readonly scenes = new SceneCache();
   private size: (typeof THUMBNAIL_SIZES)[number] = THUMBNAIL_SIZES[0];
   /** The panel was not drawn again while one of its fields was being typed in. */
   private panelStale = false;
@@ -415,13 +411,10 @@ export class ThumbnailWorkspace {
     return thumbnailStyleInput(this.styleHost());
   }
 
-  private scene(): ThumbnailScene {
+  /** The scene drawn now (see {@link SceneCache}). */
+  private scene(): EditorScene {
     const design = this.config.state.project.thumbnail;
-    return {
-      design,
-      data: thumbnailData(this.sources.data?.facts ?? NO_FACTS, design.fields, design.player),
-      pictures: this.sources.pictures(),
-    };
+    return this.scenes.scene(design, this.sources.data?.facts ?? NO_FACTS, this.sources.pictures());
   }
 
   /** Selects the layer `id`; null (and {@link STYLE_LAYER}) select the style's own row. */
@@ -568,6 +561,7 @@ export class ThumbnailWorkspace {
         element: () => findElement(state.project.thumbnail, this.selected),
         current: (id) => findElement(state.committed.thumbnail, id),
         data: () => this.scene().data,
+        undrawn: (id) => this.scene().undrawn.get(id) ?? null,
         accent: () => state.project.thumbnail.theme.accent,
         preview: (id, change) => this.preview(id, change),
         finish: (label) => state.finish(label),

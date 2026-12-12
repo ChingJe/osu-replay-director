@@ -91,6 +91,7 @@ describe('the JSON Schema of style.json', () => {
       { plate: { fill: '#fff', slant: 4 } },
       { plate: { fill: '#fff', slant: 0, radius: 2, padding: [4, 0], height: 20 } },
       { plate: { fill: '#fff', slant: 'box.height / 4' } },
+      { plate: { fill: '#fff', slant: 4, stroke: { width: 1, colour: '#000' } } },
     ];
     for (const node of good) {
       const pack = change((p) => {
@@ -103,14 +104,15 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
-  it('says of each of the four that it needs version 3, and of the slant that it takes no stroke', () => {
+  it('says of each of the four that it needs version 3', () => {
     const text = ((SCHEMA.$defs as Json)['node-text'] as { properties: Record<string, Json> })
       .properties;
     const plate = (text.plate as { properties: Record<string, Json> }).properties;
     for (const property of [text.overflow, text.textEdge, text.fitSpacing, plate.slant]) {
       expect(property?.description).toContain('Needs formatVersion 3');
     }
-    expect(plate.slant!.description).toMatch(/cannot be used .*with a stroke/);
+    expect(plate.slant!.description).toContain('A stroke on a slanted plate');
+    expect(plate.slant!.description).not.toContain('with a stroke yet');
     expect(text.fitSpacing!.description).toMatch(/cannot be used .*wraps/);
     const version = (SCHEMA.properties as Record<string, Json>).formatVersion!;
     expect(version.description).toContain('fitSpacing');
@@ -793,19 +795,6 @@ describe('the JSON Schema of style.json', () => {
       ),
     ],
     ['a variable loop', change((p) => (p.vars = { a: 'var(--b)', b: 'var(--a)' }))],
-    [
-      'a slanted plate with a stroke',
-      version3(
-        (p) =>
-          (p.root = [
-            {
-              type: 'text',
-              text: 'a',
-              plate: { fill: '#fff', slant: 4, stroke: { width: 1, colour: '#000' } },
-            },
-          ]),
-      ),
-    ],
     [
       'an overflow in a pack of version 2',
       change((p) => {

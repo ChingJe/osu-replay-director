@@ -126,7 +126,6 @@ describe('the generated catalogue reference', () => {
     for (const name of ['`overflow`', '`textEdge`', '`fitSpacing`', '`slant`', '`plate`']) {
       expect(added, name).toContain(name);
     }
-    expect(added).toContain('stroke');
   });
 
   it('is told of in the guide to writing a pack, with the version that has it', () => {

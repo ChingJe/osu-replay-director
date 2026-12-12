@@ -214,7 +214,10 @@ export function drawRect(graphics: Graphics, node: RectFrame): Made {
   );
 }
 
-/** The plate behind a text, drawn like a rectangle (its corner radius is the same on all four). */
+/**
+ * The plate behind a text, drawn like a rectangle (its corner radius is the same on all four). A
+ * slanted plate is never drawn here: `rasterPlate` gives it a shape of its own.
+ */
 export function drawPlate(graphics: Graphics, plate: TextPlate): Made {
   const r = plate.radius;
   return drawBox(graphics, plate.width, plate.height, [r, r, r, r], plate.fill, plate.stroke, null);

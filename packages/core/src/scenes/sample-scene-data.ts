@@ -6,7 +6,7 @@
  */
 
 import type { OsuScore, OsuUser } from '../api-osu.ts';
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { SceneData } from './scene-data.ts';
 
@@ -34,7 +34,7 @@ function sampleScore(
     userId?: number;
     username?: string;
     beatmapId?: number;
-    rank?: ReplayRank;
+    rank?: ReplayGrade;
     mods?: AppliedMod[];
     daysAgo?: number;
     accuracy?: number;
@@ -126,7 +126,7 @@ const SAMPLE_USER: OsuUser = {
 const TOP_PLAYS: readonly {
   title: string;
   version: string;
-  rank: ReplayRank;
+  rank: ReplayGrade;
   mods: string[];
   pp: number;
   daysAgo: number;

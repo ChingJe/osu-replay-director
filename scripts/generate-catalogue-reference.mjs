@@ -172,7 +172,7 @@ function versionsSection() {
   // schema describes.
   added.set(FORMAT_VERSION_3, [
     ...(added.get(FORMAT_VERSION_3) ?? []),
-    'the properties `overflow`, `textEdge` and `fitSpacing` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later',
+    'the properties `overflow`, `textEdge` and `fitSpacing` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later',
   ]);
   return [
     '## Format versions',

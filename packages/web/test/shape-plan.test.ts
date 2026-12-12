@@ -111,6 +111,16 @@ describe('which shapes are drawn smooth', () => {
     expect(rasterPlate({ ...plate, radius: 3, slant: 4 })).toMatchObject({ kind: 'polygon' });
   });
 
+  it('keeps the picture of a slanted plate with a stroke to the plate\u2019s own box', () => {
+    const stroke = { width: 2, colour: RED } as const;
+    const plate = { x: 0, y: 0, width: 20, height: 10, radius: 0, fill: RED, slant: 4 };
+    const stroked = planShape(rasterPlate({ ...plate, stroke })!, 1);
+    // The stroke is inside the outline: the box and one texel each side, as a box's is.
+    expect([stroked.width, stroked.height]).toEqual([22, 12]);
+    expect(stroked.shape).toMatchObject({ slant: 4, points: [4, 0, 20, 0, 16, 10, 0, 10] });
+    expect(planShape(rasterPlate({ ...plate, stroke: null })!, 1).key).not.toBe(stroked.key);
+  });
+
   it('takes every ellipse and polygon that draws something', () => {
     const ellipse: EllipseFrame = {
       ...base(),

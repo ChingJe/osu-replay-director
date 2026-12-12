@@ -1,6 +1,6 @@
 /**
  * `plate.slant`: the plate behind a text is a parallelogram, drawn as one shape. Any pack of
- * format version 3 or later may use it, without a stroke for now.
+ * format version 3 or later may use it, with or without a stroke.
  */
 import { describe, expect, it } from 'vitest';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
@@ -66,6 +66,16 @@ describe('a plate with a slant', () => {
     expect(plated({ slant: 100 }).plate).toMatchObject({ width: 20, slant: 20 });
   });
 
+  it('keeps a stroke, which stays the plate\u2019s own (the plate is drawn with it, not shrunk)', () => {
+    const stroke = { width: 2, colour: '#000' };
+    expect(plated({ slant: 6, stroke }).plate).toMatchObject({
+      slant: 6,
+      stroke: { width: 2 },
+    });
+    // The same stroke on a rectangle is the same stroke: the two shapes share the one rule.
+    expect(plated({ stroke }).plate?.stroke).toEqual(plated({ slant: 6, stroke }).plate?.stroke);
+  });
+
   it('follows the text as drawn: the slant stays what was written when the text is shrunk', () => {
     const manifest = soundPack([
       {
@@ -93,22 +103,26 @@ describe('the slant of a plate in the validator', () => {
     expect(problems({ slant: "'wide'" })).toEqual([expect.stringContaining('root[0].plate.slant')]);
   });
 
-  it('is refused with a stroke, which a parallelogram would draw on its edge and not inside', () => {
+  it('is accepted with a stroke, and with a radius that it then ignores', () => {
     const stroke = { width: 2, colour: '#000' };
-    const refused = ['root[0].plate.slant: cannot be used with a stroke yet'];
-    expect(problems({ slant: 4, stroke })).toEqual(refused);
-    // The two keys together are refused whatever they hold.
-    expect(problems({ slant: 0, stroke })).toEqual(refused);
-    expect(problems({ slant: 4, stroke: { width: 0, colour: '#000' } })).toEqual(refused);
-    expect(problems({ stroke })).toEqual([]);
+    expect(problems({ slant: 4, stroke })).toEqual([]);
+    expect(problems({ slant: 0, stroke })).toEqual([]);
+    expect(problems({ slant: 4, stroke, radius: 3 })).toEqual([]);
   });
 
-  it('is refused with a stroke in one of the application’s own packs too', () => {
+  it('is accepted with a stroke in one of the application’s own packs too', () => {
     const stroke = { width: 2, colour: '#000' };
-    expect(problems({ slant: 4, stroke }, OWN, OPEN)).toEqual([
-      'root[0].plate.slant: cannot be used with a stroke yet',
-    ]);
+    expect(problems({ slant: 4, stroke }, OWN, OPEN)).toEqual([]);
     expect(problems({ slant: 4 }, OWN, OPEN)).toEqual([]);
+    // A pack of version 1 or 2 is told about the version, and nothing else.
+    for (const formatVersion of [1, 2]) {
+      expect(problems({ slant: 4, stroke }, { ...OWN, formatVersion }, OPEN)).toEqual([
+        `root[0].plate.slant: needs formatVersion 3 or later (this pack says ${formatVersion})`,
+      ]);
+      expect(problems({ slant: 4, stroke }, { formatVersion })).toEqual([
+        `root[0].plate.slant: needs formatVersion 3 or later (this pack says ${formatVersion})`,
+      ]);
+    }
     expect(problems({ slant: 4 }, { ...OWN, formatVersion: 2 }, OPEN)).toEqual([
       'root[0].plate.slant: needs formatVersion 3 or later (this pack says 2)',
     ]);

@@ -19,7 +19,7 @@ import type {
   PlayerOverrides,
   PlayerPicture,
   ModIconLookup,
-  ReplayRank,
+  ReplayGrade,
   RulesClient,
   Value,
   WidgetSources,
@@ -49,7 +49,7 @@ export function avatarRef(sources: Readonly<WidgetSources> | null, userId: numbe
 }
 
 /** A grade's colour as the HUD draws it (`gradeColour` of the core). */
-export function gradeColourOf(grade: ReplayRank): Value {
+export function gradeColourOf(grade: ReplayGrade): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 

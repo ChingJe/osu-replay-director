@@ -21,10 +21,10 @@ import type {
 import type { TimingPoint } from '../beatmap/types.ts';
 import type { GameEvent } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import type { AvatarRef } from '../asset-refs.ts';
 import { playableLength } from '../game/playback.ts';
-import { rankOfGrade } from '../grades.ts';
+import { replayGradeOf } from '../grades.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
 import type { TextValues } from '../text-template.ts';
@@ -216,7 +216,7 @@ export interface LeaderboardRow {
    */
   rateMods?: string[];
   /** The website's grade of the score; the live row's grade so far (`F` once it failed). */
-  grade: ReplayRank;
+  grade: ReplayGrade;
   /** The live row of the play being shown. */
   live: boolean;
   /** What names the row inside its board; the live row has none. */
@@ -267,7 +267,7 @@ export interface WidgetFrame {
    */
   strainPosition: number | null;
   /** The play's grade so far (`F` once the engine marks the play failed). */
-  grade: ReplayRank;
+  grade: ReplayGrade;
   /**
    * The live leaderboard of the board `query` names, with the play's row placed; null without
    * one. `liveRank` is null where the play's place is not known (below the scores the website
@@ -293,7 +293,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
   const judged = judgedTime(sources.markedFailTime, time);
   const { performance, difficulty } = sources;
   const currentPp = ppAt(sources, time);
-  const grade = rankOfGrade(live.grade);
+  const grade = replayGradeOf(live.grade);
   const boards = new Map<string, LiveBoard | null>();
   return {
     time,

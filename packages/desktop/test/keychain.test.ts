@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { keychainEncryption } from '../src/app/keychain.ts';
+import { keychainEncryption, lazyEncryption } from '../src/app/keychain.ts';
 import type { SafeStorageLike } from '../src/app/keychain.ts';
 
 /**
@@ -129,5 +129,17 @@ describe('keychainEncryption', () => {
   it('rejects what safeStorage cannot decrypt', async () => {
     const encryption = keychainEncryption(fakeStorage(true), 'win32');
     await expect(encryption.decrypt(Buffer.from('garbage'))).rejects.toThrow('not decryptable');
+  });
+});
+
+describe('lazyEncryption', () => {
+  it('makes the real keychain on first use only, and once', async () => {
+    const create = vi.fn(() => keychainEncryption(fakeStorage(true), 'win32'));
+    const encryption = lazyEncryption(create);
+    expect(create).not.toHaveBeenCalled();
+    const data = await encryption.encrypt('secret');
+    expect((await encryption.decrypt(data)).text).toBe('secret');
+    expect((await encryption.keychain()).available).toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });

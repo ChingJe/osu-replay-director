@@ -3,7 +3,7 @@
  * among them by its value so far.
  */
 
-import type { ReplayRank } from '../api-library.ts';
+import type { ReplayGrade } from '../api-library.ts';
 import { changedRateAcronyms } from '../mods.ts';
 import { placeAmongRows, tiedAddedRows } from '../scores/row-entries.ts';
 import { isAddedRowId } from '../scores/score-rows.ts';
@@ -179,7 +179,7 @@ export function liveLeaderboard(
   sources: WidgetSources,
   live: LiveValues,
   pp: number | null,
-  grade: ReplayRank,
+  grade: ReplayGrade,
 ): LiveBoard {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
   const website = sorted.rows;

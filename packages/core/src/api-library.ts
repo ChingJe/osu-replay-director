@@ -197,7 +197,7 @@ export interface ReplayInfo {
    * for a failed play. Absent for stable replays (the renderer computes their grade from
    * `counts` and the mods, by stable's rules) and for lazer files without it.
    */
-  rank?: ReplayRank;
+  rank?: ReplayGrade;
   /**
    * A lazer play that failed and went on to the end, as multiplayer plays do (`rank` is `F`,
    * yet the file judges every object). Absent otherwise.
@@ -233,7 +233,7 @@ export interface ReplayInfo {
 }
 
 /** osu!lazer's grades (`ScoreRank`): XH and SH are the silver SS and S (with HD or FL); F is a failed play. */
-export type ReplayRank = 'XH' | 'X' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
+export type ReplayGrade = 'XH' | 'X' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
 export type ImportKind = 'beatmapset' | 'skin' | 'replay';
 

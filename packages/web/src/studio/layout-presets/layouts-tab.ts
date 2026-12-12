@@ -14,6 +14,7 @@
 
 import {
   BUILTIN_LAYOUT_PRESETS,
+  builtinLayoutPresetById,
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_PARTS,
   layoutPresetChanges,
@@ -232,7 +233,7 @@ export class LayoutsTab {
         modified: applied.changes.length > 0,
       };
     }
-    const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
+    const builtin = builtinLayoutPresetById(layoutPresetId);
     return {
       name: builtin?.name ?? null,
       modified: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
@@ -337,7 +338,7 @@ export class LayoutsTab {
             })
           : null;
     const { bins } = this.config;
-    const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
+    const builtin = builtinLayoutPresetById(layoutPresetId);
     const builtinChanges = builtin === undefined ? [] : this.changesOf(builtin.parts);
     const modifiedFrom =
       applied !== null && applied.changes.length > 0
@@ -443,7 +444,7 @@ export class LayoutsTab {
 
   /** Applies the built-in layout preset `id`; `chosen` is false for Revert, which picks no layout preset. */
   private applyBuiltin(id: string, name: string, chosen = true): void {
-    const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id);
+    const preset = builtinLayoutPresetById(id);
     if (preset === undefined) return;
     // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
     // background clips under the cards start as the preset's card templates say).

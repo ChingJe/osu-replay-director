@@ -13,7 +13,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
-import type { ImportResult, ReplayRank } from './api-library.ts';
+import type { ImportResult, ReplayGrade } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
 import { MAX_PICTURES } from './asset-refs.ts';
@@ -141,7 +141,7 @@ export interface OsuScore {
   maxCombo: number;
   /** 0–1. */
   accuracy: number;
-  rank: ReplayRank;
+  rank: ReplayGrade;
   /** null for a score the website gives no pp (unranked beatmap, failed). */
   pp: number | null;
   /** The website's total score (standardised). */

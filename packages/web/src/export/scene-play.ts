@@ -10,7 +10,7 @@ import {
   clockRate,
   lastObjectEnd,
   playableLength,
-  rankOfGrade,
+  replayGradeOf,
 } from '@ord/core';
 import type { Game, Replay, SceneData } from '@ord/core';
 import type { SceneDataInput } from '../scenes/build-scene-data.ts';
@@ -96,6 +96,6 @@ function playResult(
     accuracy: game.accuracy,
     maxCombo: game.maxCombo,
     counts: game.counts,
-    grade: rankOfGrade(game.grade),
+    grade: replayGradeOf(game.grade),
   };
 }
