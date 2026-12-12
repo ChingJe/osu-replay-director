@@ -316,8 +316,7 @@ const PLATE_KEYS = ['fill', 'stroke', 'radius', 'padding', 'height', 'slant'];
  * size follows the text; a number written out for `radius`, `padding` or `slant` must not be below
  * 0 and one for `height` must be above 0. `slant` makes the plate a parallelogram, drawn as one
  * shape (a plate and two triangles leave a seam where they meet); it is a property of format
- * version 3. Its stroke is placed by `align` against the parallelogram's outline, as a
- * rectangle's is against its own.
+ * version 3. Its stroke is a band inside the slanted outline, as a rectangle's is inside its own.
  */
 export function checkPlate(
   context: PackContext,
