@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { parseBeatmap } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import {
-  autoModsLabel,
   autoSpeed,
-  difficultyStats,
   moddedSettings,
   toggleAutoMod,
   withAutoSpeed,
-} from '../src/shell/detail/difficulty-stats.ts';
+} from '../src/playback/auto-mods-edit.ts';
+import { autoModsLabel, difficultyStats } from '../src/shell/detail/difficulty-stats.ts';
 
 /** 4 circles and a slider; 120 BPM until 10 s, then 200 BPM for 2 s. */
 const BEATMAP = parseBeatmap(
