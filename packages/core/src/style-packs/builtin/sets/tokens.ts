@@ -110,7 +110,7 @@ interface SetTextSpec {
   readonly uppercase?: boolean;
   readonly maxWidth?: number | string;
   /** `both`: a text wider than `maxWidth` shrinks evenly (as high as it is wide), not only in width. */
-  readonly shrink?: 'both';
+  readonly shrink?: 'x' | 'both';
   /** The least a text shrinks to for `maxWidth` (0–1); the text overflows below it. */
   readonly minShrink?: number;
   /** `ellipsis`: a text still wider at its least size is cut and ended with an ellipsis. */
@@ -177,7 +177,7 @@ export function setLabel(
     readonly weight?: number;
     readonly italic?: boolean;
     readonly maxWidth?: number | string;
-    readonly shrink?: 'both';
+    readonly shrink?: 'x' | 'both';
     readonly minShrink?: number;
     readonly overflow?: 'ellipsis';
     /**

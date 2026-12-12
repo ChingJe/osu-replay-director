@@ -306,7 +306,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               size: 10,
               weight: 800,
               maxWidth: mods.width - 2 * MODS_PADDING,
-              shrink: 'both',
+              shrink: 'x',
               minShrink: MODS_TEXT_FLOOR,
               overflow: 'ellipsis',
               colour: tokens.palette.neutral,

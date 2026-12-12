@@ -168,7 +168,7 @@ export const ARC_LOOK: SetLook = {
     lean: 0,
     ink: '#e6e9ee',
   },
-  grade: { colour: '#d8dde4', block: null, pairSize: 200 },
+  grade: { colour: '#d8dde4', block: null, pairSize: null },
   avatar: { radius: 10, ring: null },
   country: { fill: TEXT, ink: SURFACE },
   nameBox: { fill: `alpha(${SURFACE}, 0.72)`, bar: { width: 6, colour: 'var(--accent)' }, lean: 0 },

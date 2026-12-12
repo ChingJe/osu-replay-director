@@ -399,6 +399,25 @@ describe('the mods of a leaderboard row', () => {
       });
     }
 
+    for (const [label, measurer] of [
+      ['fixed-width', undefined],
+      ['pessimistic', PESSIMISTIC_MEASURER],
+    ] as const) {
+      it(`writes up to three mods whole, squeezed in width only, in the ${tokens.id} set, ${label}`, () => {
+        for (const combination of ['HD', 'HDDT', 'HDDTHR']) {
+          const frame = (
+            tokens.leaderboard.shape.kind === 'lines'
+              ? leaderboardRow(tokens, { mods: combination }, measurer)('mods')
+              : leaderboardRow(tokens, { mods: combination }, measurer)('mods-text')
+          ) as TextFrame;
+          expect(frame.text).toBe(combination);
+          expect(frame.shrink, combination).toBeGreaterThanOrEqual(MODS_TEXT_FLOOR);
+          // Squeezed in width only: the letters keep their height.
+          expect(frame.shrinkBoth, combination).not.toBe(true);
+        }
+      });
+    }
+
     it(`leaves a short combination at full size in the ${tokens.id} set`, () => {
       const at = leaderboardRow(tokens, { mods: 'HD' });
       const frame = tokens.leaderboard.shape.kind === 'lines' ? at('mods') : at('mods-text');

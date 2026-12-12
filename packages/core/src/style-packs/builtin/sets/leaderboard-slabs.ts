@@ -236,7 +236,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
               weight: 900,
               colour: onMods,
               maxWidth: mods.width - 2 * mods.lean,
-              shrink: 'both',
+              shrink: 'x',
               minShrink: MODS_TEXT_FLOOR,
               overflow: 'ellipsis',
             }),

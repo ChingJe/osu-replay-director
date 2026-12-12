@@ -32,11 +32,11 @@ export function rankRoom(room: number, tight: number): string {
 }
 
 /**
- * The least a long mods text is shrunk to on a row (evenly, as high as wide): past it the end is
- * cut and marked with an ellipsis, so that the mods that show stay readable. A skin with mod icons
- * draws icons instead of this text.
+ * The least a long mods text is squeezed to on a row, in width only so that its letters keep their
+ * height: past it the end is cut and marked with an ellipsis. It is the least the text box checks
+ * accept. A skin with mod icons draws icons instead of this text.
  */
-export const MODS_TEXT_FLOOR = 0.6;
+export const MODS_TEXT_FLOOR = 0.56;
 
 /** A name as the rows show it: cut to 14 characters with an ellipsis. */
 export const SHORT_NAME = '{ellipsis(item.name, 14)}';

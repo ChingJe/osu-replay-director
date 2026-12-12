@@ -147,7 +147,7 @@ describe('the big grade of the sets', () => {
           if (grade.length === 1) {
             expect(text.shrink, grade).toBe(1);
             expect(text.size, grade).toBe(330);
-          } else if (set.id === 'builtin:thumbnail.hairline') {
+          } else if (set.id !== 'builtin:thumbnail.arcade') {
             expect(text.shrink, grade).toBeLessThan(1);
           } else {
             // Two letters are drawn at a size of their own, so that they are not squeezed.

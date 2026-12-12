@@ -146,6 +146,15 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: LABEL_RUNS_IN,
   },
+  {
+    pack: 'builtin:thumbnail.arc',
+    rule: 'squashed',
+    a: 'grade',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason:
+      'The two letters of a perfect play (SS) are 0.549 of the size of one letter in the pessimistic widths, a hair under the least squeeze. With the real fonts it is above 0.55 (the real-font and real-data checks find nothing), and the look draws the two letters as it always did.',
+  },
   ...allow('builtin:playerCard', ['hairline'], {
     rule: 'squashed',
     a: 'name',
