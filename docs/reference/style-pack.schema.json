@@ -1270,7 +1270,7 @@
               "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/expr" }]
             },
             "slant": {
-              "description": "Makes the plate a parallelogram: its outer width stays, and the left end of its top edge and the right end of its bottom edge each move in by this many pixels (0 or more, at most the plate's width). A plate with a slant above 0 has square corners (radius does nothing). It cannot be used together with a stroke yet: a plate with both is refused. Needs formatVersion 3.",
+              "description": "Makes the plate a parallelogram: its outer width stays, and the left end of its top edge and the right end of its bottom edge each move in by this many pixels (0 or more, at most the plate's width). A plate with a slant above 0 has square corners (radius does nothing). A stroke on a slanted plate is a band inside the slanted outline, as on a rectangular plate (it fills the plate where the plate is narrower than the line is wide). Needs formatVersion 3.",
               "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
             }
           }

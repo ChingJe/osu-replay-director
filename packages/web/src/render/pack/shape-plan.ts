@@ -50,6 +50,20 @@ export interface PolygonShape {
   readonly linePoints?: readonly number[];
   readonly fill: Paint | null;
   readonly stroke: PolygonFrame['stroke'];
+  /**
+   * Set for the parallelogram of a slanted plate (its points are those of {@link slantedPoints}):
+   * its stroke is then a band of the stroke's width inside the outline, as a rectangle plate's is,
+   * and not drawn along the points as a polygon's is.
+   */
+  readonly slant?: number;
+}
+
+/**
+ * The corners of a parallelogram whose box is `width`×`height` and whose top edge is moved right
+ * by `slant`, clockwise from the top left.
+ */
+function slantedPoints(width: number, height: number, slant: number): number[] {
+  return [slant, 0, width, 0, width - slant, height, 0, height];
 }
 
 export type RasterShape = BoxShape | EllipseShape | PolygonShape;
@@ -160,10 +174,11 @@ export function rasterPlate(plate: TextPlate): BoxShape | PolygonShape | null {
       kind: 'polygon',
       width,
       height,
-      points: [slant, 0, width, 0, width - slant, height, 0, height],
+      points: slantedPoints(width, height, slant),
       closed: true,
       fill: plate.fill,
       stroke: plate.stroke,
+      slant,
     };
   }
   if (!(plate.radius > 0)) return null;
@@ -271,7 +286,8 @@ function growToPoints(
 function polygonInk(shape: PolygonShape): { x0: number; y0: number; x1: number; y1: number } {
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   // The stroke follows the points themselves unless the polygon has a line of its own.
-  const reach = shape.stroke === null ? 0 : lineReach(shape);
+  // The stroke of a slanted plate lies inside its outline: it reaches nowhere.
+  const reach = shape.stroke === null || shape.slant !== undefined ? 0 : lineReach(shape);
   growToPoints(shape.points, shape.linePoints === undefined ? reach : 0, box);
   if (shape.linePoints !== undefined) growToPoints(shape.linePoints, reach, box);
   return Number.isFinite(box.x0 + box.y0 + box.x1 + box.y1) ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -340,6 +356,7 @@ function keyOf(shape: RasterShape, density: number, sliced: boolean): string {
       p: hashNumbers(shape.points),
       l: shape.linePoints === undefined ? null : hashNumbers(shape.linePoints),
       c: shape.closed,
+      sl: shape.slant ?? null,
     });
   }
   return JSON.stringify(common);
