@@ -92,6 +92,7 @@ import {
   expectThemes,
   putProjectFile,
 } from './frame-project-file.ts';
+import { importLocalSkins, giveSecondPartSkin } from './frame-skins.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { invoke, launchApp, screenshotDir } from './launch.ts';
 import { untilValue } from './timing.ts';
@@ -378,6 +379,8 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await page.reload();
     await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
   }
+  // The library's import button is on the screen before the play is opened.
+  const skinIds = c.skins === undefined ? [] : await importLocalSkins(launched, c.skins);
   let imported: ImportedPlay | null = null;
   if (c.play.kind === 'auto') {
     await openAutoStudio(launched);
@@ -401,13 +404,17 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       `${c.id}: ORD_FRAME_CONTROL_ACCENT needs a case that opens a project file (select cases with ORD_FRAME_CASES)`,
     );
   }
+  if (c.skins !== undefined && c.projectFile === undefined) {
+    throw new Error(`${c.id}: skins need a project file`);
+  }
   if (c.projectFile !== undefined) {
     const play = imported;
     if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
-    await putProjectFile(page, launched, c.projectFile);
+    await putProjectFile(page, launched, c.projectFile, skinIds[0]);
     await openReplayStudio(page, play);
     await expectProjectOpened(page, c.projectFile, c.clipChanges);
     if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
+    if (skinIds[1] !== undefined) await giveSecondPartSkin(page, skinIds[1]);
     if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
     if (CONTROL_SKIN !== undefined) await changeLastPlayfieldSkin(CONTROL_SKIN);
   }

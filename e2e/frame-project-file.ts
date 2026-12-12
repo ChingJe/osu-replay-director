@@ -36,11 +36,14 @@ function fileText(file: StoredFile): string {
  * Puts the project file `name` (see `projectFilePath`) in place of the file of the play open in
  * the studio, keeping the file's id and the play it belongs to, so that the play opens with the
  * project of the file (the app opens a play with its newest version). Open the play again after.
+ * `skinId` replaces the skin the file names for the whole video (a file of an earlier version has
+ * one, which the upgrade gives to every clip).
  */
 export async function putProjectFile(
   page: Page,
   launched: LaunchedApp,
   name: string,
+  skinId?: string,
 ): Promise<void> {
   // A play nobody changed has no file yet; saving it unchanged makes one.
   if ((await savedProject(page)).id === null) await patchSavedProject(page, () => undefined);
@@ -50,6 +53,7 @@ export async function putProjectFile(
   const onDisk = JSON.parse(await readFile(target, 'utf8')) as StoredFile;
   const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
   if (given.format !== PROJECT_FORMAT) throw new Error(`${name} is not a project file`);
+  if (skinId !== undefined) (given.project as { skinId: string }).skinId = skinId;
   await writeFile(target, fileText({ ...given, id: onDisk.id, meta: onDisk.meta }));
 }
 

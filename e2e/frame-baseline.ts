@@ -72,6 +72,13 @@ export interface FrameCase {
    */
   readonly projectFile?: string;
   /**
+   * Skin files (relative to the local data folder), imported into the app's library before the
+   * project file opens: the first replaces the skin the file names for the whole video, and the
+   * second, if there is one, is given to everything from the second playfield clip on once the
+   * file is open (the file's play must be cut in two). Needs `projectFile`.
+   */
+  readonly skins?: readonly string[];
+  /**
    * The clips opening the project file changes: the studio fits a file to the play it opens with,
    * so a sample made for another play can lose clips (those that start after the play's end) or
    * gain some. The check that the project opened demands exactly these changes.
