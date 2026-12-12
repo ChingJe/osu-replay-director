@@ -21,7 +21,7 @@ import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
-import { checkLibraryId } from '../export/check-job-parts.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
 import { checkTopPlays } from '../scenes/top-plays.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
@@ -30,8 +30,8 @@ import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
+import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import {
-  BACKGROUND_LIMITS,
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,

@@ -4,7 +4,7 @@
  * stays short (and the same test used in several places is one variable).
  */
 
-import { STYLE_PACK_LIMITS } from '../../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 
 /** A test this long or shorter is written where it is used. */
 const INLINE_CHARS = 40;

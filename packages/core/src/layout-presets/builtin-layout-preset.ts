@@ -12,8 +12,8 @@
 import { LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { resolveSceneLooks } from '../scenes/scene-styles.ts';
-import type { SceneLooks } from '../scenes/scene-styles.ts';
+import { resolveSceneLooks } from '../style-packs/scene-styles.ts';
+import type { SceneLooks } from '../style-packs/scene-styles.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';

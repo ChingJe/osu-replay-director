@@ -1,7 +1,7 @@
 // The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
 // layer points at a play layer.
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';

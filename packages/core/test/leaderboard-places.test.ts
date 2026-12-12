@@ -9,7 +9,7 @@ import { leaderboardPlaces, placeInputs } from '../src/widgets/leaderboard-place
 import type { PlaceInputs } from '../src/widgets/leaderboard-places.ts';
 import type { WidgetSources } from '../src/widgets/widget-data.ts';
 import { leaderboardPlaceSource } from '../src/style-packs/run/place-source.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { QUERY, RECORD, SCORES, score, sources } from './leaderboard-fixtures.ts';
 
 const START = Number.NEGATIVE_INFINITY;

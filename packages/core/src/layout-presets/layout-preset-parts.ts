@@ -11,7 +11,7 @@ import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import { sameData } from './same-data.ts';
-import { resolveSceneChoice } from '../scenes/scene-styles.ts';
+import { resolveSceneChoice } from '../style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { cardClipsOf, orderedCardsOf, styledClipsOf } from '../edit/card-look.ts';

@@ -7,7 +7,7 @@
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice, SceneLooks } from '../scenes/scene-styles.ts';
+import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
 import { lookKey } from './clip-look.ts';
 import type { StyledLook } from './clip-look.ts';

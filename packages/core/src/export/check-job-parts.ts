@@ -4,7 +4,7 @@
  */
 
 import { REPLAY_GRADES } from '../grades.ts';
-import { parseLibraryId } from '../library/ids.ts';
+import { checkLibraryId } from '../library/check-library-id.ts';
 import { LOCAL_ROW_LIMITS, LOCAL_ROW_SOURCES } from '../widgets/local-rows.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
 import {
@@ -34,18 +34,12 @@ import {
 
 /** Longest file name template, characters. */
 export const MAX_TEMPLATE_LENGTH = 200;
-/** Longest library id or path accepted. */
-const MAX_ID_LENGTH = 512;
 const MAX_MODS = 32;
 const MAX_MOD_SETTINGS = 16;
 /** The longest name or text of a mod setting (osu!'s are short names of choices). */
 const MAX_MOD_SETTING_TEXT = 64;
 const MAX_TUNING_FIELDS = 64;
 const SEED_MAX = 2 ** 31 - 1;
-
-export function checkLibraryId(value: unknown, path: string): void {
-  if (parseLibraryId(text(value, path, MAX_ID_LENGTH)) === null) fail(path, 'a library id');
-}
 
 function beatmap(value: unknown, path: string): void {
   const fields = object(value, path, ['setId', 'md5']);

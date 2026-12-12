@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { sceneSettleAt, sceneStyleTiming } from '../src/scenes/scene-style-timing.ts';
+import { sceneSettleAt, sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 import { SCENE_DEFAULTS, sceneClock } from '../src/style-packs/scene-timing.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';

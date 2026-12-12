@@ -16,7 +16,7 @@ import {
   withThemeItem,
 } from '../theme/theme-items.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
-import { switchThumbnailStyle } from '../thumbnail/edit.ts';
+import { switchThumbnailStyle } from './thumbnail-edit.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import type { FramedPicture } from '../styles/player-overrides.ts';
 import { SAMPLE_FILE, optionSamples } from './clip-properties.ts';

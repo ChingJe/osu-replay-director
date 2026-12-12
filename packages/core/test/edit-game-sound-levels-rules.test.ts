@@ -13,7 +13,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { facts, FACTS } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 

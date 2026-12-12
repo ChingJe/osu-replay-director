@@ -27,7 +27,7 @@ import type { LayoutPreset, LayoutPresetPart } from '../src/layout-presets/layou
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
-import { newElement, newThumbnailDesign } from '../src/thumbnail/edit.ts';
+import { newElement, newThumbnailDesign } from '../src/edit/thumbnail-edit.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { packingBlock, packingBlockText, planPacking } from '../src/layout-presets/packing.ts';

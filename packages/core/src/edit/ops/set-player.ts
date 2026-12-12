@@ -13,7 +13,7 @@ import {
   overriddenFields,
 } from '../../styles/player-overrides.ts';
 import type { PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
-import { playerFieldsOf } from '../stored-options.ts';
+import { playerFieldsOf } from '../../scenes/stored-options.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';

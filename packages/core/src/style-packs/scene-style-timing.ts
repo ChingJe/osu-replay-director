@@ -9,9 +9,9 @@
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
-import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
-import { sceneTimingOf } from '../style-packs/scene-timing.ts';
-import type { ResolvedSceneTiming } from '../style-packs/scene-timing.ts';
+import { BUILTIN_PACKS } from './builtin/index.ts';
+import { sceneTimingOf } from './scene-timing.ts';
+import type { ResolvedSceneTiming } from './scene-timing.ts';
 
 /**
  * The timing of the scene style `styleId`: that of the pack in `packs` with the id, or of the

@@ -4,7 +4,7 @@
  * if it wraps).
  */
 
-import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../limits.ts';
+import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import type {
   FrameBase,
   FrameNode,

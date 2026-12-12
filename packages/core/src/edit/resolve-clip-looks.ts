@@ -8,12 +8,12 @@ import { copyData } from '../field-checks.ts';
 import type { OptionIssue } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import { resolveSceneChoice } from '../scenes/scene-styles.ts';
+import { resolveSceneChoice } from '../style-packs/scene-styles.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { styleKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
-import { keptBoardData, resolveStoredOptions } from './stored-options.ts';
+import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
 
 /**
  * What resolving changed of one look: its style (`style`), option values not used (`options`),

@@ -79,8 +79,8 @@ export {
 export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
+export { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 export {
-  BACKGROUND_LIMITS,
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   MAX_VIDEO_MS,

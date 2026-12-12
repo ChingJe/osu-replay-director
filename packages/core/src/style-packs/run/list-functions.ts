@@ -4,7 +4,7 @@
  * linear in the list, and a list is never longer than the list value it comes from.
  */
 
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import type { Item, Value } from './values.ts';
 
 /**

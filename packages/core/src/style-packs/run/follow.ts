@@ -16,7 +16,7 @@ import { clamp } from '../../math.ts';
 import { rankOfPlace, rankText } from '../../widgets/leaderboard-rank.ts';
 import { FOLLOW_ANCHORS } from '../follow-names.ts';
 import type { FollowAnchor } from '../follow-names.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { CompiledFollow } from './program.ts';
 import type { EvalScope } from './scope.ts';

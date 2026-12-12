@@ -20,7 +20,7 @@ import { FUNCTIONS } from '../../packages/core/src/style-packs/catalogue-functio
 import {
   STYLE_PACK_LIMIT_INFO,
   STYLE_PACK_LIMITS,
-} from '../../packages/core/src/style-packs/limits.ts';
+} from '../../packages/core/src/styles/style-pack-limits.ts';
 import {
   SCENE_FIELD_NOTES,
   SCENE_FIELD_TYPES,

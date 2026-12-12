@@ -20,7 +20,7 @@ import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleNeed, StyleReads } from '../styles/registry.ts';
 import { FONT_IDS, FONT_ROLES } from '../theme/theme.ts';
 import { FONT_FILE, IMAGE_FILE } from './archive.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { PackContext } from './pack-context.ts';
 import type { StylePackError } from './pack-context.ts';
 import { orderedNeeds } from './check-scope.ts';

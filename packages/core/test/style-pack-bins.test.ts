@@ -3,7 +3,7 @@
  * items for a pack that draws a bar for each: a bin is one item with the largest of its numbers.
  */
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { binItems } from '../src/style-packs/run/list-functions.ts';
 import type { Item } from '../src/style-packs/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';

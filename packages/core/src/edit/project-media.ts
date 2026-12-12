@@ -13,7 +13,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';

@@ -14,7 +14,7 @@ import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { facts, FACTS, song } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 

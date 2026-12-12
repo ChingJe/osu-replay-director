@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { thousands } from '../src/style-packs/run/format.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { minimalPack } from './style-pack-fixtures.ts';

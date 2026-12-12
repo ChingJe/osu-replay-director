@@ -4,7 +4,7 @@
  * and nowhere else, however many times the pp itself changes.
  */
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { leaderboardMoments } from '../src/widgets/leaderboard-moments.ts';
 import { widgetFrameAt } from '../src/widgets/widget-data.ts';
 import { QUERY, RECORD, SCORES, score, sources } from './leaderboard-fixtures.ts';

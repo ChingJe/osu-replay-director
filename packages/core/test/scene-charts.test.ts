@@ -20,7 +20,7 @@ import {
 } from '../src/scenes/scene-charts.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { shownTopPlays } from '../src/scenes/top-plays-shown.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 describe('the strain curve', () => {

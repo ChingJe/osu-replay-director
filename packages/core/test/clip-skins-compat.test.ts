@@ -20,7 +20,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { DEFAULT_PLAYFIELD_LOOK, primaryPlayfieldLook } from '../src/edit/playfield-look.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { BUILTIN_STYLES, readLayoutPresetJson, upgradeStoredProject } from '../src/index.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
