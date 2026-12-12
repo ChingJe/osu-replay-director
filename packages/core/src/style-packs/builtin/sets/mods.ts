@@ -311,21 +311,32 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
 function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
   const { shape, icons } = tokens.mods;
   if (shape.kind === 'plate') {
-    const room = sideRoom(tokens);
-    return {
-      text: (spec) =>
-        modsText(tokens, {
-          ...spec,
-          align: 'center',
-          shrink: 'both',
-          plate: {
+    // The plate is as wide as the room the badge takes in the row, so the gaps are the marks' own
+    // (a text's plate is as wide as its letters and would hang over into the gap).
+    const plateWidth = (width: string): StyleNode =>
+      shape.lean > 0
+        ? {
+            type: 'polygon',
+            id: '',
             fill: shape.fill,
-            radius: shape.radius,
-            padding: [room, 0],
+            points: [
+              [shape.lean, 0],
+              [width, 0],
+              [`${width} - ${shape.lean}`, height],
+              [0, height],
+            ],
+          }
+        : {
+            type: 'rect',
+            id: '',
+            width,
             height,
-            ...(shape.lean > 0 ? { slant: shape.lean } : {}),
-          },
-        }),
+            radius: shape.radius,
+            fill: shape.fill,
+          };
+    return {
+      plate: ({ id, width }) => ({ ...plateWidth(width), id }),
+      text: (spec) => modsText(tokens, { ...spec, align: 'center', shrink: 'both' }),
     };
   }
   return {

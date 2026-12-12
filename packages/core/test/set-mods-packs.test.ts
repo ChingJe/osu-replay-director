@@ -417,6 +417,40 @@ describe('the mods element', () => {
       }
     });
 
+    it('keeps the gaps of the row without icons round a badge that is first, in the middle or last', () => {
+      for (const entry of PACKS.filter(({ manifest }) => manifest.id !== 'builtin:mods.hairline')) {
+        const mods = ['HD', 'HR', 'DT'];
+        const play = { rate: 1.3, normal: 1.5 };
+        const plainFrame = drawn(entry, { ...play, mods: mods.map(plain) });
+        const iconFrame = drawn(entry, { ...play, mods: mods.map(plain), icons: true });
+        // The outline of each plate and the left edge of the speed, in the row's own pixels.
+        const plates = placed(plainFrame, byId(/^mod-text-right-plain$/)).map(({ node, left }) => {
+          if (node.type !== 'text' || node.plate === undefined) throw new Error('no plate');
+          return { left: left + node.plate.x, right: left + node.plate.x + node.plate.width };
+        });
+        const speedAt = placed(plainFrame, byId(/^speed-text-right-plain$/))[0]!.left;
+        // A polygon's own outline (its box has no width of its own), a rectangle's box.
+        const badges = placed(iconFrame, byId(/^mod-badge-plate-right-icons$/)).map(
+          ({ node, left, right }) => {
+            if (node.type !== 'polygon') return { left, right };
+            const xs = node.points.filter((_, at) => at % 2 === 0);
+            return { left: left + Math.min(...xs), right: left + Math.max(...xs) };
+          },
+        );
+        const speedIcons = placed(iconFrame, byId(/^speed-text-right-icons$/))[0]!.left;
+        expect(badges).toHaveLength(3);
+        const gaps = (list: { left: number; right: number }[], speed: number): number[] => [
+          ...[0, 1].map((at) => list[at + 1]!.left - list[at]!.right),
+          speed - list[2]!.right,
+        ];
+        const want = gaps(plates, speedAt);
+        const got = gaps(badges, speedIcons);
+        for (const [at, gap] of got.entries()) {
+          expect(gap, `${entry.manifest.id} gap ${at}`).toBeCloseTo(want[at]!, 6);
+        }
+      }
+    });
+
     it('stands the icons side by side with the gap of the badges while they fit the box', () => {
       for (const entry of PACKS) {
         const frame = drawn(entry, {
