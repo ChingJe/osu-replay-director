@@ -108,20 +108,24 @@ afterAll(async () => {
 });
 
 describeWithFfmpeg('a conversion that is stopped', () => {
-  it('leaves no ffmpeg and no temporary file when it is cancelled', async () => {
-    await startConversion();
-    const job = page.locator('[data-job]');
-    await job.locator('[data-media-cancel]').click();
-    await page.waitForSelector('[data-job]', { state: 'detached', timeout: 30_000 });
-    await untilValue(
-      () => ffmpegProcesses(),
-      (pids) => pids.length === 0,
-      { timeoutMs: 15_000, intervalMs: POLL_MS },
-    );
-    expect(await importLeftovers(launched.tempDir)).toEqual([]);
-    const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
-    expect(names.some((name) => name.startsWith('long clip'))).toBe(false);
-  }, 120_000 + LISTING_ROOM_MS);
+  it(
+    'leaves no ffmpeg and no temporary file when it is cancelled',
+    async () => {
+      await startConversion();
+      const job = page.locator('[data-job]');
+      await job.locator('[data-media-cancel]').click();
+      await page.waitForSelector('[data-job]', { state: 'detached', timeout: 30_000 });
+      await untilValue(
+        () => ffmpegProcesses(),
+        (pids) => pids.length === 0,
+        { timeoutMs: 15_000, intervalMs: POLL_MS },
+      );
+      expect(await importLeftovers(launched.tempDir)).toEqual([]);
+      const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
+      expect(names.some((name) => name.startsWith('long clip'))).toBe(false);
+    },
+    120_000 + LISTING_ROOM_MS,
+  );
 
   describe('closing the application meanwhile', () => {
     it('asks first, and keeps converting when the answer is Cancel', async () => {
@@ -137,20 +141,26 @@ describeWithFfmpeg('a conversion that is stopped', () => {
       expect(await ffmpegProcesses()).not.toHaveLength(0);
     });
 
-    it('ends the application and ffmpeg when the answer is Quit anyway', async () => {
-      // The conversion of the test before is still running; otherwise this would pass for nothing.
-      expect(await ffmpegProcesses()).not.toHaveLength(0);
-      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
-      await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
-      const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
-      await page.click(`${QUIT_QUESTION} [data-action="confirm"]`);
-      await closed;
-      await untilValue(
-        () => ffmpegProcesses(),
-        (pids) => pids.length === 0,
-        { timeoutMs: 15_000, intervalMs: POLL_MS },
-      );
-    }, 120_000 + LISTING_ROOM_MS);
+    it(
+      'ends the application and ffmpeg when the answer is Quit anyway',
+      async () => {
+        // The conversion of the test before is still running; otherwise this would pass for nothing.
+        expect(await ffmpegProcesses()).not.toHaveLength(0);
+        await launched.app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0]!.close(),
+        );
+        await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
+        const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
+        await page.click(`${QUIT_QUESTION} [data-action="confirm"]`);
+        await closed;
+        await untilValue(
+          () => ffmpegProcesses(),
+          (pids) => pids.length === 0,
+          { timeoutMs: 15_000, intervalMs: POLL_MS },
+        );
+      },
+      120_000 + LISTING_ROOM_MS,
+    );
 
     it('leaves no temporary file of the import behind', async () => {
       expect(await importLeftovers(launched.tempDir)).toEqual([]);

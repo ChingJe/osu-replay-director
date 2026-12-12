@@ -33,7 +33,9 @@ export const MAX_LISTING_MS = LIST_TIMEOUT_MS * LIST_ATTEMPTS;
 /** A listing that was ended because it took longer than its limit (not one that failed). */
 export class ProcessListTimeoutError extends Error {
   constructor(limitMs: number, detail = '') {
-    super(`Listing the processes timed out after ${limitMs} ms${detail === '' ? '' : `: ${detail}`}`);
+    super(
+      `Listing the processes timed out after ${limitMs} ms${detail === '' ? '' : `: ${detail}`}`,
+    );
     this.name = 'ProcessListTimeoutError';
   }
 }
