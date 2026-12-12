@@ -143,6 +143,11 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
     y: 0,
     width: spec.width,
     height: Math.round(size * 1.3),
+    // The row is as wide as its facts: one that is wider than `spec.width` (a wider font than the
+    // look was made for, a long value) is drawn smaller as a whole, from its left end, not cut.
+    hug: true,
+    fitWidth: spec.width,
+    origin: [0, '50%'],
     layout: { direction: 'row', gap: AROUND[style.kind] },
     children,
   };

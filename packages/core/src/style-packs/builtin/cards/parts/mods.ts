@@ -58,6 +58,13 @@ export function modChipsWidth(spec: { readonly size: number; readonly width: num
   return `min(${num(spec.width)}, max(1, length(play.modBadges)) * ${num(CHIP_SHARE * spec.size)})`;
 }
 
+/** Where along a row the chips stand, as the share of its width a smaller row is drawn about. */
+const ROW_ORIGIN: Readonly<Record<ModChipsSpec['align'], number | string>> = {
+  start: 0,
+  center: '50%',
+  end: '100%',
+};
+
 /** How high a skin's icon is drawn in a row of chips, as a share of the chips' text size (64 for a text of 40). */
 const ICON_SHARE = 1.6;
 
@@ -170,8 +177,19 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
     layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
     item: content,
   });
-  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this.
-  const chips = row(spec.id, 'play.hasModIcons != true', chipOf(spec.id));
+  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this. Chips
+  // that come out wider than the estimate says (letters wider than two capitals of the look's
+  // font) are drawn smaller as a whole, towards the end of the row they stand at, so that the row
+  // never takes more than its width.
+  const chips: StyleNode = {
+    type: 'group',
+    id: `${spec.id}-fit`,
+    visible: 'play.hasModIcons != true',
+    hug: true,
+    fitWidth: spec.width,
+    origin: [ROW_ORIGIN[spec.align], '50%'],
+    children: [row(spec.id, undefined, chipOf(spec.id))],
+  };
   return [chips, iconRow(spec, { size, fitting, rowHeight, chip: chipOf(`${spec.id}-badge`) })];
 }
 
