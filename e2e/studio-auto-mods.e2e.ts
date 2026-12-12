@@ -8,11 +8,13 @@ import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
 import { savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { untilValue } from './timing.ts';
-import { markAt } from './timeline-parts.ts';
+import { markAt, rulerBox, xOfTime } from './timeline-parts.ts';
 
 const BUTTON = '[data-player="auto-mods-button"]';
 const LABEL = '[data-player="auto-mods"]';
@@ -74,6 +76,78 @@ async function setSpeed(value: number): Promise<void> {
   );
 }
 
+/**
+ * Sets long values into the picker (the longest that can come up: a tempo with decimals, a length
+ * of over an hour, an AR with two decimals) and measures `root`: the eight mods share one row,
+ * every value is on one line inside its box, the speed is on one line, and nothing goes past the
+ * picker's box. Answers the problems found, in words.
+ */
+async function pickerProblems(root: string): Promise<string[]> {
+  return page.evaluate((selector) => {
+    const picker = document.querySelector(selector)!;
+    const set = (setting: string, before: string, after: string) => {
+      const value = picker.querySelector(`[data-setting="${setting}"]`)!;
+      value.querySelector('.auto-value__before')!.textContent = before;
+      let changed = value.querySelector('.auto-value__after');
+      if (changed === null) {
+        changed = document.createElement('span');
+        changed.className = 'auto-value__after';
+        value.append(changed);
+      }
+      changed.textContent = `→ ${after}`;
+    };
+    set('CS', '10', '10');
+    set('AR', '10.33', '11.67');
+    set('OD', '10.25', '11.58');
+    set('HP', '10', '10');
+    set('BPM', '180.5', '270.75');
+    set('Length', '1:12:34', '48:22');
+    const problems: string[] = [];
+    const box = picker.getBoundingClientRect();
+    const mods = [...picker.querySelectorAll<HTMLElement>('[data-auto-mod]')];
+    if (mods.length !== 8) problems.push(`${mods.length} mods`);
+    if (new Set(mods.map((mod) => Math.round(mod.getBoundingClientRect().top))).size !== 1) {
+      problems.push('the mods are not in one row');
+    }
+    for (const mod of mods) {
+      if (mod.scrollWidth > mod.clientWidth) problems.push(`mod ${mod.textContent} is cut`);
+    }
+    for (const value of picker.querySelectorAll<HTMLElement>('.auto-value')) {
+      const name = value.dataset.setting;
+      const own = value.getBoundingClientRect();
+      if (value.scrollWidth > value.clientWidth) problems.push(`${name} is wider than its box`);
+      const tops = new Set<number>();
+      for (const child of value.children) {
+        const rect = child.getBoundingClientRect();
+        tops.add(Math.round(rect.top));
+        if (rect.right > own.right + 0.5) problems.push(`${name} sticks out of its box`);
+      }
+      if (tops.size > 1) problems.push(`${name} wraps`);
+    }
+    const speed = picker.querySelector<HTMLElement>('.auto-speed');
+    if (speed !== null) {
+      const centres = new Set(
+        [...speed.children].map((child) => {
+          const rect = child.getBoundingClientRect();
+          return Math.round((rect.top + rect.bottom) / 40);
+        }),
+      );
+      if (centres.size > 1) problems.push('the speed wraps');
+      for (const child of speed.children) {
+        if (child.getBoundingClientRect().right > box.right + 0.5) {
+          problems.push('the speed goes past the picker');
+        }
+      }
+    }
+    for (const element of picker.querySelectorAll('*')) {
+      if (element.getBoundingClientRect().right > box.right + 0.5) {
+        problems.push(`${element.className || element.tagName} goes past the picker`);
+      }
+    }
+    return problems;
+  }, root);
+}
+
 const focusedDescription = () =>
   page.evaluate(() => {
     const node = document.activeElement as HTMLElement | null;
@@ -84,6 +158,9 @@ describe('Auto’s mods in the studio', () => {
   beforeAll(async () => {
     launched = await launchApp();
     page = launched.page;
+    await fakeOnlineAnswers(launched, {
+      boards: { DT: [['Fake DT A', 300]], DTHD: [['Fake DTHD B', 250]] },
+    });
     await openAutoStudio(launched);
   }, 180_000);
 
@@ -93,6 +170,7 @@ describe('Auto’s mods in the studio', () => {
 
   let before: Awaited<ReturnType<typeof projectNow>>;
   let promised = 0;
+  let headBefore = 0;
   let timelineBefore: string;
 
   it('has the Mods button in the studio and only the label in the playback view', async () => {
@@ -136,6 +214,18 @@ describe('Auto’s mods in the studio', () => {
       page,
       (saved) => playfieldOf(saved.project.timeline).transform.opacity.keys.length === 2,
     );
+    // A leaderboard that follows the replay's mods.
+    const board = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!;
+    const refusedBoard = await page.evaluate(
+      (id) =>
+        window.__ordTestEdit!({
+          op: 'setLook',
+          clips: [id],
+          option: { key: 'modsMode', value: 'replay' },
+        }),
+      board.id,
+    );
+    expect(refusedBoard).toBeNull();
     // Marks over the play, to see them keep their beatmap time.
     await markAt(page, play.start + 2000, 'KeyI');
     await markAt(page, play.start + 6000, 'KeyO');
@@ -155,6 +245,8 @@ describe('Auto’s mods in the studio', () => {
         VIDEO,
       );
       await saveShot(page, `auto-mods-picker-chosen-${width}`, { stable: [POP] });
+      expect(await pickerProblems(`${POP} .auto-picker`)).toEqual([]);
+      await saveShot(page, `auto-mods-picker-long-${width}`, { stable: [POP] });
       // Whole in the window, and the button stays reachable.
       const boxes = await page.evaluate(
         ([pop, button]) => ({
@@ -205,7 +297,47 @@ describe('Auto’s mods in the studio', () => {
     await page.waitForSelector(POP, { state: 'detached' });
   });
 
+  it('keeps the studio’s keys away while it is open, and names its parts apart', async () => {
+    const snapshot = async () => {
+      const found = await projectNow();
+      return JSON.stringify([found.project.timeline, found.project.inOut, autoOf(found)]);
+    };
+    const was = await snapshot();
+    const playing = (await waitForPlayback(page, () => true)).playing;
+    // The button is named by what it shows; the dialog has a name of its own.
+    expect(await page.getAttribute(BUTTON, 'aria-label')).toBeNull();
+    await openPicker();
+    expect(await page.getAttribute(POP, 'aria-label')).toBe('Auto mods');
+    // A click on an empty part keeps the keyboard in the picker: the studio's keys do nothing.
+    await page.click(VIDEO);
+    for (const key of ['Space', 'Delete', 'KeyI', 'KeyO', 'KeyK']) await page.keyboard.press(key);
+    expect(await page.isVisible(POP)).toBe(true);
+    expect(await snapshot()).toBe(was);
+    expect((await waitForPlayback(page, () => true)).playing).toBe(playing);
+    // Tab past Apply leaves it, which closes it; the studio behind has not been touched.
+    await page.click(`${POP} [data-auto-mod="HD"]`);
+    await page.focus(`${POP} [data-action="apply"]`);
+    await page.keyboard.press('Tab');
+    await page.waitForSelector(POP, { state: 'detached' });
+    expect(await snapshot()).toBe(was);
+    // Esc closes it wherever the keyboard is.
+    await openPicker();
+    await page.click(VIDEO);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(POP, { state: 'detached' });
+    expect(await snapshot()).toBe(was);
+  });
+
   it('works with the keyboard alone: Tab order, Enter on Apply', async () => {
+    // The playhead is somewhere in the play: it is on the same part of it after the load.
+    const ruler = await rulerBox(page);
+    const here = playfieldOf((await projectNow()).project.timeline);
+    await page.mouse.click(await xOfTime(page, here.start + 4000), ruler.y + ruler.height / 2);
+    // 4 s into the play's clip: the play's own time is that from where the clip reads.
+    const expected = here.inPoint + 4000;
+    headBefore = (
+      await waitForPlayback(page, (now) => !now.playing && Math.abs(now.time - expected) < 30)
+    ).time;
     await page.focus(BUTTON);
     await page.keyboard.press('Enter');
     await page.waitForSelector(POP);
@@ -223,6 +355,7 @@ describe('Auto’s mods in the studio', () => {
     expect(await page.isDisabled(`${POP} [data-action="apply"]`)).toBe(false);
     await page.focus(`${POP} [data-auto-mod="HD"]`);
     await page.keyboard.press('Space');
+    await setSpeed(1.3);
     promised = secondsOf((await page.textContent(VIDEO)) ?? '');
     await watchMounts();
     await page.focus(`${POP} [data-action="apply"]`);
@@ -238,8 +371,11 @@ describe('Auto’s mods in the studio', () => {
         .mods.map((mod) => mod.acronym)
         .sort(),
     ).toEqual(['DT', 'HD']);
-    expect(saved.project.timeline.clockRate).toBe(1.5);
-    // The marks kept their beatmap time (the play is 1.5 times as fast).
+    expect(saved.project.timeline.clockRate).toBe(1.3);
+    expect(autoOf(saved).mods.find((mod) => mod.acronym === 'DT')?.settings).toEqual({
+      speed_change: 1.3,
+    });
+    // The marks kept their beatmap time (the play is 1.3 times as fast).
     const rate = saved.project.timeline.clockRate;
     const startNow = playfieldOf(saved.project.timeline).start;
     const startWas = playfieldOf(before.project.timeline).start;
@@ -254,9 +390,19 @@ describe('Auto’s mods in the studio', () => {
     );
     // The label shows them.
     await page.waitForFunction(
-      (selector) => document.querySelector(selector)?.textContent === '+HDDT 1.50×',
+      (selector) => document.querySelector(selector)?.textContent === '+HDDT 1.30×',
       `${BUTTON} .val`,
     );
+    // The playhead is on the same beatmap time (within a frame), though the video is shorter.
+    const head = await waitForPlayback(page, (now) => Math.abs(now.time - headBefore) < 30);
+    expect(head.playing).toBe(false);
+    // The leaderboard that follows the replay's mods is the one of the new mods.
+    const board = await waitForPlayback(
+      page,
+      (now) => (now.leaderboard?.filter ?? '').includes('DT'),
+      30_000,
+    );
+    expect(board.leaderboard?.filter).toContain('DT');
     // The length is the one the picker promised, to the second.
     expect(Math.round(timelineEnd(saved.project.timeline) / 1000)).toBe(promised);
     // The playback was loaded again once.
@@ -266,7 +412,7 @@ describe('Auto’s mods in the studio', () => {
     const now = playfieldOf(saved.project.timeline);
     expect(now.transform.opacity.keys).toHaveLength(was.transform.opacity.keys.length);
     for (const [index, key] of now.transform.opacity.keys.entries()) {
-      expect(key.at).toBeCloseTo(was.transform.opacity.keys[index]!.at / 1.5, 0);
+      expect(key.at).toBeCloseTo(was.transform.opacity.keys[index]!.at / 1.3, 0);
     }
     // Only the project: the settings still have no mods.
     const prefs = await savedPrefs(page);
@@ -294,6 +440,7 @@ describe('Auto’s mods in the studio', () => {
     expect(Math.abs(undone.project.inOut.in! - before.project.inOut.in!)).toBeLessThanOrEqual(1);
     expect(Math.abs(undone.project.inOut.out! - before.project.inOut.out!)).toBeLessThanOrEqual(1);
     expect(JSON.stringify(undone.project.timeline)).toBe(timelineBefore);
+    await waitForPlayback(page, (now) => Math.abs(now.time - headBefore) < 30);
     await saveShot(page, 'auto-mods-timeline-before', { stable: ['.playback-top'] });
     await page.keyboard.press('Control+Shift+KeyZ');
     await savedProjectWhen(page, (found) => autoOf(found).mods.length > 0);
@@ -346,5 +493,24 @@ describe('Auto’s mods in the studio', () => {
     expect(mods.some((names) => names.includes('FL'))).toBe(true);
     const prefs = await savedPrefs(page);
     expect((prefs.auto as { mods?: unknown[] } | undefined)?.mods ?? []).toEqual([]);
+  });
+
+  it('keeps its looks and its box with the longest values', async () => {
+    // Left over from the tests above: the library, on the one set.
+    await page.click('[data-tip="Back to the library"]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#beatmap-sets [data-set-id]');
+    await page.click('#detail [data-md5]');
+    await page.click('[data-subtab="auto"]');
+    for (const width of [1280, 1920]) {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : 1080 });
+      await page.waitForSelector('[data-field="auto-tab"] .auto-picker');
+      if ((await page.$('[data-field="auto-speed"]')) === null) {
+        await page.click('[data-auto-mod="DT"]');
+      }
+      await page.waitForSelector('[data-field="auto-speed"]');
+      expect(await pickerProblems('[data-field="auto-tab"] .auto-picker')).toEqual([]);
+      await saveShot(page, `auto-tab-long-${width}`, { stable: ['#detail'] });
+    }
   });
 });

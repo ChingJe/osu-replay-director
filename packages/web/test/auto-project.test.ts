@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks, NATURAL_PRESETS } from '@ord/core';
-import type { LayoutPresetParts, ProjectMeta, ProjectPlay } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { builtinSceneLooks, NATURAL_PRESETS, parseBeatmap, processBeatmap } from '@ord/core';
+import type { AppliedMod, LayoutPresetParts, ProjectMeta, ProjectPlay } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, timelineEnd } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { AutoSettings, Prefs } from '../src/prefs/prefs.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
@@ -22,6 +22,12 @@ import {
 } from '../src/layout-presets/layout-preset-look.ts';
 import { AUTO_MODS_STEP_LABEL, AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
 import { autoChange } from '../src/play/auto-options.ts';
+import { AutoModsVideo } from '../src/play/auto-mods-video.ts';
+import { playFactsOf } from '../src/export/play-facts.ts';
+import { autoRules } from '../src/playback/auto-play.ts';
+import type { PlayData } from '../src/playback/load.ts';
+import { playRange } from '../src/playback/playback-setup.ts';
+import { osuFile } from '../../../test-support/osu-file.ts';
 import { flushProjects, loadStoredProject } from '../src/project/project-files.ts';
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -313,6 +319,87 @@ describe('a project host', () => {
     state.commit({ layoutPresetId: 'edited' }, 'Edit');
     const again = made.attach(FACTS, context, LOAD_LOOK, loadStart(made));
     for (const t of [0, 1234.567, 99_999]) expect(again.videoMap(t)).toBe(t);
+  });
+
+  it('ends up as long as the picker promised, with clips over and across the play, Skip intro and failure settings', async () => {
+    const skip = { ...DEFAULT_PREFS.playback, skipIntro: true };
+    savePrefs({ ...withSettings({ ...SETTINGS, mods: [] }), playback: skip });
+    const parsed = parseBeatmap(
+      osuFile({
+        difficulty: { HPDrainRate: 5, CircleSize: 4, OverallDifficulty: 8, ApproachRate: 9 },
+        timingPoints: ['0,500,4,1,0,70,1,0'],
+        hitObjects: [
+          '100,100,9000,1,0,0:0:0:0:',
+          '200,100,15000,1,0,0:0:0:0:',
+          '300,100,24000,1,0,0:0:0:0:',
+        ],
+      }),
+    );
+    const songLength = 60_000;
+    const dataFor = (mods: AppliedMod[]) =>
+      ({
+        parsed,
+        beatmap: processBeatmap(parsed, { mods }),
+        backgroundUrl: null,
+      }) as never as PlayData;
+    const factsFor = (mods: AppliedMod[]) => {
+      const data = dataFor(mods);
+      const rules = autoRules(mods);
+      const { startTime } = playRange(data, rules);
+      return playFactsOf({ data, rules, startTime, songLength }, true, null);
+    };
+    const failing = {
+      ...DEFAULT_TIMELINE_RULES,
+      failure: { ...DEFAULT_TIMELINE_RULES.failure, effectMs: 2500 },
+    };
+    const made = new ProjectHost(
+      { play: AUTO_PLAY },
+      builtinSceneLooks(),
+      () => failing,
+      () => 1000 / 60,
+      (open) =>
+        startNewProject(
+          open,
+          { scenes: builtinSceneLooks(), autoPlay: true, prefs: loadPrefs() },
+          { source: () => Promise.resolve(null) },
+        ),
+      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+    );
+    hosts.push(made);
+    await made.ready();
+    const none = factsFor([]);
+    const look = { ...LOAD_LOOK, skipIntro: true };
+    const { state } = made.attach(none, context, look);
+    // A clip that covers the play and one across its end, besides what a new project has.
+    const timeline = structuredClone(state.committed.timeline);
+    const track = timeline.video.find((t) => t.clips.some((c) => c.kind === 'element'))!;
+    const model = track.clips.find((c) => c.kind === 'element')!;
+    const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
+    const playEnd = play.start + (none.play.end - none.play.start);
+    const extra = (id: string, start: number, duration: number) => {
+      const clip = structuredClone(model);
+      Object.assign(clip, { id, start, duration, replay: null });
+      timeline.video.push({ ...structuredClone(track), id: `t-${id}`, clips: [clip] });
+    };
+    extra('cover', play.start, playEnd - play.start);
+    extra('across', playEnd - 3000, 9000);
+    state.commit({ timeline }, 'Clips');
+    const mods: AppliedMod[] = [
+      { acronym: 'HR' },
+      { acronym: 'DT', settings: { speed_change: 1.3 } },
+    ];
+    const promised = new AutoModsVideo({
+      data: dataFor([]),
+      songLength,
+      skipIntro: () => true,
+      timeline: () => state.committed.timeline,
+    }).lengthWith(mods);
+    const wasEnd = timelineEnd(state.committed.timeline);
+    state.commit({ auto: { ...state.committed.auto!, mods } }, 'Auto mods');
+    made.attach(factsFor(mods), context, { ...look, autoMods: mods }, loadStart(made));
+    expect(promised).not.toBeNull();
+    expect(promised).not.toBe(wasEnd);
+    expect(timelineEnd(state.committed.timeline)).toBe(promised);
   });
 
   it('keeps what the project has when it is opened again, whatever the settings are', async () => {
