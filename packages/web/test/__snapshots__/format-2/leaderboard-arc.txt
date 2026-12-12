@@ -8,7 +8,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "1" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #8a5a68
-                text#initial-follow 18,18 0x0 "S" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "S" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f2c94c shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Sample Player" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "9.0M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -28,7 +28,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "2" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #5a7a62
-                text#initial-follow 18,18 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f2c94c shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Rival 1" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "8.8M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -48,7 +48,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "3" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #76608a
-                text#initial-follow 18,18 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f2c94c shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Rival 2" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "8.2M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -67,7 +67,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "5" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #5a8580
-                text#initial-follow 18,18 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #5fd38a shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Rival 3" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -86,7 +86,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "6" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #5a8580
-                text#initial-follow 18,18 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #5fd38a shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Renamed Sample" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "7.6M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -104,7 +104,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "7" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #8a845a
-                text#initial-follow 18,18 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "R" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #5fd38a shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Rival 4" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "7.0M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000
@@ -119,7 +119,7 @@ group#fit 0,0 0x0
               text#rank-follow 17,23.5 0x0 "4" numbers 16 w800 center/middle #a9b1c2 shadow 1,2 blur 0 #000000
               group#picture-follow 30,5.5 36x36
                 rect#stand-in-follow 0,0 36x36 fill #8a5a68
-                text#initial-follow 18,18 0x0 "S" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+                text#initial-follow 18,15.5 0x0 "S" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
               text#grade-follow 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f2c94c shadow 1,2 blur 0 #000000
               text#name-follow 74,13 0x0 "Sample Player" numbers 17 w700 left/middle #f3f5f9 shadow 1,2 blur 0 #000000
               text#score-follow 74,32.5 0x0 "8.0M" numbers 14 w600 left/middle #a9b1c2 shadow 1,2 blur 0 #000000

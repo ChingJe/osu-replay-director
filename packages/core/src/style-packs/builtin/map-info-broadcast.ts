@@ -27,6 +27,20 @@ const BAR = {
   nameSize: 22,
 } as const;
 
+/**
+ * The room of the grade, as an expression: a letter of the value's size has the room of three
+ * quarters of its size; the two letters of SS the room they take in the widest font, so that the
+ * accuracy keeps the rest.
+ */
+const GRADE_ROOM = `match(length(grade ?? ''), 1, ${BAR.value * 0.75}, 32)`;
+/**
+ * The room of the accuracy: what is left between the score, which ends `BAR.second` from the
+ * right edge, and the grade, after a gap of 4 px to the score and 10 px to the grade. A full
+ * "100.00%" with a two-letter grade is drawn smaller only where a font is wider than the room,
+ * instead of running into the score.
+ */
+const ACCURACY_ROOM = `${BAR.second - BAR.edge - 4 - 10} - ${GRADE_ROOM}`;
+
 /** A small label above an item, held by its left (`left`) or right edge at `x`. */
 function label(text: string, x: number | string, align: 'left' | 'right'): StyleNode {
   return {
@@ -43,6 +57,7 @@ function value(
   x: number | string,
   align: 'left' | 'right',
   colour = 'theme.text',
+  fit?: string,
 ): StyleNode {
   return {
     type: 'text',
@@ -56,6 +71,8 @@ function value(
     size: BAR.value,
     weight: 600,
     colour,
+    // A value that has less room than its text is drawn smaller in both directions.
+    ...(fit === undefined ? {} : { maxWidth: fit, shrink: 'both' as const }),
   };
 }
 
@@ -141,9 +158,9 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           width: `box.width - ${BAR.edge}`,
           layout: { direction: 'row', gap: 10, align: 'end' },
           children: [
-            value('accuracy', ACCURACY_TEXT, 0, 'right'),
+            value('accuracy', ACCURACY_TEXT, 0, 'right', 'theme.text', ACCURACY_ROOM),
             {
-              ...value('grade', '{grade}', 0, 'right', '#ffffff'),
+              ...value('grade', '{grade}', 0, 'right', '#ffffff', GRADE_ROOM),
               tint: 'grade.colour',
             },
           ],

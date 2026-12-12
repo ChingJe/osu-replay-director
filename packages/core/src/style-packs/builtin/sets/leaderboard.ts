@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
@@ -107,7 +107,7 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
         visible: 'item.avatar == null',
         text: "{initial(item.name) ?? '?'}",
         x: side / 2,
-        y: side / 2,
+        y: side / 2 - avatar.initialLift,
         align: 'center',
         size: 17,
         weight: 800,
@@ -298,7 +298,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
             setText(tokens, {
               id: 'mods-text',
-              // Every mod is written: a long combination is shrunk to the plate, never cut.
+              // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
               text: '{item.mods}',
               x: mods.width / 2,
               y: mods.height / 2 + 0.5,
@@ -306,7 +306,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               size: 10,
               weight: 800,
               maxWidth: mods.width - 2 * MODS_PADDING,
-              shrink: 'both',
+              shrink: 'x',
+              minShrink: MODS_TEXT_FLOOR,
+              overflow: 'ellipsis',
               colour: tokens.palette.neutral,
             }),
           ],

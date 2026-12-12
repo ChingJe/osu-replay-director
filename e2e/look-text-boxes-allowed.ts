@@ -28,10 +28,6 @@ const NAME_SHRUNK_TO_FIT =
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
 
-/** For the mods of a row of an extreme combination (eight mods, sixteen characters), which are written whole. */
-const MODS_SHRUNK_TO_FIT =
-  'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
-
 /** For the rows of the standalone styles of the Showcase, which a name of fifteen wide letters or a ten-digit value outgrows. */
 const ROW_RUNS_IN =
   'The Showcase leaderboard rows give a name, a grade and a value the room of ordinary data; a name of fifteen of the widest letters, or a ten-digit value, is wider than that and the row runs into its neighbour or its plate, as no name is shortened. The rows of ordinary data fit.';
@@ -111,22 +107,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'Windows fonts: the stats and the accuracy of a row of the avatar leaderboard are wider than the room the row leaves them and end past the plate or are cut by the row; the same texts fit with the Linux fonts. The row is laid out for ordinary data.',
   })),
-  ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {
-    rule: 'squashed',
-    a: 'mods-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    platforms: ['linux', 'win32'],
-    reason: MODS_SHRUNK_TO_FIT,
-  }),
-  ...allow('builtin:leaderboard', ['hairline'], {
-    rule: 'squashed',
-    a: 'mods',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    platforms: ['linux', 'win32'],
-    reason: MODS_SHRUNK_TO_FIT,
-  }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-1',
@@ -156,36 +136,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'A name of fifteen of the widest letters is shrunk to about half its size to end before the pp, above the least a name is shrunk to; names that fit are not shrunk.',
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial',
-    b: 'grade',
-    measurers: ['real-font'],
-    platforms: ['linux', 'win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['linux'],
-    tiers: ['ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'initial-follow',
-    b: 'grade-follow',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline'], {
     rule: 'squashed',

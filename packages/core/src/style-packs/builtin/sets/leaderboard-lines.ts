@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -40,7 +40,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const detailsGap = 12;
   const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
-    setLabel(tokens, { ...spec, colour: spec.colour ?? muted, shrink: 'both', fitsSpacing: true });
+    setLabel(tokens, { shrink: 'both', ...spec, colour: spec.colour ?? muted, fitsSpacing: true });
   return {
     type: 'group',
     id: 'content',
@@ -163,8 +163,11 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           x: right(shape.fromRight.mods),
           y: row.height / 2,
           align: 'right',
-          // The mods stand between the pp column's right edge and the content's, shrunk to fit (every mod is written, never cut).
+          // The mods stand between the pp column's right edge and the content's, squeezed in width to fit (a long combination is squeezed down to the floor, then cut with an ellipsis, so that its letters keep their height).
           maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
+          shrink: 'x',
+          minShrink: MODS_TEXT_FLOOR,
+          overflow: 'ellipsis',
         }),
       ]),
     ],

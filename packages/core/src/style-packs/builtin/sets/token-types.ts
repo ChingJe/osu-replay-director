@@ -373,7 +373,16 @@ export interface LeaderboardTokens {
 
 /** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
 interface LeaderboardPictured {
-  readonly avatar: { readonly x: number; readonly side: number; readonly radius: number };
+  /**
+   * The row's picture: its place, side and corner radius, and how far above its middle the
+   * initial of a stand-in is drawn (to stay clear of a grade drawn on the picture's corner).
+   */
+  readonly avatar: {
+    readonly x: number;
+    readonly side: number;
+    readonly radius: number;
+    readonly initialLift: number;
+  };
   /** Where the name and the score start with and without a picture. */
   readonly nameX: { readonly withAvatar: number; readonly without: number };
   /** How far the right-hand columns' right edges are from the content's right edge. */

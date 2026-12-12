@@ -74,7 +74,7 @@ export const ARC_TOKENS: SetTokens = {
       markHeight: 34,
       // The space between the pp and the mods that rows have without the option (`Mods gap`).
       modsGap: 4,
-      avatar: { x: 30, side: 36, radius: 3 },
+      avatar: { x: 30, side: 36, radius: 3, initialLift: 2.5 },
       nameX: { withAvatar: 74, without: 36 },
       fromRight: { pp: 36, miss: 94, combo: 116, mods: 32 },
       mods: { width: 32, height: 18 },

@@ -8,7 +8,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "1" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Alder" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "9.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -25,7 +25,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "2" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #4f6a8a
-              text#initial 18,18 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Birch" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "8.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -41,7 +41,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "3" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a5a68
-              text#initial 18,18 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Cedar" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -58,7 +58,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "4" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Player" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -75,7 +75,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "5" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Elm" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.7M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -91,7 +91,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "6" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a845a
-              text#initial 18,18 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Fir" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -104,7 +104,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "7" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a6a4f
-              text#initial 18,18 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Gorse" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "5.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -121,7 +121,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "8" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Hazel" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "4.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -143,7 +143,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "1" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Alder" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "9.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -160,7 +160,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "2" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #4f6a8a
-              text#initial 18,18 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Birch" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "8.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -176,7 +176,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "3" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a5a68
-              text#initial 18,18 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Cedar" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -193,7 +193,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "4" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Player" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -210,7 +210,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "5" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Elm" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.7M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -226,7 +226,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "6" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a845a
-              text#initial 18,18 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Fir" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -239,7 +239,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "7" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a6a4f
-              text#initial 18,18 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Gorse" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "5.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -256,7 +256,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "8" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Hazel" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "4.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -278,7 +278,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "1" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Alder" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "9.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -295,7 +295,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "2" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #4f6a8a
-              text#initial 18,18 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Birch" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "8.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -311,7 +311,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "3" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a5a68
-              text#initial 18,18 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Cedar" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -328,7 +328,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "4" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Player" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -345,7 +345,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "5" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Elm" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.7M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -361,7 +361,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "6" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a845a
-              text#initial 18,18 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Fir" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -374,7 +374,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "7" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a6a4f
-              text#initial 18,18 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Gorse" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "5.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -391,7 +391,7 @@ group#fit 0,0 0x0
             text#rank 17,23.5 0x0 "8" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Hazel" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "4.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -413,7 +413,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "1" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Alder" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "9.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -430,7 +430,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "2" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #4f6a8a
-              text#initial 18,18 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Birch" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "8.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -446,7 +446,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "3" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a5a68
-              text#initial 18,18 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Cedar" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -463,7 +463,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "4" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Player" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -480,7 +480,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "5" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Elm" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.7M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -496,7 +496,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "6" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a845a
-              text#initial 18,18 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Fir" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -509,7 +509,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "7" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a6a4f
-              text#initial 18,18 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Gorse" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "5.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -526,7 +526,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             text#rank 17,23.5 0x0 "8" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Hazel" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "4.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -548,7 +548,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "1" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "A" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Alder" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "9.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -565,7 +565,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "2" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #4f6a8a
-              text#initial 18,18 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "B" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Birch" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "8.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -581,7 +581,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "3" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a5a68
-              text#initial 18,18 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "C" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Cedar" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -598,7 +598,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "4" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "P" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Player" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -615,7 +615,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "5" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #5a8580
-              text#initial 18,18 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "E" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Elm" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.7M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -631,7 +631,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "6" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a845a
-              text#initial 18,18 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "F" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Fir" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "6.1M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -644,7 +644,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "7" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #8a6a4f
-              text#initial 18,18 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "G" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Gorse" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "5.5M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
@@ -661,7 +661,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             text#rank 17,23.5 0x0 "8" numbers 16 w800 center/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#picture 30,5.5 36x36
               rect#stand-in 0,0 36x36 fill #76608a
-              text#initial 18,18 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+              text#initial 18,15.5 0x0 "H" numbers 17 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
             text#grade 66,34 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c shadow 1,2 blur 0 #000000
             text#name 74,13 0x0 "Hazel" numbers 17 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
             text#score 74,32.5 0x0 "4.9M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000

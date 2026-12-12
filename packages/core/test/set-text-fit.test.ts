@@ -12,6 +12,7 @@ import { CHECKED_SETS } from './set-pack-states.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import { MODS_TEXT_FLOOR } from '../src/style-packs/builtin/leaderboard-shared.ts';
 
 describe('the keys', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -385,13 +386,35 @@ describe('the mods of a leaderboard row', () => {
       ['fixed-width', undefined],
       ['pessimistic', PESSIMISTIC_MEASURER],
     ] as const) {
-      it(`writes every mod of a long combination, shrunk to its room, in the ${tokens.id} set, ${label}`, () => {
+      it(`shrinks a long combination evenly to a floor, then ends it with an ellipsis, in the ${tokens.id} set, ${label}`, () => {
         const mods = leaderboardRow(tokens, { mods: LONG }, measurer);
         const frame = tokens.leaderboard.shape.kind === 'lines' ? mods('mods') : mods('mods-text');
-        // Never cut at a character count: the whole combination is there.
-        expect(frame.text).toBe(LONG);
+        // Not squeezed below the floor: what does not fit there is cut and marked.
+        expect(frame.text).not.toBe(LONG);
+        expect(frame.text.endsWith('…')).toBe(true);
+        expect(LONG.startsWith(frame.text.slice(0, -1))).toBe(true);
         expect(frame.textWidth).toBeLessThanOrEqual(room(tokens) + 1e-6);
+        expect(frame.shrink).toBeGreaterThanOrEqual(MODS_TEXT_FLOOR);
         expect(frame.shrink).toBeLessThan(1);
+      });
+    }
+
+    for (const [label, measurer] of [
+      ['fixed-width', undefined],
+      ['pessimistic', PESSIMISTIC_MEASURER],
+    ] as const) {
+      it(`writes up to three mods whole, squeezed in width only, in the ${tokens.id} set, ${label}`, () => {
+        for (const combination of ['HD', 'HDDT', 'HDDTHR']) {
+          const frame = (
+            tokens.leaderboard.shape.kind === 'lines'
+              ? leaderboardRow(tokens, { mods: combination }, measurer)('mods')
+              : leaderboardRow(tokens, { mods: combination }, measurer)('mods-text')
+          ) as TextFrame;
+          expect(frame.text).toBe(combination);
+          expect(frame.shrink, combination).toBeGreaterThanOrEqual(MODS_TEXT_FLOOR);
+          // Squeezed in width only: the letters keep their height.
+          expect(frame.shrinkBoth, combination).not.toBe(true);
+        }
       });
     }
 
