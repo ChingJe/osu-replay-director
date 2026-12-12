@@ -374,7 +374,7 @@ const HEAVY_MODS = variant(
 
 /**
  * Every mod of the osu!standard ruleset, which is more than a play can have (lazer allows far
- * fewer together) and the most the style packs' list of a play's mods holds (32): the widest row
+ * fewer together; 30 here) and under the most the style packs' list of a play's mods holds (32): the widest row
  * the mods element is asked to draw, with the speed written after it.
  */
 const EVERY_MOD = [

@@ -31,8 +31,8 @@ const MAX_ROW_MODS = 20;
 
 /** What a style supplies so that the badges are written in its own hand. */
 export interface ModBadgeLook {
-  /** The colour of a badge's plate (an expression). */
-  readonly fill: string;
+  /** The colour of a badge's plate (an expression); none when `text` draws the plate itself. */
+  readonly fill?: string;
   /** The corner radius of its plate; 3 when left out. */
   readonly radius?: number;
   /** Writes `text` centred on (`x`, `y`) in at most `maxWidth`, squeezed to it. */
@@ -151,14 +151,18 @@ export function modIconsGroup(spec: {
           width: OWN_WIDTH,
           height: high,
           children: [
-            {
-              type: 'rect',
-              id: `mod-badge-plate${suffix}`,
-              width: OWN_WIDTH,
-              height: high,
-              radius: badge.radius ?? 3,
-              fill: badge.fill,
-            },
+            ...(badge.fill === undefined
+              ? []
+              : [
+                  {
+                    type: 'rect' as const,
+                    id: `mod-badge-plate${suffix}`,
+                    width: OWN_WIDTH,
+                    height: high,
+                    radius: badge.radius ?? 3,
+                    fill: badge.fill,
+                  },
+                ]),
             badge.text({
               id: `mod-badge-text${suffix}`,
               text: '{item.acronym}',

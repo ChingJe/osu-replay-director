@@ -121,7 +121,6 @@ group#fit 0,0 0x0
               image#mod-icon-right-icons 0,0 51.76x40 modIcon:HD|skin:a contain
             group#mod-right-icons 54.76,0 54.8x40
               group#mod-badge-right-icons 0,0 54.8x40
-                rect#mod-badge-plate-right-icons 0,0 54.8x40 fill #26262a
                 text#mod-badge-text-right-icons 27.4,20.5 0x0 "CL" numbers 24 w800 center/middle #f4f4f0
             group#mod-right-icons 112.56,0 51.76x40
               image#mod-icon-right-icons 0,0 51.76x40 modIcon:DT|skin:a contain

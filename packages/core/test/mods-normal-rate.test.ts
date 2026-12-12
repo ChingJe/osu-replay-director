@@ -29,10 +29,29 @@ describe('the normal clock rate of a play', () => {
   });
 
   it('equals the clock rate exactly when the speed mod is not set to a rate of its own', () => {
-    for (const list of [[mod('DT')], [mod('DT', 1.5)], [mod('HT', 0.75)], [mod('HD')], []]) {
+    for (const list of [
+      [mod('DT')],
+      [mod('DT', 1.5)],
+      [mod('HT', 0.75)],
+      // A lazer replay stores the rate as a double; the clock rounds it to hundredths.
+      [mod('DT', 1.4999999)],
+      [mod('DT', 1.5000001)],
+      [mod('HT', 0.7500001)],
+      [mod('HT', 0.7499999)],
+      [mod('HD')],
+      [],
+    ]) {
       expect(clockRate(list)).toBe(normalClockRate(list));
     }
-    for (const list of [[mod('DT', 1.3)], [mod('NC', 1.25)], [mod('HT', 0.6)]]) {
+    for (const list of [
+      [mod('DT', 1.3)],
+      [mod('NC', 1.25)],
+      [mod('HT', 0.6)],
+      [mod('DT', 1.49)],
+      [mod('DT', 1.51)],
+      [mod('HT', 0.74)],
+      [mod('HT', 0.76)],
+    ]) {
       expect(clockRate(list)).not.toBe(normalClockRate(list));
     }
   });

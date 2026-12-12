@@ -126,6 +126,24 @@ describe('two mods elements', () => {
     expect(frames(a)).not.toBe(before);
   });
 
+  it('keep their own theme and their own Mod icons skin: editing one leaves the other as it was', () => {
+    const before = frames(clipOf(both, 'b') as ElementClip);
+    let edited = ok(both, {
+      op: 'setThemeItem',
+      clips: ['a'],
+      item: 'accent',
+      value: '#12ab34',
+    }).timeline;
+    edited = ok(edited, { op: 'setModIcons', clips: ['a'], skinId: 'imported:skin-one' }).timeline;
+    const a = clipOf(edited, 'a') as ElementClip;
+    const b = clipOf(edited, 'b') as ElementClip;
+    expect(a.theme).not.toEqual((clipOf(both, 'a') as ElementClip).theme);
+    expect(a.skinId).toBe('imported:skin-one');
+    expect(b).toEqual(clipOf(both, 'b'));
+    expect(b.skinId).toBeUndefined();
+    expect(frames(b)).toBe(before);
+  });
+
   it('refuse a value the options do not take', () => {
     expect(() =>
       ok(both, { op: 'setLook', clips: ['a'], option: { key: 'align', value: 'middle' } }),

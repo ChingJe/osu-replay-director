@@ -12,6 +12,7 @@ import { READY } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace, SET_BOXES } from './geometry.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import { inkText, platePalette, setManifest, setText } from './tokens.ts';
 import type { ModsSpeed } from './mods-tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -119,10 +120,13 @@ function ruleSpace(space: number): { rule: number; text: number } {
 }
 
 /**
- * How wide a rule is, px. A line one pixel wide that the row is drawn smaller as a whole (even by
- * a little) leaves no pixel centre under it at some places, and is not drawn there.
+ * How wide a rule is, px. A rectangle with square corners is drawn on the pixel grid without
+ * smoothing, so a line 1 px wide that the row is drawn smaller as a whole (or at another size of
+ * the video) would be 1 px at one place and 2 px or none at another. A rectangle with rounded
+ * corners is drawn smooth, so every rule has the same weight wherever it falls.
  */
-const RULE_WIDTH = 1.5;
+const RULE_WIDTH = 1;
+const RULE_RADIUS = RULE_WIDTH / 2;
 
 /** A rule of a line style: as high as the row, at `x`. */
 function rule(
@@ -132,7 +136,17 @@ function rule(
   fill: string,
   height: number = HEIGHT,
 ): StyleNode {
-  return { type: 'rect', id, visible, x, y: 0, width: RULE_WIDTH, height, fill };
+  return {
+    type: 'rect',
+    id,
+    visible,
+    x,
+    y: 0,
+    width: RULE_WIDTH,
+    height,
+    radius: RULE_RADIUS,
+    fill,
+  };
 }
 
 /** The gap between two icons: the one between two badges, and for the line style the space a rule has either side. */
@@ -290,6 +304,43 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
   };
 }
 
+/**
+ * What a mod the skin has no icon for is: the style's own mark (its plate round the letters, the
+ * same as in the row without icons), or for the line style a faint plate with the letters on it.
+ */
+function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
+  const { shape, icons } = tokens.mods;
+  if (shape.kind === 'plate') {
+    const room = sideRoom(tokens);
+    return {
+      text: (spec) =>
+        modsText(tokens, {
+          ...spec,
+          align: 'center',
+          shrink: 'both',
+          plate: {
+            fill: shape.fill,
+            radius: shape.radius,
+            padding: [room, 0],
+            height,
+            ...(shape.lean > 0 ? { slant: shape.lean } : {}),
+          },
+        }),
+    };
+  }
+  return {
+    fill: icons.badge.fill,
+    text: (spec) =>
+      modsText(tokens, {
+        ...spec,
+        align: 'center',
+        weight: icons.badge.weight,
+        shrink: 'both',
+        colour: icons.badge.ink,
+      }),
+  };
+}
+
 /** The row of icons (and badges for the mods that have none) at the end of the box the alignment names. */
 function iconRow(tokens: SetTokens, align: Align): StyleNode {
   const { icons } = tokens.mods;
@@ -309,18 +360,7 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     max: STYLE_PACK_LIMITS.mods,
     align: LAYOUT_ALIGN[align],
     suffix,
-    badge: {
-      fill: icons.badge.fill,
-      radius: tokens.mods.shape.kind === 'plate' ? tokens.mods.shape.radius : 3,
-      text: (spec) =>
-        modsText(tokens, {
-          ...spec,
-          align: 'center',
-          weight: icons.badge.weight,
-          shrink: 'both',
-          colour: icons.badge.ink,
-        }),
-    },
+    badge: badgeLook(tokens, icons.height),
     after: { gap: 0, nodes: [speed(tokens, suffix, icons.height)] },
   });
 }
