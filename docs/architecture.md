@@ -170,9 +170,12 @@ from `test-support`, `e2e` or `scripts`.
 
 ## Lint configuration
 
-`biome.jsonc` explains these layers in its comments. An override's `noRestrictedImports` replaces
-the options of any earlier override that matches the same file instead of adding to them, so each
-of these folder rules repeats the list of packages its package must not import.
+Biome does not check the layers. `npm run lint:layers` (`scripts/check-folder-layers.mjs`) reads
+every `import`, `export ... from`, `import type` and dynamic `import()` in `packages/` and fails,
+naming the file and the line, for an import of a higher tier, of a package, module or Node.js
+module that the package may not use (`packages/import-bans.json`), or a folder that is in no tier.
+Adding a folder means adding it to the `folder-tiers.json` of its package, and naming it in the
+paragraph above.
 
 A file that has to stay over the size limit for now is listed in `file-size.config.json` with the
 reason.
