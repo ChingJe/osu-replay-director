@@ -1,5 +1,5 @@
 // Helpers shared by the development scripts.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,11 +63,28 @@ export function runNpm(args, options = {}) {
 }
 
 /**
+ * Ends a child and, on Windows, everything it started (`npm.cmd` runs through a shell, and
+ * killing only the shell leaves npm running). Elsewhere the child gets SIGKILL.
+ */
+function endTree(child) {
+  if (process.platform === 'win32' && child.pid !== undefined) {
+    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+      timeout: 5000,
+    });
+  }
+  child.kill('SIGKILL');
+}
+
+/**
  * Runs `npm <args>` and collects its standard output (its errors go to ours). `timedOut` is true
  * when it was stopped for taking longer than `timeoutMs`, with what it had printed until then.
+ * A program that npm started and that keeps the output open after the stop is let go of after
+ * `graceMs`, so the result always comes in a bounded time.
  * @returns {Promise<{ stdout: string; timedOut: boolean }>}
  */
-export function captureNpm(args, { cwd = root, timeoutMs = 0 } = {}) {
+export function captureNpm(args, { cwd = root, timeoutMs = 0, graceMs = 2000 } = {}) {
   const started = npmCommand(args);
   return new Promise((resolve, reject) => {
     const child = spawn(started.command, started.args, {
@@ -78,22 +95,29 @@ export function captureNpm(args, { cwd = root, timeoutMs = 0 } = {}) {
     });
     const chunks = [];
     let timedOut = false;
-    const timer =
-      timeoutMs > 0
-        ? setTimeout(() => {
-            timedOut = true;
-            child.kill();
-          }, timeoutMs)
-        : null;
+    let settled = false;
+    let timer = null;
+    const settle = (finish) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clearTimeout(timer);
+      finish();
+    };
+    const done = () => {
+      child.stdout.destroy();
+      child.unref();
+      settle(() => resolve({ stdout: Buffer.concat(chunks).toString('utf8'), timedOut }));
+    };
+    if (timeoutMs > 0) {
+      timer = setTimeout(() => {
+        timedOut = true;
+        endTree(child);
+        timer = setTimeout(done, graceMs);
+      }, timeoutMs);
+    }
     child.stdout.on('data', (chunk) => chunks.push(chunk));
-    child.on('error', (error) => {
-      if (timer !== null) clearTimeout(timer);
-      reject(error);
-    });
-    child.on('close', () => {
-      if (timer !== null) clearTimeout(timer);
-      resolve({ stdout: Buffer.concat(chunks).toString('utf8'), timedOut });
-    });
+    child.on('error', (error) => settle(() => reject(error)));
+    child.on('close', done);
   });
 }
 

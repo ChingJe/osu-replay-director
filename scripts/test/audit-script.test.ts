@@ -70,6 +70,27 @@ describe('judgeAudit', () => {
     expect(judgeAudit(JSON.stringify(refused)).verdict).toBe('offline');
     const lookup = { error: { code: 'ENOTFOUND', summary: 'getaddrinfo ENOTFOUND', detail: '' } };
     expect(judgeAudit(JSON.stringify(lookup)).verdict).toBe('offline');
+    // The codes of npm's fetch layer (make-fetch-happen, @npmcli/agent) for no connection or no
+    // answer in time.
+    for (const code of [
+      'ECONNRESET',
+      'ETIMEDOUT',
+      'ECONNECTIONTIMEOUT',
+      'EIDLETIMEOUT',
+      'ERESPONSETIMEOUT',
+      'ETRANSFERTIMEOUT',
+    ]) {
+      const coded = { error: { code, summary: `request failed: ${code}`, detail: '' } };
+      expect(judgeAudit(JSON.stringify(coded)).verdict, code).toBe('offline');
+    }
+    const noCode = {
+      error: { summary: 'network timeout at: https://registry.example/', detail: '' },
+    };
+    expect(judgeAudit(JSON.stringify(noCode)).verdict).toBe('offline');
+    const certificate = {
+      error: { code: 'CERT_HAS_EXPIRED', summary: 'certificate has expired', detail: '' },
+    };
+    expect(judgeAudit(JSON.stringify(certificate)).verdict).toBe('error');
   });
 
   it('fails when the registry answers with an error, whatever it says', () => {
