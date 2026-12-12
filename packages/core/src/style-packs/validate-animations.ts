@@ -8,7 +8,7 @@ import { isPlainObject } from '../field-checks.ts';
 import { EVENTS, isSceneType } from './catalogue.ts';
 import { EASING_CALLS, EASING_NAMES } from './catalogue-functions.ts';
 import type { ExprScope } from './check-scope.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { checkValue } from './properties.ts';
 

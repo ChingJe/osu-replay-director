@@ -1,5 +1,5 @@
 import { FREE_TEXT_SHADOW, FREE_TEXT_VARS, builtinManifest } from './shared.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 
 /**
  * Text the user writes, with tokens of the play (`{player}`, `{acc}`, `{pp}`…) filled in as the

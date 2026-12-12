@@ -3,7 +3,7 @@
  * kinds have (the top plays' rows write a mod in its colour too).
  */
 
-import { STYLE_PACK_LIMITS } from '../../../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
 import { cornerRadius, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';

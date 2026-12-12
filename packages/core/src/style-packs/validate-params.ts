@@ -12,7 +12,7 @@ import { isLeaderboardFilterKey } from './leaderboard-filter-options.ts';
 import { OPTION_KEY, acceptsValue } from '../styles/option-schema.ts';
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { paramSpec } from './param-spec.ts';
 import type { StyleParam } from './types.ts';

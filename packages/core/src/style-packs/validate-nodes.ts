@@ -10,7 +10,7 @@ import { dict, isThumbnailType } from './catalogue.ts';
 import { LIST_FIELDS, LIST_FIELD_SINCE, MOVE_LISTS } from './catalogue-lists.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import {
   checkAngle,

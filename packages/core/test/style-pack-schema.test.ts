@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { PACK_TYPES, validateStylePack } from '../src/style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';

@@ -15,7 +15,7 @@
  */
 
 import { STOP_FUNCTION } from './catalogue-functions.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 
 export type BinaryOp =
   '+' | '-' | '*' | '/' | '<' | '<=' | '>' | '>=' | '==' | '!=' | 'and' | 'or' | '??';

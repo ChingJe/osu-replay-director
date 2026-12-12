@@ -30,7 +30,7 @@ import type {
 } from './frame-types.ts';
 import { FONT_IDS, FONT_ROLES } from '../../theme/theme.ts';
 import type { FontId, FontRole } from '../../theme/theme.ts';
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';

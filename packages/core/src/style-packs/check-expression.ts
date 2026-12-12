@@ -24,7 +24,7 @@ import {
   RADIAL_SHAPE,
   STOP_FUNCTION,
 } from './catalogue-functions.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { checkFieldName, joinSources, requireListScope } from './check-lists.ts';
 import type { ExprScope, Usage } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';

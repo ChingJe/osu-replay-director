@@ -35,7 +35,7 @@ const functions = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-functions.ts')).href
 );
 const { STYLE_PACK_LIMIT_INFO } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-packs/limits.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/styles/style-pack-limits.ts')).href
 );
 const {
   SCENE_FIELD_TYPES,

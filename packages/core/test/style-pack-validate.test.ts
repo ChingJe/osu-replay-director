@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { ValidateOptions } from '../src/style-packs/validate.ts';
