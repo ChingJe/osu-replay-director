@@ -33,7 +33,7 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * the trees of those packs gained a hugging group (the nodes inside stand where they stood, which
  * the checks of the texts' places confirm); no other pack changed.
  */
-const PINNED_DIGEST = '4f45493b08119d3ccf1b508176d838dc7b8262b5504c70c76975c0013bd41d0c';
+const PINNED_DIGEST = '0b2a0e7ea18e8eefffc57da520a6cfac15a301673a2b4c91a9b0ce3cec175e28';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

@@ -24,8 +24,9 @@ interface Place {
   }[];
   /**
    * The ids of the groups (in the packs of `expect`) that draw their row smaller as a whole when it
-   * is wider than its room: without them as well, the problem the label's spacing fit prevents is
-   * back (the row's own fit would otherwise hide it).
+   * is wider than its room. They come off together with the label's `fitSpacing`, because the
+   * row's own fit would otherwise hide the problem; so the test shows that the two together
+   * prevent it, not that the label's `fitSpacing` alone does (the row fit would also catch these).
    */
   readonly rows?: RegExp;
   /** The combinations of fonts looked at (the theme's own when left out). */

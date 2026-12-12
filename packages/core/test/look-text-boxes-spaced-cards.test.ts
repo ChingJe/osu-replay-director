@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import type { FontId, FontRole } from '../src/theme/theme.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
+import { OFFLINE, cardFrame } from './card-fixtures.ts';
 import { lookCases } from './look-cases.ts';
 import { SPACED_EXCEPTIONS } from './look-text-boxes-spaced-allowed.ts';
 import { SPACING_READERS, designSpacingOf, extraAtWidest, unexcused } from './look-spacing.ts';
@@ -92,6 +95,33 @@ describe('the cards in a font wider than the look was made for', () => {
       expect(
         problemsWith(`builtin:playerCard.${look}`, NEWSREADER, false, ['off-name', 'mods-text']),
       ).toEqual([]);
+    });
+  }
+
+  for (const look of ['arc', 'block'] as const) {
+    it(`keep a name that fills its room clear of three wide mod chips on the ${look} card`, () => {
+      const pack = CARD_MANIFESTS.find((entry) => entry.id === `builtin:playerCard.${look}`)!;
+      const tokens = CARD_LOOKS.find((entry) => entry.id === look)!;
+      const fonts = { display: 'newsreader', body: 'newsreader', numbers: 'newsreader' } as const;
+      const theme = {
+        ...tokens.theme,
+        fonts,
+        text: { ...tokens.theme.text, letterSpacing: tokens.fitSpacing, uppercaseLabels: false },
+      };
+      const data = {
+        ...OFFLINE,
+        player: { ...OFFLINE.player, name: 'W'.repeat(15) },
+        play: { ...OFFLINE.play, mods: ['WW', 'MM', 'WM'].map((acronym) => ({ acronym })) },
+      };
+      const measuring = fontMeasurer(fonts);
+      const frame = cardFrame(pack, data, {}, pack.scene!.settle!, theme, measuring);
+      const report = checkTextBoxes(frame, { width: 1920, height: 1080 }, measuring, fonts);
+      expect(
+        report.violations
+          .filter((violation) => violation.rule === 'same-row')
+          .map((violation) => `${violation.a} | ${violation.b ?? ''}`),
+      ).toEqual([]);
+      expect(report.texts.some((box) => box.id === 'mods-text')).toBe(true);
     });
   }
 
