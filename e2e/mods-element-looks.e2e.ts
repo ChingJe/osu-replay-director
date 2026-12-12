@@ -1,6 +1,6 @@
 // End-to-end pictures of the mods element in its four looks, for a play with one mod, four mods,
 // every mod Auto offers, the widest letter spacing with capitals, and a skin's icons. Each picture
-// is a whole frame of 1920 by 1080 saved under ORD_MODS_SHOTS (or the screenshot folder), and the
+// is a whole frame of 1920 by 1080 saved in the screenshot folder, and the
 // ends of what is drawn are measured on it: with Align Right the last thing drawn ends where the
 // box does (the real font's width, not an estimate), and with Align Left the first thing starts
 // where the box does.
@@ -20,7 +20,7 @@ import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 
-const SHOTS = process.env.ORD_MODS_SHOTS ?? path.join(screenshotDir, 'mods-element');
+const SHOTS = path.join(screenshotDir, 'mods-element');
 const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 /**
  * How far before the box's right end the last pixel may be, px. A text is measured with its

@@ -16,7 +16,8 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
-import { invoke, screenshotDir } from './launch.ts';
+import { makeZip } from '../test-support/archives.ts';
+import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { ICON_SKIN, importIconSkins } from './mod-icons-skins.ts';
 import {
@@ -32,10 +33,13 @@ import {
   previewPixels,
 } from './preview-rig.ts';
 import type { Bounds } from './preview-rig.ts';
+import { waitForPlayback } from './player.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -46,7 +50,7 @@ let from = 0;
 /** The part of the video that is exported, ms. */
 const SPAN_MS = 4000;
 /** Where the pictures of the looks are kept for a look, besides the test results. */
-const SHOTS = process.env.ORD_MODS_SHOTS ?? path.join(screenshotDir, 'mods-element');
+const SHOTS = path.join(screenshotDir, 'mods-element');
 
 const INSPECTOR = '[data-studio="inspector"]';
 const ICONS_ROW = `${INSPECTOR} [data-prop="modIcons"]`;
@@ -106,44 +110,44 @@ async function chooseModIcons(value: string): Promise<void> {
   await page.click(`${ICONS_SELECT} [role="option"][data-value="${value}"]`, { timeout: 10_000 });
 }
 
-beforeAll(async () => {
-  ({ launched, page, render } = await launchWithLongMap());
-  // The play is Auto's, with HD and DT at 1.30×.
-  await page.click('[data-subtab="auto"]');
-  await page.click('[data-auto-mod="HD"]');
-  await page.click('[data-auto-mod="DT"]');
-  await page.$eval('[data-field="auto-speed"]', (input) => {
-    (input as HTMLInputElement).value = '1.3';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await importIconSkins(launched);
-  await openStudioWith(
-    page,
-    true,
-    () => undefined,
-    () => {},
-  );
-  const first = structuredClone((await savedProject(page)).project) as SavedProjectData;
-  from = onFrameGrid(playStart(first.timeline));
-  // The range of the export is marked in the project, so the studio is opened again on it.
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      project.inOut = { in: from, out: from + SPAN_MS };
-    },
-  );
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await settle();
-}, 300_000);
-
-afterAll(async () => {
-  await launched?.close();
-});
-
 describe('the mods element', () => {
+  beforeAll(async () => {
+    ({ launched, page, render } = await launchWithLongMap());
+    // The play is Auto's, with HD and DT at 1.30×.
+    await page.click('[data-subtab="auto"]');
+    await page.click('[data-auto-mod="HD"]');
+    await page.click('[data-auto-mod="DT"]');
+    await page.$eval('[data-field="auto-speed"]', (input) => {
+      (input as HTMLInputElement).value = '1.3';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await importIconSkins(launched);
+    await openStudioWith(
+      page,
+      true,
+      () => undefined,
+      () => {},
+    );
+    const first = structuredClone((await savedProject(page)).project) as SavedProjectData;
+    from = onFrameGrid(playStart(first.timeline));
+    // The range of the export is marked in the project, so the studio is opened again on it.
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.inOut = { in: from, out: from + SPAN_MS };
+      },
+    );
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await settle();
+  }, 300_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
   /** The picture of the play before the element is in the video, a second in. */
   let without: Buffer;
   let clipId = '';
@@ -279,5 +283,65 @@ describe('the mods element', () => {
       expect(identical).toBe(2);
       expect(render.errors).toEqual([]);
     }, 900_000);
+  });
+});
+
+describeWithFfmpeg('the mods element of a stable replay', () => {
+  let app: LaunchedApp;
+
+  beforeAll(async () => {
+    app = await launchApp();
+    page = app.page;
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    const osu = syntheticOsuFile('click.wav');
+    const picked = path.join(app.tempDir, 'picked');
+    await mkdir(picked, { recursive: true });
+    const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+    const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
+    await writeFile(
+      set,
+      makeZip([
+        { name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu', data: osu },
+        { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+      ]),
+    );
+    // Stable's bit for Hidden: the replay has no Classic of its own to write.
+    await writeFile(replay, syntheticReplayFile(osu, { modsBits: 8 }));
+    await answerImportDialog(app.app, [set, replay]);
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#import-button');
+    await page.click('[data-item="import-files"]');
+    await page.waitForSelector('#detail [data-replay]');
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  }, 180_000);
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('draws the replay’s one mod and no Classic, in the box above the keys', async () => {
+    const timeline = await savedTimeline(page);
+    const ms = onFrameGrid(playStart(timeline)) + 1000;
+    await settle();
+    const without = await previewPixels(page, ms);
+    await page.click('[data-tab="elements"]');
+    await page.dblclick('[data-studio="library"] [data-add="mods"]');
+    await savedWhen(page, (line) => modsOf(line).length === 1);
+    await clearSelection();
+    await settle();
+    const box = differing(without, await previewPixels(page, ms));
+    expect(box).not.toBeNull();
+    expect(box!.left).toBeGreaterThanOrEqual(BOX.x - 4);
+    expect(box!.right).toBeLessThanOrEqual(BOX.x + BOX.width + 4);
+    expect(box!.top).toBeGreaterThanOrEqual(BOX.y - 4);
+    expect(box!.bottom).toBeLessThanOrEqual(BOX.y + BOX.height + 4);
+    // One mark (HD, about 47 px wide) and no speed: with Classic there would be a second mark.
+    expect(box!.right - box!.left).toBeLessThan(70);
   });
 });
