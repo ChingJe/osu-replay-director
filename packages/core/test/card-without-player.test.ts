@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
+import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import {
@@ -90,5 +91,66 @@ describe.each(CHECKED_LOOKS)('the cards in the $tokens.id look', (look) => {
     expect(byId(auto, 'player-played')).toBeUndefined();
     // The best scores are the player's: an unknown player has none to show.
     expect(byId(unknown, 'best-scores')).toBeUndefined();
+  });
+
+  it('writes the status alone when the beatmap has no date, and draws no chevrons without a status', () => {
+    const page = ONLINE.beatmap.online!;
+    for (const status of [
+      'pending',
+      'graveyard',
+      'wip',
+      'loved',
+      'qualified',
+      'approved',
+      'ranked',
+    ] as const) {
+      for (const rankedDate of [null, page.rankedDate]) {
+        const data: SceneData = {
+          ...AUTO_ON_WEBSITE,
+          beatmap: { ...AUTO_ON_WEBSITE.beatmap, online: { ...page, status, rankedDate } },
+        };
+        const frame = settled('beatmapCard', look, data);
+        const text = textOf(frame, 'ranked-text');
+        const name = `${status} ${rankedDate === null ? 'without' : 'with'} a date`;
+        expect(text, name).toBeDefined();
+        expect(text!.toLowerCase().startsWith(status), name).toBe(true);
+        expect(text!.endsWith(' '), name).toBe(false);
+        expect(byId(frame, 'ranked-top'), name).toBeDefined();
+      }
+    }
+    const noPage = settled('beatmapCard', look, {
+      ...ONLINE,
+      beatmap: { ...ONLINE.beatmap, online: null },
+    });
+    expect(byId(noPage, 'ranked-top')).toBeUndefined();
+  });
+
+  it('draws the typed rank and pp of the clip for Auto and for an unknown player', () => {
+    const typed = { globalRank: 1234, pp: 5678 };
+    for (const [name, data] of [
+      ['Auto', AUTO_ON_WEBSITE],
+      ['an unknown player', UNKNOWN_PLAYER],
+      ['no API', OFFLINE],
+    ] as const) {
+      const card = sceneDataForCard(data, { player: typed });
+      const frame = settled('playerCard', look, card);
+      expect(byId(frame, 'banner'), name).toBeDefined();
+      expect(byId(frame, 'banner-offline'), name).toBeUndefined();
+      expect(textOf(frame, 'global-rank'), name).toContain('1,234');
+      // Without them the card is the title bar, whatever a clip beside it has typed.
+      expect(byId(settled('playerCard', look, data), 'banner-offline'), name).toBeDefined();
+    }
+    // The results card writes the typed figures for an unknown player; Auto keeps its own line.
+    const line = settled('results', look, sceneDataForCard(UNKNOWN_PLAYER, { player: typed }));
+    expect(textOf(line, 'player-line')).toContain('1,234');
+    expect(byId(line, 'player-played')).toBeUndefined();
+    const auto = settled('results', look, sceneDataForCard(AUTO_ON_WEBSITE, { player: typed }));
+    expect(byId(auto, 'player-line')).toBeUndefined();
+  });
+
+  it('says offline only when the website gave neither the player nor the beatmap', () => {
+    expect(byId(settled('results', look, OFFLINE), 'figures-offline')).toBeDefined();
+    expect(byId(settled('results', look, UNKNOWN_PLAYER), 'figures-offline')).toBeUndefined();
+    expect(byId(settled('results', look, ONLINE), 'figures-offline')).toBeUndefined();
   });
 });

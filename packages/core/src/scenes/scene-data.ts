@@ -4,9 +4,9 @@
  * draws the card on a 1920x1080 canvas at any instant of the scene (`sceneTime`). The built-in
  * card styles are packs like any other (the results card also covers a failed play).
  *
- * Without the osu! API (or a player the website has) the online fields are null and the elements that need them are not
- * drawn (nothing shows an empty box); a hint to connect the API is shown by the application,
- * never in the video.
+ * Without the osu! API, for Auto and for a player the website does not have, the online fields
+ * are null and the elements that need them are not drawn (nothing shows an empty box); a hint to
+ * connect the API is shown by the application, never in the video.
  */
 
 import type { ReplayGrade } from '../api-library.ts';

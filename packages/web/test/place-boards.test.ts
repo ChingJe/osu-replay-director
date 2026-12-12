@@ -312,7 +312,9 @@ describe('the judgement of a card', () => {
 
   it('judges a play of an unknown player alike before the boards are loaded and after', () => {
     const { timeline, a } = twoCards();
-    const card = cardOf(timeline, a);
+    // A card with best scores of its own draws them (and so a place) whoever the player is; this
+    // one has none.
+    const { topPlays: _own, ...card } = cardOf(timeline, a);
     // The data of a player the website does not have has no online part, whether or not a board
     // is loaded (see `sceneOnline`), so the data made when the playback starts and the preview's
     // are judged alike: no place for the play.
@@ -321,8 +323,8 @@ describe('the judgement of a card', () => {
       player: { ...ONLINE.player, online: null },
       online: null,
     };
-    expect(cardPlaceJudge(unknown)(card)).toBe(false);
+    expect(cardPlaceJudge(unknown)(card as SceneClip)).toBe(false);
     // A known player is judged by what the data says.
-    expect(cardPlaceJudge(ONLINE)(card)).toBe(true);
+    expect(cardPlaceJudge(ONLINE)(card as SceneClip)).toBe(true);
   });
 });

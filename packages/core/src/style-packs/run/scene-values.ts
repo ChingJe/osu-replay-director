@@ -26,7 +26,7 @@ import {
 import { shownTopPlays } from '../../scenes/top-plays-shown.ts';
 import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
-import { playerValues, shownPlace } from '../../scenes/player-values.ts';
+import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
 import { playerPictureValue } from './player-picture.ts';
 import { topPlayHasCover, topPlayRank } from '../../scenes/scene-pictures.ts';
@@ -143,10 +143,9 @@ function topPlayLists(
   data: SceneData,
   icons: ModIconLookup | null,
 ): { rows: Item[]; mods: Item[]; first: number } {
-  const { online } = data;
-  if (online === null) return { rows: [], mods: [], first: 0 };
-  const now = topPlaysNow(data);
   const shown = shownTopPlays(data);
+  if (data.online === null && shown.rows.length === 0) return { rows: [], mods: [], first: 0 };
+  const now = topPlaysNow(data);
   const index = shown.index;
   const scores = shown.rows.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
   const entries: {
@@ -273,7 +272,10 @@ export function sceneValues(
     listed.some((mod) => mod.icon !== undefined),
   );
   set('play.modBadges', modBadgeItems(data, icons));
-  set('scene.online', data.online !== null);
+  set(
+    'scene.online',
+    data.online !== null || typedWebsiteValues(data.player.overrides, data.topPlays),
+  );
   set('online.topPlayIndex', data.online === null ? null : shownTopPlays(data).index);
   set('online.previousFirst.name', first?.user.username ?? null);
   set('online.previousFirst.pp', first?.pp ?? null);
@@ -344,7 +346,10 @@ export function sceneValues(
   set('play.judgements.total', judgementTotal(data));
   set('play.judgements.used', judgements.filter((item) => item.count > 0).length);
   set('online.topPlays', topPlays.rows);
-  set('online.topPlays.first', data.online === null ? null : topPlays.first);
+  set(
+    'online.topPlays.first',
+    data.online === null && topPlays.rows.length === 0 ? null : topPlays.first,
+  );
   set('online.topPlays.mods', topPlays.mods.slice(0, STYLE_PACK_LIMITS.sceneTopPlayMods));
   return values;
 }

@@ -129,6 +129,12 @@ Version 3 also adds the icons of mods: each item of a list of mods (`play.modLis
 pack reads `item.icon` gets the **Mod icons** row in the inspector. `play.hasModIcons` says whether
 any mod of the play has an icon.
 
+From 0.3.0 `scene.online` is true when the website gave the play's player, or when the clip has a
+value typed for a profile figure (a rank, the profile's pp, a cover…); it is no longer true just
+because a leaderboard was loaded, so for Auto and for a player the website does not have it is
+false. The beatmap's website data (`beatmap.status.text`, `beatmap.favourites`…) does not depend
+on it.
+
 A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
 says that the pack needs a newer version.
 

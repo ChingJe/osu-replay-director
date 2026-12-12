@@ -34,9 +34,9 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * the checks of the texts' places confirm); no other pack changed. Recorded again when the
  * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
  * the extreme set's play without a website player (its beatmap is the website's) changed, by
- * drawing the status.
+ * drawing the status and, on its results card, no longer saying `offline`.
  */
-const PINNED_DIGEST = '6528a1cc34b595045943bb6fe9061c97fabc92b67c490d48f8282f0cd1e57896';
+const PINNED_DIGEST = '57027fd4db11a2988d3750cefdc7c307b7e2ccd4cd9511307f84908351e4eeaa';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

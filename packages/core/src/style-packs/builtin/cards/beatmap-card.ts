@@ -291,7 +291,7 @@ function rankedStatus(context: PartContext): StyleNode {
           },
           cardText(context, {
             id: 'ranked-text',
-            text: '{beatmap.status.text} {beatmap.rankedDate.text}',
+            text: "{beatmap.status.text + (beatmap.rankedDate.text != null ? ' ' + beatmap.rankedDate.text : '')}",
             y: 2,
             size: 22,
             weight: 700,
