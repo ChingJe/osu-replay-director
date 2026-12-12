@@ -1,0 +1,52 @@
+/** What a set says about its mods element: the marks, the speed and the icons. */
+
+/**
+ * The mods element: each mod of the play is a mark, in a row from the left, with the speed
+ * written after them when it is not the speed of the speed mod. Sizes are px of the box's
+ * natural height, 40.
+ */
+export interface ModsTokens {
+  /** The size and weight of a mod's acronym; the speed is written in the same size. */
+  readonly size: number;
+  readonly weight: number;
+  /** The space between two marks. */
+  readonly gap: number;
+  /** The room at each side of an acronym inside its plate (the lean of a slanted plate comes on top). */
+  readonly padding: number;
+  readonly shape: ModsPlate | ModsLine;
+  readonly speed: ModsSpeed;
+  /** What a mod is when the clip chose a skin: the icon's height and the badge of a mod without one. */
+  readonly icons: ModsIcons;
+}
+
+/** A mark on a plate: a colour, rounded corners, or leaning sides (`lean` px each end of a slanted plate). */
+export interface ModsPlate {
+  readonly kind: 'plate';
+  readonly fill: string;
+  readonly radius: number;
+  readonly lean: number;
+}
+
+/** A mark that is the acronym alone, with a thin rule between two of them. */
+export interface ModsLine {
+  readonly kind: 'line';
+  readonly rule: string;
+}
+
+/**
+ * The speed after the mods: `ink` writes it in the set's ink, `accent` in the accent colour,
+ * `block` on a block in the accent. `lead` is the space before it; `weight` its weight.
+ */
+export interface ModsSpeed {
+  readonly kind: 'ink' | 'accent' | 'block';
+  readonly weight: number;
+  readonly lead: number;
+  /** The room at each side of the speed on its block (`block` only). */
+  readonly padding: number;
+}
+
+export interface ModsIcons {
+  readonly height: number;
+  /** The plate of a mod the skin has no icon for, and the ink and weight its acronym is written in. */
+  readonly badge: { readonly fill: string; readonly ink: string; readonly weight: number };
+}

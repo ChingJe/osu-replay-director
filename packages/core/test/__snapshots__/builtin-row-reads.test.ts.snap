@@ -67,6 +67,8 @@ builtin:combo.arc
 builtin:hitError.arc
   hitError.marks: item.fade item.offset
 builtin:pp.arc
+builtin:mods.arc
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block
@@ -85,6 +87,8 @@ builtin:combo.block
 builtin:hitError.block
   hitError.marks: item.fade item.offset
 builtin:pp.block
+builtin:mods.block
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:health.hairline
 builtin:playerInfo.hairline
 builtin:stars.hairline
@@ -103,6 +107,8 @@ builtin:combo.hairline
 builtin:hitError.hairline
   hitError.marks: item.fade item.offset
 builtin:pp.hairline
+builtin:mods.hairline
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:health.arcade
 builtin:playerInfo.arcade
 builtin:stars.arcade
@@ -121,6 +127,8 @@ builtin:combo.arcade
 builtin:hitError.arcade
   hitError.marks: item.fade item.offset
 builtin:pp.arcade
+builtin:mods.arcade
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image

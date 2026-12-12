@@ -19,7 +19,7 @@ const rect = (type: string, id: string, at = state('normal')): RectFrame =>
   find<RectFrame>(draw(type, at), id)!;
 
 describe('the Block packs', () => {
-  it('are named Block, one for each of the twelve elements, and none has a shadow option', () => {
+  it('are named Block, one for each of the thirteen elements, and none has a shadow option', () => {
     const manifests = setManifests(BLOCK_TOKENS);
     expect(manifests.map((manifest) => manifest.id).sort()).toEqual(
       [
@@ -30,6 +30,7 @@ describe('the Block packs', () => {
         'hitError',
         'keys',
         'leaderboard',
+        'mods',
         'playerInfo',
         'pp',
         'score',

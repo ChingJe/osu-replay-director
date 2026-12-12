@@ -78,7 +78,7 @@ describe('the letter spacing the built-in styles were made for', () => {
 });
 
 describe('the styles looked at with the letters spaced wide', () => {
-  it('are the ones that read the theme letter spacing: the cards, 17 packs of the sets and 13 standalone styles', () => {
+  it('are the ones that read the theme letter spacing: the cards, 21 packs of the sets and 13 standalone styles', () => {
     const ids = [...SPACING_READERS];
     const standalone = spacedStandalonePacks().map(({ manifest }) => manifest.id);
     expect(standalone.sort()).toEqual([
@@ -104,7 +104,7 @@ describe('the styles looked at with the letters spaced wide', () => {
         /\.(arc|block|hairline|arcade)$/.test(id) &&
         !/^builtin:(playerCard|beatmapCard|results)\./.test(id),
     );
-    expect(sets).toHaveLength(19);
+    expect(sets).toHaveLength(23);
   });
 
   it('include a style that reads it, whoever writes it', () => {

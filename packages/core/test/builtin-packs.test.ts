@@ -69,7 +69,7 @@ describe('the built-in style packs', () => {
       'builtin:text.plain',
       'builtin:image.plain',
       'builtin:health.avatar',
-      // Then the sets, each with the twelve information elements in the order of the generators.
+      // Then the sets, each with its elements in the order of the generators.
       ...SET_MANIFESTS.map((manifest) => manifest.id),
       // And the cards of the scenes.
       ...CARD_MANIFESTS.map((manifest) => manifest.id),

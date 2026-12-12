@@ -116,6 +116,18 @@ export const HAIRLINE_TOKENS: SetTokens = {
     breakFlash: 'text',
   },
   units: { bpm: '', pp: 'pp' },
+  mods: {
+    size: 26,
+    weight: 400,
+    gap: 0,
+    padding: 14,
+    shape: { kind: 'line', rule: 'alpha(var(--ink), 0.35)' },
+    speed: { kind: 'accent', weight: 400, lead: 14, padding: 0 },
+    icons: {
+      height: 36,
+      badge: { fill: 'alpha(theme.text, 0.14)', ink: 'var(--ink)', weight: 500 },
+    },
+  },
   scoreSeparator: 'comma',
   capitals: false,
   displayFace: true,

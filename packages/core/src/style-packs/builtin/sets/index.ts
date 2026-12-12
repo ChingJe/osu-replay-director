@@ -1,5 +1,5 @@
 /**
- * The built-in sets of styles. A set has one pack for each of the twelve information elements,
+ * The built-in sets of styles. A set has one pack for each of its thirteen elements,
  * all drawn in the same boxes (`geometry.ts`), named after the set; the sets differ in their
  * tokens (`tokens.ts`) and in how each generator draws its element.
  */
@@ -16,6 +16,7 @@ import { SET_ELEMENT_TYPES } from './geometry.ts';
 import type { SetElementType } from './geometry.ts';
 import { hitErrorSet } from './hit-error.ts';
 import { keysSet } from './keys.ts';
+import { modsSet } from './mods.ts';
 import { leaderboardSet } from './leaderboard.ts';
 import { playerInfoSet } from './player-info.ts';
 import { strainGraphSet } from './strain-graph.ts';
@@ -29,7 +30,7 @@ export const SETS: readonly SetTokens[] = [
   ARCADE_TOKENS,
 ];
 
-/** The generator of each of the twelve elements. */
+/** The generator of each of the elements of a set. */
 const GENERATORS: Readonly<Record<SetElementType, (tokens: SetTokens) => StylePackManifest>> = {
   health: healthSet,
   playerInfo: playerInfoSet,
@@ -43,9 +44,10 @@ const GENERATORS: Readonly<Record<SetElementType, (tokens: SetTokens) => StylePa
   combo: comboSet,
   hitError: hitErrorSet,
   pp: ppSet,
+  mods: modsSet,
 };
 
-/** The twelve packs of a set, in the order of the elements. */
+/** The packs of a set, in the order of the elements. */
 export function setManifests(tokens: SetTokens): StylePackManifest[] {
   return SET_ELEMENT_TYPES.map((type) => GENERATORS[type](tokens));
 }

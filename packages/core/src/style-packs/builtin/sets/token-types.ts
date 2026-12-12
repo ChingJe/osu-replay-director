@@ -6,6 +6,7 @@
 
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { LookId } from '../cards/tokens.ts';
+import type { ModsTokens } from './mods-tokens.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
 export interface TypeRamp {
@@ -773,6 +774,7 @@ export interface SetTokens {
   readonly health: HealthTokens;
   readonly strainGraph: StrainGraphTokens;
   readonly counters: CounterTokens;
+  readonly mods: ModsTokens;
   /** The units written after the tempo and the pp, with the space before them if there is one. */
   readonly units: { readonly bpm: string; readonly pp: string };
   /** The separator of the score's thousands, which its option starts with. */

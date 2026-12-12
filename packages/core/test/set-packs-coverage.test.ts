@@ -11,7 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { BuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { LAYOUT_BOXES, SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import {
+  LAYOUT_BOXES,
+  PRESET_ELEMENT_TYPES,
+  SET_BOXES,
+} from '../src/style-packs/builtin/sets/geometry.ts';
 import type { SetBox } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
@@ -60,6 +64,9 @@ describe('the layout presets of the sets', () => {
       combo: [560, 1000, 240, 56],
       hitError: [816, 1000, 288, 56],
       pp: [1120, 1000, 240, 56],
+      // The mods: in the right column, above the keys, as high as the strain graph's top, with
+      // the keys' right edge. No layout preset places them; the user adds them.
+      mods: [1604, 206, 296, 40],
     });
     // The layout presets' boxes: the three side blocks are 316 wide on both sides, and the
     // leaderboard is 1.06 times its natural height, which spaces its rows about 50 px apart.
@@ -76,6 +83,7 @@ describe('the layout presets of the sets', () => {
       combo: [560, 1000, 240, 56],
       hitError: [816, 1000, 288, 56],
       pp: [1120, 1000, 240, 56],
+      mods: [1604, 206, 296, 40],
     });
     const packs = new Map(checkedPacks().map((entry) => [entry.manifest.id, entry.manifest]));
     for (const id of PRESET_IDS) {
@@ -106,7 +114,7 @@ describe('the layout presets of the sets', () => {
   it('draw the side blocks at the scale their height gives them, the other elements at their own', () => {
     for (const { manifest } of checkedPacks()) {
       const type = manifest.type;
-      const fills = ['strainGraph', 'leaderboard', 'keys'].includes(type);
+      const fills = ['strainGraph', 'leaderboard', 'keys', 'mods'].includes(type);
       expect(manifest.box.resize === 'fill', manifest.id).toBe(fills);
     }
   });
@@ -138,8 +146,10 @@ describe('the layout presets of the sets', () => {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
       const placed = presetElements(preset).filter((element) => !GAME_ELEMENTS.has(element.id));
       expect(placed.map((element) => element.type).sort()).toEqual(
-        Object.keys(LAYOUT_BOXES).sort(),
+        [...PRESET_ELEMENT_TYPES].sort(),
       );
+      // The mods are not in any of them: a layout preset is stored as it is.
+      expect(placed.map((element) => element.type)).not.toContain('mods');
       for (const { id: name, rect } of placed) {
         const box = rect!;
         expect(box.x, name).toBeGreaterThanOrEqual(0);

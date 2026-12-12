@@ -1,5 +1,5 @@
 /**
- * Every set of styles in `SETS` is whole: it has its theme, its layout preset and its twelve
+ * Every set of styles in `SETS` is whole: it has its theme, its layout preset and its
  * packs, and the checks of the sets (snapshots, boxes) include all of them. A set added to
  * `SETS` that lacks one of these fails here, so that no set goes unchecked.
  */
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
-import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import { PRESET_ELEMENT_TYPES, SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { SETS, SET_MANIFESTS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import { CHECKED_SETS, checkedPacks } from './set-pack-states.ts';
 
@@ -22,8 +22,10 @@ describe('the sets of styles', () => {
     }
   });
 
-  it('have each their layout preset, with the twelve packs of the set', () => {
+  it('have each their layout preset, with the packs of the set', () => {
     const types = Object.keys(SET_BOXES).sort();
+    // The layout preset of a set places every element but the ones it leaves out for the user to add.
+    const placedTypes = [...PRESET_ELEMENT_TYPES].sort();
     for (const tokens of SETS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
       expect(preset, tokens.id).toBeDefined();
@@ -34,7 +36,7 @@ describe('the sets of styles', () => {
       const own = savedElementClips(preset!.parts.tracks).filter((element) =>
         element.styleId.endsWith(`.${tokens.id}`),
       );
-      expect(own.map((element) => element.type).sort(), tokens.id).toEqual(types);
+      expect(own.map((element) => element.type).sort(), tokens.id).toEqual(placedTypes);
       expect(
         setManifests(tokens)
           .map((manifest) => manifest.type)
