@@ -109,8 +109,7 @@ through its own renderers and not through the compositor of the export) at fixed
 `cutAtMs` and `secondSkin` cut the play in two skins and `at` lists the moments (ms into the play). The pictures are kept in
 `test-results/e2e/default-frames`. A stored project file that the app cannot use is rebuilt from the defaults; a case that
 opens one fails when that happens or when its clips are not the file's. The skin of the failure effect on the play screen is
-not covered: the effect runs on the real clock and its end hides the play. `e2e/playback-history.e2e.ts` is the standing
-check that the play screen draws a moment the same however it was reached; it needs no local data.
+not covered: the effect runs on the real clock and its end hides the play.
 
 ## Versions and releases
 
