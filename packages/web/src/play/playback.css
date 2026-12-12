@@ -379,7 +379,7 @@ body[data-manual='open'] .playback {
 .auto-mods-pop {
   display: grid;
   gap: var(--space-3);
-  width: min(380px, calc(100vw - 16px));
+  width: min(480px, calc(100vw - 16px));
   max-width: none;
   padding: var(--space-3);
   overflow-y: auto;
@@ -399,8 +399,4 @@ body[data-manual='open'] .playback {
   color: var(--color-text-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.auto-mods-pop .auto-picker__values {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

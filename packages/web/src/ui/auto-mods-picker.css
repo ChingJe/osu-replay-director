@@ -5,15 +5,17 @@
   gap: var(--space-3);
 }
 
+/* The eight mods always share one row, whatever the width. */
 .auto-picker__mods {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
 }
 
 .auto-mod {
-  min-width: 44px;
+  min-width: 0;
   height: 28px;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface-2);
@@ -29,14 +31,17 @@
   color: var(--mc-text, var(--color-text));
 }
 
+/* The speed stays on one line: the slider is what gives way. */
 .auto-speed {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  white-space: nowrap;
 }
 
 .auto-speed input {
   flex: 1;
+  min-width: 48px;
   max-width: 260px;
   accent-color: var(--color-accent-fill);
 }
@@ -49,7 +54,7 @@
 
 .auto-picker__values {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.5fr);
   gap: var(--space-2);
 }
 
@@ -57,10 +62,13 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-1-5);
-  padding: 6px 10px;
+  min-width: 0;
+  padding: 6px 8px;
   border-radius: var(--radius-panel);
   background: var(--color-surface-2);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .auto-value__key {
