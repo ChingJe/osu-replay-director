@@ -42,6 +42,8 @@ export interface ModChipsSpec {
    * that would otherwise show through them. The other kinds of chip are filled already.
    */
   readonly backing?: string;
+  /** The plain chips are drawn smaller as a whole when they come out wider than `width`. */
+  readonly fitsWidth?: boolean;
 }
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
@@ -177,19 +179,22 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
     layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
     item: content,
   });
-  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this. Chips
-  // that come out wider than the estimate says (letters wider than two capitals of the look's
-  // font) are drawn smaller as a whole, towards the end of the row they stand at, so that the row
-  // never takes more than its width.
-  const chips: StyleNode = {
-    type: 'group',
-    id: `${spec.id}-fit`,
-    visible: 'play.hasModIcons != true',
-    hug: true,
-    fitWidth: spec.width,
-    origin: [ROW_ORIGIN[spec.align], '50%'],
-    children: [row(spec.id, undefined, chipOf(spec.id))],
-  };
+  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this. With
+  // `fitsWidth`, chips that come out wider than the estimate says (letters wider than two capitals
+  // of the look's font) are drawn smaller as a whole, towards the end of the row they stand at,
+  // so that the row never takes more than its width.
+  const chips: StyleNode =
+    spec.fitsWidth === true
+      ? {
+          type: 'group',
+          id: `${spec.id}-fit`,
+          visible: 'play.hasModIcons != true',
+          hug: true,
+          fitWidth: spec.width,
+          origin: [ROW_ORIGIN[spec.align], '50%'],
+          children: [row(spec.id, undefined, chipOf(spec.id))],
+        }
+      : row(spec.id, 'play.hasModIcons != true', chipOf(spec.id));
   return [chips, iconRow(spec, { size, fitting, rowHeight, chip: chipOf(`${spec.id}-badge`) })];
 }
 
