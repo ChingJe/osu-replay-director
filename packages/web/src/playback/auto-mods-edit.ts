@@ -6,13 +6,46 @@
 import {
   approachPreempt,
   approachRateOfPreempt,
+  beatmapTempo,
   clockRate,
+  lastObjectEnd,
   overallDifficultyOfWindow,
   processBeatmap,
 } from '@ord/core';
-import type { AppliedMod, Beatmap } from '@ord/core';
+import type { AppliedMod, Beatmap, ProcessedBeatmap } from '@ord/core';
 import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../library/auto-mods.ts';
 import type { AutoModAcronym } from '../library/auto-mods.ts';
+
+/** The mods that change what a beatmap is processed to; the speed only changes the clock. */
+function processingKey(mods: readonly AppliedMod[]): string {
+  return mods
+    .map((mod) => mod.acronym)
+    .filter((acronym) => acronym !== 'DT' && acronym !== 'NC' && acronym !== 'HT')
+    .sort()
+    .join(',');
+}
+
+/** The processed beatmaps made so far, by beatmap and mods; a beatmap's entry goes with it. */
+const processedBeatmaps = new WeakMap<Beatmap, Map<string, ProcessedBeatmap>>();
+
+/**
+ * `beatmap` processed for `mods`. Dragging the speed asks for the same beatmap over and over: the
+ * speed does not change what it is processed to, so it is made once for the other mods.
+ */
+export function processedFor(beatmap: Beatmap, mods: readonly AppliedMod[]): ProcessedBeatmap {
+  let made = processedBeatmaps.get(beatmap);
+  if (made === undefined) {
+    made = new Map();
+    processedBeatmaps.set(beatmap, made);
+  }
+  const key = processingKey(mods);
+  let processed = made.get(key);
+  if (processed === undefined) {
+    processed = processBeatmap(beatmap, { mods });
+    made.set(key, processed);
+  }
+  return processed;
+}
 
 /** The settings a difficulty plays with under some mods, as the Auto tab compares them. */
 export interface ModdedSettings {
@@ -33,7 +66,7 @@ export function moddedSettings(
   mods: readonly AppliedMod[],
   base: { readonly bpm: number | null; readonly lengthMs: number },
 ): ModdedSettings {
-  const difficulty = processBeatmap(beatmap, { mods }).difficulty;
+  const difficulty = processedFor(beatmap, mods).difficulty;
   const rate = clockRate(mods);
   const window = 80 - 6 * difficulty.overallDifficulty;
   return {
@@ -88,4 +121,29 @@ export function withAutoSpeed(mods: readonly AppliedMod[], speed: number): Appli
         : mod,
     ),
   );
+}
+
+/**
+ * What the picker compares a beatmap with: its settings with no mods, its main tempo and the end
+ * of its last object (the studio has no library entry to read the length from).
+ */
+export function pickerBaseOf(beatmap: Beatmap): {
+  readonly cs: number;
+  readonly ar: number;
+  readonly od: number;
+  readonly hp: number;
+  readonly bpm: number | null;
+  readonly lengthMs: number;
+} {
+  const processed = processedFor(beatmap, []);
+  const { difficulty } = processed;
+  const lengthMs = lastObjectEnd(processed.hitObjects);
+  return {
+    cs: difficulty.circleSize,
+    ar: difficulty.approachRate,
+    od: difficulty.overallDifficulty,
+    hp: difficulty.hpDrainRate,
+    bpm: beatmapTempo(beatmap.timingPoints, lengthMs).main,
+    lengthMs,
+  };
 }
