@@ -16,6 +16,7 @@ import { previewPixels } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio, savedElementClip, savedElementClips } from './studio-elements.ts';
 import { stillBox } from './layout.ts';
+import { rulerBox, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -81,9 +82,8 @@ async function elementShowing(name: string): Promise<string> {
 
 /** Puts the playhead at video time `ms` (a click on the ruler). */
 async function playheadAt(ms: number): Promise<void> {
-  const lane = await page.locator('[data-lane="ruler"]').boundingBox();
-  const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
-  await page.mouse.click(lane!.x + ms * px, lane!.y + lane!.height / 2);
+  const lane = await rulerBox(page);
+  await page.mouse.click(await xOfTime(page, ms), lane.y + lane.height / 2);
 }
 
 it('draws a picture added from the Media tab, over a card and over the play', async () => {
