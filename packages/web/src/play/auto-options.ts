@@ -1,7 +1,7 @@
 /**
- * Auto in the player and in the studio: its mods and speed (shown only: the library chooses what a
- * new project starts with, a project keeps its own), the cursor style menu and the "Auto options"
- * button of the top bar, the natural cursor's panel they open, and the regeneration of the play
+ * Auto in the player and in the studio: its mods and speed (a label in the player; the studio's
+ * `Mods` button changes the project's, see `AutoModsControl`), the cursor style menu and the "Auto
+ * options" button of the top bar, the natural cursor's panel they open, and the regeneration of the play
  * whenever a choice changes. Changes come fast while a slider is dragged: they are gathered for
  * `SETTLE_MS`, and while the frames for one choice are worked out (in a worker, see
  * `AutoGenerator`) newer changes wait for it and only the latest is played.
@@ -15,7 +15,8 @@ import type { AutoSettings } from '../prefs/prefs.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';
-import { autoModsText } from '../playback/auto-play.ts';
+import { AutoModsControl } from './auto-mods-control.ts';
+import type { AutoModsControlConfig } from './auto-mods-control.ts';
 import { LatestRun } from './latest-run.ts';
 import { NATURAL_PANEL_ID, NaturalPanel } from './natural-panel.ts';
 
@@ -33,10 +34,28 @@ export interface AutoOptionsConfig {
   readonly generator: AutoGenerator;
   /** The settings changed (to remember them). */
   onChange(settings: AutoSettings): void;
+  /** The studio's Mods picker applied other mods (settings with them): the project's, as a step of its own. */
+  onMods(settings: AutoSettings): void;
+  /** What the Mods picker compares and measures with. */
+  readonly picker: Pick<AutoModsControlConfig, 'base' | 'beatmap' | 'video'>;
   /** Frames for the latest choice are ready to play. */
   onFrames(frames: GameFrame[]): void;
   /** The panel opened or closed (the picture's area changes). */
   onPanel(open: boolean): void;
+}
+
+/**
+ * What a play shown with `current` needs to show `next`: nothing when they are the same; the
+ * cursor worked out again when only the cursor differs; and, when the mods differ, nothing here:
+ * the mods are part of what the playback is loaded with, so it is loaded again, and working the
+ * cursor out with the old mods would only waste the time.
+ */
+export function autoChange(
+  current: AutoSettings,
+  next: AutoSettings,
+): 'none' | 'regenerate' | 'reload' {
+  if (JSON.stringify(current.mods) !== JSON.stringify(next.mods)) return 'reload';
+  return JSON.stringify(current) === JSON.stringify(next) ? 'none' : 'regenerate';
 }
 
 export class AutoOptions {
@@ -49,6 +68,7 @@ export class AutoOptions {
   private readonly button: HTMLButtonElement;
   private readonly panel: NaturalPanel;
   private settings: AutoSettings;
+  private readonly modsControl: AutoModsControl;
   private readonly regeneration: LatestRun<{ frames: GameFrame[]; ms: number }>;
   private open = false;
   private timer = 0;
@@ -94,20 +114,12 @@ export class AutoOptions {
       },
     });
     this.host = el('div', { class: 'natural-panel-host' }, [this.panel.element]);
-    const mods = el(
-      'span',
-      {
-        class: 'badge',
-        attrs: {
-          tabindex: '0',
-          'data-tip':
-            "Auto's mods and speed. The library's Auto tab sets them for the playback screen and for new projects; a project keeps its own",
-          'data-player': 'auto-mods',
-        },
-      },
-      [autoModsText(this.settings.mods)],
-    );
-    this.controls = [mods, this.cursorSelect.element, this.button];
+    this.modsControl = new AutoModsControl({
+      ...config.picker,
+      mods: this.settings.mods,
+      onApply: (mods) => config.onMods({ ...this.settings, mods }),
+    });
+    this.controls = [this.modsControl.element, this.cursorSelect.element, this.button];
     this.regeneration = new LatestRun(
       async () => {
         const started = performance.now();
@@ -144,9 +156,15 @@ export class AutoOptions {
     this.config.onPanel(shown);
   }
 
+  /** The studio opened or closed: its top bar has the Mods button, the player's a label. */
+  setStudio(open: boolean): void {
+    this.modsControl.setStudio(open);
+  }
+
   dispose(): void {
     this.regeneration.dispose();
     clearTimeout(this.timer);
+    this.modsControl.dispose();
     this.cursorSelect.destroy();
     this.panel.destroy();
   }
@@ -154,10 +172,11 @@ export class AutoOptions {
   /**
    * Shows and plays `settings`, which something else set (an undo of the project's, a layout
    * preset applied to it): the menu, the panel and the play follow. Nothing when they are these
-   * already.
+   * already, and nothing when the mods are not the ones this play was loaded with: the playback
+   * is loaded again for those, and working the cursor out here would use the old mods.
    */
   apply(settings: AutoSettings): void {
-    if (JSON.stringify(settings) === JSON.stringify(this.settings)) return;
+    if (autoChange(this.settings, settings) !== 'regenerate') return;
     this.settings = settings;
     this.cursorSelect.setValue(settings.cursor.style);
     this.panel.setSettings(settings);

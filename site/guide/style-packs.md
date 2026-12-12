@@ -127,7 +127,9 @@ Version 3 also adds the icons of mods: each item of a list of mods (`play.modLis
 `icon.aspect` when the clip chose a skin that has an icon for the mod, and `item.modStart` and
 `item.modEnd` of a leaderboard row say where its mods are in `leaderboard.rowMods`. A clip whose
 pack reads `item.icon` gets the **Mod icons** row in the inspector. `play.hasModIcons` says whether
-any mod of the play has an icon.
+any mod of the play has an icon. `rate.normal` is the rate the play's speed mod has when it is not
+set to a rate of its own (1.5 with DT or NC, 0.75 with HT or DC, 1 without one), so that a pack of
+type `mods` can write the speed (`1.30×`) when `rate` is not equal to it.
 
 From 0.3.0 `scene.online` is true when the website gave the play's player, or when the clip has a
 value typed for a profile figure (a rank, the profile's pp, a cover…); it is no longer true just

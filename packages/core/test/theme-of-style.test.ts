@@ -1,4 +1,4 @@
-// Which styles come with a theme: the sixty-four styles of the four sets, and no other.
+// Which styles come with a theme: the sixty-eight styles of the four sets, and no other.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
@@ -51,7 +51,7 @@ const IN_NO_SET = [
   'builtin:health.avatar',
 ];
 
-/** The sixteen kinds that have a style in each of the four sets: twelve HUD elements, the cards and the thumbnail. */
+/** The seventeen kinds that have a style in each of the four sets: thirteen HUD elements, the cards and the thumbnail. */
 const KINDS = [
   'health',
   'playerInfo',
@@ -65,6 +65,7 @@ const KINDS = [
   'combo',
   'hitError',
   'pp',
+  'mods',
   'playerCard',
   'beatmapCard',
   'results',
@@ -72,12 +73,12 @@ const KINDS = [
 ];
 
 describe('themeOfStyle', () => {
-  it('gives each of the sixty-four styles of the four sets the theme of its set', () => {
+  it('gives each of the sixty-eight styles of the four sets the theme of its set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = KINDS.flatMap((kind) =>
       ['arc', 'block', 'hairline', 'arcade'].map((set) => [`builtin:${kind}.${set}`, set] as const),
     );
-    expect(expected).toHaveLength(64);
+    expect(expected).toHaveLength(68);
     for (const [id, set] of expected) {
       expect(ids, id).toContain(id);
       expect(themeOfStyle(id), id).toBe(set);
@@ -87,7 +88,7 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(64);
+    expect(sets).toHaveLength(68);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

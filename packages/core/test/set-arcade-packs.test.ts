@@ -38,7 +38,7 @@ const lit = (row: readonly PolygonFrame[]): number =>
   row.filter((chip) => chip.fill !== null && 'a' in chip.fill && chip.fill.a === 1).length;
 
 describe('the Arcade packs', () => {
-  it('are named Arcade, one for each of the twelve elements, with a hard shadow on their text', () => {
+  it('are named Arcade, one for each of the thirteen elements, with a hard shadow on their text', () => {
     const manifests = setManifests(ARCADE_TOKENS);
     expect(manifests.map((manifest) => manifest.id).sort()).toEqual(
       [
@@ -49,6 +49,7 @@ describe('the Arcade packs', () => {
         'hitError',
         'keys',
         'leaderboard',
+        'mods',
         'playerInfo',
         'pp',
         'score',

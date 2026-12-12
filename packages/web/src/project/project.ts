@@ -46,7 +46,7 @@ import {
   buildEditTimeline,
   firstLooksOf,
   editTimelineProblem,
-  fitTimelineToPlay,
+  fitTimelineToPlayWithMap,
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
@@ -391,7 +391,22 @@ function inOutWithin(marks: InOut, end: number): InOut {
     : { in: start, out: stop };
 }
 
-/** How a project's time line came to be. */
+/**
+ * `marks` taken through `map` (a fit of the time line they were set on) and kept within a video
+ * of `end` ms: the marks of a time line whose rate changed, kept on their beatmap time.
+ */
+export function marksThrough(marks: InOut, map: (t: number) => number, end: number): InOut {
+  return inOutWithin(movedMarks(marks, map), end);
+}
+
+/** `marks` at the video times `map` takes them to. */
+function movedMarks(marks: InOut, map: (t: number) => number): InOut {
+  return {
+    in: marks.in === null ? null : map(marks.in),
+    out: marks.out === null ? null : map(marks.out),
+  };
+}
+
 /**
  * How a project's time line came to be: `kept` as stored, `fitted` to a play that changed, `new`
  * for a project with none, `rebuilt` made again because the stored one could not be used.
@@ -487,7 +502,13 @@ export function projectOf(
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
   gameplayDim: number,
-): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
+): {
+  project: StudioProject;
+  origin: TimelineOrigin;
+  notes: string[];
+  /** Where a video time of the stored time line went in the fitted one (the identity for the same rate); absent for a time line made new. */
+  map?: (t: number) => number;
+} {
   const { look, kept, tracks: laidTracks, auto } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
@@ -546,20 +567,25 @@ export function projectOf(
     // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
     // file is not written because of it; it is written with them at the next save.
     const read = withClipSkins(stored, currentStyles());
-    const timeline = fitTimelineToPlay(read, facts);
+    const fit = fitTimelineToPlayWithMap(read, facts);
+    const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
     return {
       project: {
         ...look,
         auto,
         timeline: same ? read : timeline,
-        inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
+        // A play at another rate moves the marks with the clips they lie over.
+        inOut: same
+          ? kept.inOut
+          : inOutWithin(movedMarks(kept.inOut, fit.map), timelineEnd(timeline)),
         // A time line fitted to the play sounds different: its measure is made again.
         loudness: same ? kept.loudness : null,
         media: kept.media,
       },
       origin: same ? 'kept' : 'fitted',
       notes,
+      map: fit.map,
     };
   } catch (error) {
     // Only a time line that does not pass or fit is made again (made by another version, edited

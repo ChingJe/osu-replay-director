@@ -130,7 +130,7 @@ describe('the built-in presets', () => {
     expect(show.scenes.playerCard[0]!.styleId).toBe('builtin:playerCard.arc');
     for (const theme of themesOf(show)) expect(theme).toEqual(DIRECTOR_THEME);
 
-    // A set: the twelve information elements, each in the pack of its type, with the cards of its look.
+    // A set: the information elements (not the mods, which a user adds), each in the pack of its type, with the cards of its look.
     for (const tokens of SETS) {
       const shown = applyBuiltinLayoutPreset(preset(`builtin:${tokens.id}`), BUILTIN_STYLES);
       expect(

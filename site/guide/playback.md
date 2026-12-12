@@ -78,8 +78,12 @@ For an Auto play, the top bar also changes the cursor style, and the play is wor
 once. The menu and the **Auto options** panel change the Auto play of the project you have open, as a
 step you can undo in the studio; the default cursor in **Settings → Playback → Default Auto cursor**
 is only what a new project starts with. The mods are the project's too: it took the library's Auto
-tab when it was made and keeps its own after that, whatever the defaults become. With the Natural cursor, **Auto
-options** opens its panel:
+tab when it was made and keeps its own after that, whatever the defaults become. In the studio, the
+**Mods** button of the top bar opens the same picker as the library's Auto tab, with the video's
+length before and after; **Apply** writes the mods to the project, loads the play again and fits the
+timeline to it (what lies over the play stays on the same moment of the beatmap, the beatmap's
+video follows the new speed unless you changed its speed), and one **Undo** brings it all back.
+With the Natural cursor, **Auto options** opens its panel:
 
 - **Cursor feel** sets every option at once: Conservative (the default), Like players, Smooth,
   Snappy or Loose.

@@ -17,6 +17,7 @@ import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
 import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
+import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -315,6 +316,45 @@ export const PACK_STATES: readonly PackState[] = [
         mods: ['HDHRDT', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
       })),
     },
+  },
+  // The mods element: a play with one mod, with a speed of its own, with the icons of a skin (the
+  // mod without an icon is a badge) and with no mod at all; and the row at each end of its box.
+  { name: 'mods-one', only: ['mods'], values: { 'play.modList': [{ acronym: 'HD' }] } },
+  {
+    name: 'mods-speed',
+    only: ['mods'],
+    values: {
+      'play.modList': [{ acronym: 'HD' }, { acronym: 'DT' }],
+      rate: 1.3,
+      'rate.normal': 1.5,
+    },
+  },
+  {
+    name: 'mods-icons',
+    only: ['mods'],
+    values: {
+      'play.modList': [
+        { acronym: 'HD', icon: modIconRef('skin:a', 'HD'), 'icon.aspect': 22 / 17 },
+        { acronym: 'CL' },
+        { acronym: 'DT', icon: modIconRef('skin:a', 'DT'), 'icon.aspect': 22 / 17 },
+      ],
+      'play.hasModIcons': true,
+      rate: 1.3,
+      'rate.normal': 1.5,
+    },
+  },
+  { name: 'mods-none', only: ['mods'], values: { 'play.modList': [] } },
+  {
+    name: 'mods-left',
+    only: ['mods'],
+    values: { rate: 1.3, 'rate.normal': 1.5 },
+    params: { align: 'left' },
+  },
+  {
+    name: 'mods-center',
+    only: ['mods'],
+    values: { rate: 1.3, 'rate.normal': 1.5 },
+    params: { align: 'center' },
   },
   // A leaderboard that follows the play: at the top of the list, scrolled, in the middle of a swap
   // (the play's row passes a score 150 ms into 300), below the last score the website gave, with

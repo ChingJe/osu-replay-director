@@ -73,7 +73,8 @@ the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and
 Mods that cannot go together replace each other: EZ and HR, and DT, NC and HT. The
 choices are remembered. They are the defaults: a new project takes them when it is made and from
 then on keeps its own mods and cursor (see [Playback](/guide/playback#skin-and-cursor)). A difficulty
-that already has a project plays with that project's mods.
+that already has a project plays with that project's mods; to change those, use **Mods** in the
+studio's top bar.
 
 Every object of an Auto play is a 300, and the same settings always give the same play.
 

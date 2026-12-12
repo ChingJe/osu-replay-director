@@ -1,6 +1,6 @@
 /**
  * The pieces every set of styles writes the same way: a manifest, a line of text, a label, a
- * leaning plate. A set is one look for all twelve information elements: one pack of each element
+ * leaning plate. A set is one look for all its elements: one pack of each element
  * type, named after the set (`score.arc`, `combo.arc`), drawn in the boxes of `geometry.ts` so
  * that the packs of different sets can be mixed on one layout. What the sets differ in is the
  * tokens of `token-types.ts`; each element type has one generator (`sets/<type>.ts`) that takes

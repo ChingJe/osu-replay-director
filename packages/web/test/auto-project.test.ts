@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks, NATURAL_PRESETS } from '@ord/core';
-import type { LayoutPresetParts, ProjectMeta, ProjectPlay } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { builtinSceneLooks, NATURAL_PRESETS, parseBeatmap, processBeatmap } from '@ord/core';
+import type { AppliedMod, LayoutPresetParts, ProjectMeta, ProjectPlay } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, timelineEnd } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { AutoSettings, Prefs } from '../src/prefs/prefs.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
@@ -20,11 +20,25 @@ import {
   prefsFromParts,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
+import { AUTO_MODS_STEP_LABEL, AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
+import { autoChange } from '../src/play/auto-options.ts';
+import { AutoModsVideo } from '../src/play/auto-mods-video.ts';
+import { playFactsOf } from '../src/export/play-facts.ts';
+import { autoRules } from '../src/playback/auto-play.ts';
+import type { PlayData } from '../src/playback/load.ts';
+import { playRange } from '../src/playback/playback-setup.ts';
+import { osuFile } from '../../../test-support/osu-file.ts';
 import { flushProjects, loadStoredProject } from '../src/project/project-files.ts';
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { FACTS, LOAD_LOOK, editContext, loadProject, newState } from './project-fixtures.ts';
+import {
+  FACTS,
+  LOAD_LOOK,
+  editContext,
+  loadProject,
+  loadStart,
+  newState,
+} from './project-fixtures.ts';
 import type { PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 
@@ -251,6 +265,143 @@ describe('a project host', () => {
     expect(state.committed.auto).toBeNull();
   });
 
+  it('keeps the In and Out marks on their beatmap time through the mods, an undo and a redo', async () => {
+    savePrefs(withSettings({ ...SETTINGS, mods: [] }));
+    const fast: PlayFacts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
+    const fastLook = { ...LOAD_LOOK, autoMods: [{ acronym: 'DT' }] };
+    const first = await opened(AUTO_PLAY);
+    hosts.push(first.made);
+    const { made, state } = first;
+    const play = state.committed.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'playfield')!;
+    // Beatmap ms into the play, as the marks lie over it at each rate.
+    const into = (video: number, start: number, rate: number): number => (video - start) * rate;
+    state.setInOut({ in: play.start + 2000, out: play.start + 6000 });
+    const reload = (facts: PlayFacts, look: typeof LOAD_LOOK) =>
+      made.attach(facts, context, look, loadStart(made));
+    state.commit({ auto: { ...state.committed.auto!, mods: [{ acronym: 'DT' }] } }, 'Auto mods');
+    const applied = reload(fast, fastLook);
+    // The playhead goes with the beatmap: inside the play, before it and after it.
+    const wasStart = play.start;
+    const wasEnd = play.start + (FACTS.play.end - FACTS.play.start);
+    expect(applied.videoMap(wasStart + 3000) - (wasStart + 3000 / 1.5)).toBeCloseTo(0, 0);
+    expect(applied.videoMap(1000)).toBe(1000);
+    expect(
+      applied.videoMap(wasEnd + 500) - (wasStart + (wasEnd - wasStart) / 1.5 + 500),
+    ).toBeCloseTo(0, 0);
+    const startNow = () =>
+      state.committed.timeline.video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.kind === 'playfield')!.start;
+    const marks = () => state.committed.inOut;
+    expect(into(marks().in!, startNow(), 1.5)).toBeCloseTo(2000, 0);
+    expect(into(marks().out!, startNow(), 1.5)).toBeCloseTo(6000, 0);
+    // The user moves a mark before the undo (300 ms of this video, 450 ms of the beatmap).
+    state.setInOut({ in: marks().in! + 300, out: marks().out! });
+    state.undo();
+    const undone = reload(FACTS, LOAD_LOOK);
+    expect(undone.videoMap(startNow() + 2000) - (startNow() + 3000)).toBeCloseTo(0, 0);
+    expect(into(marks().in!, startNow(), 1)).toBeCloseTo(2450, 0);
+    expect(into(marks().out!, startNow(), 1)).toBeCloseTo(6000, 0);
+    state.redo();
+    reload(fast, fastLook);
+    expect(into(marks().in!, startNow(), 1.5)).toBeCloseTo(2450, 0);
+    expect(into(marks().out!, startNow(), 1.5)).toBeCloseTo(6000, 0);
+    // Not a step of the history: the three steps are the commit only.
+    state.undo();
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('does not move the playhead when the rate stays', async () => {
+    const { made, state } = await opened(AUTO_PLAY);
+    hosts.push(made);
+    state.commit({ layoutPresetId: 'edited' }, 'Edit');
+    const again = made.attach(FACTS, context, LOAD_LOOK, loadStart(made));
+    for (const t of [0, 1234.567, 99_999]) expect(again.videoMap(t)).toBe(t);
+  });
+
+  it('ends up as long as the picker promised, with clips over and across the play, Skip intro and failure settings', async () => {
+    const skip = { ...DEFAULT_PREFS.playback, skipIntro: true };
+    savePrefs({ ...withSettings({ ...SETTINGS, mods: [] }), playback: skip });
+    const parsed = parseBeatmap(
+      osuFile({
+        difficulty: { HPDrainRate: 5, CircleSize: 4, OverallDifficulty: 8, ApproachRate: 9 },
+        timingPoints: ['0,500,4,1,0,70,1,0'],
+        hitObjects: [
+          '100,100,9000,1,0,0:0:0:0:',
+          '200,100,15000,1,0,0:0:0:0:',
+          '300,100,24000,1,0,0:0:0:0:',
+        ],
+      }),
+    );
+    const songLength = 60_000;
+    const dataFor = (mods: AppliedMod[]) =>
+      ({
+        parsed,
+        beatmap: processBeatmap(parsed, { mods }),
+        backgroundUrl: null,
+      }) as never as PlayData;
+    const factsFor = (mods: AppliedMod[]) => {
+      const data = dataFor(mods);
+      const rules = autoRules(mods);
+      const { startTime } = playRange(data, rules);
+      return playFactsOf({ data, rules, startTime, songLength }, true, null);
+    };
+    const failing = {
+      ...DEFAULT_TIMELINE_RULES,
+      failure: { ...DEFAULT_TIMELINE_RULES.failure, effectMs: 2500 },
+    };
+    const made = new ProjectHost(
+      { play: AUTO_PLAY },
+      builtinSceneLooks(),
+      () => failing,
+      () => 1000 / 60,
+      (open) =>
+        startNewProject(
+          open,
+          { scenes: builtinSceneLooks(), autoPlay: true, prefs: loadPrefs() },
+          { source: () => Promise.resolve(null) },
+        ),
+      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+    );
+    hosts.push(made);
+    await made.ready();
+    const none = factsFor([]);
+    const look = { ...LOAD_LOOK, skipIntro: true };
+    const { state } = made.attach(none, context, look);
+    // A clip that covers the play and one across its end, besides what a new project has.
+    const timeline = structuredClone(state.committed.timeline);
+    const track = timeline.video.find((t) => t.clips.some((c) => c.kind === 'element'))!;
+    const model = track.clips.find((c) => c.kind === 'element')!;
+    const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
+    const playEnd = play.start + (none.play.end - none.play.start);
+    const extra = (id: string, start: number, duration: number) => {
+      const clip = structuredClone(model);
+      Object.assign(clip, { id, start, duration, replay: null });
+      timeline.video.push({ ...structuredClone(track), id: `t-${id}`, clips: [clip] });
+    };
+    extra('cover', play.start, playEnd - play.start);
+    extra('across', playEnd - 3000, 9000);
+    state.commit({ timeline }, 'Clips');
+    const mods: AppliedMod[] = [
+      { acronym: 'HR' },
+      { acronym: 'DT', settings: { speed_change: 1.3 } },
+    ];
+    const promised = new AutoModsVideo({
+      data: dataFor([]),
+      songLength,
+      skipIntro: () => true,
+      timeline: () => state.committed.timeline,
+    }).lengthWith(mods);
+    const wasEnd = timelineEnd(state.committed.timeline);
+    state.commit({ auto: { ...state.committed.auto!, mods } }, 'Auto mods');
+    made.attach(factsFor(mods), context, { ...look, autoMods: mods }, loadStart(made));
+    expect(promised).not.toBeNull();
+    expect(promised).not.toBe(wasEnd);
+    expect(timelineEnd(state.committed.timeline)).toBe(promised);
+  });
+
   it('keeps what the project has when it is opened again, whatever the settings are', async () => {
     savePrefs(withSettings(SETTINGS));
     const first = await opened(AUTO_PLAY);
@@ -405,6 +556,85 @@ describe('the Auto options in the studio', () => {
 
   it('do nothing before the studio has a project', () => {
     expect(() => new AutoCommit(() => null).set(SETTINGS)).not.toThrow();
+    expect(() => new AutoCommit(() => null).setMods(SETTINGS)).not.toThrow();
+  });
+});
+
+describe('the mods Apply writes in the studio', () => {
+  const projectWith = (auto: AutoSettings) => ({ ...loadProject('k', builtinSceneLooks()), auto });
+  const seed = (value: number): AutoSettings => ({
+    ...SETTINGS,
+    cursor: { ...SETTINGS.cursor, seed: value },
+  });
+  const modded = (auto: AutoSettings): AutoSettings => ({
+    ...auto,
+    mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
+  });
+
+  it('are a step of their own, called Auto mods, and the settings stay as they are', () => {
+    const before = loadPrefs();
+    const state = newState(projectWith(SETTINGS));
+    new AutoCommit(() => state).setMods(modded(SETTINGS));
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+    expect(AUTO_MODS_STEP_LABEL).toBe('Auto mods');
+    expect(loadPrefs()).toBe(before);
+    state.undo();
+    expect(state.committed.auto).toEqual(SETTINGS);
+    state.redo();
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+  });
+
+  it('do not join the cursor step a moment before them: one undo brings back the mods only', () => {
+    let at = 0;
+    const state = newState(projectWith(SETTINGS));
+    const commit = new AutoCommit(
+      () => state,
+      () => at,
+    );
+    commit.set(seed(5));
+    at += 100;
+    commit.setMods(modded(seed(5)));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(seed(5));
+    expect(state.undoLabel).toBe(AUTO_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(SETTINGS);
+  });
+
+  it('are not joined by a cursor change a moment after them', () => {
+    let at = 0;
+    const state = newState(projectWith(SETTINGS));
+    const commit = new AutoCommit(
+      () => state,
+      () => at,
+    );
+    commit.setMods(modded(SETTINGS));
+    at += 100;
+    commit.set(modded(seed(9)));
+    expect(state.undoLabel).toBe(AUTO_STEP_LABEL);
+    state.undo();
+    expect(state.committed.auto).toEqual(modded(SETTINGS));
+    expect(state.undoLabel).toBe(AUTO_MODS_STEP_LABEL);
+  });
+
+  it('leave another project alone', () => {
+    const a = newState(projectWith(SETTINGS));
+    const b = newState(projectWith(SETTINGS));
+    new AutoCommit(() => a).setMods(modded(SETTINGS));
+    expect(b.committed.auto).toEqual(SETTINGS);
+  });
+});
+
+describe('what a play needs when its Auto settings are replaced', () => {
+  it('is nothing for the same settings, the cursor for another cursor, and a reload for other mods', () => {
+    const other = { ...SETTINGS, cursor: { ...SETTINGS.cursor, seed: 3 } };
+    expect(autoChange(SETTINGS, { ...SETTINGS })).toBe('none');
+    expect(autoChange(SETTINGS, other)).toBe('regenerate');
+    expect(autoChange(SETTINGS, { ...SETTINGS, mods: [] })).toBe('reload');
+    // The cursor does not decide it when the mods differ.
+    expect(autoChange(SETTINGS, { ...other, mods: [{ acronym: 'FL' }] })).toBe('reload');
   });
 });
 

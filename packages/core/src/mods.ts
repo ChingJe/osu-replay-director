@@ -166,6 +166,19 @@ export function clockRate(mods: Iterable<AppliedMod>): number {
 }
 
 /**
+ * The clock rate the speed mod `clockRate` goes by has when it is not set to a rate of its own:
+ * 1.5 for DT and NC, 0.75 for HT and DC, and 1 without a speed mod. `clockRate` equals it exactly
+ * when the play runs at the speed its mod is known by.
+ */
+export function normalClockRate(mods: Iterable<AppliedMod>): number {
+  for (const mod of mods) {
+    const range = SPEED_MODS.get(canonicalAcronym(mod.acronym));
+    if (range) return range.fallback;
+  }
+  return 1;
+}
+
+/**
  * The factor the speed mods among `mods` apply to the music's frequencies
  * (1 = pitch kept). The music's rate is their clock rate (`clockRate`); a
  * viewer's own playback speed changes the tempo only, so watching slowed
