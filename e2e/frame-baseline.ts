@@ -42,13 +42,10 @@ export interface ScreenSpec {
   /** Moments to pause at, ms into the play. */
   readonly at: readonly number[];
   /**
-   * The failure effect's style (a failed play), set in the export settings before the project is
-   * made (the play screen makes its effect from them): `freeze` keeps the play visible where it ends.
-   */
-  readonly failureStyle?: 'classic' | 'freeze';
-  /**
    * For a failed play: plays from a second before the failure to the end of the failure effect
-   * (which runs in real time and stays where it ends) and takes the picture there.
+   * and takes the picture there. The effect runs in real time (the screen cannot be paused in it)
+   * and stays where it ends; the play has sunk and faded by then, so the picture tells whether
+   * the effect and the screen under it are drawn, not in which skin the play was.
    */
   readonly failureEnd?: boolean;
 }

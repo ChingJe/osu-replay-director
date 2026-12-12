@@ -107,8 +107,9 @@ first replaces the skin a stored project file names, the second goes to the part
 names the clips that opening a stored project file drops or adds (the studio fits a file to the play it opens with, and the
 check that the file opened demands exactly those), and `screen` pauses the studio's play screen (the playback view, which
 draws the play through its own renderers and not through the compositor of the export) at fixed moments and hashes its
-picture: `cutAtMs` and `secondSkin` cut the play in two skins, `failSkin` and `failureStyle` give the failure effect a skin
-and a style, `at` lists the moments (ms into the play) and `failureEnd` plays the failure effect to where it stops. The
+picture: `cutAtMs` and `secondSkin` cut the play in two skins, `failSkin` gives the failure effect a skin, `at` lists the
+moments (ms into the play) and `failureEnd` plays the failure effect to where it stops (it runs in real time, so the screen
+cannot be paused inside it). The
 pictures are kept in `test-results/e2e/default-frames`. `e2e/playback-history.e2e.ts` is the standing check that the play
 screen draws a moment the same however it was reached; it needs no local data.
 
