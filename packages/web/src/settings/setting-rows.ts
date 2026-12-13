@@ -418,6 +418,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-beatmap-video',
   },
   {
+    id: 'beatmap-storyboard',
+    category: 'playback',
+    label: 'Beatmap storyboard',
+    description: 'New projects get the beatmap’s storyboard as a clip above the background.',
+    keywords: 'beatmap storyboard sprites animation osb background',
+    help: 'settings-beatmap-storyboard',
+  },
+  {
     id: 'cursor-size',
     category: 'playback',
     label: 'Cursor size',

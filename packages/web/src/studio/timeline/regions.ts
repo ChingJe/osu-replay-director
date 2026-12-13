@@ -72,7 +72,11 @@ export function blackRegions(timeline: Readonly<EditTimeline>, end: number): Spa
         ? []
         : track.clips
             .filter(
-              (clip) => !clip.disabled && clip.kind !== 'element' && clip.kind !== 'background',
+              (clip) =>
+                !clip.disabled &&
+                clip.kind !== 'element' &&
+                clip.kind !== 'background' &&
+                clip.kind !== 'storyboard',
             )
             .map((clip) => ({ start: clip.start, end: clipEnd(clip, timeline.clockRate) })),
     ),

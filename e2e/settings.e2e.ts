@@ -381,6 +381,7 @@ describe('the settings screen', () => {
       ignoreBeatmapSkin: true,
       skipIntro: false,
       beatmapVideo: true,
+      beatmapStoryboard: true,
     });
     expect((prefs.volume as { master: number }).master).toBe(70);
     expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');

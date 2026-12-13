@@ -35,6 +35,7 @@ import { PlayerSounds } from './player-sounds.ts';
 import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
+import { addStoryboardToNewProject } from './new-project-storyboard.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
@@ -291,6 +292,12 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   };
   // A new project gets the beatmap's video when the setting says so (it arrives when imported).
   if (attached.origin === 'new') {
+    addStoryboardToNewProject({
+      state: attached.state,
+      data,
+      prefs: loadPrefs,
+      layoutPresets: options.layoutPresets,
+    });
     void addBeatmapVideoToNewProject({
       state: attached.state,
       data,

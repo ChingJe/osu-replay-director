@@ -72,6 +72,7 @@ export function laneWidth(model: Pick<ViewModel, 'axis' | 'end'>): number {
 function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
   switch (clip.kind) {
     case 'background':
+    case 'storyboard':
       return 'bg';
     case 'playfield':
     case 'gameplayAudio':
