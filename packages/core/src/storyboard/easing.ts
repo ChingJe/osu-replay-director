@@ -9,46 +9,6 @@
  * same: C#'s `--time * time * time + 1` decrements first, so it is `(time - 1)³ + 1`.
  */
 
-/** The names of the easings in the order of their numbers. */
-export const EASING_NAMES = [
-  'None',
-  'Out',
-  'In',
-  'InQuad',
-  'OutQuad',
-  'InOutQuad',
-  'InCubic',
-  'OutCubic',
-  'InOutCubic',
-  'InQuart',
-  'OutQuart',
-  'InOutQuart',
-  'InQuint',
-  'OutQuint',
-  'InOutQuint',
-  'InSine',
-  'OutSine',
-  'InOutSine',
-  'InExpo',
-  'OutExpo',
-  'InOutExpo',
-  'InCirc',
-  'OutCirc',
-  'InOutCirc',
-  'InElastic',
-  'OutElastic',
-  'OutElasticHalf',
-  'OutElasticQuarter',
-  'InOutElastic',
-  'InBack',
-  'OutBack',
-  'InOutBack',
-  'InBounce',
-  'OutBounce',
-  'InOutBounce',
-  'OutPow10',
-] as const;
-
 const ELASTIC_CONST = (2 * Math.PI) / 0.3;
 const ELASTIC_CONST2 = 0.3 / 4;
 const BACK_CONST = 1.70158;

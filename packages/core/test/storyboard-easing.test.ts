@@ -1,6 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { EASING_NAMES, applyEasing } from '../src/storyboard/easing.ts';
+import { applyEasing } from '../src/storyboard/easing.ts';
 import { EASING_TABLE, EASING_TABLE_XS } from './storyboard-easing-table.ts';
+
+/** The names of the easings in the order of their numbers. */
+const EASING_NAMES = [
+  'None',
+  'Out',
+  'In',
+  'InQuad',
+  'OutQuad',
+  'InOutQuad',
+  'InCubic',
+  'OutCubic',
+  'InOutCubic',
+  'InQuart',
+  'OutQuart',
+  'InOutQuart',
+  'InQuint',
+  'OutQuint',
+  'InOutQuint',
+  'InSine',
+  'OutSine',
+  'InOutSine',
+  'InExpo',
+  'OutExpo',
+  'InOutExpo',
+  'InCirc',
+  'OutCirc',
+  'InOutCirc',
+  'InElastic',
+  'OutElastic',
+  'OutElasticHalf',
+  'OutElasticQuarter',
+  'InOutElastic',
+  'InBack',
+  'OutBack',
+  'InOutBack',
+  'InBounce',
+  'OutBounce',
+  'InOutBounce',
+  'OutPow10',
+] as const;
 
 describe('the storyboard easings', () => {
   it('has a name for each of the 36 numbers', () => {
