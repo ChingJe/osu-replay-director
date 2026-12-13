@@ -99,6 +99,7 @@
   --color-group-custom: #c6a2ff;
   --color-group-scene: #efc659;
   --color-group-background: #b39ad0;
+  --color-group-storyboard: #c8925a;
   --color-guide: #ff4fd8;
   /* timeline relations: selection uses the accent; a link and a group have colours of their own */
   --color-link: #ff9a5c;
