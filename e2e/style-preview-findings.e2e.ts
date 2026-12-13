@@ -30,15 +30,13 @@ const withoutNumbers = (findings: readonly string[]): string[] =>
   findings.map((finding) => finding.replace(/-?\d+\.\d+/g, '#'));
 
 /**
- * What the rule finds in the built-in styles as they are today: real flaws of the styles (a text
- * that overlaps another, or reaches out of its plate or box by a pixel or more), kept here as data
- * so that a new one shows and a fixed one is taken off the list. The command lists them all.
+ * What the rule finds in the built-in styles as they are today, kept here as data so that a new
+ * one shows and a fixed one is taken off the list. The command lists them all. These stay: a name
+ * is made smaller to fit and never cut, however small that is; the full-combo line of the classic
+ * pp is under its box, as a higher box would move the styles in saved layouts; and the widest
+ * possible name beside a score of ten digits touches it by a pixel or two.
  */
 const KNOWN_STYLE_FINDINGS: string[] = [
-  'builtin:combo.classic, start: same-row: value and suffix: "0" and "x" overlap by 2.4 across',
-  'builtin:combo.classic, combo-break: same-row: value and suffix: "0" and "x" overlap by 2.4 across',
-  'builtin:combo.classic, big-numbers: outside-pack: suffix: "x" [206.3, 40.4] to [228.3, 84.4] sticks out of 220x86 by 8.3',
-  'builtin:combo.small, big-numbers: outside-pack: label-text: "Combo" [116.4, 12.2] to [162.7, 28.2] sticks out of 160x34 by 2.7',
   'builtin:pp.classic, ordinary: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:pp.classic, combo-break: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:pp.classic, low-health: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
@@ -46,9 +44,6 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:pp.classic, big-numbers: outside-pack: fc: "FC 1,300" [122.4, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:pp.classic, cjk-names: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:leaderboard.avatar, long-names: same-row: grade and value: "S" and "9,996,999" overlap by 1.7 across',
-  'builtin:playerInfo.classic, long-names: outside-pack: name: "WWWWWWWWWWWWWWW" [76.0, 8.0] to [450.4, 38.0] sticks out of 300x72 by 150.4',
-  'builtin:keys.hairline, big-numbers: squashed: count-1: "99999" [228.0, 9.5] to [280.0, 28.5] is shrunk to 0.53',
-  'builtin:keys.hairline, big-numbers: squashed: count-2: "99999" [228.0, 65.5] to [280.0, 84.5] is shrunk to 0.53',
   'builtin:playerCard.arc, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1129.3, 304.2] is shrunk to 0.47',
   'builtin:playerCard.hairline, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
@@ -66,8 +61,6 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
     'cards/results, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
   ],
   hairline: [
-    'styles/keys, big-numbers: squashed: count-1: "99999" [228.0, 9.5] to [280.0, 28.5] is shrunk to 0.53',
-    'styles/keys, big-numbers: squashed: count-2: "99999" [228.0, 65.5] to [280.0, 84.5] is shrunk to 0.53',
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   ],
   'no-hud': [

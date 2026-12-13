@@ -10,6 +10,11 @@ const NAME_Y = 24;
 const DETAILS_Y = 54;
 /** The width of the box. */
 const BOX_WIDTH = 300;
+/**
+ * How wide the name and the line under it may be: from where the text starts to the box's edge,
+ * less a margin.
+ */
+const TEXT_ROOM = BOX_WIDTH - TEXT_X - 4;
 
 /** A tag on the second line (the country code, a mod): its size and the gap after it. */
 const TAG = { width: 30, height: 18, radius: 4, gap: 6 } as const;
@@ -90,7 +95,7 @@ function detailsWithIcons(): StyleNode {
     hug: true,
     // The line is as wide as its icons are: when they do not fit the box it is drawn smaller as a whole.
     origin: [0, '50%'],
-    fitWidth: BOX_WIDTH - TEXT_X - 4,
+    fitWidth: TEXT_ROOM,
     layout: { direction: 'row', gap: TAG.gap },
     children: [
       tag('country-line', 0, '{player.country}', COUNTRY_TAG, {
@@ -217,14 +222,20 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           weight: 800,
           colour: AVATAR_TEXT,
         },
-        widgetText({
-          id: 'name',
-          text: '{player.name}',
-          x: TEXT_X,
-          y: NAME_Y,
-          size: 24,
-          weight: 700,
-        }),
+        {
+          ...widgetText({
+            id: 'name',
+            text: '{player.name}',
+            x: TEXT_X,
+            y: NAME_Y,
+            size: 24,
+            weight: 700,
+          }),
+          // A name is never cut: one wider than its room is made smaller, evenly, to end inside
+          // the box.
+          maxWidth: TEXT_ROOM,
+          shrink: 'both',
+        },
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
           visible: 'player.country != null and play.hasModIcons != true',
         }),

@@ -107,7 +107,10 @@ const PLACES: readonly Place[] = [
   {
     name: 'the unit of the speed of a key',
     ids: /^speed-unit-\d$/,
-    expect: [{ pack: 'builtin:keys.hairline', rule: 'same-row', a: 'speed-unit-1', b: 'count-1' }],
+    // The unit ends before the count (`endBefore`), so nothing runs into anything without its
+    // `fitSpacing` either; the property stays because it keeps the unit drawn as it was at a wide
+    // letter spacing, smaller rather than squeezed in width.
+    expect: [],
   },
   {
     name: 'the label of a rank of the player info with blocks',
@@ -118,6 +121,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the label of the small combo',
     ids: /^label-text$/,
+    rows: /^line$/,
     expect: [{ pack: 'builtin:combo.small', rule: 'outside-pack', a: 'label-text' }],
   },
   {

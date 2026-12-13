@@ -1,8 +1,16 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { READABLE_SHRINK } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
+
+/**
+ * The gap the speed's unit keeps before a count that reaches into its room, px: no more than the
+ * room left between them when the count fills its column, so that ordinary counts leave the unit
+ * as it was.
+ */
+const UNIT_GAP = 1;
 
 /**
  * A place `x` px from the box's left edge in the natural box, as it is in the box that is drawn:
@@ -179,14 +187,21 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
       ...(tokens.keys.speedUnit === null
         ? []
         : [
-            setLabel(tokens, {
-              id: `speed-unit-${index}`,
-              visible: 'var(--bpm)',
-              text: 'bpm',
-              fitsSpacing: true,
-              x: fromLeft(tokens.keys.speedUnit.x),
-              y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
-            }),
+            {
+              ...setLabel(tokens, {
+                id: `speed-unit-${index}`,
+                visible: 'var(--bpm)',
+                text: 'bpm',
+                fitsSpacing: true,
+                x: fromLeft(tokens.keys.speedUnit.x),
+                y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
+                shrink: 'x',
+                minShrink: READABLE_SHRINK,
+              }),
+              // A count too long for its column reaches into the room before it (see the count):
+              // the unit gives way, squeezed in width to end before the count.
+              endBefore: { node: `count-${index}`, gap: UNIT_GAP },
+            } satisfies StyleNode,
           ]),
       ...(bar === null
         ? shape.kind === 'chips'
@@ -214,9 +229,12 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         size: count.size,
         weight: tokens.numberWeight,
         tabular: true,
-        // A long count (five digits) shrinks evenly into its column instead of running into the speed.
+        // A long count (five digits) shrinks evenly into its column instead of running into the
+        // speed. Where the speed's unit stands before the column, a count that would be squashed
+        // there keeps the least readable size and reaches into the unit's room instead.
         maxWidth: count.width - count.inset,
         shrink: 'both',
+        ...(tokens.keys.speedUnit === null ? {} : { minShrink: READABLE_SHRINK }),
       }),
       ...(count.labelDrop === null
         ? []
