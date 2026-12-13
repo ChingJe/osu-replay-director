@@ -119,12 +119,12 @@ describe('checking a style folder', () => {
     await put(folder, {
       ...framedFiles(),
       'notes.txt': 'hi',
-      'images/Frame.PNG': 'x',
+      'images/Other.PNG': 'x',
       'deep/er/file.png': 'x',
     });
     const lines = (await checkStyleTarget(folder)).problems.map(folderProblemText);
     expect(lines).toContain('notes.txt: has no place in a style pack');
-    expect(lines).toContain('images/Frame.PNG: has no place in a style pack');
+    expect(lines).toContain('images/Other.PNG: has no place in a style pack');
     expect(lines).toContain('deep/er/file.png: has no place in a style pack');
   });
 
