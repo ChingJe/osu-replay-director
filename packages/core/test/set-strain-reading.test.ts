@@ -43,6 +43,7 @@ describe.each(BAR_SETS)('the %s strain bars', (_name, tokens, readingColour) => 
     (find<GroupFrame>(draw('strainGraph', at(params)), id)?.children ?? []) as RectFrame[];
 
   it('stand the reading segment on top of each bar, the height of its part of the total', () => {
+    const whole = children('bars', { showReading: false });
     const bars = children('bars');
     const segments = children('reading-bars');
     expect(bars).toHaveLength(4);
@@ -51,13 +52,35 @@ describe.each(BAR_SETS)('the %s strain bars', (_name, tokens, readingColour) => 
     const parts = [0.2, 0.4, 0.6];
     const totals = [0.8, 1, 0.6];
     [0, 1, 3].forEach((section, i) => {
-      const bar = bars[section]!;
       const segment = segments[i]!;
+      const bar = whole[section]!;
       expect(segment.x).toBe(bar.x);
       expect(segment.width).toBe(bar.width);
-      expect(segment.y).toBeCloseTo(bar.y, 9);
-      expect(segment.height).toBeCloseTo(bar.height * (parts[i]! / totals[i]!), 9);
+      expect(segment.y).toBe(bar.y);
+      expect(segment.height).toBe(Math.round(bar.height * (parts[i]! / totals[i]!)));
     });
+  });
+
+  it('start a played bar where its reading segment ends, and keep a bar not played whole', () => {
+    const whole = children('bars', { showReading: false });
+    const bars = children('bars');
+    const [first, second, last] = children('reading-bars');
+    // Played (the play is at 0.4): the bar under the segment, edge to edge, down to the base.
+    for (const [bar, segment, all] of [
+      [bars[0]!, first!, whole[0]!],
+      [bars[1]!, second!, whole[1]!],
+    ] as const) {
+      expect(bar.y).toBe(segment.y + segment.height);
+      expect(bar.y + bar.height).toBe(all.y + all.height);
+    }
+    // Played without reading, and not played yet: the whole bar, as with the reading off.
+    expect(bars[2]).toEqual(whole[2]);
+    expect(bars[3]).toEqual(whole[3]);
+    expect(last!.y).toBe(bars[3]!.y);
+    // Not dimmed, every bar is played: the last one too is cut under its segment.
+    const lit = children('bars', { dim: false });
+    const litSegments = children('reading-bars', { dim: false });
+    expect(lit[3]!.y).toBe(litSegments[2]!.y + litSegments[2]!.height);
   });
 
   it('draw the played part in the reading colour and the rest dimmed', () => {
@@ -82,10 +105,116 @@ describe.each(BAR_SETS)('the %s strain bars', (_name, tokens, readingColour) => 
     expect(title(off)).toBe('aim + speed');
   });
 
-  it('draw the bars alone as they were with the reading off', () => {
-    const on = children('bars');
+  it('draw each bar whole, from its top to the base, with the reading off', () => {
     const off = children('bars', { showReading: false });
-    expect(off).toEqual(on);
+    const segments = children('reading-bars');
+    expect(off[0]!.y).toBe(segments[0]!.y);
+    expect(new Set(off.map((bar) => bar.y + bar.height)).size).toBe(1);
+  });
+});
+
+/** As many sections as the most bars, rising and falling, a third of each reading. */
+const MANY: Item[] = Array.from({ length: 400 }, (_, i) => {
+  const total = 0.05 + 0.95 * Math.abs(Math.sin(i * 0.37));
+  return {
+    x: (i + 0.5) / 400,
+    aim: total,
+    speed: total,
+    reading: total,
+    total,
+    readingPart: total / 3,
+  };
+});
+
+/** Twenty sections at the edges: no strain, all of it, no reading, a speck of it, only reading. */
+const EDGES: Item[] = Array.from({ length: 20 }, (_, i) => {
+  const total = [0, 1, 0.5, 0.001][i % 4]!;
+  const readingPart = [0, 1e-4, total, total / 2, 1][Math.floor(i / 4)]! * (i < 16 ? 1 : total);
+  return { x: (i + 0.5) / 20, aim: total, speed: total, reading: total, total, readingPart };
+});
+
+describe.each([
+  ['Block', BLOCK_TOKENS],
+  ['Hairline', HAIRLINE_TOKENS],
+  ['Arcade', ARCADE_TOKENS],
+] as const)('the %s strain bars at any count', (_name, tokens) => {
+  const { draw } = setDrawing(tokens);
+  const shape = tokens.strainGraph.shape;
+  if (shape.kind !== 'bars') throw new Error('a set with bars');
+  const { inset, gap } = shape;
+  const HEIGHT = 162;
+  const frames = (
+    count: number,
+    width: number,
+    strains: Item[],
+    params: Record<string, unknown> = {},
+  ) =>
+    draw(
+      'strainGraph',
+      state('normal', {
+        box: { width, height: HEIGHT },
+        values: { strains, 'strains.position': 0.5, 'strains.readingPeak': 1 },
+        params: { bars: count, ...params },
+      }),
+    );
+  const rects = (drawn: ReturnType<typeof draw>, id: string) =>
+    (find<GroupFrame>(drawn, id)?.children ?? []) as RectFrame[];
+
+  // The box the built-in layouts give the strain graph, another, and one of a fractional width.
+  describe.each([304, 316, 305.5])('in a box %f wide', (boxWidth) => {
+    // The slots share out the whole units of the chart.
+    const chart = Math.floor(boxWidth - 2 * inset.x);
+    it.each([20, 37, 60, 97, 120, 150, 199, 200])(
+      'put every edge of %i bars on a whole unit, without overlap, inside the chart',
+      (count) => {
+        const drawn = frames(count, boxWidth, MANY);
+        const bars = rects(drawn, 'bars');
+        const segments = rects(drawn, 'reading-bars');
+        // As many bars as asked for: none dropped when they get thin.
+        expect(bars).toHaveLength(count);
+        expect(segments).toHaveLength(count);
+        const slot = chart / count;
+        const width = Math.max(1, Math.floor(slot) - gap);
+        for (const [i, bar] of bars.entries()) {
+          const segment = segments[i]!;
+          for (const value of [bar.x, bar.y, bar.width, bar.height, segment.y, segment.height]) {
+            expect(Number.isInteger(value), `${value} of bar ${i}`).toBe(true);
+          }
+          expect(bar.x).toBe(inset.x + Math.round(i * slot));
+          expect(bar.width).toBe(width);
+          expect(segment.x).toBe(bar.x);
+          expect(segment.width).toBe(width);
+          if (i > 0) expect(bar.x).toBeGreaterThanOrEqual(bars[i - 1]!.x + width);
+          expect(bar.x + width).toBeLessThanOrEqual(inset.x + chart);
+          expect(segment.y).toBeGreaterThanOrEqual(inset.y);
+          expect(bar.y + bar.height).toBe(HEIGHT - inset.y);
+          // The segment sits on the bar: never under it (played) or apart from its top (not played).
+          expect(bar.y === segment.y || bar.y === segment.y + segment.height).toBe(true);
+        }
+      },
+    );
+  });
+
+  it('keep a bar and a reading segment of any strain at least a unit high, inside the chart', () => {
+    for (const params of [{}, { dim: false }, { showReading: false }]) {
+      const drawn = frames(20, 304, EDGES, params);
+      const bars = rects(drawn, 'bars');
+      const segments = rects(drawn, 'reading-bars');
+      const withReading = EDGES.filter((item) => (item.readingPart as number) > 0).length;
+      expect(bars).toHaveLength(20);
+      expect(segments).toHaveLength(params.showReading === false ? 0 : withReading);
+      for (const bar of bars) {
+        expect(bar.height).toBeGreaterThanOrEqual(0);
+        expect(bar.y + bar.height).toBe(HEIGHT - inset.y);
+      }
+      // With the reading off, or not played yet, a bar of no strain is still a unit high.
+      const whole = frames(20, 304, EDGES, { showReading: false });
+      for (const bar of rects(whole, 'bars')) expect(bar.height).toBeGreaterThanOrEqual(1);
+      for (const segment of segments) {
+        expect(segment.height).toBeGreaterThanOrEqual(1);
+        expect(segment.y + segment.height).toBeLessThanOrEqual(HEIGHT - inset.y);
+      }
+    }
   });
 });
 

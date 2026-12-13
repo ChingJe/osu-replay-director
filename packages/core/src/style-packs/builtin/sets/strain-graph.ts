@@ -50,6 +50,19 @@ function barsGraph(
   const { inset, gap, title, playhead, plates } = bars;
   const position = '(strains.position ?? 0)';
   const width = `${FIT_WIDTH} - ${2 * inset.x}`;
+  // Every edge of a bar is on a whole unit of the chart, as the columns of a card's chart are
+  // (`cards/parts/curve.ts`), so that a chart drawn at its own size has no bar that half covers a
+  // pixel: each starts at a whole unit of its slot, the bars are all as wide (a whole number of
+  // units, at least one), and the gaps take what is left over, down to none when there are many
+  // bars. The slots share out a whole number of units, so that the last bar ends inside the chart.
+  const chart = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;
+  const bottom = `${HEIGHT} - ${inset.y}`;
+  const left = `${inset.x} + round(index * var(--slot))`;
+  const barWidth = `max(1, floor(var(--slot)) - ${gap})`;
+  // A bar is at least one unit high, and so is a reading segment.
+  const top = `min(${bottom} - 1, round(${bottom} - item.total * ${chart}))`;
+  const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${chart})))`;
+  const played = `(not var(--dim) or (index + 0.5) / count <= ${position})`;
   return {
     params: [
       {
@@ -70,7 +83,7 @@ function barsGraph(
       shown: 'bins(strains, var(--bars))',
       // The chart starts under the title, when there is one.
       top: `var(--legend) ? ${title.height} : 0`,
-      slot: `(${width}) / length(var(--shown))`,
+      slot: `floor(${width}) / length(var(--shown))`,
     },
     children: [
       {
@@ -167,11 +180,14 @@ function barsGraph(
         max: 200,
         item: {
           type: 'rect',
-          x: `${inset.x} + index * var(--slot)`,
-          y: `${HEIGHT} - ${inset.y} - max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
-          width: `max(1, var(--slot) - ${gap})`,
-          height: `max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
-          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? ${bars.fill} : ${bars.unplayed}`,
+          x: left,
+          // A played bar under a reading segment starts where the segment ends: on a pixel both
+          // half covered, the colour under it would show through. A bar not played yet stays
+          // whole under its translucent segment, as before.
+          y: `(${played} and var(--showReading) and item.readingPart > 0) ? ${readingBottom} : ${top}`,
+          width: barWidth,
+          height: `${bottom} - ((${played} and var(--showReading) and item.readingPart > 0) ? ${readingBottom} : ${top})`,
+          fill: `${played} ? ${bars.fill} : ${bars.unplayed}`,
         },
       },
       {
@@ -184,11 +200,11 @@ function barsGraph(
         item: {
           type: 'rect',
           visible: 'item.readingPart > 0',
-          x: `${inset.x} + index * var(--slot)`,
-          y: `${HEIGHT} - ${inset.y} - max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
-          width: `max(1, var(--slot) - ${gap})`,
-          height: `min(max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y})), item.readingPart * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
-          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? var(--reading) : alpha(var(--reading), 0.4)`,
+          x: left,
+          y: top,
+          width: barWidth,
+          height: `${readingBottom} - ${top}`,
+          fill: `${played} ? var(--reading) : alpha(var(--reading), 0.4)`,
         },
       },
       {
