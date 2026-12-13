@@ -20,6 +20,7 @@
   --color-surface-2: light-dark(#ffffff, #1c212c);
   --color-surface-3: light-dark(#eceef2, #252b38);
   --color-surface-4: light-dark(#e2e5eb, #2c3342);
+  --color-floating: light-dark(#ffffff, #2c3342);
   --color-border-subtle: light-dark(#e0e3e9, #262c39);
   --color-border: light-dark(#cdd1d9, #323a4a);
   --color-border-strong: light-dark(#b1b7c3, #434c5f);
@@ -72,6 +73,7 @@
   --color-surface-2: light-dark(#ffffff, #2e3038); /* 20% */
   --color-surface-3: light-dark(#e9ebf4, #393b46); /* 25% */
   --color-surface-4: light-dark(#dde0ec, #454754); /* 30% */
+  --color-floating: light-dark(#ffffff, #454754);
   --color-border-subtle: light-dark(#dadeea, #292c3d); /* hsl(230 20% 20%) */
   --color-border: light-dark(#c3c8db, #3d425c); /* 30% */
   --color-border-strong: light-dark(#a2a9c4, #4e5474); /* 38% */
@@ -139,6 +141,7 @@
   --color-surface-2: light-dark(#ffffff, #1b1b1f);
   --color-surface-3: light-dark(#ececee, #232328);
   --color-surface-4: light-dark(#e1e1e4, #2b2b31);
+  --color-floating: light-dark(#ffffff, #2b2b31);
   --color-border-subtle: light-dark(#dedee2, #232327);
   --color-border: light-dark(#cbcbd0, #2f2f35);
   --color-border-strong: light-dark(#adadb4, #404048);

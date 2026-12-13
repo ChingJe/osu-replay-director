@@ -31,14 +31,24 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  background: var(--color-border-subtle);
+  background: var(--color-mixer-ground);
 }
 .mx-master {
   flex: none;
   display: flex;
   gap: 1px;
   border-left: 1px solid var(--color-border);
-  background: var(--color-border-subtle);
+  background: var(--color-mixer-ground);
+}
+/* The light mode's strips are as light as the ground: a hairline at the right edge parts them. */
+:root[data-mode='light'] .mx-strip {
+  box-shadow: 1px 0 0 var(--color-border-subtle);
+}
+:root[data-mode='light'] .mx-strip[data-grouped] {
+  box-shadow:
+    inset 0 3px 0
+      hsl(var(--group-hue, 0) var(--group-strip-saturation) var(--group-strip-lightness)),
+    1px 0 0 var(--color-border-subtle);
 }
 
 .mx-strip {

@@ -315,6 +315,9 @@
   --color-settings-content: light-dark(var(--color-surface-2), var(--color-bg));
   /* The studio draws one line between rows and none between a name and its lane in the light mode,
      where the surfaces' brightness tells them apart. */
+  /* The ground the mixer's strips stand on: its gaps are hairlines in the dark mode; in the light
+     mode the empty part beside the strips is the page's lightest ground, as the rest of the studio. */
+  --color-mixer-ground: light-dark(var(--color-surface-1), var(--color-border-subtle));
   --color-tl-row-line: light-dark(rgba(20, 24, 34, 0.06), var(--color-border-subtle));
   --color-studio-edge: light-dark(transparent, var(--color-border-subtle));
   --color-panel-head-line: light-dark(rgba(20, 24, 34, 0.07), var(--color-border-subtle));

@@ -87,6 +87,12 @@ export const THEME_TOKENS: readonly ThemeToken[] = Object.freeze([
     kind: 'existing',
     role: 'Highest surface, pressed controls',
   },
+  {
+    name: '--color-floating',
+    modes: 'both',
+    kind: 'existing',
+    role: 'Ground of what floats over the page: menus, tooltips, toasts, popovers',
+  },
   { name: '--color-border-subtle', modes: 'both', kind: 'existing', role: 'Dividers' },
   { name: '--color-border', modes: 'both', kind: 'existing', role: 'Control borders' },
   { name: '--color-border-strong', modes: 'both', kind: 'existing', role: 'Emphasised borders' },

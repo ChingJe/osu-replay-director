@@ -85,6 +85,8 @@ const SURFACES = [
   '--color-surface-2',
   '--color-surface-3',
   '--color-surface-4',
+  // What floats (menus, tooltips, toasts, popovers) is read on this one.
+  '--color-floating',
 ];
 const TEXTS = [
   '--color-text',
@@ -332,7 +334,7 @@ describe.each(THEMES_AND_SCHEMES)('theme %s, %s colours', (theme, scheme) => {
   });
 
   it('keeps text at AA contrast on the selection and on hovered rows', () => {
-    for (const surface of ['--color-surface-1', '--color-surface-2']) {
+    for (const surface of ['--color-surface-1', '--color-surface-2', '--color-floating']) {
       const base = get(surface);
       const selected = composite(get('--color-selection'), base);
       const hovered = composite(get('--color-hover-layer'), base);
@@ -356,6 +358,22 @@ describe.each(THEMES_AND_SCHEMES)('theme %s, %s colours', (theme, scheme) => {
     for (const surface of SURFACES) {
       expect(ratio('--color-focus', get(surface)), surface).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe.each(THEME_IDS)('theme %s, what floats', (theme) => {
+  it('stands on the colour the highest surface has in the dark mode, and on the lightest one in the light mode', () => {
+    // Dark is as it was before the token: menus, tooltips, toasts and popovers used the highest surface.
+    expect(colour(theme, '--color-floating', 'dark')).toEqual(
+      colour(theme, '--color-surface-4', 'dark'),
+    );
+    // Light: lifted off the page, never darker than a panel.
+    const sum = (name: string): number => {
+      const [r, g, b] = colour(theme, name, 'light');
+      return r + g + b;
+    };
+    expect(sum('--color-floating')).toBeGreaterThanOrEqual(sum('--color-surface-2'));
+    expect(sum('--color-floating')).toBeGreaterThan(sum('--color-bg'));
   });
 });
 
