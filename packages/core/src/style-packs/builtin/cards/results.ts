@@ -637,6 +637,7 @@ function leftWithGraph(context: PartContext): StyleNode {
             id: 'figures',
             width: 680,
             size: 26,
+            fitsWidth: true,
             enter: { delay: 1600, duration: 600 },
             facts: figures,
           }),
