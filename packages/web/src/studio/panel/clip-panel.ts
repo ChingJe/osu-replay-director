@@ -136,6 +136,7 @@ function elementRows(
       ctx.files,
       ctx.styleFolds,
       ctx.replayMods,
+      ctx.drawnMods,
       ctx.modsDraft,
       clipFileTypes(clip) !== null,
     ),

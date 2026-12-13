@@ -19,7 +19,19 @@ import { clipBoardDataRows } from './board-data.ts';
 import type { ModsDraft } from './mods-draft.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { elementSkinRows } from './skin-rows.ts';
+import { note } from './parts.ts';
 import { styleSection } from './style-section.ts';
+
+/** What a Mods clip says when the play it shows has no mods. */
+const NO_MODS_NOTE = 'This play has no mods, so nothing is drawn.';
+
+/** The quiet note above a Mods clip's style when its play has no mods; nothing for other clips or a play with mods. */
+function noModsRows(type: string, drawnMods: readonly string[]): HTMLElement[] {
+  if (type !== 'mods' || drawnMods.length > 0) return [];
+  const line = note(NO_MODS_NOTE);
+  line.dataset.studio = 'mods-empty-note';
+  return [line];
+}
 
 /**
  * The style picker and the style's options of `clips`, element clips of one type (one clip, or
@@ -37,6 +49,7 @@ export function styleRows(
   files: FileChooser,
   folds: StyleFolds,
   replayMods: readonly string[],
+  drawnMods: readonly string[],
   draft: ModsDraft,
   skipFiles = false,
 ): HTMLElement[] {
@@ -79,5 +92,7 @@ export function styleRows(
   if (look.styleId === null) {
     rows.push(...elementSkinRows(state, skinned), ...modIconRows(state, elements));
   }
+  // Directly above the Style section, where it is seen without scrolling.
+  rows.unshift(...noModsRows(type, drawnMods));
   return rows;
 }

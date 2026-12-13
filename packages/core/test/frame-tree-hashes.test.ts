@@ -35,14 +35,16 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * element was added: its lines are new and every other line is as it was. Recorded again when the
  * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
  * the extreme set's play without a website player (its beatmap is the website's) changed, by
- * drawing the status and, on its results card, no longer saying `offline`. Recorded again when the
- * names, values and second lines of the Showcase's avatar, card and compact leaderboards ended
- * before the node beside them (`endBefore`; a value of more than nine digits has a width limit):
- * only the frames of those three styles changed, the long ones in the extreme data set above all,
- * and the pessimistic measurer, which draws values wider than the real fonts do, also shrinks some
- * of the ordinary ones.
+ * drawing the status and, on its results card, no longer saying `offline`. Recorded again when
+ * the row of figures of the results card with the difficulty graph came to draw itself smaller
+ * when too wide: only that row of the results cards changed. Recorded again when the names, values
+ * and second lines of the Showcase's avatar, card and compact leaderboards ended before the node
+ * beside them (`endBefore`; a value of more than nine digits has a width limit): only the frames
+ * of those three styles changed, the long ones in the extreme data set above all, and the
+ * pessimistic measurer, which draws values wider than the real fonts do, also shrinks some of the
+ * ordinary ones.
  */
-const PINNED_DIGEST = 'ebd62962a67ee052d0e0ad465d088171bed14d6223be9e20de6c5e5f35fd62d8';
+const PINNED_DIGEST = '308f98a8b346fb0191bd5546992e2efae2f935a519b9709e8ad02339383a8821';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

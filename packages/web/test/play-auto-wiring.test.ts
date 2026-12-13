@@ -174,6 +174,7 @@ describe('the play context', () => {
       applyPrefs: () => {},
       changeAuto: sent,
       changeAutoMods: () => {},
+      modsUndo: () => null,
       syncLook: () => {},
       repairSkin: () => Promise.resolve(),
       skinOf: () => null,

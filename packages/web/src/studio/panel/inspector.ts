@@ -52,6 +52,8 @@ export interface InspectorConfig {
   readonly styleFolds: StyleFolds;
   /** The acronyms of the replay's mods. */
   replayMods(): readonly string[];
+  /** The mods the play's Mods element draws (see `drawnMods`). */
+  drawnMods(): readonly string[];
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /** The order the board `query` names is in fact ranked by; null while it is not known. */
@@ -271,6 +273,7 @@ export class Inspector {
       files: this.config.files,
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
+      drawnMods: this.config.drawnMods(),
       boardRows: (query) => this.config.boardRows(query),
       boardOrder: (query) => this.config.boardOrder(query),
       playEndPlace: (query) => this.config.playEndPlace(query),
