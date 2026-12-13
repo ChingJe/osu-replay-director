@@ -50,9 +50,11 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * hashed with it off under its old key, every one of which is as it was, and with it on under a
  * new key ending in `|mods`; no line changed, lines were only added. Recorded again when the bars
  * of the strain graph were put on whole units, a played bar starting where the reading part on it
- * ends: only the strain graphs of Block, Hairline and Arcade changed.
+ * ends: only the strain graphs of Block, Hairline and Arcade changed. Recorded again when the
+ * small combo's line came to draw itself smaller when too wide: only that style changed, its line
+ * being a hugging group now.
  */
-const PINNED_DIGEST = 'de71c11deef07dbd9e4598ba1e480eddcb1da0a4eb706ece4bc086830b0e74ae';
+const PINNED_DIGEST = 'b611e201f8128165db287ae6b5115c776c54a699be49a755acf616d5149504f5';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

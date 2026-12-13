@@ -24,10 +24,6 @@ const SQUEEZED_TO_FIT =
 const NAME_SHRUNK_TO_FIT =
   'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
 
-/** For a long figure that is squeezed to fit the space the pack leaves for it. */
-const FIGURE_SQUEEZED =
-  'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
-
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   {
     pack: 'builtin:leaderboard.avatar',
@@ -38,20 +34,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters (a capital W is 0.9 to 1.1 of the size wide) beside a score of ten digits: the row has room for the score at about a third of the room, the grade and the name at about 0.4 to 0.5 of its size, which is under the least squeeze that stays readable. The name is not cut and ends before the grade, but with the widest letter spacing in a wide font such as Nunito the grade and the value can still touch. Ordinary names are not shrunk.',
   },
-  ...allow('builtin:keys', ['hairline'], {
-    rule: 'squashed',
-    a: 'count-1',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FIGURE_SQUEEZED,
-  }),
-  ...allow('builtin:keys', ['hairline'], {
-    rule: 'squashed',
-    a: 'count-2',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FIGURE_SQUEEZED,
-  }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'squashed',
     a: 'name',

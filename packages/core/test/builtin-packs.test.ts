@@ -407,11 +407,14 @@ describe('the health bar before the play\u2019s values are known', () => {
 });
 
 describe('the classic combo', () => {
-  const frame = (combo: number) =>
-    frameOf(pack('builtin:combo.classic').manifest, {
+  /** The label, then the number and its `x` (which stand in a group of their own). */
+  const frame = (combo: number) => {
+    const [label, number] = frameOf(pack('builtin:combo.classic').manifest, {
       values: { combo },
       theme: CLASSIC,
-    }) as TextFrame[];
+    }) as [TextFrame, GroupFrame];
+    return [label, ...(number.children as TextFrame[])];
+  };
 
   it('shows the label, the number and the x on one baseline', () => {
     const [label, value, suffix] = frame(12);
@@ -423,7 +426,7 @@ describe('the classic combo', () => {
     expect(suffix!.y).toBe(40.375);
   });
 
-  it('puts the x after the digits, 0.64453125 of the size for each, however many there are', () => {
+  it('puts the x after the digits, 0.64453125 of the size for each, and no further than the box allows', () => {
     const suffixAt = (combo: number) => frame(combo)[2]!.x;
     for (const [combo, digits] of [
       [0, 1],
@@ -431,11 +434,21 @@ describe('the classic combo', () => {
       [10, 2],
       [365, 3],
       [1234, 4],
-      [99_999, 5],
-      [123_456, 6],
     ] as const) {
       expect(suffixAt(combo), String(combo)).toBe(digits * 0.64453125 * 64);
     }
+    // Five digits and more would put the x past the box: it ends at the box's edge, 22 px wide.
+    expect(suffixAt(99_999)).toBe(220 - 24);
+    expect(suffixAt(123_456)).toBe(220 - 24);
+  });
+
+  it('squeezes a number wider than the room the x leaves it in width, to end before the x', () => {
+    const [, value, suffix] = frame(1_234_567);
+    expect(value!.shrink).toBeLessThan(1);
+    expect(value!.shrinkBoth).not.toBe(true);
+    expect(value!.textWidth).toBeCloseTo(suffix!.x, 9);
+    // A number that fits is drawn as it is.
+    expect(frame(412)[1]!.shrink).toBe(1);
   });
 });
 
@@ -464,15 +477,34 @@ describe('the small combo', () => {
   });
 
   it('centres the number on the middle of the box, and the label on its baseline', () => {
-    const { value, label } = parts(frame(CLASSIC));
+    // The line hugs its texts: a text's place in the box is the line's and its own.
+    const top = (nodes: ReturnType<typeof frame>) => (nodes[0] as GroupFrame).y;
+    const drawn = frame(CLASSIC);
+    const { value, place, label } = parts(drawn);
     // The old drawing counted the shadow's 1 px in the height of its texts, so each is half of
     // it above the middle its box says.
-    expect(value.y).toBe(16.5);
-    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22 - 0.5, 9);
+    expect(top(drawn) + value.y).toBe(16.5);
+    expect(top(drawn) + place.y + label.y).toBeCloseTo(17 + (30 - 13) * 0.22 - 0.5, 9);
     // Without a shadow there is no such offset.
-    const flat = parts(frame(DIRECTOR));
-    expect(flat.value.y).toBe(17);
+    const flatFrame = frame(DIRECTOR);
+    const flat = parts(flatFrame);
+    expect(top(flatFrame) + flat.value.y).toBe(17);
     expect(flat.label.x).toBe(0);
+  });
+
+  it('draws a line wider than the box smaller as a whole, about its left end, and one that fits as it is', () => {
+    const line = (combo: number, size: number) =>
+      frameOf(pack('builtin:combo.small').manifest, {
+        values: { combo },
+        params: { size },
+        theme: CLASSIC,
+      })[0] as GroupFrame;
+    expect(line(12, 30).scaleX).toBe(1);
+    const wide = line(99_999, 40);
+    expect(wide.scaleX).toBeLessThan(1);
+    expect(wide.scaleY).toBe(wide.scaleX);
+    expect(wide.x + wide.width * wide.scaleX).toBeCloseTo(160, 9);
+    expect(wide.originX).toBe(0);
   });
 
   it("follows the theme's label style and shadow", () => {

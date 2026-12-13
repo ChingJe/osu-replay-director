@@ -163,10 +163,8 @@ describe('every leaderboard style', () => {
           ).children,
           'name',
         ).text;
-      // The classic rows cut at 14 characters without the mods, as they always did; with them, and
-      // in the Showcase styles, a name of up to 16 is shrunk and a longer one cut.
-      const cut = id.endsWith('classic') ? 'Quite A Long …' : 'Quite A Long Pl…';
-      expect(name({}), id).toBe(cut);
+      // With the mods shown or hidden, a name of up to 16 characters is shrunk and a longer one cut.
+      expect(name({}), id).toBe('Quite A Long Pl…');
       expect(name({ showMods: true }), id).toBe('Quite A Long Pl…');
     }
   });

@@ -12,7 +12,6 @@ import {
   ORDER_PARAM,
   ROW_MODS_SHOWN,
   SIZE_PARAM,
-  SHORT_NAME,
   boardRoot,
   endsBefore,
   rankRoom,
@@ -37,12 +36,6 @@ const RANK_TIGHT_WIDTH = ROW.rankWidth + ROW.columnGap - 6;
 
 /** How long a row takes to glide to its new place, real ms. */
 const MOVE_MS = 300;
-
-/**
- * The gap the name keeps before the value with the mods hidden: so wide a negative gap that it
- * never limits the name, which then is drawn as before the option (cut at its length only).
- */
-const UNBOUNDED_GAP = -100_000;
 
 /** Where the name starts: after the rank. */
 const NAME_X = ROW.padding + ROW.rankWidth + ROW.columnGap;
@@ -172,15 +165,14 @@ function rowChildren(): StyleNode[] {
       tint: ROW_TINT,
       maxWidth: rankRoom(RANK_MAX_WIDTH, RANK_TIGHT_WIDTH),
     }),
-    // The name stays white on every row; the rank and the value are tinted. With the mods shown it
-    // ends before the value and moves up when they are written under it; with them hidden it is
-    // drawn as it was before the option, so that the projects made then keep their frames.
-    rowText('name', `{var(--showMods) ? ${NAME_TEXT.slice(1, -1)} : ${SHORT_NAME.slice(1, -1)}}`, {
+    // The name stays white on every row; the rank and the value are tinted. It ends before the
+    // value, with the mods shown or hidden, and moves up when the mods are written under it.
+    rowText('name', NAME_TEXT, {
       x: NAME_X,
       y: `${ROW_MODS_SHOWN} ? ${MODS_LINE.nameY} : ${ROW.height / 2}`,
       size: 17,
       weight: 600,
-      ...endsBefore('value', `var(--showMods) ? ${ROW.columnGap} : ${UNBOUNDED_GAP}`),
+      ...endsBefore('value', ROW.columnGap),
     }),
     modsText(),
     modsIcons(),
