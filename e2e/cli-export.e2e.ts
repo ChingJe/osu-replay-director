@@ -161,10 +161,11 @@ beforeAll(async () => {
     await writeFile(videoReplays[which], syntheticReplayFile(videoOsuFile(which)));
   }
   await answerImportDialog(launched.app, [archive]);
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"][data-count="1"]');
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
-  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  // The video set of the osu! folder is in the list from the start: the imported one makes two.
+  await page.waitForSelector('#beatmap-sets[data-count="2"]');
   // The user's export settings: a file name of their own.
   await invoke(page, 'settings.writePortable', {
     settings: {
