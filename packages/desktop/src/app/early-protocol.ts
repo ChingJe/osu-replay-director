@@ -34,12 +34,12 @@ function textResponse(status: number, statusText: string, body: string, type: st
   });
 }
 
-/** The handler to pass to `protocol.handle('ord', …)`. */
-export function createEarlyProtocolHandler(
-  options: EarlyProtocolOptions,
-): (request: Request) => Promise<Response> {
-  // Only `app` is resolved from these: the other folders belong to the services.
-  const pageOnly: OrdRequestOptions = {
+/**
+ * The options of a handler that serves the page's own files (`ord://app/`) and nothing else: the
+ * other folders belong to the services.
+ */
+export function pageOnlyOptions(webDist: string | null): OrdRequestOptions {
+  return {
     roots: {
       songs: '',
       skins: '',
@@ -48,9 +48,16 @@ export function createEarlyProtocolHandler(
       assets: '',
       pictures: '',
       local: null,
-      app: options.webDist,
+      app: webDist,
     },
   };
+}
+
+/** The handler to pass to `protocol.handle('ord', …)`. */
+export function createEarlyProtocolHandler(
+  options: EarlyProtocolOptions,
+): (request: Request) => Promise<Response> {
+  const pageOnly = pageOnlyOptions(options.webDist);
   return async (request) => {
     const url = new URL(request.url);
     const isPage = url.hostname === 'app';

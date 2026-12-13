@@ -1,17 +1,15 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { MODS_TEXT_FLOOR, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
-  NAME_TEXT,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
-  nameFit,
   setBoardRoot,
   ppRoom,
 } from './leaderboard-board.ts';

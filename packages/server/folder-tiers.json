@@ -19,7 +19,7 @@
     },
     {
       "name": "services",
-      "folders": ["performance", "export", "layout-presets", "projects"]
+      "folders": ["performance", "export", "layout-presets", "projects", "style-folders"]
     }
   ],
   "entries": ["app-services.ts", "index.ts"]

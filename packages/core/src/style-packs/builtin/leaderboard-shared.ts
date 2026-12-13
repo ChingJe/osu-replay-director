@@ -41,18 +41,70 @@ export const MODS_TEXT_FLOOR = 0.56;
 /** A name as the rows show it: cut to 14 characters with an ellipsis. */
 export const SHORT_NAME = '{ellipsis(item.name, 14)}';
 
-/** A row's value in the board's order: its pp (`—` when unknown) or its score. */
+/**
+ * A name as the rows write it. Usernames have at most 15 characters and are fitted by width (see
+ * `nameFit`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
+ */
+export const NAME_TEXT = '{ellipsis(item.name, 16)}';
+
+/** The least a name is shrunk to, as a share of its size. */
+const NAME_MIN_SHRINK = 0.4;
+
+/**
+ * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
+ * so that a name of wide letters ends before the pp instead of running into it, and a name that
+ * fits is written whole.
+ */
+export function nameFit(room: number | string): {
+  readonly maxWidth: number | string;
+  readonly shrink: 'both';
+  readonly minShrink: number;
+} {
+  return { maxWidth: room, shrink: 'both', minShrink: NAME_MIN_SHRINK };
+}
+
+/** A row's value in the board's order as a text: its pp (`—` when unknown) or its score. */
 const ROW_VALUE =
   "{var(--byPp) ? (item.pp == null ? '—' : thousands(item.pp)) : thousands(item.score)}";
+
+/** The gap kept between a name (or a line of text) and what follows it on the row, in pixels. */
+const TEXT_GAP = 8;
+
+/**
+ * A name (or the second line of a row) that ends before the node `node` of its row, as that node
+ * is drawn, `gap` px short of it: the engine measures both, and the text is shrunk, evenly, as far
+ * as its least size, when it has less room than it asks for. A text that has the room is drawn as
+ * it is.
+ */
+export function endsBefore(node: string, gap: number = TEXT_GAP) {
+  return { endBefore: { node, gap }, shrink: 'both', minShrink: NAME_MIN_SHRINK } as const;
+}
+
+/** The share of the room of a row's texts a value of more than nine digits has at most. */
+const LONG_VALUE_SHARE = 0.33;
+
+/** The characters of a score of nine digits with its separators: a longer value is drawn smaller. */
+const FULL_SIZE_CHARACTERS = 11;
+
+/**
+ * The most a row's value is wide, for a row whose texts have `room` px (an expression): the room,
+ * so a value of up to nine digits is drawn at its size whatever the font, and a longer one (a
+ * score of ten digits) a third of it, which leaves the name beside it, at its least size, room.
+ */
+export function valueLimit(room: string): string {
+  const length = 'length(thousands(var(--byPp) ? item.pp ?? 0 : item.score))';
+  return `max(8, (${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1))`;
+}
 
 /**
  * A row's value with its `PP` unit after it (the unit only when ranking by pp), the two held at
  * the right edge `right` of the row: the unit ends there and the value ends `gap` before the
- * unit, or at the edge without it.
+ * unit, or at the edge without it. The value is shrunk, evenly, to `maxWidth` when it is wider.
  */
 export function valueColumn(spec: {
   readonly right: number | string;
   readonly gap: number;
+  readonly maxWidth: string;
   readonly value: StyleNode;
   readonly unit: StyleNode;
 }): StyleNode {
@@ -62,7 +114,13 @@ export function valueColumn(spec: {
     width: spec.right,
     layout: { direction: 'row', gap: spec.gap, align: 'end' },
     children: [
-      { ...spec.value, id: 'value', text: ROW_VALUE, align: 'right' },
+      {
+        ...spec.value,
+        id: 'value',
+        text: ROW_VALUE,
+        align: 'right',
+        ...nameFit(spec.maxWidth),
+      },
       { ...spec.unit, id: 'unit', visible: 'var(--byPp)', align: 'right' },
     ],
   };

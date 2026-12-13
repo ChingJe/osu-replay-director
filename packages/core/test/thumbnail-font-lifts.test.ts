@@ -5,12 +5,7 @@
  * the numbers the table says, and against the same frame in a font that is not off.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  GLYPH_DROP,
-  TITLE_LIFT,
-  glyphPlace,
-  titlePlace,
-} from '../src/style-packs/builtin/thumbnails/font-lifts.ts';
+import { GLYPH_DROP, TITLE_LIFT } from '../src/style-packs/builtin/thumbnails/font-lifts.ts';
 import {
   THUMBNAIL_ARC,
   THUMBNAIL_ARCADE,
@@ -108,21 +103,10 @@ describe('the lift of the sets’ thumbnails for each font', () => {
           const title = textOf(frameIn(set, font, LONG_TITLE), 'title');
           const reference = textOf(longBase, 'title');
           expect(title.y - reference.y).toBeCloseTo(-LIFT[font] * title.size, 1);
-          // The room it has to run down to the same bottom grows by what it is raised.
-          const place = titlePlace(500)(font, { y: reference.y, size: title.size });
-          expect(place.y).toBeCloseTo(title.y, 1);
-          expect(place.maxHeight).toBeCloseTo(500 - title.y, 1);
         });
       }
     });
   }
-
-  it('keeps a line of a text with no font of the table where it is, and rounds a written place to a hundredth', () => {
-    expect(glyphPlace(true)(null, { y: 10, size: 50 })).toEqual({ y: 10 });
-    expect(glyphPlace(true)('nunito', { y: 10, size: 33 })).toEqual({ y: 7.36 });
-    expect(glyphPlace(false)('nunito', { y: 10, size: 33 })).toEqual({ y: 10 - 0.08 * 33 });
-    expect(titlePlace(500)(null, { y: 100, size: 50 })).toEqual({ y: 100, maxHeight: 400 });
-  });
 
   it('has a drop and a lift only for the fonts that need one', () => {
     expect(

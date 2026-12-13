@@ -92,6 +92,11 @@ export interface ValidateOptions {
    * nothing else: those packs are held to every check a pack of anyone is.
    */
   allowBuiltin?: boolean;
+  /**
+   * How many problems to list; the rest are counted in `omitted`. An install lists
+   * {@link STYLE_PACK_LIMITS.errors}; a check of a folder on the command line lists them all.
+   */
+  maxErrors?: number;
 }
 
 function boundedText(
@@ -414,11 +419,12 @@ export function validateStylePack(
   }
   const context = checkedPack(json, fileNames, options);
   const { errors } = context;
+  const maxErrors = options.maxErrors ?? STYLE_PACK_LIMITS.errors;
   if (errors.length > 0) {
     return {
       ok: false,
-      errors: errors.slice(0, STYLE_PACK_LIMITS.errors),
-      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errors),
+      errors: errors.slice(0, maxErrors),
+      omitted: Math.max(0, errors.length - maxErrors),
     };
   }
   const manifest = json as unknown as StylePackManifest;

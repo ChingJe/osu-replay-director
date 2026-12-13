@@ -30,6 +30,7 @@ import {
   frameIn,
   spacedStandalonePacks,
   stateInputs,
+  withinRange,
 } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import {
@@ -143,9 +144,10 @@ export function lookCases(
   for (const { manifest, theme: own } of [...checkedPacks(), ...spacedStandalonePacks()]) {
     const theme = adapt(own, manifest.id);
     const dressed = dress(manifest);
-    for (const state of states.hud.filter(
+    for (const asked of states.hud.filter(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
+      const state = withinRange(manifest, asked);
       const inputs = stateInputs(manifest, state);
       add(
         {
@@ -175,6 +177,7 @@ export function lookCases(
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
     // A set's thumbnail is drawn in its own set's theme, as the layout preset of the set has it.
     const theme = adapt(ownThemeOf(set.id)!, set.id);
+    const dressed = dress(set);
     for (const state of states.thumbnail()) {
       add(
         {
@@ -193,7 +196,7 @@ export function lookCases(
           where: state.name,
           tier: tierOf(state),
           frame: (measurer) =>
-            thumbnailFrame(set, {}, state.facts, state.images ?? {}, {}, measurer, null, theme),
+            thumbnailFrame(dressed, {}, state.facts, state.images ?? {}, {}, measurer, null, theme),
         },
       );
     }

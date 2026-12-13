@@ -10,12 +10,10 @@ import { BUILTIN_THEMES, FONT_ROLES, isBuiltinThemeId } from '../src/theme/theme
 import type { ComponentTheme, FontRole } from '../src/theme/theme.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
-import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ThumbnailDesign } from '../src/thumbnail/design.ts';
-import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
@@ -45,45 +43,11 @@ function paramsOf(id: string, change: Record<string, unknown> = {}): Record<stri
   );
 }
 
-export interface Facts {
-  values: Record<string, string>;
-  status: {
-    rank: number | null;
-    topPlay: boolean | null;
-    misses: number | null;
-    sliderBreaks: number | null;
-  };
-}
+import { FACTS, thumbnailInputs } from '../src/style-folders/thumbnail-states.ts';
+import type { Facts } from '../src/style-folders/thumbnail-states.ts';
 
-const FACTS: Facts = {
-  values: {
-    player: 'Someone',
-    artist: 'An Artist',
-    title: 'A Title',
-    diff: 'Hard',
-    stars: '5.50',
-    mods: 'HDDT',
-    acc: '98.50',
-    pp: '412',
-    combo: '1234',
-    rank: '3',
-  },
-  status: { rank: 1, topPlay: false, misses: 0, sliderBreaks: 0 },
-};
-
-/** The values a thumbnail style reads for `facts`, and the pictures `images` says there are. */
-export function thumbnailInputs(
-  facts: Facts = FACTS,
-  images: { avatar?: boolean; background?: boolean } = {},
-  fields: ThumbnailDesign['fields'] = {},
-  icons: ModIconLookup | null = null,
-): Record<string, Value> {
-  const values = thumbnailValues(thumbnailData(facts, fields), icons);
-  const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
-  values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
-  values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
-  return Object.fromEntries(values);
-}
+// What the thumbnail states are made of lives with them in the package.
+export { thumbnailInputs };
 
 /** The frame tree with every font that is a role of `theme` named by the theme's font. */
 export function withThemeFonts(nodes: readonly FrameNode[], theme: ComponentTheme): FrameNode[] {

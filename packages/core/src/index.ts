@@ -623,3 +623,5 @@ export {
   projectArchiveProblem,
 } from './project/archive.ts';
 export type { ProjectArchive } from './project/archive.ts';
+
+export { PlaceTimeline } from './style-packs/run/follow-places.ts';

@@ -39,22 +39,31 @@ export interface BuiltinTrackEntry {
   rect: LayoutRect | null;
 }
 
+/** An element of a look whose style and options are settled: the track it gets and its clip. */
+export interface ResolvedTrackEntry {
+  /** The track's id (kebab-case). */
+  id: string;
+  type: ElementClipType;
+  /** The full id of the style (`builtin:combo.arc`, `mine:combo.coral`). */
+  styleId: string;
+  /** Every option of the style, complete. */
+  options: OptionValues;
+  /** The clip's box in the reference frame; null for the style's own place. */
+  rect: LayoutRect | null;
+  /** The theme the clip is drawn with. */
+  theme: Readonly<ComponentTheme>;
+}
+
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
-function entryClip(
-  entry: Readonly<BuiltinTrackEntry>,
-  theme: Readonly<ComponentTheme>,
-): LayoutPresetElementClip {
-  const styleId = `builtin:${entry.type}.${entry.style}`;
-  const style = BUILTIN_STYLES.get(styleId);
-  if (style === undefined) throw new Error(`No built-in style ${styleId}`);
+function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementClip {
   return {
     id: `${entry.id}-1`,
     kind: 'element',
     ...CLIP_DEFAULTS,
     type: entry.type,
-    styleId,
-    options: resolveOptions(style.options, entry.options ?? {}).values,
-    theme: copyData(theme),
+    styleId: entry.styleId,
+    options: copyData(entry.options),
+    theme: copyData(entry.theme),
     anchor: 'auto',
     replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
@@ -66,6 +75,24 @@ function entryClip(
   };
 }
 
+/** The clip a built-in entry makes. */
+function entryClip(
+  entry: Readonly<BuiltinTrackEntry>,
+  theme: Readonly<ComponentTheme>,
+): LayoutPresetElementClip {
+  const styleId = `builtin:${entry.type}.${entry.style}`;
+  const style = BUILTIN_STYLES.get(styleId);
+  if (style === undefined) throw new Error(`No built-in style ${styleId}`);
+  return resolvedClip({
+    id: entry.id,
+    type: entry.type,
+    styleId,
+    options: resolveOptions(style.options, entry.options ?? {}).values,
+    rect: entry.rect,
+    theme,
+  });
+}
+
 /**
  * The tracks part for `entries`, bottom to top as a new time line has them: the background, the
  * playfield, the entries over the playfield in their order (folders by category), the cards, then
@@ -75,14 +102,31 @@ export function builtinTracks(
   entries: readonly BuiltinTrackEntry[],
   theme: Readonly<ComponentTheme>,
 ): LayoutPresetTracks {
+  return tracksOfClips(
+    entries.map((entry) => ({ type: entry.type, id: entry.id, clip: entryClip(entry, theme) })),
+  );
+}
+
+/**
+ * The tracks part for the element entries of a look (`resolved`), each with its own style and
+ * theme, laid out as {@link builtinTracks} lays out the built-in ones.
+ */
+export function lookTracks(resolved: readonly ResolvedTrackEntry[]): LayoutPresetTracks {
+  return tracksOfClips(
+    resolved.map((entry) => ({ type: entry.type, id: entry.id, clip: resolvedClip(entry) })),
+  );
+}
+
+function tracksOfClips(
+  entries: readonly { type: ElementClipType; id: string; clip: LayoutPresetElementClip }[],
+): LayoutPresetTracks {
   const tracks: { track: LayoutPresetVideoTrack; category: ElementCategory }[] = entries.map(
-    (entry) => {
-      const clip = entryClip(entry, theme);
+    ({ id, type, clip }) => {
       return {
         category: elementCategory(clip),
         track: {
-          id: entry.id,
-          name: ELEMENT_TYPE_INFO[entry.type].name.slice(0, 40),
+          id,
+          name: ELEMENT_TYPE_INFO[type].name.slice(0, 40),
           group: null,
           locked: false,
           kind: 'video',

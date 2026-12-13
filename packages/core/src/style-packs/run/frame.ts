@@ -10,12 +10,12 @@
  */
 
 import { animationState, resolveShare, sampleProperty } from './animate.ts';
+import { endRooms, sameRooms } from './end-before.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
 import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
 import { followFrame, followOptions } from './follow.ts';
-import type { FontPlace } from './font-place.ts';
 import type { FollowFrame } from './follow.ts';
 import type { Padding, WidthLimits } from './frame-fit.ts';
 import type {
@@ -28,8 +28,6 @@ import type {
   ImageFrame,
   Mutable,
 } from './frame-types.ts';
-import { FONT_IDS, FONT_ROLES } from '../../theme/theme.ts';
-import type { FontId, FontRole } from '../../theme/theme.ts';
 import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
@@ -69,6 +67,8 @@ class FrameBuilder {
     event: Item | null;
   };
   readonly #measurer: TextMeasurer;
+  /** The rooms texts that end before a node have in the drawing under way (see `node`). */
+  #rooms: ReadonlyMap<CompiledNode, number> = new Map();
 
   constructor(
     program: PackProgram,
@@ -132,29 +132,35 @@ class FrameBuilder {
     for (const [name, value] of animated) values.set(name, value);
   }
 
-  /** Moves a text of the application's own packs to where it sits for the font it is drawn in. */
-  #placeForFont(place: FontPlace, values: Map<string, Raw>, parent: Parent): void {
-    const written = values.get('font');
-    const font = typeof written === 'string' ? written : parent.inherited.font;
-    const y = values.get('y');
-    if (typeof y !== 'number') return;
-    const moved = place(this.#fontIdOf(font), {
-      y,
-      size: number(values.get('size'), parent.inherited.size),
-    });
-    values.set('y', moved.y);
-    if (moved.maxHeight !== undefined) values.set('maxHeight', moved.maxHeight);
-  }
-
-  /** The shipped font `font` is (a role of the theme or a font's id); null for any other. */
-  #fontIdOf(font: string): FontId | null {
-    if ((FONT_ROLES as readonly string[]).includes(font)) {
-      return this.#scope.fonts?.[font as FontRole] ?? null;
-    }
-    return (FONT_IDS as readonly string[]).includes(font) ? (font as FontId) : null;
-  }
-
+  /**
+   * `node` as a frame. A node that holds texts which end before another node under it (see
+   * `end-before.ts`) is drawn without their limit first, to know where that node stands, and
+   * again with the rooms that gives, until the rooms stay the same (at most one more drawing for
+   * each text that waits for another).
+   */
   node(node: CompiledNode, parent: Parent): FrameNode | null {
+    if (node.limits.length === 0) return this.#build(node, parent);
+    const outer = this.#rooms;
+    let rooms = new Map<CompiledNode, number>();
+    let frame: FrameNode | null = null;
+    try {
+      for (let pass = 0; pass <= node.limits.length + 1; pass++) {
+        this.#rooms = new Map([...outer, ...rooms]);
+        frame = this.#build(node, parent);
+        if (frame === null) return null;
+        const next = endRooms(frame, node.limits, (text) =>
+          number(text.endBefore!.gap(this.#scope), 0),
+        );
+        if (sameRooms(rooms, next)) break;
+        rooms = next;
+      }
+    } finally {
+      this.#rooms = outer;
+    }
+    return frame;
+  }
+
+  #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
@@ -163,7 +169,12 @@ class FrameBuilder {
     // A property with no value leaves the node out; so does `visible: false`.
     for (const value of values.values()) if (hasNull(value)) return null;
     if (values.get('visible') === false) return null;
-    if (node.place !== null) this.#placeForFont(node.place, values, parent);
+    const room = this.#rooms.get(node);
+    if (room !== undefined) {
+      const own = values.get('maxWidth');
+      const most = Math.max(1, room);
+      values.set('maxWidth', typeof own === 'number' && own > 0 ? Math.min(own, most) : most);
+    }
 
     const x = number(resolveShare(values.get('x'), parent.width), 0);
     const y = number(resolveShare(values.get('y'), parent.height), 0);
@@ -445,7 +456,7 @@ class FrameBuilder {
     const duration = move.duration(scope);
     let table: MoveTable | null = null;
     if (typeof duration === 'number' && duration > 0) {
-      const work = new FrameScope(this.#program.vars, scope.fonts);
+      const work = new FrameScope(this.#program.vars);
       work.params = scope.params;
       table = new MoveTable(
         history,

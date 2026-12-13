@@ -12,6 +12,7 @@ import { readReplayFile } from '../../model/replay-file.ts';
 import { isRecord } from '../../fs/json-guards.ts';
 import { describeReplay, storedReplayFromJson } from '../../model/replays.ts';
 import type { StoredReplay } from '../../model/replays.ts';
+import { readInOrder } from '../ordered-reads.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import { isSha256Hex, lazerFilePath, lazerReplayId } from './lazer-index.ts';
 import type { LazerScore } from './lazer-index.ts';
@@ -64,6 +65,40 @@ export interface LazerReplaysOptions {
    * is reported again if it fails again later).
    */
   reported?: Set<string>;
+  /** Files read at once at most; for tests (default: {@link READ_CONCURRENCY}). */
+  readConcurrency?: number;
+}
+
+/** What one score's replay header came from, or why there is none. */
+type HeaderRead =
+  | { kind: 'cached' | 'read'; info: StoredReplay }
+  /** Not cached, and `cacheOnly` reads no file. */
+  | { kind: 'notCached' }
+  | { kind: 'unreadable'; error: unknown };
+
+/**
+ * The header of one score's replay: from the cache, or read from lazer's
+ * file. Reports nothing itself (files are read several at once, and warnings
+ * must come in score order): a file that cannot be read is returned with its
+ * error.
+ */
+async function headerOf(
+  score: LazerScore,
+  cached: ReadonlyMap<string, StoredReplay>,
+  options: LazerReplaysOptions,
+): Promise<HeaderRead> {
+  const info = cached.get(score.hash);
+  if (info !== undefined) return { kind: 'cached', info };
+  if (options.cacheOnly) return { kind: 'notCached' };
+  try {
+    const bytes = await readReplayFile(
+      lazerFilePath(options.root, score.hash),
+      options.maxReplayBytes,
+    );
+    return { kind: 'read', info: describeReplay(readOsrHeader(bytes), score.fileName) };
+  } catch (error) {
+    return { kind: 'unreadable', error };
+  }
 }
 
 /**
@@ -83,40 +118,34 @@ export async function readLazerReplays(
   let readNow = 0;
   let unreadable = 0;
   onProgress?.({ phase: 'replays', done: 0, total: scores.length });
-  for (const [done, score] of scores.entries()) {
-    signal?.throwIfAborted();
-    let info = cached.get(score.hash) ?? null;
-    if (info === null && !options.cacheOnly) {
-      try {
-        const bytes = await readReplayFile(
-          lazerFilePath(options.root, score.hash),
-          options.maxReplayBytes,
+  await readInOrder(
+    scores,
+    (score) => headerOf(score, cached, options),
+    (found, score, done) => {
+      if (found.kind === 'read') readNow++;
+      else if (found.kind === 'unreadable' && !options.reported?.has(score.hash)) {
+        options.reported?.add(score.hash);
+        options.warn(
+          `The lazer replay "${score.fileName}" could not be read and was left out.`,
+          found.error,
         );
-        info = describeReplay(readOsrHeader(bytes), score.fileName);
-        readNow++;
-      } catch (error) {
-        if (!options.reported?.has(score.hash)) {
-          options.reported?.add(score.hash);
-          options.warn(
-            `The lazer replay "${score.fileName}" could not be read and was left out.`,
-            error,
-          );
-        }
       }
-    }
-    onProgress?.({ phase: 'replays', done: done + 1, total: scores.length });
-    if (info === null) {
-      unreadable++;
-      continue;
-    }
-    options.reported?.delete(score.hash);
-    // The header names the beatmap; lazer's link is the fallback for one that does not.
-    if (info.beatmapMd5 === null && score.beatmapMd5 !== null) {
-      info = { ...info, beatmapMd5: score.beatmapMd5 };
-    }
-    kept[score.hash] = info;
-    replays.set(lazerReplayId(score.hash), { hash: score.hash, info });
-  }
+      onProgress?.({ phase: 'replays', done: done + 1, total: scores.length });
+      if (found.kind !== 'cached' && found.kind !== 'read') {
+        unreadable++;
+        return;
+      }
+      options.reported?.delete(score.hash);
+      let { info } = found;
+      // The header names the beatmap; lazer's link is the fallback for one that does not.
+      if (info.beatmapMd5 === null && score.beatmapMd5 !== null) {
+        info = { ...info, beatmapMd5: score.beatmapMd5 };
+      }
+      kept[score.hash] = info;
+      replays.set(lazerReplayId(score.hash), { hash: score.hash, info });
+    },
+    { signal, concurrency: options.readConcurrency },
+  );
   // Only rewritten when something new was read or old entries are gone.
   if (!options.cacheOnly && (readNow > 0 || Object.keys(kept).length !== cached.size)) {
     try {

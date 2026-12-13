@@ -18,6 +18,7 @@ import { buildFileIndex } from '../../model/file-index.ts';
 import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { scanBeatmapSet } from '../../model/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
+import { readInOrder } from '../ordered-reads.ts';
 import { PARTIAL_INDEX_INTERVAL_MS } from '../scan-progress.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { OsuDbBeatmap } from './osu-db.ts';
@@ -251,6 +252,8 @@ export interface SongsOptions {
   onSets?: (sets: readonly FoundSet[]) => void;
   /** The shortest time between two reports to `onSets`; for tests (default: {@link PARTIAL_INDEX_INTERVAL_MS}). */
   partialIntervalMs?: number;
+  /** Folders read at once at most; for tests (default: {@link READ_CONCURRENCY}). */
+  readConcurrency?: number;
 }
 
 /** Scans one folder that `osu!.db` does not list. */
@@ -262,6 +265,29 @@ async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> 
   // stable records no date added: the folder's time stands in for it.
   const set = stored === null ? null : { ...stored.meta, dateAdded: mtimeMs };
   return { mtimeMs, set, nested };
+}
+
+/** What looking at one folder found: its scan result (cached or made now), or its error. */
+type FolderRead =
+  | { kind: 'scanned'; result: ScannedFolder; scannedNow: boolean }
+  | { kind: 'unreadable'; error: unknown };
+
+/**
+ * Looks at one folder that `osu!.db` does not list: the cached result while
+ * its modification time is unchanged, otherwise a scan now. Reports nothing
+ * itself (folders are read several at once, and warnings must come in folder
+ * order): a folder that cannot be read is returned with its error.
+ */
+async function readFolder(dir: string, cached: ScannedFolder | undefined): Promise<FolderRead> {
+  try {
+    const { mtimeMs } = await stat(dir);
+    if (cached !== undefined && cached.mtimeMs === mtimeMs) {
+      return { kind: 'scanned', result: cached, scannedNow: false };
+    }
+    return { kind: 'scanned', result: await scanFolder(dir, mtimeMs), scannedNow: true };
+  } catch (error) {
+    return { kind: 'unreadable', error };
+  }
 }
 
 /**
@@ -306,29 +332,29 @@ export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
     if (sets.length > 0) options.onSets?.(sets);
   };
   offerSets();
-  for (const [done, folder] of toScan.entries()) {
-    signal?.throwIfAborted();
-    if (performance.now() - lastOffered >= partialIntervalMs) offerSets();
-    const dir = path.join(songsPath, folder);
-    try {
-      const { mtimeMs } = await stat(dir);
-      let result = cached.get(folder);
-      if (result === undefined || result.mtimeMs !== mtimeMs) {
-        result = await scanFolder(dir, mtimeMs);
-        counts.scannedNow++;
-      }
-      scanned.set(folder, result);
-      if (result.set === null) {
-        counts.withoutBeatmaps++;
-        if (result.nested) counts.nested++;
+  await readInOrder(
+    toScan,
+    (folder) => readFolder(path.join(songsPath, folder), cached.get(folder)),
+    (found, folder, done) => {
+      // Offered between folders, with the sets of the folders before this one.
+      if (performance.now() - lastOffered >= partialIntervalMs) offerSets();
+      if (found.kind === 'unreadable') {
+        counts.unreadable++;
+        warn(`The beatmap folder "${folder}" could not be read and was left out.`, found.error);
       } else {
-        sets.push({ folder, meta: result.set, fromOsuDb: false });
+        const { result } = found;
+        if (found.scannedNow) counts.scannedNow++;
+        scanned.set(folder, result);
+        if (result.set === null) {
+          counts.withoutBeatmaps++;
+          if (result.nested) counts.nested++;
+        } else {
+          sets.push({ folder, meta: result.set, fromOsuDb: false });
+        }
       }
-    } catch (error) {
-      counts.unreadable++;
-      warn(`The beatmap folder "${folder}" could not be read and was left out.`, error);
-    }
-    onProgress({ phase: 'songs', done: done + 1, total: toScan.length });
-  }
+      onProgress({ phase: 'songs', done: done + 1, total: toScan.length });
+    },
+    { signal, concurrency: options.readConcurrency },
+  );
   return { sets, scanned, counts };
 }

@@ -8,6 +8,7 @@ import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { FORMAT_VERSION_3 } from './types.ts';
+import { checkEndBefore } from './validate-end-before.ts';
 import {
   checkGlow,
   checkImageBlur,
@@ -105,6 +106,7 @@ export function checkText(
   if (Object.hasOwn(node, 'overflow')) checkOverflow(context, node, path, wraps);
   if (Object.hasOwn(node, 'textEdge')) checkTextEdge(context, node, path, wraps);
   if (Object.hasOwn(node, 'fitSpacing')) checkFitSpacing(context, node, path, wraps, scope);
+  if (Object.hasOwn(node, 'endBefore')) checkEndBefore(context, node, path, scope);
   if (Object.hasOwn(node, 'bleed')) {
     checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
     const room = node.bleed;
@@ -231,10 +233,15 @@ function checkOverflow(
       `${path}.overflow`,
       'cannot be used when the text wraps: a wrapped text already ends with an ellipsis where its maxHeight cuts it',
     );
-  } else if (!Object.hasOwn(node, 'maxWidth') || !Object.hasOwn(node, 'minShrink')) {
+  } else if (
+    (!Object.hasOwn(node, 'maxWidth') && !Object.hasOwn(node, 'endBefore')) ||
+    !Object.hasOwn(node, 'minShrink')
+  ) {
     context.report(
       `${path}.overflow`,
-      'needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink',
+      Object.hasOwn(node, 'endBefore')
+        ? 'needs minShrink: the ellipsis ends a text that is too wide at its least shrink'
+        : 'needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink',
     );
   }
 }

@@ -43,7 +43,6 @@ export function designFrame(design: ThumbnailDesign, state: ThumbnailState): Fra
     values: thumbnailInputs(state.facts, state.images ?? {}, design.fields),
     params,
     theme: Object.fromEntries(themeValues(design.theme)),
-    fonts: design.theme.fonts,
   });
   return withThemeFonts(frame, design.theme);
 }
