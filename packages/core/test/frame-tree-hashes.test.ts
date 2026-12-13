@@ -42,9 +42,12 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * beside them (`endBefore`; a value of more than nine digits has a width limit): only the frames
  * of those three styles changed, the long ones in the extreme data set above all, and the
  * pessimistic measurer, which draws values wider than the real fonts do, also shrinks some of the
- * ordinary ones.
+ * ordinary ones. Recorded again when the columns of the charts were put on whole units and the
+ * columns of stacked skills came to start where the one under them ends, a column being at least
+ * two units wide (the narrow skills chart of the Block results card has fewer columns): only the
+ * column charts of the Block and Arcade cards changed.
  */
-const PINNED_DIGEST = '308f98a8b346fb0191bd5546992e2efae2f935a519b9709e8ad02339383a8821';
+const PINNED_DIGEST = 'e272897367922d3d65184ce47198b5475ae8d322bf0b0e78f3361e734353cad0';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

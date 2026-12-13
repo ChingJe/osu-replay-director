@@ -30,7 +30,7 @@ import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
-import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
+import { ONLINE, byId, cardFrame, placed as placedNodes } from './card-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
 
 /** A pack for the results that draws `nodes` and nothing else. */
@@ -238,6 +238,91 @@ describe('the parts of the cards', () => {
       it(`${name} draws something for the sample play in ${tokens.id}`, () => {
         const frame = cardFrame(manifest, ONLINE, {}, 4000, tokens.theme);
         expect(outline(frame).split('\n').length).toBeGreaterThan(1);
+      });
+    }
+  }
+
+  // A column that half covers a pixel lets what is under it show through, and two series that
+  // half cover the same pixel mix: the colour of the one under turns the one over it olive. The
+  // widths are those of the stacked charts on the results and beatmap cards, and 600; the play has
+  // flashlight, so that all four parts are drawn.
+  const strains = ONLINE.beatmap.strains!;
+  const WITH_FLASHLIGHT = {
+    ...ONLINE,
+    beatmap: {
+      ...ONLINE.beatmap,
+      strains: {
+        ...strains,
+        skills: {
+          ...strains.skills,
+          flashlight: strains.skills.reading!.map((value) => value / 2),
+        },
+      },
+    },
+  };
+  for (const tokens of CARD_LOOKS.filter((look) => look.curve.kind === 'columns')) {
+    for (const width of [320, 600, 680, 1260]) {
+      it(`stacks the columns of the skills on whole units, each part above the one under it, ${width} wide in ${tokens.id}`, () => {
+        const frame = cardFrame(
+          partsPack(
+            (context) =>
+              strainChart(context, {
+                id: 'strain',
+                width,
+                height: 132,
+                reveal: { delay: 0, duration: 1000 },
+                stacked: true,
+              }),
+            tokens,
+          ),
+          WITH_FLASHLIGHT,
+          {},
+          4000,
+          tokens.theme,
+        );
+        const bars = placedNodes(frame).filter(({ node }) =>
+          /^strain-layer\d-bar$/.test(node.id ?? ''),
+        );
+        const columns = new Map<number, { top: number; bottom: number }[]>();
+        const widths = new Set<number>();
+        for (const { node, x, y } of bars) {
+          for (const edge of [x, y, node.width, node.height])
+            expect(Number.isInteger(edge)).toBe(true);
+          widths.add(node.width);
+          if (node.height === 0) continue;
+          columns.set(x, [...(columns.get(x) ?? []), { top: y, bottom: y + node.height }]);
+        }
+        const lefts = [...new Set(bars.map(({ x }) => x))].sort((a, b) => a - b);
+        // Every column is as wide, at least two units, and no wider than the room it has: a
+        // chart too narrow for all the columns of the look gets fewer.
+        expect(widths.size).toBe(1);
+        const [columnWidth] = widths;
+        const gap = tokens.curve.shadow > 0 ? 3 : 2;
+        // Only the narrow skills chart of the Block results card has fewer columns than its look:
+        // 80, four units apart. The sample play has more sections than any look has columns.
+        const count = tokens.id === 'block' && width === 320 ? 80 : tokens.curve.bins;
+        expect(lefts.length).toBe(count);
+        const room = width / count;
+        expect(columnWidth).toBeGreaterThanOrEqual(2);
+        expect(columnWidth).toBeLessThanOrEqual(room - gap);
+        expect(columnWidth).toBeGreaterThan(room - gap - 1);
+        // The four parts of a column, flashlight included.
+        expect(Math.max(...[...columns.values()].map((parts) => parts.length))).toBe(4);
+        for (const parts of columns.values()) {
+          const sorted = parts.sort((a, b) => a.top - b.top);
+          // The parts meet without overlapping, down to the baseline.
+          for (let at = 1; at < sorted.length; at += 1) {
+            expect(sorted[at]!.top).toBe(sorted[at - 1]!.bottom);
+          }
+          expect(sorted.at(-1)!.bottom).toBe(132);
+        }
+        // The gap after a column is never narrower than its shadow or the gap of the look, so a
+        // shadow ends where the next column starts at the latest.
+        for (let at = 1; at < lefts.length; at += 1) {
+          expect(lefts[at]! - lefts[at - 1]! - columnWidth!).toBeGreaterThanOrEqual(
+            Math.max(gap, tokens.curve.shadow),
+          );
+        }
       });
     }
   }
