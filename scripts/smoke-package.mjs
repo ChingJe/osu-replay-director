@@ -182,6 +182,8 @@ const freePort = () =>
     });
     server.on('error', reject);
   });
+/** The switches every start of the app gets (ORD_SMOKE_ARGS). */
+const extraArgs = process.env.ORD_SMOKE_ARGS?.split(' ').filter(Boolean) ?? [];
 const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-smoke-'));
 const port = await freePort();
 const userData = path.join(tempDir, 'user-data');
@@ -201,13 +203,21 @@ delete env.ORD_DEV_SERVER_URL;
   await mkdir(work, { recursive: true });
   const look = path.join(work, 'look');
   const pictures = path.join(work, 'pictures');
-  const run = (...args) =>
-    spawnSync(exe, [...args], {
+  const run = (...args) => {
+    const result = spawnSync(exe, [...args, ...extraArgs], {
       env,
       encoding: 'utf8',
       windowsHide: true,
       timeout: 240_000,
     });
+    // A command that did not end by itself has no exit code: what stopped it says why.
+    if (result.status === null) {
+      console.log(
+        `${args[0]} was stopped by ${result.signal ?? result.error}:\n${result.stderr.slice(-1000)}`,
+      );
+    }
+    return result;
+  };
   const made = run('--style-new', look, '--from', 'arc');
   check(made.status === 0, `--style-new writes a look folder (exit ${made.status})`);
   const checked = run('--style-check', look);
@@ -245,7 +255,7 @@ const app = spawn(
     // the same way; nothing here reaches the user's own folders or speakers.
     `--user-data-dir=${userData}`,
     '--mute-audio',
-    ...(process.env.ORD_SMOKE_ARGS?.split(' ').filter(Boolean) ?? []),
+    ...extraArgs,
   ],
   {
     env,

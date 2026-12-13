@@ -3,7 +3,10 @@
 // changes every frame, the same with a gradient fill, a polygon whose points change every frame,
 // an ellipse whose width changes, and a large rounded panel whose gradient turns. The checks that
 // do not depend on timing are the counts: the bar is one picture however its width changes (a
-// nine-slice) and the others are drawn anew each frame.
+// nine-slice) and the others are drawn anew each frame. The masks are measured the same way: 50
+// pictures cut to rounded squares that move every frame (one picture of the mask for all of them)
+// and a large group cut to a rounded box whose width changes every frame (a new picture each
+// frame), each next to the same with square corners (the stencil, no picture).
 // The milliseconds of every frame are written to test-results/e2e/shape-cost.json (and to
 // ORD_LOOK_SHOTS_DIR) for a look at the 95th percentile.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -73,6 +76,29 @@ describe('the cost of the smooth shapes of a style pack', () => {
       expect(cost.polygon.canvases).toBe(RUNS);
       expect(cost.ellipse.canvases).toBeGreaterThanOrEqual(50);
       // Nothing is held after the shapes are gone but the pictures, within the share of the memory.
+      expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
+    });
+
+    it(`draws the rounded masks of 50 moving pictures once, and of a resized clip each frame, at ${name}`, async () => {
+      const cost = await harness.page.evaluate(
+        ([d, runs]) => window.__shapeEdges!.maskCost(d, runs),
+        [density, RUNS] as const,
+      );
+      results[`${name} masks`] = {
+        avatars: summary(cost.avatars),
+        squareAvatars: summary(cost.squareAvatars),
+        clip: summary(cost.clip),
+        squareClip: summary(cost.squareClip),
+        kept: { bytes: cost.bytes },
+      };
+      console.info(`${name} masks: ${JSON.stringify(results[`${name} masks`])}`);
+      // One picture of the rounded square for every avatar in every frame (they only move).
+      expect(cost.avatars.canvases).toBe(1);
+      // A clip whose width changes is a new picture each frame.
+      expect(cost.clip.canvases).toBe(RUNS);
+      // Square corners cut with the stencil: no picture at all.
+      expect(cost.squareAvatars.canvases).toBe(0);
+      expect(cost.squareClip.canvases).toBe(0);
       expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
     });
   }
