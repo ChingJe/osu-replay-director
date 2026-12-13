@@ -11,6 +11,7 @@ import type { BeatmapSetManifest, GameEvent } from '@ord/core';
 import { audioSchedule } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../../audio/hitsounds.ts';
+import { storyboardSampleUrl } from '../../audio/storyboard-samples.ts';
 import type { SkinResolver } from '../../skin/types.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { playedSampleFolder } from '../../playback/beatmap-overrides.ts';
@@ -65,10 +66,20 @@ function sampleSetOf(
     playedSampleFolder(manifest, IGNORE_BEATMAP_SOUNDS),
     skin,
   );
+  const storyboard = new Map<string, string | null>();
   return {
     loops,
     samplesOf: mixSampleLookup(sources),
     failSound: skinSoundUrl('failsound', sources),
+    storyboardSample(path) {
+      let url = storyboard.get(path);
+      if (url === undefined) {
+        // The folder's samples play whatever "Ignore beatmap hitsounds" says.
+        url = storyboardSampleUrl(path, manifest, skin);
+        storyboard.set(path, url);
+      }
+      return url;
+    },
     skinOnly: {
       samplesOf: mixSampleLookup(skinSources),
       failSound: skinSoundUrl('failsound', skinSources),
@@ -176,6 +187,7 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     samplesOf: sounds.samplesOf,
     speed: sounds.speed,
     failSound: sounds.failSound,
+    storyboardSample: sounds.storyboardSample,
     skinOnly: sounds.skinOnly,
     skins: sounds.skins,
     files: input.media.files,

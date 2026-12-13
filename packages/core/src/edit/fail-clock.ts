@@ -108,3 +108,42 @@ export function storyboardTime(
     ? clip.inPoint + advance(clip.start, time, rate, spans)
     : clip.inPoint - advance(time, clip.start, rate, spans);
 }
+
+/**
+ * The first video time at or after the clip's start at which the beatmap time a storyboard clip
+ * shows (`storyboardTime`) reaches `time`: its start for a time at or before its in-point, and
+ * after it the inverse of the clock, steady at `rate` and, inside a classic effect, solved on its
+ * falling speed; a freeze moves no beatmap time, so a time beyond where it stopped is reached
+ * after it. With no effect in between it is `start + (time − inPoint) / rate`, exactly.
+ */
+export function storyboardTimeReached(
+  clip: Readonly<{ start: number; inPoint: number }>,
+  time: number,
+  rate: number,
+  spans: readonly FailSpan[],
+): number {
+  let at = clip.start;
+  let shown = clip.inPoint;
+  if (time <= shown) return at;
+  for (const span of spans) {
+    if (span.to <= at) continue;
+    if (span.from > at) {
+      const reached = shown + (span.from - at) * rate;
+      if (time <= reached) return at + (time - shown) / rate;
+      shown = reached;
+      at = span.from;
+    }
+    const gained = throughEffect(span, at, span.to, rate);
+    if (span.style === 'classic' && time <= shown + gained) {
+      // `slowedTime` from the effect's start is `duration × rate × (p − p² / 2)`: solved for `p`.
+      const { start, duration } = span;
+      const from = clampUnit((at - start) / duration);
+      const q = (time - shown) / (duration * rate) + (from - (from * from) / 2);
+      const p = 1 - Math.sqrt(Math.max(0, 1 - 2 * q));
+      return Math.min(span.to, Math.max(at, start + p * duration));
+    }
+    shown += gained;
+    at = span.to;
+  }
+  return at + (time - shown) / rate;
+}

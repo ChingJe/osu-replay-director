@@ -19,7 +19,7 @@ export interface Point {
   readonly db: number;
 }
 
-/** How many source ms a clip plays per video ms: the play's rate for the play's own sound and the song at play speed. */
+/** How many source ms a clip plays per video ms: the play's rate for the play's own sound, the storyboard's sounds and the song at play speed. */
 export function sourceRate(clip: Readonly<AudioClip>, clockRate: number): number {
   switch (clip.kind) {
     case 'gameplayAudio':
@@ -28,6 +28,8 @@ export function sourceRate(clip: Readonly<AudioClip>, clockRate: number): number
       return clip.speed === 'play' ? clockRate : 1;
     case 'media':
       return clip.speed;
+    case 'storyboardAudio':
+      return clockRate;
   }
 }
 

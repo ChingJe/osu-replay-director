@@ -72,3 +72,13 @@ export function storyboardContents(storyboard: Storyboard): StoryboardContents {
   samples.sort((a, b) => a.time - b.time);
   return { back, front, samples };
 }
+
+/**
+ * The samples of `contents` a storyboard's sound clip plays: those of every layer a clip draws
+ * (not Fail, as a play is taken to pass, nor the video's), in time order.
+ */
+export function playedSamples(
+  contents: StoryboardContents | undefined,
+): readonly StoryboardSampleFact[] {
+  return (contents?.samples ?? []).filter((sample) => drawnPartOf(sample.layer) !== null);
+}

@@ -40,4 +40,9 @@ export interface SkinResolver {
    * selected skin or the fallback skin, or null.
    */
   sample(name: string): string | null;
+  /**
+   * URL of the file a storyboard's sample `path` plays from the selected skin or the fallback skin
+   * (each tried with every name of `storyboardSampleNames`), or null.
+   */
+  storyboardSample(path: string): string | null;
 }

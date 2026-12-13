@@ -39,7 +39,12 @@ import { addStoryboardToNewProject } from './new-project-storyboard.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
-import { exposeEditHook, exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
+import {
+  exposeEditHook,
+  exposePlaybackHook,
+  exposeProjectHook,
+  exposeScheduleHook,
+} from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
@@ -363,6 +368,10 @@ export function showLoadedPlayback(
     const result = project.editOpen(edit);
     return result === null ? 'No project is open' : result.ok ? null : result.reason;
   });
+  exposeScheduleHook(
+    () => project.state,
+    () => project.frameMs(),
+  );
   watchContext(setup.renderer);
   const { data } = result;
   const general = data.parsed.metadata;

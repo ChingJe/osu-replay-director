@@ -74,6 +74,7 @@ export function kindClass(clip: Readonly<Pick<VideoClip | AudioClip, 'kind'>>): 
     case 'background':
       return 'bg';
     case 'storyboard':
+    case 'storyboardAudio':
       return 'storyboard';
     case 'playfield':
     case 'gameplayAudio':

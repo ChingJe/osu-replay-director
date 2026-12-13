@@ -19,6 +19,8 @@ export function noSpeedReason(clip: Readonly<VideoClip | AudioClip>): string | n
       return 'Gameplay runs at the replay’s rate';
     case 'song':
       return 'The song follows the replay’s rate';
+    case 'storyboardAudio':
+      return 'The storyboard follows the replay’s rate';
     case 'scene':
     case 'fail':
     case 'background':

@@ -1,8 +1,8 @@
 /**
  * Where the sound of each audio clip comes from, for its waveform: the beatmap's song (the
  * game sound and the song clips), a sound file of the library, or the video file of a video
- * element. A failure sound has no source of its own (it is the song around the failure), so it
- * has no waveform.
+ * element. A failure sound has no source of its own (it is the song around the failure), and the
+ * storyboard's sounds are many short samples, so neither has a waveform.
  */
 
 import type { AudioClip } from '@ord/core/edit';
@@ -49,6 +49,9 @@ export function waveSourceOf(clip: Readonly<AudioClip>, env: WaveEnvironment): W
         },
       };
     }
+    case 'storyboardAudio':
+      // Short samples scattered over the play: no one sound to draw.
+      return null;
     case 'media': {
       const { asset } = clip.source;
       if (!isAudioType(asset.type)) {

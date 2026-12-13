@@ -53,6 +53,11 @@ function levelEnd(level: Level): number {
   return end;
 }
 
+/** The steady rate of a sample played once (a storyboard's at the play's rate); 1 for a loop or none. */
+function onceRate(cue: SoundCue): number {
+  return cue.loopUntil === undefined && typeof cue.rate === 'number' ? cue.rate : 1;
+}
+
 /** Output frame of video time `ms`. */
 function frameAt(ms: number): number {
   return Math.round(ms / MS_PER_FRAME);
@@ -244,7 +249,7 @@ interface SoundVoice {
   readonly sample: Stereo | null;
   readonly first: number;
   readonly end: number;
-  /** The frames of the sample already gone at `first` (a range cut into it); 0 for a loop. */
+  /** The frames of the sample already gone at `first` (a range cut into it; fractional at a rate other than 1); 0 for a loop. */
   readonly skip: number;
   /** For a loop with a rate curve: the sample position of the next frame. */
   position: number;
@@ -326,9 +331,17 @@ export class MixRenderer {
       .map((cue, index) => {
         const sample = this.sampleOf(cue.sample);
         const first = frameAt(cue.at);
-        // A loop starts from its beginning; a sample that a range cut into goes on from there.
-        const skip = cue.loopUntil === undefined ? frameAt(cue.offset ?? 0) : 0;
-        const length = Math.max(0, (sample?.[0].length ?? 0) - skip);
+        // A loop starts from its beginning; a sample that a range cut into goes on from there. At
+        // a rate other than 1 the sample is read between its frames, `rate` of them per frame.
+        const rate = onceRate(cue);
+        const skip =
+          cue.loopUntil !== undefined
+            ? 0
+            : rate === 1
+              ? frameAt(cue.offset ?? 0)
+              : (cue.offset ?? 0) / MS_PER_FRAME;
+        const left = Math.max(0, (sample?.[0].length ?? 0) - skip);
+        const length = rate === 1 ? left : Math.ceil(left / rate);
         let end = cue.loopUntil === undefined ? first + length : frameAt(cue.loopUntil);
         // A gain that ends at 0 (the sound is cut off at the end of its clip) ends the cue.
         end = Math.min(end, levelEnd(cue.level));
@@ -515,7 +528,23 @@ export class MixRenderer {
       const offset = from - first;
       const [left, right] = voice.sample;
       const bus = this.buses?.of(cue.track) ?? null;
-      if (cue.loopUntil === undefined) {
+      const rate = onceRate(cue);
+      if (cue.loopUntil === undefined && rate !== 1) {
+        // Resampled as it plays (cubic): the pitch follows the rate. The position follows from
+        // the frame alone, so blocks of any size give the same bits.
+        for (let i = 0; i < count; i++) {
+          const g = gainBuffer[i]! * gain;
+          const x = voice.skip + (from + i - voice.first) * rate;
+          const l = cubicAt(left, x);
+          const r = right === left ? l : cubicAt(right, x);
+          out[0][offset + i]! += l * g;
+          out[1][offset + i]! += r * g;
+          if (bus !== null) {
+            bus[0][offset + i]! += l * g;
+            bus[1][offset + i]! += r * g;
+          }
+        }
+      } else if (cue.loopUntil === undefined) {
         const start = from - voice.first + voice.skip;
         for (let i = 0; i < count; i++) {
           const g = gainBuffer[i]! * gain;

@@ -10,7 +10,14 @@
 //    that is in the catalogue (or is a project edit), and every setting a clip has a row for it.
 import { BUILTIN_STYLES, isBoardDataKey, readsBoard } from '@ord/core';
 import { PROJECT_EDITS, PROPERTY_OWNERS, applyEdit, clipProperties } from '@ord/core/edit';
-import type { AnyClip, EditTimeline, PlayFacts, PropertyOwner, TimelineEdit } from '@ord/core/edit';
+import type {
+  AnyClip,
+  AudioSchedule,
+  EditTimeline,
+  PlayFacts,
+  PropertyOwner,
+  TimelineEdit,
+} from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { KNOWN_VIOLATIONS } from '../packages/web/test/clip-independence.known.ts';
@@ -23,6 +30,7 @@ import {
   run,
 } from '../packages/web/test/clip-independence-pairs.ts';
 import { solidPng } from '../test-support/images.ts';
+import { toneWav } from '../test-support/sounds.ts';
 import { waitForInspector } from './inspector.ts';
 import { previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -34,7 +42,12 @@ let app: PreviewApp;
 let page: Page;
 
 /** The kinds of clips that are heard and not seen: the preview's picture says nothing of them. */
-const SOUND_OWNERS: ReadonlySet<PropertyOwner> = new Set(['gameplayAudio', 'song', 'media']);
+const SOUND_OWNERS: ReadonlySet<PropertyOwner> = new Set([
+  'gameplayAudio',
+  'song',
+  'media',
+  'storyboardAudio',
+]);
 
 /** The play's facts as the saved time line says them (the synthetic map is 40 s long). */
 function factsOf(timeline: EditTimeline): PlayFacts {
@@ -132,7 +145,8 @@ const NOT_SEEN: Readonly<Record<string, string>> = {
 /**
  * The beatmap's storyboard, for the whole song: a square at the left edge of the 4:3 area behind
  * the objects, and a smaller one in its middle in front of them (the Overlay, which the front
- * storyboard clip draws), so that the two cover nothing the square alone did not.
+ * storyboard clip draws), so that the two cover nothing the square alone did not; and a sample
+ * every 250 ms, which the storyboard's sound clips play.
  */
 const OSB = [
   '[Events]',
@@ -140,6 +154,7 @@ const OSB = [
   ' F,0,-60000,600000,1',
   'Sprite,Overlay,Centre,"front.png",40,240',
   ' F,0,-60000,600000,1',
+  ...Array.from({ length: 46_000 / 250 }, (_, i) => `Sample,${i * 250},0,"boom.wav",80`),
   '',
 ].join('\n');
 
@@ -151,6 +166,7 @@ beforeAll(async () => {
       { name: 'Synthetic Artist - Preview Song (Test Mapper).osb', data: OSB },
       { name: 'square.png', data: solidPng(64, 64, [255, 0, 0, 255]) },
       { name: 'front.png', data: solidPng(24, 24, [0, 0, 255, 255]) },
+      { name: 'boom.wav', data: toneWav(120) },
     ],
   });
   page = app.page;
@@ -360,34 +376,34 @@ describe('the inspector', () => {
   });
 });
 
-describe('the picture of a clip', () => {
-  /** The first sample of every property that applies to A, in the order the edits are made (the style last, so the options are of the style the pair has). */
-  async function editsOfA(owner: PropertyOwner): Promise<TimelineEdit[]> {
-    const ctx = contextFor(BUILTIN_STYLES, factsOf(await liveTimeline()));
-    let timeline = await liveTimeline();
-    const id = pairs.get(owner)!.a;
-    const properties = clipProperties(BUILTIN_STYLES).sort(
-      (x, y) => Number(x.id === 'style') - Number(y.id === 'style'),
-    );
-    const edits: TimelineEdit[] = [];
-    for (const property of properties) {
-      if (!property.owners.includes(owner) || known.has(`${property.id} @ ${owner}`)) continue;
-      const a = clipOf(timeline, id);
-      if (!property.applies(a, BUILTIN_STYLES)) continue;
-      const sample = property.samples(a, BUILTIN_STYLES)[0];
-      if (sample === undefined) continue;
-      const track = [...timeline.video, ...timeline.audio].find((entry) =>
-        entry.clips.some((clip) => clip.id === id),
-      )!;
-      const edit = property.edit({ clip: a, track }, sample);
-      const result = applyEdit(timeline, edit, ctx);
-      if (!result.ok) throw new Error(`${property.id} of ${owner}: ${result.reason}`);
-      timeline = result.timeline;
-      edits.push(edit);
-    }
-    return edits;
+/** The first sample of every property that applies to A, in the order the edits are made (the style last, so the options are of the style the pair has). */
+async function editsOfA(owner: PropertyOwner): Promise<TimelineEdit[]> {
+  const ctx = contextFor(BUILTIN_STYLES, factsOf(await liveTimeline()));
+  let timeline = await liveTimeline();
+  const id = pairs.get(owner)!.a;
+  const properties = clipProperties(BUILTIN_STYLES).sort(
+    (x, y) => Number(x.id === 'style') - Number(y.id === 'style'),
+  );
+  const edits: TimelineEdit[] = [];
+  for (const property of properties) {
+    if (!property.owners.includes(owner) || known.has(`${property.id} @ ${owner}`)) continue;
+    const a = clipOf(timeline, id);
+    if (!property.applies(a, BUILTIN_STYLES)) continue;
+    const sample = property.samples(a, BUILTIN_STYLES)[0];
+    if (sample === undefined) continue;
+    const track = [...timeline.video, ...timeline.audio].find((entry) =>
+      entry.clips.some((clip) => clip.id === id),
+    )!;
+    const edit = property.edit({ clip: a, track }, sample);
+    const result = applyEdit(timeline, edit, ctx);
+    if (!result.ok) throw new Error(`${property.id} of ${owner}: ${result.reason}`);
+    timeline = result.timeline;
+    edits.push(edit);
   }
+  return edits;
+}
 
+describe('the picture of a clip', () => {
   it(
     'stays as it was in B when every setting of A is edited, and changes when B is edited',
     { timeout: 600_000 },
@@ -453,6 +469,49 @@ describe('the picture of a clip', () => {
       expect(edited, 'the settings of A that were edited').toBeGreaterThan(200);
       // Everything together: after all the edits the pictures of all the pairs are still the first ones.
       for (const [at, hash] of baselines) expect(await pictureAt(at), `at ${at} ms`).toBe(hash);
+    },
+  );
+});
+
+describe('the sound of a clip', () => {
+  /** The one-shots of B in the studio's audio schedule: those it starts, on its track, in its span. */
+  async function shotsOfB(owner: PropertyOwner): Promise<string> {
+    const timeline = await liveTimeline();
+    const id = pairs.get(owner)!.b;
+    const b = clipOf(timeline, id);
+    const track = timeline.audio.find((entry) => entry.clips.some((clip) => clip.id === id))!;
+    const schedule = await page.evaluate(() => window.__ordTestSchedule?.() ?? null);
+    if (schedule === null) throw new Error('No project is open');
+    const end = b.start + durationOf(b);
+    const own = (schedule as AudioSchedule).oneShots.filter(
+      (shot) => shot.track === track.id && shot.at >= b.start && shot.at < end,
+    );
+    return JSON.stringify(own);
+  }
+
+  it(
+    "keeps B's storyboard sounds as they were when every setting of A is edited, and changes them when B is edited",
+    { timeout: 120_000 },
+    async () => {
+      const owner = 'storyboardAudio';
+      const b = pairs.get(owner)!.b;
+      const before = await shotsOfB(owner);
+      // B plays the storyboard's samples, or nothing is proven.
+      expect(JSON.parse(before).length, 'the samples B plays').toBeGreaterThan(10);
+      const gain = (gainDb: number): TimelineEdit => ({
+        op: 'setClip',
+        clip: b,
+        patch: { gainDb },
+        alone: true,
+      });
+      await applyToStudio(gain(-6));
+      expect(await shotsOfB(owner), 'B with its own gain changed').not.toBe(before);
+      await applyToStudio(gain(0));
+      expect(await shotsOfB(owner)).toBe(before);
+      const edits = await editsOfA(owner);
+      expect(edits.length, 'the settings of A that were edited').toBeGreaterThan(4);
+      await applyToStudio(...edits);
+      expect(await shotsOfB(owner), 'B after every setting of A was edited').toBe(before);
     },
   );
 });

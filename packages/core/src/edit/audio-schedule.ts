@@ -12,6 +12,7 @@ import { addMedia } from './audio-media.ts';
 import { addPlay, collectSongStarts, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
+import { addStoryboardSounds, collectStoryboardStretches } from './audio-storyboard.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
@@ -75,9 +76,10 @@ export interface AudioSchedule {
     skinId: string | null;
   }[];
   /**
-   * One-off sounds: the skin's failsound. A sample has `duration` 0 (it plays whole, to its own
-   * end, past the clip it belongs to). `offset`: ms of the sound already gone before `at` (a
-   * `range` cut into it), else 0 — the mixer starts the sound that far in.
+   * One-off sounds: the skin's failsound and the samples of the beatmap's storyboard. A sample has
+   * `duration` 0 (it plays whole, to its own end, unless its level falls to 0 first). `offset`: ms
+   * of the sound (its own ms) already gone before `at` (a `range` cut into it), else 0 — the mixer
+   * starts the sound that far in.
    */
   oneShots: {
     /** The audio track whose clip the sound belongs to (the mixer's meters add it to that track). */
@@ -85,11 +87,17 @@ export interface AudioSchedule {
     at: number;
     duration: number;
     offset: number;
-    sample: 'failsound';
+    /** The skin's failsound, or a storyboard's sample by its file as the storyboard writes it. */
+    sample: 'failsound' | { storyboard: string };
+    /** Ms of the sound played per video ms, the pitch moving with it; absent: 1. */
+    rate?: number;
     level: Level;
-    /** The clip's own choice: the failsound is the skin's, not one the beatmap's folder has. */
+    /** The clip's own choice: the failsound is the skin's, not one the beatmap's folder has (false for a storyboard's sample, which the choice does not touch). */
     ignoreBeatmapHitsounds: boolean;
-    /** The skin whose failsound it is: the clip's own `skinId` (null as for `gameplay`). */
+    /**
+     * The skin whose failsound it is, or the one a storyboard's sample the beatmap's folder lacks
+     * is taken from: the clip's own `skinId` (null as for `gameplay`).
+     */
     skinId: string | null;
   }[];
   songs: {
@@ -141,6 +149,7 @@ export interface AudioSchedule {
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose file is missing (`options.offline`) is left out.
+ * - **The storyboard's sounds**: its samples as one-shots at the play's rate (`audio-storyboard.ts`).
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
  *
  * Pure: the same input gives the same schedule.
@@ -173,6 +182,7 @@ export function audioSchedule(
   };
   collectFailJoins(ctx);
   collectSongStarts(ctx);
+  const stretches = collectStoryboardStretches(ctx);
   const out: AudioSchedule = {
     durationMs: total,
     gameplay: [],
@@ -204,6 +214,9 @@ export function audioSchedule(
           break;
         case 'media':
           addMedia(ctx, out, track, clip);
+          break;
+        case 'storyboardAudio':
+          addStoryboardSounds(ctx, out, track, clip, stretches.get(clip.id)!);
           break;
       }
     }

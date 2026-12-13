@@ -35,6 +35,7 @@ import {
 import type { BeatmapSetManifest, FileIndex, SkinFileRules, SkinManifest } from '@ord/core';
 import { call } from '../ipc.ts';
 import { beatmapSetFileUrl, skinFileUrl } from '../library/files.ts';
+import { findStoryboardSample } from '../audio/storyboard-samples.ts';
 import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
 
 /** Sample extensions in lookup order. */
@@ -175,6 +176,14 @@ export function createSkinResolver(
         samples.set(key, result);
       }
       return result;
+    },
+
+    storyboardSample(path) {
+      for (const skin of skins) {
+        const found = findStoryboardSample(skin.files, path);
+        if (found !== null) return skinFileUrl(skin.id, found);
+      }
+      return null;
     },
   };
 }

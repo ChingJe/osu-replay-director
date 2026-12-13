@@ -183,6 +183,7 @@ const AUDIO_CLIP_KEYS = {
   gameplayAudio: ['part', 'stems', 'ignoreBeatmapHitsounds'],
   song: ['inPoint', 'duration', 'speed'],
   media: ['source', 'inPoint', 'duration', 'stream', 'loop', 'speed', 'keepPitch'],
+  storyboardAudio: ['inPoint', 'duration', 'skinId'],
 } as const;
 
 function clipFields(
@@ -435,6 +436,11 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       oneOf(fields.speed, `${path}.speed`, ['normal', 'play']);
+      break;
+    case 'storyboardAudio':
+      number(fields.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+      length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
+      checkLibraryId(fields.skinId, `${path}.skinId`);
       break;
     default:
       checkMediaSource(fields.source, `${path}.source`);

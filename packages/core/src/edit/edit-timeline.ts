@@ -522,7 +522,7 @@ export const CURVE_PRESETS = Object.freeze({
 
 // ---- Audio clips --------------------------------------------------------------------------
 
-export type AudioClip = GameplayAudioClip | SongClip | MediaAudioClip;
+export type AudioClip = GameplayAudioClip | SongClip | MediaAudioClip | StoryboardAudioClip;
 
 interface AudioClipBase extends ClipBase {
   /** The clip's gain, -60 to +24 dB (0 multiplies by exactly 1). */
@@ -615,4 +615,23 @@ export interface MediaAudioClip extends AudioClipBase {
   speed: number;
   /** Whether the pitch stays when `speed` is not 1; otherwise it changes with the speed. */
   keepPitch: boolean;
+}
+
+/**
+ * The sounds of the beatmap's storyboard (its samples): each plays, whole, when the clip's beatmap
+ * time passes its time. The time runs as a storyboard clip's does (`inPoint` at its start, then the
+ * play's rate, through the failure effects' clock); the clips of a storyboard placed together are
+ * linked, but each keeps its own values.
+ */
+export interface StoryboardAudioClip extends AudioClipBase {
+  kind: 'storyboardAudio';
+  /** At least `MIN_CLIP_MS`. */
+  duration: number;
+  /** The beatmap time (ms) at the clip's start; may be negative. */
+  inPoint: number;
+  /**
+   * The skin a sample is taken from when the beatmap's folder lacks it (a library id, as a game
+   * sound clip's `skinId`); the clip's own.
+   */
+  skinId: string;
 }
