@@ -458,6 +458,25 @@ describe('request validation', () => {
     for (const request of bad) {
       expect(isValidRequest('window.setBackground', request), JSON.stringify(request)).toBe(false);
     }
+    // Both looks of the System mode: whole, and each a look.
+    const dark = { color: '#0c0c0e' };
+    const light = { color: '#efeff1', text: '#5a5a63' };
+    expect(
+      isValidRequest('window.setBackground', { color: '#efeff1', system: { dark, light } }),
+    ).toBe(true);
+    for (const system of [
+      { dark },
+      { dark, light, other: dark },
+      { dark, light: { color: 'red' } },
+      { dark: { color: '#0c0c0e', extra: 1 }, light },
+      null,
+      [],
+    ]) {
+      expect(
+        isValidRequest('window.setBackground', { color: '#efeff1', system }),
+        JSON.stringify(system),
+      ).toBe(false);
+    }
   });
 
   it('rejects objects with symbol keys', () => {

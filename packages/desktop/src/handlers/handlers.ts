@@ -34,6 +34,7 @@ import type {
   TrashItem,
 } from '@ord/server';
 import type { CloseAnswer } from '../windows/close-guard.ts';
+import type { SystemLooks } from '../files/boot-background.ts';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import { saveCapture } from '../files/capture-files.ts';
@@ -136,9 +137,10 @@ export interface HandlerContext
   answerClose(answer: CloseAnswer): void;
   /**
    * Keeps the page's background colour, and the text colour on it when given, for the next start
-   * and applies the background to the window (`window.setBackground`).
+   * and applies the background to the window (`window.setBackground`); `system` carries both
+   * looks of the System mode.
    */
-  setBackground(color: string, text?: string): Promise<void>;
+  setBackground(color: string, text?: string, system?: SystemLooks): Promise<void>;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -466,8 +468,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.setFullScreen(on);
       return null;
     },
-    'window.setBackground': async ({ color, text }) => {
-      await context.setBackground(color, text);
+    'window.setBackground': async ({ color, text, system }) => {
+      await context.setBackground(color, text, system);
       return null;
     },
     // Video export, storage and the render window (ExportChannels).

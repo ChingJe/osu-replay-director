@@ -1,7 +1,30 @@
 /** Request checks of the app and its window (the `app.*` and `window.*` channels of `IpcContract`). */
-import { isWindowBackground } from '@ord/core';
+import { isPlainObject, isWindowBackground } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import { hasExactKeys, isBytes, isEmptyRequest } from './request-shapes.ts';
+
+/** `{ color }` or `{ color, text }`: `#rrggbb` colours. */
+function isLook(value: unknown): boolean {
+  return (
+    (hasExactKeys(value, ['color']) && isWindowBackground(value.color)) ||
+    (hasExactKeys(value, ['color', 'text']) &&
+      isWindowBackground(value.color) &&
+      isWindowBackground(value.text))
+  );
+}
+
+/** A look, with both looks of the System mode (`dark` and `light`) when given. */
+function isBackgroundRequest(value: unknown): boolean {
+  if (isLook(value)) return true;
+  if (!isPlainObject(value) || !Object.hasOwn(value, 'system')) return false;
+  const { system, ...look } = value;
+  return (
+    isLook(look) &&
+    hasExactKeys(system, ['dark', 'light']) &&
+    isLook(system.dark) &&
+    isLook(system.light)
+  );
+}
 
 /** `{ on }` with a boolean. */
 function isFullScreenRequest(value: unknown): boolean {
@@ -61,11 +84,7 @@ export const APP_VALIDATORS: { readonly [C in AppChannel]: (request: unknown) =>
   'app.saveCapture': isCaptureRequest,
   'window.isFullScreen': isEmptyRequest,
   'window.setFullScreen': isFullScreenRequest,
-  'window.setBackground': (value) =>
-    (hasExactKeys(value, ['color']) && isWindowBackground(value.color)) ||
-    (hasExactKeys(value, ['color', 'text']) &&
-      isWindowBackground(value.color) &&
-      isWindowBackground(value.text)),
+  'window.setBackground': isBackgroundRequest,
   'window.closeAnswer': (value) =>
     hasExactKeys(value, ['answer']) &&
     (value.answer === 'ready' ||

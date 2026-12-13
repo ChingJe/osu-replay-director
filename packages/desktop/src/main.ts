@@ -21,6 +21,7 @@ import {
   app,
   dialog,
   ipcMain,
+  nativeTheme,
   net,
   protocol,
   safeStorage,
@@ -245,6 +246,14 @@ let quitWaiting = false;
  * while they are not there yet; `ordTestReleaseServices()` lets them start.
  */
 const holdServices = !packaged && process.env.ORD_TEST_HOLD_SERVICES === '1';
+/**
+ * End-to-end tests set the system's light or dark setting the app sees (never in a packaged
+ * build), to start the app under the setting that the last run did not have.
+ */
+const testSystemTheme = packaged ? undefined : process.env.ORD_TEST_SYSTEM_THEME;
+if (testSystemTheme === 'dark' || testSystemTheme === 'light') {
+  nativeTheme.themeSource = testSystemTheme;
+}
 /** The command line's run, when started with `--export`. */
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
@@ -562,9 +571,9 @@ async function startServices(): Promise<AppServices> {
     isFullScreen: () => mainWindow?.isFullScreen() ?? false,
     setFullScreen: (on) => mainWindow?.setFullScreen(on),
     answerClose: (answer) => closeGuard.answer(answer),
-    setBackground: async (color, text) => {
+    setBackground: async (color, text, system) => {
       mainWindow?.setBackgroundColor(color);
-      await bootBackground?.remember(color, text).catch((error: unknown) => {
+      await bootBackground?.remember(color, text, system).catch((error: unknown) => {
         // Only the next start's first colour is lost: the page works as it is.
         appLog.warn('The window background colour could not be kept.', error);
       });
@@ -619,6 +628,7 @@ app
     Menu.setApplicationMenu(null);
     bootBackground = await createBootBackground(
       path.join(app.getPath('userData'), BOOT_BACKGROUND_FILE),
+      () => nativeTheme.shouldUseDarkColors,
     );
     installEarlyHandlers({
       devServer,

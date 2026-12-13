@@ -236,7 +236,11 @@ let shownLook = '';
  */
 function applyLook(): void {
   const mode = applyAppearance(document.documentElement, prefs.appearance);
-  reportBackground(pageBackgroundRoot(document.documentElement));
+  reportBackground(
+    pageBackgroundRoot(document.documentElement),
+    mode,
+    prefs.appearance.mode === 'system',
+  );
   const look = `${prefs.appearance.theme}/${mode}`;
   if (look === shownLook) return;
   shownLook = look;
