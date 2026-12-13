@@ -146,11 +146,13 @@ describe('every leaderboard style', () => {
     }
   });
 
-  it('cuts a long name to 14 characters with an ellipsis', () => {
+  it('cuts a name that no player can have with an ellipsis, and shrinks any other to fit', () => {
     for (const id of STYLES) {
       const long = [row(1, 'Quite A Long Player Name', true)];
       const shown = inside(drawn(id, long, {}), id.endsWith('card') ? 'cards' : 'rows');
-      expect(text((shown[0] as GroupFrame).children, 'name').text, id).toBe('Quite A Long …');
+      // The classic rows cut at 14 characters; the Showcase styles shrink a name of up to 16.
+      const cut = id.endsWith('classic') ? 'Quite A Long …' : 'Quite A Long Pl…';
+      expect(text((shown[0] as GroupFrame).children, 'name').text, id).toBe(cut);
     }
   });
 });

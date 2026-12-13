@@ -9,10 +9,13 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
-  SHORT_NAME,
+  NAME_TEXT,
   boardRoot,
+  nameFit,
   rowsParam,
   valueColumn,
+  unitVar,
+  valueFit,
 } from './leaderboard-shared.ts';
 import type { StyleNode } from '../types.ts';
 import { builtinManifest, cornerMarks, themeLabel } from './shared.ts';
@@ -36,6 +39,26 @@ const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--st
 /** How far a card of the window steps in: by the places between it and the play's card. */
 const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
 
+/** The gap between the name and the value, in pixels. */
+const NAME_GAP = 10;
+
+/** The room of the unit: its gap and the width of its two letters (11 px high). */
+const UNIT_ROOM = 3 + 16;
+
+/**
+ * The value and its unit have at most this share of the room a card leaves its texts, so that a
+ * name of the widest letters keeps more than half its size beside a score of ten digits.
+ */
+const VALUE_SHARE = 0.5;
+
+/**
+ * The texts' room in a card, from where they start to the card's padding: the live card does not
+ * step in; a card that steps in by `step` has that much less. The part of it that does not depend
+ * on the card's own place is in two variables, one for each height of card.
+ */
+const textRoom = (step: string): string =>
+  `(item.live ? var(--roomLive) : var(--roomPlain) - ${step})`;
+
 /** The card's text in the numbers font (the grade, the name and the value). */
 function numbers(
   id: string,
@@ -58,6 +81,8 @@ function numbers(
 /** What a card holds, for cards that step in by `step`: the plate, the grade, the texts and the value. */
 function cardChildren(step: string): StyleNode[] {
   const width = `box.width - ${step}`;
+  const room = textRoom(step);
+  const value = valueFit({ size: 'item.live ? 28 : 20', room: `${room} * ${VALUE_SHARE}` });
   return [
     {
       type: 'rect',
@@ -117,10 +142,12 @@ function cardChildren(step: string): StyleNode[] {
       colour: '#ffffff',
       tint: 'item.grade.colour',
     }),
-    numbers('name', SHORT_NAME, 'item.live ? 24 : 19', {
+    numbers('name', NAME_TEXT, 'item.live ? 24 : 19', {
       x: TEXT_X,
       y: `${MIDDLE} - 9`,
       colour: 'theme.text',
+      // Shrunk to what the value leaves of the card, never cut.
+      ...nameFit(`max(8, ${room} - ${value.taken} - ${NAME_GAP})`),
     }),
     {
       ...themeLabel({
@@ -135,6 +162,7 @@ function cardChildren(step: string): StyleNode[] {
     valueColumn({
       right: `${width} - ${CARD.padding}`,
       gap: 3,
+      maxWidth: value.maxWidth,
       value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
       unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
     }),
@@ -176,6 +204,11 @@ export const LEADERBOARD_CARD = builtinManifest({
     ...BOARD_VARS,
     // n cards fit the box: one of them taller, n - 1 gaps.
     cardHeight: `min(${CARD.height}, (box.height - ${CARD.liveExtra} - (var(--rows) - 1) * ${CARD.gap}) / var(--rows))`,
+    // The texts' room in the live card (which does not step in) and in a card that is not live,
+    // before the step: from where the texts start to the padding.
+    roomLive: `box.width - ${CARD.padding} - (${CARD.inset} + var(--cardHeight) + 14)`,
+    roomPlain: `box.width - ${CARD.padding} - (${CARD.inset} + var(--cardHeight) - 2 * ${CARD.inset} + 14)`,
+    unit: unitVar(UNIT_ROOM),
     // Where the live card is among the cards shown; none without one.
     liveAt: "indexOf(var(--shown), 'live')",
   },

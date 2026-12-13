@@ -10,11 +10,14 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
-  SHORT_NAME,
+  NAME_TEXT,
   boardRoot,
+  nameFit,
   rankRoom,
   rowsParam,
   valueColumn,
+  unitVar,
+  valueFit,
 } from './leaderboard-shared.ts';
 import { SECONDARY_TEXT, builtinManifest, plateNodes, themeLabel } from './shared.ts';
 import type { StyleNode } from '../types.ts';
@@ -28,6 +31,26 @@ const ROW = { height: 30, padding: 10, nameX: 34, unitGap: 4, inset: 4, mark: 3 
  */
 const RANK_MAX_WIDTH = 22;
 const RANK_TIGHT_WIDTH = ROW.nameX - ROW.padding - 6;
+
+/** The gap between the name and the value that follows it, in pixels. */
+const NAME_GAP = 8;
+
+/** The room of the unit: its gap and the width of its two letters (11 px high). */
+const UNIT_ROOM = ROW.unitGap + 16;
+
+/** The width the names start and the value ends at: the room of both of them. */
+const TEXT_ROOM = `box.width - ${ROW.padding} - ${ROW.nameX}`;
+
+/**
+ * The value and its unit have at most this share of the room the row leaves the texts, so that a
+ * name of the widest letters keeps more than half its size beside a score of ten digits.
+ */
+const VALUE_SHARE = 0.58;
+
+const VALUE = valueFit({
+  size: 'var(--text)',
+  room: `(${TEXT_ROOM}) * ${VALUE_SHARE}`,
+});
 
 /** What a row holds: the live row's tint and bar, the rank, the name and the value. */
 function rowChildren(): StyleNode[] {
@@ -62,7 +85,7 @@ function rowChildren(): StyleNode[] {
     {
       type: 'text',
       id: 'name',
-      text: SHORT_NAME,
+      text: NAME_TEXT,
       x: ROW.nameX,
       y: 'var(--middle)',
       valign: 'middle',
@@ -72,10 +95,13 @@ function rowChildren(): StyleNode[] {
       // White text tinted, as the drawing it replaces coloured it.
       colour: '#ffffff',
       tint: `item.live ? theme.text : ${SECONDARY_TEXT}`,
+      // Shrunk to what the value leaves of the row, never cut.
+      ...nameFit(`max(8, (${TEXT_ROOM}) - (${VALUE.taken}) - ${NAME_GAP})`),
     },
     valueColumn({
       right: `box.width - ${ROW.padding}`,
       gap: ROW.unitGap,
+      maxWidth: VALUE.maxWidth,
       value: {
         type: 'text',
         text: '',
@@ -121,6 +147,7 @@ export const LEADERBOARD_COMPACT = builtinManifest({
     rowHeight: `min(${ROW.height}, (box.height - ${2 * ROW.inset}) / var(--rows))`,
     text: 'min(18, round(var(--rowHeight) * 0.6))',
     middle: 'var(--rowHeight) / 2',
+    unit: unitVar(UNIT_ROOM),
   },
   root: boardRoot([
     ...plateNodes(undefined, {

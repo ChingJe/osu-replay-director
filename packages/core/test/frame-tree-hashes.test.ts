@@ -35,9 +35,14 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * element was added: its lines are new and every other line is as it was. Recorded again when the
  * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
  * the extreme set's play without a website player (its beatmap is the website's) changed, by
- * drawing the status and, on its results card, no longer saying `offline`.
+ * drawing the status and, on its results card, no longer saying `offline`. Recorded again when the
+ * names and values of the Showcase's avatar, card and compact leaderboards were given a width
+ * limit (they gain `maxWidth`, so a name or value wider than its room is drawn smaller): only the
+ * frames of those three styles changed, and with the shipped fonts' widths only those in the
+ * extreme data set; the pessimistic measurer also draws the seven-digit scores of the avatar
+ * rows at 0.92 of their size.
  */
-const PINNED_DIGEST = 'f9536770563492ca8af7e62638cdbabf569f980f72fa6f0e41d8c8e23020f4e9';
+const PINNED_DIGEST = '79c4a40186cca09eea57a91d901f24cc7bf635b56ba7567abfde41f05a2fcf77';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

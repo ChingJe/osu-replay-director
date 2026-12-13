@@ -145,15 +145,17 @@ const PLACES: readonly Place[] = [
   {
     name: 'the stats and the accuracy of a row of the avatar leaderboard',
     ids: /^(stats|accuracy)(-follow)?$/,
-    expect: [
-      { pack: 'builtin:leaderboard.avatar', rule: 'outside-pack', a: 'stats' },
-      { pack: 'builtin:leaderboard.avatar', rule: 'same-row', a: 'stats', b: 'accuracy' },
-    ],
+    expect: [{ pack: 'builtin:leaderboard.avatar', rule: 'same-row', a: 'stats', b: 'accuracy' }],
   },
   {
     name: 'the detail of a row of the Showcase cards',
     ids: /^detail(-follow)?$/,
-    expect: [{ pack: 'builtin:leaderboard.card', rule: 'same-row', a: 'detail', b: 'value' }],
+    // The value is limited to part of the card's room, so the detail has room beside it in the
+    // Showcase's own fonts; in a wide font for every role it still reaches the value's line.
+    expect: [
+      { pack: 'builtin:leaderboard.card', rule: 'stacked', a: 'detail-follow', b: 'value-follow' },
+    ],
+    fonts: ['all=inter'],
   },
 ];
 
