@@ -10,6 +10,7 @@
 import { fileIndexKey } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import { mediaMemory } from '../media/media-memory.ts';
+import { maxTextureSide } from '../gpu-limits.ts';
 import { destroyImageTexture, loadImageTexture } from '../skin-textures.ts';
 
 const MIB = 1024 * 1024;
@@ -43,9 +44,16 @@ export class StoryboardTextures {
   private problemText: string | null = null;
   private destroyed = false;
 
-  /** `urlOf` gives the URL of a picture by its name in the storyboard, or null when the set lacks it. */
-  constructor(urlOf: (path: string) => string | null) {
+  private readonly maxSide: () => number;
+
+  /**
+   * `urlOf` gives the URL of a picture by its name in the storyboard, or null when the set lacks
+   * it; `maxSide` the largest side a texture may have on this GPU (a larger picture is scaled down
+   * to it, keeping the size it is drawn at).
+   */
+  constructor(urlOf: (path: string) => string | null, maxSide: () => number = maxTextureSide) {
     this.urlOf = urlOf;
+    this.maxSide = maxSide;
   }
 
   /** The bytes the pictures may take now. */
@@ -136,7 +144,7 @@ export class StoryboardTextures {
       this.lost.add(key);
       return Promise.resolve();
     }
-    const made = loadImageTexture(url, 1).then(
+    const made = loadImageTexture(url, 1, this.maxSide()).then(
       (texture) => {
         if (this.destroyed) {
           // Let go of while it loaded: nothing holds it any more.
