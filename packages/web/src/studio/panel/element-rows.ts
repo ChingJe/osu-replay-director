@@ -88,12 +88,11 @@ export function styleRows(
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
-    before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
-    after: () => [
+    before: () => [
       ...noModsRows(type, replayMods),
-      ...elementSkinRows(state, skinned),
-      ...modIconRows(state, elements),
+      ...clipBoardDataRows(state, elements, replayMods, draft, null),
     ],
+    after: () => [...elementSkinRows(state, skinned), ...modIconRows(state, elements)],
   });
   // Clips in different styles have no style form; the choice of skin is still theirs.
   if (look.styleId === null) {
