@@ -47,7 +47,16 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   let styled = false;
   if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
     rows.push(
-      ...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, ctx.modsDraft, true),
+      ...styleRows(
+        state,
+        elements,
+        ctx.files,
+        ctx.styleFolds,
+        ctx.replayMods,
+        ctx.drawnMods,
+        ctx.modsDraft,
+        true,
+      ),
     );
     styled = true;
   }

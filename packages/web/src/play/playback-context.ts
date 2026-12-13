@@ -34,6 +34,11 @@ export interface PlayContextParts {
   readonly changeAuto: (auto: AutoSettings) => void;
   /** Auto's mods were applied in the studio: the project's, as a step of its own. */
   readonly changeAutoMods: (auto: AutoSettings) => void;
+  /**
+   * What takes back the change of Auto's mods that the load which just failed was made for; null
+   * when that load was not made for one.
+   */
+  readonly modsUndo: () => (() => void) | null;
   /** The studio opened (`true`) or closed: sets the look again, and loads the playback again if it changed. */
   readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
@@ -129,7 +134,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     changeAutoMods: (auto) => parts.changeAutoMods(auto),
     syncLook: parts.syncLook,
     repairSkin: parts.repairSkin,
-    fail: (error) => showLoadFailure(chrome, options.replay !== null, error),
+    fail: (error) => showLoadFailure(chrome, options.replay !== null, error, parts.modsUndo()),
   };
   return ctx;
 }

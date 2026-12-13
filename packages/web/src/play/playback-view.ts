@@ -10,7 +10,7 @@ import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { DEFAULT_SKIN_ID } from '@ord/core';
-import type { SkinInfo } from '@ord/core';
+import type { AppliedMod, SkinInfo } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
@@ -38,6 +38,7 @@ import { createPlaybackRenderer } from '../playback/playback-setup.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { AutoCommit } from './auto-commit.ts';
+import { historyMessage } from '../studio/control/actions.ts';
 import { followHistoryKeys } from './history-keys.ts';
 import { createPlayContext } from './playback-context.ts';
 import { exportVideoOf } from './export-video.ts';
@@ -152,6 +153,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     applyPrefs,
     changeAuto: (auto) => autoCommit.set(auto),
     changeAutoMods: (auto) => autoCommit.setMods(auto),
+    modsUndo: () => {
+      const { state } = project;
+      const step = autoCommit.failedLoadStep();
+      if (state === null || step === null) return null;
+      // The same step as Ctrl+Z, and only that step: not whatever came on top of it since.
+      return () => showToast(historyMessage('undo', autoCommit.undoStep(step)), 'info');
+    },
+    loadedWith: (mods) => autoCommit.loaded(mods),
   };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
@@ -202,6 +211,10 @@ interface Looks {
   changeAuto(auto: AutoSettings): void;
   /** Auto's mods were applied in the studio: the project's, as a step of its own. */
   changeAutoMods(auto: AutoSettings): void;
+  /** What undoes the change of mods the failed load was made for (null: it was not). */
+  modsUndo(): (() => void) | null;
+  /** A playback loaded with `mods`. */
+  loadedWith(mods: readonly AppliedMod[]): void;
 }
 
 /** Mounts the playback once; a reload (another skin, other settings) mounts it again. */
@@ -290,6 +303,7 @@ function mountOnce(
     applyPrefs,
     changeAuto: looks.changeAuto,
     changeAutoMods: looks.changeAutoMods,
+    modsUndo: looks.modsUndo,
     // Not at once: what asks (a toggle) goes on with the rest of its work first.
     syncLook: (open) => queueMicrotask(() => void (open ? settleLook() : syncLook())),
     repairSkin: () => looks.repairSkin(),
@@ -382,6 +396,7 @@ function mountOnce(
         return;
       }
       loadedAs = look;
+      looks.loadedWith(look.autoMods);
       environment = drawn;
       ctx.loaded = loaded;
       makePlays(setup.renderer);

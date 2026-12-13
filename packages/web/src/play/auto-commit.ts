@@ -4,6 +4,7 @@
  * step, so that one undo takes the whole gesture back.
  */
 
+import type { AppliedMod } from '@ord/core';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
@@ -19,6 +20,11 @@ export const AUTO_MODS_STEP_LABEL = 'Auto mods';
 export class AutoCommit {
   /** The step the last change made and when, while it is the last step of the history. */
   private last: { readonly step: object | null; readonly at: number } | null = null;
+
+  /** The steps that changed the mods. */
+  private readonly modsSteps = new WeakSet<object>();
+  /** The mods (as JSON) a playback has loaded with since the project was opened. */
+  private readonly loadedMods = new Set<string>();
 
   private readonly state: () => StudioState | null;
   private readonly now: () => number;
@@ -53,5 +59,35 @@ export class AutoCommit {
     if (state === null) return;
     state.commit({ auto }, AUTO_MODS_STEP_LABEL);
     this.last = null;
+    if (state.undoStep !== null) this.modsSteps.add(state.undoStep);
+  }
+
+  /**
+   * A playback loaded with `mods`: they have worked, so a failure that comes later is not a fault
+   * of theirs.
+   */
+  loaded(mods: readonly AppliedMod[]): void {
+    this.loadedMods.add(JSON.stringify(mods));
+  }
+
+  /**
+   * The step a failed load can offer to take back: the last step an undo would take is a change of
+   * the mods, and the mods the project has now have not loaded since it was opened. Null: none.
+   */
+  failedLoadStep(): object | null {
+    const state = this.state();
+    const step = state?.undoStep ?? null;
+    if (state === null || step === null || !this.modsSteps.has(step)) return null;
+    const mods = state.committed.auto?.mods ?? [];
+    return this.loadedMods.has(JSON.stringify(mods)) ? null : step;
+  }
+
+  /**
+   * Takes back `step` (what `failedLoadStep` gave) as Ctrl+Z does; nothing when it is not the last
+   * step any more. Gives the step's name, or null.
+   */
+  undoStep(step: object): string | null {
+    const state = this.state();
+    return state !== null && state.undoStep === step ? state.undo() : null;
   }
 }

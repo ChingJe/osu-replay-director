@@ -35,9 +35,11 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * element was added: its lines are new and every other line is as it was. Recorded again when the
  * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
  * the extreme set's play without a website player (its beatmap is the website's) changed, by
- * drawing the status and, on its results card, no longer saying `offline`.
+ * drawing the status and, on its results card, no longer saying `offline`. Recorded again when
+ * the row of figures of the results card with the difficulty graph came to draw itself smaller
+ * when too wide: only that row of the results cards changed.
  */
-const PINNED_DIGEST = 'f9536770563492ca8af7e62638cdbabf569f980f72fa6f0e41d8c8e23020f4e9';
+const PINNED_DIGEST = 'adf6087df665fd1c363bd3e9ec9f9f2ec28dbcc3ded702fca4c0739d73c0897f';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
