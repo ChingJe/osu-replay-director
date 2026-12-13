@@ -556,6 +556,75 @@ describe('the samples of a mix', () => {
     expect(peak(left, 0, 100)).toBe(0);
   });
 
+  it('plays a sample once at its rate: faster and higher, for its length over the rate', async () => {
+    // A 0.3 s tone of 300 Hz at 1.5: 0.2 s of 450 Hz.
+    const assets: MixAssets = { music: null, samples: ASSETS.samples };
+    const pcm = await mix(
+      plan({ durationMs: 600, sounds: [{ at: 100, sample: 'spin', level: level(1), rate: 1.5 }] }),
+      assets,
+    );
+    const left = pcm.channels[0]!;
+    expect(peak(left, 0, 100)).toBe(0);
+    expect(crossings(left, 100, 300)).toBeGreaterThanOrEqual(89);
+    expect(crossings(left, 100, 300)).toBeLessThanOrEqual(91);
+    expect(rms(left, 110, 290)).toBeCloseTo(0.2 / Math.SQRT2, 2);
+    expect(peak(left, 301, 600)).toBe(0);
+  });
+
+  it('starts a sample at a rate that a range cut into that many of its own ms in', async () => {
+    const assets: MixAssets = { music: null, samples: ASSETS.samples };
+    const render = (cue: object) =>
+      new MixRenderer(plan({ durationMs: 400, sounds: [cue as never] }), assets).render(
+        Math.round(0.4 * OUT),
+      )[0];
+    const whole = render({ at: 0, sample: 'spin', level: level(1), rate: 1.5 });
+    // 60 ms of video at 1.5 is 90 ms of the sample.
+    const cut = render({ at: 0, sample: 'spin', level: level(1), rate: 1.5, offset: 90 });
+    const frames = Math.round((60 * OUT) / 1000);
+    for (let i = 0; i < 4000; i += 97) expect(cut[i]).toBeCloseTo(whole[i + frames]!, 5);
+    expect(peak(cut, 141, 400)).toBe(0);
+  });
+
+  it('plays a sample once below 1 for its length over the rate, read between its frames (cubic)', () => {
+    // The 0.3 s tone at 0.75 lasts 0.4 s. A range cut 10.01 ms into it starts between two frames.
+    const assets: MixAssets = { music: null, samples: ASSETS.samples };
+    // The frames of 'spin', as in ASSETS.
+    const tone = song(0.3, OUT, 300, 0.2).channels[0]!;
+    const render = (cue: object) =>
+      new MixRenderer(plan({ durationMs: 500, sounds: [cue as never] }), assets).render(
+        Math.round(0.5 * OUT),
+      )[0];
+    const whole = render({ at: 0, sample: 'spin', level: level(1), rate: 0.75 });
+    expect(peak(whole, 380, 400)).toBeGreaterThan(0.1);
+    expect(peak(whole, 400, 500)).toBe(0);
+    const cut = render({ at: 0, sample: 'spin', level: level(1), rate: 0.75, offset: 10.01 });
+    const at = (k: number): number => (k >= 0 && k < tone.length ? tone[k]! : 0);
+    const skip = (10.01 * OUT) / 1000;
+    for (const frame of [1, 2, 3, 501, 1234]) {
+      const x = skip + frame * 0.75;
+      const i = Math.floor(x);
+      const [p0, p1, p2, p3, t] = [at(i - 1), at(i), at(i + 1), at(i + 2), x - i];
+      const cubic =
+        p1 +
+        0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+      expect(Math.abs(cut[frame]! - cubic)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('gives the same bits in blocks as in one go for a sample played at a rate', () => {
+    const rated = plan({
+      durationMs: 800,
+      sounds: [
+        { at: 33, sample: 'hit', level: level(1), rate: 1.5 },
+        { at: 210, sample: 'spin', level: level(0.5), rate: 0.75, offset: 17 },
+      ],
+    });
+    const [one] = blocks(rated, ASSETS, [Math.round(0.8 * OUT)]);
+    const [many] = blocks(rated, ASSETS, [127, 1000, 33, 4096]);
+    expect(sameBits(one, many)).toBe(true);
+    expect(peak(one, 210, 400)).toBeGreaterThan(0.05);
+  });
+
   it('plays nothing for a missing sample or a missing song', async () => {
     const mixed = busyPlan();
     const pcm = await mix(mixed, { music: null, samples: new Map() });
