@@ -93,7 +93,6 @@ export {
   VOLUME_LIMITS,
 } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
-export { STORYBOARD_FRAMES } from './edit-timeline.ts';
 export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { gameSoundIndex } from './audio-game-sound.ts';
