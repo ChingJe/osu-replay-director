@@ -123,11 +123,33 @@ export function setScreenState(chrome: PlaybackChrome, state: 'loading' | 'ready
   chrome.screen.dataset.state = state;
 }
 
-/** Shows that the play could not be loaded, and why. */
-export function showLoadFailure(chrome: PlaybackChrome, replay: boolean, error: unknown): void {
+/**
+ * Shows that the play could not be loaded, and why. `undo`, when there is one, is the step that
+ * caused the load (a change of Auto's mods): the message has an `Undo` that takes it back.
+ */
+export function showLoadFailure(
+  chrome: PlaybackChrome,
+  replay: boolean,
+  error: unknown,
+  undo: (() => void) | null = null,
+): void {
   console.error(error);
   setScreenState(chrome, 'error');
   const message = loadErrorMessage(error);
+  const undoButton = el(
+    'button',
+    {
+      class: 'btn btn--sm',
+      attrs: {
+        type: 'button',
+        'data-player': 'load-undo',
+        'data-tip': 'Take back the change of mods that could not be loaded',
+        'data-kbd': 'Ctrl+Z',
+      },
+    },
+    ['Undo'],
+  );
+  undoButton.addEventListener('click', () => undo?.(), { once: true });
   chrome.status.replaceChildren(
     el('div', { class: 'empty' }, [
       el('div', { class: 'empty__icon' }, [icon('circle-x')]),
@@ -135,6 +157,7 @@ export function showLoadFailure(chrome: PlaybackChrome, replay: boolean, error: 
         text: replay ? 'Cannot play this replay' : 'Cannot play this difficulty',
       }),
       el('p', { text: message }),
+      ...(undo === null ? [] : [undoButton]),
     ]),
   );
   chrome.status.hidden = false;
