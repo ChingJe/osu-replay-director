@@ -52,13 +52,17 @@ function barsGraph(
   const width = `${FIT_WIDTH} - ${2 * inset.x}`;
   // Every edge of a bar is on a whole unit of the chart, as the columns of a card's chart are
   // (`cards/parts/curve.ts`), so that a chart drawn at its own size has no bar that half covers a
-  // pixel: each starts at a whole unit of its slot, the bars are all as wide (a whole number of
-  // units, at least one), and the gaps take what is left over, down to none when there are many
-  // bars. The slots share out a whole number of units, so that the last bar ends inside the chart.
+  // pixel. Each bar starts at a whole unit of its slot, and the slots share out a whole number of
+  // units, so that the last bar ends inside the chart. While a slot holds a bar two units wide and
+  // its gap, the bars are all as wide (a whole number of units) and the gaps take what is left
+  // over. With more bars than that, there are no gaps: each bar fills its slot up to the next
+  // one's start, so that the bars touch and read as one solid outline in their own colour, not
+  // as stripes. A box is never laid out narrower than the natural one (`fit.ts`), so even the most
+  // bars have a slot of more than a unit.
+  const left = `${inset.x} + round(index * var(--slot))`;
+  const barWidth = `var(--slot) < ${gap + 2} ? round((index + 1) * var(--slot)) - round(index * var(--slot)) : floor(var(--slot)) - ${gap}`;
   const chart = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;
   const bottom = `${HEIGHT} - ${inset.y}`;
-  const left = `${inset.x} + round(index * var(--slot))`;
-  const barWidth = `max(1, floor(var(--slot)) - ${gap})`;
   // A bar is at least one unit high, and so is a reading segment.
   const top = `min(${bottom} - 1, round(${bottom} - item.total * ${chart}))`;
   const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${chart})))`;

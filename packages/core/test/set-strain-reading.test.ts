@@ -164,7 +164,10 @@ describe.each([
   describe.each([304, 316, 305.5])('in a box %f wide', (boxWidth) => {
     // The slots share out the whole units of the chart.
     const chart = Math.floor(boxWidth - 2 * inset.x);
-    it.each([20, 37, 60, 97, 120, 150, 199, 200])(
+    // The fewest bars whose slot has no room for a bar two units wide and its gap: from there on
+    // the bars touch.
+    const solid = Math.floor(chart / (gap + 2)) + 1;
+    it.each([20, 60, solid - 1, solid, 100, 120, 150, 199, 200])(
       'put every edge of %i bars on a whole unit, without overlap, inside the chart',
       (count) => {
         const drawn = frames(count, boxWidth, MANY);
@@ -174,17 +177,27 @@ describe.each([
         expect(bars).toHaveLength(count);
         expect(segments).toHaveLength(count);
         const slot = chart / count;
-        const width = Math.max(1, Math.floor(slot) - gap);
+        const touching = slot < gap + 2;
+        expect(touching).toBe(count >= solid);
+        const widthOf = (i: number) =>
+          touching ? Math.round((i + 1) * slot) - Math.round(i * slot) : Math.floor(slot) - gap;
         for (const [i, bar] of bars.entries()) {
           const segment = segments[i]!;
           for (const value of [bar.x, bar.y, bar.width, bar.height, segment.y, segment.height]) {
             expect(Number.isInteger(value), `${value} of bar ${i}`).toBe(true);
           }
           expect(bar.x).toBe(inset.x + Math.round(i * slot));
+          const width = widthOf(i);
           expect(bar.width).toBe(width);
+          expect(width).toBeGreaterThanOrEqual(1);
           expect(segment.x).toBe(bar.x);
           expect(segment.width).toBe(width);
-          if (i > 0) expect(bar.x).toBeGreaterThanOrEqual(bars[i - 1]!.x + width);
+          if (i > 0) {
+            const before = bars[i - 1]!;
+            // Touching bars meet edge to edge: no overlap, no seam. Others keep a gap.
+            if (touching) expect(bar.x).toBe(before.x + before.width);
+            else expect(bar.x).toBeGreaterThanOrEqual(before.x + before.width + gap);
+          }
           expect(bar.x + width).toBeLessThanOrEqual(inset.x + chart);
           expect(segment.y).toBeGreaterThanOrEqual(inset.y);
           expect(bar.y + bar.height).toBe(HEIGHT - inset.y);
@@ -193,6 +206,16 @@ describe.each([
         }
       },
     );
+  });
+
+  it('give even the most bars a slot of more than a unit, the box being no narrower than its own', () => {
+    const drawn = frames(200, 72, MANY);
+    const bars = rects(drawn, 'bars');
+    expect(bars).toHaveLength(200);
+    for (const [i, bar] of bars.entries()) {
+      expect(bar.width).toBeGreaterThanOrEqual(1);
+      if (i > 0) expect(bar.x).toBe(bars[i - 1]!.x + bars[i - 1]!.width);
+    }
   });
 
   it('keep a bar and a reading segment of any strain at least a unit high, inside the chart', () => {
