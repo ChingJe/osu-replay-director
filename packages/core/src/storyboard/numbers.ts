@@ -8,7 +8,7 @@
 export const MAX_COORDINATE_VALUE = 131072;
 
 /** The limit of every other number a storyboard line holds (`int.MaxValue`). */
-const MAX_PARSE_VALUE = 2147483647;
+export const MAX_PARSE_VALUE = 2147483647;
 
 /** The white space .NET's number parsing allows around a number. */
 const WHITE = '[\\t\\n\\v\\f\\r ]*';
@@ -27,7 +27,8 @@ function decimal(input: string | undefined): number {
   return Number(input);
 }
 
-function inRange(value: number, limit: number): number {
+/** The value, or an error for one beyond `limit` either way or not a number. */
+export function inRange(value: number, limit: number): number {
   if (value < -limit) throw new FieldError('value is too low');
   if (value > limit) throw new FieldError('value is too high');
   if (Number.isNaN(value)) throw new FieldError('not a number');
@@ -48,7 +49,11 @@ export function parseDouble(input: string | undefined, limit = MAX_PARSE_VALUE):
 export function parseInt32(input: string | undefined, limit = MAX_PARSE_VALUE): number {
   if (input === undefined) throw new FieldError('missing field');
   if (!WHOLE.test(input)) throw new FieldError(`not a whole number: ${input}`);
-  const value = Number(input.trim());
+  return wholeInRange(Number(input.trim()), limit);
+}
+
+/** A whole number that fits 32 bits and `limit`, or an error. */
+export function wholeInRange(value: number, limit: number): number {
   if (value < -2147483648 || value > 2147483647) throw new FieldError('value is too large');
   return inRange(value, limit);
 }

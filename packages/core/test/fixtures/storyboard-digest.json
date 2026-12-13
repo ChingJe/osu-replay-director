@@ -1,0 +1,70 @@
+{
+  "a large .osb alone": {
+    "objects": 1013,
+    "drawable": 976,
+    "commands": {
+      "x": 4220,
+      "y": 3810,
+      "scale": 1965,
+      "vectorScale": 1510,
+      "rotation": 1432,
+      "colour": 1488,
+      "alpha": 4859,
+      "blend": 500,
+      "flipH": 475,
+      "flipV": 528
+    },
+    "digest": "bba9702f945d6c05239bc2199dfd5d07aafdee3b813fae63e876d8fd577afa7d"
+  },
+  "an old .osu and an .osb with many odd lines": {
+    "objects": 554,
+    "drawable": 533,
+    "commands": {
+      "x": 2354,
+      "y": 2148,
+      "scale": 1018,
+      "vectorScale": 818,
+      "rotation": 797,
+      "colour": 800,
+      "alpha": 2670,
+      "blend": 278,
+      "flipH": 277,
+      "flipV": 278
+    },
+    "digest": "64098f9a6fe674cdd8f56ccdf4b454777b1639825f795a955ab1b431cf82f507"
+  },
+  "an .osu with a BOM and lone carriage returns": {
+    "objects": 247,
+    "drawable": 238,
+    "commands": {
+      "x": 990,
+      "y": 915,
+      "scale": 452,
+      "vectorScale": 371,
+      "rotation": 407,
+      "colour": 397,
+      "alpha": 1223,
+      "blend": 129,
+      "flipH": 139,
+      "flipV": 110
+    },
+    "digest": "ac696b567389ee2a91165fec0838394781fe09572da80c855b3f568b8dff8249"
+  },
+  "mostly odd lines": {
+    "objects": 247,
+    "drawable": 232,
+    "commands": {
+      "x": 1039,
+      "y": 967,
+      "scale": 483,
+      "vectorScale": 355,
+      "rotation": 360,
+      "colour": 370,
+      "alpha": 1170,
+      "blend": 119,
+      "flipH": 118,
+      "flipV": 130
+    },
+    "digest": "a9c5fdb470650f45ba58f6050f0abd8d58699578d40d2dbb62fbda8efef33fe7"
+  }
+}
