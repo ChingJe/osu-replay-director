@@ -1,7 +1,10 @@
 import { WIDGET_TEXT_SHADOW, builtinManifest } from './shared.ts';
 
-/** How wide the `x` is drawn, px: the room it keeps at the right edge of the box. */
-const SUFFIX_WIDTH = 22;
+/**
+ * The room the `x` keeps at the right edge of the box, px: it is 22 wide, and a little wider where
+ * the system draws letters on whole pixels (Windows).
+ */
+const SUFFIX_ROOM = 24;
 
 /** A `COMBO` label in the accent over the combo number and a smaller `x` after it. */
 export const COMBO_CLASSIC = builtinManifest({
@@ -60,7 +63,7 @@ export const COMBO_CLASSIC = builtinManifest({
           type: 'text',
           id: 'suffix',
           text: 'x',
-          x: `min(var(--digits) * 0.64453125 * 64, box.width - ${SUFFIX_WIDTH})`,
+          x: `min(var(--digits) * 0.64453125 * 64, box.width - ${SUFFIX_ROOM})`,
           y: 40.375,
           font: 'inter',
           size: 36,

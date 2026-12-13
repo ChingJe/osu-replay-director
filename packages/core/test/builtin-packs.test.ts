@@ -438,8 +438,8 @@ describe('the classic combo', () => {
       expect(suffixAt(combo), String(combo)).toBe(digits * 0.64453125 * 64);
     }
     // Five digits and more would put the x past the box: it ends at the box's edge, 22 px wide.
-    expect(suffixAt(99_999)).toBe(220 - 22);
-    expect(suffixAt(123_456)).toBe(220 - 22);
+    expect(suffixAt(99_999)).toBe(220 - 24);
+    expect(suffixAt(123_456)).toBe(220 - 24);
   });
 
   it('squeezes a number wider than the room the x leaves it in width, to end before the x', () => {
