@@ -1,5 +1,8 @@
 import { WIDGET_TEXT_SHADOW, builtinManifest } from './shared.ts';
 
+/** How wide the `x` is drawn, px: the room it keeps at the right edge of the box. */
+const SUFFIX_WIDTH = 22;
+
 /** A `COMBO` label in the accent over the combo number and a smaller `x` after it. */
 export const COMBO_CLASSIC = builtinManifest({
   styleId: 'combo.classic',
@@ -30,32 +33,43 @@ export const COMBO_CLASSIC = builtinManifest({
       shadow: WIDGET_TEXT_SHADOW,
     },
     {
-      // The number and its `x` share a baseline 75.25 px down: the number is 64 px high and the
-      // `x` 36 px, each placed by the top of its line.
-      type: 'text',
-      id: 'value',
-      text: '{combo}',
-      y: 13.25,
-      font: 'inter',
-      size: 64,
-      weight: 700,
-      colour: '#ffffff',
-      shadow: WIDGET_TEXT_SHADOW,
-    },
-    {
-      // The `x` follows the digits, each 0.64453125 of the size wide (Inter's digits are all as
-      // wide at every weight), so that it does not move as the digits change.
-      type: 'text',
-      id: 'suffix',
-      text: 'x',
-      x: 'var(--digits) * 0.64453125 * 64',
-      y: 40.375,
-      font: 'inter',
-      size: 36,
-      weight: 700,
-      colour: '#ffffff',
-      opacity: 0.9,
-      shadow: WIDGET_TEXT_SHADOW,
+      // The number and its `x`, in a group of their own so that the number can end before the `x`.
+      type: 'group',
+      id: 'number',
+      children: [
+        {
+          // The number and its `x` share a baseline 75.25 px down: the number is 64 px high and
+          // the `x` 36 px, each placed by the top of its line. A number wider than the room the
+          // `x` leaves it (a `0` is wider than the other digits, a long combo reaches the edge)
+          // is squeezed in width to end before it.
+          type: 'text',
+          id: 'value',
+          text: '{combo}',
+          y: 13.25,
+          font: 'inter',
+          size: 64,
+          weight: 700,
+          colour: '#ffffff',
+          shadow: WIDGET_TEXT_SHADOW,
+          endBefore: { node: 'suffix', gap: 0 },
+          shrink: 'x',
+        },
+        {
+          // The `x` follows the digits, 0.64453125 of the size for each, so that it does not move
+          // as the digits change; it goes no further than where it still ends inside the box.
+          type: 'text',
+          id: 'suffix',
+          text: 'x',
+          x: `min(var(--digits) * 0.64453125 * 64, box.width - ${SUFFIX_WIDTH})`,
+          y: 40.375,
+          font: 'inter',
+          size: 36,
+          weight: 700,
+          colour: '#ffffff',
+          opacity: 0.9,
+          shadow: WIDGET_TEXT_SHADOW,
+        },
+      ],
     },
   ],
 });
