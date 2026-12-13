@@ -414,6 +414,8 @@
   /* how strongly that layer covers the page background (the light mode starts higher) */
   --backdrop-dim-opacity: var(--backdrop-dim);
   --detail-letterbox: 7%;
+  --spread-edge-shadow: none;
+  --color-src-cover-fill: transparent;
   /* a mixer group's own hue gives the strip its colour, with this saturation and lightness */
   --group-strip-saturation: 45%;
   --group-strip-lightness: 50%;
@@ -439,6 +441,9 @@
   color-scheme: light;
   --backdrop-dim-opacity: calc(0.7 + var(--backdrop-dim) * 0.3);
   --detail-letterbox: 0%;
+  --spread-edge-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  /* The shade under a source tag on a cover, where a bright picture would hide the tag's text. */
+  --color-src-cover-fill: rgba(10, 14, 16, 0.74);
   --group-strip-lightness: 42%;
   /* Shades sit only behind the text of a cover and never end in black. */
   --gradient-banner-scrim: linear-gradient(

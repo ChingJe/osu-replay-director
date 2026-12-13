@@ -471,6 +471,11 @@
   text-align: right;
 }
 
+/* The count sits on the panel, not on a cover: the cover's pale ink would vanish on a light panel. */
+:root[data-mode='light'] .difficulty-row .rcount {
+  color: var(--color-text-2);
+}
+
 .difficulty-row__count {
   display: inline-flex;
   justify-content: flex-end;
