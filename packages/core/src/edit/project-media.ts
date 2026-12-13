@@ -36,6 +36,7 @@ import {
 } from './media-clips.ts';
 import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
+import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
@@ -206,11 +207,37 @@ export interface ProjectMediaClips {
 }
 
 /**
+ * What a storyboard put at video time `at` starts from: the beatmap time of the play shown there
+ * (the lowest enabled playfield clip on an enabled track) and the dim of the background seen under
+ * it (the topmost enabled background clip below that playfield, or of all when no play is there);
+ * null for what nothing there gives.
+ */
+function storyboardStart(
+  timeline: Readonly<EditTimeline>,
+  at: number,
+): { inPoint: number | null; dim: number | null } {
+  let inPoint: number | null = null;
+  let dim: number | null = null;
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    const clip = clipAt(track, timeline.clockRate, at);
+    if (clip?.kind === 'playfield') {
+      inPoint = clip.inPoint + (at - clip.start) * timeline.clockRate;
+      // Backgrounds above the play are not the one under it.
+      break;
+    }
+    if (clip?.kind === 'background') dim = clip.dim;
+  }
+  return { inPoint, dim };
+}
+
+/**
  * The clips of `item` starting at video time `at`, as a new project makes them:
  * - a song from its preview point (40 % into the song without one) to its end, or from its start;
  * - the game sound and the playfield over the whole range the time line was cut from;
- * - the storyboard as long as the background (the failure effect included), from the play's
- *   start, dimmed as the background is;
+ * - the storyboard as long as the background (the failure effect included), at the beatmap time
+ *   of the play shown at `at` and with the dim of the background there (else from the play's start,
+ *   dimmed as a new background is);
  * - the background as long as the play and, for a failed play, the failure effect, as the one
  *   under the gameplay of a new project;
  * - a card as long as the rules say;
@@ -286,13 +313,14 @@ export function projectMediaClips(
     }
     case 'storyboard': {
       const failed = facts.play.failTime !== null;
+      const under = storyboardStart(timeline, at);
       return {
         video: [
           storyboardClip(
             at,
             playMs + (failed ? rules.failure.effectMs : 0),
-            playExtent.start,
-            params.gameplayBackground.dim,
+            under.inPoint ?? playExtent.start,
+            under.dim ?? params.gameplayBackground.dim,
           ),
         ],
         audio: [],

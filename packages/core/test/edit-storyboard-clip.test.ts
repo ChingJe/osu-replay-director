@@ -9,7 +9,7 @@ import { storyboardClip } from '../src/edit/media-clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
-import { FACTS, facts, timeline, videoTrack } from './edit-fixtures.ts';
+import { background, FACTS, facts, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 import { CTX, clipOf, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 
@@ -142,6 +142,83 @@ describe('placing the storyboard from Media', () => {
       .at(-1)!;
     expect(shown.duration).toBe((under as { duration: number }).duration);
     expect(shown.duration).toBeGreaterThan(30_000 - FACTS.play.start);
+  });
+
+  it('starts at the play and the dim shown where it is put', () => {
+    const base = project();
+    const clips = base.video.flatMap((track) => track.clips);
+    const play = clips.find((c) => c.kind === 'playfield')!;
+    const ground = clips.find(
+      (c) =>
+        c.kind === 'background' &&
+        c.start <= play.start + 5000 &&
+        play.start + 5000 < c.start + (c as { duration: number }).duration,
+    )!;
+    // A darker background and a play cut to start 3 s into the replay.
+    const darker = ok(base, {
+      op: 'setClip',
+      clip: ground.id,
+      patch: { dim: 0.9 },
+      alone: false,
+    }).timeline;
+    const cut = ok(darker, {
+      op: 'trim',
+      clips: [play.id],
+      edge: 'start',
+      to: play.start + 3000,
+      alone: true,
+    }).timeline;
+    const at = play.start + 5000;
+    const placed = ok(
+      cut,
+      {
+        op: 'placeMedia',
+        item: { kind: 'project', item: 'storyboard' },
+        at,
+        track: null,
+        params: PARAMS,
+      },
+      WITH_STORYBOARD,
+    ).timeline;
+    const clip = placed.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'storyboard') as StoryboardClip;
+    expect(clip.dim).toBe(0.9);
+    expect(clip.inPoint).toBeCloseTo(
+      (play as { inPoint: number }).inPoint + 5000 * base.clockRate,
+      9,
+    );
+    const [layer] = ofKind(layersAt(input(placed), at + 1000), 'storyboard');
+    const [shown] = ofKind(layersAt(input(placed), at + 1000), 'play');
+    expect(layer!.time).toBeCloseTo(shown!.time, 9);
+  });
+
+  it('takes the dim of the topmost background under the play where it is put', () => {
+    const value = timeline({
+      video: [
+        videoTrack('low', [background('bl', 0, 60_000, { dim: 0.2 })]),
+        videoTrack('high', [background('bh', 0, 60_000, { dim: 0.4 })]),
+        videoTrack('off', [background('bo', 0, 60_000, { dim: 0.6 })], { disabled: true }),
+        videoTrack('play', [gameplay('p', 1000, 4000, 50_000)]),
+        videoTrack('over', [background('bv', 0, 60_000, { dim: 0.95 })]),
+      ],
+    });
+    const placed = ok(
+      value,
+      {
+        op: 'placeMedia',
+        item: { kind: 'project', item: 'storyboard' },
+        at: 3000,
+        track: null,
+        params: PARAMS,
+      },
+      WITH_STORYBOARD,
+    ).timeline;
+    const clip = placed.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'storyboard') as StoryboardClip;
+    expect(clip.dim).toBe(0.4);
+    expect(clip.inPoint).toBe(6000);
   });
 
   it('keeps the playfield above it when the playfield track is made again', () => {
