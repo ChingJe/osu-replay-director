@@ -128,6 +128,19 @@ describe('channelAllowed', () => {
     expect(channelAllowed('main', 'projects.get', { id })).toBe(true);
   });
 
+  it('lets the render window import only the videos of beatmaps', () => {
+    const origin = { title: 'Artist - Title [Hard]', source: 'stable' };
+    const item = { token: 't'.repeat(32), store: 'link', beatmapVideo: origin };
+    expect(channelAllowed('render', 'media.import', { items: [item] })).toBe(true);
+    const { beatmapVideo: _origin, ...other } = item;
+    for (const request of [{ items: [other] }, { items: [item, other] }, {}, null, undefined]) {
+      expect(channelAllowed('render', 'media.import', request), JSON.stringify(request)).toBe(
+        false,
+      );
+      expect(channelAllowed('main', 'media.import', request)).toBe(true);
+    }
+  });
+
   it('lets the render window call its own channels and the reads an export needs, nothing else', () => {
     for (const channel of [
       'exportWorker.next',
@@ -143,7 +156,6 @@ describe('channelAllowed', () => {
       'settings.read',
       'projects.list',
       'media.inspectSetFile',
-      'media.import',
       'media.cancelImport',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);

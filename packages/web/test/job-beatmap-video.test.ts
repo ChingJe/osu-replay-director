@@ -34,10 +34,11 @@ let ending: 'asset' | 'error' | 'never' = 'asset';
 let running: { jobId: string; name: string }[] = [];
 let changeListeners: (() => void)[] = [];
 /** When set, the answer to the call of that channel waits for it (a call that does not answer). */
-const gates: { inspect: Promise<void> | null; import: Promise<void> | null } = {
-  inspect: null,
-  import: null,
-};
+const gates: {
+  inspect: Promise<void> | null;
+  import: Promise<void> | null;
+  length: Promise<void> | null;
+} = { inspect: null, import: null, length: null };
 
 vi.mock('../src/ipc.ts', () => ({
   call: async (channel: string, request: unknown) => {
@@ -86,7 +87,10 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   hasAsset: () => true,
 }));
 vi.mock('../src/assets/media-shape.ts', () => ({
-  mediaShape: async () => ({ width: 1280, height: 720, durationMs: 6000, soundTracks: 2 }),
+  mediaShape: async () => {
+    await gates.length;
+    return { width: 1280, height: 720, durationMs: 6000, soundTracks: 2 };
+  },
 }));
 
 const { timelineWithBeatmapVideo } = await import('../src/export/job-beatmap-video.ts');
@@ -153,6 +157,7 @@ beforeEach(() => {
   changeListeners = [];
   gates.inspect = null;
   gates.import = null;
+  gates.length = null;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -279,9 +284,9 @@ describe.each([
     });
     expect(withoutIds(made.timeline)).toEqual(withoutIds(state.committed.timeline));
     expect(made.media).toEqual(state.committed.media);
-    expect(made.note).toBe(state.committed.media.length === 0 ? made.note : null);
-    // Both made the clip, or both left it out for the same reason.
-    expect(clipsOf(made.timeline).length).toBe(clipsOf(state.committed.timeline).length);
+    expect(made.note).toBeNull();
+    // Both really made the clip (a comparison of two empties proves nothing).
+    expect(clipsOf(made.timeline)).toHaveLength(1);
   });
 });
 
@@ -417,6 +422,17 @@ describe('a video that cannot be used', () => {
     release();
     await vi.advanceTimersByTimeAsync(10);
     expect(calls.filter((call) => call.channel === 'media.cancelImport')).toHaveLength(1);
+  });
+
+  it('is a length that is never read: given up as the import is', async () => {
+    vi.useFakeTimers();
+    gates.length = new Promise<void>(() => {});
+    const given = start(freshClip());
+    const waiting = timelineWithBeatmapVideo(given);
+    await vi.advanceTimersByTimeAsync(1100);
+    const made = await waiting;
+    expect(made.note).toMatch(/no progress/);
+    expect(made.timeline).toBe(given.project.timeline);
   });
 
   it('is not stuck while the import moves on, however long it takes', async () => {

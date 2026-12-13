@@ -193,8 +193,9 @@ export const EXPORT_VIDEO_STALL_MS = 60_000;
 
 /**
  * How long the main process waits for the page's answer to `replayJob` after the last sign of
- * life (a sign restarts it), ms. It is longer than the page's stall time by the time the page
- * needs to finish the job once it gave the video up, so that the page always answers first.
+ * life (a sign restarts it), ms. It is longer than the page's stall time by the time the page has
+ * for everything else (starting, loading the play, and finishing the job), so that a video that is
+ * stuck is given up by the page before the main process gives up the page.
  */
 export const EXPORT_PAGE_ANSWER_MS = EXPORT_VIDEO_STALL_MS + 30_000;
 
