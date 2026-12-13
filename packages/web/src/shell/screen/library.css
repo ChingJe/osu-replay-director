@@ -148,7 +148,7 @@
 .tabs button[aria-selected='true'] {
   background: var(--color-surface-4);
   color: var(--color-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-tab-selected);
 }
 
 :root[data-theme='a'] .tabs button {
@@ -293,7 +293,7 @@
   height: 8px;
   margin-right: 2px;
   border-radius: 50%;
-  background: conic-gradient(#4fc0ff, #7cff4f, #f6f05c, #ff8068, #c645b8, #6563de, #4fc0ff);
+  background: var(--gradient-star-chip);
 }
 
 .fchip button {
@@ -479,19 +479,19 @@
 :root[data-theme='b'] .replay-table,
 :root[data-theme='b'] .replay-panel {
   background: var(--color-glass);
-  border: 1px solid rgba(255, 255, 255, 0.045);
+  border: var(--border-replay-panel-b);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
 :root[data-theme='c'] .list-col {
-  background: rgba(12, 12, 14, 0.62);
+  background: var(--color-list-col-c);
 }
 
 :root[data-theme='c'] .detail,
 :root[data-theme='c'] .replay-panel {
-  background: rgba(20, 20, 22, 0.86);
+  background: var(--color-replay-panel-c);
   border-left: 1px solid var(--color-border-subtle);
 }
 
@@ -527,7 +527,7 @@
 :root[data-theme='a'] .list-head {
   border-bottom: 0;
   color: var(--color-text-2);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: var(--text-shadow-list-head-a);
 }
 
 .list-head__sort {
@@ -618,7 +618,7 @@
   z-index: var(--z-modal);
   display: none;
   place-items: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--color-drop-overlay);
   pointer-events: none;
 }
 

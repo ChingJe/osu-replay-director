@@ -364,7 +364,7 @@
   position: relative;
   height: 4px;
   border-radius: 2px;
-  background: #2f3542;
+  background: var(--color-progress-track);
   overflow: hidden;
 }
 .progress > i {

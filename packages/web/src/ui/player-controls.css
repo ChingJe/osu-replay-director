@@ -95,7 +95,7 @@
   overflow: hidden;
   border: 1px solid var(--color-border-strong, var(--color-border));
   border-radius: var(--radius-xs);
-  background: #000;
+  background: var(--color-stage);
   outline: 1px dashed var(--color-accent);
   outline-offset: 1px;
   cursor: move;
@@ -173,8 +173,8 @@
   height: 12px;
   padding: 0;
   border: 0;
-  background: rgba(0, 0, 0, 0.7);
-  color: #fff;
+  background: var(--color-picture-badge);
+  color: var(--color-on-picture);
 }
 .player-badge:hover .player-badge__x,
 .player-badge__x:focus-visible {

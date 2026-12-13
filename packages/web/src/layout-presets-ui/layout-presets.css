@@ -89,7 +89,7 @@
   cursor: pointer;
 }
 .layout-preset-part:hover {
-  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+  background: var(--color-hover-layer);
 }
 .layout-preset-part input {
   margin: 2px 0 0;

@@ -94,7 +94,7 @@
 .studio-save[data-state='flash'] {
   border-color: color-mix(in srgb, var(--color-success) 50%, transparent);
   background: color-mix(in srgb, var(--color-success) 20%, transparent);
-  color: #fff;
+  color: var(--color-on-fill-flash);
 }
 .studio-save[data-state='flash'] .icon {
   color: var(--color-success);

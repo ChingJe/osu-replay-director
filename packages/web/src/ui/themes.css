@@ -6,10 +6,13 @@
  */
 
 /*
- * Theme B (the default): a tool look made richer. The surfaces are a step lighter than the
- * fallbacks to separate them, panels are translucent glass over the page background, titles
- * use a display face, and transitions ease out with a long tail.
+ * Theme B: a tool look made richer. The surfaces are a step lighter than theme C's to separate
+ * them, panels are translucent glass over the page background, titles use a display face, and
+ * transitions ease out with a long tail. Its block also serves a root without data-theme (under
+ * the loading cover, or after a failed start), at no specificity so that the reduced-motion rule
+ * in tokens.css still wins there.
  */
+:where(:root:not([data-theme])),
 :root[data-theme='b'] {
   --color-bg: #0d1016;
   --color-field: #11141b;

@@ -115,8 +115,8 @@
 }
 .thumb-zone {
   position: absolute;
-  border: 1px dashed rgba(255, 255, 255, 0.55);
-  background: rgba(0, 0, 0, 0.35);
+  border: var(--border-thumb-zone);
+  background: var(--color-thumb-zone);
 }
 /*
  * Where a badge that is not drawn would be (editor only), as YouTube's overlay zones look: a
@@ -132,9 +132,9 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px dashed rgba(255, 255, 255, 0.6);
-  background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.42);
+  border: var(--border-thumb-undrawn);
+  background: var(--color-thumb-zone);
+  color: var(--color-thumb-undrawn-text);
   font-weight: 900;
   white-space: nowrap;
   pointer-events: none;
@@ -155,8 +155,8 @@
   resize: none;
   border: 0;
   outline: 1.5px solid var(--color-accent);
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: var(--color-picture-button);
+  color: var(--color-on-picture);
   line-height: 1.1;
 }
 .thumb-inline-hint {

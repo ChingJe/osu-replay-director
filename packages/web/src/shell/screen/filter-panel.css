@@ -112,20 +112,7 @@
 
 .fr--stars .dual__track,
 .fr--stars .dual__fill {
-  background: linear-gradient(
-    90deg,
-    #4290fb,
-    #4fc0ff 12%,
-    #4fffd5 20%,
-    #7cff4f 25%,
-    #f6f05c 33%,
-    #ff8068 42%,
-    #ff4e6f 49%,
-    #c645b8 58%,
-    #6563de 67%,
-    #18158e 77%,
-    #000 90%
-  );
+  background: var(--gradient-star-rating);
 }
 
 .fr--stars .dual__track {
@@ -149,7 +136,7 @@
   border: 2px solid var(--color-accent-fill);
   border-radius: 50%;
   background: var(--color-text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-range-thumb);
   appearance: none;
   pointer-events: auto;
   cursor: pointer;
@@ -168,7 +155,7 @@
   height: 18px;
   border-radius: 3px;
   transform: skewX(var(--shear));
-  background: #fff;
+  background: var(--color-range-thumb-a);
 }
 
 :root[data-theme='c'] .dual input::-webkit-slider-thumb {
