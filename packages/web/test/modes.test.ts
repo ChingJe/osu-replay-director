@@ -150,6 +150,15 @@ describe('the tokens of the two modes', () => {
   });
 });
 
+describe('the pressed tool of the time line', () => {
+  it('still changes when hovered, as every pressed button does', () => {
+    // The hover of a pressed button gives the soft accent a step more;
+    // a tool that kept its resting colour on hover would show nothing under the pointer.
+    const tokens = readFileSync(new URL('../src/ui/tokens.css', import.meta.url), 'utf8');
+    expect(tokens).toMatch(/--color-tool-on-hover:\s*var\(--color-accent-soft-hover\);/);
+  });
+});
+
 describe('the build of the stylesheets', () => {
   it('targets a Chromium that has light-dark(), which a lower target would rewrite', () => {
     // Rewritten, a token resolves where it is declared, so the dark regions would show light colours.

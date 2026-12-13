@@ -319,7 +319,7 @@
   --color-studio-edge: light-dark(transparent, var(--color-border-subtle));
   --color-panel-head-line: light-dark(rgba(20, 24, 34, 0.07), var(--color-border-subtle));
   --color-tool-on: light-dark(var(--color-accent-soft), var(--color-surface-4));
-  --color-tool-on-hover: light-dark(var(--color-accent-soft-hover), var(--color-surface-4));
+  --color-tool-on-hover: var(--color-accent-soft-hover);
   --color-tool-on-text: light-dark(var(--color-accent-hover), var(--color-text));
   --color-tool-on-edge: light-dark(transparent, var(--color-accent-border));
   --color-fade-handle: light-dark(var(--color-surface-2), var(--color-text));
