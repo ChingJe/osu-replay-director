@@ -5,7 +5,7 @@
  * at a place changes (a `repeat` that now has fewer items) the object is made again.
  */
 
-import { BlurFilter, Container, Graphics, NineSliceSprite, Sprite } from 'pixi.js';
+import { BlurFilter, Container, NineSliceSprite, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { colourNumber, framedPictureRect } from '@ord/core';
 import type {
@@ -20,15 +20,15 @@ import type {
   RectFrame,
 } from '@ord/core';
 import { BLUR_QUALITY } from '../background-view.ts';
-import { NodeView, shapePerUnit } from './pack-node-view.ts';
+import { NodeView, axisPixels, shapePerUnit } from './pack-node-view.ts';
 import type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 import { TextView } from './pack-text-view.ts';
 import type { Made } from './pack-shapes.ts';
 import { drawBorder, drawEllipse, drawPolygon, drawRect } from './pack-shapes.ts';
 import { MaskLayer } from './mask-layer.ts';
 import { ShapeLayer } from './shape-layer.ts';
-import { densityOf, rasterEllipse, rasterPolygon, rasterRect } from './shape-plan.ts';
-import type { RasterShape } from './shape-plan.ts';
+import { densityOf, rasterBorder, rasterEllipse, rasterPolygon, rasterRect } from './shape-plan.ts';
+import type { AxisPixels, RasterShape } from './shape-plan.ts';
 
 export type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 
@@ -90,11 +90,20 @@ function enlarged(context: ViewContext, group: FrameNode): ViewContext {
   const chain = Math.sqrt(Math.abs(group.scaleX * group.scaleY));
   if (scale === 1 && chain === 1) return context;
   const perUnit = context.pixelsPerUnit ?? context.resolution;
+  const along = context.axisPerUnit ?? { x: perUnit, y: perUnit };
+  const uneven =
+    context.axisPerUnit !== undefined || Math.abs(group.scaleX) !== Math.abs(group.scaleY);
   return {
     ...context,
     resolution: context.resolution * scale,
     pixelsPerUnit: perUnit * chain,
     rootPerUnit: context.rootPerUnit ?? perUnit,
+    // The axes apart only when a group scales them apart: the mean is exact otherwise.
+    ...(uneven
+      ? {
+          axisPerUnit: { x: along.x * Math.abs(group.scaleX), y: along.y * Math.abs(group.scaleY) },
+        }
+      : {}),
   };
 }
 
@@ -172,9 +181,12 @@ function sameShape(a: ShapeNode, b: ShapeNode): boolean {
   return true;
 }
 
-/** The smooth picture a node is drawn as, or null for a shape that stays a Graphics. */
-function rasterOf(node: ShapeNode): RasterShape | null {
-  if (node.type === 'rect') return rasterRect(node);
+/**
+ * The smooth picture a node is drawn as, or null for a shape that stays a Graphics; `pixels` are
+ * the device pixels to a pixel of the node along each axis (see `rasterRect`).
+ */
+function rasterOf(node: ShapeNode, pixels: AxisPixels): RasterShape | null {
+  if (node.type === 'rect') return rasterRect(node, pixels);
   return node.type === 'ellipse' ? rasterEllipse(node) : rasterPolygon(node);
 }
 
@@ -184,6 +196,12 @@ class ShapeView extends NodeView {
   private last: ShapeNode | null = null;
   /** The density the shape was last drawn at (the picture of a smooth shape depends on it). */
   private lastDensity = 0;
+  /**
+   * Whether the shape was last drawn as a picture: a box with square corners changes from the one
+   * kind to the other with the device pixels it covers, which can change while its look and its
+   * density stay (a resolution a hair off, or its own scale within a step).
+   */
+  private lastSmooth = false;
   private made: Made = null;
 
   constructor(kind: 'rect' | 'ellipse' | 'polygon') {
@@ -200,12 +218,20 @@ class ShapeView extends NodeView {
     this.place(node);
     const perUnit = shapePerUnit(context, node);
     const density = densityOf(perUnit);
-    if (this.last !== null && this.lastDensity === density && sameShape(this.last, node)) return;
+    const smooth = rasterOf(node, axisPixels(context, node));
+    if (
+      this.last !== null &&
+      this.lastDensity === density &&
+      this.lastSmooth === (smooth !== null) &&
+      sameShape(this.last, node)
+    ) {
+      return;
+    }
     this.last = node;
     this.lastDensity = density;
+    this.lastSmooth = smooth !== null;
     this.made?.destroy();
     this.made = null;
-    const smooth = rasterOf(node);
     if (smooth !== null) {
       this.layer.useRaster(smooth, perUnit);
       return;
@@ -230,14 +256,21 @@ class ShapeView extends NodeView {
 class ImageView extends NodeView {
   private sprite: Sprite | NineSliceSprite | null = null;
   private readonly mask = new MaskLayer(this.display);
-  private readonly border = new Graphics();
+  /**
+   * What holds the border, above the picture (which is put first): its Graphics and its smooth
+   * picture are apart from the picture of the cut (`MaskLayer`), which is a child of the node too.
+   */
+  private readonly borderHolder = new Container();
+  private readonly border = new ShapeLayer(this.borderHolder);
+  /** What the border was last drawn for: its look, and the density of its picture. */
   private borderKey = '';
   /** The blur filter of the picture, made when a node asks for a blur and kept for the next one. */
   private blurFilter: BlurFilter | null = null;
 
   constructor() {
     super();
-    this.display.addChild(this.border);
+    this.borderHolder.label = 'border';
+    this.display.addChild(this.borderHolder);
   }
 
   matches(node: FrameNode): boolean {
@@ -271,11 +304,33 @@ class ImageView extends NodeView {
     else this.#fit(sprite, picture.texture, node);
     this.#blur(sprite, node, context);
     this.#cut(sprite, node, context);
-    const border = `${node.stroke?.width}|${node.stroke?.align}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
-    if (border !== this.borderKey) {
-      this.borderKey = border;
-      drawBorder(this.border, node.stroke, node.width, node.height, node.radius);
+    this.#border(node, context);
+  }
+
+  /**
+   * Draws the node's stroke over its box, as a rectangle's is drawn: a smooth picture when the
+   * box is rounded or not on whole device pixels (`rasterBorder`), a Graphics otherwise.
+   */
+  #border(node: ImageFrame, context: ViewContext): void {
+    const perUnit = shapePerUnit(context, node);
+    const smooth = rasterBorder(
+      node.stroke,
+      node.width,
+      node.height,
+      node.radius,
+      axisPixels(context, node),
+    );
+    const look = `${node.stroke?.width}|${node.stroke?.align}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
+    // A Graphics does not depend on the density; a picture does.
+    const key = smooth === null ? `${look}|graphics` : `${look}|${densityOf(perUnit)}`;
+    if (key === this.borderKey) return;
+    this.borderKey = key;
+    if (smooth !== null) {
+      this.border.useRaster(smooth, perUnit);
+      return;
     }
+    this.border.useGraphics();
+    drawBorder(this.border.graphics, node.stroke, node.width, node.height, node.radius);
   }
 
   /**
@@ -297,6 +352,7 @@ class ImageView extends NodeView {
 
   override destroy(): void {
     this.mask.destroy();
+    this.border.destroy();
     super.destroy();
     this.blurFilter?.destroy();
   }
@@ -307,7 +363,8 @@ class ImageView extends NodeView {
     this.sprite?.destroy();
     this.sprite = null;
     this.borderKey = '';
-    this.border.clear();
+    this.border.useGraphics();
+    this.border.graphics.clear();
   }
 
   #slice(sprite: NineSliceSprite, picture: DrawablePicture, node: ImageFrame): void {
