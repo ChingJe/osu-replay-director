@@ -323,7 +323,7 @@ describe('endBefore in a pack', () => {
     };
     expect(problems([level(2)])).toEqual([]);
     expect(problems([level(3)])).toEqual([
-      expect.stringContaining('at most 3 may stand in one another'),
+      expect.stringContaining('is the outermost of more than 3 groups inside one another'),
     ]);
   });
 

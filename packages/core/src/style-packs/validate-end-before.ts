@@ -142,7 +142,7 @@ function walk(
     if (found.depth === MOST_NESTED + 1) {
       context.report(
         path,
-        `holds texts that end before nodes in a group that is the ${MOST_NESTED}rd such group inside others; at most ${MOST_NESTED} may stand in one another`,
+        `is the outermost of more than ${MOST_NESTED} groups inside one another that each hold a text and the node it ends before; at most ${MOST_NESTED} may`,
       );
     }
   }
