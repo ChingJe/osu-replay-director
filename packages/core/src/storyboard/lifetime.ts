@@ -16,32 +16,42 @@ export interface Lifetime {
 }
 
 const ALPHA = PROPERTY_INDEX.alpha;
+const ALPHA_STRIDE = COMMAND_HEADER + 2;
 
-interface AlphaCommand {
-  readonly start: number;
-  readonly from: number;
-  readonly to: number;
+/**
+ * The first alpha command that starts earliest (the first of equals), of all and of the visible
+ * ones, among the alpha commands of each list up to and including its first visible one.
+ */
+interface AlphaSearch {
+  found: boolean;
+  start: number;
+  from: number;
+  visibleFound: boolean;
+  visibleStart: number;
 }
 
-const visibleAtStartOrEnd = (command: AlphaCommand): boolean => command.from > 0 || command.to > 0;
-
-/** The alpha commands of a list up to and including the first that is visible. */
-function collectAlpha(list: CommandList | null, into: AlphaCommand[]): void {
+/** Adds the alpha commands of `list` to `search`, without making an object per command. */
+function visitAlpha(list: CommandList | null, search: AlphaSearch): void {
   if (list === null) return;
-  const stride = COMMAND_HEADER + 2;
+  const data = list.data;
   for (let i = 0; i < list.count; i++) {
-    const at = i * stride;
-    const command = { start: list.data[at]!, from: list.data[at + 3]!, to: list.data[at + 4]! };
-    into.push(command);
-    if (visibleAtStartOrEnd(command)) break;
+    const at = i * ALPHA_STRIDE;
+    const start = data[at]!;
+    const from = data[at + 3]!;
+    const visible = from > 0 || data[at + 4]! > 0;
+    if (!search.found || start < search.start) {
+      search.found = true;
+      search.start = start;
+      search.from = from;
+    }
+    if (visible) {
+      if (!search.visibleFound || start < search.visibleStart) {
+        search.visibleFound = true;
+        search.visibleStart = start;
+      }
+      break;
+    }
   }
-}
-
-/** The first command of the list that starts earliest (the first of equals). */
-function earliest(commands: readonly AlphaCommand[]): AlphaCommand | null {
-  let best: AlphaCommand | null = null;
-  for (const command of commands) if (best === null || command.start < best.start) best = command;
-  return best;
 }
 
 export function objectLifetime(main: CommandGroup, loops: readonly LoopGroup[]): Lifetime {
@@ -59,14 +69,16 @@ export function objectLifetime(main: CommandGroup, loops: readonly LoopGroup[]):
 
   // Alpha commands written long before a sprite is meant to show must not start its life, so the
   // first one that is visible counts; a fade from 0 to 0 only says it starts invisible.
-  const alpha: AlphaCommand[] = [];
-  collectAlpha(main.lists[ALPHA] ?? null, alpha);
-  for (const loop of loops) collectAlpha(loop.lists[ALPHA] ?? null, alpha);
+  const search: AlphaSearch = {
+    found: false,
+    start: 0,
+    from: 0,
+    visibleFound: false,
+    visibleStart: 0,
+  };
+  visitAlpha(main.lists[ALPHA] ?? null, search);
+  for (const loop of loops) visitAlpha(loop.lists[ALPHA] ?? null, search);
   let startTime = earliestTransformTime;
-  if (alpha.length > 0) {
-    const first = earliest(alpha);
-    const firstVisible = earliest(alpha.filter(visibleAtStartOrEnd));
-    if (first!.from === 0 && firstVisible !== null) startTime = firstVisible.start;
-  }
+  if (search.found && search.from === 0 && search.visibleFound) startTime = search.visibleStart;
   return { startTime, endTime, endTimeForDisplay, earliestTransformTime };
 }
