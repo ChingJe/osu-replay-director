@@ -163,7 +163,7 @@ describe('import with synthetic archives', () => {
     }
   });
 
-  it('only lists osu!standard difficulties and skips non-essential files', async () => {
+  it('only lists osu!standard difficulties, keeps the storyboard and skips non-essential files', async () => {
     const library = await open();
     const result = await importFile(
       library,
@@ -193,6 +193,7 @@ describe('import with synthetic archives', () => {
       'sb',
       'sb/sprite.png',
       'std.osu',
+      'story.osb',
       'taiko.osu',
     ]);
     expect(
