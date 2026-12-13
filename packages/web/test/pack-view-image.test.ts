@@ -3,14 +3,18 @@
  * side and centres it (the middle of a picture that is not square), and a rounded box cuts the
  * picture to its corners. A profile picture in a rounded square is drawn this way.
  */
-import { Sprite, Texture } from 'pixi.js';
-import type { Container, Graphics } from 'pixi.js';
+import { Graphics, Sprite, Texture } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { ImageFrame } from '@ord/core';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { DrawablePicture } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import { treeOf } from './display-tree.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+// The cut of a rounded box is a smooth picture drawn on a canvas, which a unit test has none of.
+useRecordingCanvases();
 
 const CONTEXT = { measurer: {} as PackTextMeasurer, resolution: 1 };
 
@@ -51,8 +55,10 @@ function drawn(frame: ImageFrame, picture: Texture) {
   const view = new PackView();
   view.update([frame], { ...CONTEXT, picture: () => ({ texture: picture, slice: null }) });
   const node = view.display.children[0] as Container;
-  const sprite = node.children.find((child) => child instanceof Sprite) as Sprite;
-  return { sprite, mask: sprite.mask as Graphics | null };
+  const sprite = node.children.find(
+    (child) => child instanceof Sprite && child.label !== 'shape',
+  ) as Sprite;
+  return { sprite, mask: (sprite.mask as Container | undefined) ?? null };
 }
 
 describe('a picture with the cover fit', () => {
@@ -68,15 +74,26 @@ describe('a picture with the cover fit', () => {
     expect(tall.position.y).toBe(-75);
   });
 
-  it('is cut to the box: a rounded square when it has a radius', () => {
+  it('is cut to the box: a smooth rounded square (a sprite) when it has a radius', () => {
     const { mask } = drawn(imageFrame({}), texture(200, 100));
-    expect(mask).not.toBeNull();
+    expect(mask).toBeInstanceOf(Sprite);
+    // The picture of the box has one texel more on every side, for its smooth edge.
+    const sprite = mask as Sprite;
+    expect([sprite.x, sprite.y, sprite.x + sprite.width, sprite.y + sprite.height]).toEqual([
+      -1, -1, 51, 51,
+    ]);
+  });
+
+  it('is cut even without a radius, because it overflows the box: a Graphics, on the pixels', () => {
+    const { mask } = drawn(imageFrame({ radius: [0, 0, 0, 0] }), texture(200, 100));
+    expect(mask).toBeInstanceOf(Graphics);
     const bounds = mask!.getLocalBounds();
     expect([bounds.minX, bounds.minY, bounds.maxX, bounds.maxY]).toEqual([0, 0, 50, 50]);
   });
 
-  it('is cut even without a radius, because it overflows the box', () => {
-    expect(drawn(imageFrame({ radius: [0, 0, 0, 0] }), texture(200, 100)).mask).not.toBeNull();
+  it('is not cut when it fits its square box', () => {
+    const { mask } = drawn(imageFrame({ radius: [0, 0, 0, 0], fit: 'fill' }), texture(200, 100));
+    expect(mask).toBeNull();
   });
 });
 

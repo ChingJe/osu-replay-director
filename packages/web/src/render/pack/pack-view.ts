@@ -24,18 +24,26 @@ import { NodeView, shapePerUnit } from './pack-node-view.ts';
 import type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 import { TextView } from './pack-text-view.ts';
 import type { Made } from './pack-shapes.ts';
-import { drawBorder, drawEllipse, drawMask, drawPolygon, drawRect } from './pack-shapes.ts';
+import { drawBorder, drawEllipse, drawPolygon, drawRect } from './pack-shapes.ts';
+import { MaskLayer } from './mask-layer.ts';
 import { ShapeLayer } from './shape-layer.ts';
 import { densityOf, rasterEllipse, rasterPolygon, rasterRect } from './shape-plan.ts';
 import type { RasterShape } from './shape-plan.ts';
 
 export type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 
+/**
+ * Whether `node`, or any node in it, blends with what lies behind it otherwise than normally: a
+ * group's clip is then the stencil, whatever its corners (see `MaskLayer`).
+ */
+function blendsOtherwise(node: FrameNode): boolean {
+  return node.blend !== 'normal' || (node.type === 'group' && node.children.some(blendsOtherwise));
+}
+
 class GroupView extends NodeView {
   private readonly content = new Container();
-  private mask: Graphics | null = null;
+  private readonly mask = new MaskLayer(this.display);
   private readonly children: NodeView[] = [];
-  private maskKey = '';
 
   constructor() {
     super();
@@ -49,37 +57,26 @@ class GroupView extends NodeView {
   update(node: FrameNode, context: ViewContext): void {
     if (node.type !== 'group') return;
     this.place(node);
-    this.#clip(node);
+    if (node.clip) {
+      this.mask.cut(
+        this.display,
+        node.width,
+        node.height,
+        node.radius,
+        shapePerUnit(context, node),
+        blendsOtherwise(node),
+      );
+    } else {
+      this.mask.uncut();
+    }
     reconcile(this.content, this.children, node.children, enlarged(context, node));
   }
 
   /** The views of the children go too: each lets go of the picture it holds. */
   override destroy(): void {
     for (const view of this.children.splice(0)) view.destroy();
-    this.mask?.destroy();
-    this.mask = null;
+    this.mask.destroy();
     super.destroy();
-  }
-
-  #clip(node: Extract<FrameNode, { type: 'group' }>): void {
-    if (!node.clip) {
-      if (this.mask !== null) {
-        this.display.mask = null;
-        this.mask.destroy();
-        this.mask = null;
-        this.maskKey = '';
-      }
-      return;
-    }
-    if (this.mask === null) {
-      this.mask = new Graphics();
-      this.display.addChild(this.mask);
-      this.display.mask = this.mask;
-    }
-    const key = `${node.width}|${node.height}|${node.radius.join(',')}`;
-    if (key === this.maskKey) return;
-    this.maskKey = key;
-    drawMask(this.mask, node.width, node.height, node.radius);
   }
 }
 
@@ -232,17 +229,15 @@ class ShapeView extends NodeView {
 
 class ImageView extends NodeView {
   private sprite: Sprite | NineSliceSprite | null = null;
-  private readonly mask = new Graphics();
+  private readonly mask = new MaskLayer(this.display);
   private readonly border = new Graphics();
-  private masked = false;
-  private maskKey = '';
   private borderKey = '';
   /** The blur filter of the picture, made when a node asks for a blur and kept for the next one. */
   private blurFilter: BlurFilter | null = null;
 
   constructor() {
     super();
-    this.display.addChild(this.mask, this.border);
+    this.display.addChild(this.border);
   }
 
   matches(node: FrameNode): boolean {
@@ -275,7 +270,7 @@ class ImageView extends NodeView {
     if (sprite instanceof NineSliceSprite) this.#slice(sprite, picture, node);
     else this.#fit(sprite, picture.texture, node);
     this.#blur(sprite, node, context);
-    this.#cut(sprite, node);
+    this.#cut(sprite, node, context);
     const border = `${node.stroke?.width}|${node.stroke?.align}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
     if (border !== this.borderKey) {
       this.borderKey = border;
@@ -301,18 +296,17 @@ class ImageView extends NodeView {
   }
 
   override destroy(): void {
+    this.mask.destroy();
     super.destroy();
     this.blurFilter?.destroy();
   }
 
   /** Drops the sprite, its cut and the border: what a view that has drawn nothing yet has. */
   #reset(): void {
+    this.mask.uncut();
     this.sprite?.destroy();
     this.sprite = null;
-    this.masked = false;
-    this.maskKey = '';
     this.borderKey = '';
-    this.mask.clear();
     this.border.clear();
   }
 
@@ -361,28 +355,24 @@ class ImageView extends NodeView {
     );
   }
 
-  /** Cuts the picture to the box when it overflows it or has rounded corners. */
-  #cut(sprite: Sprite | NineSliceSprite, node: ImageFrame): void {
+  /**
+   * Cuts the picture to the box when it overflows it or has rounded corners (smooth corners, at
+   * the density of the node, unless the picture blends otherwise than normally: see `MaskLayer`).
+   */
+  #cut(sprite: Sprite | NineSliceSprite, node: ImageFrame, context: ViewContext): void {
     const rounded = node.radius.some((radius) => radius > 0);
     const overflows = node.fit === 'cover' || node.fit === 'none' || node.src.frame !== undefined;
-    const wanted = rounded || overflows;
-    if (!wanted) {
-      if (this.masked) {
-        sprite.mask = null;
-        this.masked = false;
-        this.maskKey = '';
-        this.mask.clear();
-      }
-      return;
-    }
-    const key = `${node.width}|${node.height}|${node.radius.join(',')}`;
-    if (key !== this.maskKey) {
-      this.maskKey = key;
-      drawMask(this.mask, node.width, node.height, node.radius);
-    }
-    if (!this.masked) {
-      sprite.mask = this.mask;
-      this.masked = true;
+    if (rounded || overflows) {
+      this.mask.cut(
+        sprite,
+        node.width,
+        node.height,
+        node.radius,
+        shapePerUnit(context, node),
+        node.blend !== 'normal',
+      );
+    } else {
+      this.mask.uncut();
     }
   }
 }
