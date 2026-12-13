@@ -20,6 +20,7 @@ import type {
   EditTimeline,
   ElementClip,
   PlayfieldClip,
+  StoryboardClip,
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
@@ -84,6 +85,25 @@ class TimeMap {
       shift = to.end - from.end;
     }
     return t + shift;
+  }
+
+  /**
+   * Where the first reading clip of the map that overlaps the old video span `[start, end)` begins
+   * to overlap it (`at`), where that goes (`mapped`), and how much later in beatmap time the
+   * replay is read there than it was (`shift`, as `map` keeps it); null when none overlaps.
+   */
+  readIn(start: number, end: number): { at: number; mapped: number; shift: number } | null {
+    for (const { from, to } of this.refits) {
+      if (from.end <= start + TIME_EPSILON || from.start >= end - TIME_EPSILON) continue;
+      const at = Math.max(start, from.start);
+      if (Math.abs(at - from.start) <= TIME_EPSILON) {
+        return { at, mapped: this.map(at), shift: to.in - from.in };
+      }
+      const beatmap = from.in + (at - from.start) * this.rates.from;
+      const kept = Math.min(to.out, Math.max(to.in, beatmap));
+      return { at, mapped: this.map(at), shift: kept - beatmap };
+    }
+    return null;
   }
 }
 
@@ -348,8 +368,22 @@ function fitClip(
         Math.max(SCENE_CLIP_LIMITS.min, lengthOf(clip.duration)),
       );
       break;
+    case 'storyboard': {
+      clip.duration = Math.max(MIN_CLIP_MS, lengthOf(clip.duration));
+      // The storyboard keeps to the play it runs beside: where it first meets a clip that reads
+      // the replay, it shows the beatmap time it showed there, moved as that clip's time moved.
+      const was = old as Readonly<StoryboardClip>;
+      const read = map.readIn(old.start, clipEnd(old, rates.from));
+      if (read === null) break;
+      const gapWas = read.at - old.start;
+      const gapNow = read.mapped - start;
+      clip.inPoint =
+        rates.from === rates.to && Math.abs(gapWas - gapNow) <= TIME_EPSILON
+          ? was.inPoint + read.shift
+          : was.inPoint + gapWas * rates.from + read.shift - gapNow * rates.to;
+      break;
+    }
     case 'background':
-    case 'storyboard':
     case 'element':
     case 'song':
     case 'media':

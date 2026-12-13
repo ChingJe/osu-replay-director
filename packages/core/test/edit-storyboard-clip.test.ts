@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, StoryboardClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
@@ -140,4 +141,43 @@ describe('placing the storyboard from Media', () => {
     );
     expect(reason.length).toBeGreaterThan(0);
   });
+});
+
+describe('the storyboard clip when the play is fitted again', () => {
+  /** The default time line with a storyboard that starts `lead` ms before the play, at the play's time. */
+  function withStoryboard(lead: number): EditTimeline {
+    const value = project();
+    const play = value.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
+    const inPoint = (play as { inPoint: number }).inPoint;
+    value.video.splice(
+      1,
+      0,
+      videoTrack('sb', [storyboard('sb', play.start - lead, 62_000, inPoint - lead)]),
+    );
+    return value;
+  }
+
+  /** The play's and the storyboard's beatmap time at `at` (video ms). */
+  function times(value: EditTimeline, at: number): { play: number; storyboard: number } {
+    const layers = layersAt(input(value), at);
+    const play = ofKind(layers, 'play')[0] as { time: number };
+    const shown = ofKind(layers, 'storyboard')[0] as { time: number };
+    return { play: play.time, storyboard: shown.time };
+  }
+
+  for (const [name, change] of [
+    ['a later start of the play', { start: 5000 }],
+    ['a new rate', { clockRate: 1.5 }],
+    ['a later start and a new rate', { start: 5000, clockRate: 1.5 }],
+  ] as const) {
+    for (const lead of [0, 2000]) {
+      it(`shows the play's time beside the play after ${name} (starting ${lead} ms before it)`, () => {
+        const fitted = fitTimelineToPlay(withStoryboard(lead), facts(change));
+        for (const at of [12_000, 20_000, 30_000]) {
+          const { play, storyboard: shown } = times(fitted, at);
+          expect(shown).toBeCloseTo(play, 6);
+        }
+      });
+    }
+  }
 });
