@@ -55,6 +55,7 @@ const TRACK_NAMES: Readonly<Record<MediaSort, string | null>> = {
   playfield: 'Playfield',
   background: 'Background',
   storyboard: 'Storyboard',
+  storyboardFront: 'Storyboard (front)',
   beatmapVideo: BEATMAP_VIDEO_TRACK,
   song: 'Card music',
   gameplay: 'Gameplay audio',
@@ -118,11 +119,17 @@ function outsideGroups(list: readonly AnyTrack[], index: number): number {
   }
 }
 
+/** The index of the topmost video track holding a playfield clip; -1 without one. */
+function topPlayIndex(list: readonly VideoTrack[]): number {
+  return list.findLastIndex((track) => track.clips.some((clip) => clip.kind === 'playfield'));
+}
+
 /**
  * Where a new picture track of `sort` goes in the video track list (bottom first). Above the
- * topmost track of its sort. Without one: cards go over the play and the elements of the game
- * and of the application but under the user's own (where a new project has them); the play over
- * the background; the background at the bottom; the user's own on top.
+ * topmost track of its sort, but the storyboard's front part always right above the topmost
+ * play. Without one: cards go over the play and the elements of the game and of the application
+ * but under the user's own (where a new project has them); the play over the background; the
+ * background at the bottom; the user's own on top.
  */
 function newVideoIndex(draft: Draft, sort: MediaSort): number {
   const list = draft.tl.video;
@@ -130,7 +137,8 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
     for (let i = list.length - 1; i >= 0; i--) if (match(list[i]!)) return i;
     return -1;
   };
-  const same = top((track) => holds(track, sort));
+  // The storyboard's front part is placed by the play, not by the front tracks there are (below).
+  const same = sort === 'storyboardFront' ? -1 : top((track) => holds(track, sort));
   if (same >= 0 && sort !== 'beatmapVideo') return outsideGroups(list, same + 1);
   if (sort === 'background') return 0;
   // Right above the background, under the play.
@@ -144,6 +152,20 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
     return outsideGroups(
       list,
       Math.max(
+        top((track) => holds(track, 'background')),
+        top((track) => holds(track, 'beatmapVideo')),
+      ) + 1,
+    );
+  }
+  // Right above the topmost play, under the elements drawn over it. Without a play, over what
+  // a play would be over.
+  if (sort === 'storyboardFront') {
+    const play = topPlayIndex(list);
+    if (play >= 0) return outsideGroups(list, play + 1);
+    return outsideGroups(
+      list,
+      Math.max(
+        top((track) => holds(track, 'storyboard')),
         top((track) => holds(track, 'background')),
         top((track) => holds(track, 'beatmapVideo')),
       ) + 1,
@@ -200,6 +222,8 @@ interface PlaceGroup {
   readonly stream: number | null;
   /** The sort the clips are of when the item says it, not their kind (the beatmap's video). */
   readonly sort?: MediaSort;
+  /** Never put on the track the item is dropped on (the storyboard's front part keeps above the play). */
+  readonly unpointed?: boolean;
 }
 
 /**
@@ -216,8 +240,12 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
   const target = pointed === null ? undefined : list.find((track) => track.id === pointed);
   if (target !== undefined && fits(target)) return target;
   const sort = group.sort ?? sortOf(group.clips[0]!);
+  // A front storyboard track is taken again only while it is above the topmost play.
+  const play = sort === 'storyboardFront' ? topPlayIndex(draft.tl.video) : -1;
+  const placed = (track: AnyTrack): boolean =>
+    play < 0 || draft.tl.video.indexOf(track as VideoTrack) > play;
   const order = group.lane === 'video' ? [...list].reverse() : [...list];
-  return order.find((track) => holds(track, sort) && fits(track)) ?? null;
+  return order.find((track) => holds(track, sort) && fits(track) && placed(track)) ?? null;
 }
 
 /** What a picture or video clip is called: its type's name (Picture, Video). */
@@ -340,7 +368,15 @@ function groupsOf(
     owners: clips.map(() => 0),
     stream: null,
   });
-  if (made.video.length > 0) groups.push(group('video', made.video));
+  // The pictures of each sort go on a track of their own (the storyboard's two parts).
+  const sorts = [...new Set(made.video.map(sortOf))];
+  for (const sort of sorts) {
+    const clips = made.video.filter((clip) => sortOf(clip) === sort);
+    groups.push({
+      ...group('video', clips),
+      ...(sort === 'storyboardFront' ? { unpointed: true } : {}),
+    });
+  }
   if (made.audio.length > 0) groups.push(group('audio', made.audio));
   return { groups, primary: projectMediaLane(item.item), trimmedAtMax: false };
 }
@@ -370,8 +406,9 @@ function putGroups(
   let free = pointed;
   for (const group of made.groups) {
     // Only the first group of the kind the item is dropped as is dropped on the pointed track.
-    const wanted = group.lane === made.primary ? free : null;
-    if (group.lane === made.primary) free = null;
+    const dropped = group.lane === made.primary && group.unpointed !== true;
+    const wanted = dropped ? free : null;
+    if (dropped) free = null;
     let track = existingTrack(draft, group, wanted);
     const isNew = track === null;
     // The sound tracks that fit are placed and the rest told (a file's; a project item refuses).
@@ -419,7 +456,13 @@ export function placeMedia(
 ): Outcome {
   const at = Math.max(0, snap(draft, edit.at));
   const made = groupsOf(draft, edit, at);
-  if (made === null) refuse('This play did not fail, so it has no failure effect');
+  if (made === null) {
+    refuse(
+      edit.item.kind === 'project' && edit.item.item === 'storyboard'
+        ? 'This beatmap has no storyboard to draw'
+        : 'This play did not fail, so it has no failure effect',
+    );
+  }
   const notes: PlaceNotes = {
     where: [],
     pointedBusy: false,

@@ -15,11 +15,11 @@ import {
   isBeatmapVideoTrack,
   newCardLooksOf,
   playfieldClipsOf,
+  projectMediaAvailable,
   timelineRulesOf,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ProjectMediaParams, TimelineRules } from '@ord/core/edit';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
-import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioProject } from './project.ts';
 
@@ -45,10 +45,12 @@ export function projectMediaParamsOf(
   };
 }
 
-/** What `timelineWithStoryboard` reads: the new project, the beatmap's storyboard and the settings. */
+/**
+ * What `timelineWithStoryboard` reads: the new project, the settings and the edit context, whose
+ * play facts say what the beatmap's storyboard holds.
+ */
 export interface StoryboardStart {
   readonly project: Pick<StudioProject, 'timeline' | 'scenes'>;
-  readonly data: Pick<PlayData, 'storyboard'>;
   readonly prefs: Prefs;
   /** The time line rules a card or failure effect the project lacks is read back with (the studio's `rulesBaseOf`). */
   readonly rulesBase: Readonly<TimelineRules>;
@@ -56,14 +58,18 @@ export interface StoryboardStart {
 }
 
 /**
- * The new project's time line with the storyboard clip put in, and the edit's name; null when the
- * setting is off, the beatmap has no storyboard or the clip does not fit.
+ * The new project's time line with the storyboard clips put in, and the edit's name; null when the
+ * setting is off, the beatmap has no storyboard to draw or the clips do not fit. A clip of the
+ * part behind the objects and one of the part in front of them, each when the beatmap has it,
+ * placed as Media places them: linked, the front one right above the play.
  */
 export function timelineWithStoryboard(
   start: StoryboardStart,
 ): { timeline: EditTimeline; label: string } | null {
-  const { project, data, prefs, context } = start;
-  if (!prefs.playback.beatmapStoryboard || data.storyboard === null) return null;
+  const { project, prefs, context } = start;
+  if (!prefs.playback.beatmapStoryboard || !projectMediaAvailable('storyboard', context.facts)) {
+    return null;
+  }
   const at = playfieldClipsOf(project.timeline)[0]?.start ?? 0;
   const placed = applyEdit(
     project.timeline,

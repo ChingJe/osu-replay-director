@@ -7,6 +7,7 @@ import { Texture, TextureSource } from 'pixi.js';
 import type { Container, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { decodeStoryboard } from '@ord/core';
+import type { StoryboardPart } from '@ord/core';
 import { StoryboardView } from '../src/render/storyboard/storyboard-view.ts';
 
 const picture = (width: number, height: number): Texture =>
@@ -14,10 +15,10 @@ const picture = (width: number, height: number): Texture =>
 
 const FRAME = { width: 1920, height: 1080 };
 
-function viewOf(events: string[], size = 64): StoryboardView {
+function viewOf(events: string[], size = 64, part: StoryboardPart = 'back'): StoryboardView {
   const storyboard = decodeStoryboard(['[Events]', ...events].join('\n'));
   const texture = picture(size, size);
-  return new StoryboardView(storyboard, { texture: () => texture });
+  return new StoryboardView(storyboard, { texture: () => texture }, part);
 }
 
 /** The sprites drawn, bottom first. */
@@ -87,6 +88,34 @@ describe('StoryboardView', () => {
     ]);
     view.update(500, FRAME, 'narrow', 0);
     expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([2, 3, 1]);
+  });
+
+  /** One sprite in each layer, told apart by its x. */
+  const EVERY_LAYER = [
+    ['Overlay', 1],
+    ['7', 2],
+    ['Foreground', 3],
+    ['Fail', 4],
+    ['Background', 5],
+    ['Pass', 6],
+  ].flatMap(([layer, x]) => [`Sprite,${layer},Centre,"l${x}.png",${x},${x}`, ' F,0,0,1000,1,1']);
+
+  it('draws the numbered layers behind the objects, after the foreground, and leaves out the Overlay and Fail', () => {
+    const view = viewOf(EVERY_LAYER);
+    view.update(500, FRAME, 'narrow', 0);
+    expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([5, 6, 3, 2]);
+  });
+
+  it('draws only the Overlay in front of the objects, and asks only for its pictures', () => {
+    const view = viewOf(EVERY_LAYER, 64, 'front');
+    view.update(500, FRAME, 'narrow', 0);
+    expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([1]);
+    const pictures = new Set<string>();
+    view.picturesAt(500, pictures);
+    expect([...pictures]).toEqual(['l1.png']);
+    const behind = new Set<string>();
+    viewOf(EVERY_LAYER).picturesAt(500, behind);
+    expect([...behind].sort()).toEqual(['l2.png', 'l3.png', 'l5.png', 'l6.png']);
   });
 
   it('asks for the pictures of what is alive, the frame of an animation by its time (250 ms into two frames of 100 ms that loop: the first)', () => {

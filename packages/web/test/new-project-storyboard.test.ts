@@ -1,6 +1,7 @@
-// The storyboard clip a new project gets: when the setting is on and the beatmap has a storyboard,
-// put on its own track from where the play starts; the studio and an export job without a saved
-// project make it with the same function.
+// The storyboard clips a new project gets: when the setting is on and the beatmap has a storyboard,
+// the part behind the objects on its own track and the part in front of them right above the play,
+// from where the play starts; the studio and an export job without a saved project make them with
+// the same function.
 import { builtinSceneLooks, parseBeatmap, processBeatmap } from '@ord/core';
 import { buildEditTimeline, DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, StoryboardClip } from '@ord/core/edit';
@@ -10,6 +11,7 @@ import { builtinSceneChoices } from '../../core/src/style-packs/scene-styles.ts'
 import { CTX } from '../../core/test/edit-ops-fixtures.ts';
 import { facts } from '../../core/test/edit-fixtures.ts';
 import { timelineWithStoryboard } from '../src/project/new-project-media.ts';
+import { clipName } from '../src/studio/timeline/labels.ts';
 import type { StoryboardStart } from '../src/project/new-project-media.ts';
 import { exportPlayFacts } from '../src/export/export-play.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -17,8 +19,11 @@ import { osuFile } from '../../../test-support/osu-file.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { PlayData } from '../src/playback/load.ts';
 
-const FACTS = facts({}, { hasStoryboard: true });
-const HAS_STORYBOARD = { storyboard: {} } as Pick<PlayData, 'storyboard'>;
+const FACTS = facts({}, { storyboard: { back: true, front: false, samples: [] } });
+const WITH_FRONT = facts({}, { storyboard: { back: true, front: true, samples: [] } });
+const HAS_STORYBOARD = {
+  storyboard: { contents: { back: true, front: true, samples: [] } },
+} as unknown as Pick<PlayData, 'storyboard'>;
 
 function newTimeline(): EditTimeline {
   return buildEditTimeline({
@@ -32,7 +37,6 @@ function newTimeline(): EditTimeline {
 function start(extra: Partial<StoryboardStart> = {}): StoryboardStart {
   return {
     project: { timeline: newTimeline(), scenes: builtinSceneLooks() },
-    data: HAS_STORYBOARD,
     prefs: DEFAULT_PREFS as Prefs,
     rulesBase: DEFAULT_TIMELINE_RULES,
     context: { ...CTX, facts: FACTS },
@@ -68,7 +72,7 @@ describe('the storyboard of a new project', () => {
       playback: { ...DEFAULT_PREFS.playback, beatmapStoryboard: false },
     } as Prefs;
     expect(timelineWithStoryboard(start({ prefs: off }))).toBeNull();
-    expect(timelineWithStoryboard(start({ data: { storyboard: null } }))).toBeNull();
+    expect(timelineWithStoryboard(start({ context: { ...CTX, facts: facts({}) } }))).toBeNull();
   });
 
   it('is put in a command line job’s new project, whose facts come from the loaded play', () => {
@@ -83,8 +87,33 @@ describe('the storyboard of a new project', () => {
       },
     } as unknown as Parameters<typeof exportPlayFacts>[0];
     const facts = exportPlayFacts(played);
-    expect(facts.hasStoryboard).toBe(true);
+    expect(facts.storyboard).toEqual({ back: true, front: true, samples: [] });
     const placed = timelineWithStoryboard(start({ context: { ...CTX, facts } }));
+    expect(storyboardsOf(placed!.timeline).map((clip) => clip.part ?? 'back')).toEqual([
+      'back',
+      'front',
+    ]);
+  });
+
+  it('puts the front part in with the back one, right above the play and linked to it', () => {
+    const base = newTimeline();
+    const placed = timelineWithStoryboard(start({ context: { ...CTX, facts: WITH_FRONT } }));
+    const value = placed!.timeline;
+    const [back, front] = storyboardsOf(value);
+    expect(back!.part).toBeUndefined();
+    expect(front).toMatchObject({ part: 'front', start: back!.start, inPoint: back!.inPoint });
+    const play = value.video.findLastIndex((track) =>
+      track.clips.some((clip) => clip.kind === 'playfield'),
+    );
+    expect(value.video[play + 1]!.clips).toContainEqual(front);
+    const added = value.links.filter((link) => !base.links.some((was) => was.id === link.id));
+    expect(added.map((link) => link.clips)).toEqual([[back!.id, front!.id].sort()]);
+    expect([clipName(back!), clipName(front!)]).toEqual(['Storyboard', 'Storyboard (front)']);
+  });
+
+  it('leaves the project as before for a storyboard without a front part', () => {
+    const placed = timelineWithStoryboard(start());
     expect(storyboardsOf(placed!.timeline)).toHaveLength(1);
+    expect(placed!.timeline.links).toEqual(newTimeline().links);
   });
 });

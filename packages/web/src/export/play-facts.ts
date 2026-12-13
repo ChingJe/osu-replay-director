@@ -48,10 +48,10 @@ export function playFactsOf(
 /** What a play's facts say of the beatmap's storyboard: nothing when it has none. */
 export function storyboardFactsOf(
   data: Pick<PlayData, 'storyboard'>,
-): Pick<PlayFacts, 'hasStoryboard' | 'storyboardFlashes'> {
+): Pick<PlayFacts, 'storyboard' | 'storyboardFlashes'> {
   if (data.storyboard == null) return {};
   return {
-    hasStoryboard: true,
+    storyboard: data.storyboard.contents,
     ...(data.storyboard.flashingLights ? { storyboardFlashes: true } : {}),
   };
 }

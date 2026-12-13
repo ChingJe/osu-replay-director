@@ -95,6 +95,7 @@ export function planOfSelection(
           time: storyboardTime(clip, time, rate, failSpansOnce()),
           dim: clip.dim,
           frame: clip.frame,
+          ...(clip.part === undefined ? {} : { part: clip.part }),
         };
       case 'playfield': {
         const session = replaySession(replayClipOrigin(clip, rate));

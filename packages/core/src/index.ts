@@ -8,6 +8,8 @@ export { decodeStoryboard } from './storyboard/decode.ts';
 export { animationFramePath, storyboardFileName } from './storyboard/file-name.ts';
 export { hasEpilepsyWarning } from './storyboard/epilepsy-warning.ts';
 export { LivingIndex } from './storyboard/living.ts';
+export { drawnPartOf, storyboardContents } from './storyboard/parts.ts';
+export type { StoryboardContents, StoryboardPart } from './storyboard/parts.ts';
 export { storyboardReplacesBackground } from './storyboard/replaces-background.ts';
 export { createSpriteState, spriteStateAt } from './storyboard/state.ts';
 export type { Storyboard, StoryboardObject } from './storyboard/types.ts';

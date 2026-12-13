@@ -13,6 +13,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BackgroundLook } from './build-timeline.ts';
@@ -36,6 +37,7 @@ import {
 } from './media-clips.ts';
 import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
+import { linkOf } from './links.ts';
 import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -97,6 +99,7 @@ export type MediaSort =
   | 'playfield'
   | 'background'
   | 'storyboard'
+  | 'storyboardFront'
   | 'beatmapVideo'
   | 'song'
   | 'gameplay'
@@ -117,7 +120,7 @@ export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | 
     case 'background':
       return 'background';
     case 'storyboard':
-      return 'storyboard';
+      return clip.part === 'front' ? 'storyboardFront' : 'storyboard';
     case 'song':
       return 'song';
     case 'gameplayAudio':
@@ -138,7 +141,9 @@ export function projectMediaLane(item: ProjectMedia): 'video' | 'audio' {
 
 /** Whether the play has what the item shows: the failure effect is only of a play that failed. */
 export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFacts>): boolean {
-  if (item === 'storyboard') return facts.hasStoryboard === true;
+  if (item === 'storyboard') {
+    return facts.storyboard?.back === true || facts.storyboard?.front === true;
+  }
   return item !== 'failure' || facts.play.failTime !== null;
 }
 
@@ -167,7 +172,10 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
       case 'background':
         return clip.kind === 'background';
       case 'storyboard':
-        return clip.kind === 'storyboard';
+        // One placing is one use: a front clip linked to a clip behind the objects is not another.
+        return (
+          clip.kind === 'storyboard' && (clip.part !== 'front' || !linkedToBack(timeline, clip.id))
+        );
       default:
         return clip.kind === 'fail';
     }
@@ -177,6 +185,17 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
     for (const clip of track.clips as readonly (VideoClip | AudioClip)[]) if (is(clip)) count++;
   }
   return count;
+}
+
+/** Whether the clip `id` is linked to a storyboard clip of the part behind the objects. */
+function linkedToBack(timeline: Readonly<EditTimeline>, id: string): boolean {
+  const link = linkOf(timeline, id);
+  if (link === undefined) return false;
+  return timeline.video.some((track) =>
+    track.clips.some(
+      (clip) => link.clips.includes(clip.id) && clip.kind === 'storyboard' && clip.part !== 'front',
+    ),
+  );
 }
 
 /**
@@ -314,17 +333,19 @@ export function projectMediaClips(
     case 'storyboard': {
       const failed = facts.play.failTime !== null;
       const under = storyboardStart(timeline, at);
-      return {
-        video: [
-          storyboardClip(
-            at,
-            playMs + (failed ? rules.failure.effectMs : 0),
-            under.inPoint ?? playExtent.start,
-            under.dim ?? params.gameplayBackground.dim,
-          ),
-        ],
-        audio: [],
-      };
+      // Each part with something to draw: the front one starts as the one behind does.
+      const part = (drawn: StoryboardPart): NewClip =>
+        storyboardClip(
+          at,
+          playMs + (failed ? rules.failure.effectMs : 0),
+          under.inPoint ?? playExtent.start,
+          under.dim ?? params.gameplayBackground.dim,
+          drawn,
+        );
+      const video: NewClip[] = [];
+      if (facts.storyboard?.back === true) video.push(part('back'));
+      if (facts.storyboard?.front === true) video.push(part('front'));
+      return { video, audio: [] };
     }
     default: {
       const { style, effectMs } = rules.failure;

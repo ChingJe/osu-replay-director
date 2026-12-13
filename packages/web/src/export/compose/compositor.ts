@@ -24,7 +24,7 @@
 
 import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
 import { referenceScale, sameData } from '@ord/core';
-import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
+import type { ComponentTheme, LayoutRect, SceneData, StoryboardPart } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -105,8 +105,8 @@ export class Compositor {
   private readonly storyboardBase = new Graphics({ label: 'storyboard base' });
   /** The beatmap's picture as the background clips draw it; made on the first one. */
   private background: BackgroundView | null = null;
-  /** The storyboard's view; made on the first storyboard clip. */
-  private storyboardView: StoryboardView | null = null;
+  /** The view of each part of the storyboard; made on the first clip of that part. */
+  private readonly storyboardViews = new Map<StoryboardPart, StoryboardView>();
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
@@ -493,19 +493,24 @@ export class Compositor {
     this.kit.drawMapped([shown], map, placement.opacity, crop, target);
   }
 
-  /** The view of the storyboard, made when first asked for; null without a storyboard. */
-  private viewOfStoryboard(): StoryboardView | null {
+  /** The view of the part of the storyboard a layer draws, made when first asked for; null without a storyboard. */
+  private viewOfStoryboard(layer: StoryboardLayer): StoryboardView | null {
     const source = this.input.storyboard;
     if (source === null) return null;
-    this.storyboardView ??= new StoryboardView(source.storyboard, source.textures);
-    return this.storyboardView;
+    const part = layer.part ?? 'back';
+    let view = this.storyboardViews.get(part);
+    if (view === undefined) {
+      view = new StoryboardView(source.storyboard, source.textures, part);
+      this.storyboardViews.set(part, view);
+    }
+    return view;
   }
 
   /** Adds to `into` the pictures the storyboard layers of `layers` show. */
   storyboardPictures(layers: readonly ClipLayer[], into: Set<string>): void {
-    const view = this.viewOfStoryboard();
-    if (view === null) return;
-    for (const layer of layers) if (layer.kind === 'storyboard') view.picturesAt(layer.time, into);
+    for (const layer of layers) {
+      if (layer.kind === 'storyboard') this.viewOfStoryboard(layer)?.picturesAt(layer.time, into);
+    }
   }
 
   /** The beatmap's storyboard at the layer's time, over the whole frame, dimmed and framed as its clip says. */
@@ -515,7 +520,7 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const view = this.viewOfStoryboard();
+    const view = this.viewOfStoryboard(layer);
     if (view === null) return;
     const wide =
       layer.frame === '16:9' ||
@@ -524,7 +529,8 @@ export class Compositor {
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
-    if (this.input.storyboard?.replacesBackground !== true) {
+    // The part in front of the objects never stands on black: it is drawn over the play.
+    if (layer.part === 'front' || this.input.storyboard?.replacesBackground !== true) {
       this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
       return;
     }
@@ -742,9 +748,9 @@ export class Compositor {
     this.storyboardBase.destroy();
     this.solid.destroy();
     this.background?.destroy();
-    // The view's sprites only; the pictures belong to the storyboard source.
-    this.storyboardView?.destroy();
-    this.storyboardView = null;
+    // The views' sprites only; the pictures belong to the storyboard source.
+    for (const view of this.storyboardViews.values()) view.destroy();
+    this.storyboardViews.clear();
     this.kit.destroy();
   }
 }

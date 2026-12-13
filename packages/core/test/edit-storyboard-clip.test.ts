@@ -19,7 +19,10 @@ const PARAMS: ProjectMediaParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
-const WITH_STORYBOARD = { ...CTX, facts: facts({}, { hasStoryboard: true }) };
+const WITH_STORYBOARD = {
+  ...CTX,
+  facts: facts({}, { storyboard: { back: true, front: false, samples: [] } }),
+};
 
 function storyboard(id: string, start: number, duration: number, inPoint = 0): StoryboardClip {
   return { id, ...storyboardClip(start, duration, inPoint, 0.5) } as StoryboardClip;
@@ -134,7 +137,10 @@ describe('placing the storyboard from Media', () => {
   });
 
   it('lasts as long as the background, the failure effect included, for a failed play', () => {
-    const failed = { ...CTX, facts: facts({ failTime: 30_000 }, { hasStoryboard: true }) };
+    const failed = {
+      ...CTX,
+      facts: facts({ failTime: 30_000 }, { storyboard: { back: true, front: false, samples: [] } }),
+    };
     const placed = (item: 'storyboard' | 'background') =>
       ok(
         project(),

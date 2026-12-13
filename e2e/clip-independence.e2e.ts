@@ -129,10 +129,16 @@ const NOT_SEEN: Readonly<Record<string, string>> = {
   'element:countdown': 'It shows only in the moments before the play starts or resumes.',
 };
 
-/** The beatmap's storyboard: a square at the left edge of the 4:3 area, for the whole song. */
+/**
+ * The beatmap's storyboard, for the whole song: a square at the left edge of the 4:3 area behind
+ * the objects, and a smaller one in its middle in front of them (the Overlay, which the front
+ * storyboard clip draws), so that the two cover nothing the square alone did not.
+ */
 const OSB = [
   '[Events]',
   'Sprite,Background,Centre,"square.png",40,240',
+  ' F,0,-60000,600000,1',
+  'Sprite,Overlay,Centre,"front.png",40,240',
   ' F,0,-60000,600000,1',
   '',
 ].join('\n');
@@ -144,6 +150,7 @@ beforeAll(async () => {
     files: [
       { name: 'Synthetic Artist - Preview Song (Test Mapper).osb', data: OSB },
       { name: 'square.png', data: solidPng(64, 64, [255, 0, 0, 255]) },
+      { name: 'front.png', data: solidPng(24, 24, [0, 0, 255, 255]) },
     ],
   });
   page = app.page;

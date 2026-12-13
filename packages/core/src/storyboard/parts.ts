@@ -1,0 +1,74 @@
+/**
+ * The two parts a storyboard is drawn in, each by a clip of its own: the part behind the objects
+ * (Background, Pass, Foreground and the numbered layers, which osu!lazer puts between the
+ * Foreground and the Overlay, behind the objects) and the part in front of them (the Overlay).
+ * The video and the Fail layer are drawn by neither (a play is taken to pass).
+ */
+
+import type { Storyboard } from './types.ts';
+
+/** The parts of a storyboard a clip can draw. */
+export const STORYBOARD_PARTS = ['back', 'front'] as const;
+
+export type StoryboardPart = (typeof STORYBOARD_PARTS)[number];
+
+/** The part layer `name` is drawn in; null for the layers no clip draws (the video, Fail). */
+export function drawnPartOf(name: string): StoryboardPart | null {
+  switch (name) {
+    case 'Video':
+    case 'Fail':
+      return null;
+    case 'Overlay':
+      return 'front';
+    default:
+      return 'back';
+  }
+}
+
+/** A sound the storyboard plays, as the time line reads it. */
+export interface StoryboardSampleFact {
+  /** Beatmap ms. */
+  readonly time: number;
+  /** The file as written, with `/` separators. */
+  readonly path: string;
+  /** 0 to 100. */
+  readonly volume: number;
+  /** The layer it is in (see `StoryboardLayer.name`). */
+  readonly layer: string;
+}
+
+/** What a storyboard holds for the clips of a time line. */
+export interface StoryboardContents {
+  /**
+   * Whether anything can be drawn behind the objects. The Fail layer counts here: its clip is the
+   * one that will draw it, and a storyboard without an Overlay is counted as it always was.
+   */
+  readonly back: boolean;
+  /** Whether anything can be drawn in front of the objects (the Overlay). */
+  readonly front: boolean;
+  /** Every sample of every layer, in time order (those of one time in the order read). */
+  readonly samples: readonly StoryboardSampleFact[];
+}
+
+/** What `storyboard` holds for the clips. */
+export function storyboardContents(storyboard: Storyboard): StoryboardContents {
+  let back = false;
+  let front = false;
+  for (const object of storyboard.objects) {
+    // `objects` holds only what is drawn; the video is not a picture of a clip.
+    if (object.kind === 'video') continue;
+    if (object.layer === 'Overlay') front = true;
+    else back = true;
+  }
+  const samples: StoryboardSampleFact[] = [];
+  for (const layer of storyboard.layers) {
+    for (const element of layer.elements) {
+      if (element.kind !== 'sample') continue;
+      const { time, path, volume } = element;
+      samples.push({ time, path, volume, layer: element.layer });
+    }
+  }
+  // A stable sort: samples of one time keep the order they were read in.
+  samples.sort((a, b) => a.time - b.time);
+  return { back, front, samples };
+}

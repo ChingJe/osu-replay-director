@@ -48,12 +48,14 @@ import { playerProperties, rowProperties, topPlayProperties } from './clip-prope
 import { themeProperties } from './clip-properties-theme.ts';
 
 /**
- * What kind of clip a property belongs to: `background`, `playfield`, `fail`, a card
+ * What kind of clip a property belongs to: `background`, a storyboard clip of the part behind the
+ * objects (`storyboard`) or in front of them (`storyboardFront`), `playfield`, `fail`, a card
  * (`scene:playerCard`…), an element (`element:pp`…), or a sound (`gameplayAudio`, `song`, `media`).
  */
 export type PropertyOwner =
   | 'background'
   | 'storyboard'
+  | 'storyboardFront'
   | 'playfield'
   | 'fail'
   | `scene:${SceneKind}`
@@ -66,6 +68,7 @@ export type PropertyOwner =
 export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
   'background',
   'storyboard',
+  'storyboardFront',
   'playfield',
   'fail',
   ...SCENE_KINDS.map((scene): PropertyOwner => `scene:${scene}`),
@@ -84,6 +87,7 @@ export type AnyClip = VideoClip | AudioClip;
 export function ownerOf(clip: Readonly<AnyClip>): PropertyOwner {
   if (clip.kind === 'scene') return `scene:${clip.scene}`;
   if (clip.kind === 'element') return `element:${clip.type}`;
+  if (clip.kind === 'storyboard' && clip.part === 'front') return 'storyboardFront';
   return clip.kind;
 }
 
@@ -491,7 +495,7 @@ function fixedProperties(): ClipProperty[] {
     // dragged); the end moves in, so that the clip after it stays where it is.
     fixed({
       id: 'length',
-      owners: ['fail', 'background', 'storyboard'],
+      owners: ['fail', 'background', 'storyboard', 'storyboardFront'],
       samples: (clip) => {
         const least = clip.kind === 'fail' ? FAIL_CLIP_LIMITS.min : MIN_CLIP_MS;
         const length = clipDuration(clip, 1);
@@ -513,14 +517,14 @@ function fixedProperties(): ClipProperty[] {
     }),
     fixed({
       id: 'dim',
-      owners: ['background', 'storyboard'],
+      owners: ['background', 'storyboard', 'storyboardFront'],
       samples: (clip) =>
         [BACKGROUND_LIMITS.dim.min, 0.3].filter((value) => value !== (clip as { dim: number }).dim),
       edit: (target, value) => setClip(target, { dim: value as number }),
     }),
     fixed({
       id: 'storyboardFrame',
-      owners: ['storyboard'],
+      owners: ['storyboard', 'storyboardFront'],
       samples: (clip) =>
         STORYBOARD_FRAMES.filter((frame) => frame !== (clip as { frame: string }).frame),
       edit: (target, value) => setClip(target, { frame: value as StoryboardFrameChoice }),

@@ -15,6 +15,7 @@ import type {
   StoryboardFrameChoice,
   Vec2,
 } from './edit-timeline.ts';
+import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
 import { buildFramePlan } from './plan/build.ts';
 
@@ -100,6 +101,8 @@ export type ClipLayer =
       time: number;
       dim: number;
       frame: StoryboardFrameChoice;
+      /** The part drawn, as the clip says it; absent: the part behind the objects. */
+      part?: StoryboardPart;
     }
   /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (see `replaySession`). */
   | {
