@@ -47,12 +47,12 @@
 }
 
 .volume-ring[data-meter='master'] {
-  --ring-color: #ff7fb0;
+  --ring-color: var(--color-volume-master);
   --ring-size: 88px;
 }
 
 .volume-ring[data-meter='effects'] {
-  --ring-color: #5fd3e8;
+  --ring-color: var(--color-volume-effects);
 }
 
 .volume-ring[data-meter='listen'] {
@@ -88,7 +88,7 @@
 }
 
 .volume-ring__track {
-  stroke: rgba(255, 255, 255, 0.13);
+  stroke: var(--color-volume-track);
 }
 
 .volume-ring__fill {
@@ -117,7 +117,7 @@
 }
 
 .volume-ring[data-selected] .volume-ring__label {
-  color: #fff;
+  color: var(--color-volume-label-selected);
 }
 
 .volume-ring__mute {
@@ -137,7 +137,7 @@
 }
 
 .volume-ring__mute:hover {
-  color: #fff;
+  color: var(--color-volume-label-selected);
 }
 
 .volume-ring__mute .icon {

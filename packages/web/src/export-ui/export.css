@@ -324,7 +324,7 @@
   padding: var(--space-2);
   border: 1px solid var(--color-danger);
   border-radius: var(--radius-xs);
-  background: rgba(255, 107, 120, 0.08);
+  background: var(--color-offline-row);
 }
 .offline-list__head {
   display: flex;

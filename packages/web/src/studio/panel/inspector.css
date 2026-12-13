@@ -272,7 +272,7 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: linear-gradient(135deg, #1c1830, #0c1220);
+  background: var(--gradient-scene-thumb);
 }
 .studio-scene-thumb--still canvas {
   display: block;

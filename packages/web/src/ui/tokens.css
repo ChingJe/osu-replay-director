@@ -3,17 +3,7 @@
   color-scheme: dark;
   /* surfaces (darkest → lightest) */
   --color-stage: #000000;
-  --color-bg: #0b0d12;
-  --color-field: #0f1218;
-  --color-surface-1: #12151c;
-  --color-surface-2: #191d26;
-  --color-surface-3: #212632;
-  --color-surface-4: #272d3a;
   --color-overlay: rgba(4, 5, 9, 0.64);
-  /* borders */
-  --color-border-subtle: #222733;
-  --color-border: #2d3340;
-  --color-border-strong: #3d4454;
   /* controls drawn on their own: scrollbars, the switch, keys on a filled button */
   --color-scrollbar: #3a4150;
   --color-scrollbar-hover: #4b5366;
@@ -25,22 +15,9 @@
   --color-kbd-on-fill: rgba(255, 255, 255, 0.14);
   --color-kbd-on-fill-border: rgba(255, 255, 255, 0.22);
   /* text */
-  --color-text: #e8ebf2;
-  --color-text-2: #adb4c3;
-  --color-text-3: #8e96a9;
   --color-text-disabled: #5b6376;
   --color-text-on-fill: #ffffff;
   --color-text-on-light: #10131a;
-  /* accent: "Iris" */
-  --color-accent: #8e9aff;
-  --color-accent-hover: #a9b2ff;
-  --color-accent-fill: #4e5ce0;
-  --color-accent-fill-hover: #5b69ea;
-  --color-accent-fill-active: #4451c9;
-  --color-accent-soft: rgba(142, 154, 255, 0.14);
-  --color-accent-soft-hover: rgba(142, 154, 255, 0.22);
-  --color-accent-border: rgba(142, 154, 255, 0.55);
-  --color-focus: #a9b2ff;
   /* status */
   --color-danger: #ff6b78;
   --color-danger-fill: #c93545;
@@ -81,11 +58,9 @@
   --color-grade-c: #b783f5;
   --color-grade-d: #ef5f6f;
   /* timeline */
-  --color-timeline-track: #161a22;
   --color-timeline-density: rgba(162, 169, 185, 0.3);
   --color-timeline-break: rgba(162, 169, 185, 0.1);
   --color-timeline-break-edge: rgba(162, 169, 185, 0.18);
-  --color-timeline-played: rgba(142, 154, 255, 0.1);
   --color-timeline-hover: rgba(255, 255, 255, 0.35);
   --color-timeline-scene: #2a3040;
   --color-playhead: #ffffff;
@@ -104,6 +79,197 @@
   /* timeline relations: selection uses the accent; a link and a group have colours of their own */
   --color-link: #ff9a5c;
   --color-group: #f06bb4;
+
+  /*
+   * Colours of particular parts, the same in every theme: each was written out where it is used.
+   * The interface's stylesheets name no colour but these tokens (checked by the unit tests).
+   */
+  --border-detail-stat: 1px solid rgba(255, 255, 255, 0.04);
+  --border-difficulty-ring-a: 3px solid rgba(0, 0, 0, 0.5);
+  --border-handle: 1px solid #000;
+  --border-mini-playfield: 1px solid #2a2c33;
+  --border-offline-media: 1px solid #5b616e;
+  --border-replay-panel-b: 1px solid rgba(255, 255, 255, 0.045);
+  --border-safe-area: 1px dashed rgba(255, 255, 255, 0.35);
+  --border-spent: 1px solid rgba(255, 255, 255, 0.35);
+  --border-thumb-undrawn: 1px dashed rgba(255, 255, 255, 0.6);
+  --border-thumb-zone: 1px dashed rgba(255, 255, 255, 0.55);
+  --border-viewfinder: 0 solid rgba(255, 255, 255, 0.55);
+  --color-attr-track: rgba(255, 255, 255, 0.08);
+  --color-banner-artist: #e3e6ee;
+  --color-callout: rgba(240, 180, 60, 0.1);
+  --color-clip-bg: #2a2533;
+  --color-clip-element: #232738;
+  --color-clip-fail: #2c2023;
+  --color-clip-game: #26292b;
+  --color-clip-media: #1f2d27;
+  --color-clip-scene: #2a2822;
+  --color-clip-selected-text: #fff;
+  --color-clip-selected-tint: white;
+  --color-clip-storyboard: #2d261f;
+  --color-detail-artist: #e1e5ee;
+  --color-detail-stat: rgba(255, 255, 255, 0.035);
+  --color-drop-overlay: rgba(0, 0, 0, 0.55);
+  --color-edge-hover: rgba(255, 255, 255, 0.2);
+  --color-fade-ramp: rgba(255, 255, 255, 0.85);
+  --color-fade-scrim: rgba(0, 0, 0, 0.45);
+  --color-fader-cap-line: #1b1b1f;
+  --color-fader-cap: #c8c8cf;
+  --color-fader-range: rgba(142, 154, 255, 0.3);
+  --color-fader-track: #0b0b0d;
+  --color-flag-text: #000;
+  --color-grade-s-text: #3f2a00;
+  --color-grade-silver-text: #252b37;
+  --color-grid-artist: #dcdce2;
+  --color-handle-hover: #fff;
+  --color-handle-selected-edge: #fff;
+  --color-judgement-track: rgba(255, 255, 255, 0.06);
+  --color-key-region: rgba(255, 255, 255, 0.04);
+  --color-keys-lane: color-mix(in srgb, var(--color-surface-1) 70%, #000);
+  --color-list-col-c: rgba(12, 12, 14, 0.62);
+  --color-mini-playfield: #0d0e12;
+  --color-monitor-peek-tag: rgba(12, 12, 14, 0.86);
+  --color-monitor-tag: rgba(0, 0, 0, 0.78);
+  --color-mute-on-text: #ffd7db;
+  --color-mute-on: #5a2f35;
+  --color-offline-media-icon: #f2c25b;
+  --color-offline-media-text-2: #aab0bd;
+  --color-offline-media-text: #e8eaf0;
+  --color-offline-row: rgba(255, 107, 120, 0.08);
+  --color-on-fill-flash: #fff;
+  --color-on-picture: #fff;
+  --color-peek: #050506;
+  --color-picture-badge: rgba(0, 0, 0, 0.7);
+  --color-picture-button: rgba(0, 0, 0, 0.55);
+  --color-problem: rgba(255, 107, 120, 0.12);
+  --color-progress-track: #2f3542;
+  --color-range-thumb-a: #fff;
+  --color-replay-panel-c: rgba(20, 20, 22, 0.86);
+  --color-solo-on-text: #ffe6b3;
+  --color-solo-on: #4d3f1c;
+  --color-studio-thumb: #15161a;
+  --color-tcode-c: rgba(0, 0, 0, 0.62);
+  --color-tcode-label-c: #93939d;
+  --color-tcode-text-c: #ededf0;
+  --color-thumb-undrawn-text: rgba(255, 255, 255, 0.42);
+  --color-thumb-zone: rgba(0, 0, 0, 0.35);
+  --color-timeline-band: rgba(142, 154, 255, 0.18);
+  --color-timeline-multi: rgba(242, 184, 75, 0.35);
+  --color-transition-dip-edge: #d7dae0;
+  --color-transition-dip: rgba(0, 0, 0, 0.6);
+  --color-transition-dissolve: color-mix(in srgb, var(--color-accent) 42%, #15161a);
+  --color-volume-effects: #5fd3e8;
+  --color-volume-label-selected: #fff;
+  --color-volume-master: #ff7fb0;
+  --color-volume-track: rgba(255, 255, 255, 0.13);
+  --gradient-art-loading: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 70%
+  );
+  --gradient-banner-scrim-c: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.78) 0 38%,
+    rgba(0, 0, 0, 0.5) 62%,
+    rgba(0, 0, 0, 0.32) 100%
+  );
+  --gradient-banner-scrim: linear-gradient(
+    110deg,
+    rgba(0, 0, 0, 0.68) 0 40%,
+    rgba(0, 0, 0, 0.45) 60%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+  --gradient-clip-changed: repeating-linear-gradient(
+    135deg,
+    rgba(242, 184, 75, 0.28) 0 6px,
+    rgba(242, 184, 75, 0.1) 6px 12px
+  );
+  --gradient-clip-offline: repeating-linear-gradient(
+    135deg,
+    rgba(229, 72, 77, 0.28) 0 6px,
+    rgba(229, 72, 77, 0.1) 6px 12px
+  );
+  --gradient-detail-scrim-c:
+    linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent 55%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 30%);
+  --gradient-detail-scrim: linear-gradient(
+    to top,
+    var(--color-surface-1) 0%,
+    rgba(21, 25, 34, 0.78) 30%,
+    rgba(21, 25, 34, 0.15) 62%,
+    transparent 100%
+  );
+  --gradient-gap: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    rgba(255, 255, 255, 0.05) 4px 5px
+  );
+  --gradient-grade-silver: linear-gradient(135deg, #fff, var(--color-grade-silver));
+  --gradient-grid-scrim: linear-gradient(
+    to bottom,
+    transparent 30%,
+    rgba(0, 0, 0, 0.78) 62%,
+    rgba(0, 0, 0, 0.9)
+  );
+  --gradient-hold: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.25) 3px 4px
+  );
+  --gradient-meter: linear-gradient(to top, #7fdc8a 0 70%, #f2b84b 70% 90%, #ff6b78 90%);
+  --gradient-offline-media: repeating-linear-gradient(135deg, #23262d 0 10px, #30343d 10px 20px);
+  --gradient-replay-unknown: repeating-linear-gradient(135deg, #2a2a30 0 6px, #202024 6px 12px);
+  --gradient-scene-thumb: linear-gradient(135deg, #1c1830, #0c1220);
+  --gradient-set-hover-a: linear-gradient(90deg, transparent, rgba(102, 128, 255, 0.25));
+  --gradient-spent: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    rgba(255, 255, 255, 0.16) 5px 6px
+  );
+  --gradient-star-chip: conic-gradient(
+    #4fc0ff,
+    #7cff4f,
+    #f6f05c,
+    #ff8068,
+    #c645b8,
+    #6563de,
+    #4fc0ff
+  );
+  --gradient-star-rating: linear-gradient(
+    90deg,
+    #4290fb,
+    #4fc0ff 12%,
+    #4fffd5 20%,
+    #7cff4f 25%,
+    #f6f05c 33%,
+    #ff8068 42%,
+    #ff4e6f 49%,
+    #c645b8 58%,
+    #6563de 67%,
+    #18158e 77%,
+    #000 90%
+  );
+  --gradient-transition-held: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.35) 3px 4px
+  );
+  --outline-selection-shared: 1.5px dashed #fff;
+  --shadow-clip-moving: inset 0 0 0 2px var(--color-accent), 0 0 0 1px #000;
+  --shadow-fader-cap: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-grid-set: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-range-thumb: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-row-art: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-set: var(--selection-ring), 0 10px 26px -12px #000;
+  --shadow-slider-thumb-hover:
+    0 0 0 4px var(--color-accent-soft-hover), 0 0 0 1px rgba(0, 0, 0, 0.3);
+  --shadow-slider-thumb: 0 0 0 1px rgba(0, 0, 0, 0.3), var(--shadow-1);
+  --shadow-spread-dark: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  --shadow-star-dark: 0 0 0 1px rgba(255, 255, 255, 0.22);
+  --shadow-tab-selected: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --text-shadow-list-head-a: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --text-shadow-on-picture: 0 1px 2px rgba(0, 0, 0, 0.5);
 
   /* typography */
   --font-ui:
@@ -166,7 +332,6 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.62);
-  --focus-ring: 0 0 0 3px rgba(142, 154, 255, 0.28);
 
   /* motion */
   --duration-instant: 60ms;
@@ -178,27 +343,9 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
   /*
-   * Theme tokens. Each theme (ui/themes.css, selected by the root's data-theme attribute)
-   * defines its own values; these are the fallbacks for a root without one.
+   * The tokens of THEME_TOKENS (ui/themes.ts) are not here: each theme block in ui/themes.css
+   * is their one source, theme B's also for a root without a theme.
    */
-  --radius-control: var(--radius-md);
-  --radius-panel: var(--radius-lg);
-  --shear: 0deg;
-  --font-display: var(--font-ui);
-  --color-glass: rgba(18, 21, 28, 0.92);
-  --shadow-panel: none;
-  --color-row: transparent;
-  --color-selection: var(--color-accent-soft);
-  --selection-ring: inset 0 0 0 1px var(--color-accent-border);
-  --color-hover-layer: rgba(255, 255, 255, 0.06);
-  --hover-blend: normal;
-  --duration-hover-in: var(--duration-fast);
-  --duration-hover-out: var(--duration-fast);
-  --duration-emphasis: var(--duration-base);
-  --ease-emphasis: var(--ease-standard);
-  --banner-bleed: 0px;
-  --banner-offset: 18px;
-  --banner-gap: 4px;
   /* how much the page background is darkened, 0–1; set by script from the theme's settings */
   --backdrop-dim: 0.45;
 

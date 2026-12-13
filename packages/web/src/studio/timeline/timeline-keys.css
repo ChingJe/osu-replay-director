@@ -12,7 +12,7 @@
   padding-left: 48px;
 }
 .tl-row--keys .tl-lane {
-  background: color-mix(in srgb, var(--color-surface-1) 70%, #000);
+  background: var(--color-keys-lane);
 }
 .tl-name--prop {
   flex: 1;
@@ -39,7 +39,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-key-region);
   border-left: 1px solid var(--color-border);
   border-right: 1px solid var(--color-border);
   cursor: crosshair;
@@ -53,7 +53,7 @@
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
-  border: 1px solid #000;
+  border: var(--border-handle);
   background: var(--color-text-2);
   transform: rotate(45deg);
   cursor: ew-resize;
@@ -66,11 +66,11 @@
   border-radius: 1px;
 }
 .tl-key:hover {
-  background: #fff;
+  background: var(--color-handle-hover);
 }
 .tl-key[aria-selected='true'] {
   background: var(--color-accent);
-  border-color: #fff;
+  border-color: var(--color-handle-selected-edge);
 }
 
 /* The curve editor: in the inspector, under the properties, while a keyframe is selected. */

@@ -1,7 +1,8 @@
 /**
  * The theme stylesheet against the contract in `ui/themes.ts`: every theme block defines every
- * theme token, `tokens.css` has a fallback for each, reduced motion zeroes every duration
- * whatever the theme, and each theme's text keeps WCAG AA contrast on its surfaces.
+ * theme token and is its one source (theme B's also for a root without one), reduced motion
+ * zeroes every duration whatever the theme, and each theme's text keeps WCAG AA contrast on its
+ * surfaces.
  */
 import { describe, expect, it } from 'vitest';
 import { THEME_TOKENS } from '../src/ui/themes.ts';
@@ -33,14 +34,14 @@ function block(css: string, selector: string): string {
   return match[1]!;
 }
 
-const fallbacks = declarations(block(tokensCss, ':root'));
+const shared = declarations(block(tokensCss, ':root'));
 const themeBlock = (theme: ThemeId): Map<string, string> =>
   declarations(block(themesCss, `:root[data-theme='${theme}']`));
 
 /** A token's value under `theme`, with `var()` references resolved like the browser does. */
 function resolve(theme: ThemeId, name: string, depth = 0): string {
   if (depth > 10) throw new Error(`Reference loop at ${name}`);
-  const value = themeBlock(theme).get(name) ?? fallbacks.get(name);
+  const value = themeBlock(theme).get(name) ?? shared.get(name);
   if (value === undefined) throw new Error(`${name} is not defined`);
   return value.replace(/var\((--[a-z0-9-]+)\)/g, (_, ref: string) =>
     resolve(theme, ref, depth + 1),
@@ -69,8 +70,15 @@ const WHITE: Rgba = [255, 255, 255, 1];
 const BLACK: Rgba = [0, 0, 0, 1];
 
 describe('the theme tokens', () => {
-  it('have a fallback in tokens.css', () => {
-    for (const token of THEME_TOKENS) expect(fallbacks.has(token.name), token.name).toBe(true);
+  it('are defined only in the theme blocks, not in tokens.css', () => {
+    for (const token of THEME_TOKENS) expect(shared.has(token.name), token.name).toBe(false);
+  });
+
+  it("come from theme B's block on a root without a theme", () => {
+    // :where() keeps it at no specificity, below the reduced-motion rule's `:root`.
+    expect(themesCss).toMatch(
+      /(?:^|\})\s*:where\(:root:not\(\[data-theme\]\)\),\s*:root\[data-theme='b'\]\s*\{/,
+    );
   });
 
   it.each(THEME_IDS)('are all defined by theme %s, and nothing else is', (theme) => {
@@ -90,7 +98,7 @@ describe('the theme tokens', () => {
     expect(selectors).toContain(':root[data-theme][data-theme]');
     const zeroed = declarations(rule[2]!);
     const durations = new Set([
-      ...[...fallbacks.keys()].filter((name) => name.startsWith('--duration-')),
+      ...[...shared.keys()].filter((name) => name.startsWith('--duration-')),
       ...THEME_TOKENS.map((token) => token.name).filter((name) => name.startsWith('--duration-')),
     ]);
     for (const name of durations) expect(zeroed.get(name), name).toBe('0ms');

@@ -16,11 +16,13 @@
  *   `data-detail-side="left|right"` and `data-arc="on|off"`. They are always present once the
  *   page has started; stylesheets select on them (`:root[data-theme='a'] { ... }`,
  *   `:root[data-list-style='grid'] .library-list { ... }`).
- * - `ui/tokens.css` keeps defining every token on `:root`; its values are the fallback.
  * - Each theme has one block `:root[data-theme='<id>'] { ... }` that defines every token of
- *   {@link THEME_TOKENS} (both kinds). Components refer only to tokens, so their rules are the
- *   same for every theme; a theme's own decorations (theme C's frame corners, theme A's shear)
- *   are extra rules under its selector, kept few.
+ *   {@link THEME_TOKENS} (both kinds); that block is the token's one source. Theme B's block
+ *   also serves a root without `data-theme`, and `ui/tokens.css` defines none of them. Every
+ *   other token is in `ui/tokens.css`, and no other stylesheet writes a colour out (checked by
+ *   the unit tests). Components refer only to tokens, so their rules are the same for every
+ *   theme; a theme's own decorations (theme C's frame corners, theme A's shear) are extra rules
+ *   under its selector, kept few.
  * - Under `prefers-reduced-motion: reduce` every duration token is 0ms whatever the theme
  *   (the media query in `tokens.css` must out-rank the theme blocks).
  * - Text keeps WCAG AA contrast (4.5:1) on its surfaces in every theme.
@@ -31,9 +33,9 @@
  */
 
 /**
- * A CSS custom property every theme block defines. `existing` tokens are already in
- * `tokens.css` (the theme gives them its own values); `theme` tokens are new with the themes
- * (`tokens.css` gets a fallback value for each as well).
+ * A CSS custom property every theme block defines. `existing` tokens were in `tokens.css`
+ * before there were themes (each theme now gives its own value); `theme` tokens came with the
+ * themes.
  */
 export interface ThemeToken {
   readonly name: `--${string}`;

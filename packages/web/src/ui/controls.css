@@ -549,15 +549,11 @@
   border: 0;
   border-radius: 50%;
   background: var(--color-slider-thumb);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.3),
-    var(--shadow-1);
+  box-shadow: var(--shadow-slider-thumb);
   transition: box-shadow var(--duration-fast);
 }
 .slider:hover::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 4px var(--color-accent-soft-hover),
-    0 0 0 1px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-slider-thumb-hover);
 }
 .slider:focus-visible {
   outline: none;
