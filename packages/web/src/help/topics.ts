@@ -71,9 +71,22 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'Import .osz beatmap sets, .osk skins and .osr replays with the Import button, or drop them anywhere on the window.',
       'Imported files are copied into the app’s library folder; the original files are left where they were. A replay plays as soon as the library has its beatmap.',
+      'Importing a beatmap set the library already has adds its storyboard file (.osb) when an older version left it out, and changes nothing else: the other files and the date it was added stay as they were.',
       'With the osu! API set up, “Paste score link…” in the same menu downloads a replay from the osu! website.',
     ],
-    keywords: ['osz', 'osk', 'osr', 'drag', 'drop', 'add', 'skin', 'replay', 'beatmap'],
+    keywords: [
+      'osz',
+      'osk',
+      'osr',
+      'drag',
+      'drop',
+      'add',
+      'skin',
+      'replay',
+      'beatmap',
+      'storyboard',
+      'osb',
+    ],
     screen: 'library',
   },
   {

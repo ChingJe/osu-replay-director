@@ -14,7 +14,7 @@ import { buildFileIndex } from '../model/file-index.ts';
 import { isOwnFile, scanBeatmapSet, writeMeta } from '../model/songs.ts';
 import type { SongLibrary } from '../model/songs.ts';
 import { compareArchiveToFolder } from './archive-match.ts';
-import type { MissingVideo } from './archive-match.ts';
+import type { MissingFile } from './archive-match.ts';
 import { extractArchive, NO_VIDEOS } from './extract.ts';
 import type { KeptVideos } from './extract.ts';
 import { extractVideos, findBeatmapVideos, keptVideos } from './beatmap-videos.ts';
@@ -269,12 +269,12 @@ export class Importer {
       target.kind === 'beatmapset' && (videos || stored)
         ? keptVideos(await findBeatmapVideos(archivePath))
         : NO_VIDEOS;
-    const lacking = stored ? await this.lackedVideos(target, archivePath, named) : null;
-    if (lacking !== null && (lacking.length === 0 || !videos)) {
-      return { type: target.kind, id: target.id, change: 'unchanged' };
-    }
+    const lacking = stored ? await this.lackedFiles(target, archivePath, named) : null;
     if (lacking !== null) {
-      await this.addVideos(target.id, archivePath, lacking, workDir);
+      // A storyboard an earlier import left out is added whether or not videos are asked for.
+      const adding = videos ? lacking : lacking.filter((file) => file.kind !== 'video');
+      if (adding.length === 0) return { type: target.kind, id: target.id, change: 'unchanged' };
+      await this.addFiles(target.id, archivePath, adding, workDir);
       return { type: target.kind, id: target.id, change: 'updated' };
     }
     const kept = videos ? named : NO_VIDEOS;
@@ -315,14 +315,15 @@ export class Importer {
    * Whether the library already holds what `archivePath` contains under the id of `target`,
    * spelt the same: importing it again would change nothing, so it is left as it is instead of
    * being extracted and swapped in (slow for a large skin). The stored set keeps the date it was
-   * added. The answer is null when it does not; otherwise the videos of `kept` the stored copy
-   * lacks (none when it has them all, or no video is kept).
+   * added. The answer is null when it does not; otherwise the files the stored copy lacks that
+   * can be added alone: the videos of `kept`, and for a beatmap set the storyboard an earlier
+   * import left out (none when it has them all).
    */
-  private async lackedVideos(
+  private async lackedFiles(
     target: ImportTarget,
     archivePath: string,
     kept: KeptVideos,
-  ): Promise<MissingVideo[] | null> {
+  ): Promise<MissingFile[] | null> {
     const { limits, paths } = this.options;
     const library: LibraryDirName = target.kind === 'beatmapset' ? 'songs' : 'skins';
     if (!(await this.isListed(target))) return null;
@@ -334,6 +335,7 @@ export class Importer {
       limits,
       target.kind === 'beatmapset' ? isOwnFile : undefined,
       kept,
+      target.kind === 'beatmapset',
     );
   }
 
@@ -372,20 +374,21 @@ export class Importer {
   }
 
   /**
-   * Puts the videos `lacking` from the archive into the stored set `id`, and nothing else: each
-   * is written in the work folder first, so a failure leaves no half-written file in the set.
+   * Puts the files `lacking` from the archive (videos, a storyboard) into the stored set `id`, and
+   * nothing else: each is written in the work folder first, so a failure leaves no half-written
+   * file in the set. The set keeps its other files and the date it was added.
    */
-  private async addVideos(
+  private async addFiles(
     id: string,
     archivePath: string,
-    lacking: readonly MissingVideo[],
+    lacking: readonly MissingFile[],
     workDir: string,
   ): Promise<void> {
     const { limits, paths, songs } = this.options;
     const folder = path.join(paths.songs, id);
     const staged = lacking.map(({ archivePath: from, folderPath }, index) => ({
       from,
-      staged: path.join(workDir, 'videos', String(index)),
+      staged: path.join(workDir, 'missing', String(index)),
       target: path.join(folder, ...folderPath.split('/')),
     }));
     await extractVideos(
