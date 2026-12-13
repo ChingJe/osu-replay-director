@@ -12,6 +12,20 @@ function shownMods(acronyms: readonly string[], stable: boolean): string[] {
   return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
 }
 
+/**
+ * The acronyms of the mods a Mods element draws for a play of `client` with `mods`: what the
+ * element and the Inspector's note about an empty element both ask, so they cannot differ.
+ */
+export function drawnMods(
+  mods: readonly { readonly acronym: string }[],
+  client: 'stable' | 'lazer',
+): string[] {
+  return shownMods(
+    mods.map((mod) => mod.acronym),
+    client === 'stable',
+  ).slice(0, STYLE_PACK_LIMITS.mods);
+}
+
 /** The play's mods, one item each (`acronym`, and its icon in `icons`), at most `STYLE_PACK_LIMITS.mods`. */
 export function modItems(
   sources: Readonly<WidgetSources> | null,
@@ -21,10 +35,5 @@ export function modItems(
   // A mod set to a rate of its own (`DT(1.3x)`) is written as its acronym here, which an icon
   // would not tell from the plain mod: it has none.
   const shown = withoutIconsFor(icons, changedRateAcronyms(sources.mods));
-  return shownMods(
-    sources.mods.map((mod) => mod.acronym),
-    sources.client === 'stable',
-  )
-    .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym) => modItem(acronym, shown));
+  return drawnMods(sources.mods, sources.client).map((acronym) => modItem(acronym, shown));
 }

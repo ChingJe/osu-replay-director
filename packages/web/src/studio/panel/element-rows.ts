@@ -26,8 +26,8 @@ import { styleSection } from './style-section.ts';
 const NO_MODS_NOTE = 'This play has no mods, so nothing is drawn.';
 
 /** The quiet note above a Mods clip's style when its play has no mods; nothing for other clips or a play with mods. */
-function noModsRows(type: string, replayMods: readonly string[]): HTMLElement[] {
-  if (type !== 'mods' || replayMods.length > 0) return [];
+function noModsRows(type: string, drawnMods: readonly string[]): HTMLElement[] {
+  if (type !== 'mods' || drawnMods.length > 0) return [];
   const line = note(NO_MODS_NOTE);
   line.dataset.studio = 'mods-empty-note';
   return [line];
@@ -49,6 +49,7 @@ export function styleRows(
   files: FileChooser,
   folds: StyleFolds,
   replayMods: readonly string[],
+  drawnMods: readonly string[],
   draft: ModsDraft,
   skipFiles = false,
 ): HTMLElement[] {
@@ -92,6 +93,6 @@ export function styleRows(
     rows.push(...elementSkinRows(state, skinned), ...modIconRows(state, elements));
   }
   // Directly above the Style section, where it is seen without scrolling.
-  rows.unshift(...noModsRows(type, replayMods));
+  rows.unshift(...noModsRows(type, drawnMods));
   return rows;
 }
