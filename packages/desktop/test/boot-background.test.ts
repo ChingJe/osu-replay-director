@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   BOOT_BACKGROUND_FILE,
   DEFAULT_BOOT_BACKGROUND,
+  DEFAULT_BOOT_TEXT,
   createBootBackground,
 } from '../src/files/boot-background.ts';
 
@@ -47,6 +48,31 @@ describe('createBootBackground', () => {
   it('gives the colour of a valid file, in lower case', async () => {
     await writeFile(file, '{"color":"#0D1016"}\n');
     expect((await createBootBackground(file)).current()).toBe('#0d1016');
+  });
+
+  it('gives the colour of the text too, and the default text for a file that has none', async () => {
+    await writeFile(file, '{"color":"#0D1016"}\n');
+    expect((await createBootBackground(file)).currentText()).toBe(DEFAULT_BOOT_TEXT);
+    await writeFile(file, '{"color":"#efeff1","text":"#5A5A63"}\n');
+    const light = await createBootBackground(file);
+    expect([light.current(), light.currentText()]).toEqual(['#efeff1', '#5a5a63']);
+    // A text that is not a colour is the default, the background is kept.
+    await writeFile(file, '{"color":"#efeff1","text":"grey"}\n');
+    const odd = await createBootBackground(file);
+    expect([odd.current(), odd.currentText()]).toEqual(['#efeff1', DEFAULT_BOOT_TEXT]);
+  });
+
+  it('keeps the text colour with the background, leaving it out of the file while it is the default', async () => {
+    const background = await createBootBackground(file);
+    await background.remember('#EFEFF1', '#5A5A63');
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#efeff1', text: '#5a5a63' });
+    expect(background.currentText()).toBe('#5a5a63');
+    // Without a text the one kept stays; a change of the text alone is written.
+    await background.remember('#0c0c0e');
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#0c0c0e', text: '#5a5a63' });
+    await background.remember('#0c0c0e', DEFAULT_BOOT_TEXT);
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#0c0c0e' });
+    await expect(background.remember('#0c0c0e', 'red')).rejects.toThrow('#rrggbb');
   });
 
   it('gives the default colour when the path is a folder, not a file', async () => {

@@ -432,6 +432,7 @@ describe('request validation', () => {
   it('takes only a #rrggbb colour as the window background', () => {
     for (const color of ['#0d1016', '#0D1016', '#ffffff']) {
       expect(isValidRequest('window.setBackground', { color })).toBe(true);
+      expect(isValidRequest('window.setBackground', { color, text: '#5a5a63' })).toBe(true);
     }
     const bad: unknown[] = [
       {},
@@ -446,6 +447,11 @@ describe('request validation', () => {
       { color: '#0d1016;}' },
       { color: 0x0d1016 },
       { color: '#0d1016', extra: 1 },
+      { color: '#0d1016', text: 'red' },
+      { color: '#0d1016', text: '#fff' },
+      { color: '#0d1016', text: 5 },
+      { text: '#5a5a63' },
+      { color: '#0d1016', text: '#5a5a63', extra: 1 },
       null,
       [],
     ];

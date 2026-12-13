@@ -25,11 +25,12 @@ export interface WindowChannels {
    */
   'window.setFullScreen': { request: { on: boolean }; response: null };
   /**
-   * The page's background colour (`#rrggbb`) under the theme in use. The main process keeps it for
-   * the next start, whose window and loading page show it before the page has read its settings,
-   * and sets the open window's background to it.
+   * The page's background colour (`#rrggbb`) under the theme and mode in use, and the colour of
+   * the text on it (`text`, also `#rrggbb`; the one kept so far when left out). The main process
+   * keeps them for the next start, whose window and loading page show them before the page has
+   * read its settings, and sets the open window's background to the colour.
    */
-  'window.setBackground': { request: { color: string }; response: null };
+  'window.setBackground': { request: { color: string; text?: string }; response: null };
   /**
    * The page's answer to `window.closeRequested` (or, with `ready`, that it listens for it, which
    * it says each time it loads: before that the window closes without asking): `close` (what it holds is written, or the user

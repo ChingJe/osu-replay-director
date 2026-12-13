@@ -23,6 +23,7 @@ import { TimelineDrag } from '../ui/timeline-drag.ts';
 import { TimelineMarkersView } from './timeline-markers-view.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { ScrubHandlers } from '../ui/timeline-drag.ts';
+import { onLookChange } from '../ui/look-change.ts';
 import { VolumeControl } from './volume-control.ts';
 
 export interface PlayerHandlers extends ScrubHandlers {
@@ -91,6 +92,8 @@ export class PlayerPanel {
     });
 
     this.canvas = el('canvas', { class: 'timeline__density' });
+    // Drawn in the colours of the theme and the mode: drawn again when they change.
+    onLookChange(() => this.drawDensity(), this.lifetime.signal);
     this.played = el('div', { class: 'timeline__played' });
     this.hover = el('div', { class: 'timeline__hover' });
     this.playhead = el('div', { class: 'playhead', attrs: { 'data-player': 'playhead' } });
@@ -369,9 +372,9 @@ export class PlayerPanel {
     const context = canvas.getContext('2d');
     if (!context) return;
     context.clearRect(0, 0, width, height);
-    context.fillStyle = getComputedStyle(this.element)
-      .getPropertyValue('--color-timeline-density')
-      .trim();
+    // The canvas's own colour (the stylesheet gives it the token): a token written for both modes
+    // is resolved only where a property uses it.
+    context.fillStyle = getComputedStyle(canvas).color;
     const bins = this.density;
     const barWidth = width / Math.max(1, bins.length);
     bins.forEach((value, index) => {

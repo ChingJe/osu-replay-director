@@ -56,6 +56,7 @@ import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
 import { type MarkerKindsPref, MarkerLaneControl } from './marker-lane-control.ts';
+import { onLookChange } from '../../ui/look-change.ts';
 import { captureTimelineView, restoreTimelineView } from './timeline-view.ts';
 import type { TimelineViewHost, TimelineViewState } from './timeline-view.ts';
 
@@ -214,6 +215,8 @@ export class StudioTimeline {
     this.menus = parts.menus;
     this.waveStore = parts.waveStore;
     this.cleanup = parts.cleanup;
+    // The waveforms are drawn in the colours of the theme and the mode: drawn again when they change.
+    onLookChange(() => this.drawWaves(), this.cleanup.signal);
     // Shift going down or up changes what the razor's line crosses, with the pointer still.
     const shiftChanged = (event: KeyboardEvent): void => {
       if (event.key === 'Shift') this.drawRazorLine(event.type === 'keydown');

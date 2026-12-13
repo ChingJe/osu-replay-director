@@ -141,6 +141,7 @@
   cursor: pointer;
 }
 .timeline__density {
+  color: var(--color-timeline-density);
   border-radius: inherit;
 }
 .timeline__density {

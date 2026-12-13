@@ -2,17 +2,21 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isWindowBackground } from '@ord/core';
-import { reportBackground } from '../src/boot-background.ts';
+import { reportBackground, toHex } from '../src/boot-background.ts';
 import type { BackgroundRoot } from '../src/boot-background.ts';
 
-/** A root whose `--color-bg` can be changed, as a theme change does. */
-function fakeRoot(initial: string) {
+/** A root whose `--color-bg` and `--color-text-3` can be changed, as a theme or mode change does. */
+function fakeRoot(initial: string, initialText = '') {
   let color = initial;
-  const root: BackgroundRoot = { property: (name) => (name === '--color-bg' ? color : '') };
+  let text = initialText;
+  const root: BackgroundRoot = {
+    property: (name) => (name === '--color-bg' ? color : name === '--color-text-3' ? text : ''),
+  };
   return {
     root,
-    set: (next: string) => {
+    set: (next: string, nextText = text) => {
       color = next;
+      text = nextText;
     },
   };
 }
@@ -38,6 +42,36 @@ describe('reportBackground', () => {
     set('#202020');
     reportBackground(root, send);
     expect(sent).toEqual(['#202020', '#202021', '#202020']);
+  });
+
+  it('sends the colour of the text with it, and again when only the text changed', () => {
+    const sent: [string, string | undefined][] = [];
+    const send = async (color: string, text?: string) => void sent.push([color, text]);
+    const { root, set } = fakeRoot('#404040', '#93939d');
+    reportBackground(root, send);
+    // The same page colours: nothing again. A light mode with its own text: sent.
+    reportBackground(root, send);
+    set('#efeff1', '#5a5a63');
+    reportBackground(root, send);
+    set('#efeff1', '#5A5A64');
+    reportBackground(root, send);
+    // A text that is not #rrggbb is left out.
+    set('#efeff1', 'var(--x)');
+    reportBackground(root, send);
+    expect(sent).toEqual([
+      ['#404040', '#93939d'],
+      ['#efeff1', '#5a5a63'],
+      ['#efeff1', '#5a5a64'],
+      ['#efeff1', undefined],
+    ]);
+  });
+
+  it('reads the computed colour of a token as #rrggbb', () => {
+    expect(toHex('rgb(239, 239, 241)')).toBe('#efeff1');
+    expect(toHex(' rgb(0, 5, 255) ')).toBe('#0005ff');
+    // Anything else is handed back, so that it is not sent.
+    expect(toHex('rgba(1, 2, 3, 0.5)')).toBe('rgba(1, 2, 3, 0.5)');
+    expect(toHex('')).toBe('');
   });
 
   it('sends nothing for a value that is not #rrggbb', () => {

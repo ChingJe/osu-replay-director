@@ -56,6 +56,7 @@ import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
 import {
   BOOT_BACKGROUND_FILE,
   DEFAULT_BOOT_BACKGROUND,
+  DEFAULT_BOOT_TEXT,
   createBootBackground,
 } from './files/boot-background.ts';
 import type { BootBackground } from './files/boot-background.ts';
@@ -561,9 +562,9 @@ async function startServices(): Promise<AppServices> {
     isFullScreen: () => mainWindow?.isFullScreen() ?? false,
     setFullScreen: (on) => mainWindow?.setFullScreen(on),
     answerClose: (answer) => closeGuard.answer(answer),
-    setBackground: async (color) => {
+    setBackground: async (color, text) => {
       mainWindow?.setBackgroundColor(color);
-      await bootBackground?.remember(color).catch((error: unknown) => {
+      await bootBackground?.remember(color, text).catch((error: unknown) => {
         // Only the next start's first colour is lost: the page works as it is.
         appLog.warn('The window background colour could not be kept.', error);
       });
@@ -624,6 +625,7 @@ app
       files: {
         webDist: devServer ? null : appPaths.webDist,
         background: () => bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
+        text: () => bootBackground?.currentText() ?? DEFAULT_BOOT_TEXT,
         services: filesGate,
       },
       dispatch: startupDispatch(dispatchGate),

@@ -134,8 +134,11 @@ export interface HandlerContext
   setFullScreen(on: boolean): void;
   /** The page's answer to a request to close the window (`window.closeAnswer`). */
   answerClose(answer: CloseAnswer): void;
-  /** Keeps the page's background colour for the next start and applies it to the window (`window.setBackground`). */
-  setBackground(color: string): Promise<void>;
+  /**
+   * Keeps the page's background colour, and the text colour on it when given, for the next start
+   * and applies the background to the window (`window.setBackground`).
+   */
+  setBackground(color: string, text?: string): Promise<void>;
 }
 
 export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
@@ -463,8 +466,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.setFullScreen(on);
       return null;
     },
-    'window.setBackground': async ({ color }) => {
-      await context.setBackground(color);
+    'window.setBackground': async ({ color, text }) => {
+      await context.setBackground(color, text);
       return null;
     },
     // Video export, storage and the render window (ExportChannels).
