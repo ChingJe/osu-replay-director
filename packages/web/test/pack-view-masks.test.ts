@@ -9,10 +9,12 @@ import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode, ImageFrame, Radii, RectFrame } from '@ord/core';
 import { MaskLayer } from '../src/render/pack/mask-layer.ts';
+import { SmoothCutEffect } from '../src/render/pack/smooth-cut.ts';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import { densityOf, planShape, steppedPerUnit } from '../src/render/pack/shape-plan.ts';
 import { ShapeTextures, shapeTextures } from '../src/render/pack/shape-textures.ts';
+import { cutOf } from './cut-of.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
 
 const recording = useRecordingCanvases();
@@ -102,16 +104,15 @@ afterEach(() => {
 /** The node a view shows its first node with. */
 const first = (shown: PackView): Container => shown.display.children[0] as Container;
 
-/** What cuts a group: the mask of its own display object. */
-const groupMask = (shown: PackView): Container | null =>
-  (first(shown).mask as Container | undefined) ?? null;
+/** What cuts a group: what its own display object is cut with. */
+const groupMask = (shown: PackView): Container | null => cutOf(first(shown));
 
 /** What cuts a picture: the mask of its sprite. */
 function imageMask(shown: PackView): Container | null {
   const sprite = first(shown).children.find(
     (child) => child instanceof Sprite && child.label !== 'shape',
   ) as Sprite;
-  return (sprite.mask as Container | undefined) ?? null;
+  return cutOf(sprite);
 }
 
 /** The plan of the white box a mask of `width`×`height` with `radius` is drawn as, at `density`. */
@@ -130,8 +131,7 @@ function expectSmooth(
   radius: Radii,
   density: number,
 ): void {
-  // A plain Sprite: Pixi takes the alpha mask for a Sprite only (a NineSliceSprite or a Container
-  // would be drawn as a stencil, with hard edges again).
+  // A plain Sprite, laid at its own size (a NineSliceSprite is stretched in nine parts).
   expect(mask).toBeInstanceOf(Sprite);
   expect(mask).not.toBeInstanceOf(NineSliceSprite);
   const sprite = mask as Sprite;
@@ -143,12 +143,12 @@ function expectSmooth(
   expect(sprite.scale.y).toBeCloseTo(1 / plan.density, 9);
   expect(sprite.x).toBeCloseTo(-plan.originX / plan.density, 9);
   expect(sprite.y).toBeCloseTo(-plan.originY / plan.density, 9);
-  // In the tree of the node it cuts, so that it moves, turns and scales with the node.
+  // In the tree of the node it cuts, so that it moves, turns and scales with the node, and never
+  // drawn itself nor counted in its bounds.
   expect(sprite.parent).toBe(owner);
+  expect(sprite.renderable).toBe(false);
+  expect(sprite.measurable).toBe(false);
 }
-
-/** The channel of the mask's picture the node `masked` is cut by (Pixi reads red by default). */
-const channelOf = (masked: Container): string | undefined => masked._maskOptions?.channel;
 
 describe('a rounded clip of a group', () => {
   it('cuts with a sprite of the cached white rounded box, laid as a shape’s picture', () => {
@@ -290,20 +290,68 @@ describe('a radius that animates from 0 and back', () => {
   }
 });
 
-describe('the channel a smooth cut reads', () => {
-  // The picture is premultiplied white: its red is its coverage as much as its alpha is, and Pixi
-  // multiplies the two when it reads red, so that the edge would be its coverage squared.
-  it('is the alpha of the picture, for a group and for a picture', () => {
+describe('the effect a smooth cut draws with', () => {
+  /** The smooth cuts on `target`, and the place of each among its effects. */
+  const smoothCuts = (target: Container) =>
+    (target.effects ?? []).filter((effect) => effect instanceof SmoothCutEffect);
+
+  it('is one smooth cut with the sprite, for a group and for a picture, in place of a mask', () => {
     const shown = view();
     shown.update([group()], CONTEXT);
-    expect(groupMask(shown)).toBeInstanceOf(Sprite);
-    expect(channelOf(first(shown))).toBe('alpha');
+    const cuts = smoothCuts(first(shown));
+    expect(cuts).toHaveLength(1);
+    expect(cuts[0]!.filter.sprite).toBe(groupMask(shown));
+    expect(first(shown).mask ?? null).toBeNull();
     const pictured = view();
     pictured.update([image()], CONTEXT);
     const sprite = imageMask(pictured)!;
-    expect(sprite).toBeInstanceOf(Sprite);
-    const masked = first(pictured).children.find((child) => child.mask === sprite) as Container;
-    expect(channelOf(masked)).toBe('alpha');
+    const masked = first(pictured).children.find((child) => cutOf(child) === sprite) as Container;
+    expect(smoothCuts(masked).map((cut) => cut.filter.sprite)).toEqual([sprite]);
+    expect(masked.mask ?? null).toBeNull();
+  });
+
+  it('cuts outside the filters of what it cuts: a blurred picture is blurred, then cut', () => {
+    const pictured = view();
+    pictured.update([image({ blur: 4 })], CONTEXT);
+    const sprite = first(pictured).children.find(
+      (child) => child instanceof Sprite && child.label !== 'shape',
+    ) as Sprite;
+    expect(sprite.filters).toHaveLength(1);
+    const effects = sprite.effects ?? [];
+    expect(effects).toHaveLength(2);
+    // Pixi draws an object's effects the first outermost: the blur is drawn inside the cut.
+    expect(effects[0]).toBeInstanceOf(SmoothCutEffect);
+  });
+
+  it('bounds what it cuts by its box, as a mask does: what overflows does not count', () => {
+    const shown = view();
+    const wide = { ...square(), x: -200, y: -100, width: 600, height: 400 } as RectFrame;
+    shown.update([group({ children: [wide] })], CONTEXT);
+    const local = first(shown).getLocalBounds();
+    const global = first(shown).getBounds();
+    // The box, 120×80 at (10, 20), and the clear texel around its picture.
+    for (const [bounds, x, y] of [
+      [local, 0, 0],
+      [global, 10, 20],
+    ] as const) {
+      expect(bounds.minX).toBeGreaterThanOrEqual(x - 1);
+      expect(bounds.minY).toBeGreaterThanOrEqual(y - 1);
+      expect(bounds.maxX).toBeLessThanOrEqual(x + 121);
+      expect(bounds.maxY).toBeLessThanOrEqual(y + 81);
+    }
+  });
+
+  it('is taken off, its filter destroyed, when the cut becomes a stencil or goes', () => {
+    const shown = view();
+    shown.update([group()], CONTEXT);
+    const [cut] = smoothCuts(first(shown));
+    shown.update([group({ radius: [0, 0, 0, 0] })], CONTEXT);
+    expect(smoothCuts(first(shown))).toEqual([]);
+    expect(cut!.filters).toBeNull();
+    shown.update([group()], CONTEXT);
+    expect(smoothCuts(first(shown))).toHaveLength(1);
+    shown.update([group({ clip: false })], CONTEXT);
+    expect(smoothCuts(first(shown))).toEqual([]);
   });
 });
 
@@ -347,7 +395,7 @@ describe('a rounded cut of what blends otherwise than normally', () => {
     expect(groupMask(shown)).toBeInstanceOf(Graphics);
     // The groups in it, which do not clip, have no cut of their own.
     const inner = (first(shown).children[0] as Container).children[1] as Container;
-    expect(inner.mask ?? null).toBeNull();
+    expect(cutOf(inner)).toBeNull();
   });
 
   it('swaps the stencil and the sprite as a child’s blend changes, and lets go of every picture', () => {
@@ -414,7 +462,8 @@ describe('the mask layer', () => {
     expect(textures.count).toBe(1);
     layer.destroy();
     expect(textures.count).toBe(0);
-    expect(target.mask).toBeFalsy();
+    expect(cutOf(target)).toBeNull();
+    expect(target.effects ?? []).toEqual([]);
     expect(parent.children).toEqual([target]);
   });
 
@@ -435,8 +484,8 @@ describe('the mask layer', () => {
     first.cut(one, 40, 30, [5, 5, 5, 5], 1, false);
     first.cut(one, 41, 30, [5, 5, 5, 5], 1, false);
     first.destroy();
-    expect(destroyed).not.toContain((other.mask as Sprite).texture.label);
-    expect((other.mask as Sprite).texture.destroyed).toBe(false);
+    expect(destroyed).not.toContain((cutOf(other) as Sprite).texture.label);
+    expect((cutOf(other) as Sprite).texture.destroyed).toBe(false);
     second.destroy();
     expect(textures.count).toBe(0);
   });
@@ -446,7 +495,7 @@ describe('the mask layer', () => {
     const parent = new Container();
     const layer = new MaskLayer(parent, textures);
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, false);
-    const sprite = parent.mask as Sprite;
+    const sprite = cutOf(parent) as Sprite;
     const order: string[] = [];
     const destroySprite = sprite.destroy.bind(sprite);
     sprite.destroy = (...args) => {
@@ -461,7 +510,7 @@ describe('the mask layer', () => {
     };
     layer.uncut();
     expect(order).toEqual(['sprite', 'texture']);
-    expect(parent.mask).toBeFalsy();
+    expect(cutOf(parent)).toBeNull();
   });
 
   it('reads as the object it cuts with, through every change of kind, and as none after', () => {
@@ -469,21 +518,20 @@ describe('the mask layer', () => {
     const parent = new Container();
     const layer = new MaskLayer(parent, textures);
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, false);
-    expect(parent.mask).toBeInstanceOf(Sprite);
-    expect(parent._maskOptions?.channel).toBe('alpha');
+    expect(cutOf(parent)).toBeInstanceOf(Sprite);
     layer.cut(parent, 40, 30, [0, 0, 0, 0], 1, false);
-    expect(parent.mask).toBeInstanceOf(Graphics);
-    expect(parent.children).toContain(parent.mask);
+    expect(cutOf(parent)).toBeInstanceOf(Graphics);
+    expect(parent.children).toContain(cutOf(parent));
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, true);
-    expect(parent.mask).toBeInstanceOf(Graphics);
+    expect(cutOf(parent)).toBeInstanceOf(Graphics);
     expect(textures.count).toBe(0);
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, false);
-    expect(parent.mask).toBeInstanceOf(Sprite);
+    expect(cutOf(parent)).toBeInstanceOf(Sprite);
     layer.uncut();
-    expect(parent.mask ?? null).toBeNull();
+    expect(cutOf(parent)).toBeNull();
     expect(parent.children).toEqual([]);
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, false);
-    expect(parent.mask).toBeInstanceOf(Sprite);
+    expect(cutOf(parent)).toBeInstanceOf(Sprite);
     layer.destroy();
   });
 
@@ -496,7 +544,7 @@ describe('the mask layer', () => {
     layer.cut(parent, 40, 30, [5, 5, 5, 5], 1, true);
     layer.cut(parent, 60, 30, [5, 5, 5, 5], 1, false);
     layer.cut(parent, 60, 30, [5, 5, 5, 5], 1, true);
-    const bounds = (parent.mask as Graphics).getLocalBounds();
+    const bounds = (cutOf(parent) as Graphics).getLocalBounds();
     expect([bounds.minX, bounds.minY, bounds.maxX, bounds.maxY]).toEqual([0, 0, 60, 30]);
     layer.destroy();
   });
@@ -506,8 +554,8 @@ describe('the mask layer', () => {
     const parent = new Container();
     const layer = new MaskLayer(parent, textures);
     layer.cut(parent, 0, 30, [5, 5, 5, 5], 1, false);
-    expect(parent.mask).toBeInstanceOf(Graphics);
-    expect((parent.mask as Graphics).context.instructions).toHaveLength(0);
+    expect(cutOf(parent)).toBeInstanceOf(Graphics);
+    expect((cutOf(parent) as Graphics).context.instructions).toHaveLength(0);
     expect(textures.count).toBe(0);
     layer.destroy();
   });

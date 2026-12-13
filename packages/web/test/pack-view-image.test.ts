@@ -10,6 +10,7 @@ import type { ImageFrame } from '@ord/core';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { DrawablePicture } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
+import { cutOf } from './cut-of.ts';
 import { treeOf } from './display-tree.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
 
@@ -58,7 +59,7 @@ function drawn(frame: ImageFrame, picture: Texture) {
   const sprite = node.children.find(
     (child) => child instanceof Sprite && child.label !== 'shape',
   ) as Sprite;
-  return { sprite, mask: (sprite.mask as Container | undefined) ?? null };
+  return { sprite, mask: cutOf(sprite) };
 }
 
 describe('a picture with the cover fit', () => {

@@ -4,6 +4,7 @@
  * Two trees with equal copies draw the same pixels.
  */
 import { Container, Graphics, NineSliceSprite, Sprite, Text, Texture } from 'pixi.js';
+import { cutOf } from './cut-of.ts';
 
 /** The properties of a text's style that change the pixels it draws. */
 const TEXT_STYLE_FIELDS = [
@@ -90,7 +91,8 @@ export function treeOf(node: Container): unknown {
     ),
   };
   if (!node.visible) return own;
-  if (node.mask instanceof Container) own.mask = treeOf(node.mask);
+  const cut = cutOf(node);
+  if (cut) own.mask = treeOf(cut);
   if (node instanceof Sprite) {
     own.texture = [...textureOf(node.texture), node.width, node.height];
     own.anchor = [node.anchor.x, node.anchor.y];

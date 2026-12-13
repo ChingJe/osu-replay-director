@@ -3,9 +3,11 @@
  * its box) of a style pack to its box. The renderer draws no antialiasing, so a mask drawn as a
  * Pixi `Graphics` (a stencil) has hard edges, which are right only for a box with square corners,
  * whose edges are straight on the pixel grid when it is not turned. A box with a rounded corner
- * cuts with a sprite of a smooth white picture of the box instead: Pixi takes a plain `Sprite` as
- * an alpha mask (`AlphaMask.test`), which lets through as much of a pixel as the picture covers,
- * so that the edge of the cut is as smooth as the edge of a rounded shape (see `shape-plan.ts`).
+ * cuts with a sprite of a smooth white picture of the box instead, through a filter of its own
+ * (`SmoothCutFilter`), which lets through as much of a pixel as the picture covers, so that the
+ * edge of the cut is as smooth as the edge of a rounded shape (see `shape-plan.ts`). The filter
+ * cuts as Pixi's alpha mask of a sprite would, but from inputs that are the same in every window,
+ * so that the preview and the export cut a frame alike (see `smooth-cut.ts`).
  * The picture is one of the pictures of shapes (`shape-textures.ts`): drawn once for a size, a
  * radius and a density, never for a place or a time, and shared by every cut that is alike.
  *
@@ -29,6 +31,7 @@ import { drawMask } from './pack-shapes.ts';
 import { densityOf, planShape } from './shape-plan.ts';
 import type { BoxShape } from './shape-plan.ts';
 import { shapeTextures } from './shape-textures.ts';
+import { SmoothCutEffect } from './smooth-cut.ts';
 import type { ShapeTextures } from './shape-textures.ts';
 
 const WHITE = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
@@ -46,6 +49,8 @@ export class MaskLayer {
   private spriteDrawn = '';
   /** What was last cut, so that the cut can be taken off it again. */
   private target: Container | null = null;
+  /** The effect that cuts `target` with the sprite, while it does, or null. */
+  private effect: SmoothCutEffect | null = null;
 
   private readonly parent: Container;
   private readonly textures: ShapeTextures;
@@ -72,23 +77,31 @@ export class MaskLayer {
     if (this.target !== null && this.target !== target) this.uncut();
     this.target = target;
     const smooth = !blends && width > 0 && height > 0 && radius.some((corner) => corner > 0);
-    const mask = smooth
-      ? this.#smooth(width, height, radius, densityOf(perUnit))
-      : this.#hard(width, height, radius);
-    // The coverage of the picture is in its alpha: its colour is premultiplied (white times the
-    // coverage), so the red channel, which Pixi reads by default, would take the coverage twice.
-    // A stencil reads no channel.
-    if (target.mask !== mask) target.setMask({ mask, channel: 'alpha' });
-    // The object of the other kind goes once the target no longer cuts with it.
-    if (smooth) this.#dropGraphics();
-    else this.#dropSprite();
+    if (smooth) {
+      const sprite = this.#smooth(width, height, radius, densityOf(perUnit));
+      if (target.mask) target.mask = null;
+      if (this.effect === null) {
+        this.effect = new SmoothCutEffect(sprite);
+        target.addEffect(this.effect);
+      }
+      // The object of the other kind goes once the target no longer cuts with it.
+      this.#dropGraphics();
+    } else {
+      this.#dropEffect(target);
+      const stencil = this.#hard(width, height, radius);
+      if (target.mask !== stencil) target.mask = stencil;
+      this.#dropSprite();
+    }
   }
 
   /** Takes the cut off what it was put on, and lets go of what it was drawn with. */
   uncut(): void {
     const target = this.target;
     this.target = null;
-    if (target !== null && !target.destroyed) target.mask = null;
+    if (target !== null) {
+      this.#dropEffect(target);
+      if (!target.destroyed) target.mask = null;
+    }
     this.#dropGraphics();
     this.#dropSprite();
   }
@@ -116,6 +129,9 @@ export class MaskLayer {
       this.sprite = new Sprite(Texture.EMPTY);
       // A picture of a shape, not one of the style pack's own pictures.
       this.sprite.label = 'shape';
+      // Never drawn itself, nor counted in the bounds of what holds it: only read by the cut.
+      this.sprite.renderable = false;
+      this.sprite.measurable = false;
       this.parent.addChild(this.sprite);
     }
     const sprite = this.sprite;
@@ -142,6 +158,8 @@ export class MaskLayer {
     // 1 / density, its corner a whole texel before the box's own.
     sprite.scale.set(1 / plan.density);
     sprite.position.set(-plan.originX / plan.density, -plan.originY / plan.density);
+    // The cut reads the new picture from now on, so that the old one may be destroyed.
+    this.effect?.filter.follow();
     // The old picture is let go of after the sprite shows the new one.
     if (before !== null) this.textures.release(before);
     return sprite;
@@ -154,8 +172,17 @@ export class MaskLayer {
     this.graphicsDrawn = '';
   }
 
+  /** Takes the effect off `target` and destroys its filter (which holds the sprite's picture). */
+  #dropEffect(target: Container): void {
+    if (this.effect === null) return;
+    if (!target.destroyed) target.removeEffect(this.effect);
+    this.effect.destroy();
+    this.effect = null;
+  }
+
   /** The sprite goes before the picture it shows may be destroyed by the cache. */
   #dropSprite(): void {
+    if (this.target !== null) this.#dropEffect(this.target);
     if (this.sprite !== null) {
       this.sprite.texture = Texture.EMPTY;
       this.sprite.destroy();

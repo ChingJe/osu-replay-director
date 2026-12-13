@@ -539,3 +539,40 @@ describe('rounded masks over an opaque backdrop', () => {
     });
   }
 });
+
+describe('what a rounded cut is drawn with, whatever window draws it', () => {
+  // The preview and the export draw in different windows, and Pixi sizes the pictures a filter
+  // draws into first to the screens of the window (a pool shared by its renderers): the same
+  // frame may be cut through pictures of other sizes. What the program that cuts reads must not
+  // follow that size: a graphics card that samples between texels at a coarse fixed step turns a
+  // difference in the last bits of the coordinates of the mask into an edge pixel that differs by
+  // one or two (as Pixi's own alpha mask did on Windows). Boxes between the pixels, at a density
+  // that is not whole, a clip and a picture with rounded corners.
+  const root = [
+    clipped(40.37, 40.63, 200.4, 160.3, 40, '#33cc66'),
+    picture(320.5, 40.25, 160, 120, 24, 'cover'),
+    clipped(560.2, 60.7, 120.3, 90.1, [0, 30, 12, 20], '#ff6600', { origin: [0, 0], scale: 1.3 }),
+  ];
+  for (const density of [1, 0.643, 1.5]) {
+    it(`reads the same inputs through pictures of another size, ${density} pixel(s) to a pixel of the pack`, async () => {
+      await freshPage();
+      const { first, second } = await harness.page.evaluate(
+        ([manifest, density]) =>
+          window.__shapeEdges!.filterInputs({
+            manifest: manifest as never,
+            density: density as number,
+            crop: { x: 0, y: 0, width: 1, height: 1 },
+            picture: true,
+          }),
+        [thumbnail(root), density] as const,
+      );
+      // Every cut drew, through a picture of another size the second time.
+      expect(first.inputs).toHaveLength(3);
+      expect(second.inputs).toHaveLength(3);
+      expect(second.pictures).not.toEqual(first.pictures);
+      // Every input the program declares was found, so that each is compared.
+      for (const line of first.inputs) expect(line).not.toContain('=?');
+      expect(second.inputs).toEqual(first.inputs);
+    });
+  }
+});

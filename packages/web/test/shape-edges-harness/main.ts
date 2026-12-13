@@ -10,12 +10,15 @@ import {
   DOMAdapter,
   Graphics,
   ImageSource,
+  Matrix,
   NineSliceSprite,
   RenderTexture,
   Sprite,
   Texture,
+  TexturePool,
+  UniformGroup,
 } from 'pixi.js';
-import type { Renderer } from 'pixi.js';
+import type { Filter, Renderer } from 'pixi.js';
 import { CLASSIC_THEME, REFERENCE_FRAME } from '@ord/core';
 import type { FrameNode, ImageRef, Radii, StylePackManifest } from '@ord/core';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
@@ -26,6 +29,7 @@ import { drawEllipse, drawMask, drawPolygon, drawRect } from '../../src/render/p
 import { StillPack } from '../../src/render/pack/still-pack.ts';
 import type { StillRequest } from '../../src/render/pack/still-pack.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
+import { cutOf, liftSmoothCut } from '../cut-of.ts';
 
 /** A pack to draw, a box of its picture to read back, and how many pixels the pack's pixel is. */
 export interface EdgeShot {
@@ -65,6 +69,12 @@ export interface EdgePictures {
   comparison: string;
 }
 
+/** What the filters of one drawing read, and the sizes of the pictures they drew into first. */
+export interface FilterRun {
+  inputs: string[];
+  pictures: string[];
+}
+
 /** What a frame costs, ms, over `runs` frames. */
 export interface Cost {
   readonly runs: number;
@@ -81,6 +91,14 @@ declare global {
       draw(shot: EdgeShot): Promise<EdgePictures>;
       /** The frame as the renderer draws it, once (`old` is not read). */
       paint(shot: EdgeShot): Promise<Picture>;
+      /**
+       * What the programs of the filters that draw the frame read (each uniform a program declares,
+       * but its pictures), drawn twice: with the pictures the filters draw into first sized as the
+       * pool sizes them for this page, then with a screen registered as another renderer's (as
+       * another window has other screens) whose size is that of the first filter's area, so that
+       * the pool hands every filter a picture of another size. With the sizes of those pictures.
+       */
+      filterInputs(shot: EdgeShot): Promise<{ first: FilterRun; second: FilterRun }>;
       /**
        * The ms one update of a plain rounded bar takes while its width changes every frame
        * (`widths` runs), of a gradient-filled one (drawn again each frame), and of a polygon whose
@@ -218,6 +236,46 @@ function encode(canvas: HTMLCanvasElement, crop: EdgeShot['crop'], density: numb
   return { width, height, data: btoa(text) };
 }
 
+/** The uid a screen of another renderer is registered under with the pool (no renderer has it). */
+const OTHER_SCREEN = -1;
+
+/**
+ * The values of the uniforms `filter`'s program declares (its pictures left out), from the
+ * filter's own groups and the filter system's, as the program got them: in single floats.
+ */
+function readInputs(filter: Filter, system: Renderer['filter']): string {
+  const program = filter.glProgram!;
+  const names = [
+    ...`${program.vertex}\n${program.fragment}`.matchAll(
+      /uniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+(\w+)/g,
+    ),
+  ]
+    .filter(([, type]) => !type!.startsWith('sampler'))
+    .map(([, , name]) => name!);
+  const groups: Record<string, unknown>[] = [
+    (system as unknown as { _filterGlobalUniforms: UniformGroup })._filterGlobalUniforms.uniforms,
+  ];
+  // Pixi keeps a shader's resources as properties that are not enumerable.
+  const resources = filter.resources as Record<string, unknown>;
+  for (const key of Object.getOwnPropertyNames(resources)) {
+    const resource = resources[key];
+    if (resource instanceof UniformGroup) groups.push(resource.uniforms);
+  }
+  const numbersOf = (value: unknown): number[] => {
+    if (value instanceof Matrix) return [value.a, value.b, value.c, value.d, value.tx, value.ty];
+    if (value instanceof Float32Array) return [...value];
+    return [value as number];
+  };
+  const read = [...new Set(names)].sort().map((name) => {
+    const group = groups.find((uniforms) => name in uniforms);
+    const values = group === undefined ? ['?'] : numbersOf(group[name]).map(Math.fround);
+    return `${name}=${values.join(',')}`;
+  });
+  // The program's name, as Pixi writes it into the source.
+  const name = /#define SHADER_NAME (\S+)/.exec(program.vertex ?? '')?.[1] ?? 'filter';
+  return `${name}: ${read.join(' ')}`;
+}
+
 /** `display` (in the pack's pixels) drawn to a canvas `density` times as large. */
 async function paint(
   display: Container,
@@ -291,7 +349,7 @@ function hardenMasks(nodes: readonly FrameNode[], displays: readonly Container[]
         (child) =>
           (child instanceof Sprite || child instanceof NineSliceSprite) && child.label !== 'shape',
       );
-      if (sprite?.mask) harden(sprite, display, node.width, node.height, node.radius);
+      if (sprite && cutOf(sprite)) harden(sprite, display, node.width, node.height, node.radius);
     }
   });
 }
@@ -304,7 +362,8 @@ function harden(
   height: number,
   radius: Radii,
 ): void {
-  const before = target.mask as Container | null | undefined;
+  const before = cutOf(target);
+  liftSmoothCut(target);
   const stencil = new Graphics();
   drawMask(stencil, width, height, radius);
   parent.addChild(stencil);
@@ -510,6 +569,44 @@ window.__shapeEdges = {
     pack.destroy();
     shapeTextures.clear();
     return picture;
+  },
+
+  async filterInputs(shot) {
+    const gl = await renderer();
+    const pack = await packOf(shot.manifest, shot.density, shot.picture === true);
+    const run = async (): Promise<FilterRun> => {
+      const inputs: string[] = [];
+      const pictures: string[] = [];
+      const system = gl.filter;
+      const original = system.applyFilter;
+      system.applyFilter = function (filter, input, output, clear) {
+        original.call(this, filter, input, output, clear);
+        pictures.push(
+          `${input.source.width}x${input.source.height}/${input.frame.width}x${input.frame.height}`,
+        );
+        inputs.push(readInputs(filter, system));
+      };
+      try {
+        await paint(pack.display, shot.manifest.box, shot.density);
+      } finally {
+        system.applyFilter = original;
+      }
+      return { inputs, pictures };
+    };
+    const first = await run();
+    const area = first.pictures[0]?.split('/')[1]?.split('x').map(Number);
+    if (area === undefined) {
+      pack.destroy();
+      return { first, second: { inputs: [], pictures: [] } };
+    }
+    TexturePool.setScreenSize(OTHER_SCREEN, area[0]!, area[1]!, 1);
+    try {
+      return { first, second: await run() };
+    } finally {
+      TexturePool.removeScreen(OTHER_SCREEN);
+      pack.destroy();
+      shapeTextures.clear();
+    }
   },
 
   async cost(density, runs) {
