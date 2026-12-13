@@ -9,7 +9,7 @@ import {
   ENDS,
   EVENTS,
   OWN_VALUES,
-  THEME_NAMES,
+  THEME_INFO,
   TRANSITION_VALUES,
   VALUES,
   isSceneType,
@@ -73,8 +73,11 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     }
     return 'number';
   }
-  const theme = THEME_NAMES[name];
-  if (theme !== undefined) return theme;
+  const theme = THEME_INFO[name];
+  if (theme !== undefined) {
+    if (theme.since !== undefined) usage.since.set(name, theme.since);
+    return theme.type;
+  }
   if (name === 'slot') {
     if (scope.repeat?.slot !== true) {
       throw new ExpressionError('reads "slot" outside the item of a repeat that moves its items');

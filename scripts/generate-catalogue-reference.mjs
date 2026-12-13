@@ -171,6 +171,9 @@ function versionsSection() {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
+  for (const [name, { since }] of Object.entries(catalogue.THEME_INFO)) {
+    if (since !== undefined) added.set(since, [...(added.get(since) ?? []), code(name)]);
+  }
   // The window a leaderboard pack's `follow` gives comes whole with the option itself.
   const followValues = Object.keys(catalogue.VALUES).filter(
     (name) => catalogue.VALUES[name].since === FOLLOW_SINCE,
@@ -267,7 +270,9 @@ function themeSection() {
       ['Name', 'Type', 'Unit', 'Meaning'],
       Object.keys(catalogue.THEME_INFO).map((name) => {
         const info = catalogue.THEME_INFO[name];
-        return [code(name), code(info.type), unitOf(info), info.description];
+        const needsVersion =
+          info.since === undefined ? '' : ` Needs \`formatVersion\` ${info.since}.`;
+        return [code(name), code(info.type), unitOf(info), `${info.description}${needsVersion}`];
       }),
     ),
   ].join('\n');

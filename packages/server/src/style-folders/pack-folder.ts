@@ -72,8 +72,9 @@ async function writeStyleArchive(place: string, pack: FolderPack): Promise<strin
 /**
  * Whether `file` is `folder` or lies in it. A file on another drive of Windows has no relative
  * path from the folder (`path.relative` gives its absolute one), and is outside it.
+ *
+ * @internal The tests give it the rules of Windows paths.
  */
-/** @internal The tests give it the rules of Windows paths. */
 export function isInside(
   folder: string,
   file: string,

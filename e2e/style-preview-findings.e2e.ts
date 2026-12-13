@@ -22,11 +22,6 @@ import type { HarnessPage } from './harness-page.ts';
 import { appEnvironment, appLaunch } from './launch.ts';
 
 /**
- * What the rule finds in the built-in styles as they are today: real flaws of the styles (a text
- * that overlaps another, or reaches out of its plate or box by a pixel or more), kept here as data
- * so that a new one shows and a fixed one is taken off the list. The command lists them all.
- */
-/**
  * A finding without its numbers: the style, the state, the rule and the names of the nodes. The
  * measures differ by tenths of a pixel from one system's fonts to the next, so they are not
  * compared.
@@ -34,6 +29,11 @@ import { appEnvironment, appLaunch } from './launch.ts';
 const withoutNumbers = (findings: readonly string[]): string[] =>
   findings.map((finding) => finding.replace(/-?\d+\.\d+/g, '#'));
 
+/**
+ * What the rule finds in the built-in styles as they are today: real flaws of the styles (a text
+ * that overlaps another, or reaches out of its plate or box by a pixel or more), kept here as data
+ * so that a new one shows and a fixed one is taken off the list. The command lists them all.
+ */
 const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:combo.classic, start: same-row: value and suffix: "0" and "x" overlap by 2.4 across',
   'builtin:combo.classic, combo-break: same-row: value and suffix: "0" and "x" overlap by 2.4 across',
