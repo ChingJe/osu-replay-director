@@ -13,7 +13,7 @@ import type {
   SoundChoice,
 } from '@ord/core';
 import { spaceMargin } from '@ord/core';
-import { formatBytes, plural } from '../../../text-format.ts';
+import { formatBytes, plural } from '../text-format.ts';
 
 /** What the user chose for one file. */
 export interface ImportChoice {

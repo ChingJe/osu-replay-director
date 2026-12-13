@@ -10,12 +10,13 @@
 
 import type { AssetInfo } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
+import type { Added, Placed } from '../../assets/beatmap-video-result.ts';
 import { beatmapVideoLength } from '../../assets/beatmap-video-length.ts';
 import type { MediaPrefs } from '../../prefs/media-prefs.ts';
 import { timelineWithVideo } from '../../project/new-project-media.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { importBeatmapVideo } from './beatmap-video-import.ts';
-import type { BeatmapVideoFile } from './beatmap-video-import.ts';
+import { importBeatmapVideo } from '../../assets/beatmap-video-import.ts';
+import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 
 /** How often a placing that waits for the user's edit to end looks again, ms. */
 const IDLE_POLL_MS = 100;
@@ -33,14 +34,6 @@ export interface PlaceOptions {
   /** For tests: how long to wait for an edit in progress to end, ms. */
   readonly maxWaitMs?: number;
 }
-
-/** How putting the video on the time line came out. */
-export type Placed =
-  | { readonly status: 'placed' }
-  /** A clip of this file is on the beatmap video track already. */
-  | { readonly status: 'already' }
-  | { readonly status: 'gone' }
-  | { readonly status: 'failed'; readonly problem: string };
 
 /**
  * Waits until the user is not in the middle of an edit (a drag, a field being typed in): making a
@@ -101,16 +94,6 @@ export async function placeBeatmapVideo(
   return { status: 'placed' };
 }
 
-/** How adding the beatmap's video came out, from looking for the file on. */
-export type Added =
-  | Placed
-  /** The beatmap has no video. */
-  | { readonly status: 'none' }
-  /** It names a file its set does not hold. */
-  | { readonly status: 'missing'; readonly filename: string }
-  /** The file could not be brought into the library. */
-  | { readonly status: 'unusable'; readonly problem: string };
-
 /** What adding the video needs besides {@link PlaceOptions}. */
 export interface AddOptions extends PlaceOptions {
   /** How media files are brought in now. */
@@ -158,26 +141,4 @@ export function addBeatmapVideo(
     .finally(() => byFile.delete(file.url));
   byFile.set(file.url, started);
   return started;
-}
-
-/**
- * What to tell the user about how adding came out, as a sentence; null when there is nothing to
- * say (it was added, there is no video, or the screen went). The new project's placing and the
- * Project row say the same, one as a warning and the other as an error.
- */
-export function describeAdded(added: Added): string | null {
-  switch (added.status) {
-    case 'missing':
-      return `The beatmap’s video (${added.filename}) is missing, so it has no video clip.`;
-    case 'unusable':
-      return `The beatmap’s video could not be used: ${added.problem}.`;
-    case 'failed':
-      return `The beatmap’s video was not put on the timeline: ${added.problem}.`;
-    case 'already':
-      return 'The beatmap’s video is already on the timeline.';
-    case 'placed':
-    case 'none':
-    case 'gone':
-      return null;
-  }
 }

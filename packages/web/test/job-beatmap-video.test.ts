@@ -43,7 +43,7 @@ vi.mock('../src/ipc.ts', () => ({
     throw new Error(`unexpected ${channel}`);
   },
 }));
-vi.mock('../src/studio/media/import/import-jobs.ts', () => ({
+vi.mock('../src/assets/import-jobs.ts', () => ({
   trackImport: (
     job: { name: string; jobId: string },
     onEnd: (end: { job: unknown; asset: AssetInfo | null; error: unknown }) => void,

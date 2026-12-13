@@ -17,15 +17,11 @@ import { beatmapVideoLength } from '../assets/beatmap-video-length.ts';
 import { projectMediaParamsOf, timelineWithVideo } from '../project/new-project-media.ts';
 import type { StudioProject } from '../project/project.ts';
 import type { TimelineRules } from '@ord/core/edit';
-import { describeAdded } from '../studio/media/beatmap-video.ts';
-import type { Added } from '../studio/media/beatmap-video.ts';
-import { beatmapVideoFile, importBeatmapVideo } from '../studio/media/beatmap-video-import.ts';
-import type { VideoImport } from '../studio/media/beatmap-video-import.ts';
-import {
-  cancelImport,
-  onImportsChanged,
-  runningImports,
-} from '../studio/media/import/import-jobs.ts';
+import { describeAdded } from '../assets/beatmap-video-result.ts';
+import type { Added } from '../assets/beatmap-video-result.ts';
+import { beatmapVideoFile, importBeatmapVideo } from '../assets/beatmap-video-import.ts';
+import type { VideoImport } from '../assets/beatmap-video-import.ts';
+import { cancelImport, onImportsChanged, runningImports } from '../assets/import-jobs.ts';
 
 /** How long the import may go without a sign of progress before the video is left out, ms. */
 const IMPORT_STALL_MS = 60_000;

@@ -44,7 +44,7 @@ import { judgeCardsOfExportPlay } from './job-card-places.ts';
 import { openJobProject } from './job-project.ts';
 import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
-import { listenToImports } from '../studio/media/import/import-jobs.ts';
+import { listenToImports } from '../assets/import-jobs.ts';
 import {
   projectFromParts,
   prefsFromParts,

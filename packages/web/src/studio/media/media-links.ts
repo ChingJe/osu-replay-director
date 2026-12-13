@@ -19,7 +19,7 @@ import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
-import { trackImport } from './import/import-jobs.ts';
+import { trackImport } from '../../assets/import-jobs.ts';
 import { askRemoval } from './library-removal.ts';
 import type { RemovalProject } from './library-removal.ts';
 

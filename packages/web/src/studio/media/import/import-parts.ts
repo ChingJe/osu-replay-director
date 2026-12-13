@@ -16,8 +16,8 @@ import {
   factLabel,
   isLibraryFile,
   trackDetail,
-} from './import-model.ts';
-import type { ImportChoice } from './import-model.ts';
+} from '../../../assets/import-model.ts';
+import type { ImportChoice } from '../../../assets/import-model.ts';
 
 /** What the parts need of the rest of the page. */
 export interface PartsHost {

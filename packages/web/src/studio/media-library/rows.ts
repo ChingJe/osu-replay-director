@@ -9,7 +9,7 @@ import { el } from '../../dom.ts';
 import { formatBytes } from '../../text-format.ts';
 import { assetThumbnail } from '../../ui/asset-chooser.ts';
 import { icon } from '../../ui/icons.ts';
-import type { ImportJob } from '../media/import/import-jobs.ts';
+import type { ImportJob } from '../../assets/import-jobs.ts';
 import { lengthText, sizeCell, splitName, usedByCell } from './cells.ts';
 import type { LibraryFile, LibrarySortKey } from './model.ts';
 

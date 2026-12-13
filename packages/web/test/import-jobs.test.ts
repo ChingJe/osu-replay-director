@@ -1,10 +1,6 @@
 import type { AssetInfo, ImportDone, ImportProgress, IpcEvents } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import {
-  listenToImports,
-  runningImports,
-  trackImport,
-} from '../src/studio/media/import/import-jobs.ts';
+import { listenToImports, runningImports, trackImport } from '../src/assets/import-jobs.ts';
 
 type Listener = (payload: never) => void;
 

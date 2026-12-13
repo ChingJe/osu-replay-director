@@ -23,14 +23,14 @@ import type {
   BeatmapVideoOrigin,
   MediaInspection,
 } from '@ord/core';
-import { hasAsset, rememberAsset } from '../../assets/asset-catalogue.ts';
-import { call } from '../../ipc.ts';
-import { beatmapSetFileUrlByName } from '../../library/files.ts';
-import { describeError } from '../../messages.ts';
-import { judgePrefsOf } from '../../prefs/media-prefs.ts';
-import type { MediaPrefs } from '../../prefs/media-prefs.ts';
-import { trackImport } from './import/import-jobs.ts';
-import { importable } from './import/import-model.ts';
+import { hasAsset, rememberAsset } from './asset-catalogue.ts';
+import { call } from '../ipc.ts';
+import { beatmapSetFileUrlByName } from '../library/files.ts';
+import { describeError } from '../messages.ts';
+import { judgePrefsOf } from '../prefs/media-prefs.ts';
+import type { MediaPrefs } from '../prefs/media-prefs.ts';
+import { trackImport } from './import-jobs.ts';
+import { importable } from './import-model.ts';
 
 /** What a beatmap says about its video. */
 export type BeatmapVideoFile =

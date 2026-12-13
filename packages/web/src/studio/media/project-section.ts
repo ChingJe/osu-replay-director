@@ -19,7 +19,7 @@ import type { EditTimeline, PlayFacts, ProjectMedia, ProjectMediaParams } from '
 import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
-import type { BeatmapVideoFile } from './beatmap-video-import.ts';
+import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 import type { BinState } from '../library/bin.ts';
 import { bin } from '../library/bin.ts';
 import type { LibraryItem } from '../library/library-add.ts';

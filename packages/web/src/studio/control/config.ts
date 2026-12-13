@@ -14,7 +14,7 @@ import type { Prefs } from '../../prefs/prefs.ts';
 import type { TimelineRange } from '../../playback/timeline-range.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
-import type { BeatmapVideoFile } from '../media/beatmap-video-import.ts';
+import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 import type { PlayScenesCache } from '../preview/play-scenes.ts';
 import type { ProjectFile } from '../versions/file-host.ts';
 import type { StudioState } from '../../project/studio-state.ts';

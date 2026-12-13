@@ -16,8 +16,8 @@ import {
   isLibraryFile,
   primaryLabel,
   summaryOf,
-} from './import-model.ts';
-import type { ImportChoice } from './import-model.ts';
+} from '../../../assets/import-model.ts';
+import type { ImportChoice } from '../../../assets/import-model.ts';
 import { poster } from './import-poster.ts';
 import { soundsBlock, storageOptions, verdictCard, whatIsInTheFile } from './import-parts.ts';
 import type { PartsHost } from './import-parts.ts';

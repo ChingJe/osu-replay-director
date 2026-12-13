@@ -6,7 +6,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import type { ImportJob } from '../media/import/import-jobs.ts';
+import type { ImportJob } from '../../assets/import-jobs.ts';
 import type { PendingBlockView } from '../timeline/pending-view.ts';
 
 /** One clip's place on the timeline. */
