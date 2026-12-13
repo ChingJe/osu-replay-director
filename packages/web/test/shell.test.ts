@@ -154,6 +154,7 @@ describe('remembered choices', () => {
       songSelect: { musicPreview: true, autoLoadLeaderboard: false },
       appearance: {
         theme: 'c',
+        mode: 'dark',
         listStyle: 'banners',
         detailSide: 'left',
         arc: true,

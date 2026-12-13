@@ -321,6 +321,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-theme',
   },
   {
+    id: 'mode',
+    category: 'appearance',
+    label: 'Mode',
+    description:
+      'Dark, light, or whatever your computer is set to. The video and the covers with text on them stay dark.',
+    keywords: 'light dark system colours bright night appearance scheme',
+    help: 'settings-theme',
+  },
+  {
     id: 'list-style',
     category: 'appearance',
     group: 'Layout',

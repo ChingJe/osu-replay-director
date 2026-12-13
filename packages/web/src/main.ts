@@ -78,7 +78,7 @@ import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/screen/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/screen/library-types.ts';
-import { applyAppearance } from './ui/appearance.ts';
+import { SYSTEM_LIGHT_QUERY, applyAppearance, watchSystemScheme } from './ui/appearance.ts';
 import { BOOT_STEPS, finishBootAfterFirstFrame, setBootStep } from './boot-screen.ts';
 import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
 import { askAboutImports, noImportsRunning } from './close-imports.ts';
@@ -376,6 +376,12 @@ async function start(): Promise<void> {
   // The stylesheets select on the root's appearance attributes; they are set before anything shows.
   applyAppearance(document.documentElement, prefs.appearance);
   reportBackground(pageBackgroundRoot(document.documentElement));
+  // With the System mode the page follows the system's light or dark setting as it changes.
+  watchSystemScheme(matchMedia(SYSTEM_LIGHT_QUERY), () => {
+    if (prefs.appearance.mode !== 'system') return;
+    applyAppearance(document.documentElement, prefs.appearance);
+    reportBackground(pageBackgroundRoot(document.documentElement));
+  });
   // The key handling and the shortcut lists follow the keys the user rebound.
   setShortcutOverrides(prefs.shortcuts);
   setTimelineKeymap(prefs.keymap);
