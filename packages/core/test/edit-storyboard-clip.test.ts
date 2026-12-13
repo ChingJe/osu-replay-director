@@ -5,6 +5,7 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, StoryboardClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { MAX_SOURCE_MS } from '../src/edit/limits.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
@@ -62,6 +63,16 @@ describe('the storyboard clip', () => {
       duration: 5000,
       inPoint: 11_000,
     });
+  });
+
+  it('refuses a start trim that takes its in-point past the source bound', () => {
+    const value = timeline({
+      video: [videoTrack('s', [storyboard('a', 10_000, 5000, -MAX_SOURCE_MS + 1000)])],
+    });
+    expect(
+      refused(value, { op: 'trim', clips: ['a'], edge: 'start', to: 5000, alone: false }),
+    ).toContain('cannot start earlier');
+    ok(value, { op: 'trim', clips: ['a'], edge: 'start', to: 9500, alone: false });
   });
 
   it('refuses a blur and takes a dim and a frame', () => {

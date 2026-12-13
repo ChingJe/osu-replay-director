@@ -146,7 +146,11 @@ export function trimClip(
       break;
     case 'storyboard':
       if (edge === 'start') {
-        clip.inPoint = storyboardTime(clip, to, rate, failSpans(draft.tl));
+        const inPoint = storyboardTime(clip, to, rate, failSpans(draft.tl));
+        if (Math.abs(inPoint) > MAX_SOURCE_MS) {
+          fail(`cannot start ${dv < 0 ? 'earlier' : 'later'}: the beatmap's time ends there`);
+        }
+        clip.inPoint = inPoint;
       }
       clip.duration = length;
       break;
