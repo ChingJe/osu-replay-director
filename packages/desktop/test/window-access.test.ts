@@ -142,6 +142,9 @@ describe('channelAllowed', () => {
       'assets.list',
       'settings.read',
       'projects.list',
+      'media.inspectSetFile',
+      'media.import',
+      'media.cancelImport',
     ]) {
       expect(channelAllowed('render', channel)).toBe(true);
     }

@@ -123,7 +123,8 @@ new project as the studio does, so with **Use the beatmap's video** on it gets t
 too (the export waits while the video is brought into the library; when it cannot be used, the
 export goes on without it and the output says why). A job file keeps its own settings. `--help`
 lists the options: `--out`, `--name`, `--encoder`, `--codec`, `--ffmpeg-encoder`, `--resolution`,
-`--fps`, `--quality`, `--motion-blur`, `--layout-preset` and `--json`. On Linux without a display,
+`--fps`, `--quality`, `--motion-blur`, `--layout-preset` and `--json` (progress, results and warnings
+as JSON lines; a warning is a line with `"type": "warning"`, such as a beatmap video left out). On Linux without a display,
 run the command under `xvfb-run`. With `--layout-preset <file or name>`, every replay in a batch is
 exported in that layout preset's look. A name can be one of your own layout presets or a built-in one
 such as `Arc`; the capitalization may differ, and one of your own with the same name is used first.

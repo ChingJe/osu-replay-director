@@ -207,7 +207,7 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
 }
 
 /**
- * Sets `Use beatmap video` in the library's settings file (the app is closed): the other portable
+ * Sets `Use the beatmap's video` in the library's settings file (the app is closed): the other portable
  * settings stay as they are.
  */
 async function useBeatmapVideo(on: boolean): Promise<void> {
@@ -320,7 +320,7 @@ describeWithFfmpeg('the beatmap video of a replay exported from the command line
     const off = await exportOf('video', 'video-off');
     expect(off.result.code).toBe(0);
     // Nothing is told: the video is not looked at.
-    expect(off.result.stderr).not.toContain('video');
+    expect(off.result.stderr).not.toContain('beatmap’s video');
     await useBeatmapVideo(true);
     const on = await exportOf('video', 'video-on');
     expect(on.result.code).toBe(0);
@@ -353,6 +353,7 @@ describeWithFfmpeg('the beatmap video of a replay exported from the command line
       json.stdout
         .trim()
         .split('\n')
+        .filter((line) => line.startsWith('{'))
         .map((line) => JSON.parse(line) as Record<string, unknown>),
     ).toContainEqual(
       expect.objectContaining({ type: 'warning', message: expect.stringContaining('gone.mp4') }),

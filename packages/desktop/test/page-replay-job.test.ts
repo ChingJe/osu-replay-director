@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ BrowserWindow: class {} }));
 
+const { EXPORT_PAGE_ANSWER_MS, EXPORT_VIDEO_STALL_MS } = await import('@ord/core');
 const { pageReplayJob } = await import('../src/windows/render-window.ts');
 
 /** A window whose page answers `answer` once `release` is called. */
@@ -62,6 +63,18 @@ describe('pageReplayJob', () => {
     await vi.advanceTimersByTimeAsync(1001);
     await failed;
     expect(stopped).toHaveBeenCalledOnce();
+  });
+
+  it('waits, with its own limit, longer than the page gives a stuck video up for, plus its finishing', async () => {
+    vi.useFakeTimers();
+    const { window, release } = fakeWindow();
+    // No sign of life at all: the page gives the video up after its stall time and then needs
+    // up to 25 s to finish the job.
+    const waiting = pageReplayJob(window, REQUEST);
+    await vi.advanceTimersByTimeAsync(EXPORT_VIDEO_STALL_MS + 25_000);
+    release({ job: 1, notes: [] });
+    expect(await waiting).toEqual({ job: 1, notes: [] });
+    expect(EXPORT_PAGE_ANSWER_MS - EXPORT_VIDEO_STALL_MS).toBeGreaterThanOrEqual(30_000);
   });
 
   it('answers with what the page answers', async () => {

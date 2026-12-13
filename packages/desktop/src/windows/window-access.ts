@@ -39,6 +39,12 @@ const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'settings.read',
   'projects.list',
   'projects.get',
+  // The beatmap's video of a job made in the render window for a command line export: its file
+  // in the beatmap's set (never any other file) is looked at, brought into the library and the
+  // import can be cancelled.
+  'media.inspectSetFile',
+  'media.import',
+  'media.cancelImport',
 ]);
 
 /** Whether `channel` is one of the render window's own (`exportWorker.*`), which only it may call. */

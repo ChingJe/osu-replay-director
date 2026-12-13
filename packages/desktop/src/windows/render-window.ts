@@ -15,6 +15,7 @@
  * are done.
  */
 import { BrowserWindow } from 'electron';
+import { EXPORT_PAGE_ANSWER_MS } from '@ord/core';
 import type { ExportPageApi } from '@ord/core';
 import { invisibleWindowOptions } from './background-windows.ts';
 import { logRenderWindow } from './render-window-log.ts';
@@ -51,7 +52,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
 }
 
 /** How long `pageReplayJob` waits for the page to load, start and answer, ms; each sign of life restarts it. */
-const PAGE_ANSWER_TIMEOUT_MS = 30_000;
+const PAGE_ANSWER_TIMEOUT_MS = EXPORT_PAGE_ANSWER_MS;
 
 /**
  * Signs that the page is still at work on an answer (a file it brought into the library moved

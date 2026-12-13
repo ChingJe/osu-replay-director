@@ -1,6 +1,6 @@
 /**
  * The beatmap's video in the project of an export job that has no saved project (the command
- * line's new project). The studio's new project gets it with the setting `Use beatmap video` on;
+ * line's new project). The studio's new project gets it with the setting `Use the beatmap's video` on;
  * this does the same with the same parts: the file is found and brought into the library
  * (`importBeatmapVideo`), and placed by `timelineWithVideo`.
  *
@@ -10,7 +10,8 @@
  */
 
 import type { EditContext } from '@ord/core/edit';
-import type { AssetRef } from '@ord/core';
+import { EXPORT_VIDEO_STALL_MS } from '@ord/core';
+import type { AssetInfo, AssetRef } from '@ord/core';
 import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { beatmapVideoLength } from '../assets/beatmap-video-length.ts';
@@ -20,11 +21,14 @@ import type { TimelineRules } from '@ord/core/edit';
 import { describeAdded } from '../assets/beatmap-video-result.ts';
 import type { Added } from '../assets/beatmap-video-result.ts';
 import { beatmapVideoFile, importBeatmapVideo } from '../assets/beatmap-video-import.ts';
-import type { VideoImport } from '../assets/beatmap-video-import.ts';
+import type { BeatmapVideoFile } from '../assets/beatmap-video-import.ts';
 import { cancelImport, onImportsChanged, runningImports } from '../assets/import-jobs.ts';
 
-/** How long the import may go without a sign of progress before the video is left out, ms. */
-const IMPORT_STALL_MS = 60_000;
+/** How long the preparing may go without a sign of progress before the video is left out, ms. */
+const IMPORT_STALL_MS = EXPORT_VIDEO_STALL_MS;
+
+/** The files that were given up on as stuck in this session: not tried again (each try would cost the stall time). */
+const stuck = new Set<string>();
 
 /** What the placing reads: the new project, the beatmap's video, the settings. */
 export interface JobVideoStart {
@@ -46,39 +50,66 @@ export interface JobVideo {
   readonly note: string | null;
 }
 
+/** What preparing the video came out with: the library's file and how long it plays. */
+type Prepared =
+  | { readonly ok: true; readonly asset: AssetInfo; readonly lengthMs: number }
+  | { readonly ok: false; readonly problem: Added };
+
 /**
- * `importBeatmapVideo`, but given up when nothing moves for `stallMs` (a slow conversion that
- * reports progress is not stuck); the import still under way is then cancelled.
+ * Brings the video `file` into the library and reads its length (looking at the file, importing
+ * it and reading it are all under one guard): given up when nothing moves for `stallMs` (a slow
+ * conversion that reports progress is not stuck). Given up, the import does not start if it has
+ * not, a job already made is cancelled, and the file is not tried again in this session.
  */
-async function importWhileMoving(
-  file: Parameters<typeof importBeatmapVideo>[0],
+async function prepare(
+  file: Extract<BeatmapVideoFile, { kind: 'found' }>,
   prefs: Parameters<typeof importBeatmapVideo>[1],
   stallMs: number,
-): Promise<VideoImport> {
+): Promise<Prepared> {
+  if (stuck.has(file.url)) {
+    return { ok: false, problem: { status: 'unusable', problem: stuckProblem(stallMs) } };
+  }
+  const abort = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stop = (): void => {};
-  const stuck = new Promise<VideoImport>((resolve) => {
+  const given = new Promise<Prepared>((resolve) => {
     const arm = (): void => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        stuck.add(file.url);
+        abort.abort();
         for (const job of runningImports()) {
           if (job.name === file.origin.title) void cancelImport(job.jobId).catch(() => {});
         }
-        resolve({
-          ok: false,
-          problem: `preparing it made no progress for ${Math.round(stallMs / 1000)} seconds`,
-        });
+        resolve({ ok: false, problem: { status: 'unusable', problem: stuckProblem(stallMs) } });
       }, stallMs);
     };
     arm();
     stop = onImportsChanged(arm);
   });
+  const work = (async (): Promise<Prepared> => {
+    const imported = await importBeatmapVideo(file, prefs, abort.signal);
+    if (!imported.ok)
+      return { ok: false, problem: { status: 'unusable', problem: imported.problem } };
+    const lengthMs = await beatmapVideoLength(imported.asset);
+    if (lengthMs === null) {
+      return {
+        ok: false,
+        problem: { status: 'failed', problem: 'the length of the video is not known' },
+      };
+    }
+    return { ok: true, asset: imported.asset, lengthMs };
+  })();
   try {
-    return await Promise.race([importBeatmapVideo(file, prefs), stuck]);
+    return await Promise.race([work, given]);
   } finally {
     clearTimeout(timer);
     stop();
   }
+}
+
+function stuckProblem(stallMs: number): string {
+  return `preparing it made no progress for ${Math.round(stallMs / 1000)} seconds`;
 }
 
 /** Puts the beatmap's video on a new job project when the setting is on and the beatmap has one. Never rejects. */
@@ -91,16 +122,13 @@ export async function timelineWithBeatmapVideo(start: JobVideoStart): Promise<Jo
     const file = beatmapVideoFile(data.parsed, data.manifest);
     if (file.kind === 'none') return { ...unchanged, note: null };
     if (file.kind === 'missing') return left({ status: 'missing', filename: file.filename });
-    const imported = await importWhileMoving(file, prefs.media, start.stallMs ?? IMPORT_STALL_MS);
-    if (!imported.ok) return left({ status: 'unusable', problem: imported.problem });
-    const lengthMs = await beatmapVideoLength(imported.asset);
-    if (lengthMs === null) {
-      return left({ status: 'failed', problem: 'the length of the video is not known' });
-    }
+    const prepared = await prepare(file, prefs.media, start.stallMs ?? IMPORT_STALL_MS);
+    if (!prepared.ok) return left(prepared.problem);
+    const { asset, lengthMs } = prepared;
     const placed = timelineWithVideo({
       timeline: project.timeline,
       media: project.media,
-      asset: imported.asset,
+      asset,
       offsetMs: file.offsetMs,
       lengthMs,
       params: projectMediaParamsOf(

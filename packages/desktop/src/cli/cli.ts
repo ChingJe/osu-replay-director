@@ -24,7 +24,7 @@
  * | `--quality <preset>` | one of `QUALITY_PRESETS` |
  * | `--motion-blur <frames\|off>` | 2–16 subframes |
  * | `--layout-preset <file\|name>` | a layout preset (an `.ordlayout` file, or the name of one of the library's or a built-in one) |
- * | `--json` | progress and results as JSON lines on standard output |
+ * | `--json` | progress, warnings and results as JSON lines on standard output |
  * | `--help` | the usage, then exit 0 |
  *
  * With `--layout-preset`, every replay is exported in the layout preset's look (each part it has takes the
@@ -164,7 +164,8 @@ Options (they apply to every input; job files keep their own settings but --out)
                               a layout preset: an .ordlayout file, or the name of one of the
                               library's or a built-in one (such as Arc); your own come first;
                               replays are exported in its look (the options above still apply)
-  --json                      progress and results as JSON lines on standard output
+  --json                      progress, results and warnings (a line with "type": "warning",
+                              such as a beatmap video left out) as JSON lines on standard output
   --help                      this help
 
 Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file (or its replay or skin

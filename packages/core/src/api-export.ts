@@ -184,6 +184,20 @@ export interface ExportPageApi {
   }): Promise<ExportPageJob | ExportPageFailure>;
 }
 
+/**
+ * How long the export page waits for the beatmap's video of a job's new project (looking at the
+ * file, bringing it into the library, reading its length) while nothing moves, ms. Past it the job
+ * is made without the video.
+ */
+export const EXPORT_VIDEO_STALL_MS = 60_000;
+
+/**
+ * How long the main process waits for the page's answer to `replayJob` after the last sign of
+ * life (a sign restarts it), ms. It is longer than the page's stall time by the time the page
+ * needs to finish the job once it gave the video up, so that the page always answers first.
+ */
+export const EXPORT_PAGE_ANSWER_MS = EXPORT_VIDEO_STALL_MS + 30_000;
+
 /** What the page answers with: the job, and what it has to tell the user of how the job was made (the beatmap's video left out, and why). */
 export interface ExportPageJob {
   job: ExportJob;

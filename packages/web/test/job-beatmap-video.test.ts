@@ -13,7 +13,8 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
-import { FACTS, newState } from './project-fixtures.ts';
+import { editContext, FACTS, newState } from './project-fixtures.ts';
+import { StudioState } from '../src/project/studio-state.ts';
 import type { StudioProject } from '../src/project/project.ts';
 
 const VIDEO = 'd'.repeat(64);
@@ -32,13 +33,23 @@ let inspection: Record<string, unknown> = {};
 let ending: 'asset' | 'error' | 'never' = 'asset';
 let running: { jobId: string; name: string }[] = [];
 let changeListeners: (() => void)[] = [];
+/** When set, the answer to the call of that channel waits for it (a call that does not answer). */
+const gates: { inspect: Promise<void> | null; import: Promise<void> | null } = {
+  inspect: null,
+  import: null,
+};
 
 vi.mock('../src/ipc.ts', () => ({
   call: async (channel: string, request: unknown) => {
     calls.push({ channel, request });
-    if (channel === 'media.inspectSetFile') return { token: 't'.repeat(32), ...inspection };
-    if (channel === 'media.import')
+    if (channel === 'media.inspectSetFile') {
+      await gates.inspect;
+      return { token: 't'.repeat(32), ...inspection };
+    }
+    if (channel === 'media.import') {
+      await gates.import;
       return { jobs: [{ token: 't'.repeat(32), jobId: 'j'.repeat(32) }] };
+    }
     if (channel === 'media.cancelImport') return null;
     throw new Error(`unexpected ${channel}`);
   },
@@ -87,7 +98,7 @@ const { timelineWithStoryboard } = await import('../src/project/new-project-medi
 const MANIFEST: BeatmapSetManifest = {
   id: 'imported:set1',
   files: Object.fromEntries(
-    Array.from({ length: 20 }, (_, index) => [`video/clip${index}.avi`, `Video/Clip${index}.avi`]),
+    Array.from({ length: 80 }, (_, index) => [`video/clip${index}.avi`, `Video/Clip${index}.avi`]),
   ),
 };
 let fileNumber = 0;
@@ -140,6 +151,8 @@ beforeEach(() => {
   ending = 'asset';
   running = [];
   changeListeners = [];
+  gates.inspect = null;
+  gates.import = null;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -152,76 +165,124 @@ const CASES = [
   { name: 'neither', video: null, storyboard: false },
 ];
 
+/** How a play and a project can differ: what the time line and the clip depend on. */
+const VARIANTS = [
+  { name: 'a plain play', play: {}, frameMs: 1000 / 60, offset: 500 },
+  { name: 'DT', play: { clockRate: 1.5 }, frameMs: 1000 / 60, offset: 500 },
+  { name: 'a failed play', play: { failTime: 6000 }, frameMs: 1000 / 60, offset: 500 },
+  { name: 'another frame rate', play: {}, frameMs: 1000 / 30, offset: 500 },
+  { name: 'a skipped intro', play: { start: 800 }, frameMs: 1000 / 60, offset: 500 },
+  { name: 'a video that starts before the song', play: {}, frameMs: 1000 / 60, offset: -400 },
+  { name: 'a video that starts late', play: {}, frameMs: 1000 / 60, offset: 7000 },
+];
+
+/** The preset the studio's `find` answers with (the project's layout preset, as the library has it). */
+const presetLibrary = (rules: TimelineRules | null) => ({
+  find: () => (rules === null ? null : ({ layoutPreset: { parts: { timeline: rules } } } as never)),
+});
+
 describe.each([
-  { preset: 'no layout preset', rules: DEFAULT_TIMELINE_RULES },
-  { preset: 'a layout preset’s rules', rules: PRESET_RULES },
-])('a new project made with $preset', ({ rules }) => {
+  { preset: 'no layout preset', rules: DEFAULT_TIMELINE_RULES, stored: null },
+  { preset: 'a layout preset’s rules', rules: PRESET_RULES, stored: PRESET_RULES },
+])('a new project made with $preset', ({ rules, stored }) => {
+  /** The same project made by the studio and by a job, and what each made of it. */
+  async function bothWays(options: {
+    video: { filename: string; offset: number } | null;
+    storyboard: boolean;
+    play?: Record<string, number>;
+    frameMs?: number;
+  }) {
+    const frameMs = options.frameMs ?? 1000 / 60;
+    const facts = {
+      ...FACTS,
+      hasStoryboard: options.storyboard,
+      play: { ...FACTS.play, ...options.play },
+    };
+    const make = () =>
+      buildEditTimeline({
+        cards: builtinSceneChoices(),
+        rules,
+        tracks: DEFAULT_PRESET_TRACKS,
+        facts,
+        seed: playfieldSeed(DEFAULT_PREFS),
+      });
+    const contextOf = () => ({ ...editContext(facts), frameMs });
+    const data = {
+      parsed: parsedWith(options.video),
+      manifest: MANIFEST,
+      storyboard: options.storyboard ? ({} as never) : null,
+    };
+    const prefs = prefsWith(true);
+    const presets = presetLibrary(stored);
+    const projectWith = (): StudioProject => ({
+      ...projectOf(make()),
+      layoutPresetId: stored === null ? null : 'preset',
+    });
+
+    // The studio's new project: the storyboard at once, the video when it is in the library.
+    const state = new StudioState(projectWith(), contextOf);
+    addStoryboardToNewProject({ state, data, prefs: () => prefs, layoutPresets: presets });
+    await addBeatmapVideoToNewProject({
+      state,
+      data,
+      prefs: () => prefs,
+      layoutPresets: presets,
+      gone: () => false,
+      toast: () => {},
+    });
+
+    // A job's: the same two, in the same order, from the rules the job's project reads back with.
+    let project = projectWith();
+    const rulesBase = stored ?? prefs.export.timeline;
+    const board = timelineWithStoryboard({
+      project,
+      data,
+      prefs,
+      rulesBase,
+      context: contextOf(),
+    });
+    if (board !== null) project = { ...project, timeline: board.timeline };
+    const made = await timelineWithBeatmapVideo({
+      project,
+      data,
+      prefs,
+      rulesBase,
+      context: contextOf(),
+    });
+    return { state, made };
+  }
+
+  const clipsOf = (timeline: EditTimeline) =>
+    timeline.video
+      .filter((track) => track.name === 'Beatmap video')
+      .flatMap((track) => track.clips);
+
   it.each(CASES)(
     'has the same time line from the studio and from a job: $name',
     async ({ video, storyboard }) => {
-      const facts = { ...FACTS, hasStoryboard: storyboard };
-      const make = () =>
-        buildEditTimeline({
-          cards: builtinSceneChoices(),
-          rules,
-          tracks: DEFAULT_PRESET_TRACKS,
-          facts,
-          seed: playfieldSeed(DEFAULT_PREFS),
-        });
-      const data = {
-        parsed: parsedWith(video),
-        manifest: MANIFEST,
-        storyboard: storyboard ? ({} as never) : null,
-      };
-      const prefs = prefsWith(true);
-
-      // The studio's new project: the storyboard at once, the video when it is in the library.
-      const state = newState(projectOf(make()), facts);
-      addStoryboardToNewProject({
-        state,
-        data,
-        prefs: () => prefs,
-        layoutPresets: { find: () => null },
-      });
-      await addBeatmapVideoToNewProject({
-        state,
-        data,
-        prefs: () => prefs,
-        layoutPresets: { find: () => null },
-        gone: () => false,
-        toast: () => {},
-      });
-
-      // A job's: the same two, in the same order.
-      const context = newState(projectOf(make()), facts).editContext();
-      let project = projectOf(make());
-      const board = timelineWithStoryboard({
-        project,
-        data,
-        prefs,
-        rulesBase: rules,
-        context,
-      });
-      if (board !== null) project = { ...project, timeline: board.timeline };
-      const made = await timelineWithBeatmapVideo({
-        project,
-        data,
-        prefs,
-        rulesBase: rules,
-        context,
-      });
-
+      const { state, made } = await bothWays({ video, storyboard });
       expect(made.note).toBeNull();
       expect(withoutIds(made.timeline)).toEqual(withoutIds(state.committed.timeline));
       expect(made.media).toEqual(state.committed.media);
       // The cases that have a video really have its clip (a comparison of two empties proves nothing).
-      const clips = made.timeline.video
-        .filter((track) => track.name === 'Beatmap video')
-        .flatMap((track) => track.clips);
-      expect(clips).toHaveLength(video === null ? 0 : 1);
+      expect(clipsOf(made.timeline)).toHaveLength(video === null ? 0 : 1);
       if (video !== null) expect(made.media.map((asset) => asset.sha256)).toEqual([VIDEO]);
     },
   );
+
+  it.each(VARIANTS)('has the same time line for $name', async ({ play, frameMs, offset }) => {
+    const { state, made } = await bothWays({
+      video: { ...freshClip(), offset },
+      storyboard: true,
+      play,
+      frameMs,
+    });
+    expect(withoutIds(made.timeline)).toEqual(withoutIds(state.committed.timeline));
+    expect(made.media).toEqual(state.committed.media);
+    expect(made.note).toBe(state.committed.media.length === 0 ? made.note : null);
+    // Both made the clip, or both left it out for the same reason.
+    expect(clipsOf(made.timeline).length).toBe(clipsOf(state.committed.timeline).length);
+  });
 });
 
 describe('a video that cannot be used', () => {
@@ -322,6 +383,40 @@ describe('a video that cannot be used', () => {
     expect(made.timeline).toBe(given.project.timeline);
     expect(calls.filter((call) => call.channel === 'media.cancelImport')).toHaveLength(1);
     expect(changeListeners).toEqual([]);
+  });
+
+  it('is an inspection that never answers: given up, the import never starts, the file is not tried again', async () => {
+    vi.useFakeTimers();
+    let release: () => void = () => {};
+    gates.inspect = new Promise<void>((resolve) => (release = resolve));
+    const given = start(freshClip());
+    const waiting = timelineWithBeatmapVideo(given);
+    await vi.advanceTimersByTimeAsync(1100);
+    const made = await waiting;
+    expect(made.note).toMatch(/could not be used: preparing it made no progress/);
+    expect(made.timeline).toBe(given.project.timeline);
+    // The inspection answers late: nothing is imported.
+    release();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(calls.map((call) => call.channel)).toEqual(['media.inspectSetFile']);
+    // The same file in the next replay of the command is not tried again, nor waited for.
+    calls.length = 0;
+    const again = await timelineWithBeatmapVideo(given);
+    expect(again.note).toMatch(/no progress/);
+    expect(calls).toEqual([]);
+  });
+
+  it('is an import job made after the guard gave up: cancelled at once', async () => {
+    vi.useFakeTimers();
+    let release: () => void = () => {};
+    gates.import = new Promise<void>((resolve) => (release = resolve));
+    const given = start(freshClip());
+    const waiting = timelineWithBeatmapVideo(given);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect((await waiting).note).toMatch(/no progress/);
+    release();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(calls.filter((call) => call.channel === 'media.cancelImport')).toHaveLength(1);
   });
 
   it('is not stuck while the import moves on, however long it takes', async () => {
