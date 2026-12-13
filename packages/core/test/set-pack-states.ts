@@ -42,6 +42,27 @@ export type { PackState };
 export const CHECKED_SETS: readonly { tokens: SetTokens; theme: Readonly<ComponentTheme> }[] =
   SETS.map((tokens) => ({ tokens, theme: tokens.theme }));
 
+/**
+ * `state` with the number settings kept within the range `manifest` declares for them. A state
+ * asks for the most rows a leaderboard can have; a style that can have fewer is given its most
+ * (the settings of a style are never outside its range in the application).
+ */
+export function withinRange(manifest: StylePackManifest, state: PackState): PackState {
+  if (state.params === undefined) return state;
+  const params = Object.fromEntries(
+    Object.entries(state.params).map(([key, value]) => {
+      const param = (manifest.params ?? []).find((entry) => entry.key === key);
+      return [
+        key,
+        param?.kind === 'number' && typeof value === 'number'
+          ? Math.min(param.max, Math.max(param.min, value))
+          : value,
+      ];
+    }),
+  );
+  return { ...state, params };
+}
+
 /** What a pack's parameters are, from their defaults and the state's settings. */
 function paramsOf(
   manifest: StylePackManifest,

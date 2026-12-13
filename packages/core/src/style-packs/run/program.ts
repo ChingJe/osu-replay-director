@@ -64,6 +64,16 @@ export interface CompiledNode {
     readonly gap: number;
     readonly align: 'start' | 'center' | 'end';
   } | null;
+  /** `text`: the node it ends before (its id) and the gap kept before it; null without one. */
+  readonly endBefore: { readonly node: string; readonly gap: Evaluator } | null;
+  /**
+   * The texts under this node that end before a node that is also under it (the lowest node that
+   * holds both takes them): their room is worked out from the node as drawn, so the node is drawn
+   * once to know it and again with the room (see `end-before.ts`).
+   */
+  readonly limits: readonly CompiledNode[];
+  /** `text` with `endBefore`: the gap of the row layout it stands in (the texts after it keep their place); null outside a row. */
+  readonly rowGap: number | null;
   /** `repeat`. */
   readonly repeat: {
     /** The list the items are of; null with `count`. */
@@ -188,12 +198,20 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 /** The values that are read from the play's history rather than from the frame's state. */
 const HISTORY_VALUES: ReadonlySet<string> = new Set(['failed', 'count.sliderBreak']);
 
+/** The ids of the nodes under a node, and the texts still waiting for the node they end before. */
+interface Under {
+  readonly ids: Set<string>;
+  readonly waiting: CompiledNode[];
+}
+
 class Builder {
   readonly values = new Set<string>();
   usesPlay = false;
   readonly #manifest: StylePackManifest;
   readonly #fontIds: ReadonlySet<string>;
   readonly #assetIds: ReadonlySet<string>;
+  /** What is under each node compiled so far (see `#links`). */
+  readonly #under = new Map<CompiledNode, Under>();
 
   constructor(manifest: StylePackManifest) {
     this.#manifest = manifest;
@@ -315,7 +333,8 @@ class Builder {
     return this.raw(source, KIND[name] ?? 'number');
   }
 
-  node(source: StyleNode): CompiledNode {
+  /** `rowGap`: the gap of the row layout the node stands in, null outside one. */
+  node(source: StyleNode, rowGap: number | null = null): CompiledNode {
     const props = new Map<string, PropEvaluator>();
     const skip = new Set([
       'type',
@@ -330,6 +349,7 @@ class Builder {
       'item',
       'key',
       'move',
+      'endBefore',
       'points',
       'pointX',
       'pointY',
@@ -344,12 +364,16 @@ class Builder {
     if (source.type === 'polygon') {
       props.set('close', () => (source.close === undefined ? 'path' : source.close));
     }
-    const children = Array.isArray(source.children)
-      ? (source.children as StyleNode[]).map((child) => this.node(child))
-      : [];
     const layout = source.layout as
       { direction: 'row' | 'column'; gap?: number; align?: 'start' | 'center' | 'end' } | undefined;
-    return {
+    const inRow = layout?.direction === 'row' ? (layout.gap ?? 0) : null;
+    const children = Array.isArray(source.children)
+      ? (source.children as StyleNode[]).map((child) => this.node(child, inRow))
+      : [];
+    const repeat = source.type === 'repeat' ? this.#repeat(source, inRow) : null;
+    const endBefore = this.#endBefore(source);
+    const links = this.#links(repeat === null ? children : [repeat.item]);
+    const compiled: CompiledNode = {
       type: source.type,
       id: typeof source.id === 'string' ? source.id : null,
       props,
@@ -360,13 +384,49 @@ class Builder {
       children,
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,
+      endBefore,
+      limits: links.limits,
+      rowGap: endBefore === null ? null : rowGap,
       layout:
         layout === undefined
           ? null
           : { direction: layout.direction, gap: layout.gap ?? 0, align: layout.align ?? 'start' },
-      repeat: source.type === 'repeat' ? this.#repeat(source) : null,
+      repeat,
       points: source.type === 'polygon' ? this.#points(source) : null,
     };
+    // What a parent sees of this node: its id, and the text that waits for a node if it is one.
+    if (compiled.id !== null) links.under.ids.add(compiled.id);
+    if (endBefore !== null) links.under.waiting.push(compiled);
+    this.#under.set(compiled, links.under);
+    return compiled;
+  }
+
+  /**
+   * What is under the nodes `held`: the texts with an `endBefore` that name a node under the same
+   * node are its `limits` (the lowest node that holds both takes them); the others wait for a
+   * node above.
+   */
+  #links(held: readonly CompiledNode[]): {
+    readonly limits: readonly CompiledNode[];
+    readonly under: Under;
+  } {
+    const ids = new Set<string>();
+    const waiting: CompiledNode[] = [];
+    for (const child of held) {
+      const found = this.#under.get(child)!;
+      for (const id of found.ids) ids.add(id);
+      waiting.push(...found.waiting);
+    }
+    return {
+      limits: waiting.filter((text) => ids.has(text.endBefore!.node)),
+      under: { ids, waiting: waiting.filter((text) => !ids.has(text.endBefore!.node)) },
+    };
+  }
+
+  #endBefore(source: StyleNode): CompiledNode['endBefore'] {
+    const written = source.endBefore as { node: string; gap?: string | number } | undefined;
+    if (written === undefined || source.type !== 'text') return null;
+    return { node: written.node, gap: this.#evaluator(written.gap ?? 0) };
   }
 
   #template(source: string): (string | Evaluator)[] {
@@ -377,7 +437,7 @@ class Builder {
     });
   }
 
-  #repeat(source: StyleNode): NonNullable<CompiledNode['repeat']> {
+  #repeat(source: StyleNode, rowGap: number | null): NonNullable<CompiledNode['repeat']> {
     return {
       each: typeof source.each === 'string' ? this.expression(source.each) : null,
       count:
@@ -385,7 +445,7 @@ class Builder {
           ? this.#evaluator(source.count)
           : null,
       max: source.max as number,
-      item: this.node(source.item as StyleNode),
+      item: this.node(source.item as StyleNode, rowGap),
       move: this.#move(source),
     };
   }
@@ -543,9 +603,10 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
     vars.set(name, builder.expression(source));
   }
   const follow = builder.follow();
+  const root = manifest.root.map((node) => builder.node(node));
   return {
     manifest,
-    root: manifest.root.map((node) => builder.node(node)),
+    root,
     vars,
     keyframes: builder.keyframes(manifest.keyframes),
     values: [...builder.values].sort(),

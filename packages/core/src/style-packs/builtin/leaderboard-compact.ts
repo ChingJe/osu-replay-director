@@ -10,11 +10,13 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
-  SHORT_NAME,
+  NAME_TEXT,
   boardRoot,
+  endsBefore,
   rankRoom,
   rowsParam,
   valueColumn,
+  valueLimit,
 } from './leaderboard-shared.ts';
 import { SECONDARY_TEXT, builtinManifest, plateNodes, themeLabel } from './shared.ts';
 import type { StyleNode } from '../types.ts';
@@ -28,6 +30,9 @@ const ROW = { height: 30, padding: 10, nameX: 34, unitGap: 4, inset: 4, mark: 3 
  */
 const RANK_MAX_WIDTH = 22;
 const RANK_TIGHT_WIDTH = ROW.nameX - ROW.padding - 6;
+
+/** The width the names start and the value ends at: the room of both of them. */
+const TEXT_ROOM = `box.width - ${ROW.padding} - ${ROW.nameX}`;
 
 /** What a row holds: the live row's tint and bar, the rank, the name and the value. */
 function rowChildren(): StyleNode[] {
@@ -62,7 +67,7 @@ function rowChildren(): StyleNode[] {
     {
       type: 'text',
       id: 'name',
-      text: SHORT_NAME,
+      text: NAME_TEXT,
       x: ROW.nameX,
       y: 'var(--middle)',
       valign: 'middle',
@@ -72,10 +77,13 @@ function rowChildren(): StyleNode[] {
       // White text tinted, as the drawing it replaces coloured it.
       colour: '#ffffff',
       tint: `item.live ? theme.text : ${SECONDARY_TEXT}`,
+      // Ends before the value, never cut.
+      ...endsBefore('value'),
     },
     valueColumn({
       right: `box.width - ${ROW.padding}`,
       gap: ROW.unitGap,
+      maxWidth: valueLimit(TEXT_ROOM),
       value: {
         type: 'text',
         text: '',
