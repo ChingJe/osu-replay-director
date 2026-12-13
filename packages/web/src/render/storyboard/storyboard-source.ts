@@ -17,7 +17,7 @@ import { StoryboardTextures } from './storyboard-textures.ts';
 export interface StoryboardSource {
   readonly storyboard: Storyboard;
   readonly textures: StoryboardTextures;
-  /** Whether the storyboard draws the beatmap's background picture itself (the background clip is then not drawn under it). */
+  /** Whether the storyboard draws the beatmap's background picture itself (its clip then stands on black over the whole frame). */
   readonly replacesBackground: boolean;
   /** Whether the beatmap asks for the flashing lights warning. */
   readonly flashingLights: boolean;
