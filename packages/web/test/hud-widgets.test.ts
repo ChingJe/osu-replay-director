@@ -185,9 +185,13 @@ describe('the values handed to the widgets', () => {
 
 describe('the judgement colours', () => {
   it("are the design system's --color-judge-* tokens", () => {
-    // The HUD draws with Pixi, which cannot read CSS variables, so the values live twice.
+    // The HUD draws with Pixi, which cannot read CSS variables, so the values live twice. The
+    // video does not follow the mode: they are the dark values of the tokens.
     const token = (name: string): number => {
-      const match = new RegExp(`--color-judge-${name}:\\s*#([0-9a-f]{6});`, 'i').exec(tokensCss);
+      const match = new RegExp(
+        `--color-judge-${name}:\\s*light-dark\\(\\s*#[0-9a-f]{6},\\s*#([0-9a-f]{6})\\);`,
+        'i',
+      ).exec(tokensCss);
       if (!match) throw new Error(`--color-judge-${name} not found in tokens.css`);
       return Number.parseInt(match[1]!, 16);
     };

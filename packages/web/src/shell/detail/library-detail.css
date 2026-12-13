@@ -212,13 +212,13 @@
 
 .detail__title {
   overflow: hidden;
-  color: var(--color-on-picture);
+  color: var(--color-detail-title);
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: var(--weight-semibold);
   line-height: 32px;
   text-overflow: ellipsis;
-  text-shadow: var(--text-shadow-on-picture);
+  text-shadow: var(--text-shadow-detail);
   white-space: nowrap;
 }
 
@@ -227,7 +227,7 @@
   color: var(--color-detail-artist);
   font-size: var(--text-md);
   text-overflow: ellipsis;
-  text-shadow: var(--text-shadow-on-picture);
+  text-shadow: var(--text-shadow-detail);
   white-space: nowrap;
 }
 
@@ -348,7 +348,7 @@
   width: var(--w);
   height: 100%;
   border-radius: 2px;
-  background: var(--sc);
+  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) var(--star-bar-ink-share));
   transition: width 600ms var(--ease-emphasis);
 }
 
@@ -405,7 +405,7 @@
   bottom: 7px;
   width: 4px;
   border-radius: 2px;
-  background: var(--sc);
+  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) var(--star-bar-ink-share));
 }
 
 .difficulty-row:hover {

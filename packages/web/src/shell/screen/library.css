@@ -158,6 +158,7 @@
 
 :root[data-theme='a'] .tabs button[aria-selected='true'] {
   background: var(--color-accent-fill);
+  color: var(--color-text-on-fill);
 }
 
 :root[data-theme='c'] .tabs {

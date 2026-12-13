@@ -24,8 +24,8 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: var(--color-stage);
-  opacity: var(--backdrop-dim);
+  background: var(--color-backdrop-dim);
+  opacity: var(--backdrop-dim-opacity);
 }
 .backdrop__scrim {
   position: absolute;

@@ -64,11 +64,12 @@ describe('reportBackground', () => {
 describe('the themes', () => {
   const css = readFileSync(fileURLToPath(new URL('../src/ui/themes.css', import.meta.url)), 'utf8');
 
-  it('each give --color-bg as #rrggbb, which the window can be set to and the main process keeps', () => {
-    const colors = [...css.matchAll(/--color-bg:\s*([^;]+);/g)].map((match) =>
-      (match[1] ?? '').trim(),
+  it('each give --color-bg as #rrggbb in both modes, which the window can be set to and the main process keeps', () => {
+    const colors = [...css.matchAll(/--color-bg:\s*light-dark\(\s*([^,]+),\s*([^)]+)\);/g)].flatMap(
+      (match) => [(match[1] ?? '').trim(), (match[2] ?? '').trim()],
     );
-    expect(colors.length).toBeGreaterThanOrEqual(3);
+    // Three themes, two modes each.
+    expect(colors).toHaveLength(6);
     for (const color of colors) expect(isWindowBackground(color), color).toBe(true);
   });
 });

@@ -170,8 +170,8 @@
   height: 40px;
   border-radius: 50%;
   border: 0;
-  background: var(--color-text);
-  color: var(--color-text-on-light);
+  background: var(--color-play-fill);
+  color: var(--color-play-icon);
   display: inline-grid;
   place-items: center;
   transition:
@@ -180,7 +180,7 @@
   flex: none;
 }
 .transport-play:hover {
-  background: var(--color-text-on-fill);
+  background: var(--color-play-fill-hover);
   transform: scale(1.05);
 }
 .transport-play .icon {

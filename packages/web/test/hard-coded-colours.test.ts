@@ -17,13 +17,7 @@ const COLOUR_EXCEPTIONS: readonly {
   readonly file: string;
   readonly value: string;
   readonly reason: string;
-}[] = [
-  {
-    file: 'studio/mixer/mixer.css',
-    value: 'inset 0 3px 0 hsl(var(--group-hue, 0) 45% 50%)',
-    reason: "the hue is the group's own, set per strip by script; only its lightness is fixed",
-  },
-];
+}[] = [];
 
 /**
  * CSS's named colours, but for two rare ones (`transparent` and `currentColor` are not colours of
@@ -63,8 +57,20 @@ const COLOUR = new RegExp(
   'i',
 );
 
-/** Whether a declaration's value writes a colour out (custom property names don't count). */
-const writesColour = (value: string): boolean => COLOUR.test(value.replace(/--[a-z0-9-]+/gi, ''));
+/** A reference to a token, with or without a fallback: `var(--name)`, `var(--name, 0)`. */
+const REFERENCE = /var\(\s*--[a-z0-9-]+(?:\s*,[^()]*)?\)/gi;
+
+/**
+ * Whether a declaration's value writes a colour out (custom property names don't count, and
+ * neither does a colour function whose every argument is a reference to a token: the hue of a
+ * mixer group is set per strip by script, its saturation and lightness are tokens).
+ */
+function writesColour(value: string): boolean {
+  const assembled = value
+    .replace(REFERENCE, '§')
+    .replace(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*(?:§\s*)+\)/gi, '');
+  return COLOUR.test(assembled.replace(/--[a-z0-9-]+/gi, ''));
+}
 
 /** Every `.css` file below `dir`, relative to `src/`. */
 function cssFiles(dir = SRC): string[] {
@@ -104,6 +110,12 @@ describe('the colour check', () => {
       expect(writesColour(value), value).toBe(true);
     }
     expect(writesColour('0 1px 2px oklch(0.5 0.1 200)')).toBe(true);
+    // A colour function of tokens only writes none; one with a number of its own does.
+    expect(writesColour('hsl(var(--hue, 0) var(--saturation) var(--lightness))')).toBe(false);
+    expect(writesColour('inset 0 3px 0 hsl(var(--hue) 45% var(--lightness))')).toBe(true);
+    expect(writesColour('rgb(var(--ink) / 0.5)')).toBe(true);
+    // light-dark() is how the tokens write the two modes; its arguments are colours.
+    expect(writesColour('light-dark(#fff, #000)')).toBe(true);
     expect(writesColour('1px solid CanvasText')).toBe(true);
     expect(writesColour('color-mix(in srgb, var(--a) 84%, black 16%)')).toBe(true);
     for (const value of [
