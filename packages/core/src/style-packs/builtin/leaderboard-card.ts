@@ -11,11 +11,10 @@ import {
   SIZE_PARAM,
   NAME_TEXT,
   boardRoot,
-  nameFit,
+  endsBefore,
   rowsParam,
   valueColumn,
-  unitVar,
-  valueFit,
+  valueLimit,
 } from './leaderboard-shared.ts';
 import type { StyleNode } from '../types.ts';
 import { builtinManifest, cornerMarks, themeLabel } from './shared.ts';
@@ -38,12 +37,6 @@ const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--st
 
 /** How far a card of the window steps in: by the places between it and the play's card. */
 const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
-
-/** The gap between the name and the value, in pixels. */
-const NAME_GAP = 0;
-
-/** The room of the unit: its gap and the width of its two letters (11 px high). */
-const UNIT_ROOM = 3 + 16;
 
 /**
  * The texts' room in a card, from where they start to the card's padding: the live card does not
@@ -75,12 +68,6 @@ function numbers(
 /** What a card holds, for cards that step in by `step`: the plate, the grade, the texts and the value. */
 function cardChildren(step: string): StyleNode[] {
   const width = `box.width - ${step}`;
-  const room = textRoom(step);
-  // The value's own limit leaves out the step: it only keeps the value in a narrow card.
-  const value = valueFit({
-    size: 'item.live ? 28 : 20',
-    room: '(item.live ? var(--roomLive) : var(--roomPlain))',
-  });
   return [
     {
       type: 'rect',
@@ -144,8 +131,8 @@ function cardChildren(step: string): StyleNode[] {
       x: TEXT_X,
       y: `${MIDDLE} - 9`,
       colour: 'theme.text',
-      // Shrunk to what the value leaves of the card, never cut.
-      ...nameFit(`max(8, ${room} - ${value.taken} - ${NAME_GAP})`),
+      // Ends before the value, never cut.
+      ...endsBefore('value'),
     }),
     {
       ...themeLabel({
@@ -157,12 +144,12 @@ function cardChildren(step: string): StyleNode[] {
       }),
       x: TEXT_X,
       // The rank and accuracy give way to the value like the name does.
-      ...nameFit(`max(8, ${room} - ${value.taken} - ${NAME_GAP})`),
+      ...endsBefore('value'),
     },
     valueColumn({
       right: `${width} - ${CARD.padding}`,
       gap: 3,
-      maxWidth: value.maxWidth,
+      maxWidth: valueLimit(textRoom(step)),
       value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
       unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
     }),
@@ -208,7 +195,6 @@ export const LEADERBOARD_CARD = builtinManifest({
     // before the step: from where the texts start to the padding.
     roomLive: `box.width - ${CARD.padding} - (${CARD.inset} + var(--cardHeight) + 14)`,
     roomPlain: `box.width - ${CARD.padding} - (${CARD.inset} + var(--cardHeight) - 2 * ${CARD.inset} + 14)`,
-    unit: unitVar(UNIT_ROOM),
     // Where the live card is among the cards shown; none without one.
     liveAt: "indexOf(var(--shown), 'live')",
   },

@@ -47,6 +47,9 @@ export const SHORT_NAME = '{ellipsis(item.name, 14)}';
  */
 export const NAME_TEXT = '{ellipsis(item.name, 16)}';
 
+/** The least a name is shrunk to, as a share of its size. */
+const NAME_MIN_SHRINK = 0.4;
+
 /**
  * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
  * so that a name of wide letters ends before the pp instead of running into it, and a name that
@@ -57,88 +60,40 @@ export function nameFit(room: number | string): {
   readonly shrink: 'both';
   readonly minShrink: number;
 } {
-  return { maxWidth: room, shrink: 'both', minShrink: 0.4 };
+  return { maxWidth: room, shrink: 'both', minShrink: NAME_MIN_SHRINK };
 }
 
 /** A row's value in the board's order as a text: its pp (`—` when unknown) or its score. */
 const ROW_VALUE =
   "{var(--byPp) ? (item.pp == null ? '—' : thousands(item.pp)) : thousands(item.score)}";
 
-/**
- * The width of a character in sizes of its font that a room is made for: a digit or a separator
- * of a wide font. A real font is narrower, so a text is never wider than the room made from it.
- */
-const CHARACTER_WIDTH = 0.62;
-
-/** The same for a label, whose letters are spaced by the theme's spacing (at most 0.08 em). */
-export const LABEL_CHARACTER_WIDTH = CHARACTER_WIDTH + 0.08;
+/** The gap kept between a name (or a line of text) and what follows it on the row, in pixels. */
+const TEXT_GAP = 8;
 
 /**
- * How wide a text of `characters` characters (an expression) is at most, `size` px high, its
- * characters `width` of the size wide.
+ * A name (or the second line of a row) that ends before the node `node` of its row, as that node
+ * is drawn, `gap` px short of it: the engine measures both, and the text is shrunk, evenly, as far
+ * as its least size, when it has less room than it asks for. A text that has the room is drawn as
+ * it is.
  */
-export function widestOf(
-  characters: string,
-  size: number | string,
-  width: number = CHARACTER_WIDTH,
-): string {
-  return `(${characters}) * ${width} * (${size})`;
+export function endsBefore(node: string, gap: number = TEXT_GAP) {
+  return { endBefore: { node, gap }, shrink: 'both', minShrink: NAME_MIN_SHRINK } as const;
 }
 
-/**
- * The variable a style declares for the room of its unit: `room` px (the unit and its gap) when
- * the board ranks by pp, none when it ranks by score. The style names it `unit`.
- */
-export const unitVar = (room: number): string => `var(--byPp) ? ${room} : 0`;
+/** The share of the room of a row's texts a value of more than nine digits has at most. */
+const LONG_VALUE_SHARE = 0.33;
+
+/** The characters of a score of nine digits with its separators: a longer value is drawn smaller. */
+const FULL_SIZE_CHARACTERS = 11;
 
 /**
- * How wide a digit and a thousands separator of a value are taken to be, in sizes of its font. A
- * digit of the shipped fonts is 0.4 to 0.66 wide and averages 0.5 to 0.6, and the separator is
- * 0.24 to 0.3, so a value is taken to be as wide as it is in the widest of the fonts. The width
- * of a text is not known to a style, only its characters are, so in a narrower font a value takes
- * a little less than this, and the name beside it has that much more room than it is given.
+ * The most a row's value is wide, for a row whose texts have `room` px (an expression): the room,
+ * so a value of up to nine digits is drawn at its size whatever the font, and a longer one (a
+ * score of ten digits) a third of it, which leaves the name beside it, at its least size, room.
  */
-const VALUE_DIGIT = 0.62;
-const VALUE_SEPARATOR = 0.28;
-
-/** How much of the room a row's texts have the value and its unit may take at most. */
-const VALUE_SHARE = 0.6;
-
-/** A value of up to ten characters (a score of eight digits) keeps its size; a longer one gives way. */
-const SHRINKS_FROM = 10;
-
-/**
- * A value of thirteen characters (a score of ten digits) is drawn at this share of its width,
- * which leaves a name of the widest letters room beside it; those in between are drawn at
- * shares between that and 1.
- */
-const LONGEST_SHARE = 0.54;
-
-/**
- * How much room a row's value takes, for a row whose texts have `room` px (an expression) from
- * where the name starts, and whose value is `size` px high. A value is taken to be as wide as its
- * characters ask for and is drawn no wider (it is shrunk to it when it is), and from ten
- * characters on it is shrunk more with each character, so a score of ten digits gives way to the
- * name instead of pushing it out. A value of eight digits or fewer keeps its size. `maxWidth` is
- * the value's limit (at least 8 px, as a limit of nothing would let a narrow row draw it large),
- * `taken` what the value and its unit (`var(--unit)`) take.
- *
- * The sets of styles have their own, simpler estimate of the room of a pp (`ppRoom`, a fixed
- * number of sizes for at most four digits): their rows show a pp or a total score in a short
- * fixed format and never a ten-digit value, and changing their estimate would redraw them.
- */
-export function valueFit(spec: { readonly size: number | string; readonly room: string }): {
-  readonly maxWidth: string;
-  readonly taken: string;
-} {
+export function valueLimit(room: string): string {
   const length = 'length(thousands(var(--byPp) ? item.pp ?? 0 : item.score))';
-  const steps = 13 - SHRINKS_FROM;
-  const slope = (1 - LONGEST_SHARE) / steps;
-  const kept = `clamp(${Number((1 + SHRINKS_FROM * slope).toFixed(4))} - (${length}) * ${Number(slope.toFixed(4))}, ${LONGEST_SHARE}, 1)`;
-  // One character in four is a separator (`1,234`).
-  const natural = `(${length} * ${VALUE_DIGIT} - floor(${length} / 4) * ${Number((VALUE_DIGIT - VALUE_SEPARATOR).toFixed(3))}) * (${spec.size})`;
-  const own = `max(8, min(${natural} * ${kept}, (${spec.room}) * ${VALUE_SHARE} - var(--unit)))`;
-  return { maxWidth: own, taken: `(${own} + var(--unit))` };
+  return `max(8, (${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1))`;
 }
 
 /**

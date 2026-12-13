@@ -7,8 +7,9 @@
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { ALIGN_SHARE } from '../src/style-packs/run/text-lines.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
@@ -31,15 +32,20 @@ const THEMES: [string, ComponentTheme][] = [
 const manifestOf = (style: string): StylePackManifest =>
   BUILTIN_PACKS.find((entry) => entry.manifest.id === `builtin:leaderboard.${style}`)!.manifest;
 
-/** `node` without the width limit of its names, values and stats: the style as it was drawn before. */
+/**
+ * `node` without what limits the width of its names, values and second lines: the style as it was
+ * drawn before they had a limit.
+ */
 function unlimited(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(unlimited);
   if (typeof node !== 'object' || node === null) return node;
   const record = node as Record<string, unknown>;
-  const limited = typeof record.id === 'string' && /^(name|value|stats)$/.test(record.id);
+  const limited = typeof record.id === 'string' && /^(name|value|stats|detail)$/.test(record.id);
   return Object.fromEntries(
     Object.entries(record)
-      .filter(([key]) => !(limited && ['maxWidth', 'shrink', 'minShrink'].includes(key)))
+      .filter(
+        ([key]) => !(limited && ['maxWidth', 'shrink', 'minShrink', 'endBefore'].includes(key)),
+      )
       .map(([key, value]) => [key, unlimited(value)]),
   );
 }
@@ -135,23 +141,72 @@ const problems = (found: Case, frame: FrameNode[]): string[] =>
     )
     .map((one) => `${one.rule} ${one.a} ${one.b ?? ''} ${one.detail}`);
 
-/** The ids of the texts that are drawn at another size or width in `a` than in `b`. */
-function differing(a: readonly FrameNode[], b: readonly FrameNode[]): string {
-  const ids = new Set<string>();
-  const walk = (x: FrameNode, y: FrameNode): void => {
-    if (x.type === 'text' && y.type === 'text' && JSON.stringify(x) !== JSON.stringify(y)) {
-      ids.add(`${x.id} ${x.shrink.toFixed(2)}`);
-    }
-    if (x.type === 'group' && y.type === 'group') {
-      for (const [index, child] of x.children.entries()) walk(child, y.children[index]!);
-    }
-  };
-  for (const [index, node] of a.entries()) walk(node, b[index]!);
-  return [...ids].join(', ');
+/** A text of a row with where it stands in the pixels of the board. */
+interface Placed {
+  readonly left: number;
+  readonly right: number;
+  readonly shrink: number;
 }
 
+/** The texts of `frame` named `names` (with or without `-follow`), by name, in the pixels of its first node. */
+function placed(nodes: readonly FrameNode[], x: number, found: Map<string, Placed>): void {
+  for (const node of nodes) {
+    if (node.type === 'text' && node.id !== null) {
+      const name = node.id.replace(/-follow$/, '');
+      if (!found.has(name)) {
+        const left = x + node.x - node.textWidth * ALIGN_SHARE[node.align];
+        found.set(name, { left, right: left + node.textWidth, shrink: node.shrink });
+      }
+    } else if (node.type === 'group') placed(node.children, x + node.x, found);
+  }
+}
+
+/** The groups of `nodes` that are one row (they hold a name and a value and no smaller group does). */
+function rowsOf(nodes: readonly FrameNode[]): GroupFrame[] {
+  const rows: GroupFrame[] = [];
+  const holds = (node: FrameNode): boolean => {
+    const names = new Map<string, Placed>();
+    placed([node], -node.x, names);
+    return names.has('name') && names.has('value');
+  };
+  const visit = (node: FrameNode): void => {
+    if (node.type !== 'group' || !holds(node)) return;
+    const inner = node.children.filter(holds);
+    if (inner.length === 0) rows.push(node);
+    else for (const child of inner) visit(child);
+  };
+  for (const node of nodes) visit(node);
+  return rows;
+}
+
+/** What a row leaves between its texts: the grade (or the name) and the value, the second line and the accuracy. */
+function clearances(row: GroupFrame): { what: string; clear: number; text: Placed }[] {
+  const found = new Map<string, Placed>();
+  placed([row], -row.x, found);
+  const name = found.get('name')!;
+  const value = found.get('value')!;
+  const last = found.get('grade') ?? name;
+  const out = [
+    { what: 'name-value', clear: value.left - Math.max(last.right, name.right), text: name },
+  ];
+  for (const [first, second] of [
+    ['stats', 'accuracy'],
+    ['detail', 'value'],
+  ] as const) {
+    const one = found.get(first);
+    const other = found.get(second);
+    if (one !== undefined && other !== undefined) {
+      out.push({ what: `${first}-${second}`, clear: other.left - one.right, text: one });
+    }
+  }
+  return out;
+}
+
+/** The gap the rows keep between their texts. */
+const GAP = 8;
+
 describe('the Showcase leaderboards in every theme and font', () => {
-  it('draw a row that fits without a limit exactly as it was drawn without one', () => {
+  it('draw a row that had its gaps as it was drawn without a limit, and keep the gap otherwise', () => {
     const names = [
       'Ana',
       'Marlowe',
@@ -163,44 +218,51 @@ describe('the Showcase leaderboards in every theme and font', () => {
       'Sixteen Chars Nm',
     ];
     let compared = 0;
-    const changed: string[] = [];
+    const differing: string[] = [];
+    const tight: string[] = [];
     for (const style of STYLES) {
       for (const [id, theme] of THEMES) {
         for (const order of ['pp', 'score'] as const) {
           for (const [score, pp] of [
             [1_234_567, 123.4],
-            [64_128_300, 1234.5],
+            [12_345_678, 1234.5],
+            [987_654_321, 12_345.6],
           ] as const) {
-            for (const name of names) {
-              const found = draw(
-                style,
-                theme,
-                { order, mode: 'top', stagger: 18 },
-                { name, score, pp, grade: 'S', accuracy: '98.42' },
-              );
-              if (problems(found, found.bare).length > 0) continue;
-              compared += 1;
-              if (JSON.stringify(found.frame) !== JSON.stringify(found.bare)) {
-                changed.push(
-                  `${style} ${id} ${order} ${score} ${name}: ${differing(found.frame, found.bare)}`,
-                );
+            for (const mode of ['top', 'follow']) {
+              for (const stagger of [0, 18, 40]) {
+                for (const name of names) {
+                  const found = draw(
+                    style,
+                    theme,
+                    { order, mode, stagger },
+                    { name, score, pp, grade: 'S', accuracy: '98.42' },
+                  );
+                  const label = `${style} ${id} ${order} ${score} ${mode} ${stagger} ${name}`;
+                  const rows = rowsOf(found.bare);
+                  const gaps = rows.flatMap(clearances);
+                  if (gaps.length > 0 && gaps.every((one) => one.clear >= GAP - 1e-6)) {
+                    compared += 1;
+                    if (JSON.stringify(found.frame) !== JSON.stringify(found.bare)) {
+                      differing.push(label);
+                    }
+                  }
+                  // Wherever the name is above its least size, the gap is kept.
+                  for (const one of rowsOf(found.frame).flatMap(clearances)) {
+                    if (one.text.shrink > 0.4 + 1e-6 && one.clear < GAP - 1e-3) {
+                      tight.push(`${label}: ${one.what} ${one.clear.toFixed(2)}`);
+                    }
+                  }
+                }
               }
             }
           }
         }
       }
     }
-    expect(compared).toBeGreaterThan(500);
-    // A style knows the characters of a value, not their width, so a name that fits with less
-    // than a few pixels to spare beside a value that is narrower than the widest font's is drawn
-    // a little smaller. It is rare, and never by much.
-    expect(changed.length / compared).toBeLessThan(0.03);
-    for (const one of changed) {
-      for (const [, shrink] of one.matchAll(/ (\d\.\d\d)(?:,|$)/g)) {
-        expect(Number(shrink), one).toBeGreaterThanOrEqual(0.85);
-      }
-    }
-  }, 120_000);
+    expect(compared).toBeGreaterThan(1000);
+    expect(differing).toEqual([]);
+    expect(tight).toEqual([]);
+  }, 600_000);
 
   it('give fifteen of the widest letters and a ten-digit score room without overlap', () => {
     const found: string[] = [];
@@ -234,5 +296,33 @@ describe('the Showcase leaderboards in every theme and font', () => {
       }
     }
     expect(found).toEqual([]);
-  }, 120_000);
+  }, 600_000);
+
+  it('draw every value of up to nine digits at its full size, the long ones smaller', () => {
+    const sized: string[] = [];
+    for (const style of STYLES) {
+      for (const [id, theme] of THEMES) {
+        for (const order of ['pp', 'score'] as const) {
+          for (const [score, pp, whole] of [
+            [987_654_321, 12_345.6, true],
+            [999_999_999, 99_999.9, true],
+            [2_147_483_647, 99_999.9, false],
+          ] as const) {
+            const drawn = draw(
+              style,
+              theme,
+              { order, mode: 'top', stagger: 18 },
+              { name: 'WWWWWWWWWWWWWWW', score, pp, grade: 'SS', accuracy: '100.00' },
+            );
+            const values = new Map<string, Placed>();
+            placed(drawn.frame, 0, values);
+            const shrink = values.get('value')!.shrink;
+            if (whole !== (shrink === 1)) sized.push(`${style} ${id} ${order} ${score}: ${shrink}`);
+          }
+        }
+      }
+    }
+    // A ten-digit score is the only one drawn smaller (a pp is never that long).
+    expect(sized.filter((line) => !line.includes('pp 2147483647'))).toEqual([]);
+  });
 });

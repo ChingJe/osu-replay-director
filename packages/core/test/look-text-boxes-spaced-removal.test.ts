@@ -145,14 +145,14 @@ const PLACES: readonly Place[] = [
   {
     name: 'the stats and the accuracy of a row of the avatar leaderboard',
     ids: /^(stats|accuracy)(-follow)?$/,
-    expect: [{ pack: 'builtin:leaderboard.avatar', rule: 'same-row', a: 'stats', b: 'accuracy' }],
+    expect: [{ pack: 'builtin:leaderboard.avatar', rule: 'squashed', a: 'stats' }],
   },
   {
     name: 'the detail of a row of the Showcase cards',
     ids: /^detail(-follow)?$/,
-    // The detail is fitted to the room the value leaves it (a `maxWidth`), so without its
-    // `fitSpacing` nothing runs into anything any more; the property stays because it keeps the
-    // detail drawn as it was at a wide letter spacing (the frame hashes pin that).
+    // The detail ends before the value (`endBefore`), so nothing runs into anything without its
+    // `fitSpacing` either; the property stays because it keeps the detail drawn as it was at a wide
+    // letter spacing (the frame comparison of the Showcase leaderboards holds that).
     expect: [],
   },
 ];

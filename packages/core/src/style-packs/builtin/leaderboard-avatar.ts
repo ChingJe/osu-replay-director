@@ -10,15 +10,12 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
-  LABEL_CHARACTER_WIDTH,
   NAME_TEXT,
   boardRoot,
-  nameFit,
+  endsBefore,
   rowsParam,
   valueColumn,
-  unitVar,
-  valueFit,
-  widestOf,
+  valueLimit,
 } from './leaderboard-shared.ts';
 import {
   PLACEHOLDER_TONES,
@@ -50,32 +47,9 @@ const STATS_ICON = 14;
 /** How much room the icons after the combo have. */
 const STATS_ICONS_ROOM = 100;
 
-/** The gap before the grade and between the stats and the accuracy, in pixels. */
-const TEXT_GAP = 8;
-
-/** The room of the unit: its gap and the width of its two letters (11 px high). */
-const UNIT_ROOM = 3 + 16;
-
-/** The size of the grade, in px. */
-const GRADE_SIZE = 16;
-
 /** Where the texts end on the right, and the room they have from where the name starts. */
 const TEXT_END = INNER - ROW.padding;
 const TEXT_ROOM = `${TEXT_END} - var(--nameX)`;
-
-const VALUE = valueFit({ size: 20, room: TEXT_ROOM });
-
-/** The gap between a name and the value, in pixels. */
-const VALUE_GAP = 0;
-
-/** The width of a grade's letter, in sizes (the widest of the shipped fonts has an S 0.65 wide). */
-const GRADE_LETTER = 0.66;
-
-/** How wide the accuracy at the right end of the second line is, at most (a figure and a percent sign). */
-const ACCURACY_WIDTH = widestOf('length(item.accuracy.text) + 1', 12, LABEL_CHARACTER_WIDTH);
-
-/** The room the second line's combo and mods have: what the accuracy leaves of the row. */
-const STATS_ROOM = `max(8, ${TEXT_ROOM} - (${ACCURACY_WIDTH}) - ${TEXT_GAP})`;
 
 /**
  * The combo with the icons of the row's mods after it, in place of the line with the mods
@@ -222,10 +196,8 @@ function rowChildren(): StyleNode[] {
           weight: 600,
           colour: '#ffffff',
           tint: 'item.live ? #ffffff : theme.text',
-          // Shrunk to what the grade and the value leave of the row, never cut.
-          ...nameFit(
-            `max(8, (${TEXT_ROOM}) - (${VALUE.taken}) - ${TEXT_GAP + VALUE_GAP} - (${widestOf('length(item.grade)', GRADE_SIZE, GRADE_LETTER)}))`,
-          ),
+          // Ends before the value, the grade after it kept clear of it; never cut.
+          ...endsBefore('value'),
         },
         {
           type: 'text',
@@ -251,13 +223,13 @@ function rowChildren(): StyleNode[] {
       }),
       visible: 'var(--stats) and item.hasModIcons != true',
       x: 'var(--nameX)',
-      ...nameFit(STATS_ROOM),
+      ...endsBefore('accuracy'),
     },
     statsWithIcons(),
     valueColumn({
       right: INNER - ROW.padding,
       gap: 3,
-      maxWidth: VALUE.maxWidth,
+      maxWidth: valueLimit(TEXT_ROOM),
       value: {
         type: 'text',
         text: '',
@@ -319,7 +291,6 @@ export const LEADERBOARD_AVATAR = builtinManifest({
     nameX: `${AVATAR_X} + (var(--avatar) ? var(--side) + ${ROW.gap} : 0)`,
     top: 'var(--stats) ? var(--middle) - 8 : var(--middle)',
     rowsHeight: 'var(--listRows) * var(--rowHeight)',
-    unit: unitVar(UNIT_ROOM),
   },
   root: boardRoot([
     ...plateNodes(undefined, {
