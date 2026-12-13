@@ -9,6 +9,7 @@ import type { Texture } from 'pixi.js';
 import type { FrameNode, ImageRef } from '@ord/core';
 import type { PackTextMeasurer } from './pack-text.ts';
 import { steppedPerUnit } from './shape-plan.ts';
+import type { AxisPixels } from './shape-plan.ts';
 
 /** A picture ready to draw, with its nine-slice borders when the pack declared some. */
 export interface DrawablePicture {
@@ -37,6 +38,13 @@ export interface ViewContext {
    * from this one (see `steppedPerUnit`). Left out: the node's own `pixelsPerUnit`.
    */
   readonly rootPerUnit?: number;
+  /**
+   * The device pixels per pixel of the pack at the node's place along each axis, when the groups
+   * above it are scaled unevenly (`pixelsPerUnit` is then only their mean). Left out: both are
+   * `pixelsPerUnit`. A turn is not followed: under a quarter turn the two axes would swap, so a box
+   * turned by a quarter inside an unevenly scaled group can be judged on the wrong axis.
+   */
+  readonly axisPerUnit?: AxisPixels;
 }
 
 /**
@@ -51,6 +59,20 @@ export function shapePerUnit(
   const perUnit = context.pixelsPerUnit ?? context.resolution;
   const own = Math.max(Math.abs(node.scaleX), Math.abs(node.scaleY));
   return steppedPerUnit(perUnit * own, context.rootPerUnit ?? perUnit);
+}
+
+/**
+ * The device pixels to a pixel of `node` along each of its axes: the pixels at the node's place
+ * times its own scale on that axis. This is the real ratio, not the step a shape's picture is
+ * drawn at: it tells whether a box with square corners lands on whole pixels (see `rasterRect`).
+ */
+export function axisPixels(
+  context: Pick<ViewContext, 'resolution' | 'pixelsPerUnit' | 'axisPerUnit'>,
+  node: Pick<FrameNode, 'scaleX' | 'scaleY'>,
+): AxisPixels {
+  const perUnit = context.pixelsPerUnit ?? context.resolution;
+  const along = context.axisPerUnit ?? { x: perUnit, y: perUnit };
+  return { x: along.x * Math.abs(node.scaleX), y: along.y * Math.abs(node.scaleY) };
 }
 
 const NO_TRANSLATE: readonly [number, number] = [0, 0];

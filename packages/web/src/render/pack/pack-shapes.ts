@@ -3,8 +3,8 @@
  * `Graphics`: solid and gradient fills, borders drawn inside the box (like `box-sizing:
  * border-box`), corner radii that are different per corner, and a single soft shadow. The renderer
  * draws no antialiasing, so this is only used for the shapes whose edges lie on the pixel grid
- * (a rectangle with square corners); the rest are drawn smooth as pictures (`shape-raster.ts`),
- * with the same geometry.
+ * (a rectangle with square corners, or a picture's border, whose size is whole device pixels);
+ * the rest are drawn smooth as pictures (`shape-raster.ts`), with the same geometry.
  */
 
 import { DOMAdapter, FillGradient, ImageSource, Matrix, Texture } from 'pixi.js';
@@ -383,7 +383,7 @@ export function drawMask(graphics: Graphics, width: number, height: number, radi
   graphics.fill(0xffffff);
 }
 
-/** A border over a box (an image's). */
+/** A border over a box (an image's) with square corners, on whole device pixels (`rasterBorder`). */
 export function drawBorder(
   graphics: Graphics,
   stroke: FrameStroke | null,

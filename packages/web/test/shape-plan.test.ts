@@ -5,6 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { EllipseFrame, PolygonFrame, RectFrame } from '@ord/core';
+import { axisPixels } from '../src/render/pack/pack-node-view.ts';
+import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import {
   MAX_TEXTURE_SIDE,
   densityOf,
@@ -12,15 +14,19 @@ import {
   fittedRadii,
   planShape,
   planSliced,
+  rasterBorder,
   rasterEllipse,
   rasterPlate,
   rasterPolygon,
   rasterRect,
   slicedSize,
+  wholePixels,
 } from '../src/render/pack/shape-plan.ts';
 import type { BoxShape, RasterShape } from '../src/render/pack/shape-plan.ts';
 
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
+/** One device pixel to a pixel of the pack along each axis (1080p, nothing scaled). */
+const ONE = { x: 1, y: 1 } as const;
 const BLUE = { kind: 'colour', r: 0, g: 0, b: 255, a: 0.5 } as const;
 
 function base() {
@@ -81,11 +87,13 @@ function polygon(change: Partial<PolygonFrame> = {}): PolygonFrame {
 
 describe('which shapes are drawn smooth', () => {
   it('leaves a rectangle with square corners to the Graphics, and takes one with any rounded corner', () => {
-    expect(rasterRect(rect({ radius: [0, 0, 0, 0] }))).toBeNull();
+    expect(rasterRect(rect({ radius: [0, 0, 0, 0] }), ONE)).toBeNull();
     for (const at of [0, 1, 2, 3]) {
       const radius = [0, 0, 0, 0];
       radius[at] = 2;
-      expect(rasterRect(rect({ radius: radius as unknown as RectFrame['radius'] }))).not.toBeNull();
+      expect(
+        rasterRect(rect({ radius: radius as unknown as RectFrame['radius'] }), ONE),
+      ).not.toBeNull();
     }
   });
 
@@ -137,14 +145,17 @@ describe('which shapes are drawn smooth', () => {
   });
 
   it('leaves out what draws nothing', () => {
-    expect(rasterRect(rect({ fill: null }))).toBeNull();
+    expect(rasterRect(rect({ fill: null }), ONE)).toBeNull();
     // A clear fill is nothing, with no line and no shadow to show.
     const clear = { ...RED, a: 0 };
-    expect(rasterRect(rect({ fill: clear }))).toBeNull();
-    expect(rasterRect(rect({ fill: clear, stroke: { width: 2, colour: RED } }))).not.toBeNull();
+    expect(rasterRect(rect({ fill: clear }), ONE)).toBeNull();
+    expect(
+      rasterRect(rect({ fill: clear, stroke: { width: 2, colour: RED } }), ONE),
+    ).not.toBeNull();
     expect(
       rasterRect(
         rect({ fill: clear, shadow: { x: 0, y: 2, blur: 4, colour: { ...RED, a: 0.5 } } }),
+        ONE,
       ),
     ).not.toBeNull();
     expect(rasterPolygon(polygon({ fill: clear }))).toBeNull();
@@ -153,13 +164,193 @@ describe('which shapes are drawn smooth', () => {
     expect(
       rasterPolygon(polygon({ closed: false, fill: null, stroke: { width: 2, colour: RED } })),
     ).not.toBeNull();
-    expect(rasterRect(rect({ fill: null, stroke: { width: 2, colour: RED } }))).not.toBeNull();
+    expect(rasterRect(rect({ fill: null, stroke: { width: 2, colour: RED } }), ONE)).not.toBeNull();
   });
 
   it('is a picture of the shape’s own properties alone, not of where it is', () => {
-    const a = rasterRect(rect({ x: 0, y: 0 }))!;
-    const b = rasterRect(rect({ x: 500, y: 300, opacity: 0.3, rotation: 20 }))!;
+    const a = rasterRect(rect({ x: 0, y: 0 }), ONE)!;
+    const b = rasterRect(rect({ x: 500, y: 300, opacity: 0.3, rotation: 20 }), ONE)!;
     expect(planShape(a, 1).key).toBe(planShape(b, 1).key);
+  });
+});
+
+describe('a rectangle with square corners that does not land on whole device pixels', () => {
+  const square = (change: Partial<RectFrame> = {}): RectFrame =>
+    rect({ radius: [0, 0, 0, 0], ...change });
+  const at = (perUnit: number) => ({ x: perUnit, y: perUnit });
+  const SEPARATOR = { width: 1, height: 400 } as const;
+
+  it('tells a whole number of device pixels from a part of one, with room for rounding', () => {
+    expect(wholePixels(300, 2 / 3)).toBe(true);
+    expect(wholePixels(1, 2 / 3)).toBe(false);
+    expect(wholePixels(3, 4 / 3)).toBe(true);
+    expect(wholePixels(1, 4 / 3)).toBe(false);
+    expect(wholePixels(0.5, 2)).toBe(true);
+    expect(wholePixels(0.25, 2)).toBe(false);
+    expect(wholePixels(0, 2 / 3)).toBe(true);
+    // A size worked out by an expression may miss a whole number by the last bits of a float.
+    expect(wholePixels(0.1 + 0.2, 10)).toBe(true);
+    expect(wholePixels(200.0001, 1)).toBe(false);
+  });
+
+  it('stays a Graphics when its size is a whole number of device pixels along both axes', () => {
+    for (const perUnit of [1, 2 / 3, 4 / 3, 2]) {
+      expect(rasterRect(square({ width: 300, height: 600 }), at(perUnit))).toBeNull();
+    }
+    // 300 × 2/3 is 200 device pixels: whole, as at 1080p.
+    expect(rasterRect(square({ width: 300, height: 30 }), at(2 / 3))).toBeNull();
+    expect(rasterRect(square({ width: 1, height: 400 }), at(1))).toBeNull();
+    expect(rasterRect(square({ width: 1, height: 400 }), at(2))).toBeNull();
+  });
+
+  it('is drawn smooth when either side is a part of a device pixel off a whole number', () => {
+    // A 1 px separator at 720p is 0.667 device pixels wide.
+    expect(rasterRect(square(SEPARATOR), at(2 / 3))).toMatchObject({
+      kind: 'box',
+      width: 1,
+      height: 400,
+      radius: [0, 0, 0, 0],
+      fill: RED,
+      stroke: null,
+      shadow: null,
+    });
+    expect(rasterRect(square(SEPARATOR), at(4 / 3))).not.toBeNull();
+    // Along one axis is enough: 30 × 4/3 is 40, but 401 × 4/3 is not whole.
+    expect(rasterRect(square({ width: 30, height: 401 }), at(4 / 3))).not.toBeNull();
+    expect(rasterRect(square({ width: 30.5, height: 30 }), at(1))).not.toBeNull();
+    // Each axis by its own pixels: the width is whole across, the height is not down.
+    expect(rasterRect(square({ width: 1, height: 1 }), { x: 1, y: 2 / 3 })).not.toBeNull();
+    expect(rasterRect(square({ width: 1, height: 3 }), { x: 1, y: 2 / 3 })).toBeNull();
+  });
+
+  it('follows the scale of the groups above it and its own, not the stepped density', () => {
+    const context = { measurer: {} as PackTextMeasurer, resolution: 2 / 3 };
+    const plain = square(SEPARATOR);
+    expect(rasterRect(plain, axisPixels(context, plain))).not.toBeNull();
+    // In a group scaled by 1.5 at 720p a pixel of the pack is one device pixel.
+    const grouped = { ...context, pixelsPerUnit: 1 };
+    expect(axisPixels(grouped, plain)).toEqual({ x: 1, y: 1 });
+    expect(rasterRect(plain, axisPixels(grouped, plain))).toBeNull();
+    // Scaled by 1.5 itself, as well; a turned-over scale counts as its size.
+    const own = square({ ...SEPARATOR, scaleX: -1.5, scaleY: 1.5 });
+    expect(axisPixels(context, own).x).toBeCloseTo(1, 12);
+    expect(rasterRect(own, axisPixels(context, own))).toBeNull();
+    // Scaled by 1.05, whose density is the step above 1 (the same as at 1.1), the size is the
+    // real one: 300 × 1.05 is whole, 301 × 1.05 is not.
+    expect(rasterRect(square({ width: 300, height: 20 }), { x: 1.05, y: 1 })).toBeNull();
+    expect(rasterRect(square({ width: 301, height: 20 }), { x: 1.05, y: 1 })).not.toBeNull();
+    // Left out, `pixelsPerUnit` is the resolution.
+    expect(axisPixels({ ...context, resolution: 2 }, square({ scaleY: 0.5 }))).toEqual({
+      x: 2,
+      y: 1,
+    });
+  });
+
+  it('shows nothing, and so has no picture, when it has no size or nothing to draw', () => {
+    expect(rasterRect(square({ width: 0, height: 400 }), at(2 / 3))).toBeNull();
+    expect(rasterRect(square({ ...SEPARATOR, fill: null }), at(2 / 3))).toBeNull();
+    expect(rasterRect(square({ ...SEPARATOR, fill: { ...RED, a: 0 } }), at(2 / 3))).toBeNull();
+    // A node scaled to nothing has no pixels either.
+    expect(rasterRect(square(SEPARATOR), at(0))).toBeNull();
+  });
+
+  it('is drawn smooth when the band of its stroke does not land on whole device pixels', () => {
+    const line = (width: number, align?: 'inside' | 'center' | 'outside' | 'inward') => ({
+      width,
+      colour: RED,
+      ...(align === undefined ? {} : { align }),
+    });
+    const whole = { width: 300, height: 30 };
+    // A line of 3 at 2/3 is 2 device pixels; a line of 1 is a part of one.
+    expect(rasterRect(square({ ...whole, stroke: line(3) }), at(2 / 3))).toBeNull();
+    expect(rasterRect(square({ ...whole, stroke: line(1) }), at(2 / 3))).not.toBeNull();
+    expect(rasterRect(square({ ...whole, stroke: line(1) }), at(1))).toBeNull();
+    // On the edge, the line reaches half its width each way: 2 on the edge of a box at 1 is whole
+    // that way, 1 is half a pixel each way.
+    expect(rasterRect(square({ ...whole, stroke: line(2, 'center') }), at(1))).toBeNull();
+    expect(rasterRect(square({ ...whole, stroke: line(1, 'center') }), at(1))).not.toBeNull();
+    expect(rasterRect(square({ ...whole, stroke: line(1, 'outside') }), at(1))).toBeNull();
+    expect(rasterRect(square({ ...whole, stroke: line(1.5, 'inward') }), at(1))).not.toBeNull();
+    // An inside line wider than half the box is held to half the box (here 1.5 of a box of 3).
+    expect(rasterRect(square({ width: 3, height: 30, stroke: line(4) }), at(1))).not.toBeNull();
+    expect(rasterRect(square({ width: 4, height: 30, stroke: line(4) }), at(1))).toBeNull();
+  });
+
+  it('keeps one picture for every place: its key is the shape’s and the density’s alone', () => {
+    const a = rasterRect(square(SEPARATOR), at(2 / 3))!;
+    const b = rasterRect(square({ ...SEPARATOR, x: 333.37, y: 12.5 }), at(2 / 3))!;
+    expect(planShape(a, densityOf(2 / 3)).key).toBe(planShape(b, densityOf(2 / 3)).key);
+  });
+});
+
+describe('the nine-slice of a plain box with square corners', () => {
+  const square = (change: Partial<BoxShape> = {}): BoxShape =>
+    box({ radius: [0, 0, 0, 0], ...change });
+
+  it('has borders of one texel, so that a bar whose width moves is one picture', () => {
+    const plan = planSliced(square({ width: 300.5, height: 20.25 }), 1)!;
+    expect(plan.slice).toEqual({ left: 2, right: 2, top: 2, bottom: 2 });
+    const keys = new Set(
+      [40.37, 120.5, 300.25, 899.9].map(
+        (width) => planSliced(square({ width, height: 20.25 }), 1)!.key,
+      ),
+    );
+    expect(keys.size).toBe(1);
+    expect(slicedSize(plan, square({ width: 120.5, height: 20.25 })).width).toBe(122.5);
+  });
+
+  it('draws a line thinner than the smallest middle as it is along that axis', () => {
+    const line = square({ width: 1, height: 400 });
+    const plan = planSliced(line, 2 / 3)!;
+    // Not cut across (two thirds of a texel), cut down its length.
+    expect(plan.shape).toMatchObject({ width: 1 });
+    expect(plan.slice!.left).toBe(plan.originX);
+    expect(plan.slice!.right).toBe(plan.padRight);
+    expect(plan.slice!.top).toBeGreaterThan(plan.originY);
+    expect(plan.width).toBe(3);
+    const size = slicedSize(plan, line);
+    expect(size.width).toBe(plan.width);
+    expect(size.height).toBeCloseTo(plan.originY + 400 * (2 / 3) + plan.padBottom, 9);
+  });
+
+  it('keeps a stroke in the borders', () => {
+    const plan = planSliced(
+      square({ width: 300, height: 30, stroke: { width: 3, colour: RED } }),
+      1,
+    )!;
+    expect(plan.slice!.left).toBe(1 + 4);
+    expect(plan.tint).toBeNull();
+  });
+});
+
+describe('the border of a picture', () => {
+  const at = (perUnit: number) => ({ x: perUnit, y: perUnit });
+  const line = { width: 2, colour: RED } as const;
+
+  it('is a box with no fill: the stroke of the node, its size and its corners', () => {
+    expect(rasterBorder(line, 50, 40, [8, 8, 8, 8], ONE)).toEqual({
+      kind: 'box',
+      width: 50,
+      height: 40,
+      radius: [8, 8, 8, 8],
+      fill: null,
+      stroke: line,
+      shadow: null,
+    });
+  });
+
+  it('is drawn smooth when rounded or off whole device pixels, and stays a Graphics otherwise', () => {
+    expect(rasterBorder(line, 50, 40, [0, 0, 0, 0], ONE)).toBeNull();
+    expect(rasterBorder(line, 51, 40, [0, 0, 0, 0], at(2))).toBeNull();
+    expect(rasterBorder(line, 50, 40, [0, 0, 0, 0], at(2 / 3))).not.toBeNull();
+    expect(rasterBorder(line, 300, 300, [0, 0, 0, 0], at(1.5))).toBeNull();
+    expect(rasterBorder(line, 50.5, 40, [0, 0, 0, 0], ONE)).not.toBeNull();
+    expect(rasterBorder(line, 50, 40, [0, 2, 0, 0], ONE)).not.toBeNull();
+  });
+
+  it('is nothing without a stroke or a size', () => {
+    expect(rasterBorder(null, 50, 40, [8, 8, 8, 8], ONE)).toBeNull();
+    expect(rasterBorder(line, 0, 40, [8, 8, 8, 8], ONE)).toBeNull();
   });
 });
 

@@ -15,6 +15,12 @@ export interface SeriesSpec {
   readonly list: string;
   /** The height of an item as a share of the chart's height, 0 to 1 (an expression of `item`). */
   readonly value: string;
+  /**
+   * Where the series starts, as a share of the chart's height (an expression of `item`): the
+   * value of the series stacked under it. Columns are drawn from there up, so that they do not
+   * lie over the columns under them; an area is drawn from the baseline whatever this says.
+   */
+  readonly base?: string;
   readonly width: number;
   readonly height: number;
   readonly colour: string;
@@ -59,16 +65,40 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
       };
     case 'columns': {
       // The series cut into columns, each as high as the largest value of its part of the list.
-      const count = context.tests.use(`min(${style.bins}, length(${spec.list}))`);
-      const column = `${num(width)} / ${count}`;
+      // Every edge is on a whole unit of the chart, so that a chart drawn at its own size has no
+      // column that half covers a pixel: the columns are all as wide, a whole number of units no
+      // wider than before, and the gaps between them take what is left over (never less than the
+      // gap, so that a shadow still ends where the next column starts). The column of a series
+      // stacked under another ends where that one starts: on a pixel both half covered, the
+      // colour under would show through.
       const gap = style.shadow > 0 ? 3 : 2;
-      const high = `(${spec.value}) * ${num(height)}`;
+      // A column is at least two units wide: a chart too narrow for all the columns of the look
+      // gets fewer, so that a column of one unit does not turn faint where a unit is less than a
+      // pixel.
+      const bins = Math.max(1, Math.min(style.bins, Math.floor(width / (gap + 2))));
+      const count = context.tests.use(`min(${bins}, length(${spec.list}))`);
+      const column = `${num(width)} / ${count}`;
+      const left = `round(index * (${column}))`;
+      const columnWidth = `max(1, floor(${column}) - ${gap})`;
+      const top = `round(${num(height)} - (${spec.value}) * ${num(height)})`;
+      const bottom =
+        spec.base === undefined
+          ? num(height)
+          : `round(${num(height)} - (${spec.base}) * ${num(height)})`;
+      const bar = {
+        type: 'rect',
+        id: `${spec.id}-bar`,
+        y: top,
+        width: columnWidth,
+        height: `${bottom} - ${top}`,
+        fill: spec.colour,
+      } satisfies StyleNode;
       return {
         type: 'repeat',
         id: spec.id,
         ...visible,
-        each: `bins(${spec.list}, ${style.bins})`,
-        max: style.bins,
+        each: `bins(${spec.list}, ${bins})`,
+        max: bins,
         x: 0,
         y: 0,
         width: 0,
@@ -78,38 +108,25 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
             ? {
                 type: 'group',
                 id: `${spec.id}-column`,
-                x: `index * (${column})`,
+                x: left,
                 width: 0,
                 height: 0,
                 children: [
                   {
+                    // The shadow of the whole column under this part's top: the shadows of the
+                    // parts under it fall on the same place, and their columns cover the rest.
                     type: 'rect',
                     id: `${spec.id}-shadow`,
                     x: style.shadow,
-                    y: `${num(height)} - ${high} + ${style.shadow}`,
-                    width: `${column} - ${gap}`,
-                    height: high,
+                    y: `${top} + ${style.shadow}`,
+                    width: columnWidth,
+                    height: `${num(height)} - ${top}`,
                     fill: '#000000',
                   },
-                  {
-                    type: 'rect',
-                    id: `${spec.id}-bar`,
-                    y: `${num(height)} - ${high}`,
-                    width: `${column} - ${gap}`,
-                    height: high,
-                    fill: spec.colour,
-                  },
+                  bar,
                 ],
               }
-            : {
-                type: 'rect',
-                id: `${spec.id}-bar`,
-                x: `index * (${column})`,
-                y: `${num(height)} - ${high}`,
-                width: `${column} - ${gap}`,
-                height: high,
-                fill: spec.colour,
-              },
+            : { ...bar, x: left },
       };
     }
     default:

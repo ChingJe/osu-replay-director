@@ -1,6 +1,6 @@
 /**
  * Which shapes of a style pack are drawn as a picture with smooth edges, and what that picture is:
- * its size, where the shape's box lies in it, and, for a plain rounded box, the borders that let
+ * its size, where the shape's box lies in it, and, for a plain box, the borders that let
  * one small picture stand for the box at any size (a nine-slice). The plan is plain data worked
  * out from a shape's own properties and the density it is drawn at, with no canvas and no display
  * objects, so that it can be tested alone; `shape-raster.ts` draws a plan.
@@ -145,22 +145,112 @@ function clear(fill: Paint | null): boolean {
 }
 
 /**
- * The shape a rectangle is drawn as, or null when it stays a plain Graphics: only a rectangle with
- * a rounded corner has a curve to smooth (a square-cornered box's edges are straight and, when it
- * is not turned, on the pixel grid), and one that shows nothing has no picture.
+ * Device pixels to a pixel of the pack along each axis of a node, with every scale above it and
+ * its own (see `axisPixels`): what tells whether a box with square corners lands on whole pixels.
  */
-export function rasterRect(node: RectFrame): BoxShape | null {
-  if (!node.radius.some((radius) => radius > 0)) return null;
-  if (clear(node.fill) && node.stroke === null && node.shadow === null) return null;
-  return {
-    kind: 'box',
-    width: node.width,
-    height: node.height,
-    radius: node.radius,
-    fill: node.fill,
-    stroke: node.stroke,
-    shadow: node.shadow,
-  };
+export interface AxisPixels {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * How far a number of device pixels may be from a whole one and still count as whole: a size
+ * worked out by an expression, or scaled by 2/3, misses a whole number by the last bits of a float.
+ */
+const WHOLE_TOLERANCE = 1e-6;
+
+/** Whether `size` pixels of the pack are a whole number of device pixels at `perUnit` to a pixel. */
+export function wholePixels(size: number, perUnit: number): boolean {
+  const pixels = size * perUnit;
+  return Math.abs(pixels - Math.round(pixels)) <= WHOLE_TOLERANCE;
+}
+
+/**
+ * How far from a box's edge, inwards, each edge of the band its stroke covers lies (negative out
+ * of the box), as `strokeRect` lays the line in `pack-shapes.ts`: an inside line is held to half
+ * the short side.
+ */
+function strokeEdges(stroke: FrameStroke, width: number, height: number): number[] {
+  const align = stroke.align ?? 'inside';
+  if (align === 'inside') return [0, Math.min(stroke.width, width / 2, height / 2)];
+  if (align === 'center') return [-stroke.width / 2, stroke.width / 2];
+  if (align === 'outside') return [-stroke.width, 0];
+  return [0, stroke.width];
+}
+
+/**
+ * Whether a box with square corners, not turned, has every edge it draws a whole number of device
+ * pixels from every other: its sides, and the edges of its stroke's band. Such a box, put on the
+ * pixel grid, covers whole pixels, and a Graphics draws it exactly. One that is a part of a pixel
+ * off (a line of 1 pixel of the pack at 720p is two thirds of a device pixel wide) is cut by the
+ * pixel centres without antialiasing: it shows thicker or thinner than it is, or not at all. The
+ * view does not know where a node falls on the device's pixels (the host puts a pack at a part of
+ * a pixel, and a picture must not depend on its place), so this goes by size alone; a box that
+ * lands on whole pixels has a whole size, so it is drawn as before.
+ */
+function onWholePixels(
+  width: number,
+  height: number,
+  stroke: FrameStroke | null,
+  pixels: AxisPixels,
+): boolean {
+  if (!wholePixels(width, pixels.x) || !wholePixels(height, pixels.y)) return false;
+  if (stroke === null) return true;
+  return strokeEdges(stroke, width, height).every(
+    (edge) => wholePixels(edge, pixels.x) && wholePixels(edge, pixels.y),
+  );
+}
+
+/**
+ * The shape a box is drawn as, or null when it stays a plain Graphics: a box with a rounded
+ * corner has a curve to smooth, and a square-cornered one that is not on whole device pixels has
+ * edges between them (see `onWholePixels`); one that shows nothing has no picture.
+ */
+function rasterBox(
+  width: number,
+  height: number,
+  radius: Radii,
+  fill: Paint | null,
+  stroke: FrameStroke | null,
+  shadow: FrameShadow | null,
+  pixels: AxisPixels,
+): BoxShape | null {
+  if (clear(fill) && stroke === null && shadow === null) return null;
+  if (!radius.some((corner) => corner > 0)) {
+    if (!(width > 0 && height > 0) || onWholePixels(width, height, stroke, pixels)) return null;
+  }
+  return { kind: 'box', width, height, radius, fill, stroke, shadow };
+}
+
+/**
+ * The shape a rectangle is drawn as, at `pixels` device pixels to a pixel of the pack along each
+ * axis, or null when it stays a plain Graphics (see `rasterBox`).
+ */
+export function rasterRect(node: RectFrame, pixels: AxisPixels): BoxShape | null {
+  return rasterBox(
+    node.width,
+    node.height,
+    node.radius,
+    node.fill,
+    node.stroke,
+    node.shadow,
+    pixels,
+  );
+}
+
+/**
+ * The shape the border of a picture is drawn as (its stroke over a box of `width`×`height` with
+ * `radius`, with no fill), or null when it stays a plain Graphics or there is none to draw.
+ */
+export function rasterBorder(
+  stroke: FrameStroke | null,
+  width: number,
+  height: number,
+  radius: Radii,
+  pixels: AxisPixels,
+): BoxShape | null {
+  if (stroke === null || !(width > 0 && height > 0)) return null;
+  return rasterBox(width, height, radius, null, stroke, null, pixels);
 }
 
 /**
@@ -473,7 +563,8 @@ function sliceReach(shape: BoxShape): { left: number; top: number; right: number
 }
 
 /**
- * The picture of a plain rounded box that stands for the box at many sizes: along an axis where
+ * The picture of a plain box (rounded, or with square corners between device pixels) that stands
+ * for the box at many sizes: along an axis where
  * the box is larger than the smallest size at which its middle is the same (the corners, the
  * stroke and the shadow lie in the borders), the box is drawn at that smallest size and cut into
  * three there; a box that is not larger is drawn as it is along that axis. Null when the shape is

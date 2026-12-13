@@ -1,5 +1,5 @@
 // What the end-to-end checks of the edges of a style pack's shapes and masks share
-// (`shape-edges.e2e.ts`, `mask-edges.e2e.ts`): the packs they draw, the pixels they read back from
+// (`shape-edges.e2e.ts`, `mask-edges.e2e.ts`, `rect-edges.e2e.ts`): the packs they draw, the pixels they read back from
 // the page of `packages/web/test/shape-edges-harness/`, and the checks of an edge made for each
 // case at each density.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -89,7 +89,7 @@ export interface Case {
   /** Whether the pack's `player.avatar` is the harness's own picture. */
   readonly picture?: boolean;
   /** What the old picture is (see `EdgeShot.old`): the hard-edged shapes when left out. */
-  readonly old?: 'shapes' | 'masks';
+  readonly old?: 'shapes' | 'masks' | 'borders';
 }
 
 /** The box round a shape, on whole pixels of the pack (the shape may lie between them). */
@@ -172,7 +172,7 @@ export async function drawCase(
     ...(found.picture === true ? { picture: true } : {}),
     ...(found.old === undefined ? {} : { old: found.old }),
   });
-  await keepPicture(pictures.comparison, folder, `${found.name}-${density}x`);
+  await keepPicture(pictures.comparison, folder, `${found.name}-${Number(density.toFixed(3))}x`);
   return pictures;
 }
 

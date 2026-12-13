@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 // A page that draws the shapes of a style pack three ways for the checks of their edges
-// (`shape-edges.e2e.ts`, `mask-edges.e2e.ts`) and costs (`shape-cost.e2e.ts`): as the renderer
-// draws them now (smooth pictures, smooth rounded masks), as Pixi's `Graphics` drew them before
+// (`shape-edges.e2e.ts`, `mask-edges.e2e.ts`, `rect-edges.e2e.ts`) and costs (`shape-cost.e2e.ts`):
+// as the renderer draws them now (smooth pictures, smooth rounded masks), as Pixi's `Graphics`
+// drew them before
 // (hard edges, for a look at what must stay the same), and through `StillPack`. It is built with
 // Vite and opened in Electron; the test calls `window.__shapeEdges` and gets pixels back as base64.
 import {
@@ -25,7 +26,13 @@ import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
 import { PackView } from '../../src/render/pack/pack-view.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
-import { drawEllipse, drawMask, drawPolygon, drawRect } from '../../src/render/pack/pack-shapes.ts';
+import {
+  drawBorder,
+  drawEllipse,
+  drawMask,
+  drawPolygon,
+  drawRect,
+} from '../../src/render/pack/pack-shapes.ts';
 import { StillPack } from '../../src/render/pack/still-pack.ts';
 import type { StillRequest } from '../../src/render/pack/still-pack.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
@@ -41,10 +48,11 @@ export interface EdgeShot {
   /** Whether `player.avatar` is a picture the page makes (a smooth run of colours, opaque). */
   picture?: boolean;
   /**
-   * What `old` is: the shapes as Pixi's `Graphics` drew them (`shapes`, when left out), or the frame
-   * as the renderer draws it with every rounded mask a `Graphics` stencil as before (`masks`).
+   * What `old` is: the shapes as Pixi's `Graphics` drew them (`shapes`, when left out), the frame
+   * as the renderer draws it with every rounded mask a `Graphics` stencil as before (`masks`), or
+   * with the border of every picture a `Graphics` as before (`borders`).
    */
-  old?: 'shapes' | 'masks';
+  old?: 'shapes' | 'masks' | 'borders';
 }
 
 /** RGBA pixels, straight (not premultiplied) as a canvas reads them, as base64. */
@@ -131,6 +139,16 @@ declare global {
         squareClip: Cost;
         bytes: number;
       }>;
+      /**
+       * The ms one update takes of a board of 50 rows, each with a rule 1 pixel of the pack thick
+       * under it, that scrolls by a part of a pixel every frame, with a plain bar with square
+       * corners whose width changes every frame; and of the same board with every size a whole
+       * number of device pixels (all Graphics), at `density`.
+       */
+      ruleCost(
+        density: number,
+        runs: number,
+      ): Promise<{ rules: Cost; wholeRules: Cost; bytes: number }>;
     };
   }
 }
@@ -354,6 +372,29 @@ function hardenMasks(nodes: readonly FrameNode[], displays: readonly Container[]
   });
 }
 
+/**
+ * Draws the border of every picture of a frame with `drawBorder` into a `Graphics`, in place of
+ * what the renderer draws it with: the frame as it was drawn with hard-edged borders. The border
+ * is the node's own (`nodes`, the frame the renderer drew, whose views are `displays`).
+ */
+function hardenBorders(nodes: readonly FrameNode[], displays: readonly Container[]): void {
+  nodes.forEach((node, index) => {
+    const display = displays[index]!;
+    if (node.type === 'group') {
+      const content = display.children[0] as Container;
+      hardenBorders(node.children, content.children as Container[]);
+    } else if (node.type === 'image') {
+      // The border is in a holder of its own, above the picture (see `ImageView`).
+      const holder = display.children.find((child) => child.label === 'border');
+      if (holder === undefined) return;
+      holder.visible = false;
+      const graphics = new Graphics();
+      drawBorder(graphics, node.stroke, node.width, node.height, node.radius);
+      display.addChild(graphics);
+    }
+  });
+}
+
 /** Cuts `target` to a box of `width`×`height` with `radius` by a stencil put in `parent`. */
 function harden(
   target: Container,
@@ -520,9 +561,12 @@ window.__shapeEdges = {
     const smooth = encode(await pictureOf(first), shot.crop, shot.density);
     const again = encode(await pictureOf(first), shot.crop, shot.density);
     let old: Picture;
-    if (shot.old === 'masks') {
-      // The same tree, its rounded masks swapped for stencils: drawn last, as it is changed.
-      hardenMasks(first.nodes, (first.display.children[0] as Container).children as Container[]);
+    if (shot.old === 'masks' || shot.old === 'borders') {
+      // The same tree, its rounded masks swapped for stencils (or its borders for Graphics):
+      // drawn last, as it is changed.
+      const displays = (first.display.children[0] as Container).children as Container[];
+      if (shot.old === 'masks') hardenMasks(first.nodes, displays);
+      else hardenBorders(first.nodes, displays);
       old = encode(await pictureOf(first), shot.crop, shot.density);
     } else {
       old = encode(await paint(hardEdged(first.nodes), box, shot.density), shot.crop, shot.density);
@@ -753,5 +797,48 @@ window.__shapeEdges = {
     const squareClip = measure(clip(0));
     target.destroy(true);
     return { avatars: round, squareAvatars: square, clip: roundClip, squareClip, bytes };
+  },
+
+  async ruleCost(density, runs) {
+    const gl = await renderer();
+    const target = RenderTexture.create({
+      width: Math.round(1280 * density),
+      height: Math.round(720 * density),
+    });
+    const measure = (make: (run: number) => FrameNode[]): Cost =>
+      measureCost(gl, target, density, runs, make);
+    const square = (x: number, y: number, width: number, height: number, g: number): FrameNode => ({
+      ...BASE,
+      type: 'rect',
+      x,
+      y,
+      width,
+      height,
+      radius: [0, 0, 0, 0],
+      fill: { ...WHITE, g },
+      stroke: null,
+      shadow: null,
+    });
+    // `size` makes a size of the pack's pixels the one drawn: as it is, or held to whole device
+    // pixels (so that every box stays a Graphics).
+    const board =
+      (size: (pixels: number) => number) =>
+      (run: number): FrameNode[] => [
+        ...Array.from({ length: 50 }, (_, row) =>
+          square(40, 10 + row * 13.5 + run * 0.37, size(1200), size(1), 200),
+        ),
+        square(40, 690, size(40 + ((run * 7.3) % 900)), size(16), 120),
+      ];
+    const whole = (pixels: number): number => Math.max(1, Math.round(pixels * density)) / density;
+    // The first frames are not counted: the renderer compiles its programs in them.
+    measure(board((pixels) => pixels));
+    shapeTextures.clear();
+    const rules = measure(board((pixels) => pixels));
+    const bytes = shapeTextures.bytes;
+    shapeTextures.clear();
+    const wholeRules = measure(board(whole));
+    shapeTextures.clear();
+    target.destroy(true);
+    return { rules, wholeRules, bytes };
   },
 };

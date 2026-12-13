@@ -209,7 +209,7 @@ export interface StrainSpec extends ChartSpec {
 function strainLayers(
   context: PartContext,
   stacked: boolean,
-): { value: string; colour: string; fill: number; visible?: string }[] {
+): { value: string; base?: string; colour: string; fill: number; visible?: string }[] {
   const { skills, curve } = context.tokens;
   if (!stacked) {
     return [{ value: 'item.value', colour: tokenColour(curve.colour), fill: 0.18 }];
@@ -218,13 +218,19 @@ function strainLayers(
   return [
     {
       value: 'item.aim + item.speed + item.reading + item.flashlight',
+      base: 'item.aim + item.speed + item.reading',
       colour: colour(skills.flashlight),
       fill: 0.55,
       // Without flashlight this layer would only cover the one under it again.
       visible: 'beatmap.strainCurve.flashlight',
     },
-    { value: 'item.aim + item.speed + item.reading', colour: colour(skills.reading), fill: 0.55 },
-    { value: 'item.aim + item.speed', colour: colour(skills.speed), fill: 0.55 },
+    {
+      value: 'item.aim + item.speed + item.reading',
+      base: 'item.aim + item.speed',
+      colour: colour(skills.reading),
+      fill: 0.55,
+    },
+    { value: 'item.aim + item.speed', base: 'item.aim', colour: colour(skills.speed), fill: 0.55 },
     { value: 'item.aim', colour: colour(skills.aim), fill: Math.max(curve.fill, 0.55) },
   ];
 }
@@ -322,6 +328,7 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
                 ...layerVisible(spec.failed === true, layer.visible),
                 list: 'beatmap.strainCurve',
                 value: layer.value,
+                ...(layer.base === undefined ? {} : { base: layer.base }),
                 width,
                 height,
                 colour: layer.colour,

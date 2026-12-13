@@ -169,6 +169,136 @@ describe('which shapes become pictures', () => {
   });
 });
 
+describe('a rectangle with square corners that does not land on whole device pixels', () => {
+  const square = (change: Partial<RectFrame> = {}): RectFrame =>
+    rect({ radius: [0, 0, 0, 0], ...change });
+  const HD_PIXELS = { ...CONTEXT, resolution: 2 / 3 };
+
+  it('stays a Graphics, with no canvas, when its size is whole device pixels', () => {
+    for (const [width, height, resolution] of [
+      [300, 30, 1],
+      [300, 30, 2 / 3],
+      [300, 30, 4 / 3],
+      [1, 400, 2],
+    ] as const) {
+      const shown = view();
+      shown.update([square({ width, height, x: 10.37 })], { ...CONTEXT, resolution });
+      const { graphics, picture } = parts(shown);
+      expect(graphics.context.instructions.length).toBeGreaterThan(0);
+      expect(picture).toBeUndefined();
+    }
+    expect(recording.made).toHaveLength(0);
+  });
+
+  it('is a smooth picture when it is a part of a device pixel off (a 1 px line at 720p)', () => {
+    const shown = view();
+    shown.update([square({ width: 1, height: 400 })], HD_PIXELS);
+    const { graphics, picture } = parts(shown);
+    expect(graphics.context.instructions).toHaveLength(0);
+    expect(picture!.visible).toBe(true);
+    expect(picture!.label).toBe('shape');
+    // Cut into three down its length, drawn as it is across.
+    expect(picture).toBeInstanceOf(NineSliceSprite);
+    expect(recording.made).toHaveLength(1);
+    expect(recording.made[0]!.width).toBe(3);
+  });
+
+  it('switches both ways as its size changes, and lets go of the picture', () => {
+    const start = shapeTextures.count;
+    const shown = view();
+    shown.update([square({ width: 300 })], CONTEXT);
+    shown.update([square({ width: 300.5 })], CONTEXT);
+    let { graphics, picture } = parts(shown);
+    expect(picture!.visible).toBe(true);
+    expect(graphics.context.instructions).toHaveLength(0);
+    shown.update([square({ width: 300 })], CONTEXT);
+    ({ graphics, picture } = parts(shown));
+    expect(picture!.visible).toBe(false);
+    expect(graphics.context.instructions.length).toBeGreaterThan(0);
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(start);
+    shown.update([square({ width: 300.5 })], CONTEXT);
+    expect(parts(shown).picture!.visible).toBe(true);
+    for (const made of views.splice(0)) made.destroy();
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(start);
+  });
+
+  it('draws again when only the resolution changes whether it is whole, at the same density', () => {
+    // 3 × 2/3 is 2 device pixels; 3 × 0.6667 is not whole, and both are drawn at 683/1024.
+    const shown = view();
+    shown.update([square({ width: 3, height: 30 })], HD_PIXELS);
+    expect(parts(shown).picture).toBeUndefined();
+    shown.update([square({ width: 3, height: 30 })], { ...CONTEXT, resolution: 0.6667 });
+    expect(parts(shown).picture!.visible).toBe(true);
+    expect(parts(shown).graphics.context.instructions).toHaveLength(0);
+    shown.update([square({ width: 3, height: 30 })], HD_PIXELS);
+    expect(parts(shown).picture!.visible).toBe(false);
+    expect(parts(shown).graphics.context.instructions.length).toBeGreaterThan(0);
+  });
+
+  it('draws again when its own scale changes whether it is whole, within one step of density', () => {
+    // 10 × 1.1 is 11 and 10 × 1.05 is 10.5; both scales are drawn at the step above 1.
+    const shown = view();
+    shown.update([square({ width: 10, height: 20, scaleX: 1.1, scaleY: 1.1 })], CONTEXT);
+    expect(parts(shown).picture).toBeUndefined();
+    shown.update([square({ width: 10, height: 20, scaleX: 1.05, scaleY: 1.05 })], CONTEXT);
+    expect(parts(shown).picture!.visible).toBe(true);
+    shown.update([square({ width: 10, height: 20, scaleX: 1.1, scaleY: 1.1 })], CONTEXT);
+    expect(parts(shown).picture!.visible).toBe(false);
+    expect(parts(shown).graphics.context.instructions.length).toBeGreaterThan(0);
+  });
+
+  it('is one nine-slice picture for a plain bar whose width changes every frame', () => {
+    const shown = view();
+    for (let frame = 0; frame < 60; frame++) {
+      shown.update([square({ width: 40.37 + frame * 7.3, height: 12 })], HD_PIXELS);
+    }
+    expect(parts(shown).picture).toBeInstanceOf(NineSliceSprite);
+    expect(recording.made).toHaveLength(1);
+  });
+
+  it('takes each axis of a group scaled unevenly apart, not their mean', () => {
+    // Under a group scaled 2 across and 0.5 down, a 2×1 box is 4×0.5 device pixels: the mean of
+    // the two scales (1) would call it whole.
+    const inGroup = (child: RectFrame, scaleX: number, scaleY: number): GroupFrame => ({
+      ...base(),
+      type: 'group',
+      width: 100,
+      height: 100,
+      clip: false,
+      radius: [0, 0, 0, 0],
+      scaleX,
+      scaleY,
+      children: [child],
+    });
+    const box = square({ width: 2, height: 1 });
+    const uneven = view();
+    uneven.update([inGroup(box, 2, 0.5)], CONTEXT);
+    const unevenShape = parts(uneven).shape.children[0]!.children[0]!;
+    expect(unevenShape.children[1]!.visible).toBe(true);
+    expect((unevenShape.children[0] as Graphics).context.instructions).toHaveLength(0);
+    // Two nested groups that undo each other along each axis leave it whole again.
+    const undone = view();
+    undone.update([inGroup({ ...inGroup(box, 0.5, 2), x: 0, y: 0 } as never, 2, 0.5)], CONTEXT);
+    const inner = parts(undone).shape.children[0]!.children[0]!.children[0]!.children[0]!;
+    expect(inner.children[1]).toBeUndefined();
+    expect((inner.children[0] as Graphics).context.instructions.length).toBeGreaterThan(0);
+  });
+
+  it('shares one picture between the rules of a board, wherever each one is', () => {
+    const shown = view();
+    shown.update(
+      Array.from({ length: 50 }, (_, row) =>
+        square({ y: 30.5 + row * 21.6, width: 600, height: 1 }),
+      ),
+      HD_PIXELS,
+    );
+    expect(recording.made).toHaveLength(1);
+    expect(shapeTextures.count).toBe(1);
+  });
+});
+
 describe('a picture that is made once', () => {
   it('is not drawn again when its shape moves, turns or fades', () => {
     const shown = view();

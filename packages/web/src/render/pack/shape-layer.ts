@@ -1,7 +1,7 @@
 /**
  * What shows one shape of a style pack: a Pixi `Graphics` for a shape whose edges are straight on
- * the pixel grid (a square-cornered rectangle), a sprite of a smooth picture of the shape for the
- * rest (see `shape-plan.ts`). The two are in `parent` side by side, the one not in use empty or
+ * the pixel grid (a square-cornered rectangle whose size is whole device pixels), a sprite of a
+ * smooth picture of the shape for the rest (see `shape-plan.ts`). The two are in `parent` side by side, the one not in use empty or
  * hidden, so that a shape that changes from the one kind to the other (a corner radius that
  * animates from 0) is shown by whichever draws it.
  */
