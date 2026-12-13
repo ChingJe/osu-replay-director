@@ -39,6 +39,7 @@ describe('prefs saved before the settings screen', () => {
       ignoreBeatmapSkin: false,
       skipIntro: true,
       beatmapVideo: false,
+      beatmapStoryboard: true,
     });
     expect(DEFAULT_PREFS.export.video).toEqual({
       width: 1920,
@@ -216,6 +217,7 @@ describe('reading stored settings', () => {
       ignoreBeatmapSkin: false,
       skipIntro: true,
       beatmapVideo: false,
+      beatmapStoryboard: true,
     });
     expect(
       parsePlaybackPrefs({
@@ -232,6 +234,7 @@ describe('reading stored settings', () => {
       ignoreBeatmapSkin: true,
       skipIntro: true,
       beatmapVideo: false,
+      beatmapStoryboard: true,
     });
   });
 
@@ -307,5 +310,14 @@ describe('the export dialog and the settings share one copy', () => {
     const next = withExportChoice(DEFAULT_PREFS, chosen);
     expect(next.export.video).not.toBe(chosen.video);
     expect(next.export.video.motionBlur).not.toBe(chosen.video.motionBlur);
+  });
+});
+
+describe('the storyboard setting', () => {
+  it('is on by default and reads only a real flag', () => {
+    expect(DEFAULT_PLAYBACK_PREFS.beatmapStoryboard).toBe(true);
+    expect(parsePlaybackPrefs({}).beatmapStoryboard).toBe(true);
+    expect(parsePlaybackPrefs({ beatmapStoryboard: false }).beatmapStoryboard).toBe(false);
+    expect(parsePlaybackPrefs({ beatmapStoryboard: 0 }).beatmapStoryboard).toBe(true);
   });
 });

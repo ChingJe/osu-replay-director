@@ -7,7 +7,14 @@
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { Crop, EditTimeline, ElementClipType, PlayfieldLook, Vec2 } from './edit-timeline.ts';
+import type {
+  Crop,
+  EditTimeline,
+  ElementClipType,
+  PlayfieldLook,
+  StoryboardFrameChoice,
+  Vec2,
+} from './edit-timeline.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
 import { buildFramePlan } from './plan/build.ts';
 
@@ -83,6 +90,16 @@ export type ClipLayer =
       dim: number;
       blur: number;
       colour: string | null;
+    }
+  /** The beatmap's storyboard at beatmap time `time` (ms; not held within the replay), dimmed and framed as the clip says. */
+  | {
+      kind: 'storyboard';
+      clipId: string;
+      track: number;
+      placement: Placement;
+      time: number;
+      dim: number;
+      frame: StoryboardFrameChoice;
     }
   /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (see `replaySession`). */
   | {

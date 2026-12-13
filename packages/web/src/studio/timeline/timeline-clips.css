@@ -140,6 +140,10 @@
   --clip: var(--color-group-background);
   --clip-fill: #2a2533;
 }
+.tl-clip--storyboard {
+  --clip: var(--color-group-storyboard);
+  --clip-fill: #2d261f;
+}
 .tl-clip--scene {
   --clip: var(--color-group-scene);
   --clip-fill: #2a2822;

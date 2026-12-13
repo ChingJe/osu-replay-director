@@ -6,6 +6,7 @@
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
 import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES } from '../clips.ts';
+import { STORYBOARD_FRAMES } from '../edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../../styles/background-limits.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
@@ -141,11 +142,27 @@ export function setClip(
           clip.style = valid('style', () => oneOf(value, 'style', FAILURE_STYLES));
         break;
       case 'dim':
+        only(
+          'a background or a storyboard clip',
+          clip.kind === 'background' || clip.kind === 'storyboard',
+          fieldName(field),
+        );
+        if (clip.kind === 'background' || clip.kind === 'storyboard') {
+          const limits = BACKGROUND_LIMITS.dim;
+          clip.dim = valid(field, () => number(value, fieldName(field), limits.min, limits.max));
+        }
+        break;
       case 'blur':
         only('a background clip', clip.kind === 'background', fieldName(field));
         if (clip.kind === 'background') {
-          const limits = BACKGROUND_LIMITS[field];
-          clip[field] = valid(field, () => number(value, fieldName(field), limits.min, limits.max));
+          const limits = BACKGROUND_LIMITS.blur;
+          clip.blur = valid(field, () => number(value, fieldName(field), limits.min, limits.max));
+        }
+        break;
+      case 'frame':
+        only('a storyboard clip', clip.kind === 'storyboard', fieldName(field));
+        if (clip.kind === 'storyboard') {
+          clip.frame = valid(field, () => oneOf(value, fieldName(field), STORYBOARD_FRAMES));
         }
         break;
       default:

@@ -7,6 +7,7 @@
 
 import { copyData } from '../../field-checks.ts';
 import { fitFades, TIME_EPSILON } from '../clips.ts';
+import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { AudioClip, ClipTransform, Link } from '../edit-timeline.ts';
 import { shapeOf, splitAnimated } from './animated.ts';
 import {
@@ -107,6 +108,14 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       const part = right as typeof clip;
       clip.duration = rel;
       part.duration = length - rel;
+      splitTransform(clip.transform, part.transform, rel);
+      break;
+    }
+    case 'storyboard': {
+      const part = right as typeof clip;
+      clip.duration = rel;
+      part.duration = length - rel;
+      part.inPoint = storyboardTime(clip, at, rate, failSpans(draft.tl));
       splitTransform(clip.transform, part.transform, rel);
       break;
     }

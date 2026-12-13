@@ -15,7 +15,12 @@ import type { Draft } from './draft.ts';
  */
 export function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
   if (clip.transform.rect !== null) return clip.transform.rect;
-  if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
+  if (
+    clip.kind === 'scene' ||
+    clip.kind === 'fail' ||
+    clip.kind === 'background' ||
+    clip.kind === 'storyboard'
+  ) {
     return REFERENCE_FRAME_RECT;
   }
   const rect = draft.ctx.resolvedRects.get(clip.kind === 'element' ? lookKey(clip) : 'playfield');

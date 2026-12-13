@@ -28,7 +28,7 @@ import { checkComponentTheme } from '../theme/theme.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { TRACK_ID } from './edit-timeline.ts';
+import { STORYBOARD_FRAMES, TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import {
@@ -161,6 +161,7 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
+  storyboard: ['duration', 'inPoint', 'dim', 'frame', 'transform'],
   playfield: ['inPoint', 'outPoint', 'look', 'transform'],
   scene: ['scene', 'styleId', 'options', 'theme', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'theme', 'duration', 'transform'],
@@ -287,6 +288,12 @@ export function checkVideoClip(
       number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
       number(fields.blur, `${path}.blur`, BACKGROUND_LIMITS.blur.min, BACKGROUND_LIMITS.blur.max);
       if (fields.colour !== null) hexColour(fields.colour, `${path}.colour`);
+      break;
+    case 'storyboard':
+      length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
+      number(fields.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+      number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
+      oneOf(fields.frame, `${path}.frame`, STORYBOARD_FRAMES);
       break;
     case 'playfield': {
       checkSourceRange(fields, path);

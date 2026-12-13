@@ -15,6 +15,7 @@ import {
   automaticCursorSizeControl,
   backdropControl,
   backgroundDimControl,
+  beatmapStoryboardControl,
   beatmapVideoControl,
   cursorSizeControl,
   ignoreBeatmapControl,
@@ -152,6 +153,7 @@ export const BUILDERS: Readonly<
   'cursor-size': { build: cursorSizeControl, off: ownSkinReason },
   'automatic-cursor-size': { build: automaticCursorSizeControl, off: ownSkinReason },
   'beatmap-video': { build: beatmapVideoControl },
+  'beatmap-storyboard': { build: beatmapStoryboardControl },
   'skip-intro': { build: skipIntroControl, off: ownSkinReason },
   'ignore-beatmap-skin': {
     build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapSkin'),

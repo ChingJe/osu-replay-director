@@ -5,7 +5,8 @@
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
-import { createFailureEffect, freezeMatrix, slowedTime } from '../src/scenes/failure-effect.ts';
+import { slowedTime } from '@ord/core/edit';
+import { createFailureEffect, freezeMatrix } from '../src/scenes/failure-effect.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const FRAME = { width: 1920, height: 1080 };

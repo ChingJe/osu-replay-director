@@ -22,6 +22,8 @@ export function clipTag(clip: Readonly<VideoClip | AudioClip>): string {
   switch (clip.kind) {
     case 'background':
       return 'BG';
+    case 'storyboard':
+      return 'SB';
     case 'playfield':
       return 'PLAY';
     case 'scene':
@@ -48,6 +50,8 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>): string {
   switch (clip.kind) {
     case 'background':
       return 'Background';
+    case 'storyboard':
+      return 'Storyboard';
     case 'playfield':
       return 'Playfield';
     case 'scene':

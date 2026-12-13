@@ -38,6 +38,8 @@ import type {
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { Container, RenderTexture } from 'pixi.js';
+import { StoryboardView } from '../../render/storyboard/storyboard-view.ts';
+import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
 import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
@@ -57,6 +59,7 @@ import type { Shot } from './shot-pool.ts';
 type BackgroundLayer = Extract<ClipLayer, { kind: 'background' }>;
 type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
 type FailLayer = Extract<ClipLayer, { kind: 'fail' }>;
+type StoryboardLayer = Extract<ClipLayer, { kind: 'storyboard' }>;
 type SceneLayer = Extract<ClipLayer, { kind: 'scene' }>;
 type ElementLayer = Extract<ClipLayer, { kind: 'element' }>;
 
@@ -77,6 +80,8 @@ export interface CompositorInput {
   readonly scenes: ReadonlyMap<string, SceneView>;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
+  /** The beatmap's storyboard; null when it has none. */
+  readonly storyboard: StoryboardSource | null;
   readonly elements: ElementLayers;
   /** What elements show where the play's result is (cards, or no play). */
   readonly result: Readonly<HudState>;
@@ -96,8 +101,12 @@ export class Compositor {
   private readonly perReference: number;
   private readonly offline = new OfflineCard();
   private readonly black = new Graphics();
+  /** The black a storyboard that replaces the background stands on. */
+  private readonly storyboardBase = new Graphics({ label: 'storyboard base' });
   /** The beatmap's picture as the background clips draw it; made on the first one. */
   private background: BackgroundView | null = null;
+  /** The storyboard's view; made on the first storyboard clip. */
+  private storyboardView: StoryboardView | null = null;
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
@@ -119,6 +128,7 @@ export class Compositor {
     this.pool = new ShotPool(input.makeShot);
     this.perReference = referenceScale(size.height);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
+    this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
     this.fallbackLook = primaryPlayfieldLook(input.timeline);
     this.readFailures(input.timeline);
   }
@@ -293,6 +303,9 @@ export class Compositor {
     switch (layer.kind) {
       case 'background':
         this.drawBackground(layer, target, canvas);
+        break;
+      case 'storyboard':
+        this.drawStoryboard(layer, target, canvas);
         break;
       case 'play':
         this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, canvas);
@@ -478,6 +491,52 @@ export class Compositor {
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
     this.kit.drawMapped([shown], map, placement.opacity, crop, target);
+  }
+
+  /** The view of the storyboard, made when first asked for; null without a storyboard. */
+  private viewOfStoryboard(): StoryboardView | null {
+    const source = this.input.storyboard;
+    if (source === null) return null;
+    this.storyboardView ??= new StoryboardView(source.storyboard, source.textures);
+    return this.storyboardView;
+  }
+
+  /** Adds to `into` the pictures the storyboard layers of `layers` show. */
+  storyboardPictures(layers: readonly ClipLayer[], into: Set<string>): void {
+    const view = this.viewOfStoryboard();
+    if (view === null) return;
+    for (const layer of layers) if (layer.kind === 'storyboard') view.picturesAt(layer.time, into);
+  }
+
+  /** The beatmap's storyboard at the layer's time, over the whole frame, dimmed and framed as its clip says. */
+  private drawStoryboard(
+    layer: StoryboardLayer,
+    target: RenderTexture | null,
+    canvas: Canvas,
+  ): void {
+    this.ensureBase(target, canvas);
+    const view = this.viewOfStoryboard();
+    if (view === null) return;
+    const wide =
+      layer.frame === '16:9' ||
+      (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
+    view.update(layer.time, this.input.size, wide ? 'wide' : 'narrow', layer.dim);
+    const { placement } = layer;
+    const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
+    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    if (this.input.storyboard?.replacesBackground !== true) {
+      this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
+      return;
+    }
+    // A storyboard that draws the background picture itself stands on black over the whole
+    // frame, as in the game. The black and the sprites make one picture first, so the clip's
+    // opacity and transform apply to them together: a half faded clip shows what is under it at
+    // half, not through the gaps between the sprites.
+    const picture = this.kit.texture('storyboard');
+    this.kit.clearTransparent(picture);
+    this.kit.draw(this.storyboardBase, picture);
+    this.kit.draw(view.display, picture);
+    this.kit.drawTexture(picture, map, placement.opacity, crop, target);
   }
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
@@ -680,8 +739,12 @@ export class Compositor {
     this.effects.clear();
     this.offline.destroy();
     this.black.destroy();
+    this.storyboardBase.destroy();
     this.solid.destroy();
     this.background?.destroy();
+    // The view's sprites only; the pictures belong to the storyboard source.
+    this.storyboardView?.destroy();
+    this.storyboardView = null;
     this.kit.destroy();
   }
 }
