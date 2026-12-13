@@ -29,6 +29,16 @@ const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
 
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
+  // The avatar rows and the cards cannot give a name of fifteen of the widest letters and a score
+  // of ten digits each more than half their size in the room of a row.
+  ...['builtin:leaderboard.avatar', 'builtin:leaderboard.card'].map((pack): Allowed => ({
+    pack,
+    rule: 'squashed',
+    a: 'name',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: NAME_SHRUNK_TO_FIT,
+  })),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-1',

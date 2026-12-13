@@ -42,7 +42,7 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * extreme data set; the pessimistic measurer also draws the seven-digit scores of the avatar
  * rows at 0.92 of their size.
  */
-const PINNED_DIGEST = '79c4a40186cca09eea57a91d901f24cc7bf635b56ba7567abfde41f05a2fcf77';
+const PINNED_DIGEST = '326a81c1d4d515f4d4829cfc5d09e1776c968cd24f059149d690039b9638a7a4';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

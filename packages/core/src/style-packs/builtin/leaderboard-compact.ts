@@ -43,9 +43,10 @@ const TEXT_ROOM = `box.width - ${ROW.padding} - ${ROW.nameX}`;
 
 /**
  * The value and its unit have at most this share of the room the row leaves the texts, so that a
- * name of the widest letters keeps more than half its size beside a score of ten digits.
+ * name of the widest letters of the real fonts (a capital W is about 0.86 of its size wide) keeps
+ * more than half its size beside a score of ten digits.
  */
-const VALUE_SHARE = 0.58;
+const VALUE_SHARE = 0.45;
 
 const VALUE = valueFit({
   size: 'var(--text)',
