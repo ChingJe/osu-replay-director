@@ -85,6 +85,8 @@
 
 /* C: a letterboxed slate with a timecode and frame corners. */
 :root[data-theme='c'] .detail__head {
+  /* As wide as the panel also where the height is held back: the ratio would make it narrower. */
+  width: 100%;
   height: auto;
   aspect-ratio: 2.39 / 1;
   max-height: 36vh;
