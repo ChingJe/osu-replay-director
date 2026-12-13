@@ -68,6 +68,15 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters is shrunk to about half its size to end before the pp, above the least a name is shrunk to; names that fit are not shrunk.',
   }),
+  {
+    pack: 'builtin:leaderboard.compact',
+    rule: 'squashed',
+    a: 'name',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason:
+      'A name of fifteen of the widest letters on a row with mods is shrunk to about half its size to end before the column of the mods, above the least a name is shrunk to; names that fit are not shrunk, and a row without mods gives the name that room.',
+  },
   ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline'], {
     rule: 'squashed',
     a: 'name',

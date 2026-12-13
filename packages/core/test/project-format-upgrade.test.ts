@@ -147,7 +147,14 @@ describe('upgrading a project written by 0.2.2', () => {
         const strip = (project: Json): Json => {
           const copy = JSON.parse(JSON.stringify(project)) as Json;
           const wipe = (options: Json): void => {
-            for (const key of [...BOARD_DATA_KEYS, 'order', 'otherRows', 'otherRowsLook', 'credit'])
+            for (const key of [
+              ...BOARD_DATA_KEYS,
+              'order',
+              'otherRows',
+              'otherRowsLook',
+              'credit',
+              'showMods',
+            ])
               delete options[key];
           };
           for (const { clip } of clipsOf(copy)) wipe(clip.options);
@@ -283,6 +290,13 @@ describe('upgrading a project written by 0.2.2', () => {
     }
   });
 
+  it('keeps a classic leaderboard of 0.2.2 without the mods it did not write', () => {
+    const upgraded = upgrade(read('project-two-leaderboards.json'));
+    const boards = clipsOf(upgraded).filter((entry) => entry.type === 'leaderboard');
+    expect(boards).toHaveLength(2);
+    for (const entry of boards) expect(entry.clip.options).toMatchObject({ showMods: false });
+  });
+
   it('lets a file that is not shaped like a project through for the checks that follow', () => {
     for (const value of [null, 'text', 7, [], { timeline: 3 }, { timeline: { video: 'x' } }]) {
       expect(() =>
@@ -335,6 +349,9 @@ describe('upgrading a layout preset saved by 0.2.2', () => {
       expect(clip.options).toMatchObject({ order: 'score', boardSize: '50', modsMode: 'replay' });
     }
     expect(layoutPreset.parts.scenes!.results[0]!.options).toMatchObject({ credit: false });
+    // The Broadcast bar did not write the mods, and keeps not writing them.
+    const bar = clips.find((clip) => clip.type === 'mapInfo')!;
+    expect(bar.options).toMatchObject({ showMods: false });
   });
 
   it('keeps no value typed for the thumbnail, which belongs to one play', () => {

@@ -148,8 +148,8 @@ const PLACES: readonly Place[] = [
     expect: [{ pack: 'builtin:leaderboard.avatar', rule: 'squashed', a: 'stats' }],
   },
   {
-    name: 'the detail of a row of the Showcase cards',
-    ids: /^detail(-follow)?$/,
+    name: 'the detail of a row of the Showcase cards (with the icons of its mods or without)',
+    ids: /^detail(-line)?(-follow)?$/,
     // The detail ends before the value (`endBefore`), so nothing runs into anything without its
     // `fitSpacing` either; the property stays because it keeps the detail drawn as it was at a wide
     // letter spacing (the frame comparison of the Showcase leaderboards holds that).

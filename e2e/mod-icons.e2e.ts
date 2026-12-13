@@ -1,8 +1,8 @@
 // End-to-end checks of the skin of the mod icons, in the running studio on a synthetic map played
 // by Auto with the mods HD and NF, and two skins made at test time (one has the icon of HD, drawn
 // with transparent edges; the other has no mod icon at all). Three places draw mod icons:
-//  - a leaderboard clip in the Arc look has a Mod icons row (and one in the Classic look has
-//    none); the clip split in two: choosing a skin for the first half changes its picture and
+//  - a leaderboard clip in the Arc look has a Mod icons row, as one in the Classic look does
+//    (every built-in leaderboard draws its rows' mods); the clip split in two: choosing a skin for the first half changes its picture and
 //    leaves the second half's picture and stored fields as they were (the other half is another
 //    clip), and the gameplay clip's skin is not followed; a skin with no mod icon says so and
 //    draws the text badges; both halves selected: the row reads Mixed when they differ, and a
@@ -255,12 +255,12 @@ describe('mod icons of the clips and the cards', () => {
     let inFirst = 0;
     let inSecond = 0;
 
-    it('is there for the Arc look and not for the Classic look, which draws no icons', async () => {
+    it('is there for the Arc look and for the Classic look', async () => {
       const [board] = boards(await savedTimeline(page));
       await edit({ op: 'setLook', clips: [board!.id], styleId: 'builtin:leaderboard.classic' });
       await clickClip(page, board!.id);
       await waitForInspector(page, [board!.id]);
-      expect(await page.locator(ROW).count()).toBe(0);
+      await page.waitForSelector(ROW);
       await edit({ op: 'setLook', clips: [board!.id], styleId: 'builtin:leaderboard.arc' });
       await waitForInspector(page, [board!.id]);
       await page.waitForSelector(ROW);

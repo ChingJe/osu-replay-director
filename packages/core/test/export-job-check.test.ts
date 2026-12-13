@@ -136,6 +136,7 @@ describe('the sample jobs', () => {
       modsSd: true,
       modsPf: true,
       scoresFrom: 'website',
+      showMods: true,
     });
     expect(options.pp).toEqual({ showFc: true });
     expect(options.keys).toEqual({ counts: true });

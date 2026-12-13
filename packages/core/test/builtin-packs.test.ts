@@ -127,6 +127,14 @@ describe('the built-in style packs', () => {
         { value: '100', label: '100' },
       ],
     };
+    // The styles that did not always write the mods (they write them unless it is off).
+    const showMods = {
+      key: 'showMods',
+      kind: 'boolean',
+      label: 'Show mods',
+      default: true,
+      help: 'Writes the mods (or draws the icons of the skin chosen under Mod icons). A row with no mods leaves no gap.',
+    };
     const following = [
       {
         key: 'listMode',
@@ -258,6 +266,7 @@ describe('the built-in style packs', () => {
         options: [
           { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
           { key: 'player', kind: 'boolean', label: 'Player name', default: true },
+          showMods,
         ],
       },
       'builtin:strainGraph.classic': { name: 'Classic', needs: ['performance'], options: [] },
@@ -273,7 +282,7 @@ describe('the built-in style packs', () => {
       'builtin:leaderboard.classic': {
         name: 'Classic',
         needs: ['performance', 'online'],
-        options: [rowsOption(5, 10, 'Rows'), sortBy, boardSize, ...following],
+        options: [rowsOption(5, 10, 'Rows'), sortBy, boardSize, ...following, showMods],
       },
       'builtin:leaderboard.compact': {
         name: 'Compact rows',
@@ -284,6 +293,7 @@ describe('the built-in style packs', () => {
           boardSize,
           ...following,
           { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
+          showMods,
         ],
       },
       'builtin:leaderboard.avatar': {
@@ -318,6 +328,7 @@ describe('the built-in style packs', () => {
             unit: 'px',
           },
           { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
+          showMods,
         ],
       },
       'builtin:health.classic': { name: 'Classic', needs: [], options: [] },

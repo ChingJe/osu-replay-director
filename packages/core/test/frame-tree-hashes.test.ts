@@ -45,9 +45,12 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * ordinary ones. Recorded again when the columns of the charts were put on whole units and the
  * columns of stacked skills came to start where the one under them ends, a column being at least
  * two units wide (the narrow skills chart of the Block results card has fewer columns): only the
- * column charts of the Block and Arcade cards changed.
+ * column charts of the Block and Arcade cards changed. Recorded again when the compact and card
+ * leaderboards and the Broadcast bar came to write the mods (`showMods`): each of their cases is
+ * hashed with it off under its old key, every one of which is as it was, and with it on under a
+ * new key ending in `|mods`; no line changed, lines were only added.
  */
-const PINNED_DIGEST = 'e272897367922d3d65184ce47198b5475ae8d322bf0b0e78f3361e734353cad0';
+const PINNED_DIGEST = '4161123b253e4d68721caba2e87e7cdae694f359a89c4e467e80e598fefce81f';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
@@ -123,7 +126,19 @@ function allHashes(): Record<string, string> {
       for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
         for (const [name, measuring] of MEASURERS) {
           const at = { ...state, measurer: measuring(theme) };
-          put(`${label}|${name}|${manifest.id}|${state.name}`, [frameIn(manifest, at, theme)]);
+          // A style that came to write the mods (`showMods`) is hashed with it off under the key
+          // it always had, which is how its frames are known to be the ones it drew before, and
+          // with it on under a key of its own.
+          const gained = manifest.params?.some((param) => param.key === 'showMods') === true;
+          const off = { ...at, params: { ...at.params, showMods: false } };
+          put(`${label}|${name}|${manifest.id}|${state.name}`, [
+            frameIn(manifest, gained ? off : at, theme),
+          ]);
+          if (gained) {
+            put(`${label}|${name}|${manifest.id}|${state.name}|mods`, [
+              frameIn(manifest, at, theme),
+            ]);
+          }
         }
       }
     }

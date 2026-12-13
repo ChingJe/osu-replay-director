@@ -18,7 +18,7 @@ import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 const SKIN = 'imported:Some skin';
 const OTHER = 'builtin:flat';
 
-/** Two leaderboards in the Arc look, a classic one, a pp counter and a results card. */
+/** Two leaderboards in the Arc look, a player box in it (it draws no icons), a pp counter and a results card. */
 function scenario(): EditTimeline {
   return timeline({
     video: [
@@ -27,7 +27,7 @@ function scenario(): EditTimeline {
         element('b', 'leaderboard', 4000, 4000, { styleId: 'builtin:leaderboard.arc' }),
       ]),
       videoTrack('plain', [
-        element('c', 'leaderboard', 0, 8000, { styleId: 'builtin:leaderboard.classic' }),
+        element('c', 'playerInfo', 0, 8000, { styleId: 'builtin:playerInfo.arc' }),
       ]),
       videoTrack('counter', [element('pp', 'pp', 0, 8000)]),
       videoTrack('cards', [scene('card', 9000, 3000, { scene: 'results' })]),
@@ -121,22 +121,25 @@ describe('setModIcons', () => {
     const set = ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN }).timeline;
     const block = ok(set, { op: 'setLook', clips: ['a'], styleId: 'builtin:leaderboard.block' });
     expect(skinOf(block.timeline, 'a')).toBe(SKIN);
+    // The classic player box draws the play's mods as icons; the Arc one does not.
     const classic = ok(block.timeline, {
       op: 'setLook',
-      clips: ['a'],
-      styleId: 'builtin:leaderboard.classic',
-    });
-    expect(skinOf(classic.timeline, 'a')).toBe(SKIN);
+      clips: ['c'],
+      styleId: 'builtin:playerInfo.classic',
+    }).timeline;
+    const icons = ok(classic, { op: 'setModIcons', clips: ['c'], skinId: SKIN }).timeline;
+    const arc = ok(icons, { op: 'setLook', clips: ['c'], styleId: 'builtin:playerInfo.arc' });
+    expect(skinOf(arc.timeline, 'c')).toBe(SKIN);
     // A style that draws no mod icons has no row, and so no way to change it.
-    expect(refused(classic.timeline, { op: 'setModIcons', clips: ['a'], skinId: OTHER })).toContain(
+    expect(refused(arc.timeline, { op: 'setModIcons', clips: ['c'], skinId: OTHER })).toContain(
       'does not draw mod icons',
     );
-    const back = ok(classic.timeline, {
+    const back = ok(arc.timeline, {
       op: 'setLook',
-      clips: ['a'],
-      styleId: 'builtin:leaderboard.hairline',
+      clips: ['c'],
+      styleId: 'builtin:playerInfo.classic',
     });
-    expect(skinOf(back.timeline, 'a')).toBe(SKIN);
+    expect(skinOf(back.timeline, 'c')).toBe(SKIN);
     const reset = ok(back.timeline, { op: 'setLook', clips: ['a'], resetOptions: true });
     expect(skinOf(reset.timeline, 'a')).toBe(SKIN);
   });

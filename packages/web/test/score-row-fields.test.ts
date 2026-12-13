@@ -284,7 +284,7 @@ describe('the fields of a row of a leaderboard', () => {
     expect(
       state.edit({ op: 'addRows', clips: [boards[0]], row: { id: 'mine', ...AT_PLAY_END } }).ok,
     ).toBe(true);
-    const off = ['avatar', 'mods', 'combo', 'misses', 'score'];
+    const off = ['avatar', 'combo', 'misses', 'score'];
     for (const row of ['s:1', 'a:mine'] as const) {
       const { lines } = rowsSection(state, [boards[0]], [row]);
       expect(fieldNames(lines), row).toEqual(ROW_FIELDS);
@@ -311,15 +311,7 @@ describe('the fields of a row of a leaderboard', () => {
     const { state, boards } = studio();
     restyle(state, boards[0], 'builtin:leaderboard.classic');
     const byPp = rowsSection(state, [boards[0]], ['s:1']).lines;
-    expect(greyed(byPp)).toEqual([
-      'avatar',
-      'grade',
-      'mods',
-      'accuracy',
-      'combo',
-      'misses',
-      'score',
-    ]);
+    expect(greyed(byPp)).toEqual(['avatar', 'grade', 'accuracy', 'combo', 'misses', 'score']);
     expect(
       state.edit({
         op: 'setLook',
@@ -328,7 +320,7 @@ describe('the fields of a row of a leaderboard', () => {
       }).ok,
     ).toBe(true);
     const byScore = rowsSection(state, [boards[0]], ['s:1']).lines;
-    expect(greyed(byScore)).toEqual(['avatar', 'grade', 'mods', 'accuracy', 'combo', 'misses']);
+    expect(greyed(byScore)).toEqual(['avatar', 'grade', 'accuracy', 'combo', 'misses']);
   });
 
   it('keeps a value typed for a greyed field, with its own reset off, and “Reset the row” clears it', () => {
@@ -625,7 +617,7 @@ describe('the fields of a row of a leaderboard', () => {
       boardOf(state, boards[0]),
     ]) as unknown as FakeElement[];
     expect(boardOf(state, boards[0]).options.order ?? 'pp').toBe('pp');
-    expect(greyed(lines)).toEqual(['avatar', 'grade', 'mods', 'accuracy', 'combo', 'misses']);
+    expect(greyed(lines)).toEqual(['avatar', 'grade', 'accuracy', 'combo', 'misses']);
   });
 
   it('has its list drawn again for the board of the first leaderboard listed, whichever clip was selected last', () => {
