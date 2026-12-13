@@ -209,7 +209,8 @@ export interface ProjectMediaClips {
  * The clips of `item` starting at video time `at`, as a new project makes them:
  * - a song from its preview point (40 % into the song without one) to its end, or from its start;
  * - the game sound and the playfield over the whole range the time line was cut from;
- * - the storyboard as long as the play, from the play's start, dimmed as the background is;
+ * - the storyboard as long as the background (the failure effect included), from the play's
+ *   start, dimmed as the background is;
  * - the background as long as the play and, for a failed play, the failure effect, as the one
  *   under the gameplay of a new project;
  * - a card as long as the rules say;
@@ -283,11 +284,20 @@ export function projectMediaClips(
         audio: [],
       };
     }
-    case 'storyboard':
+    case 'storyboard': {
+      const failed = facts.play.failTime !== null;
       return {
-        video: [storyboardClip(at, playMs, playExtent.start, params.gameplayBackground.dim)],
+        video: [
+          storyboardClip(
+            at,
+            playMs + (failed ? rules.failure.effectMs : 0),
+            playExtent.start,
+            params.gameplayBackground.dim,
+          ),
+        ],
         audio: [],
       };
+    }
     default: {
       const { style, effectMs } = rules.failure;
       // The effect holds the play of the playfield clip it follows still, drawn as that clip is.

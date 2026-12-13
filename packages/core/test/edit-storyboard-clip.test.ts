@@ -122,6 +122,28 @@ describe('placing the storyboard from Media', () => {
     expect(clip.inPoint).toBe(value.playExtent.start);
   });
 
+  it('lasts as long as the background, the failure effect included, for a failed play', () => {
+    const failed = { ...CTX, facts: facts({ failTime: 30_000 }, { hasStoryboard: true }) };
+    const placed = (item: 'storyboard' | 'background') =>
+      ok(
+        project(),
+        {
+          op: 'placeMedia',
+          item: { kind: 'project', item },
+          at: 10_000,
+          track: null,
+          params: PARAMS,
+        },
+        failed,
+      ).timeline.video.flatMap((track) => track.clips);
+    const shown = placed('storyboard').find((c) => c.kind === 'storyboard') as StoryboardClip;
+    const under = placed('background')
+      .filter((c) => c.kind === 'background')
+      .at(-1)!;
+    expect(shown.duration).toBe((under as { duration: number }).duration);
+    expect(shown.duration).toBeGreaterThan(30_000 - FACTS.play.start);
+  });
+
   it('keeps the playfield above it when the playfield track is made again', () => {
     const value = place(project()).timeline;
     expect(value.video.at(-1)!.id).not.toBe('background');

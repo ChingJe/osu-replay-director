@@ -10,6 +10,8 @@
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
 import { cardLookKey } from '../card-look.ts';
+import { failSpans, storyboardTime } from '../fail-clock.ts';
+import type { FailSpan } from '../fail-clock.ts';
 import { elementClipFile } from '../element-look.ts';
 import { lookKey } from '../clip-look.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
@@ -35,6 +37,14 @@ export function planOfSelection(
   const rate = timeline.clockRate;
   // The replay's extent: one source for what a clip reads and what a transition holds at.
   const range = timeline.playExtent;
+
+  // The failure effects a storyboard's clock follows, worked out for the first storyboard layer.
+  let spans: FailSpan[] | null = null;
+  /** The failure effects' spans, found the first time a storyboard clip needs them. */
+  const failSpansOnce = (): FailSpan[] => {
+    spans ??= failSpans(timeline);
+    return spans;
+  };
 
   /** The placement of `clip` at the frame's time. */
   const place = (clip: Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
@@ -82,7 +92,7 @@ export function planOfSelection(
           clipId: clip.id,
           track: index,
           placement: place(clip),
-          time: clip.inPoint + (time - clip.start) * rate,
+          time: storyboardTime(clip, time, rate, failSpansOnce()),
           dim: clip.dim,
           frame: clip.frame,
         };

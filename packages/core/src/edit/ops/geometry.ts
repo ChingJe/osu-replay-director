@@ -5,6 +5,7 @@
  */
 
 import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
+import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import type { ElementType } from '../../styles/element-types.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
@@ -144,7 +145,9 @@ export function trimClip(
       clip.duration = length;
       break;
     case 'storyboard':
-      if (edge === 'start') clip.inPoint += dv * rate;
+      if (edge === 'start') {
+        clip.inPoint = storyboardTime(clip, to, rate, failSpans(draft.tl));
+      }
       clip.duration = length;
       break;
     case 'scene':

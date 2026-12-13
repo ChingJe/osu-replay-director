@@ -18,7 +18,7 @@
 
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, slowedTime } from '@ord/core/edit';
 import { clampUnit } from '@ord/core';
 import type { ComponentTheme, FailureStyle, SceneData } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
@@ -103,17 +103,6 @@ export function freezeMatrix(amount: number): ColorMatrix {
     }
   }
   return matrix;
-}
-
-/** The time of the classic slow-down: speed falling linearly from the play's to 0. */
-export function slowedTime(
-  at: number,
-  progress: number,
-  effectMs: number,
-  clockRate: number,
-): number {
-  const p = clampUnit(progress);
-  return at + effectMs * clockRate * (p - (p * p) / 2);
 }
 
 /** What the effect changed on a part of the gameplay picture, to put back. */
