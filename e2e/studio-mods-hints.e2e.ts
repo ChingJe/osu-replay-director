@@ -171,7 +171,7 @@ describe('Undo in the message of a load that failed after Apply', () => {
 
   it('is not there when something else was changed after the mods', async () => {
     await failSkins(SKINS);
-    await apply(['FL']);
+    await apply(['EZ']);
     await page.waitForSelector(ERROR, { timeout: 60_000 });
     expect(await page.$(UNDO)).not.toBeNull();
     // Another step on top of the mods': the load fails again, and Undo is gone.
