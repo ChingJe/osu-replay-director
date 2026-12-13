@@ -78,6 +78,8 @@ export interface PanelContext {
   readonly rowPictures: RowPictures;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
   readonly replayMods: readonly string[];
+  /** The acronyms of the mods the play's Mods element draws (Classic is left out of a stable play). */
+  readonly drawnMods: readonly string[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */

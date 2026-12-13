@@ -103,7 +103,7 @@ Version 2 adds two things a pack may use:
   row's score should read `item.score.total`.
 - `follow`, a leaderboard that scrolls with the player's row (below).
 
-Version 3 adds four properties of a text:
+Version 3 adds five properties of a text:
 
 - `overflow`: `"ellipsis"` ends a one-line text with "…" when it is still wider than its `maxWidth`
   at its `minShrink`. It needs both of those and cannot be used on a text that wraps. The default,
@@ -117,6 +117,18 @@ Version 3 adds four properties of a text:
   usual), drawn with its own spacing, and made smaller as a whole to the width it had there: the
   look of the spacing changes, the width and the letters kept do not. It cannot be used on a text
   that wraps. Nothing makes a text smaller for its spacing unless it says `fitSpacing`.
+- `endBefore`: `{ "node": "value", "gap": 8 }` ends a one-line text before another node, as that
+  node is drawn: the text has at most the room from its own left edge to the left edge of the node
+  with that `id` (a node next to the text or under a group around it), less the gap, and is made
+  smaller as `maxWidth` does (`shrink`, `minShrink`, `overflow`) when it is wider; with a
+  `maxWidth` too, the smaller room holds. A node that is not drawn, or a text with no characters, leaves the limit out; a group counts
+  by its own place even when it is empty. The node's place is its own `x` and the place its layout
+  gives it: `translate`, `rotate` and `scale` do not count. A node left of the text leaves no room,
+  so the text is at its least size. Texts may end before each other in a chain, not in a circle, and
+  at most three groups that hold such pairs may stand inside one another. The text and the node
+  stand in the same item of a `repeat`, or both in none. `overflow: "ellipsis"` works with
+  `endBefore` in place of `maxWidth` (it still needs `minShrink`). The text needs an `id`, must be left-aligned
+  and cannot wrap.
 - `plate.slant`: a number of pixels that makes the plate behind a text a parallelogram. A slanted
   plate has square corners, and its `stroke` is drawn inside the slanted outline, as on a
   rectangular plate, with pointed corners; where the plate is narrower than the line is wide, the
@@ -141,7 +153,7 @@ A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release
 says that the pack needs a newer version.
 
 A pack that uses something its own version does not have is refused, with the version it needs:
-writing one of the four properties counts whatever its value, so `"overflow": "clip"` needs
+writing one of the five properties counts whatever its value, so `"overflow": "clip"` needs
 version 3 too. A pack of a later version than the application knows asks for a newer application.
 
 ### A leaderboard that follows the play

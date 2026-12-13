@@ -60,7 +60,7 @@
     { "name": "project-format", "folders": ["project-format"] },
     {
       "name": "layout presets and the IPC contract",
-      "folders": ["layout-presets"],
+      "folders": ["layout-presets", "style-folders"],
       "files": ["api*.ts"]
     },
     { "name": "project", "folders": ["project"] }

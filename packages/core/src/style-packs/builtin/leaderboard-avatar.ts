@@ -10,10 +10,12 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
-  SHORT_NAME,
+  NAME_TEXT,
   boardRoot,
+  endsBefore,
   rowsParam,
   valueColumn,
+  valueLimit,
 } from './leaderboard-shared.ts';
 import {
   PLACEHOLDER_TONES,
@@ -44,6 +46,10 @@ const STATS_ICON = 14;
 
 /** How much room the icons after the combo have. */
 const STATS_ICONS_ROOM = 100;
+
+/** Where the texts end on the right, and the room they have from where the name starts. */
+const TEXT_END = INNER - ROW.padding;
+const TEXT_ROOM = `${TEXT_END} - var(--nameX)`;
 
 /**
  * The combo with the icons of the row's mods after it, in place of the line with the mods
@@ -182,7 +188,7 @@ function rowChildren(): StyleNode[] {
         {
           type: 'text',
           id: 'name',
-          text: SHORT_NAME,
+          text: NAME_TEXT,
           y: 'var(--top)',
           valign: 'middle',
           font: 'theme.numbers',
@@ -190,6 +196,8 @@ function rowChildren(): StyleNode[] {
           weight: 600,
           colour: '#ffffff',
           tint: 'item.live ? #ffffff : theme.text',
+          // Ends before the value, the grade after it kept clear of it; never cut.
+          ...endsBefore('value'),
         },
         {
           type: 'text',
@@ -215,11 +223,13 @@ function rowChildren(): StyleNode[] {
       }),
       visible: 'var(--stats) and item.hasModIcons != true',
       x: 'var(--nameX)',
+      ...endsBefore('accuracy'),
     },
     statsWithIcons(),
     valueColumn({
       right: INNER - ROW.padding,
       gap: 3,
+      maxWidth: valueLimit(TEXT_ROOM),
       value: {
         type: 'text',
         text: '',
@@ -318,7 +328,7 @@ export const LEADERBOARD_AVATAR = builtinManifest({
         top: 'follow.gap.slot * var(--rowHeight)',
         width: INNER,
         height: 'var(--rowHeight)',
-        x: 'var(--avatar) ? ' + AVATAR_X + ' + var(--side) / 2 : var(--nameX)',
+        x: `var(--avatar) ? ${AVATAR_X} + var(--side) / 2 : var(--nameX)`,
         colour: 'theme.muted',
       }),
     }),

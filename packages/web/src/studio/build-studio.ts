@@ -59,6 +59,7 @@ import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import { drawnMods } from '../render/pack/mod-items.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(
@@ -460,6 +461,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
     },
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
+    drawnMods: () => {
+      const { mods, client } = config.parts().rules;
+      return drawnMods(mods, client);
+    },
     boxes: () => preview.boxes(),
     sceneData: () => preview.sceneData(),
     playhead: () => playhead.time,

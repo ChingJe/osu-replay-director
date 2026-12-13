@@ -5,9 +5,8 @@
  */
 
 import type { FontRole } from '../../../theme/theme.ts';
-import { withFontPlace } from '../../run/font-place.ts';
 import type { StyleNode } from '../../types.ts';
-import { glyphPlace } from './font-lifts.ts';
+import { glyphY } from './font-lifts.ts';
 import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
 /** The theme's font of each role, as a pack names it. */
@@ -98,7 +97,9 @@ export function setText(spec: SetText): StyleNode {
     ...boxed,
     ...spec.extra,
   };
-  return line === null ? node : withFontPlace(node, glyphPlace(whole));
+  return line === null
+    ? node
+    : { ...node, y: glyphY(spec.role, whole, node.y as number | string, spec.size) };
 }
 
 /** Where a plate's text and rule sit: a plate `height` high holds its text in the middle. */

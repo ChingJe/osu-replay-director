@@ -8,7 +8,7 @@ import type { PictureDecoder } from '../../src/render/media/asset-media.ts';
 import { pictureKey } from '../../src/render/media/pictures.ts';
 import { Application, BlurFilter, Graphics, ImageSource, Sprite, Texture } from 'pixi.js';
 import { BUILTIN_LAYOUT_PRESETS, BUILTIN_PACKS, SAMPLE_SCENE_DATA } from '@ord/core';
-import type { ComponentTheme, OptionValues, SceneData } from '@ord/core';
+import type { ComponentTheme, FontId, OptionValues, SceneData } from '@ord/core';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
@@ -40,6 +40,10 @@ export interface CardShot {
   pictures: ShotPictures;
   /** A pale background and the theme's text colours turned dark, for a look without plates. */
   bright?: boolean;
+  /** Draws all three font roles of the theme in this font (a shipped font's id). */
+  font?: FontId;
+  /** The widest contents the figures of a card can have: a five-digit combo, the lazer client, no website data. */
+  wide?: boolean;
 }
 
 declare global {
@@ -109,6 +113,14 @@ function dataOf(shot: CardShot): SceneData {
     sample.play.failed = { atMs: 58_000, fraction: 0.453 };
     if (sample.online !== null) sample.online.topPlayIndex = null;
   }
+  if (shot.wide === true) {
+    sample.play.maxCombo = 99_999;
+    sample.play.client = 'lazer';
+    // Without the website's data the row gains the `offline` figure.
+    sample.player.online = null;
+    sample.beatmap.online = null;
+    sample.online = null;
+  }
   const user = sample.player.online;
   if (shot.pictures.background !== undefined)
     sample.beatmap.backgroundUrl = 'ord://shot/background';
@@ -148,7 +160,11 @@ window.__cardShots = {
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     if (preset === undefined) throw new Error(`${shot.preset} is not a built-in layout preset`);
     // A built-in preset draws everything in one theme: the cards' is the preset's.
-    const sceneTheme = preset.parts.scenes.playerCard[0]!.theme;
+    const presetTheme = preset.parts.scenes.playerCard[0]!.theme;
+    const sceneTheme =
+      shot.font === undefined
+        ? presetTheme
+        : { ...presetTheme, fonts: { display: shot.font, body: shot.font, numbers: shot.font } };
     const data = dataOf(shot);
     // The pictures the website gives, by the name of the hash the scene data holds for them.
     const byKey = new Map<string, string>();

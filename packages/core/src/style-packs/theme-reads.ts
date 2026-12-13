@@ -85,6 +85,9 @@ const NAME_ITEMS: Readonly<Record<string, readonly ThemeItemId[]>> = Object.free
   display: ['fonts.display'],
   body: ['fonts.body'],
   numbers: ['fonts.numbers'],
+  displayFont: ['fonts.display'],
+  bodyFont: ['fonts.body'],
+  numbersFont: ['fonts.numbers'],
 });
 
 /** The items a colour or font option stands for while it holds the role `role`. */

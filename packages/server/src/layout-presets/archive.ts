@@ -182,7 +182,7 @@ export async function fileSha256(file: string): Promise<string> {
  * Writes `layoutPreset` and the files it packs (`source` names each one's file) as the `.ordlayout`
  * file `file`: streamed to a temporary file beside it, which then takes its place; nothing is left
  * behind on a failure (one that cannot be removed is reported through `warn`). NOT_FOUND when a
- * file it packs is missing.
+ * file it packs is missing. `comment` (ASCII) is kept in the archive as its comment.
  */
 export async function writeLayoutPresetArchive(
   file: string,
@@ -192,6 +192,7 @@ export async function writeLayoutPresetArchive(
     throw new OrdError('NOT_FOUND', `The style pack ${shownName(pack.id)} is not at hand.`);
   },
   warn: (message: string, error?: unknown) => void = () => {},
+  comment = '',
 ): Promise<void> {
   const target = path.resolve(file);
   // Refused before a file is made: the file would not be imported again.
@@ -225,7 +226,7 @@ export async function writeLayoutPresetArchive(
         );
       }
     }
-    await zip.finish();
+    await zip.finish(comment);
     await handle.close();
     await rename(temporary, target);
   } catch (error) {

@@ -40,7 +40,8 @@ links) and `grades.ts` and `grade-colors.ts`; `scores/` (the rows of a list of s
 changed: the rule a leaderboard's rows and a card's best scores share); `widgets/`; `scenes/`;
 `thumbnail/`; `style-packs/`; `edit/` (the time line); `export/` and `usable-encoders.ts`; and
 `project-format/` (upgrading what an earlier version stored: projects, layout presets). Above
-them come `layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and
+them come `layout-presets/`, `style-folders/` (a folder of styles as a layout preset, and the
+files a folder holds) and the IPC contract (`api*.ts`: types, constants, channel lists and
 their guards), which name each other's types, and `project/` (ids, metadata, versions and the
 `.ordproject` archive, which packs layout presets) on top. `index.ts` is the package entry and
 nothing imports it. The tiers below the contract may still import the contract, although the
@@ -66,7 +67,8 @@ stores beatmap sets, skins and replays), `assets/` (the media files a user adds)
 settings store and the check for a newer version); then `import/`, `installs/` (the local osu!
 installations), `osu-api/` and `style-packs/` (the installed style packs); then `library/`, which
 composes the model, the importer and the installations; and on top the services `performance/`,
-`export/`, `layout-presets/` and `projects/`.
+`export/`, `layout-presets/`, `projects/` and `style-folders/` (checking and packing a folder of
+styles).
 
 The modules at the top of `packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...)
 import no folder. `app-services.ts` and `index.ts` bring them together.
@@ -115,7 +117,7 @@ no folder; `main.ts` and `preload.ts` bring them together.
 Inside `web` the folders are layered too, lowest first, and a folder may import only the ones before
 it (types included): the building blocks (`render/`, `audio/`, `skin/`, `library/`, `keys/`,
 `geometry/`, `fonts/`); `prefs/`; `assets/`, `playback/` and `scenes/`; `project/` (what a project
-is and how it is stored and edited); `layout-presets/`; `export/`; then the interface: `ui/`, then
+is and how it is stored and edited); `layout-presets/`; `export/` and `style-preview/` (the page that draws a folder of styles for the command line); then the interface: `ui/`, then
 `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`, then the screens `studio/`,
 `settings/`, `shell/` and `play/`.
 

@@ -85,7 +85,63 @@ export type CliCommand =
   | { kind: 'app' }
   | { kind: 'help' }
   | { kind: 'export'; inputs: string[]; overrides: CliOverrides; json: boolean }
+  | StyleCommand
   | { kind: 'error'; message: string };
+
+/**
+ * The commands on a folder of styles. They read the folder and nothing of the application's: not
+ * the library, not the settings, and they take no part in the one-instance rule, so they run
+ * while the application is open.
+ */
+export type StyleCommand =
+  | { kind: 'style-check'; target: string; json: boolean }
+  | {
+      kind: 'style-preview';
+      target: string;
+      /** Where the pictures go; null: a folder beside the target, named after it with `-preview`. */
+      out: string | null;
+      /** Draw only the styles of this element, card or thumbnail type. */
+      only: string | null;
+      json: boolean;
+    }
+  | { kind: 'style-new'; folder: string; from: string; json: boolean }
+  | {
+      kind: 'style-pack';
+      target: string;
+      /** The file to write; null: beside the folder, named after it. */
+      out: string | null;
+      json: boolean;
+    };
+
+/** The part of `--help` about folders of styles. */
+const STYLE_USAGE = `Styles in a folder (they work while the application is open):
+  osu-replay-director --style-new <folder> --from <look|style> [--json]
+      writes a folder to start from: a built-in look (arc, block, hairline, arcade, stable-plus,
+      showcase, no-hud) or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/
+  osu-replay-director --style-check <folder|.ordstyle|.ordlayout> [--json]
+      checks it as installing would and lists every problem with its file; exit 0 when it is
+      sound, 1 when it has problems
+  osu-replay-director --style-preview <folder|.ordstyle|.ordlayout> [--out <folder>] [--only <type>] [--json]
+      draws it from made-up data with the real renderer into PNG files (the whole picture, and each
+      style by itself in a few states) and lists the texts that do not fit or overlap; --only
+      draws one type (combo, playerCard, thumbnail...); the pictures go to --out (default: a
+      folder named like the target with "-preview" added, beside it); --out must be new, empty or
+      made by an earlier run of this command
+  osu-replay-director --style-pack <folder> [--out <file>] [--json]
+      checks the folder and, when it is sound, writes the file the application installs: a
+      .ordstyle for a style folder, a .ordlayout for a look (default: beside the folder, named
+      like it); a file that this command did not make is never written over
+Exit codes of these: 0 done, 1 the style has problems, 2 wrong arguments, no such folder, or no
+display for --style-preview.
+On Linux, --style-new, --style-check and --style-pack need no display when the program is started
+with --ozone-platform=headless as its first argument (osu-replay-director --ozone-platform=headless
+--style-check <folder>); without a display and without it they say so and end with 2.
+--style-preview draws, so it needs a display: run it under xvfb-run on a machine without one.
+On Windows the program is a window program: started from a console it returns at once and prints
+nothing. Read the output with a pipe or a file (osu-replay-director.exe --style-check <folder> | more),
+and get the exit code with: start /wait "" osu-replay-director.exe --style-check <folder>
+followed by echo %ERRORLEVEL% (in PowerShell: Start-Process -Wait -PassThru).
+`;
 
 /** What `--help` prints. */
 export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>...
@@ -115,7 +171,8 @@ Exit codes: 0 done, 1 an export failed, 2 bad arguments or job file (or its repl
 is not in the library, or the layout preset cannot be read), 3 cancelled (Ctrl+C), 4 the beatmap is
 not in the library.
 On Linux without a display, run it under xvfb-run.
-`;
+
+${STYLE_USAGE}`;
 
 /** The options that take a value, by their name on the command line. */
 const VALUE_OPTIONS = [
@@ -138,7 +195,11 @@ type ValueOption = (typeof VALUE_OPTIONS)[number];
  */
 const RUNTIME_SWITCHES: readonly string[] = ['--no-sandbox', '--disable-gpu', '--enable-logging'];
 /** Families of runtime switches: `--inspect`, `--inspect-brk=…`, `--remote-debugging-port=…`, … */
-const RUNTIME_SWITCH_PREFIXES: readonly string[] = ['--inspect', '--remote-debugging-'];
+const RUNTIME_SWITCH_PREFIXES: readonly string[] = [
+  '--inspect',
+  '--remote-debugging-',
+  '--ozone-platform',
+];
 
 function isRuntimeSwitch(argument: string): boolean {
   const name = argument.split('=', 1)[0] as string;
@@ -160,6 +221,105 @@ export function applicationArguments(argv: readonly string[], defaultApp: boolea
 }
 
 class UsageError extends Error {}
+
+/** The flags that name a command on a folder of styles. */
+const STYLE_FLAGS: readonly string[] = [
+  '--style-check',
+  '--style-preview',
+  '--style-new',
+  '--style-pack',
+];
+/** The part of an argument before `=`. */
+const flagName = (argument: string): string => argument.split('=', 1)[0] as string;
+
+/** The options each command on a folder of styles takes besides its own flag. */
+const STYLE_OPTIONS: Readonly<Record<string, readonly string[]>> = {
+  '--style-check': ['json'],
+  '--style-preview': ['json', 'out', 'only'],
+  '--style-new': ['json', 'from'],
+  '--style-pack': ['json', 'out'],
+};
+
+/**
+ * Reads the arguments of `--style-check`, `--style-preview`, `--style-new` and `--style-pack`: the flag takes the
+ * path it works on (`--style-check <path>` or `--style-check=<path>`), and the options of its own
+ * command follow. Paths are made absolute against `cwd`.
+ */
+function parseStyleArgs(argv: readonly string[], cwd: string): CliCommand {
+  try {
+    const modes = argv.filter((argument) => STYLE_FLAGS.includes(flagName(argument)));
+    if (modes.length > 1 || argv.some((argument) => flagName(argument) === '--export')) {
+      throw new UsageError(
+        'Give one command: --export, --style-check, --style-preview, --style-new or --style-pack.',
+      );
+    }
+    const mode = flagName(modes[0] as string);
+    const allowed = STYLE_OPTIONS[mode] as readonly string[];
+    const values = new Map<string, string>();
+    let json = false;
+    let target: string | undefined;
+    for (let index = 0; index < argv.length; index++) {
+      const argument = argv[index] as string;
+      if (isRuntimeSwitch(argument)) continue;
+      if (!argument.startsWith('--')) {
+        throw new UsageError(
+          `"${argument}" is not an option of ${mode}. Give the path after the flag.`,
+        );
+      }
+      const equals = argument.indexOf('=');
+      const name = argument.slice(2, equals === -1 ? undefined : equals);
+      const isMode = `--${name}` === mode;
+      if (!isMode && !allowed.includes(name)) {
+        throw new UsageError(
+          STYLE_FLAGS.includes(`--${name}`) || name === 'export'
+            ? 'Give one command: --export, --style-check, --style-preview, --style-new or --style-pack.'
+            : `--${name} is not an option of ${mode}.`,
+        );
+      }
+      if (name === 'json') {
+        if (equals !== -1) throw new UsageError('--json takes no value.');
+        json = true;
+        continue;
+      }
+      let value: string | undefined;
+      if (equals !== -1) {
+        value = argument.slice(equals + 1);
+      } else {
+        value = argv[index + 1];
+        index++;
+        if (value?.startsWith('--')) {
+          throw new UsageError(
+            `--${name} needs a value (write --${name}=${value} for one starting with --).`,
+          );
+        }
+      }
+      if (value === undefined || value === '') throw new UsageError(`--${name} needs a value.`);
+      if (isMode) target = path.resolve(cwd, value);
+      else if (values.has(name)) throw new UsageError(`--${name} is given twice.`);
+      else values.set(name, name === 'out' ? path.resolve(cwd, value) : value);
+    }
+    if (target === undefined) throw new UsageError(`${mode} needs a path.`);
+    if (mode === '--style-check') return { kind: 'style-check', target, json };
+    if (mode === '--style-preview') {
+      return {
+        kind: 'style-preview',
+        target,
+        out: values.get('out') ?? null,
+        only: values.get('only') ?? null,
+        json,
+      };
+    }
+    if (mode === '--style-pack') {
+      return { kind: 'style-pack', target, out: values.get('out') ?? null, json };
+    }
+    const from = values.get('from');
+    if (from === undefined) throw new UsageError('--style-new needs --from <look or style>.');
+    return { kind: 'style-new', folder: target, from, json };
+  } catch (error) {
+    if (error instanceof UsageError) return { kind: 'error', message: error.message };
+    throw error;
+  }
+}
 
 function optionOf<T extends string | number>(
   option: ValueOption,
@@ -256,6 +416,10 @@ function checkCombination(overrides: CliOverrides): void {
  * (any case). Paths are made absolute against `cwd`.
  */
 export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
+  const styleFlags = argv.filter((argument) => STYLE_FLAGS.includes(flagName(argument)));
+  if (styleFlags.length > 0) {
+    return argv.includes('--help') ? { kind: 'help' } : parseStyleArgs(argv, cwd);
+  }
   // Anything else on an ordinary start (Chromium's switches, a file the system passed) is left
   // to the application.
   if (!argv.includes('--export') && !argv.includes('--help')) return { kind: 'app' };

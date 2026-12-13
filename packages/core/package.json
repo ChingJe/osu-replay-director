@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./edit": "./src/edit/index.ts"
+    "./edit": "./src/edit/index.ts",
+    "./style-folders": "./src/style-folders/index.ts",
+    "./style-commands": "./src/style-folders/commands-index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"

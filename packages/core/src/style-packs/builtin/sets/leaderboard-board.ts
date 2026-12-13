@@ -51,25 +51,6 @@ export const TOTAL_SCORE =
   "{item.score.total == null ? '—' : item.score.total >= 999500000 ? fixed(item.score.total / 1000000000, 2) + 'B' : item.score.total >= 99950000 ? fixed(item.score.total / 1000000, 0) + 'M' : fixed(item.score.total / 1000000, 1) + 'M'}";
 
 /**
- * A name as the rows write it. Usernames have at most 15 characters and are fitted by width (see
- * `nameFit`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
- */
-export const NAME_TEXT = '{ellipsis(item.name, 16)}';
-
-/**
- * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
- * so that a name of wide letters ends before the pp instead of running into it, and a name that
- * fits is written whole.
- */
-export function nameFit(room: number | string): {
-  readonly maxWidth: number | string;
-  readonly shrink: 'both';
-  readonly minShrink: number;
-} {
-  return { maxWidth: room, shrink: 'both', minShrink: 0.4 };
-}
-
-/**
  * The room a pp of at most four digits takes (with the thousands separator), whose text is `size`
  * px high (with its `pp` unit when `unit`), so that a name before it can be fitted to what is
  * left. A wide font's digits take about 2.9 times the size, so that is what a pp without its
