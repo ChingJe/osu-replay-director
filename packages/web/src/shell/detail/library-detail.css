@@ -348,8 +348,15 @@
   width: var(--w);
   height: 100%;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) var(--star-bar-ink-share));
+  background: var(--sc);
   transition: width 600ms var(--ease-emphasis);
+}
+
+/* The bright colours of a beatmap's stars glow on a light page: in the light mode the bars use a
+   deeper one (the badges keep the bright one). */
+:root[data-mode='light'] .attr__bar i,
+:root[data-mode='light'] .difficulty-row::before {
+  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) 32%);
 }
 
 .detail__body {
@@ -405,7 +412,7 @@
   bottom: 7px;
   width: 4px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) var(--star-bar-ink-share));
+  background: var(--sc);
 }
 
 .difficulty-row:hover {

@@ -61,7 +61,7 @@
   margin-left: -4.5px;
   box-sizing: border-box;
   border: var(--border-handle);
-  background: var(--color-text);
+  background: var(--color-fade-handle);
   cursor: ew-resize;
 }
 .tl-fade:hover {

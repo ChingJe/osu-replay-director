@@ -2,6 +2,8 @@
  * The two modes in `ui/tokens.css`: which tokens differ between them and where each value
  * comes from, and the dark regions, which keep the dark colours of their theme in the light mode.
  */
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lightDarkPairs, pickScheme } from './light-dark.ts';
 import tokensSource from '../src/ui/tokens.css?raw';
@@ -145,6 +147,16 @@ describe('the tokens of the two modes', () => {
       ['rgba(1, 2, 3, 0.4)', '#fff'],
     ]);
     expect(lightDarkPairs('#fff')).toEqual([]);
+  });
+});
+
+describe('the build of the stylesheets', () => {
+  it('targets a Chromium that has light-dark(), which a lower target would rewrite', () => {
+    // Rewritten, a token resolves where it is declared, so the dark regions would show light colours.
+    const config = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+    const target = /LIGHT_DARK_CSS_TARGET = 'chrome(\d+)'/.exec(config);
+    expect(Number(target?.[1])).toBeGreaterThanOrEqual(123);
+    expect(config).toContain('cssTarget: LIGHT_DARK_CSS_TARGET');
   });
 });
 
