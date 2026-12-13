@@ -136,6 +136,8 @@ export function clipName(clip: Readonly<AnyClip>): string {
       return 'Song';
     case 'media':
       return clip.source.asset.name;
+    case 'storyboardAudio':
+      return 'Storyboard sounds';
   }
 }
 

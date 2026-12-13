@@ -2,7 +2,8 @@
  * The beatmap's storyboard in a project that is new: with the setting on and a storyboard in the
  * beatmap, a clip of the part behind the objects is put on its own track, above the background and
  * the beatmap's video and under the playfield, and one of the part in front of them right above
- * the playfield, each when the beatmap has it, from where the play starts. The project is as it
+ * the playfield, each when the beatmap has it, and a sound clip of its samples on an audio track
+ * of its own when it has any, from where the play starts. The project is as it
  * was when the beatmap has none; a project that exists is never touched (Media › Project adds it
  * there).
  *

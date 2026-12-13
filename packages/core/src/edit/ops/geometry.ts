@@ -26,8 +26,8 @@ export function refuseClip(draft: Draft, clip: Readonly<AnyClip>, role: Role, te
 }
 
 /**
- * Source ms a clip plays per video ms: the play's rate for the play and the song at its speed,
- * the speed of a file's clip, else 1.
+ * Source ms a clip plays per video ms: the play's rate for the play, the storyboard's sounds and
+ * the song at its speed, the speed of a file's clip, else 1.
  */
 export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
   switch (clip.kind) {
@@ -41,6 +41,8 @@ export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
       return clip.replay === null ? clip.media.speed : clockRate;
     case 'media':
       return clip.speed;
+    case 'storyboardAudio':
+      return clockRate;
     default:
       return 1;
   }
@@ -145,6 +147,7 @@ export function trimClip(
       clip.duration = length;
       break;
     case 'storyboard':
+    case 'storyboardAudio':
       if (edge === 'start') {
         const inPoint = storyboardTime(clip, to, rate, failSpans(draft.tl));
         if (Math.abs(inPoint) > MAX_SOURCE_MS) {

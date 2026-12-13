@@ -13,7 +13,8 @@
  *   on the effects' level. A failure item (`kind: 'fail'`) plays the song only, winding down
  *   when the schedule says so.
  * - **songs** play the song from their `from` at rate 1 (`normal`) or the play's speed.
- * - **one-shots**: the failsound plays the skin's file.
+ * - **one-shots**: the failsound plays the skin's file; a storyboard's sample the file it names
+ *   (`storyboardSample`), at the schedule's rate (its pitch moving with it).
  * - **media**: a file's sound from `inPoint`, ramping over 40 ms (`MEDIA_FADE_MS`) at its own
  *   start and stop, inside the part that sounds.
  *
@@ -50,6 +51,12 @@ export interface SampleSet {
   samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
   /** The URL of the `failsound`, or null. */
   failSound: string | null;
+  /**
+   * The URL of the file a storyboard's sample (its path as the storyboard writes it) plays: the
+   * beatmap folder's, else this skin's or the built-in skin's (`storyboardSampleUrl`); null when
+   * none has it. "Ignore beatmap hitsounds" does not touch it.
+   */
+  storyboardSample(path: string): string | null;
   /**
    * The same two with the beatmap folder's samples left out (the skin's only): what a game sound
    * clip that ignores the beatmap's hit sounds plays.
@@ -250,14 +257,21 @@ export function planMix(sources: MixSources): MixPlan {
   }
   for (const shot of schedule.oneShots) {
     const set = sampleSetOf(sources, shot.skinId);
-    const failSound = shot.ignoreBeatmapHitsounds ? set.skinOnly.failSound : set.failSound;
-    if (failSound !== null) {
+    const url =
+      shot.sample === 'failsound'
+        ? shot.ignoreBeatmapHitsounds
+          ? set.skinOnly.failSound
+          : set.failSound
+        : set.storyboardSample(shot.sample.storyboard);
+    if (url !== null) {
       sounds.push({
         track: shot.track,
         at: shot.at,
-        sample: failSound,
+        sample: url,
         level: scaled(shot.level),
         ...(shot.offset > 0 ? { offset: shot.offset } : {}),
+        ...(shot.rate !== undefined && shot.rate !== 1 ? { rate: shot.rate } : {}),
+        ...(shot.sample === 'failsound' ? {} : { storyboard: true as const }),
       });
     }
   }

@@ -59,9 +59,11 @@ export interface StoryboardStart {
 
 /**
  * The new project's time line with the storyboard clips put in, and the edit's name; null when the
- * setting is off, the beatmap has no storyboard to draw or the clips do not fit. A clip of the
- * part behind the objects and one of the part in front of them, each when the beatmap has it,
- * placed as Media places them: linked, the front one right above the play.
+ * setting is off, the beatmap has no storyboard to draw or play or the clips do not fit. A clip of
+ * the part behind the objects and one of the part in front of them, each when the beatmap has it,
+ * and a sound clip of its samples when it has any, placed as Media places them: linked, the front
+ * one right above the play, the sound on a track of its own. An export job's new project and the
+ * studio's take the same clips from here.
  */
 export function timelineWithStoryboard(
   start: StoryboardStart,

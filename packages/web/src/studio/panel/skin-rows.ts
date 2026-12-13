@@ -10,7 +10,12 @@
 
 import type { SkinInfo } from '@ord/core';
 import { primaryPlayfieldLook } from '@ord/core/edit';
-import type { ElementClip, GameplayAudioClip, PlayfieldLook } from '@ord/core/edit';
+import type {
+  ElementClip,
+  GameplayAudioClip,
+  PlayfieldLook,
+  StoryboardAudioClip,
+} from '@ord/core/edit';
 import { panelSkinOf } from '../../project/skin-selection.ts';
 import type { PanelSkin, SelectionSkin } from '../../project/skin-selection.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -46,6 +51,8 @@ const CLIP_SKIN_TIP =
   'The skin this clip draws with. It is this clip’s own; to change other clips too, select them together.';
 const GAME_SOUND_SKIN_TIP =
   'The skin whose hit sounds and effects this clip plays. It is this clip’s own; it changes with the clip it is linked to (Alt-click selects one clip).';
+const STORYBOARD_SOUND_SKIN_TIP =
+  'The skin a sample the beatmap’s folder lacks is taken from. It is this clip’s own.';
 const SELECTION_SKIN_TIP =
   'The skin every selected clip that has one draws or plays with. Mod icons are chosen on their own row.';
 
@@ -256,17 +263,24 @@ function ignoreRow(state: StudioState, ids: string[], shown: boolean | null): HT
   return shown === null ? markMixed(line) : withTip(line, tip);
 }
 
-/** The `Skin` row of the game sound clips `clips`: the skin whose sounds they play (and that of the clips of their link). */
+/**
+ * The `Skin` row of the game sound clips `clips`: the skin whose sounds they play (and that of the
+ * clips of their link); or of a storyboard's sounds: the skin a sample is taken from when the
+ * beatmap's folder lacks it.
+ */
 export function gameSoundSkinRow(
   ctx: PanelContext,
-  clips: readonly GameplayAudioClip[],
+  clips: readonly (GameplayAudioClip | StoryboardAudioClip)[],
 ): HTMLElement {
   const { state } = ctx;
   const panel = panelSkin(
     state,
     clips.map((clip) => clip.id),
   );
-  return skinPicker(panel.skinId, 'skin', GAME_SOUND_SKIN_TIP, (skinId) => {
+  const tip = clips.every((clip) => clip.kind === 'storyboardAudio')
+    ? STORYBOARD_SOUND_SKIN_TIP
+    : GAME_SOUND_SKIN_TIP;
+  return skinPicker(panel.skinId, 'skin', tip, (skinId) => {
     void state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId });
   });
 }

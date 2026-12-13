@@ -30,6 +30,7 @@ import { decode, sampleUrls } from '../../export/export-audio.ts';
 import { loadSoundSkin } from '../../playback/load.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
+import { StoryboardMemory } from './storyboard-memory.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { MeasureChunk } from './audio-protocol.ts';
@@ -145,6 +146,8 @@ export class PreviewMix {
   private generation = 0;
   /** The files being decoded or decoded, by key: a mixing given up leaves its files for the next. */
   private readonly decoded = new Map<string, Promise<Pcm | null>>();
+  /** The decoded files of the storyboard's samples, counted against the media memory. */
+  private readonly storyboardMemory = new StoryboardMemory();
   /** The digests of the files the plans play from, by URL, read once. */
   private readonly digests = new Map<string, Promise<string>>();
 
@@ -223,6 +226,7 @@ export class PreviewMix {
     this.tracker.dispose();
     // The files the sounds were read from, and the windows read of them.
     closeMedia(this.media);
+    this.storyboardMemory.release();
   }
 
   /**
@@ -725,9 +729,15 @@ export class PreviewMix {
       mapLimit(wanted, DECODES_AT_ONCE, (key) => this.decodeOnce(key)),
     ]);
     const samples: [string, Pcm][] = [];
+    const storyboard = new Set(
+      plans.flatMap((plan) => plan.sounds.filter((cue) => cue.storyboard).map((cue) => cue.sample)),
+    );
     wanted.forEach((key, i) => {
       const pcm = decoded[i];
-      if (pcm !== null && pcm !== undefined) samples.push([key, pcm]);
+      if (pcm !== null && pcm !== undefined) {
+        samples.push([key, pcm]);
+        if (storyboard.has(key)) this.storyboardMemory.count(key, pcm);
+      }
     });
     // The sounds read a window at a time go to the worker as windows (`fillWindows`), not whole.
     const whole = [...media].filter(

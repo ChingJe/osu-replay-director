@@ -86,6 +86,7 @@ function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixS
     samplesOf,
     speed: { rate: 1.5, pitch: 1 },
     failSound: 'failsound',
+    storyboardSample: (path) => `storyboard:${path}`,
     skinOnly: { samplesOf, failSound: 'failsound' },
     files: new Map(),
     ...extra,
@@ -224,6 +225,7 @@ describe('planMix', () => {
         { url: `${skin}:${samplesOf(action)[0]!.url}`, gain: 1 },
       ],
       failSound: `${skin}:fail`,
+      storyboardSample: (path: string) => `${skin}:${path}`,
       skinOnly: {
         samplesOf: (action: MixSoundAction) => [
           { url: `${skin}-only:${samplesOf(action)[0]!.url}`, gain: 1 },
@@ -506,5 +508,72 @@ describe('planMix determinism', () => {
     cut.forEach((sound, index) => {
       expect(sound.at).toBeCloseTo(inside[index]!.at - start, 6);
     });
+  });
+});
+
+describe("planMix: the storyboard's sounds", () => {
+  /** A schedule of one storyboard sample, and the failsound of a game sound clip that ignores the beatmap's hit sounds. */
+  function oneShots(): AudioSchedule {
+    const shot = {
+      track: 't',
+      duration: 0,
+      level: { constant: 0.4, curves: [] },
+      skinId: 'builtin:neon',
+    };
+    return {
+      durationMs: 5000,
+      gameplay: [],
+      songs: [],
+      media: [],
+      oneShots: [
+        {
+          ...shot,
+          at: 1000,
+          offset: 30,
+          sample: { storyboard: 'sb/boom.wav' },
+          rate: 1.5,
+          ignoreBeatmapHitsounds: false,
+        },
+        { ...shot, at: 2000, offset: 0, sample: 'failsound', ignoreBeatmapHitsounds: true },
+      ],
+    };
+  }
+  const named = (skin: string) => ({
+    loops: [],
+    samplesOf,
+    failSound: `${skin}:fail`,
+    storyboardSample: (path: string) => (path === 'sb/missing.wav' ? null : `${skin}:${path}`),
+    skinOnly: { samplesOf, failSound: `${skin}-only:fail` },
+  });
+
+  it("plays the file the clip's skin finds for it, at the schedule's rate", () => {
+    const plan = planMix(
+      sources(oneShots(), { sounds: [], skins: new Map([['builtin:neon', named('neon')]]) }),
+    );
+    expect(plan.sounds).toEqual([
+      {
+        track: 't',
+        at: 1000,
+        sample: 'neon:sb/boom.wav',
+        level: { constant: 0.4, curves: [] },
+        offset: 30,
+        rate: 1.5,
+        storyboard: true,
+      },
+      // The failsound keeps what it had: no rate, and the skin's own file.
+      { track: 't', at: 2000, sample: 'neon-only:fail', level: { constant: 0.4, curves: [] } },
+    ]);
+  });
+
+  it('plays nothing for a sample no place has', () => {
+    const schedule = oneShots();
+    const missing = {
+      ...schedule,
+      oneShots: [{ ...schedule.oneShots[0]!, sample: { storyboard: 'sb/missing.wav' } }],
+    };
+    const plan = planMix(
+      sources(missing, { sounds: [], skins: new Map([['builtin:neon', named('neon')]]) }),
+    );
+    expect(plan.sounds).toEqual([]);
   });
 });

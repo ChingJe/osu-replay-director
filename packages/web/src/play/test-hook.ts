@@ -7,7 +7,8 @@
 
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
 import type { BoardQuery, GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
-import type { TimelineEdit } from '@ord/core/edit';
+import { audioSchedule } from '@ord/core/edit';
+import type { AudioSchedule, EditContext, EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/live-text.ts';
@@ -156,4 +157,27 @@ export function exposeScenesHook(scenes: { playScenes(): Promise<object | null> 
 export function exposeEditHook(apply: (edit: TimelineEdit) => string | null): void {
   if (!__ORD_TEST_HOOKS__) return;
   window.__ordTestEdit = apply;
+}
+
+/**
+ * Exposes the audio schedule of the open project's time line as `window.__ordTestSchedule`, the
+ * whole video without solo, as the export plans it: what a sound clip plays when, which a picture
+ * cannot show. Null when no project is open. Does nothing outside test builds.
+ */
+export function exposeScheduleHook(
+  open: () => { timeline: EditTimeline; editContext(): EditContext } | null,
+  frameMs: () => number,
+): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  window.__ordTestSchedule = (): AudioSchedule | null => {
+    const state = open();
+    if (state === null) return null;
+    return audioSchedule(state.timeline, state.editContext().facts, {
+      preview: false,
+      solo: new Set(),
+      range: null,
+      offline: new Set(),
+      frameMs: frameMs(),
+    });
+  };
 }

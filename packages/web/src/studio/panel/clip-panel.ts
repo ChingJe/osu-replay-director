@@ -10,6 +10,7 @@ import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
 import type {
   ClipPlace,
   ElementClip,
+  StoryboardAudioClip,
   StoryboardFrameChoice,
   TimelineEdit,
   VideoClip,
@@ -280,10 +281,10 @@ function storyboardRows(
   return rows;
 }
 
-/** The length field of a failure effect, a background or a storyboard clip (a card's length is dragged, see `sceneRows`). */
+/** The length field of a failure effect, a background or a storyboard clip, its sounds' too (a card's length is dragged, see `sceneRows`). */
 function lengthRow(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'fail' | 'background' | 'storyboard' }>,
+  clip: Extract<VideoClip, { kind: 'fail' | 'background' | 'storyboard' }> | StoryboardAudioClip,
 ): HTMLElement {
   const { state } = ctx;
   const trim = (seconds: number): TimelineEdit => ({
@@ -371,6 +372,8 @@ function audioRows(
   if (clip.kind === 'gameplayAudio') {
     rows.push(...stemRows(ctx, [clip]), hitsoundsRow(ctx, [clip]), gameSoundSkinRow(ctx, [clip]));
   }
+  if (clip.kind === 'storyboardAudio')
+    rows.push(lengthRow(ctx, clip), gameSoundSkinRow(ctx, [clip]));
   if (clip.kind === 'media') {
     rows.push(
       ...inPointRows(

@@ -119,6 +119,15 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       splitTransform(clip.transform, part.transform, rel);
       break;
     }
+    case 'storyboardAudio': {
+      const sound = right as typeof clip;
+      const cut = storyboardTime(clip, at, rate, failSpans(draft.tl));
+      clip.duration = rel;
+      sound.duration = length - rel;
+      sound.inPoint = cut;
+      splitVolume(clip, sound, cut);
+      break;
+    }
     case 'scene': {
       const card = right as typeof clip;
       clip.duration = rel;
