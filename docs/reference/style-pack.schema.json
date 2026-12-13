@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow, textEdge and fitSpacing of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow, textEdge, fitSpacing and endBefore of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
       "enum": [1, 2, 3]
     },
     "id": {
@@ -1291,6 +1291,16 @@
         "fitSpacing": {
           "$ref": "#/$defs/num",
           "description": "The letter spacing the text's room was left for: pixels, or an amount in em (\"0.1em\" is a tenth of the text's size). A text whose letterSpacing (its own or inherited) is no wider than this is drawn as if it had not said so. At a wider spacing the text is laid out at fitSpacing (maxWidth, shrink, minShrink and overflow decide how much it shrinks and which letters it keeps, as they always do), then drawn with its real spacing and made smaller as a whole, in both directions, to the width it had there: a wider spacing changes the look of the text, not its width, and cuts no more letters. The line height and the text's plate follow the smaller text; the text stays held by its align, valign and textEdge. There is no least scale. Without fitSpacing nothing makes a text smaller for its spacing. It cannot be used on a text that wraps, because its lines break at the spacing they are drawn with. Needs formatVersion 3."
+        },
+        "endBefore": {
+          "description": "Ends the text before another node, as that node is drawn: the text has at most the room from its own left edge to the left edge of the node named by node (an id of a node next to it or under a group around it), less gap pixels (default 0), and is made smaller by what maxWidth, shrink and minShrink say when it is wider (with a maxWidth too, the smaller room holds). A node that is not drawn, or draws no text, leaves the limit out. Texts may end before each other in a chain, never in a circle. The text needs an id, must be on one line (no wrap) and aligned left. Needs formatVersion 3.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node"],
+          "properties": {
+            "node": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+            "gap": { "$ref": "#/$defs/num" }
+          }
         },
         "bleed": {
           "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",

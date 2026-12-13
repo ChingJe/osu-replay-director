@@ -28,6 +28,7 @@ import {
 import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
+import { checkEndBeforeLinks } from './validate-end-before.ts';
 import { NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
 
@@ -105,6 +106,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'overflow',
     'textEdge',
     'fitSpacing',
+    'endBefore',
     'lineHeight',
     'bleed',
     'plate',
@@ -165,6 +167,7 @@ export function checkRoot(context: PackContext, root: unknown): number {
   root.forEach((node, index) => {
     primitives += checkNode(context, node, `root[${index}]`, place, budget);
   });
+  checkEndBeforeLinks(context, root);
   if (budget.nodes > STYLE_PACK_LIMITS.nodes) {
     context.report('root', `has ${budget.nodes} nodes, more than ${STYLE_PACK_LIMITS.nodes}`);
   }

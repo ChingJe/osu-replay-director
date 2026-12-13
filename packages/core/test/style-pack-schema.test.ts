@@ -104,11 +104,17 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
-  it('says of each of the four that it needs version 3', () => {
+  it('says of each of the five that it needs version 3', () => {
     const text = ((SCHEMA.$defs as Json)['node-text'] as { properties: Record<string, Json> })
       .properties;
     const plate = (text.plate as { properties: Record<string, Json> }).properties;
-    for (const property of [text.overflow, text.textEdge, text.fitSpacing, plate.slant]) {
+    for (const property of [
+      text.overflow,
+      text.textEdge,
+      text.fitSpacing,
+      text.endBefore,
+      plate.slant,
+    ]) {
       expect(property?.description).toContain('Needs formatVersion 3');
     }
     expect(plate.slant!.description).toContain('A stroke on a slanted plate');

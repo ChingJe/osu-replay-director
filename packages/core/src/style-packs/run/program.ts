@@ -68,6 +68,16 @@ export interface CompiledNode {
   } | null;
   /** `text` of an application's own pack: where it sits for the font it is drawn in. */
   readonly place: FontPlace | null;
+  /** `text`: the node it ends before (its id) and the gap kept before it; null without one. */
+  readonly endBefore: { readonly node: string; readonly gap: Evaluator } | null;
+  /**
+   * The texts under this node that end before a node that is also under it (the lowest node that
+   * holds both takes them): their room is worked out from the node as drawn, so the node is drawn
+   * once to know it and again with the room (see `end-before.ts`).
+   */
+  limits: readonly CompiledNode[];
+  /** `text` with `endBefore`: the gap of the row layout it stands in (the texts after it keep their place); null outside a row. */
+  rowGap: number | null;
   /** `repeat`. */
   readonly repeat: {
     /** The list the items are of; null with `count`. */
@@ -334,6 +344,7 @@ class Builder {
       'item',
       'key',
       'move',
+      'endBefore',
       'points',
       'pointX',
       'pointY',
@@ -365,6 +376,9 @@ class Builder {
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,
       place: fontPlaceOf(source),
+      endBefore: this.#endBefore(source),
+      limits: [],
+      rowGap: null,
       layout:
         layout === undefined
           ? null
@@ -372,6 +386,12 @@ class Builder {
       repeat: source.type === 'repeat' ? this.#repeat(source) : null,
       points: source.type === 'polygon' ? this.#points(source) : null,
     };
+  }
+
+  #endBefore(source: StyleNode): CompiledNode['endBefore'] {
+    const written = source.endBefore as { node: string; gap?: string | number } | undefined;
+    if (written === undefined || source.type !== 'text') return null;
+    return { node: written.node, gap: this.#evaluator(written.gap ?? 0) };
   }
 
   #template(source: string): (string | Evaluator)[] {
@@ -548,13 +568,42 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
     vars.set(name, builder.expression(source));
   }
   const follow = builder.follow();
+  const root = manifest.root.map((node) => builder.node(node));
+  for (const node of root) linkLimits(node, null);
   return {
     manifest,
-    root: manifest.root.map((node) => builder.node(node)),
+    root,
     vars,
     keyframes: builder.keyframes(manifest.keyframes),
     values: [...builder.values].sort(),
     needsPlay: builder.usesPlay,
     follow,
   };
+}
+
+/** What is under a node: the ids of its nodes, and the texts still waiting for the node they end before. */
+interface Under {
+  readonly ids: Set<string>;
+  waiting: CompiledNode[];
+}
+
+/**
+ * Gives each text with `endBefore` to the lowest node that holds it and the node it names, as
+ * that node's `limits`, and notes the gap of the row layout the text stands in.
+ */
+function linkLimits(node: CompiledNode, parent: CompiledNode | null): Under {
+  const under: Under = { ids: new Set(), waiting: [] };
+  for (const child of node.repeat === null ? node.children : [node.repeat.item]) {
+    const found = linkLimits(child, node);
+    for (const id of found.ids) under.ids.add(id);
+    under.waiting.push(...found.waiting);
+  }
+  if (node.endBefore !== null) {
+    node.rowGap = parent?.layout?.direction === 'row' ? parent.layout.gap : null;
+    under.waiting.push(node);
+  }
+  node.limits = under.waiting.filter((text) => under.ids.has(text.endBefore!.node));
+  under.waiting = under.waiting.filter((text) => !under.ids.has(text.endBefore!.node));
+  if (node.id !== null) under.ids.add(node.id);
+  return under;
 }

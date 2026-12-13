@@ -123,19 +123,26 @@ describe('the generated catalogue reference', () => {
     expect(text).toContain('the pack is written for, from 1 to 3.');
     const added = text.split('\n').find((line) => line.startsWith('- Version 3 adds'));
     expect(added).toBeDefined();
-    for (const name of ['`overflow`', '`textEdge`', '`fitSpacing`', '`slant`', '`plate`']) {
+    for (const name of [
+      '`overflow`',
+      '`textEdge`',
+      '`fitSpacing`',
+      '`endBefore`',
+      '`slant`',
+      '`plate`',
+    ]) {
       expect(added, name).toContain(name);
     }
   });
 
   it('is told of in the guide to writing a pack, with the version that has it', () => {
     const guide = readFileSync(GUIDE, 'utf8').replace(/\r\n/g, '\n');
-    expect(guide).toContain('Version 3 adds four properties of a text:');
+    expect(guide).toContain('Version 3 adds five properties of a text:');
     const item = guide.split('\n- ').find((entry) => entry.startsWith('`fitSpacing`'));
     expect(item).toBeDefined();
     expect(item).toContain('letterSpacing');
     expect(item!.replace(/\s+/g, ' ')).toContain('cannot be used on a text that wraps');
-    expect(guide).toContain('writing one of the four properties counts whatever its value');
+    expect(guide).toContain('writing one of the five properties counts whatever its value');
   });
 
   it('is the page of the site too: the site includes this file and holds no copy of its own', () => {
