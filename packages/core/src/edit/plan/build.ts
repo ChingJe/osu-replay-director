@@ -76,6 +76,16 @@ export function planOfSelection(
           blur: clip.blur,
           colour: clip.colour,
         };
+      case 'storyboard':
+        return {
+          kind: 'storyboard',
+          clipId: clip.id,
+          track: index,
+          placement: place(clip),
+          time: clip.inPoint + (time - clip.start) * rate,
+          dim: clip.dim,
+          frame: clip.frame,
+        };
       case 'playfield': {
         const session = replaySession(replayClipOrigin(clip, rate));
         const layer: PlayLayer = {

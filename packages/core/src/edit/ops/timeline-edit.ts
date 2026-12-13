@@ -28,6 +28,7 @@ import type {
   Vec2,
   VideoClip,
   VideoTransition,
+  StoryboardFrameChoice,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
 import type { AssetRef } from '../../asset-refs.ts';
@@ -69,7 +70,7 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
  * shows (`source`: the replay from where the playfield is, or the result), its fades
  * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
  * clip's gain, a looping sound, a failure effect's style, a background clip's dimming
- * and blur.
+ * and blur, a storyboard clip's dimming and frame.
  */
 export interface ClipPatch {
   name?: string | null;
@@ -81,6 +82,8 @@ export interface ClipPatch {
   style?: FailClip['style'];
   dim?: number;
   blur?: number;
+  /** A storyboard clip's frame. */
+  frame?: StoryboardFrameChoice;
 }
 
 /**

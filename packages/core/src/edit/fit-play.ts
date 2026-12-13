@@ -349,6 +349,7 @@ function fitClip(
       );
       break;
     case 'background':
+    case 'storyboard':
     case 'element':
     case 'song':
     case 'media':

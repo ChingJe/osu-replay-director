@@ -110,6 +110,14 @@ function splitClip(draft: Draft, clip: AnyClip, at: number, taken: Set<string>):
       splitTransform(clip.transform, part.transform, rel);
       break;
     }
+    case 'storyboard': {
+      const part = right as typeof clip;
+      clip.duration = rel;
+      part.duration = length - rel;
+      part.inPoint = clip.inPoint + rel * rate;
+      splitTransform(clip.transform, part.transform, rel);
+      break;
+    }
     case 'scene': {
       const card = right as typeof clip;
       clip.duration = rel;

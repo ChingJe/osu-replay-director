@@ -120,6 +120,8 @@ export function clipName(clip: Readonly<AnyClip>): string {
   switch (clip.kind) {
     case 'background':
       return 'Background';
+    case 'storyboard':
+      return 'Storyboard';
     case 'playfield':
       return 'Playfield';
     case 'scene':

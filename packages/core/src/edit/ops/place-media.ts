@@ -54,6 +54,7 @@ const TRACK_NAMES: Readonly<Record<MediaSort, string | null>> = {
   card: 'Cards',
   playfield: 'Playfield',
   background: 'Background',
+  storyboard: 'Storyboard',
   beatmapVideo: BEATMAP_VIDEO_TRACK,
   song: 'Card music',
   gameplay: 'Gameplay audio',
@@ -138,8 +139,25 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
   }
   // The user's own pictures go on top, where a new project has its overlays.
   if (sort === 'overlay') return outsideGroups(list, list.length);
-  if (sort === 'playfield')
-    return outsideGroups(list, top((track) => holds(track, 'background')) + 1);
+  // Over the beatmap's video, under the play.
+  if (sort === 'storyboard') {
+    return outsideGroups(
+      list,
+      Math.max(
+        top((track) => holds(track, 'background')),
+        top((track) => holds(track, 'beatmapVideo')),
+      ) + 1,
+    );
+  }
+  if (sort === 'playfield') {
+    return outsideGroups(
+      list,
+      Math.max(
+        top((track) => holds(track, 'background')),
+        top((track) => holds(track, 'storyboard')),
+      ) + 1,
+    );
+  }
   const own = (clip: Readonly<VideoClip & { kind: 'element' }>): boolean =>
     elementCategory(clip) !== 'overlays';
   // Over the background and the play and what is drawn from the replay, never under the background.

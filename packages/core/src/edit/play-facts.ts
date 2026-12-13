@@ -59,6 +59,10 @@ export interface PlayFacts {
   songLength: number;
   /** When the elements that are not always on screen can be seen (a new time line's clips of them cover only that). */
   appears: Appearances;
+  /** Whether the beatmap has a storyboard to draw (the Media tab offers it only then); absent: none. */
+  hasStoryboard?: boolean;
+  /** Whether the beatmap asks for the flashing lights warning of its storyboard; absent: no. */
+  storyboardFlashes?: boolean;
 }
 
 /**

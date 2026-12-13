@@ -143,6 +143,10 @@ export function trimClip(
     case 'background':
       clip.duration = length;
       break;
+    case 'storyboard':
+      if (edge === 'start') clip.inPoint += dv * rate;
+      clip.duration = length;
+      break;
     case 'scene':
       if (edge === 'start') {
         if (clip.inPoint + dv < 0) fail('cannot start earlier: the card begins there');

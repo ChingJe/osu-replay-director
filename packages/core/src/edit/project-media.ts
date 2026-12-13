@@ -32,6 +32,7 @@ import {
   previewPoint,
   sceneClip,
   songClip,
+  storyboardClip,
 } from './media-clips.ts';
 import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
@@ -48,6 +49,7 @@ export const PROJECT_MEDIA = [
   'gameplayAudio',
   'playfield',
   'background',
+  'storyboard',
   'failure',
   'playerCard',
   'beatmapCard',
@@ -63,6 +65,7 @@ export const PROJECT_MEDIA_NAMES: Readonly<Record<ProjectMedia, string>> = Objec
   gameplayAudio: 'Gameplay audio',
   playfield: 'Playfield',
   background: 'Background',
+  storyboard: 'Beatmap storyboard',
   failure: 'Failure effect',
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
@@ -89,7 +92,15 @@ export interface ProjectMediaParams {
  * play (`beatmapVideo`, which only a placing of it asks for: a clip does not tell it).
  */
 export type MediaSort =
-  'card' | 'playfield' | 'background' | 'beatmapVideo' | 'song' | 'gameplay' | 'overlay' | 'sound';
+  | 'card'
+  | 'playfield'
+  | 'background'
+  | 'storyboard'
+  | 'beatmapVideo'
+  | 'song'
+  | 'gameplay'
+  | 'overlay'
+  | 'sound';
 
 /**
  * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or a
@@ -104,6 +115,8 @@ export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | 
       return 'playfield';
     case 'background':
       return 'background';
+    case 'storyboard':
+      return 'storyboard';
     case 'song':
       return 'song';
     case 'gameplayAudio':
@@ -124,6 +137,7 @@ export function projectMediaLane(item: ProjectMedia): 'video' | 'audio' {
 
 /** Whether the play has what the item shows: the failure effect is only of a play that failed. */
 export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFacts>): boolean {
+  if (item === 'storyboard') return facts.hasStoryboard === true;
   return item !== 'failure' || facts.play.failTime !== null;
 }
 
@@ -151,6 +165,8 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
         return clip.kind === 'playfield';
       case 'background':
         return clip.kind === 'background';
+      case 'storyboard':
+        return clip.kind === 'storyboard';
       default:
         return clip.kind === 'fail';
     }
@@ -193,6 +209,7 @@ export interface ProjectMediaClips {
  * The clips of `item` starting at video time `at`, as a new project makes them:
  * - a song from its preview point (40 % into the song without one) to its end, or from its start;
  * - the game sound and the playfield over the whole range the time line was cut from;
+ * - the storyboard as long as the play, from the play's start, dimmed as the background is;
  * - the background as long as the play and, for a failed play, the failure effect, as the one
  *   under the gameplay of a new project;
  * - a card as long as the rules say;
@@ -266,6 +283,11 @@ export function projectMediaClips(
         audio: [],
       };
     }
+    case 'storyboard':
+      return {
+        video: [storyboardClip(at, playMs, playExtent.start, params.gameplayBackground.dim)],
+        audio: [],
+      };
     default: {
       const { style, effectMs } = rules.failure;
       // The effect holds the play of the playfield clip it follows still, drawn as that clip is.

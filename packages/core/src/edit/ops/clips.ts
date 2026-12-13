@@ -128,7 +128,7 @@ export function deleteClips(draft: Draft, ids: readonly string[], alone: boolean
   return { label: `Delete ${label}`, select: [] };
 }
 
-const VIDEO_KINDS = ['background', 'playfield', 'scene', 'fail', 'element'];
+const VIDEO_KINDS = ['background', 'storyboard', 'playfield', 'scene', 'fail', 'element'];
 const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
 
 /**
