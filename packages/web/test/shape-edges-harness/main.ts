@@ -1,17 +1,28 @@
 /// <reference types="vite/client" />
 // A page that draws the shapes of a style pack three ways for the checks of their edges
-// (`shape-edges.e2e.ts`) and costs (`shape-cost.e2e.ts`): as the renderer draws them now (smooth
-// pictures), as Pixi's `Graphics` drew them before (hard edges, for a look at what must stay the
-// same), and through `StillPack`. It is built with Vite and opened in Electron; the test calls
-// `window.__shapeEdges` and gets pixels back as base64.
-import { Application, Container, DOMAdapter, Graphics, RenderTexture } from 'pixi.js';
+// (`shape-edges.e2e.ts`, `mask-edges.e2e.ts`) and costs (`shape-cost.e2e.ts`): as the renderer
+// draws them now (smooth pictures, smooth rounded masks), as Pixi's `Graphics` drew them before
+// (hard edges, for a look at what must stay the same), and through `StillPack`. It is built with
+// Vite and opened in Electron; the test calls `window.__shapeEdges` and gets pixels back as base64.
+import {
+  Application,
+  Container,
+  DOMAdapter,
+  Graphics,
+  ImageSource,
+  NineSliceSprite,
+  RenderTexture,
+  Sprite,
+  Texture,
+} from 'pixi.js';
 import type { Renderer } from 'pixi.js';
 import { CLASSIC_THEME, REFERENCE_FRAME } from '@ord/core';
-import type { FrameNode, StylePackManifest } from '@ord/core';
+import type { FrameNode, ImageRef, Radii, StylePackManifest } from '@ord/core';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
 import { PackView } from '../../src/render/pack/pack-view.ts';
-import { drawEllipse, drawPolygon, drawRect } from '../../src/render/pack/pack-shapes.ts';
+import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
+import { drawEllipse, drawMask, drawPolygon, drawRect } from '../../src/render/pack/pack-shapes.ts';
 import { StillPack } from '../../src/render/pack/still-pack.ts';
 import type { StillRequest } from '../../src/render/pack/still-pack.ts';
 import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
@@ -23,6 +34,13 @@ export interface EdgeShot {
   density: number;
   /** The part of the picture to read back, in the pack's pixels. */
   crop: { x: number; y: number; width: number; height: number };
+  /** Whether `player.avatar` is a picture the page makes (a smooth run of colours, opaque). */
+  picture?: boolean;
+  /**
+   * What `old` is: the shapes as Pixi's `Graphics` drew them (`shapes`, when left out), or the frame
+   * as the renderer draws it with every rounded mask a `Graphics` stencil as before (`masks`).
+   */
+  old?: 'shapes' | 'masks';
 }
 
 /** RGBA pixels, straight (not premultiplied) as a canvas reads them, as base64. */
@@ -41,7 +59,7 @@ export interface EdgePictures {
   seek: Picture;
   /** The frame drawn by `StillPack`. */
   still: Picture;
-  /** The shapes as Pixi's `Graphics` draw them: hard edges. */
+  /** The shapes (or the masks) as Pixi's `Graphics` draw them: hard edges. */
   old: Picture;
   /** `old` and `smooth` side by side, each enlarged 6 times with hard texels, as a PNG data URL. */
   comparison: string;
@@ -61,6 +79,8 @@ declare global {
   interface Window {
     __shapeEdges?: {
       draw(shot: EdgeShot): Promise<EdgePictures>;
+      /** The frame as the renderer draws it, once (`old` is not read). */
+      paint(shot: EdgeShot): Promise<Picture>;
       /**
        * The ms one update of a plain rounded bar takes while its width changes every frame
        * (`widths` runs), of a gradient-filled one (drawn again each frame), and of a polygon whose
@@ -76,6 +96,21 @@ declare global {
         panel: Cost;
         polygon: Cost;
         ellipse: Cost;
+        bytes: number;
+      }>;
+      /**
+       * The ms one update takes of 50 pictures cut to rounded squares that move every frame (the
+       * avatars of a leaderboard), and of a large group cut to a rounded box whose width changes
+       * every frame; each also with square corners (the stencil), at `density`.
+       */
+      maskCost(
+        density: number,
+        runs: number,
+      ): Promise<{
+        avatars: Cost;
+        squareAvatars: Cost;
+        clip: Cost;
+        squareClip: Cost;
         bytes: number;
       }>;
     };
@@ -98,6 +133,55 @@ let canvasesMade = 0;
 }
 
 let app: Application | null = null;
+
+/** The side of the page's own picture, texels. */
+const PICTURE_SIDE = 256;
+let patternTexture: Texture | null = null;
+
+/**
+ * The page's own picture: a run of colours that changes by about one step from a texel to the
+ * next (red across, green down), opaque, so that a picture moved or scaled by a part of a pixel
+ * reads back different and no pixel inside it looks like an edge.
+ */
+function pattern(): DrawablePicture {
+  if (patternTexture === null) {
+    const canvas = document.createElement('canvas');
+    canvas.width = PICTURE_SIDE;
+    canvas.height = PICTURE_SIDE;
+    const context = canvas.getContext('2d')!;
+    const image = context.createImageData(PICTURE_SIDE, PICTURE_SIDE);
+    for (let y = 0; y < PICTURE_SIDE; y++) {
+      for (let x = 0; x < PICTURE_SIDE; x++) {
+        const at = (y * PICTURE_SIDE + x) * 4;
+        image.data[at] = x;
+        image.data[at + 1] = y;
+        image.data[at + 2] = 255 - ((x + y) >> 1);
+        image.data[at + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+    patternTexture = new Texture({
+      source: new ImageSource({
+        resource: canvas,
+        alphaMode: 'premultiply-alpha-on-upload',
+        scaleMode: 'linear',
+      }),
+    });
+  }
+  return { texture: patternTexture, slice: null };
+}
+
+/** The picture the page's packs read as `player.avatar`. */
+const AVATAR: ImageRef = { kind: 'image', source: 'avatar', id: 'avatar' };
+
+/** The pictures of a pack: the page's own one for the avatar when `shown`, none otherwise. */
+const picturesOf =
+  (shown: boolean) =>
+  (ref: ImageRef): DrawablePicture | null =>
+    shown && ref.source === 'avatar' ? pattern() : null;
+
+/** The values of a frame: the avatar when the page draws its picture, nothing else. */
+const valuesOf = (shown: boolean) => new Map(shown ? [['player.avatar', AVATAR] as const] : []);
 
 async function renderer(): Promise<Renderer> {
   if (app === null) {
@@ -165,21 +249,67 @@ async function paint(
 }
 
 /** A renderer of the pack, laid out for `density`, with the frame at time 0 drawn. */
-async function packOf(manifest: StylePackManifest, density: number): Promise<PackRenderer> {
+async function packOf(
+  manifest: StylePackManifest,
+  density: number,
+  picture = false,
+): Promise<PackRenderer> {
   const pack = new PackRenderer({
     pack: { manifest, sha256: null } as never,
     options: {},
     theme: CLASSIC_THEME,
-    pictures: () => null,
+    pictures: picturesOf(picture),
     onReady: () => {},
   });
   await pack.ready;
   pack.layout({ height: REFERENCE_FRAME.height * density }, 1);
   pack.frame((scope) => {
-    scope.values = new Map();
+    scope.values = valuesOf(picture);
     scope.time = 0;
   }, 0);
   return pack;
+}
+
+/**
+ * Cuts every node of a frame that is cut to a rounded box with the `Graphics` stencil it was cut
+ * with before smooth masks, in place of what the renderer cuts it with: the frame as it was drawn
+ * with hard-edged masks. The box is the node's own (`nodes`, the frame the renderer drew, whose
+ * views are `displays` in the same order), so that the stencil does not depend on what the
+ * renderer chose to cut with.
+ */
+function hardenMasks(nodes: readonly FrameNode[], displays: readonly Container[]): void {
+  nodes.forEach((node, index) => {
+    const display = displays[index]!;
+    if (node.type === 'group') {
+      if (node.clip) harden(display, display, node.width, node.height, node.radius);
+      // The group's content is its display's first child (see `GroupView`).
+      const content = display.children[0] as Container;
+      hardenMasks(node.children, content.children as Container[]);
+    } else if (node.type === 'image') {
+      // The picture is the sprite that is not a shape's picture (see `ImageView`).
+      const sprite = display.children.find(
+        (child) =>
+          (child instanceof Sprite || child instanceof NineSliceSprite) && child.label !== 'shape',
+      );
+      if (sprite?.mask) harden(sprite, display, node.width, node.height, node.radius);
+    }
+  });
+}
+
+/** Cuts `target` to a box of `width`×`height` with `radius` by a stencil put in `parent`. */
+function harden(
+  target: Container,
+  parent: Container,
+  width: number,
+  height: number,
+  radius: Radii,
+): void {
+  const before = target.mask as Container | null | undefined;
+  const stencil = new Graphics();
+  drawMask(stencil, width, height, radius);
+  parent.addChild(stencil);
+  target.mask = stencil;
+  if (before) before.visible = false;
 }
 
 /**
@@ -264,27 +394,88 @@ function sideBySide(left: Picture, right: Picture, zoom: number): string {
   return url;
 }
 
+/** What every node of the costs has: a place at the top left, no turn, no scale. */
+const BASE = {
+  id: null,
+  x: 0,
+  y: 0,
+  originX: 0,
+  originY: 0,
+  rotation: 0,
+  scaleX: 1,
+  scaleY: 1,
+  opacity: 1,
+  blend: 'normal',
+} as const;
+
+const WHITE = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
+
+/**
+ * What `runs` frames of the nodes `make` gives cost, drawn into `target` at `density`: the ms of
+ * each update of the view, and of the update with the frame drawn, and the canvases made.
+ */
+function measureCost(
+  gl: Renderer,
+  target: RenderTexture,
+  density: number,
+  runs: number,
+  make: (run: number) => FrameNode[],
+): Cost {
+  const view = new PackView();
+  const holder = new Container();
+  holder.scale.set(density);
+  holder.addChild(view.display);
+  const context = { measurer: {} as never, resolution: density, picture: () => pattern() };
+  const updates: number[] = [];
+  const frames: number[] = [];
+  const canvasesBefore = canvasesMade;
+  for (let run = 0; run < runs; run++) {
+    const start = performance.now();
+    view.update(make(run), context);
+    const updated = performance.now();
+    gl.render({ container: holder, target, clear: true });
+    // A frame's own cost: the picture is on the GPU when the renderer has finished.
+    (gl as unknown as { gl: WebGL2RenderingContext }).gl.finish();
+    const rendered = performance.now();
+    updates.push(updated - start);
+    frames.push(rendered - start);
+  }
+  holder.removeChild(view.display);
+  holder.destroy();
+  view.destroy();
+  return {
+    runs,
+    update: updates.sort((a, b) => a - b),
+    frame: frames.sort((a, b) => a - b),
+    canvases: canvasesMade - canvasesBefore,
+  };
+}
+
 window.__shapeEdges = {
   async draw(shot) {
     const box = shot.manifest.box;
     const pictureOf = async (pack: PackRenderer): Promise<HTMLCanvasElement> =>
       paint(pack.display, box, shot.density);
-    const first = await packOf(shot.manifest, shot.density);
+    const picture = shot.picture === true;
+    const first = await packOf(shot.manifest, shot.density, picture);
     const smooth = encode(await pictureOf(first), shot.crop, shot.density);
     const again = encode(await pictureOf(first), shot.crop, shot.density);
-    const old = encode(
-      await paint(hardEdged(first.nodes), box, shot.density),
-      shot.crop,
-      shot.density,
-    );
+    let old: Picture;
+    if (shot.old === 'masks') {
+      // The same tree, its rounded masks swapped for stencils: drawn last, as it is changed.
+      hardenMasks(first.nodes, (first.display.children[0] as Container).children as Container[]);
+      old = encode(await pictureOf(first), shot.crop, shot.density);
+    } else {
+      old = encode(await paint(hardEdged(first.nodes), box, shot.density), shot.crop, shot.density);
+    }
     first.destroy();
     // A different frame, then the first again, with every picture of a shape let go of between:
     // what a seek to the frame draws, from nothing.
-    const other = await packOf(movedManifest(shot.manifest), shot.density);
+    const other = await packOf(movedManifest(shot.manifest), shot.density, picture);
     await pictureOf(other);
     other.destroy();
     shapeTextures.clear();
-    const third = await packOf(shot.manifest, shot.density);
+    const third = await packOf(shot.manifest, shot.density, picture);
     const seek = encode(await pictureOf(third), shot.crop, shot.density);
     third.destroy();
     shapeTextures.clear();
@@ -293,9 +484,9 @@ window.__shapeEdges = {
       pack: { manifest: shot.manifest, sha256: null } as StillRequest['pack'],
       options: {},
       theme: CLASSIC_THEME,
-      pictures: { identity: 'none', of: () => null },
+      pictures: { identity: picture ? 'pattern' : 'none', of: picturesOf(picture) },
       fill: (scope) => {
-        scope.values = new Map();
+        scope.values = valuesOf(picture);
         scope.time = 0;
       },
       inputs: {},
@@ -309,74 +500,41 @@ window.__shapeEdges = {
     return { smooth, again, seek, still, old, comparison: sideBySide(old, smooth, 6) };
   },
 
+  async paint(shot) {
+    const pack = await packOf(shot.manifest, shot.density, shot.picture === true);
+    const picture = encode(
+      await paint(pack.display, shot.manifest.box, shot.density),
+      shot.crop,
+      shot.density,
+    );
+    pack.destroy();
+    shapeTextures.clear();
+    return picture;
+  },
+
   async cost(density, runs) {
     const gl = await renderer();
     const target = RenderTexture.create({
       width: Math.round(1280 * density),
       height: Math.round(360 * density),
     });
-    const context = (resolution: number) => ({
-      measurer: {} as never,
-      resolution,
-      picture: () => null,
-    });
-    const base = {
-      id: null,
-      x: 0,
-      y: 0,
-      originX: 0,
-      originY: 0,
-      rotation: 0,
-      scaleX: 1,
-      scaleY: 1,
-      opacity: 1,
-      blend: 'normal',
-    } as const;
-    const white = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
     const gradient = {
       kind: 'gradient',
       angle: 90,
       stops: [
-        { colour: white, at: null },
-        { colour: { ...white, g: 0 }, at: null },
+        { colour: WHITE, at: null },
+        { colour: { ...WHITE, g: 0 }, at: null },
       ],
     } as const;
-    const measure = (make: (run: number) => FrameNode): Cost => {
-      const view = new PackView();
-      const holder = new Container();
-      holder.scale.set(density);
-      holder.addChild(view.display);
-      const updates: number[] = [];
-      const frames: number[] = [];
-      const canvasesBefore = canvasesMade;
-      for (let run = 0; run < runs; run++) {
-        const start = performance.now();
-        view.update([make(run)], context(density));
-        const updated = performance.now();
-        gl.render({ container: holder, target, clear: true });
-        // A frame's own cost: the picture is on the GPU when the renderer has finished.
-        (gl as unknown as { gl: WebGL2RenderingContext }).gl.finish();
-        const rendered = performance.now();
-        updates.push(updated - start);
-        frames.push(rendered - start);
-      }
-      holder.removeChild(view.display);
-      holder.destroy();
-      view.destroy();
-      return {
-        runs,
-        update: updates.sort((a, b) => a - b),
-        frame: frames.sort((a, b) => a - b),
-        canvases: canvasesMade - canvasesBefore,
-      };
-    };
+    const measure = (make: (run: number) => FrameNode): Cost =>
+      measureCost(gl, target, density, runs, (run) => [make(run)]);
     const bar = (run: number): FrameNode => ({
-      ...base,
+      ...BASE,
       type: 'rect',
       width: 40 + ((run * 7.3) % 900),
       height: 24,
       radius: [12, 12, 12, 12],
-      fill: white,
+      fill: WHITE,
       stroke: null,
       shadow: null,
     });
@@ -389,7 +547,7 @@ window.__shapeEdges = {
     shapeTextures.clear();
     // A large panel (not a bar, and not cut into nine as a plain fill is) whose gradient turns.
     const panel = measure((run) => ({
-      ...base,
+      ...BASE,
       type: 'rect',
       width: 1200,
       height: 340,
@@ -404,28 +562,99 @@ window.__shapeEdges = {
       for (let at = 0; at <= 120; at++) points.push(at * 10, 100 + 60 * Math.sin((at + run) / 7));
       points.push(1200, 200, 0, 200);
       return {
-        ...base,
+        ...BASE,
         type: 'polygon',
         width: 1200,
         height: 200,
         points,
         closed: true,
-        fill: white,
+        fill: WHITE,
         stroke: null,
       };
     });
     shapeTextures.clear();
     const ellipse = measure((run) => ({
-      ...base,
+      ...BASE,
       type: 'ellipse',
       width: 100 + (run % 50),
       height: 100,
-      fill: white,
-      stroke: { width: 4, colour: white },
+      fill: WHITE,
+      stroke: { width: 4, colour: WHITE },
     }));
     const bytes = shapeTextures.bytes;
     shapeTextures.clear();
     target.destroy(true);
     return { bar: sizes, gradient: grad, panel, polygon, ellipse, bytes };
+  },
+
+  async maskCost(density, runs) {
+    const gl = await renderer();
+    const target = RenderTexture.create({
+      width: Math.round(1280 * density),
+      height: Math.round(720 * density),
+    });
+    const measure = (make: (run: number) => FrameNode[]): Cost =>
+      measureCost(gl, target, density, runs, make);
+    // 50 avatars in two columns of rows that scroll by a part of a pixel each frame, each picture
+    // covering its square (the cover fit, so that it is cut even with square corners).
+    const avatars =
+      (radius: number) =>
+      (run: number): FrameNode[] =>
+        Array.from({ length: 50 }, (_, at) => ({
+          ...BASE,
+          type: 'image',
+          x: 40 + (at % 2) * 600,
+          y: 10 + Math.floor(at / 2) * 27 + run * 0.37,
+          width: 24,
+          height: 24,
+          src: AVATAR,
+          fit: 'cover',
+          tint: null,
+          radius: [radius, radius, radius, radius],
+          stroke: null,
+        }));
+    // A large panel cut to its box, whose width changes each frame, over a rectangle larger than it.
+    const clip =
+      (radius: number) =>
+      (run: number): FrameNode[] => [
+        {
+          ...BASE,
+          type: 'group',
+          x: 20,
+          y: 20,
+          width: 900 + ((run * 7.3) % 300),
+          height: 600,
+          clip: true,
+          radius: [radius, radius, radius, radius],
+          children: [
+            {
+              ...BASE,
+              type: 'rect',
+              x: -20,
+              y: -20,
+              width: 1300,
+              height: 700,
+              radius: [0, 0, 0, 0],
+              fill: { ...WHITE, g: 120 },
+              stroke: null,
+              shadow: null,
+            },
+          ],
+        },
+      ];
+    // The first frames are not counted: the renderer compiles its programs in them.
+    measure(avatars(12));
+    measure(clip(28));
+    shapeTextures.clear();
+    const round = measure(avatars(12));
+    shapeTextures.clear();
+    const square = measure(avatars(0));
+    shapeTextures.clear();
+    const roundClip = measure(clip(28));
+    const bytes = shapeTextures.bytes;
+    shapeTextures.clear();
+    const squareClip = measure(clip(0));
+    target.destroy(true);
+    return { avatars: round, squareAvatars: square, clip: roundClip, squareClip, bytes };
   },
 };
