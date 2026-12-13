@@ -146,9 +146,13 @@ const NOT_SEEN: Readonly<Record<string, string>> = {
  * The beatmap's storyboard, for the whole song: a square at the left edge of the 4:3 area behind
  * the objects, and a smaller one in its middle in front of them (the Overlay, which the front
  * storyboard clip draws), so that the two cover nothing the square alone did not; and a sample
- * every 250 ms, which the storyboard's sound clips play.
+ * every 250 ms, which the storyboard's sound clips play. It asks for the skin's pictures, so its
+ * clips have a skin of their own (no skin has these two pictures: they stay the beatmap's).
  */
 const OSB = [
+  '[General]',
+  'UseSkinSprites: 1',
+  '',
   '[Events]',
   'Sprite,Background,Centre,"square.png",40,240',
   ' F,0,-60000,600000,1',

@@ -129,6 +129,9 @@ function withOwnerClip(
         dim: 0.7,
         frame: 'beatmap',
         ...(owner === 'storyboardFront' ? { part: 'front' as const } : {}),
+        // As the clips of a storyboard that asks for the skin's pictures: a skin of their own.
+        skinId: DEFAULT_PLAYFIELD_SEED.look.skinId,
+        ignoreBeatmapSkin: false,
         transform: {
           rect: null,
           position: { value: [0, 0], keys: [] },

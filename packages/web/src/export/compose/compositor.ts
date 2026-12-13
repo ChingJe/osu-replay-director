@@ -39,7 +39,11 @@ import type {
 import { Graphics } from 'pixi.js';
 import type { Container, RenderTexture } from 'pixi.js';
 import { StoryboardView } from '../../render/storyboard/storyboard-view.ts';
-import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
+import type {
+  StoryboardPictures,
+  StoryboardSkin,
+  StoryboardSource,
+} from '../../render/storyboard/storyboard-source.ts';
 import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
@@ -105,8 +109,14 @@ export class Compositor {
   private readonly storyboardBase = new Graphics({ label: 'storyboard base' });
   /** The beatmap's picture as the background clips draw it; made on the first one. */
   private background: BackgroundView | null = null;
-  /** The view of each part of the storyboard; made on the first clip of that part. */
-  private readonly storyboardViews = new Map<StoryboardPart, StoryboardView>();
+  /**
+   * The view of each part of the storyboard, for each skin its pictures are looked up in, and the
+   * pictures it draws; made on the first clip of that part and skin.
+   */
+  private readonly storyboardViews = new Map<
+    string,
+    { readonly view: StoryboardView; readonly pictures: StoryboardPictures }
+  >();
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
@@ -493,23 +503,45 @@ export class Compositor {
     this.kit.drawMapped([shown], map, placement.opacity, crop, target);
   }
 
-  /** The view of the part of the storyboard a layer draws, made when first asked for; null without a storyboard. */
-  private viewOfStoryboard(layer: StoryboardLayer): StoryboardView | null {
-    const source = this.input.storyboard;
-    if (source === null) return null;
-    const part = layer.part ?? 'back';
-    let view = this.storyboardViews.get(part);
-    if (view === undefined) {
-      view = new StoryboardView(source.storyboard, source.textures, part);
-      this.storyboardViews.set(part, view);
-    }
-    return view;
+  /**
+   * The skin a storyboard layer looks its pictures up in first: none unless the storyboard asks for
+   * the skin's pictures (`UseSkinSprites`); then its clip's, or, for a clip saved before clips kept
+   * one, the look of the playfield clip that starts first (a skin the limit already counts).
+   */
+  private storyboardSkinOf(layer: StoryboardLayer): StoryboardSkin | null {
+    if (this.input.storyboard?.contents.skinSprites !== true) return null;
+    if (layer.skin !== undefined) return layer.skin;
+    const { skinId, ignoreBeatmapSkin } = this.fallbackLook;
+    return { skinId, ignoreBeatmapSkin };
   }
 
-  /** Adds to `into` the pictures the storyboard layers of `layers` show. */
+  /** The view of the part of the storyboard a layer draws, made when first asked for; null without a storyboard. */
+  private viewOfStoryboard(
+    layer: StoryboardLayer,
+  ): { readonly view: StoryboardView; readonly pictures: StoryboardPictures } | null {
+    const source = this.input.storyboard;
+    if (source === null) return null;
+    const part: StoryboardPart = layer.part ?? 'back';
+    const skin = this.storyboardSkinOf(layer);
+    const key = JSON.stringify([part, skin?.skinId ?? null, skin?.ignoreBeatmapSkin ?? null]);
+    let found = this.storyboardViews.get(key);
+    if (found === undefined) {
+      const pictures = source.pictures(skin);
+      found = { view: new StoryboardView(source.storyboard, pictures, part), pictures };
+      this.storyboardViews.set(key, found);
+    }
+    return found;
+  }
+
+  /** Adds to `into` the pictures the storyboard layers of `layers` show, by the names the storyboard's textures hold them by. */
   storyboardPictures(layers: readonly ClipLayer[], into: Set<string>): void {
     for (const layer of layers) {
-      if (layer.kind === 'storyboard') this.viewOfStoryboard(layer)?.picturesAt(layer.time, into);
+      if (layer.kind !== 'storyboard') continue;
+      const found = this.viewOfStoryboard(layer);
+      if (found === null) continue;
+      const paths = new Set<string>();
+      found.view.picturesAt(layer.time, paths);
+      for (const path of paths) into.add(found.pictures.name(path));
     }
   }
 
@@ -520,8 +552,8 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const view = this.viewOfStoryboard(layer);
-    if (view === null) return;
+    const view = this.viewOfStoryboard(layer)?.view;
+    if (view === undefined) return;
     const wide =
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
@@ -749,7 +781,7 @@ export class Compositor {
     this.solid.destroy();
     this.background?.destroy();
     // The views' sprites only; the pictures belong to the storyboard source.
-    for (const view of this.storyboardViews.values()) view.destroy();
+    for (const { view } of this.storyboardViews.values()) view.destroy();
     this.storyboardViews.clear();
     this.kit.destroy();
   }
