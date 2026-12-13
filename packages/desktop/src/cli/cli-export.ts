@@ -40,8 +40,8 @@ export interface CliExportContext {
   readFile(file: string): Promise<string>;
   /**
    * The job of a replay of the library with the user's settings, as the export dialog would make
-   * it (the render window's page makes it: the settings are the page's). Unchecked: the run
-   * checks it.
+   * it (the render window's page makes it: the settings are the page's): `{ job, notes }`, or
+   * `{ error }` when it cannot. Unchecked: the run checks it.
    */
   replayJob(
     replay: ReplayInfo,
@@ -60,6 +60,12 @@ export interface CliExportContext {
 const PROGRESS_INTERVAL_MS = 1000;
 /** How long the first Ctrl+C waits for the run to end before it is ended anyway, ms. */
 export const CANCEL_GRACE_MS = 10_000;
+
+/** A job read from an input, with what the page told of how it was made (logged with the job). */
+interface ReadInput {
+  job: ExportJob;
+  notes: string[];
+}
 
 /** A failure that ends the run before anything is exported. */
 class InputError extends Error {
@@ -199,7 +205,7 @@ export class CliExport {
 
   /** Runs the export; resolves to the exit code. */
   async run(): Promise<number> {
-    let jobs: ExportJob[];
+    let jobs: ReadInput[];
     try {
       jobs = await this.readInputs();
     } catch (error) {
@@ -216,9 +222,9 @@ export class CliExport {
     });
     let queueing = 0;
     try {
-      for (const [index, job] of jobs.entries()) {
+      for (const [index, { job, notes }] of jobs.entries()) {
         queueing = index;
-        const item = await exports.enqueue(job);
+        const item = await exports.enqueue(job, notes);
         this.jobs.set(item.id, { input: this.inputs[index] as string, index, state: item.state });
         await exports.move(item.id, index);
         // Ctrl+C meanwhile cancelled the jobs queued by then; this one and those before go too.
@@ -336,20 +342,23 @@ export class CliExport {
     };
   }
 
-  private async readInputs(): Promise<ExportJob[]> {
-    const jobs: ExportJob[] = [];
+  private async readInputs(): Promise<ReadInput[]> {
+    const jobs: ReadInput[] = [];
     const look = await this.layoutPresetLook();
     for (const input of this.inputs) {
       if (this.cancelled) break;
-      const replayJob = async () => {
-        const job = await this.replayJob(input, look?.layoutPreset);
-        if (look === null) return job;
+      const replayJob = async (): Promise<ReadInput> => {
+        const made = await this.replayJob(input, look?.layoutPreset);
+        if (look === null) return made;
         try {
-          return applyLayoutPresetToJob(
-            job,
-            this.layoutPresetAtJobRate(look.layoutPreset, job),
-            look.skinId,
-          );
+          return {
+            job: applyLayoutPresetToJob(
+              made.job,
+              this.layoutPresetAtJobRate(look.layoutPreset, made.job),
+              look.skinId,
+            ),
+            notes: made.notes,
+          };
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;
           throw new InputError(
@@ -358,14 +367,16 @@ export class CliExport {
           );
         }
       };
-      const job = isJobFile(input)
-        ? applyOverrides(await this.readJobFile(input), this.overrides, true)
-        : applyOverrides(await replayJob(), this.overrides, false);
+      const read = isJobFile(input)
+        ? { job: applyOverrides(await this.readJobFile(input), this.overrides, true), notes: [] }
+        : await replayJob();
+      const job = isJobFile(input) ? read.job : applyOverrides(read.job, this.overrides, false);
       const problem = checkExportJob(job);
       if (problem !== null) {
         throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${problem}`);
       }
-      jobs.push(job);
+      for (const note of read.notes) this.warn(input, note);
+      jobs.push({ job, notes: read.notes });
     }
     return jobs;
   }
@@ -382,7 +393,7 @@ export class CliExport {
     return read.job;
   }
 
-  private async replayJob(input: string, layoutPreset?: LayoutPreset): Promise<ExportJob> {
+  private async replayJob(input: string, layoutPreset?: LayoutPreset): Promise<ReadInput> {
     const { library } = this.context;
     const [result] = await library.importPaths([input]);
     if (!result?.ok) {
@@ -400,9 +411,9 @@ export class CliExport {
         `${input}: its beatmap is not in the library.`,
       );
     }
-    let job: unknown;
+    let answer: unknown;
     try {
-      job = await this.context.replayJob(
+      answer = await this.context.replayJob(
         replay,
         { setId: set.id, md5 },
         layoutPreset,
@@ -413,17 +424,27 @@ export class CliExport {
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);
     }
     // The page says why it could not make a job (its time line cannot be cut, say).
-    if (
-      typeof job === 'object' &&
-      job !== null &&
-      'error' in job &&
-      typeof job.error === 'string'
-    ) {
-      throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${job.error}`);
+    if (typeof answer === 'object' && answer !== null && 'error' in answer) {
+      throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${String(answer.error)}`);
     }
+    const job =
+      typeof answer === 'object' && answer !== null && 'job' in answer ? answer.job : null;
     const problem = checkExportJob(job);
     if (problem !== null) throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${problem}`);
-    return job as ExportJob;
+    const notes =
+      typeof answer === 'object' &&
+      answer !== null &&
+      'notes' in answer &&
+      Array.isArray(answer.notes)
+        ? answer.notes.filter((note): note is string => typeof note === 'string')
+        : [];
+    return { job: job as ExportJob, notes };
+  }
+
+  /** Tells what went differently from what the settings say (the output of the command, not a failure). */
+  private warn(input: string, message: string): void {
+    if (this.json) this.context.stdout(JSON.stringify({ type: 'warning', input, message }));
+    else this.context.stderr(`${input}: ${message}`);
   }
 
   private async cancelAll(): Promise<void> {

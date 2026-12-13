@@ -14,8 +14,8 @@ import type { ToastKind } from '../../../messages.ts';
 import { judgePrefsOf } from '../../../prefs/media-prefs.ts';
 import type { MediaPrefs } from '../../../prefs/media-prefs.ts';
 import { openImportPanel } from './import-panel.ts';
-import { trackImport } from './import-jobs.ts';
-import type { ImportEnd } from './import-jobs.ts';
+import { trackImport } from '../../../assets/import-jobs.ts';
+import type { ImportEnd } from '../../../assets/import-jobs.ts';
 
 /** What adding files needs of the studio. */
 export interface AddFilesHost {

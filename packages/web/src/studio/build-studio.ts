@@ -35,7 +35,7 @@ import type { LibraryItem } from './library/library-add.ts';
 import type { ItemContext } from './drop/item-drop.ts';
 import { FileDrops } from './drop/file-drops.ts';
 import { PendingPlacements, pendingBlockViews, progressText } from './drop/pending-placements.ts';
-import { onImportsChanged, runningImports } from './media/import/import-jobs.ts';
+import { onImportsChanged, runningImports } from '../assets/import-jobs.ts';
 import type { DropWhere } from './drop/file-drops.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LibraryPanel } from './library/library-panel.ts';

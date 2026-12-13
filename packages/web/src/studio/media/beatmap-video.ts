@@ -8,24 +8,15 @@
  * The video's sound is not used: no sound clip is made.
  */
 
-import { currentStyles } from '../../render/pack/installed-packs.ts';
-import { REFERENCE_FRAME } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
-import {
-  BEATMAP_VIDEO_TRACK,
-  applyEdit,
-  beatmapVideoSpan,
-  elementClipFile,
-  isBeatmapVideoTrack,
-} from '@ord/core/edit';
-import type { EditTimeline, ProjectMediaParams } from '@ord/core/edit';
-import { mediaLengths } from '../../assets/asset-catalogue.ts';
-import { mediaShape } from '../../assets/media-shape.ts';
+import type { ProjectMediaParams } from '@ord/core/edit';
+import type { Added, Placed } from '../../assets/beatmap-video-result.ts';
+import { beatmapVideoLength } from '../../assets/beatmap-video-length.ts';
 import type { MediaPrefs } from '../../prefs/media-prefs.ts';
+import { timelineWithVideo } from '../../project/new-project-media.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { importBeatmapVideo } from './beatmap-video-import.ts';
-import type { BeatmapVideoFile } from './beatmap-video-import.ts';
-import { withMedia, MEDIA_FULL } from './media-list.ts';
+import { importBeatmapVideo } from '../../assets/beatmap-video-import.ts';
+import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 
 /** How often a placing that waits for the user's edit to end looks again, ms. */
 const IDLE_POLL_MS = 100;
@@ -42,25 +33,6 @@ export interface PlaceOptions {
   readonly select: boolean;
   /** For tests: how long to wait for an edit in progress to end, ms. */
   readonly maxWaitMs?: number;
-}
-
-/** How putting the video on the time line came out. */
-export type Placed =
-  | { readonly status: 'placed' }
-  /** A clip of this file is on the beatmap video track already. */
-  | { readonly status: 'already' }
-  | { readonly status: 'gone' }
-  | { readonly status: 'failed'; readonly problem: string };
-
-/** Whether a clip of the library file `sha256` is on a beatmap video track of `timeline`. */
-function hasVideoClip(timeline: Readonly<EditTimeline>, sha256: string): boolean {
-  return timeline.video.some(
-    (track) =>
-      isBeatmapVideoTrack(track) &&
-      track.clips.some(
-        (clip) => clip.kind === 'element' && elementClipFile(clip, currentStyles()) === sha256,
-      ),
-  );
 }
 
 /**
@@ -95,9 +67,8 @@ export async function placeBeatmapVideo(
   offsetMs: number,
   options: PlaceOptions,
 ): Promise<Placed> {
-  const shape = await mediaShape(asset.sha256, asset.type);
+  const length = await beatmapVideoLength(asset);
   if (options.gone()) return { status: 'gone' };
-  const length = shape?.durationMs ?? mediaLengths().get(asset.sha256) ?? null;
   if (length === null) return { status: 'failed', problem: 'the length of the video is not known' };
   const idle = await waitForIdle(state, options.gone, options.maxWaitMs ?? IDLE_MAX_MS);
   if (options.gone()) return { status: 'gone' };
@@ -108,55 +79,20 @@ export async function placeBeatmapVideo(
     };
   }
   const base = state.committed;
-  if (hasVideoClip(base.timeline, asset.sha256)) return { status: 'already' };
-  const { frameMs } = state.editContext();
-  const span = beatmapVideoSpan(base.timeline, {
+  const placed = timelineWithVideo({
+    timeline: base.timeline,
+    media: base.media,
+    asset,
     offsetMs,
-    lengthMs: Math.round(length / frameMs) * frameMs,
+    lengthMs: length,
+    params: options.params(),
+    context: state.editContext(),
   });
-  if (span === null) return { status: 'failed', problem: 'it does not overlap the play' };
-  const params = options.params();
-  const media = withMedia(base.media, [
-    { sha256: asset.sha256, type: asset.type, name: asset.name },
-  ]);
-  if (media === null) return { status: 'failed', problem: MEDIA_FULL };
-  const placed = applyEdit(
-    base.timeline,
-    {
-      op: 'placeMedia',
-      item: {
-        kind: 'video',
-        asset: { sha256: asset.sha256, type: asset.type, name: asset.name },
-        rect: { ...REFERENCE_FRAME, x: 0, y: 0 },
-        options: { fit: 'cover', dim: Math.round(params.gameplayBackground.dim * 100) },
-        name: BEATMAP_VIDEO_TRACK,
-        inPoint: span.inPoint,
-        speed: span.speed,
-        duration: span.duration,
-        sounds: [],
-        track: 'beatmapVideo',
-      },
-      at: span.start,
-      track: null,
-      params,
-    },
-    state.editContext(),
-  );
-  if (!placed.ok) return { status: 'failed', problem: placed.reason };
-  state.commit({ timeline: placed.timeline, media }, placed.label);
-  if (options.select) state.select({ clips: [...(placed.select ?? [])] });
+  if (placed.status !== 'placed') return placed;
+  state.commit({ timeline: placed.timeline, media: placed.media }, placed.label);
+  if (options.select) state.select({ clips: [...placed.select] });
   return { status: 'placed' };
 }
-
-/** How adding the beatmap's video came out, from looking for the file on. */
-export type Added =
-  | Placed
-  /** The beatmap has no video. */
-  | { readonly status: 'none' }
-  /** It names a file its set does not hold. */
-  | { readonly status: 'missing'; readonly filename: string }
-  /** The file could not be brought into the library. */
-  | { readonly status: 'unusable'; readonly problem: string };
 
 /** What adding the video needs besides {@link PlaceOptions}. */
 export interface AddOptions extends PlaceOptions {
@@ -205,26 +141,4 @@ export function addBeatmapVideo(
     .finally(() => byFile.delete(file.url));
   byFile.set(file.url, started);
   return started;
-}
-
-/**
- * What to tell the user about how adding came out, as a sentence; null when there is nothing to
- * say (it was added, there is no video, or the screen went). The new project's placing and the
- * Project row say the same, one as a warning and the other as an error.
- */
-export function describeAdded(added: Added): string | null {
-  switch (added.status) {
-    case 'missing':
-      return `The beatmap’s video (${added.filename}) is missing, so it has no video clip.`;
-    case 'unusable':
-      return `The beatmap’s video could not be used: ${added.problem}.`;
-    case 'failed':
-      return `The beatmap’s video was not put on the timeline: ${added.problem}.`;
-    case 'already':
-      return 'The beatmap’s video is already on the timeline.';
-    case 'placed':
-    case 'none':
-    case 'gone':
-      return null;
-  }
 }

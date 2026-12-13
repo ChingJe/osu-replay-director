@@ -23,14 +23,14 @@ import type {
   BeatmapVideoOrigin,
   MediaInspection,
 } from '@ord/core';
-import { hasAsset, rememberAsset } from '../../assets/asset-catalogue.ts';
-import { call } from '../../ipc.ts';
-import { beatmapSetFileUrlByName } from '../../library/files.ts';
-import { describeError } from '../../messages.ts';
-import { judgePrefsOf } from '../../prefs/media-prefs.ts';
-import type { MediaPrefs } from '../../prefs/media-prefs.ts';
-import { trackImport } from './import/import-jobs.ts';
-import { importable } from './import/import-model.ts';
+import { hasAsset, rememberAsset } from './asset-catalogue.ts';
+import { call } from '../ipc.ts';
+import { beatmapSetFileUrlByName } from '../library/files.ts';
+import { describeError } from '../messages.ts';
+import { judgePrefsOf } from '../prefs/media-prefs.ts';
+import type { MediaPrefs } from '../prefs/media-prefs.ts';
+import { cancelImport, trackImport } from './import-jobs.ts';
+import { importable } from './import-model.ts';
 
 /** What a beatmap says about its video. */
 export type BeatmapVideoFile =
@@ -83,6 +83,9 @@ export type VideoImport =
  */
 const imports = new Map<string, Promise<VideoImport>>();
 
+/** Why an import that its caller gave up on (see `importBeatmapVideo`'s `signal`) ends. */
+const GIVEN_UP = 'it was given up on';
+
 function describeProblem(inspection: MediaInspection): string {
   if (inspection.outcome === 'blocked') {
     return inspection.blockedBy === 'noFfmpeg'
@@ -95,6 +98,7 @@ function describeProblem(inspection: MediaInspection): string {
 async function importFile(
   file: Extract<BeatmapVideoFile, { kind: 'found' }>,
   prefs: Readonly<MediaPrefs>,
+  signal: AbortSignal | undefined,
 ): Promise<VideoImport> {
   const { url, origin } = file;
   try {
@@ -104,6 +108,7 @@ async function importFile(
       prefs: judgePrefsOf({ ...prefs, sounds: 'none' }),
     });
     if (!importable(inspection)) return { ok: false, problem: describeProblem(inspection) };
+    if (signal?.aborted) return { ok: false, problem: GIVEN_UP };
     // A file read as it is stays where it is (the same file linked again is the same item) unless it
     // cannot be linked now (on a network share, or still being written); a converted file is made
     // into the library, and an imported set's file is copied as the library may remove the set.
@@ -123,6 +128,11 @@ async function importFile(
     });
     const job = jobs[0];
     if (job === undefined) return { ok: false, problem: 'it could not be imported' };
+    // Given up while the job was being made: it must not go on beside whatever comes next.
+    if (signal?.aborted) {
+      void cancelImport(job.jobId).catch(() => {});
+      return { ok: false, problem: GIVEN_UP };
+    }
     return await new Promise<VideoImport>((resolve) => {
       trackImport(
         {
@@ -150,11 +160,13 @@ async function importFile(
 
 /**
  * Brings the video `file` into the library (see the module's notes), with the progress the Media
- * tab shows for imports. Never rejects.
+ * tab shows for imports. Never rejects. Once `signal` aborts, an import that has not made its job
+ * does not, and one that has is cancelled.
  */
 export async function importBeatmapVideo(
   file: Extract<BeatmapVideoFile, { kind: 'found' }>,
   prefs: Readonly<MediaPrefs>,
+  signal?: AbortSignal,
 ): Promise<VideoImport> {
   let pending = imports.get(file.url);
   // A file taken out of the library since is brought in again.
@@ -163,7 +175,7 @@ export async function importBeatmapVideo(
     if (known.ok && !hasAsset(known.asset.sha256)) pending = undefined;
   }
   if (pending === undefined) {
-    pending = importFile(file, prefs);
+    pending = importFile(file, prefs, signal);
     imports.set(file.url, pending);
     // A failure is tried again next time (ffmpeg may have been installed since).
     void pending.then((result) => {

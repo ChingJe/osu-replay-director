@@ -16,7 +16,7 @@ import type {
   IpcError,
   OrdBridge,
 } from '@ord/core';
-import { call, onEvent } from '../../../ipc.ts';
+import { call, onEvent } from '../ipc.ts';
 
 /** A job under way. */
 export interface ImportJob {

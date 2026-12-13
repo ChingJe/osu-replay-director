@@ -10,8 +10,14 @@ import { el } from '../../../dom.ts';
 import { formatBytes } from '../../../text-format.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
-import { importable, isLibraryFile, oneLine, resultWord, soundSummary } from './import-model.ts';
-import type { ImportChoice } from './import-model.ts';
+import {
+  importable,
+  isLibraryFile,
+  oneLine,
+  resultWord,
+  soundSummary,
+} from '../../../assets/import-model.ts';
+import type { ImportChoice } from '../../../assets/import-model.ts';
 import { poster } from './import-poster.ts';
 import { soundsBlock, whatIsInTheFile } from './import-parts.ts';
 import type { PartsHost } from './import-parts.ts';

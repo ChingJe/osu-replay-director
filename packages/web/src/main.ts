@@ -84,7 +84,7 @@ import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
 import { askAboutImports, noImportsRunning } from './close-imports.ts';
 import type { ImportsAtClose } from './close-imports.ts';
 import { answerCloseRequest } from './close-request.ts';
-import { listenToImports, runningImports } from './studio/media/import/import-jobs.ts';
+import { listenToImports, runningImports } from './assets/import-jobs.ts';
 import type { CloseRequestDeps } from './close-request.ts';
 import { settleSaves } from './project/save-guard.ts';
 import { installMediaHook } from './render/media/test-hook.ts';

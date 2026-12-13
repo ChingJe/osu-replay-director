@@ -23,7 +23,7 @@ import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
 import { judgeLibrary, removeUnusedAssets } from '../../project/asset-keep.ts';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
-import { onImportsChanged, runningImports } from '../media/import/import-jobs.ts';
+import { onImportsChanged, runningImports } from '../../assets/import-jobs.ts';
 import type { RemovalProject } from '../media/library-removal.ts';
 import { relink } from '../media/media-links.ts';
 import { openDialog } from '../../ui/dialog.ts';

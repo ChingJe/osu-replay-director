@@ -22,7 +22,7 @@ import { mediaShape } from '../../assets/media-shape.ts';
 import type { MediaShape } from '../../assets/media-shape.ts';
 import { addedBox } from '../../project/element-clips.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { MEDIA_FULL, withMedia } from '../media/media-list.ts';
+import { MEDIA_FULL, withMedia } from '../../project/media-list.ts';
 
 /** Where and how a file is put on the time line. */
 export interface PlaceOptions {

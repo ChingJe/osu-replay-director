@@ -36,7 +36,7 @@ vi.mock('../src/ipc.ts', () => ({
     throw new Error(`unexpected ${channel}`);
   },
 }));
-vi.mock('../src/studio/media/import/import-jobs.ts', () => ({
+vi.mock('../src/assets/import-jobs.ts', () => ({
   // The job ends at once, with the video in the library.
   trackImport: (
     job: { name: string },
@@ -57,7 +57,7 @@ vi.mock('../src/assets/media-shape.ts', () => ({
   },
 }));
 
-const { beatmapVideoFile } = await import('../src/studio/media/beatmap-video-import.ts');
+const { beatmapVideoFile } = await import('../src/assets/beatmap-video-import.ts');
 const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/media/beatmap-video.ts');
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
 

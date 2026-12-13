@@ -12,8 +12,8 @@ import {
   resultWord,
   summaryOf,
   trackDetail,
-} from '../src/studio/media/import/import-model.ts';
-import type { ImportChoice } from '../src/studio/media/import/import-model.ts';
+} from '../src/assets/import-model.ts';
+import type { ImportChoice } from '../src/assets/import-model.ts';
 
 const ESTIMATES = {
   efficient: { full: { bytes: 40e6 }, half: { bytes: 10e6 } },

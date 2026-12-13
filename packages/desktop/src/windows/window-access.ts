@@ -39,6 +39,12 @@ const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'settings.read',
   'projects.list',
   'projects.get',
+  // The beatmap's video of a job made in the render window for a command line export: its file
+  // in the beatmap's set (never any other file) is looked at, brought into the library and the
+  // import can be cancelled.
+  'media.inspectSetFile',
+  'media.import',
+  'media.cancelImport',
 ]);
 
 /** Whether `channel` is one of the render window's own (`exportWorker.*`), which only it may call. */
@@ -58,10 +64,26 @@ function isPeek(request: unknown): boolean {
   );
 }
 
+/** Whether `request` only brings videos of beatmaps into the library (`media.import`). */
+function importsOnlyBeatmapVideos(request: unknown): boolean {
+  if (typeof request !== 'object' || request === null) return false;
+  const { items } = request as { items?: unknown };
+  return (
+    Array.isArray(items) &&
+    items.every(
+      (item: unknown) =>
+        typeof item === 'object' &&
+        item !== null &&
+        (item as { beatmapVideo?: unknown }).beatmapVideo !== undefined,
+    )
+  );
+}
+
 /**
  * Whether a call of `channel` (with `request`) from `from` (null: not one of the app's pages) is
- * allowed over the channel of `window.ord.invoke`. The render window only reads: it may not make
- * `projects.get` move a damaged file aside, so it must say it only peeks.
+ * allowed over the channel of `window.ord.invoke`. The render window only reads, besides bringing
+ * a beatmap's video into the library: it may not make `projects.get` move a damaged file aside, so
+ * it must say it only peeks, and it may import nothing but such videos.
  */
 export function channelAllowed(
   from: CallerWindow | null,
@@ -72,6 +94,7 @@ export function channelAllowed(
   if (from === 'main') return !isWorkerChannel(channel);
   if (from === 'render') {
     if (channel === 'projects.get') return isPeek(request);
+    if (channel === 'media.import') return importsOnlyBeatmapVideos(request);
     return (
       isWorkerChannel(channel) || (typeof channel === 'string' && RENDER_WINDOW_READS.has(channel))
     );

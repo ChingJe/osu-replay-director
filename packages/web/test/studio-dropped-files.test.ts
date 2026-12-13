@@ -19,7 +19,7 @@ const copyIntoLibrary = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ dropMediaFiles, call: vi.fn() }));
 vi.mock('../src/studio/library/place-file.ts', () => ({ placeFiles }));
 vi.mock('../src/studio/library/place-notice.ts', () => ({ showPlacedNotice }));
-vi.mock('../src/studio/media/media-list.ts', () => ({ putInProject }));
+vi.mock('../src/project/media-list.ts', () => ({ putInProject }));
 vi.mock('../src/studio/media/media-links.ts', () => ({ copyIntoLibrary }));
 vi.mock('../src/studio/drop/library-card.ts', () => ({ showLibraryCard }));
 vi.mock('../src/studio/media/import/import-panel.ts', () => ({ openImportPanel }));

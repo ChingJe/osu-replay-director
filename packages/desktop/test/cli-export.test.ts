@@ -67,6 +67,10 @@ let pageFps: number | null;
 let fpsAsked: (number | undefined)[];
 /** Why the harness's page cannot make a job; null: it makes them. */
 let pageFailure: string | null;
+/** What the harness's page tells of how it made each job (the beatmap's video left out, say). */
+let pageNotes: string[];
+/** The lines the queue wrote to the log, with the job id. */
+let logLines: string[];
 
 interface Harness {
   run: CliExport;
@@ -110,6 +114,7 @@ async function harness(
     },
     onProgress: (id, progress) => run?.progress(id, progress),
     wake: () => void worker?.(),
+    note: (line) => logLines.push(line),
   });
   let started = false;
   const report = (id: string) =>
@@ -198,7 +203,7 @@ async function harness(
         if (madeAt !== undefined) {
           job.video = { ...job.video, fps: madeAt as ExportJob['video']['fps'] };
         }
-        return job;
+        return { job, notes: pageNotes };
       },
       startRenderer:
         startRenderer ??
@@ -244,6 +249,8 @@ beforeEach(async () => {
   pageFps = null;
   fpsAsked = [];
   pageFailure = null;
+  pageNotes = [];
+  logLines = [];
 });
 
 afterEach(async () => {
@@ -422,6 +429,38 @@ describe('a replay whose job the page cannot make', () => {
     expect(await run.run()).toBe(CLI_EXIT_CODES.failed);
     expect(err.join('\n')).toContain(`play.osr: ${pageFailure}`);
     expect(queue.state().items).toEqual([]);
+  });
+});
+
+describe('what the page tells of how a job was made', () => {
+  const reason = 'The beatmap’s video (clip.mp4) is missing, so it has no video clip.';
+
+  it('is written in the output and in the job’s log, and the export goes on', async () => {
+    pageNotes = [reason];
+    const { run, rendered } = await harness([path.join(root, 'play.osr')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(err.join('\n')).toContain(`play.osr: ${reason}`);
+    expect(logLines.filter((line) => line.includes(`note: ${reason}`))).toHaveLength(1);
+    expect(rendered).toHaveLength(1);
+  });
+
+  it('is a JSON line with --json', async () => {
+    pageNotes = [reason];
+    const { run } = await harness([path.join(root, 'play.osr')], {}, true);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    const lines = out.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(lines).toContainEqual({
+      type: 'warning',
+      input: path.join(root, 'play.osr'),
+      message: reason,
+    });
+  });
+
+  it('is nothing when the page has nothing to tell', async () => {
+    const { run } = await harness([path.join(root, 'play.osr')]);
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(err.join('\n')).not.toContain('missing');
+    expect(logLines.filter((line) => line.includes('note:'))).toEqual([]);
   });
 });
 

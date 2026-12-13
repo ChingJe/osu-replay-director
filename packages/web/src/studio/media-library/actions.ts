@@ -11,7 +11,7 @@ import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { trashAsset } from '../../assets/trash-asset.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
-import { MEDIA_FULL, withMedia } from '../media/media-list.ts';
+import { MEDIA_FULL, withMedia } from '../../project/media-list.ts';
 import { askRemoval } from '../media/library-removal.ts';
 import type { RemovalProject } from '../media/library-removal.ts';
 import { copyIntoLibrary, forgetLinks, showFile } from '../media/media-links.ts';

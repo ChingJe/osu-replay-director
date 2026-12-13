@@ -7,8 +7,8 @@
 
 import { MAX_ASSETS } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
-import type { StudioState } from '../../project/studio-state.ts';
-import type { ToastKind } from '../../messages.ts';
+import type { StudioState } from './studio-state.ts';
+import type { ToastKind } from '../messages.ts';
 
 /**
  * `media` with `added` after it (a file it has already stays where it is); null when the list

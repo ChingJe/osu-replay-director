@@ -248,6 +248,8 @@ const holdServices = !packaged && process.env.ORD_TEST_HOLD_SERVICES === '1';
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
+/** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
+const importSigns = new Set<() => void>();
 /** The pages the windows load. */
 const pages = appPages(devServer);
 
@@ -256,6 +258,9 @@ const pages = appPages(devServer);
  * window), and only while they show the app's page.
  */
 function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void {
+  if (event === 'media.importProgress' || event === 'media.importDone') {
+    for (const listener of importSigns) listener();
+  }
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
     if (event === 'export.progress') {
@@ -468,12 +473,21 @@ async function runCommandLine(
     readFile: (file) => readFile(file, 'utf8'),
     // The user's settings are the page's: the render window's page makes the job.
     replayJob: (replay, beatmap, layoutPreset, fps) =>
-      pageReplayJob(renderer().ensure(), {
-        replayId: replay.id,
-        beatmap,
-        ...(layoutPreset === undefined ? {} : { layoutPreset }),
-        ...(fps === undefined ? {} : { fps }),
-      }),
+      pageReplayJob(
+        renderer().ensure(),
+        {
+          replayId: replay.id,
+          beatmap,
+          ...(layoutPreset === undefined ? {} : { layoutPreset }),
+          ...(fps === undefined ? {} : { fps }),
+        },
+        {
+          onSign: (listener) => {
+            importSigns.add(listener);
+            return () => importSigns.delete(listener);
+          },
+        },
+      ),
     startRenderer: async () => {
       renderer().ensure();
     },
