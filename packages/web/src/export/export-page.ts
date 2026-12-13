@@ -43,6 +43,8 @@ import type { ExportPlay } from './export-play.ts';
 import { judgeCardsOfExportPlay } from './job-card-places.ts';
 import { openJobProject } from './job-project.ts';
 import { timelineWithStoryboard } from '../project/new-project-media.ts';
+import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
+import { listenToImports } from '../studio/media/import/import-jobs.ts';
 import {
   projectFromParts,
   prefsFromParts,
@@ -333,6 +335,8 @@ async function replayOnline(
 export async function startExportPage(): Promise<void> {
   // Without the bridge (a plain browser) the export page cannot start.
   const ord = bridge();
+  // The beatmap's video of a new project is brought into the library while a job is made.
+  listenToImports(ord);
   window.ordExportPage = {
     replayJob: async ({ replayId, beatmap, layoutPreset, fps }) => {
       // The settings are read again: the main window may have changed them since the last job.
@@ -377,6 +381,8 @@ export async function startExportPage(): Promise<void> {
         prefs.playback.backgroundDim / 100,
       );
       let { project } = made;
+      /** What the user is told of how the job was made (the command line writes it out). */
+      const notes: string[] = [];
       // What the edits of a layout preset and the storyboard of a new project are made with.
       const context = {
         facts,
@@ -415,13 +421,23 @@ export async function startExportPage(): Promise<void> {
           context,
         });
         if (placed !== null) project = { ...project, timeline: placed.timeline };
+        // ...and its video, which comes later there too (it has to be in the library first).
+        const video = await timelineWithBeatmapVideo({
+          project,
+          data: played.play.data,
+          prefs,
+          rulesBase: opened.rules ?? prefs.export.timeline,
+          context,
+        });
+        project = { ...project, timeline: video.timeline, media: video.media };
+        if (video.note !== null) notes.push(video.note);
       }
       const [assets, { online, local, drawsPlace }] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap, project.timeline, played),
       ]);
       try {
-        return buildExportJob({
+        const job = buildExportJob({
           // Made and drawn on this computer: its date in this computer's zone.
           source,
           prefs,
@@ -431,6 +447,7 @@ export async function startExportPage(): Promise<void> {
           local,
           drawsPlace,
         });
+        return { job, notes };
       } catch (error) {
         // The command line shows the reason; other errors are the page's bugs and reject.
         if (error instanceof ExportFailure) return { error: error.message };
