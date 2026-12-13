@@ -262,6 +262,16 @@ export function beatmapVideoControl(ctx: SettingsContext): HTMLElement {
   });
 }
 
+export function beatmapStoryboardControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Use',
+    checked: ctx.prefs().playback.beatmapStoryboard,
+    name: 'beatmapStoryboard',
+    onChange: (beatmapStoryboard) =>
+      ctx.update({ playback: { ...ctx.prefs().playback, beatmapStoryboard } }),
+  });
+}
+
 export function skipIntroControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Skip',

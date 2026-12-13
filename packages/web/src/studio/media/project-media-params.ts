@@ -1,8 +1,8 @@
-import { DEFAULT_BACKGROUNDS, newCardLooksOf, timelineRulesOf } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import { rulesBaseOf } from '../../layout-presets/layout-preset-look.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
+import { projectMediaParamsOf } from '../../project/new-project-media.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /**
@@ -17,17 +17,10 @@ export function projectMediaParams(
   prefs: Prefs,
   layoutPresets: Pick<LayoutPresetLibrary, 'find'>,
 ): ProjectMediaParams {
-  const { timeline } = state.committed;
-  return {
-    rules: timelineRulesOf(
-      timeline,
-      rulesBaseOf(state.committed, layoutPresets, prefs),
-      state.editContext().facts.play.failTime !== null,
-    ),
-    cards: newCardLooksOf(timeline, state.committed.scenes),
-    gameplayBackground: {
-      ...DEFAULT_BACKGROUNDS.gameplay,
-      dim: prefs.playback.backgroundDim / 100,
-    },
-  };
+  return projectMediaParamsOf(
+    state.committed,
+    rulesBaseOf(state.committed, layoutPresets, prefs),
+    state.editContext().facts.play.failTime !== null,
+    prefs,
+  );
 }

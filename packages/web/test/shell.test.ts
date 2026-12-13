@@ -309,6 +309,7 @@ describe('remembered choices', () => {
         ignoreBeatmapSkin: true,
         skipIntro: false,
         beatmapVideo: true,
+        beatmapStoryboard: true,
       },
       export: {
         ...DEFAULT_EXPORT_PREFS,

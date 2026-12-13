@@ -106,6 +106,39 @@ function withOwnerClip(
       clip: effect(late + 1500),
     });
   }
+  if (owner === 'storyboard') {
+    const added = step(timeline, {
+      op: 'addTrack',
+      kind: 'video',
+      index: timeline.video.length,
+      group: null,
+    });
+    const id = added.video[added.video.length - 1]!.id;
+    return step(added, {
+      op: 'addClip',
+      track: id,
+      clip: {
+        kind: 'storyboard',
+        start,
+        disabled: false,
+        name: null,
+        fadeInMs: 0,
+        fadeOutMs: 0,
+        duration: 8000,
+        inPoint: 0,
+        dim: 0.7,
+        frame: 'beatmap',
+        transform: {
+          rect: null,
+          position: { value: [0, 0], keys: [] },
+          scale: { value: 1, keys: [] },
+          rotation: NO_ANIMATION,
+          opacity: { value: 1, keys: [] },
+          crop: { value: [0, 0, 0, 0], keys: [] },
+        },
+      },
+    });
+  }
   if (owner === 'media') {
     const added = step(timeline, {
       op: 'addTrack',

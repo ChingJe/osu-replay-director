@@ -2,7 +2,8 @@
 // beatmap set and to save export settings of the user's own (as the settings screen would),
 // then `--export` is run on a replay of it. The replay's job must have the user's settings (its
 // file name template, its program), with the command line's options over them, and the video
-// must be a real MP4.
+// must be a real MP4. The replay was never opened in the studio, so its job starts from a new
+// project, which has the beatmap's storyboard as the studio's new project would.
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,7 +18,8 @@ import {
   LAYOUT_PRESET_FORMAT_VERSION,
 } from '../packages/core/src/layout-presets/layout-preset.ts';
 import { layoutPresetArchive } from '../test-support/layout-preset-archives.ts';
-import { probe } from './export-run.ts';
+import { greyFrame, probe, regionDifference } from './export-run.ts';
+import { solidPng } from '../test-support/images.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
 import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -56,6 +58,16 @@ function layoutPresetWithoutCards(): LayoutPreset {
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
+/** A storyboard that covers the 4:3 area in white for the whole song. */
+const OSB = [
+  '[Events]',
+  '//Storyboard Layer 0 (Background)',
+  'Sprite,Background,TopLeft,"white.png",0,0',
+  ' S,0,0,60000,10',
+  ' F,0,0,60000,1',
+  '',
+].join('\n');
+
 let launched: LaunchedApp;
 let replay: string;
 let noCards: string;
@@ -72,6 +84,8 @@ beforeAll(async () => {
     makeZip([
       { name: DIFFICULTY, data: osu },
       { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+      { name: 'Synthetic Artist - Synthetic Song (Test Mapper).osb', data: OSB },
+      { name: 'white.png', data: solidPng(64, 64, [255, 255, 255, 255]) },
     ]),
   );
   replay = path.join(picked, 'play.osr');
@@ -157,6 +171,11 @@ describeWithFfmpeg('Exporting from the command line', () => {
     // No intro cards and no results (the layout preset's): about the play's length (under 10 s), not 20 s more.
     expect(probed.durationSeconds).toBeGreaterThan(3);
     expect(probed.durationSeconds).toBeLessThan(12);
+    // The storyboard's white, dimmed, fills the left of the 4:3 area, where the background alone
+    // (the beatmap has no picture) is black.
+    const strip = { x: 180, y: 200, width: 80, height: 320 };
+    const black = Buffer.alloc(1280 * 720);
+    expect(regionDifference(greyFrame(file, 2), black, 1280, strip)).toBeGreaterThan(40);
     expect(cachedBefore).not.toBeNull();
     expect(await readFile(ppCache, 'utf8').catch(() => null)).toBe(cachedBefore);
   }, 320_000);

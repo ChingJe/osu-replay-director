@@ -3,8 +3,8 @@
   "topLevelFiles": "tiered",
   "tiers": [
     {
-      "name": "leaf modules, file readers, beatmap and skin",
-      "folders": ["images", "sound", "media", "beatmap", "skin"],
+      "name": "leaf modules, file readers, beatmap, skin and storyboard",
+      "folders": ["images", "sound", "media", "beatmap", "skin", "storyboard"],
       "files": [
         "types.ts",
         "mods.ts",

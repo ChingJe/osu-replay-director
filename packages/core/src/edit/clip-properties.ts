@@ -38,7 +38,9 @@ import type {
   SceneClip,
   VideoClip,
   VideoTrack,
+  StoryboardFrameChoice,
 } from './edit-timeline.ts';
+import { STORYBOARD_FRAMES } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import { FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
@@ -51,6 +53,7 @@ import { themeProperties } from './clip-properties-theme.ts';
  */
 export type PropertyOwner =
   | 'background'
+  | 'storyboard'
   | 'playfield'
   | 'fail'
   | `scene:${SceneKind}`
@@ -62,6 +65,7 @@ export type PropertyOwner =
 /** Every owner there is, in a stable order. */
 export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
   'background',
+  'storyboard',
   'playfield',
   'fail',
   ...SCENE_KINDS.map((scene): PropertyOwner => `scene:${scene}`),
@@ -182,6 +186,7 @@ function optionOf(
 
 const isVideo = (clip: Readonly<AnyClip>): clip is VideoClip =>
   clip.kind === 'background' ||
+  clip.kind === 'storyboard' ||
   clip.kind === 'playfield' ||
   clip.kind === 'scene' ||
   clip.kind === 'fail' ||
@@ -486,7 +491,7 @@ function fixedProperties(): ClipProperty[] {
     // dragged); the end moves in, so that the clip after it stays where it is.
     fixed({
       id: 'length',
-      owners: ['fail', 'background'],
+      owners: ['fail', 'background', 'storyboard'],
       samples: (clip) => {
         const least = clip.kind === 'fail' ? FAIL_CLIP_LIMITS.min : MIN_CLIP_MS;
         const length = clipDuration(clip, 1);
@@ -508,10 +513,17 @@ function fixedProperties(): ClipProperty[] {
     }),
     fixed({
       id: 'dim',
-      owners: ['background'],
+      owners: ['background', 'storyboard'],
       samples: (clip) =>
         [BACKGROUND_LIMITS.dim.min, 0.3].filter((value) => value !== (clip as { dim: number }).dim),
       edit: (target, value) => setClip(target, { dim: value as number }),
+    }),
+    fixed({
+      id: 'storyboardFrame',
+      owners: ['storyboard'],
+      samples: (clip) =>
+        STORYBOARD_FRAMES.filter((frame) => frame !== (clip as { frame: string }).frame),
+      edit: (target, value) => setClip(target, { frame: value as StoryboardFrameChoice }),
     }),
     fixed({
       id: 'blur',

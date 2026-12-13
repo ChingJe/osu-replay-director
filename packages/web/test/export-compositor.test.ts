@@ -96,6 +96,17 @@ vi.mock('../src/render/background-view.ts', () => ({
   },
 }));
 
+vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
+  StoryboardView: class {
+    display = { name: 'storyboard' };
+    update(time: number) {
+      hoisted.calls.push({ op: 'storyboardUpdate', time });
+    }
+    picturesAt() {}
+    destroy() {}
+  },
+}));
+
 vi.mock('../src/scenes/failure-effect.ts', () => ({
   createFailureEffect: (style: string) => ({
     display: { name: 'effect' },
@@ -270,6 +281,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     scenes: new Map(),
     sceneData: null,
     theme: {},
+    storyboard: null,
     elements,
     result: {},
     playfieldAnchor: 'auto',
@@ -552,6 +564,99 @@ describe('the background', () => {
     const rigged = rig();
     frame(rigged, planOf(backgroundLayer()), true);
     expect(hoisted.calls).toEqual([]);
+  });
+});
+
+describe('the storyboard', () => {
+  const storyboardLayer = (extra: Record<string, unknown> = {}): Layer =>
+    ({
+      kind: 'storyboard',
+      clipId: 'sb',
+      track: 1,
+      placement: placement(),
+      time: 5000,
+      dim: 0.7,
+      frame: 'beatmap',
+      ...extra,
+    }) as Layer;
+  const source = (replacesBackground: boolean) =>
+    ({
+      storyboard: { widescreen: true },
+      textures: {},
+      replacesBackground,
+    }) as unknown as CompositorInput['storyboard'];
+  const named = (call: Call) =>
+    call.op === 'drawMapped'
+      ? `drawMapped:${(call.contents as string[]).join('+')}`
+      : call.op === 'draw'
+        ? `draw:${(call.display as { name?: string }).name ?? 'black'}`
+        : call.op === 'drawTexture'
+          ? `drawTexture:${(call.texture as { texture: string }).texture}`
+          : call.op === 'clearTransparent'
+            ? `clearTransparent:${(call.target as { texture: string }).texture}`
+            : call.op;
+
+  it('lays one that does not replace the background straight on, with no black of its own', () => {
+    const rigged = rig({ storyboard: source(false) });
+    frame(rigged, planOf(backgroundLayer(), storyboardLayer()));
+    expect(hoisted.calls.map(named)).toEqual([
+      'clearBlack',
+      'backgroundUpdate',
+      'drawMapped:background',
+      'storyboardUpdate',
+      'drawMapped:storyboard',
+    ]);
+  });
+
+  it('draws the background under one that replaces it, and stands it on black of its own', () => {
+    const rigged = rig({ storyboard: source(true) });
+    frame(rigged, planOf(backgroundLayer(), storyboardLayer()));
+    expect(hoisted.calls.map(named)).toEqual([
+      'clearBlack',
+      'backgroundUpdate',
+      'drawMapped:background',
+      'storyboardUpdate',
+      'clearTransparent:storyboard',
+      'draw:storyboard base',
+      'draw:storyboard',
+      'drawTexture:storyboard',
+    ]);
+    expect(callsOf('drawTexture')[0]).toMatchObject({ opacity: 1, target: null });
+  });
+
+  it('fades and transforms the black together with the sprites, as one picture', () => {
+    const own = placement({ opacity: 0.5, scale: 0.5, position: [200, 100], crop: [0.1, 0, 0, 0] });
+    const rigged = rig({ storyboard: source(true) });
+    frame(rigged, planOf(backgroundLayer(), storyboardLayer({ placement: own })));
+    // The black and the sprites go into the picture as they are; only the picture is faded and
+    // moved, so what is under a half faded or shrunk clip shows through it or around it.
+    const intoPicture = hoisted.calls.filter(
+      (call) =>
+        call.op === 'draw' && (call.target as { texture?: string })?.texture === 'storyboard',
+    );
+    expect(intoPicture).toHaveLength(2);
+    expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['background']]);
+    expect(callsOf('drawTexture')[0]).toMatchObject({
+      texture: { texture: 'storyboard' },
+      opacity: 0.5,
+      map: placementMap(own, [960, 540], PER),
+      crop: croppedBox(FRAME, own.crop, PER),
+    });
+  });
+
+  it('lets a background on a track above it cover it', () => {
+    const rigged = rig({ storyboard: source(true) });
+    frame(rigged, planOf(storyboardLayer({ track: 0 }), backgroundLayer({ track: 1 })));
+    expect(hoisted.calls.map(named)).toEqual([
+      'clearBlack',
+      'storyboardUpdate',
+      'clearTransparent:storyboard',
+      'draw:storyboard base',
+      'draw:storyboard',
+      'drawTexture:storyboard',
+      'backgroundUpdate',
+      'drawMapped:background',
+    ]);
   });
 });
 

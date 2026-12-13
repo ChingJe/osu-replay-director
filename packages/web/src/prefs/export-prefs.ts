@@ -72,6 +72,11 @@ export interface PlaybackPrefs {
    * own, and the player draws it. Off by default; most beatmaps with a video are large old files.
    */
   readonly beatmapVideo: boolean;
+  /**
+   * Draws the beatmap's storyboard: new projects get it as a clip of its own when the beatmap has
+   * one. On by default.
+   */
+  readonly beatmapStoryboard: boolean;
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
@@ -84,6 +89,7 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   ignoreBeatmapSkin: false,
   skipIntro: true,
   beatmapVideo: false,
+  beatmapStoryboard: true,
 });
 
 /** The accent of the classic theme (Sky). */
@@ -167,6 +173,7 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
     ignoreBeatmapSkin: flag(source.ignoreBeatmapSkin, fallback.ignoreBeatmapSkin),
     skipIntro: flag(source.skipIntro, fallback.skipIntro),
     beatmapVideo: flag(source.beatmapVideo, fallback.beatmapVideo),
+    beatmapStoryboard: flag(source.beatmapStoryboard, fallback.beatmapStoryboard),
   };
 }
 

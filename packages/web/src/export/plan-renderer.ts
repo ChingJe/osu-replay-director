@@ -40,7 +40,14 @@ import {
   skinEnvironmentsOf,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
-import type { EditTimeline, Layer, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
+import type {
+  ClipLayer,
+  EditTimeline,
+  Layer,
+  PlanInput,
+  PlayFacts,
+  PlayfieldLook,
+} from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -62,6 +69,7 @@ import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
 import type { PlayGames } from './play-games.ts';
 import type { Shot } from './compose/shot-pool.ts';
+import { StoryboardMemoryError } from '../render/storyboard/storyboard-textures.ts';
 import { ExportFailure } from './export-failure.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
 import { capturingRenderer } from './shot-capture.ts';
@@ -207,6 +215,7 @@ export class PlanRenderer {
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
       sceneData: project.sceneData,
+      storyboard: setup.play.data.storyboard,
       elements,
       result: project.result,
       resolvedRects,
@@ -291,10 +300,33 @@ export class PlanRenderer {
     compositor.endFrame();
   }
 
+  /**
+   * The pictures the storyboard shows in the frame: an export waits for them (so that the frame
+   * never depends on how fast they loaded, and fails with the reason when they do not fit the
+   * memory); the preview asks for them and draws what is there.
+   */
+  private async prepareStoryboard(layers: readonly ClipLayer[], wait: boolean): Promise<void> {
+    const source = this.setup.play.data.storyboard;
+    if (source === null || !layers.some((layer) => layer.kind === 'storyboard')) return;
+    const paths = new Set<string>();
+    this.compositor.storyboardPictures(layers, paths);
+    if (!wait) {
+      source.textures.request(paths);
+      return;
+    }
+    try {
+      await source.textures.prepare(paths);
+    } catch (error) {
+      if (error instanceof StoryboardMemoryError) throw new ExportFailure(error.message);
+      throw error;
+    }
+  }
+
   /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
   private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
     // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
     if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
+    await this.prepareStoryboard(clipLayers(layers), wait);
     const needs: MediaNeed[] = [];
     for (const layer of clipLayers(layers)) {
       if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;

@@ -179,6 +179,7 @@ function boxOfLayer(
     }
     case 'scene':
     case 'background':
+    case 'storyboard':
       return {
         box: REFERENCE_FRAME,
         centre: centreOf(REFERENCE_FRAME),

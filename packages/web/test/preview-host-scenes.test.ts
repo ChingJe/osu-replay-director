@@ -71,7 +71,7 @@ async function started(kinds: string[], answer: unknown = null) {
     },
     facts: {},
     playback: () => ({
-      parts: {},
+      parts: { data: { storyboard: null } },
       session: { widgetFeed: null, widgetSources: {} },
       songUrl: null,
     }),

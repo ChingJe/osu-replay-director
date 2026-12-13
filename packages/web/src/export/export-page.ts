@@ -42,6 +42,7 @@ import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { judgeCardsOfExportPlay } from './job-card-places.ts';
 import { openJobProject } from './job-project.ts';
+import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import {
   projectFromParts,
   prefsFromParts,
@@ -276,6 +277,7 @@ async function runJob(work: ExportWork): Promise<void> {
     frameSender?.close();
     renderer?.dispose();
     loaded?.releasePictures();
+    loaded?.play.play.data.storyboard?.textures.destroy();
   }
 }
 
@@ -368,12 +370,25 @@ export async function startExportPage(): Promise<void> {
         look: skin.seed.look,
       });
       const facts = exportPlayFacts(played);
-      let { project } = projectOf(
+      const made = projectOf(
         opened,
         prefs.export.timeline,
         facts,
         prefs.playback.backgroundDim / 100,
       );
+      let { project } = made;
+      // What the edits of a layout preset and the storyboard of a new project are made with.
+      const context = {
+        facts,
+        frameMs: 1000 / prefs.export.video.fps,
+        styles: currentStyles(),
+        boxOnStyleChange,
+        keepsAspect: sizeKeepsAspect,
+        mediaLengths: new Map(),
+        resolvedRects: new Map(),
+        fallbackTheme: classicThemeWithAccent(prefs.export.accent),
+        fallbackSkin: skin.seed,
+      };
       if (presetSkin !== null) project = { ...project, ...withSkinGiven(project, presetSkin) };
       if (layoutPreset !== undefined) {
         const skins = await call('library.listSkins', {}).catch((): null => null);
@@ -383,22 +398,23 @@ export async function startExportPage(): Promise<void> {
             layoutPreset.parts,
             project,
             basePrefs,
-            {
-              facts,
-              frameMs: 1000 / prefs.export.video.fps,
-              styles: currentStyles(),
-              boxOnStyleChange,
-              keepsAspect: sizeKeepsAspect,
-              mediaLengths: new Map(),
-              resolvedRects: new Map(),
-              fallbackTheme: classicThemeWithAccent(prefs.export.accent),
-              fallbackSkin: skin.seed,
-            },
+            context,
             undefined,
             undefined,
             skins,
           ),
         };
+      }
+      // A new project gets the beatmap's storyboard as the studio's would.
+      if (made.origin === 'new') {
+        const placed = timelineWithStoryboard({
+          project,
+          data: played.play.data,
+          prefs,
+          rulesBase: opened.rules ?? prefs.export.timeline,
+          context,
+        });
+        if (placed !== null) project = { ...project, timeline: placed.timeline };
       }
       const [assets, { online, local, drawsPlace }] = await Promise.all([
         refreshAssets(),

@@ -11,6 +11,7 @@ import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type {
   BackgroundClip,
+  StoryboardClip,
   FailClip,
   GameplayAudioClip,
   GameStems,
@@ -114,6 +115,24 @@ export function backgroundClip(
     dim: look.dim,
     blur: look.blur,
     colour: look.colour,
+    transform: restingTransform(),
+  };
+}
+
+export function storyboardClip(
+  start: number,
+  duration: number,
+  inPoint: number,
+  dim: number,
+): WithoutId<StoryboardClip> {
+  return {
+    kind: 'storyboard',
+    start,
+    ...CLIP_DEFAULTS,
+    duration,
+    inPoint,
+    dim,
+    frame: 'beatmap',
     transform: restingTransform(),
   };
 }

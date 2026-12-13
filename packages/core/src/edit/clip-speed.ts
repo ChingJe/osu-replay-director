@@ -22,6 +22,7 @@ export function noSpeedReason(clip: Readonly<VideoClip | AudioClip>): string | n
     case 'scene':
     case 'fail':
     case 'background':
+    case 'storyboard':
       return 'Cards and effects have no speed';
     case 'element':
       return clip.type === 'video' ? null : 'Only a video has a speed; pictures and text do not';

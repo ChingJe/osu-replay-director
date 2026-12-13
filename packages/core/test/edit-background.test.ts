@@ -282,7 +282,7 @@ describe('editing a background clip', () => {
   it('refuses a dimming on any other clip', () => {
     const cards = timeline({ video: [videoTrack('main', [scene('c', 0, 3000)])] });
     expect(refused(cards, { op: 'setClip', clip: 'c', patch: { dim: 0.2 }, alone: false })).toMatch(
-      /is not a background clip, so it has no dimming/,
+      /is not a background or a storyboard clip, so it has no dimming/,
     );
   });
 

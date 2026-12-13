@@ -69,10 +69,12 @@ export function laneWidth(model: Pick<ViewModel, 'axis' | 'end'>): number {
 }
 
 /** The tag colour class of a clip. */
-function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
+export function kindClass(clip: Readonly<Pick<VideoClip | AudioClip, 'kind'>>): string {
   switch (clip.kind) {
     case 'background':
       return 'bg';
+    case 'storyboard':
+      return 'storyboard';
     case 'playfield':
     case 'gameplayAudio':
       return 'game';

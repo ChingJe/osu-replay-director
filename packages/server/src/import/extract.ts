@@ -25,8 +25,6 @@ const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.db',
   // osu!lazer metadata; also keeps an archive from planting the library's own meta.json
   '.json',
-  // Storyboards
-  '.osb',
 ]);
 
 /**
