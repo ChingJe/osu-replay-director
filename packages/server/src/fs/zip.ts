@@ -391,8 +391,8 @@ export class ZipStream {
     this.#written.push({ ...entry, crc, packed: size, size, offset });
   }
 
-  /** Writes the central directory. */
-  async finish(): Promise<void> {
+  /** Writes the central directory, and `comment` (ASCII) as the archive's comment. */
+  async finish(comment = ''): Promise<void> {
     const start = this.#offset;
     for (const entry of this.#written) {
       const header = Buffer.alloc(46);
@@ -411,12 +411,14 @@ export class ZipStream {
       await this.#write(header);
       await this.#write(entry.name);
     }
-    const end = Buffer.alloc(22);
+    const end = Buffer.alloc(22 + comment.length);
     end.writeUInt32LE(0x06054b50, 0);
     end.writeUInt16LE(this.#written.length, 8);
     end.writeUInt16LE(this.#written.length, 10);
     end.writeUInt32LE(this.#offset - start, 12);
     end.writeUInt32LE(start, 16);
+    end.writeUInt16LE(comment.length, 20);
+    end.write(comment, 22, 'ascii');
     await this.#write(end);
   }
 }

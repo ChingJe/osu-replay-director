@@ -90,10 +90,14 @@ function cspPlugin(): Plugin {
   };
 }
 
-/** The pages: the main window's, and the hidden render window's (it renders the exports). */
+/**
+ * The pages: the main window's, the hidden render window's (it renders the exports) and the hidden
+ * window of the command that draws a folder of styles.
+ */
 const pages = {
   main: fileURLToPath(new URL('index.html', import.meta.url)),
   export: fileURLToPath(new URL('export.html', import.meta.url)),
+  stylePreview: fileURLToPath(new URL('style-preview.html', import.meta.url)),
 };
 
 /** The tiers of `src`'s folders (`folder-tiers.json`), lowest first; the lint checks the rest of the repo against it. */

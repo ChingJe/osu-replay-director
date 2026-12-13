@@ -9,8 +9,7 @@
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
-import { withFontPlace } from '../../run/font-place.ts';
-import { titlePlace } from './font-lifts.ts';
+import { titleY } from './font-lifts.ts';
 import { avatar } from './thumbnail-parts.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
@@ -410,7 +409,7 @@ function title(look: SetLook): StyleNode {
     },
   });
   // Its font raises it and gives it the room it is raised by.
-  return withFontPlace(node, titlePlace(PLAYER_TOP - TITLE_GAP));
+  return { ...node, ...titleY('display', TITLE_TOP, TITLE_SIZE, PLAYER_TOP - TITLE_GAP) };
 }
 
 /** The width of the column the big grade has: from its left edge to the widest accuracy (100.00%) at its right. */

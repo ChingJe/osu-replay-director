@@ -14,7 +14,7 @@
 // share (window-access.ts).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BrowserWindow,
   Menu,
@@ -35,6 +35,9 @@ import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/ap
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
+import type { StyleCommand } from './cli/cli.ts';
+import { styleCommandOf } from './cli/style-run.ts';
+import { scratchPath } from './cli/style-scratch.ts';
 import { CliExport, interruptListener } from './cli/cli-export.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
 import type { Dispatch } from './ipc/dispatcher.ts';
@@ -104,14 +107,38 @@ if (command.kind === 'help') {
   app.exit(CLI_EXIT_CODES.usage);
 }
 
+/**
+ * The commands on a folder of styles run beside a running application: they do not take the
+ * single-instance lock, and Chromium's own folders (caches, logs) go to a scratch folder, so that
+ * they touch nothing of the application's data.
+ */
+const styleCommand: StyleCommand | null = styleCommandOf(command);
+const scratch = styleCommand === null ? null : scratchPath();
+if (scratch !== null) app.setPath('userData', scratch);
 // Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
-if (overrides.userDataDir) app.setPath('userData', path.resolve(overrides.userDataDir));
+else if (overrides.userDataDir) app.setPath('userData', path.resolve(overrides.userDataDir));
+
+if (styleCommand !== null && process.platform === 'linux') {
+  const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+  const headless = process.argv.includes('--ozone-platform=headless');
+  // Chromium chooses its display platform from its own command line before any script runs and
+  // ends the process with 1 when there is none, so the one thing to do here is to say what to do
+  // instead, before that happens, and end with the code of wrong arguments.
+  if (!hasDisplay && (styleCommand.kind === 'style-preview' || !headless)) {
+    process.stderr.write(
+      styleCommand.kind === 'style-preview'
+        ? 'There is no display to draw on: run --style-preview under xvfb-run (xvfb-run -a osu-replay-director --style-preview ...).\n'
+        : 'There is no display: start the program with --ozone-platform=headless as its first argument (osu-replay-director --ozone-platform=headless --style-check <folder>), or run it under xvfb-run.\n',
+    );
+    app.exit(CLI_EXIT_CODES.usage);
+  }
+}
 
 // One instance per layout preset (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
 // The command line needs the library to itself as well.
-const isPrimaryInstance = app.requestSingleInstanceLock();
+const isPrimaryInstance = styleCommand !== null || app.requestSingleInstanceLock();
 if (!isPrimaryInstance) {
   if (command.kind === 'export') {
     process.stderr.write('osu-replay-director is running; close it to export from here.\n');
@@ -352,8 +379,9 @@ app.on('web-contents-created', (_event, contents) => {
 });
 
 app.on('window-all-closed', () => {
-  // The command line ends by itself once its exports are done.
-  if (!cliExport) app.quit();
+  // The command line ends by itself once its exports are done, and a style command once it has
+  // written its result (its hidden window closes before that).
+  if (!cliExport && styleCommand === null) app.quit();
 });
 
 /** How long quitting waits for the export queue, the scans and the helper to end. */
@@ -555,6 +583,23 @@ app
   .whenReady()
   .then(async () => {
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
+    if (styleCommand !== null) {
+      // A bundle of its own, so that the application does not carry the style commands.
+      const commands = (await import(
+        pathToFileURL(path.join(here, 'style-commands.mjs')).href
+      )) as {
+        runStyleCommand: typeof import('./cli/style-commands.ts').runStyleCommand;
+      };
+      await commands.runStyleCommand(styleCommand, {
+        packaged,
+        webDist: devServer ? null : appPaths.webDist,
+        devServer,
+        appVersion: app.getVersion(),
+        scratch: scratch as string,
+        exit: (code) => app.exit(code),
+      });
+      return;
+    }
     // Before any window: no application menu at all.
     Menu.setApplicationMenu(null);
     bootBackground = await createBootBackground(
@@ -587,7 +632,7 @@ app
       // The command line may have failed with a job running: cancel it and save the queue.
       closeServices: () => (services ? closeServices(services) : Promise.resolve()),
       showError:
-        command.kind === 'export' || limitIsTest
+        command.kind === 'export' || styleCommand !== null || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
       exit: (code) => app.exit(code),

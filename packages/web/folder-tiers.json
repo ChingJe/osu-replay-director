@@ -9,7 +9,11 @@
     { "name": "assets, playback and scenes", "folders": ["assets", "playback", "scenes"] },
     { "name": "project", "folders": ["project"] },
     { "name": "layout-presets", "folders": ["layout-presets"] },
-    { "name": "export", "folders": ["export"], "files": ["export-main.ts"] },
+    {
+      "name": "export",
+      "folders": ["export", "style-preview"],
+      "files": ["export-main.ts", "style-preview-main.ts"]
+    },
     { "name": "ui", "folders": ["ui"], "interface": true },
     {
       "name": "help, layout-presets-ui and export-ui",
@@ -22,5 +26,5 @@
     { "name": "shell", "folders": ["shell"], "interface": true },
     { "name": "play", "folders": ["play"], "interface": true }
   ],
-  "entries": ["main.ts", "export-main.ts"]
+  "entries": ["main.ts", "export-main.ts", "style-preview-main.ts"]
 }

@@ -1,0 +1,120 @@
+/**
+ * The files of a new folder of styles, made from what the program ships: a built-in look (a
+ * layout preset: its elements, cards and thumbnail, with the styles they use) or one built-in
+ * style. Every style that is a pack becomes a `style.json` of the folder, in the `mine`
+ * namespace (the application's own namespace is closed to anyone else); a style that is not a pack
+ * (the skin's own HUD) stays named by its built-in id.
+ *
+ * The files are text only: a built-in style has no picture or font. `GUIDE.md`, `VALUES.md` and
+ * `schema/` come with them, so that the folder explains itself.
+ */
+
+import { copyData } from '../field-checks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
+import { builtinAsLayoutPreset } from '../layout-presets/builtin-layout-preset.ts';
+import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
+import type { StylePackManifest } from '../style-packs/types.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
+import {
+  GUIDE_FILE_NAME,
+  LAYOUT_FILE_NAME,
+  SCHEMA_FOLDER_NAME,
+  VALUES_FILE_NAME,
+} from './names.ts';
+import type { FolderRole } from './names.ts';
+import { LOOK_ELEMENT_TYPES, roleFolder } from './names.ts';
+import { guideText } from './guide.ts';
+import { presetToLookFolder } from './layout-convert.ts';
+import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from './schemas.ts';
+import { VALUES_TEXT } from './values-text.ts';
+import type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
+
+/** The namespace of the styles written into a new folder. */
+const NEW_FOLDER_NAMESPACE = 'mine';
+
+/** What a new folder holds. */
+export interface NewFolder {
+  kind: 'look' | 'style';
+  /** The built-in look or style it was made from, as the person asked for it. */
+  from: string;
+  /** Text files by path, forward slashes. */
+  files: Map<string, string>;
+  /** What of the look the folder could not hold, one sentence each. */
+  unheld: string[];
+}
+
+const SCHEMA_STYLE = `${SCHEMA_FOLDER_NAME}/style.schema.json`;
+const SCHEMA_LAYOUT = `${SCHEMA_FOLDER_NAME}/layout.schema.json`;
+
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+/** The names of the built-in looks, as `--style-new --from` takes them. */
+export function builtinLookNames(): string[] {
+  return BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id.slice('builtin:'.length));
+}
+
+/** `manifest` as a style of the new folder: the same style under an id of the `mine` namespace. */
+function ownManifest(manifest: StylePackManifest): StylePackManifest {
+  const own = copyData(manifest);
+  own.id = own.id.replace(/^[^:]+:/, `${NEW_FOLDER_NAMESPACE}:`);
+  return own;
+}
+
+/** The text of a `style.json` of the folder. */
+function styleText(manifest: StylePackManifest): string {
+  return json({ $schema: SCHEMA_STYLE, ...ownManifest(manifest) });
+}
+
+/** The built-in pack with the id `id`, or undefined (a native style has none). */
+function builtinPack(id: string): StylePackManifest | undefined {
+  return BUILTIN_PACKS.find((pack) => pack.manifest.id === id)?.manifest;
+}
+
+/** The files every folder has besides its styles. */
+function guideFiles(kind: 'look' | 'style'): Map<string, string> {
+  const files = new Map<string, string>();
+  files.set(GUIDE_FILE_NAME, guideText(kind));
+  files.set(VALUES_FILE_NAME, VALUES_TEXT);
+  files.set(SCHEMA_STYLE, STYLE_SCHEMA_TEXT);
+  if (kind === 'look') files.set(SCHEMA_LAYOUT, LAYOUT_SCHEMA_TEXT);
+  return files;
+}
+
+/**
+ * The files of a folder started from `from`: a built-in look (`arc`, `builtin:arc`) or a built-in
+ * style (`builtin:combo.arc`). A text for `from` that is neither gives `error`.
+ */
+export function newFolder(from: string): NewFolder | { error: string } {
+  const named = from.startsWith('builtin:') ? from : `builtin:${from}`;
+  const preset = BUILTIN_LAYOUT_PRESETS.find((candidate) => candidate.id === named);
+  if (preset !== undefined) return newLook(from, preset);
+  const manifest = builtinPack(from);
+  if (manifest !== undefined) {
+    const files = guideFiles('style');
+    files.set('style.json', styleText(manifest));
+    return { kind: 'style', from, files, unheld: [] };
+  }
+  const looks = builtinLookNames().join(', ');
+  return {
+    error: `"${from}" is not a built-in look (${looks}) or the id of a built-in style (such as builtin:combo.arc).`,
+  };
+}
+
+function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number]): NewFolder {
+  const { layout, unheld } = presetToLookFolder(builtinAsLayoutPreset(builtin));
+  const files = guideFiles('look');
+  const written: LayoutFile = copyData(layout);
+  // A style that is a pack becomes the folder's own; one that is not stays what it is named.
+  const take = (choice: FolderStyleChoice | undefined, role: FolderRole): void => {
+    if (choice?.style === undefined) return;
+    const manifest = builtinPack(choice.style);
+    if (manifest === undefined) return;
+    files.set(`${roleFolder(role)}/style.json`, styleText(manifest));
+    delete choice.style;
+  };
+  for (const type of LOOK_ELEMENT_TYPES) take(written.elements[type], { kind: 'element', type });
+  for (const scene of SCENE_KINDS) take(written.cards[scene], { kind: 'card', scene });
+  take(written.thumbnail, { kind: 'thumbnail' });
+  files.set(LAYOUT_FILE_NAME, json({ $schema: SCHEMA_LAYOUT, ...written }));
+  return { kind: 'look', from, files, unheld };
+}

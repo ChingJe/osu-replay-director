@@ -603,6 +603,18 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.display': field('font', 'The font of titles.'),
   'theme.body': field('font', 'The font of running text.'),
   'theme.numbers': field('font', 'The font of numbers.'),
+  'theme.displayFont': field(
+    'text',
+    'The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito` or `newsreader`. For a style that sets text by what a font needs, with `match()`.',
+  ),
+  'theme.bodyFont': field(
+    'text',
+    'The name of the theme’s running-text font (see `theme.displayFont`).',
+  ),
+  'theme.numbersFont': field(
+    'text',
+    'The name of the theme’s number font (see `theme.displayFont`).',
+  ),
 });
 
 export const THEME_NAMES: Readonly<Record<string, ExprType>> = typesOf(THEME_INFO);

@@ -66,6 +66,16 @@ const targets = [
   },
   ...mediaWorkerTargets(outDir),
   {
+    // The commands on a folder of styles; main.mjs loads it only when one runs.
+    ...common,
+    entryPoints: [path.join(here, 'src/cli/style-commands.ts')],
+    outfile: path.join(outDir, 'style-commands.mjs'),
+    format: 'esm',
+    banner: {
+      js: "import { createRequire as __ordCreateRequire } from 'node:module'; const require = __ordCreateRequire(import.meta.url);",
+    },
+  },
+  {
     // Sandboxed preload scripts must be CommonJS.
     ...common,
     entryPoints: [path.join(here, 'src/preload.ts')],

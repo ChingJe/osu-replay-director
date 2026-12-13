@@ -23,7 +23,7 @@ function drawer(polygon: Record<string, unknown>) {
   const program = compilePack(
     packWith({ root: [{ type: 'polygon', each: 'strains', ...polygon }] }, 'strainGraph'),
   );
-  const scope = new FrameScope(program.vars, null);
+  const scope = new FrameScope(program.vars);
   scope.params = new Map();
   scope.box = { width: 100, height: 50 };
   return (strains: unknown, position = 0): PolygonFrame => {
