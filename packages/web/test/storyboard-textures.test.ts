@@ -24,7 +24,8 @@ vi.mock('../src/render/skin-textures.ts', () => ({
 }));
 
 const { mediaMemory } = await import('../src/render/media/media-memory.ts');
-const { StoryboardTextures } = await import('../src/render/storyboard/storyboard-textures.ts');
+const { StoryboardMemoryError, StoryboardTextures } =
+  await import('../src/render/storyboard/storyboard-textures.ts');
 
 beforeEach(() => {
   hoisted.made.length = 0;
@@ -52,5 +53,23 @@ describe('StoryboardTextures', () => {
     expect(hoisted.made).toEqual([{ url: 'set/slow', destroyed: true }]);
     expect(textures.texture('slow')).toBeNull();
     expect(mediaMemory.reserved).toBe(before);
+  });
+
+  it('refuses a frame whose pictures do not fit half of the memory limit, and says so', async () => {
+    const limit = mediaMemory.limit;
+    // Room for one 1 KiB picture: a frame of two does not fit.
+    mediaMemory.setLimit(2 * 16 * 16 * 4 + 1);
+    const textures = new StoryboardTextures((path) => `set/${path}`);
+    try {
+      await expect(textures.prepare(new Set(['a.png', 'b.png']))).rejects.toBeInstanceOf(
+        StoryboardMemoryError,
+      );
+      expect(textures.problem).toMatch(/memory limit/);
+      await textures.prepare(new Set(['a.png']));
+      expect(textures.problem).toBeNull();
+    } finally {
+      textures.destroy();
+      mediaMemory.setLimit(limit);
+    }
   });
 });
