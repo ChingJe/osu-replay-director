@@ -328,6 +328,8 @@ export function releasePlayback(
   target.panel.destroy();
   target.bank.dispose();
   live.renderer.destroy();
+  // After the renderer, whose views drew them: the storyboard's pictures were loaded for this playback alone.
+  target.data.storyboard?.textures.destroy();
 }
 
 /**

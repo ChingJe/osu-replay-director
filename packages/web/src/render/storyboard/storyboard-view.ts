@@ -167,6 +167,8 @@ export class StoryboardView {
 
   destroy(): void {
     this.display.destroy({ children: true });
+    // Sprites the last frame did not draw are not children any more.
+    for (const sprite of this.sprites.values()) if (!sprite.destroyed) sprite.destroy();
     this.sprites.clear();
   }
 }

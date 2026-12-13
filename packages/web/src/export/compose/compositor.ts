@@ -733,6 +733,9 @@ export class Compositor {
     this.black.destroy();
     this.solid.destroy();
     this.background?.destroy();
+    // The view's sprites only; the pictures belong to the storyboard source.
+    this.storyboardView?.destroy();
+    this.storyboardView = null;
     this.kit.destroy();
   }
 }

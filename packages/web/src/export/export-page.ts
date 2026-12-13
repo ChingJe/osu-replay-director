@@ -276,6 +276,7 @@ async function runJob(work: ExportWork): Promise<void> {
     frameSender?.close();
     renderer?.dispose();
     loaded?.releasePictures();
+    loaded?.play.play.data.storyboard?.textures.destroy();
   }
 }
 

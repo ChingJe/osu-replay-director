@@ -35,6 +35,7 @@ export class StoryboardTextures {
   private readonly listeners = new Set<() => void>();
   private held = 0;
   private problemText: string | null = null;
+  private destroyed = false;
 
   /** `urlOf` gives the URL of a picture by its name in the storyboard, or null when the set lacks it. */
   constructor(urlOf: (path: string) => string | null) {
@@ -86,6 +87,7 @@ export class StoryboardTextures {
       }
     };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, wanted.length) }, worker));
+    if (this.destroyed) return;
     this.makeRoom(paths);
     const needed = [...paths].reduce((sum, path) => sum + (this.entries.get(path)?.bytes ?? 0), 0);
     if (needed > this.budget) {
@@ -118,6 +120,11 @@ export class StoryboardTextures {
     }
     const made = loadImageTexture(url, 1).then(
       (texture) => {
+        if (this.destroyed) {
+          // Let go of while it loaded: nothing holds it any more.
+          destroyImageTexture(texture);
+          return;
+        }
         const bytes = texture.source.pixelWidth * texture.source.pixelHeight * 4;
         this.entries.set(path, { texture, bytes });
         this.held += bytes;
@@ -136,6 +143,7 @@ export class StoryboardTextures {
 
   /** Lets go of the least recently used pictures that are not in `keep` while over the budget. */
   private makeRoom(keep: ReadonlySet<string>): void {
+    if (this.destroyed) return;
     for (const [path, entry] of this.entries) {
       if (this.held <= this.budget) break;
       if (keep.has(path)) continue;
@@ -150,7 +158,9 @@ export class StoryboardTextures {
     for (const listener of [...this.listeners]) listener();
   }
 
+  /** Lets go of every picture and of what is reported for them; pictures still loading are let go of when they come. */
   destroy(): void {
+    this.destroyed = true;
     for (const entry of this.entries.values()) destroyImageTexture(entry.texture);
     this.entries.clear();
     this.held = 0;
