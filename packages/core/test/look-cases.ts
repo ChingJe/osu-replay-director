@@ -30,6 +30,7 @@ import {
   frameIn,
   spacedStandalonePacks,
   stateInputs,
+  withinRange,
 } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import {
@@ -143,9 +144,10 @@ export function lookCases(
   for (const { manifest, theme: own } of [...checkedPacks(), ...spacedStandalonePacks()]) {
     const theme = adapt(own, manifest.id);
     const dressed = dress(manifest);
-    for (const state of states.hud.filter(
+    for (const asked of states.hud.filter(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
+      const state = withinRange(manifest, asked);
       const inputs = stateInputs(manifest, state);
       add(
         {

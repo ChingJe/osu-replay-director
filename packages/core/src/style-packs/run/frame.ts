@@ -10,6 +10,7 @@
  */
 
 import { animationState, resolveShare, sampleProperty } from './animate.ts';
+import { endRooms, sameRooms } from './end-before.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
@@ -69,6 +70,8 @@ class FrameBuilder {
     event: Item | null;
   };
   readonly #measurer: TextMeasurer;
+  /** The rooms texts that end before a node have in the drawing under way (see `node`). */
+  #rooms: ReadonlyMap<CompiledNode, number> = new Map();
 
   constructor(
     program: PackProgram,
@@ -154,7 +157,35 @@ class FrameBuilder {
     return (FONT_IDS as readonly string[]).includes(font) ? (font as FontId) : null;
   }
 
+  /**
+   * `node` as a frame. A node that holds texts which end before another node under it (see
+   * `end-before.ts`) is drawn without their limit first, to know where that node stands, and
+   * again with the rooms that gives, until the rooms stay the same (at most one more drawing for
+   * each text that waits for another).
+   */
   node(node: CompiledNode, parent: Parent): FrameNode | null {
+    if (node.limits.length === 0) return this.#build(node, parent);
+    const outer = this.#rooms;
+    let rooms = new Map<CompiledNode, number>();
+    let frame: FrameNode | null = null;
+    try {
+      for (let pass = 0; pass <= node.limits.length + 1; pass++) {
+        this.#rooms = new Map([...outer, ...rooms]);
+        frame = this.#build(node, parent);
+        if (frame === null) return null;
+        const next = endRooms(frame, node.limits, (text) =>
+          number(text.endBefore!.gap(this.#scope), 0),
+        );
+        if (sameRooms(rooms, next)) break;
+        rooms = next;
+      }
+    } finally {
+      this.#rooms = outer;
+    }
+    return frame;
+  }
+
+  #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
@@ -164,6 +195,12 @@ class FrameBuilder {
     for (const value of values.values()) if (hasNull(value)) return null;
     if (values.get('visible') === false) return null;
     if (node.place !== null) this.#placeForFont(node.place, values, parent);
+    const room = this.#rooms.get(node);
+    if (room !== undefined) {
+      const own = values.get('maxWidth');
+      const most = Math.max(1, room);
+      values.set('maxWidth', typeof own === 'number' && own > 0 ? Math.min(own, most) : most);
+    }
 
     const x = number(resolveShare(values.get('x'), parent.width), 0);
     const y = number(resolveShare(values.get('y'), parent.height), 0);

@@ -37,9 +37,14 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * the extreme set's play without a website player (its beatmap is the website's) changed, by
  * drawing the status and, on its results card, no longer saying `offline`. Recorded again when
  * the row of figures of the results card with the difficulty graph came to draw itself smaller
- * when too wide: only that row of the results cards changed.
+ * when too wide: only that row of the results cards changed. Recorded again when the names, values
+ * and second lines of the Showcase's avatar, card and compact leaderboards ended before the node
+ * beside them (`endBefore`; a value of more than nine digits has a width limit): only the frames
+ * of those three styles changed, the long ones in the extreme data set above all, and the
+ * pessimistic measurer, which draws values wider than the real fonts do, also shrinks some of the
+ * ordinary ones.
  */
-const PINNED_DIGEST = 'adf6087df665fd1c363bd3e9ec9f9f2ec28dbcc3ded702fca4c0739d73c0897f';
+const PINNED_DIGEST = '308f98a8b346fb0191bd5546992e2efae2f935a519b9709e8ad02339383a8821';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

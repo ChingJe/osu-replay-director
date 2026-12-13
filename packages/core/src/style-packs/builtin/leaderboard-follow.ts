@@ -93,6 +93,8 @@ const WINDOW_ROW_OPACITY =
 function withIdSuffix(node: StyleNode, suffix: string): StyleNode {
   const copy: StyleNode = { ...node };
   if (typeof node.id === 'string') copy.id = `${node.id}${suffix}`;
+  const ends = node.endBefore as { node: string } | undefined;
+  if (ends !== undefined) copy.endBefore = { ...ends, node: `${ends.node}${suffix}` };
   if (Array.isArray(node.children)) {
     copy.children = (node.children as StyleNode[]).map((child) => withIdSuffix(child, suffix));
   }
