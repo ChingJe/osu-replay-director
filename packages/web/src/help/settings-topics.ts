@@ -203,10 +203,11 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Beatmap storyboard',
     [
       'Some beatmaps come with a storyboard: pictures that move, fade and flash behind the objects, and some in front of them. With this on, a new project of a beatmap that has one puts what is behind the objects on its own track, “Storyboard”, above the Background and the beatmap’s video and under the playfield, and what is in front of them on another, “Storyboard (front)”, right above the playfield. Each clip’s Dim darkens what it draws and starts at the Background dim; its Frame says whether the 16:9 part is shown, or only the 4:3 part (Beatmap follows the beatmap’s own widescreen flag).',
-      'A storyboard that draws the beatmap’s background picture itself covers what is under its clip with black, as the game does. The two clips are linked, so moving, trimming, splitting or deleting one takes the other along, but each keeps its own Dim, Frame and place; otherwise they are ordinary clips: fade, hide or unlink them. On by default.',
+      'A storyboard can also play sounds. They get an audio clip of their own, “Storyboard sounds”, linked with the pictures: each sound plays when the storyboard’s time reaches it, at its own volume times the clip’s, faster and higher with DT and slower and lower with HT, and one still sounding where the clip ends fades out. A sound the beatmap’s folder lacks is taken from the clip’s skin.',
+      'A storyboard that draws the beatmap’s background picture itself covers what is under its clip with black, as the game does. The clips are linked, so moving, trimming, splitting or deleting one takes the others along; each keeps its own place and settings (the pictures their Dim and Frame, the sounds their volume and skin); otherwise they are ordinary clips: fade, hide or unlink them. On by default.',
       'Projects already made keep what they have: add the storyboard to one from Media › Project. A beatmap imported from an .osz file before storyboards were kept has no storyboard file; beatmaps read from osu! stable or lazer folders always have theirs.',
     ],
-    ['beatmap', 'storyboard', 'sprites', 'osb', 'background'],
+    ['beatmap', 'storyboard', 'sprites', 'osb', 'background', 'sounds', 'samples'],
   ),
   topic(
     'settings-cursor-size',
@@ -268,8 +269,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'A beatmap can bring its own hitsound samples, in its folder. With this on, the skin’s hitsounds (or the default ones) play instead, as with the same switch in osu!. When and which sounds play stays the beatmap’s: its whistles, finishes and claps, its sample sets and volumes.',
       'A new project’s game sound clip takes this choice and keeps its own after that.',
+      'The storyboard’s sounds are not hitsounds and still play from the beatmap’s folder; turn their clip’s volume down or mute its track instead.',
     ],
-    ['beatmap', 'hitsounds', 'samples', 'sounds', 'skin', 'custom'],
+    ['beatmap', 'hitsounds', 'samples', 'sounds', 'skin', 'custom', 'storyboard'],
   ),
   topic(
     'settings-encoder',
