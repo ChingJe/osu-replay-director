@@ -6,7 +6,12 @@
 // nine-slice) and the others are drawn anew each frame. The masks are measured the same way: 50
 // pictures cut to rounded squares that move every frame (one picture of the mask for all of them)
 // and a large group cut to a rounded box whose width changes every frame (a new picture each
-// frame), each next to the same with square corners (the stencil, no picture).
+// frame), each next to the same with square corners (the stencil, no picture). A board of 50
+// rows with a rule 1 pixel of the pack thick under each, scrolling by a part of a pixel every
+// frame, with a plain bar with square corners whose width changes every frame, is measured at
+// 720p, 1080p and 4K next to the same board with every size whole device pixels (all Graphics):
+// at 720p the rules are a part of a device pixel thick and are drawn smooth, one picture for all
+// of them, and the bar is one nine-slice picture however its width changes.
 // The milliseconds of every frame are written to test-results/e2e/shape-cost.json (and to
 // ORD_LOOK_SHOTS_DIR) for a look at the 95th percentile.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -100,6 +105,30 @@ describe('the cost of the smooth shapes of a style pack', () => {
       expect(cost.squareAvatars.canvases).toBe(0);
       expect(cost.squareClip.canvases).toBe(0);
       expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
+    });
+  }
+
+  for (const [name, density] of [
+    ['720p', 2 / 3],
+    ['1080p', 1],
+    ['4K', 2],
+  ] as const) {
+    it(`draws the rules of a board and a bar whose width moves with a picture each at most, at ${name}`, async () => {
+      const cost = await harness.page.evaluate(
+        ([d, runs]) => window.__shapeEdges!.ruleCost(d, runs),
+        [density, RUNS] as const,
+      );
+      results[`${name} rules`] = {
+        rules: summary(cost.rules),
+        wholeRules: summary(cost.wholeRules),
+        kept: { bytes: cost.bytes },
+      };
+      console.info(`${name} rules: ${JSON.stringify(results[`${name} rules`])}`);
+      // One picture of a rule for all 50 rows (at 720p; whole at 1080p and 4K, a Graphics) and
+      // one of the bar for every width it takes.
+      expect(cost.rules.canvases).toBeLessThanOrEqual(2);
+      expect(cost.wholeRules.canvases).toBe(0);
+      expect(cost.bytes).toBeLessThan(1024 * 1024);
     });
   }
 });
