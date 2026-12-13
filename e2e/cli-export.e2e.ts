@@ -4,8 +4,9 @@
 // file name template, its program), with the command line's options over them, and the video
 // must be a real MP4. The replay was never opened in the studio, so its job starts from a new
 // project, which has the beatmap's storyboard as the studio's new project would.
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -20,11 +21,13 @@ import {
 import { layoutPresetArchive } from '../test-support/layout-preset-archives.ts';
 import { greyFrame, probe, regionDifference } from './export-run.ts';
 import { solidPng } from '../test-support/images.ts';
+import { osuDbFile } from '../test-support/osu-db.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
 import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { makeVideo } from './test-videos.ts';
 
 /** A layout preset that has only a time line part: the rules of a new project, with no cards. */
 function layoutPresetWithoutCards(): LayoutPreset {
@@ -68,12 +71,68 @@ const OSB = [
   '',
 ].join('\n');
 
+/**
+ * The beatmaps of a set in a fake osu! folder, which holds a small video made at test time (an
+ * imported set has none): one whose video event names it, one whose event names a file the set
+ * lacks.
+ */
+const VIDEO_FOLDER = '1 Synthetic Artist - Video Song';
+const VIDEO_DIFFICULTIES = {
+  video: { version: 'Video', event: 'Video,500,"video.mp4"' },
+  gone: { version: 'Gone', event: 'Video,0,"gone.mp4"' },
+} as const;
+type VideoWhich = keyof typeof VIDEO_DIFFICULTIES;
+
+/** The `.osu` file of a difficulty of the video set: the synthetic map with a video event. */
+function videoOsuFile(which: VideoWhich): string {
+  const { version, event } = VIDEO_DIFFICULTIES[which];
+  return syntheticOsuFile('click.wav', version).replace('2,3600,4400', `${event}\n2,3600,4400`);
+}
+
 let launched: LaunchedApp;
 let replay: string;
 let noCards: string;
+let stableRoot: string;
+let videoReplays: Record<VideoWhich, string>;
 
 beforeAll(async () => {
-  launched = await launchApp();
+  launched = await launchApp(
+    async ({ tempDir }) => {
+      stableRoot = path.join(tempDir, 'osu!');
+      const folder = path.join(stableRoot, 'Songs', VIDEO_FOLDER);
+      await mkdir(folder, { recursive: true });
+      makeVideo(
+        path.join(folder, 'video.mp4'),
+        ['-c:v', 'libx264', '-bf', '2', '-pix_fmt', 'yuv420p'],
+        ['-c:a', 'aac'],
+      );
+      // A file changed a moment ago is taken as still being written and cannot be linked.
+      const old = new Date('2020-01-01');
+      await utimes(path.join(folder, 'video.mp4'), old, old);
+      await writeFile(path.join(folder, 'click.wav'), clickTrackWav(8000));
+      const entries = [];
+      for (const which of Object.keys(VIDEO_DIFFICULTIES) as VideoWhich[]) {
+        const text = videoOsuFile(which);
+        const osuFileName = `${which}.osu`;
+        await writeFile(path.join(folder, osuFileName), text);
+        entries.push({
+          folder: VIDEO_FOLDER,
+          osuFile: osuFileName,
+          md5: createHash('md5').update(text).digest('hex'),
+          artist: 'Synthetic Artist',
+          title: 'Synthetic Song',
+          creator: 'Test Mapper',
+          version: VIDEO_DIFFICULTIES[which].version,
+          audio: 'click.wav',
+          objects: [3, 1, 1] as const,
+          difficulty: [8, 4, 4, 6] as const,
+          totalTimeMs: 6500,
+        });
+      }
+      await writeFile(path.join(stableRoot, 'osu!.db'), osuDbFile({ entries }));
+    },
+    () => ({ ORD_STABLE_PATH: stableRoot }),
+  );
   const { page } = launched;
   const picked = path.join(launched.tempDir, 'picked');
   await mkdir(picked, { recursive: true });
@@ -94,6 +153,13 @@ beforeAll(async () => {
   // video without them is asked for with a layout preset whose time line part has none.
   noCards = path.join(picked, 'no-cards.ordlayout');
   await writeFile(noCards, layoutPresetArchive(layoutPresetWithoutCards(), new Map()));
+  videoReplays = {
+    video: path.join(picked, 'video.osr'),
+    gone: path.join(picked, 'gone.osr'),
+  };
+  for (const which of Object.keys(videoReplays) as VideoWhich[]) {
+    await writeFile(videoReplays[which], syntheticReplayFile(videoOsuFile(which)));
+  }
   await answerImportDialog(launched.app, [archive]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
@@ -123,7 +189,7 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
       [...displaySwitches(), ...AUDIO_SWITCHES, appLaunch.appDir, ...args],
       {
         cwd: appLaunch.cwd,
-        env: appEnvironment(launched.tempDir, {}),
+        env: appEnvironment(launched.tempDir, { ORD_STABLE_PATH: stableRoot }),
         windowsHide: true,
       },
     );
@@ -138,6 +204,19 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
       resolve({ code, stdout, stderr });
     });
   });
+}
+
+/**
+ * Sets `Use beatmap video` in the library's settings file (the app is closed): the other portable
+ * settings stay as they are.
+ */
+async function useBeatmapVideo(on: boolean): Promise<void> {
+  const file = path.join(launched.tempDir, 'library', 'settings.json');
+  const stored = JSON.parse(await readFile(file, 'utf8')) as {
+    settings: { playback?: Record<string, unknown> };
+  };
+  stored.settings.playback = { ...stored.settings.playback, beatmapVideo: on };
+  await writeFile(file, JSON.stringify(stored));
 }
 
 describeWithFfmpeg('Exporting from the command line', () => {
@@ -205,4 +284,78 @@ describeWithFfmpeg('Exporting from the command line', () => {
     expect(missing.code).toBe(2);
     expect(missing.stderr).toContain('There is no layout preset called "No such look"');
   }, 320_000);
+});
+
+/** The largest mean difference of two exports' frames in a strip along the top edge, where only the video and the background show. */
+function topEdgeDifference(a: string, b: string): number {
+  const strip = { x: 400, y: 20, width: 480, height: 40 };
+  const times = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+  return Math.max(
+    ...times.map((seconds) =>
+      regionDifference(greyFrame(a, seconds), greyFrame(b, seconds), 1280, strip),
+    ),
+  );
+}
+
+describeWithFfmpeg('the beatmap video of a replay exported from the command line', () => {
+  const exportOf = async (which: VideoWhich, folder: string) => {
+    const out = path.join(launched.tempDir, folder);
+    const result = await runCli([
+      '--export',
+      '--out',
+      out,
+      '--resolution',
+      '1280x720',
+      '--fps',
+      '30',
+      '--layout-preset',
+      noCards,
+      videoReplays[which],
+    ]);
+    return { result, file: path.join(out, 'mine Synthetic Player.mp4') };
+  };
+
+  it('is in the frames with the setting on, and not with it off', async () => {
+    await useBeatmapVideo(false);
+    const off = await exportOf('video', 'video-off');
+    expect(off.result.code).toBe(0);
+    // Nothing is told: the video is not looked at.
+    expect(off.result.stderr).not.toContain('video');
+    await useBeatmapVideo(true);
+    const on = await exportOf('video', 'video-on');
+    expect(on.result.code).toBe(0);
+    expect(on.result.stderr).not.toContain('could not');
+    // The video's colours, dimmed, show where the background alone is black.
+    expect(topEdgeDifference(on.file, off.file)).toBeGreaterThan(5);
+    // The clip lies within the play: the length of the export is the same.
+    expect(probe(on.file).durationSeconds - probe(off.file).durationSeconds).toBeCloseTo(0, 1);
+  }, 640_000);
+
+  it('goes on without it, saying why, when the set lacks the file', async () => {
+    await useBeatmapVideo(true);
+    const gone = await exportOf('gone', 'video-gone');
+    expect(gone.result.code).toBe(0);
+    expect(gone.result.stderr).toContain(
+      'The beatmap’s video (gone.mp4) is missing, so it has no video clip.',
+    );
+    expect(probe(gone.file).video).toMatchObject({ width: 1280, height: 720 });
+    const json = await runCli([
+      '--export',
+      '--json',
+      '--out',
+      path.join(launched.tempDir, 'video-gone-json'),
+      '--layout-preset',
+      noCards,
+      videoReplays.gone,
+    ]);
+    expect(json.code).toBe(0);
+    expect(
+      json.stdout
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as Record<string, unknown>),
+    ).toContainEqual(
+      expect.objectContaining({ type: 'warning', message: expect.stringContaining('gone.mp4') }),
+    );
+  }, 640_000);
 });
