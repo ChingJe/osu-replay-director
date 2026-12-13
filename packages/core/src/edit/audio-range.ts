@@ -81,14 +81,14 @@ export function cutSchedule(
   }
   for (const shot of schedule.oneShots) {
     // A sample plays whole, and its length is not known here: one that started before the span
-    // goes on in it, `offset` ms of it already gone (the mixer drops it when the sample has
-    // ended by then).
+    // goes on in it, `offset` ms of it (at its own rate) already gone (the mixer drops it when the
+    // sample has ended by then).
     if (!(shot.at < to)) continue;
     result.oneShots.push({
       ...shot,
       at: Math.max(shot.at, from) - from,
       duration: 0,
-      offset: shot.offset + Math.max(0, from - shot.at),
+      offset: shot.offset + Math.max(0, from - shot.at) * (shot.rate ?? 1),
       level: shiftLevel(shot.level, from),
     });
   }

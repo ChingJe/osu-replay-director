@@ -111,6 +111,7 @@ export function setClipSkin(draft: Draft, edit: SetClipSkin): Outcome {
         break;
       }
       case 'gameplayAudio':
+      case 'storyboardAudio':
         if (skinId !== undefined) clip.skinId = skinId;
         break;
       default:

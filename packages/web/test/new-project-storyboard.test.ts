@@ -4,7 +4,7 @@
 // the same function.
 import { builtinSceneLooks, parseBeatmap, processBeatmap } from '@ord/core';
 import { buildEditTimeline, DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
-import type { EditTimeline, StoryboardClip } from '@ord/core/edit';
+import type { EditTimeline, StoryboardAudioClip, StoryboardClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../../core/src/style-packs/scene-styles.ts';
@@ -115,5 +115,45 @@ describe('the storyboard of a new project', () => {
     const placed = timelineWithStoryboard(start());
     expect(storyboardsOf(placed!.timeline)).toHaveLength(1);
     expect(placed!.timeline.links).toEqual(newTimeline().links);
+  });
+
+  it('puts a sound clip of the samples in, linked with the pictures, in a job’s project too', () => {
+    const samples = [{ time: 5000, path: 'boom.wav', volume: 80, layer: 'Background' }];
+    const parsed = parseBeatmap(
+      osuFile({ timingPoints: ['0,500,4,1,0,70,1,0'], hitObjects: ['100,100,9000,1,0,0:0:0:0:'] }),
+    );
+    const played = {
+      extent: FACTS.play,
+      play: {
+        data: {
+          parsed,
+          beatmap: processBeatmap(parsed, { mods: [] }),
+          storyboard: { contents: { back: true, front: false, samples } },
+        },
+        startTime: FACTS.play.start,
+      },
+    } as unknown as Parameters<typeof exportPlayFacts>[0];
+    const jobFacts = exportPlayFacts(played);
+    expect(jobFacts.storyboard?.samples).toEqual(samples);
+    const base = newTimeline();
+    for (const given of [
+      jobFacts,
+      facts({}, { storyboard: { back: true, front: false, samples } }),
+    ]) {
+      const value = timelineWithStoryboard(start({ context: { ...CTX, facts: given } }))!.timeline;
+      const [picture] = storyboardsOf(value);
+      const sounds = value.audio.flatMap((track) =>
+        track.clips.filter((clip): clip is StoryboardAudioClip => clip.kind === 'storyboardAudio'),
+      );
+      expect(sounds).toHaveLength(1);
+      expect(sounds[0]).toMatchObject({
+        start: picture!.start,
+        duration: picture!.duration,
+        inPoint: picture!.inPoint,
+      });
+      expect(clipName(sounds[0]!)).toBe('Storyboard sounds');
+      const added = value.links.filter((link) => !base.links.some((was) => was.id === link.id));
+      expect(added.map((link) => link.clips)).toEqual([[picture!.id, sounds[0]!.id].sort()]);
+    }
   });
 });

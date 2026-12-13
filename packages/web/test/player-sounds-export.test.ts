@@ -35,6 +35,7 @@ function setOf(skin: string, ignore: boolean): SampleSet {
     loops: [],
     samplesOf,
     failSound: `${tag}|fail`,
+    storyboardSample: () => null,
     skinOnly: { samplesOf, failSound: `${tag}|fail` },
   };
 }

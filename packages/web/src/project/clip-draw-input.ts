@@ -122,7 +122,11 @@ export function clipDrawInput(
     look = lookOf(sources.styles, clip.scene, clip);
     owner = { type: clip.scene, styleId: clip.styleId, options: clip.options };
   }
-  const isSound = clip.kind === 'gameplayAudio' || clip.kind === 'song' || clip.kind === 'media';
+  const isSound =
+    clip.kind === 'gameplayAudio' ||
+    clip.kind === 'song' ||
+    clip.kind === 'media' ||
+    clip.kind === 'storyboardAudio';
   return {
     owner: ownerOf(clip),
     layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
@@ -132,7 +136,7 @@ export function clipDrawInput(
     playfield:
       clip.kind === 'playfield' || clip.kind === 'fail' ? { look: clip.look ?? null } : null,
     skin:
-      clip.kind === 'gameplayAudio'
+      clip.kind === 'gameplayAudio' || clip.kind === 'storyboardAudio'
         ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: null }
         : clip.kind === 'element' && clipHasSkin(clip, sources.styles)
           ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? null }

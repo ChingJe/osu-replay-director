@@ -56,6 +56,7 @@ const TRACK_NAMES: Readonly<Record<MediaSort, string | null>> = {
   background: 'Background',
   storyboard: 'Storyboard',
   storyboardFront: 'Storyboard (front)',
+  storyboardSound: 'Storyboard sounds',
   beatmapVideo: BEATMAP_VIDEO_TRACK,
   song: 'Card music',
   gameplay: 'Gameplay audio',
@@ -224,6 +225,8 @@ interface PlaceGroup {
   readonly sort?: MediaSort;
   /** Never put on the track the item is dropped on (the storyboard's front part keeps above the play). */
   readonly unpointed?: boolean;
+  /** Left out when no track will do and there is no room for a new one (the storyboard's sounds). */
+  readonly optional?: boolean;
 }
 
 /**
@@ -377,7 +380,14 @@ function groupsOf(
       ...(sort === 'storyboardFront' ? { unpointed: true } : {}),
     });
   }
-  if (made.audio.length > 0) groups.push(group('audio', made.audio));
+  if (made.audio.length > 0) {
+    // The storyboard's sounds are left out, as a file's are, where there is no room for their
+    // track; the failure effect's sound is not.
+    groups.push({
+      ...group('audio', made.audio),
+      ...(item.item === 'storyboard' ? { optional: true } : {}),
+    });
+  }
   return { groups, primary: projectMediaLane(item.item), trimmedAtMax: false };
 }
 
@@ -411,13 +421,14 @@ function putGroups(
     if (dropped) free = null;
     let track = existingTrack(draft, group, wanted);
     const isNew = track === null;
-    // The sound tracks that fit are placed and the rest told (a file's; a project item refuses).
+    // The sound tracks that fit are placed and the rest told (a file's) or left out (the
+    // storyboard's sounds); the failure effect refuses.
     if (
       track === null &&
-      group.stream !== null &&
+      (group.stream !== null || group.optional === true) &&
       draft.tl.audio.length >= EDIT_LIMITS.audioTracks
     ) {
-      notes.skippedSounds.push(group.stream);
+      if (group.stream !== null) notes.skippedSounds.push(group.stream);
       continue;
     }
     track ??= newTrack(draft, group);
@@ -443,7 +454,7 @@ function putGroups(
  * them, else as above. The clips of a file's picture and its sound tracks, and the failure
  * effect with its sound, are linked to each other; nothing else is. A sound track that has no
  * room for a track of its own is left out and told in the notes (the audio track limit); the
- * rest are placed.
+ * rest are placed. The storyboard's sounds are left out the same way, beside its pictures.
  */
 export function placeMedia(
   draft: Draft,

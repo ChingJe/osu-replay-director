@@ -13,6 +13,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import { playedSamples } from '../storyboard/parts.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -33,6 +34,7 @@ import {
   previewPoint,
   sceneClip,
   songClip,
+  storyboardAudioClip,
   storyboardClip,
 } from './media-clips.ts';
 import { elementCategory } from './element-look.ts';
@@ -89,7 +91,7 @@ export interface ProjectMediaParams {
  * The kind of track a clip goes on, by what is on it: the tracks of one sort are kept apart from
  * the others, as a new project keeps the cards, the play and the background on tracks of their
  * own. The failure effect is of the playfield's sort (a new project has it after the play on that
- * track), its sound of the game sound's. `overlay` and `sound` are the user's: a picture, a video
+ * track), its sound of the game sound's; the storyboard's sounds are of a sort of their own. `overlay` and `sound` are the user's: a picture, a video
  * or a text of the layout's own category (`overlays`), and the sound of a file. The
  * beatmap's video is a clip of an element like those, but is kept on a track of its own under the
  * play (`beatmapVideo`, which only a placing of it asks for: a clip does not tell it).
@@ -100,6 +102,7 @@ export type MediaSort =
   | 'background'
   | 'storyboard'
   | 'storyboardFront'
+  | 'storyboardSound'
   | 'beatmapVideo'
   | 'song'
   | 'gameplay'
@@ -127,6 +130,8 @@ export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | 
       return 'gameplay';
     case 'media':
       return 'sound';
+    case 'storyboardAudio':
+      return 'storyboardSound';
     case 'element':
       return elementCategory(clip) === 'overlays' ? 'overlay' : null;
   }
@@ -139,10 +144,17 @@ export function projectMediaLane(item: ProjectMedia): 'video' | 'audio' {
     : 'video';
 }
 
-/** Whether the play has what the item shows: the failure effect is only of a play that failed. */
+/**
+ * Whether the play has what the item shows: the failure effect is only of a play that failed, the
+ * storyboard only of a beatmap whose storyboard draws something or plays a sample.
+ */
 export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFacts>): boolean {
   if (item === 'storyboard') {
-    return facts.storyboard?.back === true || facts.storyboard?.front === true;
+    return (
+      facts.storyboard?.back === true ||
+      facts.storyboard?.front === true ||
+      playedSamples(facts.storyboard).length > 0
+    );
   }
   return item !== 'failure' || facts.play.failTime !== null;
 }
@@ -172,9 +184,12 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
       case 'background':
         return clip.kind === 'background';
       case 'storyboard':
-        // One placing is one use: a front clip linked to a clip behind the objects is not another.
+        // One placing is one use: a front clip linked to a clip behind the objects is not another,
+        // nor a sound clip linked to a picture of the storyboard.
+        if (clip.kind === 'storyboardAudio') return !linkedToStoryboard(timeline, clip.id, true);
         return (
-          clip.kind === 'storyboard' && (clip.part !== 'front' || !linkedToBack(timeline, clip.id))
+          clip.kind === 'storyboard' &&
+          (clip.part !== 'front' || !linkedToStoryboard(timeline, clip.id, false))
         );
       default:
         return clip.kind === 'fail';
@@ -187,15 +202,38 @@ export function projectMediaUses(timeline: Readonly<EditTimeline>, item: Project
   return count;
 }
 
-/** Whether the clip `id` is linked to a storyboard clip of the part behind the objects. */
-function linkedToBack(timeline: Readonly<EditTimeline>, id: string): boolean {
+/**
+ * Whether the clip `id` is linked to a storyboard clip of the part behind the objects, or, with
+ * `front`, of either part.
+ */
+function linkedToStoryboard(timeline: Readonly<EditTimeline>, id: string, front: boolean): boolean {
   const link = linkOf(timeline, id);
   if (link === undefined) return false;
   return timeline.video.some((track) =>
     track.clips.some(
-      (clip) => link.clips.includes(clip.id) && clip.kind === 'storyboard' && clip.part !== 'front',
+      (clip) =>
+        link.clips.includes(clip.id) &&
+        clip.kind === 'storyboard' &&
+        (front || clip.part !== 'front'),
     ),
   );
+}
+
+/**
+ * The skin the storyboard's sounds put in at video time `at` fall back to: that of the game sound
+ * heard there (the first enabled play sound covering `at` on a track that is not muted), else
+ * `fallback`.
+ */
+function heardSkin(timeline: Readonly<EditTimeline>, at: number, fallback: string): string {
+  for (const track of timeline.audio) {
+    if (track.muted) continue;
+    for (const clip of track.clips) {
+      if (clip.disabled || clip.kind !== 'gameplayAudio' || clip.part !== 'play') continue;
+      if (at < clip.start - TIME_EPSILON || at >= clipEnd(clip, timeline.clockRate)) continue;
+      if (clip.skinId !== undefined) return clip.skinId;
+    }
+  }
+  return fallback;
 }
 
 /**
@@ -256,7 +294,8 @@ function storyboardStart(
  * - the game sound and the playfield over the whole range the time line was cut from;
  * - the storyboard as long as the background (the failure effect included), at the beatmap time
  *   of the play shown at `at` and with the dim of the background there (else from the play's start,
- *   dimmed as a new background is);
+ *   dimmed as a new background is): a clip for each part that draws something and, when it plays
+ *   samples, one for its sounds, in the skin of the game sound heard at `at` (else the seed's);
  * - the background as long as the play and, for a failed play, the failure effect, as the one
  *   under the gameplay of a new project;
  * - a card as long as the rules say;
@@ -333,19 +372,20 @@ export function projectMediaClips(
     case 'storyboard': {
       const failed = facts.play.failTime !== null;
       const under = storyboardStart(timeline, at);
+      const duration = playMs + (failed ? rules.failure.effectMs : 0);
+      const inPoint = under.inPoint ?? playExtent.start;
       // Each part with something to draw: the front one starts as the one behind does.
       const part = (drawn: StoryboardPart): NewClip =>
-        storyboardClip(
-          at,
-          playMs + (failed ? rules.failure.effectMs : 0),
-          under.inPoint ?? playExtent.start,
-          under.dim ?? params.gameplayBackground.dim,
-          drawn,
-        );
+        storyboardClip(at, duration, inPoint, under.dim ?? params.gameplayBackground.dim, drawn);
       const video: NewClip[] = [];
       if (facts.storyboard?.back === true) video.push(part('back'));
       if (facts.storyboard?.front === true) video.push(part('front'));
-      return { video, audio: [] };
+      // The sounds keep time with the pictures.
+      const audio: NewClip[] =
+        playedSamples(facts.storyboard).length > 0
+          ? [storyboardAudioClip(at, duration, inPoint, heardSkin(timeline, at, seed.look.skinId))]
+          : [];
+      return { video, audio };
     }
     default: {
       const { style, effectMs } = rules.failure;

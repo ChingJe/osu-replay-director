@@ -19,6 +19,7 @@ import type {
   PlayfieldLook,
   SceneClip,
   SongClip,
+  StoryboardAudioClip,
 } from './edit-timeline.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
@@ -167,4 +168,22 @@ export function songClip(
   speed: SongClip['speed'],
 ): WithoutId<SongClip> {
   return { kind: 'song', start, ...AUDIO_DEFAULTS, volume: [], inPoint, duration, speed };
+}
+
+/** The storyboard's sounds from the beatmap time `inPoint`, falling back to the skin `skinId`. */
+export function storyboardAudioClip(
+  start: number,
+  duration: number,
+  inPoint: number,
+  skinId: string,
+): WithoutId<StoryboardAudioClip> {
+  return {
+    kind: 'storyboardAudio',
+    start,
+    ...AUDIO_DEFAULTS,
+    volume: [],
+    duration,
+    inPoint,
+    skinId,
+  };
 }

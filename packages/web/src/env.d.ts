@@ -9,7 +9,7 @@ import type {
   TextValues,
   WidgetFrame,
 } from '@ord/core';
-import type { TimelineEdit } from '@ord/core/edit';
+import type { AudioSchedule, TimelineEdit } from '@ord/core/edit';
 
 /** State of the playback on screen, as the test build's hook reports it (see `play/test-hook.ts`). */
 interface OrdPlaybackSnapshot {
@@ -303,6 +303,8 @@ declare global {
     __ordTestProject?: () => { id: string | null; meta: ProjectMeta; project: unknown } | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: applies one timeline edit to the open project as an edit of the user's; the reason it was refused, or null. */
     __ordTestEdit?: (edit: TimelineEdit) => string | null;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: the audio schedule of the open project's whole video, as the export plans it; null when none is open. */
+    __ordTestSchedule?: () => AudioSchedule | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
     __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }

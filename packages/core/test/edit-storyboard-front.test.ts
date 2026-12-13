@@ -295,19 +295,22 @@ describe('placing a storyboard with a front part from Media', () => {
     expect(trackOf(value, only!.id)).toBe(topPlay(value) + 1);
   });
 
-  it('is offered for pictures behind or in front of the objects, not for samples alone', () => {
+  it('is offered for pictures behind or in front of the objects or for samples played, not for the Fail layer', () => {
     expect(projectMediaAvailable('storyboard', withStoryboard(true, false))).toBe(true);
     expect(projectMediaAvailable('storyboard', withStoryboard(false, true))).toBe(true);
-    const sounds = facts(
-      {},
-      {
-        storyboard: {
-          back: false,
-          front: false,
-          samples: [{ time: 0, path: 'a.wav', volume: 100, layer: 'Background' }],
+    const soundsIn = (layer: string): PlayFacts =>
+      facts(
+        {},
+        {
+          storyboard: {
+            back: false,
+            front: false,
+            samples: [{ time: 0, path: 'a.wav', volume: 100, layer }],
+          },
         },
-      },
-    );
+      );
+    expect(projectMediaAvailable('storyboard', soundsIn('Background'))).toBe(true);
+    const sounds = soundsIn('Fail');
     expect(projectMediaAvailable('storyboard', sounds)).toBe(false);
     expect(projectMediaAvailable('storyboard', FACTS)).toBe(false);
     const reason = refused(

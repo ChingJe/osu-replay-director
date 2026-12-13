@@ -170,6 +170,32 @@ function withOwnerClip(
       },
     });
   }
+  if (owner === 'storyboardAudio') {
+    const added = step(timeline, {
+      op: 'addTrack',
+      kind: 'audio',
+      index: timeline.audio.length,
+      group: null,
+    });
+    const id = added.audio[added.audio.length - 1]!.id;
+    return step(added, {
+      op: 'addClip',
+      track: id,
+      clip: {
+        kind: 'storyboardAudio',
+        start,
+        disabled: false,
+        name: null,
+        fadeInMs: 0,
+        fadeOutMs: 0,
+        gainDb: 0,
+        volume: [],
+        duration: 8000,
+        inPoint: 0,
+        skinId: DEFAULT_PLAYFIELD_SEED.look.skinId,
+      },
+    });
+  }
   if (owner.startsWith('element:')) {
     return step(timeline, {
       op: 'addElement',
@@ -185,7 +211,12 @@ function firstClipOf(timeline: EditTimeline, owner: PropertyOwner): AnyClip | un
   return clipsOf(timeline).find((clip) => ownerOf(clip) === owner);
 }
 
-const AUDIO_KINDS: ReadonlySet<string> = new Set(['gameplayAudio', 'song', 'media']);
+const AUDIO_KINDS: ReadonlySet<string> = new Set([
+  'gameplayAudio',
+  'song',
+  'media',
+  'storyboardAudio',
+]);
 
 export interface Pair {
   timeline: EditTimeline;

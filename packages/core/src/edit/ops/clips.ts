@@ -129,7 +129,7 @@ export function deleteClips(draft: Draft, ids: readonly string[], alone: boolean
 }
 
 const VIDEO_KINDS = ['background', 'storyboard', 'playfield', 'scene', 'fail', 'element'];
-const AUDIO_KINDS = ['gameplayAudio', 'song', 'media'];
+const AUDIO_KINDS = ['gameplayAudio', 'song', 'media', 'storyboardAudio'];
 
 /**
  * Puts `input` on the track `trackId` as a new clip: refuses a locked track, a clip of a kind the

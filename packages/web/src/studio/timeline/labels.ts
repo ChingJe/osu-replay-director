@@ -41,6 +41,8 @@ export function clipTag(clip: Readonly<VideoClip | AudioClip>): string {
       return 'SONG';
     case 'media':
       return 'SND';
+    case 'storyboardAudio':
+      return 'SB';
   }
 }
 
@@ -66,5 +68,7 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>): string {
       return 'Song';
     case 'media':
       return 'Sound file';
+    case 'storyboardAudio':
+      return 'Storyboard sounds';
   }
 }

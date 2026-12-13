@@ -36,6 +36,7 @@ import type {
   PlayfieldClip,
   PlayfieldLook,
   SceneClip,
+  StoryboardAudioClip,
   VideoClip,
   VideoTrack,
   StoryboardFrameChoice,
@@ -50,7 +51,8 @@ import { themeProperties } from './clip-properties-theme.ts';
 /**
  * What kind of clip a property belongs to: `background`, a storyboard clip of the part behind the
  * objects (`storyboard`) or in front of them (`storyboardFront`), `playfield`, `fail`, a card
- * (`scene:playerCard`…), an element (`element:pp`…), or a sound (`gameplayAudio`, `song`, `media`).
+ * (`scene:playerCard`…), an element (`element:pp`…), or a sound (`gameplayAudio`, `song`, `media`,
+ * the storyboard's sounds `storyboardAudio`).
  */
 export type PropertyOwner =
   | 'background'
@@ -62,7 +64,8 @@ export type PropertyOwner =
   | `element:${Exclude<ElementType, 'playfield'>}`
   | 'gameplayAudio'
   | 'song'
-  | 'media';
+  | 'media'
+  | 'storyboardAudio';
 
 /** Every owner there is, in a stable order. */
 export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
@@ -78,6 +81,7 @@ export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
   'gameplayAudio',
   'song',
   'media',
+  'storyboardAudio',
 ];
 
 /** A clip of the time line, of either kind of track. */
@@ -199,10 +203,13 @@ const isVideo = (clip: Readonly<AnyClip>): clip is VideoClip =>
 const isAudio = (clip: Readonly<AnyClip>): clip is AudioClip => !isVideo(clip);
 
 /** The video owners (every one) and the sound owners. */
-const VIDEO_OWNERS = PROPERTY_OWNERS.filter(
-  (owner) => owner !== 'gameplayAudio' && owner !== 'song' && owner !== 'media',
-);
-const AUDIO_OWNERS: readonly PropertyOwner[] = ['gameplayAudio', 'song', 'media'];
+const AUDIO_OWNERS: readonly PropertyOwner[] = [
+  'gameplayAudio',
+  'song',
+  'media',
+  'storyboardAudio',
+];
+const VIDEO_OWNERS = PROPERTY_OWNERS.filter((owner) => !AUDIO_OWNERS.includes(owner));
 const STYLED_OWNERS = PROPERTY_OWNERS.filter(
   (owner) => owner.startsWith('scene:') || owner.startsWith('element:'),
 );
@@ -495,7 +502,7 @@ function fixedProperties(): ClipProperty[] {
     // dragged); the end moves in, so that the clip after it stays where it is.
     fixed({
       id: 'length',
-      owners: ['fail', 'background', 'storyboard', 'storyboardFront'],
+      owners: ['fail', 'background', 'storyboard', 'storyboardFront', 'storyboardAudio'],
       samples: (clip) => {
         const least = clip.kind === 'fail' ? FAIL_CLIP_LIMITS.min : MIN_CLIP_MS;
         const length = clipDuration(clip, 1);
@@ -621,16 +628,20 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
-    // The skin a game sound clip plays and a skin element is drawn with, and the element's
-    // `Ignore beatmap skin`: each clip's own (the playfield clip's skin is not followed).
+    // The skin a game sound clip plays, the storyboard's sounds fall back to and a skin element is
+    // drawn with, and the element's `Ignore beatmap skin`: each clip's own (the playfield clip's
+    // skin is not followed).
     fixed({
       id: 'skin',
-      owners: [...ELEMENT_OWNERS, 'gameplayAudio'],
+      owners: [...ELEMENT_OWNERS, 'gameplayAudio', 'storyboardAudio'],
       applies: (clip, styles) =>
-        clip.kind === 'gameplayAudio' || (clip.kind === 'element' && clipHasSkin(clip, styles)),
+        clip.kind === 'gameplayAudio' ||
+        clip.kind === 'storyboardAudio' ||
+        (clip.kind === 'element' && clipHasSkin(clip, styles)),
       samples: (clip) =>
         ['builtin:flat', 'builtin:neon'].filter(
-          (value) => value !== (clip as ElementClip | GameplayAudioClip).skinId,
+          (value) =>
+            value !== (clip as ElementClip | GameplayAudioClip | StoryboardAudioClip).skinId,
         ),
       edit: (target, value) => ({
         op: 'setClipSkin',

@@ -20,6 +20,7 @@ import type {
   EditTimeline,
   ElementClip,
   PlayfieldClip,
+  StoryboardAudioClip,
   StoryboardClip,
   VideoClip,
   VideoTrack,
@@ -368,11 +369,13 @@ function fitClip(
         Math.max(SCENE_CLIP_LIMITS.min, lengthOf(clip.duration)),
       );
       break;
-    case 'storyboard': {
+    case 'storyboard':
+    case 'storyboardAudio': {
       clip.duration = Math.max(MIN_CLIP_MS, lengthOf(clip.duration));
       // The storyboard keeps to the play it runs beside: where it first meets a clip that reads
-      // the replay, it shows the beatmap time it showed there, moved as that clip's time moved.
-      const was = old as Readonly<StoryboardClip>;
+      // the replay, it shows (and plays) the beatmap time it did there, moved as that clip's time
+      // moved.
+      const was = old as Readonly<StoryboardClip | StoryboardAudioClip>;
       const read = map.readIn(old.start, clipEnd(old, rates.from));
       if (read === null) break;
       const gapWas = read.at - old.start;
