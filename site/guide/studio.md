@@ -358,7 +358,7 @@ bottom up, and a **clip** is a piece of a track: **Background**, **Storyboard**,
 (the game's HUD and the widgets), **Cards**, **Overlays** and the sound tracks. The eye on a video
 track switches it on or off in the monitor and in the exported video alike.
 
-A **Storyboard** clip draws the beatmap's storyboard: its **Dim** darkens what it draws, and its **Frame** shows the beatmap's own choice, the 4:3 part or the 16:9 part. It follows the beatmap's time like the playfield does. When the storyboard draws the background picture itself, its clip covers the frame with black under the storyboard, as the game does, so a Background clip under it shows only where the clip is faded, moved or cropped. Add it to a project from **Media › Project**.
+A **Storyboard** clip draws the beatmap's storyboard: its **Dim** darkens what it draws, and its **Frame** shows the beatmap's own choice, the 4:3 part or the 16:9 part. It follows the beatmap's time like the playfield does. When the storyboard draws the background picture itself, its clip covers the frame with black under the storyboard, as the game does, so a Background clip under it shows only where the clip is faded, moved or cropped. What the storyboard draws in front of the objects is a second clip, **Storyboard (front)**, on a track right above the playfield; it has its own Dim, Frame and place, and is linked to the first, so moving, trimming, splitting or deleting one takes the other along. Add the storyboard to a project from **Media › Project**: the first clip goes where you drop it, the front one above the playfield.
 
 <Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
 

@@ -126,8 +126,9 @@ from the game's.
 
 ## Is the beatmap's storyboard shown?
 
-Yes, as a **Storyboard** clip behind the play (see [The studio](/guide/studio)). Not yet: its sounds, the
-layer in front of the play, pictures from the skin, and what depends on hits or on passing and failing.
+Yes, as a **Storyboard** clip behind the play and a **Storyboard (front)** clip for the layer in front
+of it (see [The studio](/guide/studio)). Not yet: its sounds, pictures from the skin, and what depends
+on hits or on passing and failing.
 A beatmap set that was imported with an older version has no storyboard file: import its `.osz` again.
 
 ## Is macOS supported?
