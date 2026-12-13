@@ -48,9 +48,11 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * column charts of the Block and Arcade cards changed. Recorded again when the compact and card
  * leaderboards and the Broadcast bar came to write the mods (`showMods`): each of their cases is
  * hashed with it off under its old key, every one of which is as it was, and with it on under a
- * new key ending in `|mods`; no line changed, lines were only added.
+ * new key ending in `|mods`; no line changed, lines were only added. Recorded again when the bars
+ * of the strain graph were put on whole units, a played bar starting where the reading part on it
+ * ends: only the strain graphs of Block, Hairline and Arcade changed.
  */
-const PINNED_DIGEST = '4161123b253e4d68721caba2e87e7cdae694f359a89c4e467e80e598fefce81f';
+const PINNED_DIGEST = 'de71c11deef07dbd9e4598ba1e480eddcb1da0a4eb706ece4bc086830b0e74ae';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

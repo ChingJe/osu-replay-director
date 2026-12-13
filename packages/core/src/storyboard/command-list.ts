@@ -11,18 +11,55 @@ import type { CommandGroup, CommandList, LoopGroup, StoryProperty, TriggerGroup 
 const NO_START = Number.MAX_VALUE;
 const NO_END = -Number.MAX_VALUE;
 
+const BYTES = Float64Array.BYTES_PER_ELEMENT;
+
+/**
+ * Where the packed lists of one storyboard keep their numbers: views into one array, as tens of
+ * thousands of small typed arrays with a buffer each cost more to make and to collect than the
+ * numbers in them. The lists are packed once every one of them is complete, so the array is made
+ * exactly as long as all of them together.
+ */
+export class ListStore {
+  private readonly numbers: Float64Array;
+  private used = 0;
+
+  /** `total` is how many numbers all the lists to be packed hold together. */
+  constructor(total: number) {
+    this.numbers = new Float64Array(total);
+  }
+
+  /** A packed copy of `values`. */
+  copy(values: readonly number[]): Float64Array {
+    const start = this.used;
+    const length = values.length;
+    if (start + length > this.numbers.length) {
+      throw new RangeError('more numbers than the store holds');
+    }
+    const view = new Float64Array(this.numbers.buffer, start * BYTES, length);
+    this.used = start + length;
+    view.set(values);
+    return view;
+  }
+}
+
+/**
+ * How many numbers the lists of the groups that share it hold together, counted as commands are
+ * added, so that a {@link ListStore} can be made exactly as long when they are packed.
+ */
+export class NumberTally {
+  total = 0;
+}
+
 class ListBuilder {
   readonly width: number;
   readonly stride: number;
-  readonly data: number[] = [];
+  /** The commands packed as in {@link CommandList}. */
+  private readonly data: number[] = [];
+  count = 0;
 
   constructor(width: number) {
     this.width = width;
     this.stride = COMMAND_HEADER + 2 * width;
-  }
-
-  get count(): number {
-    return this.data.length / this.stride;
   }
 
   /** The framework's `CompareTo` of a command: its start time, then its end time. */
@@ -49,19 +86,25 @@ class ListBuilder {
     return low;
   }
 
-  add(start: number, end: number, easing: number, from: readonly number[], to: readonly number[]) {
-    const record = [start, end, easing, ...from, ...to];
+  /** Adds a command whose start values and then end values are the first numbers of `values`. */
+  add(start: number, end: number, easing: number, values: ArrayLike<number>): void {
     const count = this.count;
+    const valueCount = this.stride - COMMAND_HEADER;
+    const data = this.data;
     // Commands mostly come in order: after the last one needs no search.
     if (count === 0 || this.compare(count - 1, start, end) < 0) {
-      this.data.push(...record);
-      return;
+      data.push(start, end, easing);
+      for (let i = 0; i < valueCount; i++) data.push(values[i]!);
+    } else {
+      const record = [start, end, easing];
+      for (let i = 0; i < valueCount; i++) record.push(values[i]!);
+      data.splice(this.place(start, end) * this.stride, 0, ...record);
     }
-    this.data.splice(this.place(start, end) * this.stride, 0, ...record);
+    this.count = count + 1;
   }
 
-  pack(): CommandList {
-    return { width: this.width, count: this.count, data: Float64Array.from(this.data) };
+  pack(store: ListStore): CommandList {
+    return { width: this.width, count: this.count, data: store.copy(this.data) };
   }
 }
 
@@ -69,10 +112,15 @@ class ListBuilder {
 export class GroupBuilder {
   private readonly lists: (ListBuilder | null)[] = PROPERTIES.map(() => null);
 
+  private readonly tally: NumberTally;
   private readonly offset: number;
 
-  /** `offset` is a loop's start, which moves the times of every command added (a looping command). */
-  constructor(offset = 0) {
+  /**
+   * `tally` counts the numbers of every command added; `offset` is a loop's start, which moves the
+   * times of every command added (a looping command).
+   */
+  constructor(tally: NumberTally, offset = 0) {
+    this.tally = tally;
     this.offset = offset;
   }
 
@@ -80,13 +128,16 @@ export class GroupBuilder {
   endTime = NO_END;
   hasCommands = false;
 
+  /**
+   * Adds a command of `property`; `values` holds its start value and then its end value (one, two
+   * or three numbers each, as wide as the property).
+   */
   add(
     property: StoryProperty,
     easing: number,
     start: number,
     endAsRead: number,
-    from: readonly number[],
-    to: readonly number[],
+    values: ArrayLike<number>,
   ): void {
     const offset = this.offset;
     const end = Math.max(endAsRead, start);
@@ -96,32 +147,56 @@ export class GroupBuilder {
       list = new ListBuilder(PROPERTY_WIDTH[index]!);
       this.lists[index] = list;
     }
-    list.add(offset + start, offset + end, easing, from, to);
+    list.add(offset + start, offset + end, easing, values);
+    this.tally.total += list.stride;
     this.hasCommands = true;
     if (offset + start < this.startTime) this.startTime = offset + start;
     if (offset + end > this.endTime) this.endTime = offset + end;
   }
 
-  pack(): CommandGroup {
+  pack(store: ListStore): CommandGroup {
     return {
-      lists: this.lists.map((list) => list?.pack() ?? null),
+      lists: this.packLists(store),
       startTime: this.startTime,
       endTime: this.endTime,
       hasCommands: this.hasCommands,
     };
   }
 
-  packLoop(loopStart: number, totalIterations: number): LoopGroup {
-    const group = this.pack();
-    return { ...group, loopStart, totalIterations, duration: group.endTime - group.startTime };
+  packLoop(store: ListStore, loopStart: number, totalIterations: number): LoopGroup {
+    return {
+      lists: this.packLists(store),
+      startTime: this.startTime,
+      endTime: this.endTime,
+      hasCommands: this.hasCommands,
+      loopStart,
+      totalIterations,
+      duration: this.endTime - this.startTime,
+    };
   }
 
   packTrigger(
+    store: ListStore,
     triggerName: string,
     triggerStart: number,
     triggerEnd: number,
     groupNumber: number,
   ): TriggerGroup {
-    return { ...this.pack(), triggerName, triggerStart, triggerEnd, groupNumber };
+    return {
+      lists: this.packLists(store),
+      startTime: this.startTime,
+      endTime: this.endTime,
+      hasCommands: this.hasCommands,
+      triggerName,
+      triggerStart,
+      triggerEnd,
+      groupNumber,
+    };
+  }
+
+  private packLists(store: ListStore): (CommandList | null)[] {
+    const lists: (CommandList | null)[] = [];
+    for (const list of this.lists) lists.push(list === null ? null : list.pack(store));
+    return lists;
   }
 }

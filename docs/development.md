@@ -79,6 +79,16 @@ of the folder on its beatmap (found by MD5 in an osu! stable `Songs` folder)
 and compares the judgement counts, max combo and score with each replay's
 header. Run it with `--help` for the options.
 
+### Storyboard decoding time
+
+`node --expose-gc scripts/bench-storyboard.mjs` times the storyboard decoder
+on a made-up storyboard of 700,000 lines (`--lines`, `--runs` and `--seed`
+change it) and reports for each run the wall time, the time spent collecting
+garbage and about how much memory was allocated, then the median. The first
+run of a process, as cold as when a project opens, is reported on its own too.
+The storyboard is the one `packages/core/test/storyboard-synthetic.ts` makes for
+the decoder's tests.
+
 ### Media samples
 
 `node scripts/make-media-samples.mjs` makes small synthetic media files with
@@ -488,6 +498,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_MODEL_SCHEDULES`          | `npm test`                                            | How many random schedules the model test of the local sources runs (default 300)                                                                                                                         |
 | `ORD_MODEL_FIRST_SEED`         | `npm test`                                            | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                                                               |
 | `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`                                            | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                                                       |
+| `ORD_UPDATE_STORYBOARD_DIGEST` | `npm test`                                            | `1` rewrites the stored digests of the storyboard decoder's output instead of comparing with them                                                                                                        |
 | `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`                                            | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                                                          |
 | `ORD_AUTO_REAL_STRIDE`         | `npm test`                                            | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                                                                 |
 | `ORD_PROPERTY_SEEDS`           | `npm test`                                            | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                                                   |

@@ -6,9 +6,10 @@
  */
 
 import { isVideoFile } from '../beatmap/parser.ts';
-import { splitLines } from '../text.ts';
-import { GroupBuilder } from './command-list.ts';
+import { GroupBuilder, ListStore, NumberTally } from './command-list.ts';
+import { Fields } from './fields.ts';
 import { objectLifetime } from './lifetime.ts';
+import { Finder, firstLineStart, isWhite, lineEndOf, nextLineStart, within } from './lines.ts';
 import {
   FieldError,
   MAX_COORDINATE_VALUE,
@@ -81,6 +82,12 @@ const ORIGIN_POSITIONS: readonly Origin[] = [
 
 /** The newest `.osu` format version, assumed for a file that says none. */
 const LATEST_VERSION = 14;
+
+const SPACE = 32;
+const SLASH = 47;
+const OPEN_BRACKET = 91;
+const CLOSE_BRACKET = 93;
+const UNDERSCORE = 95;
 
 /** What a name or a number written in a field means, as .NET's `Enum.Parse` reads it. */
 function enumValue(text: string | undefined, names: readonly string[]): number {
@@ -174,6 +181,12 @@ class StoryboardReader {
   private current: ObjectDraft | null = null;
   private group: GroupBuilder | null = null;
 
+  /** The fields of the line being read, and the start and end values of its command. */
+  private readonly fields = new Fields();
+  private readonly values = new Float64Array(6);
+  /** How many numbers the command lists of every object hold, packed in one store at the end. */
+  private readonly tally = new NumberTally();
+
   constructor() {
     this.addLayer('Video', 4, false);
     this.addLayer('Background', 3);
@@ -206,22 +219,51 @@ class StoryboardReader {
     return this.layers.get(name) ?? this.addLayer(name, --this.minimumLayerDepth);
   }
 
-  /** Reads one file; `primary` is the `.osu`, the other is the `.osb` of the set. */
+  /**
+   * Reads one file; `primary` is the `.osu`, the other is the `.osb` of the set. The lines are
+   * found in place, as `splitLines` would split them (a leading BOM dropped, then at CRLF, LF or
+   * CR), and a line is cut to a string only when it is not a command, the common case.
+   */
   read(text: string, primary: boolean): void {
     const source: StoryboardSource = primary ? 'beatmap' : 'shared';
+    const length = text.length;
     let section = 'General';
-    for (const raw of splitLines(text)) {
-      if (raw.trim() === '' || raw.trimStart().startsWith('//')) continue;
-      let line = raw;
+    const lineFeeds = new Finder(text, '\n');
+    const carriageReturns = new Finder(text, '\r');
+    const comments = new Finder(text, '//');
+    const dollars = new Finder(text, '$');
+    let lineStart = firstLineStart(text);
+    while (lineStart <= length) {
+      const start = lineStart;
+      const lineFeed = lineFeeds.next(start);
+      const carriageReturn = carriageReturns.next(start);
+      let lineEnd = length;
+      if (lineFeed >= 0) lineEnd = lineFeed;
+      if (carriageReturn >= 0 && carriageReturn < lineEnd) lineEnd = carriageReturn;
+      lineStart = nextLineStart(text, lineEnd);
+
+      // A blank line and one that starts with `//` (after white space) are skipped.
+      let first = start;
+      while (first < lineEnd && isWhite(text.charCodeAt(first))) first++;
+      if (first === lineEnd) continue;
+      if (
+        first + 1 < lineEnd &&
+        text.charCodeAt(first) === SLASH &&
+        text.charCodeAt(first + 1) === SLASH
+      ) {
+        continue;
+      }
+      let end = lineEnd;
       if (section !== 'Metadata') {
         // A comment is cut off from a `//` that is not at the very start.
-        const comment = line.indexOf('//');
-        if (comment > 0) line = line.slice(0, comment);
+        if (within(comments, start, lineEnd)) {
+          const comment = comments.next(start);
+          if (comment > start) end = comment;
+        }
       }
-      line = line.trimEnd();
-      if (line.startsWith('[') && line.endsWith(']')) {
-        const name = line.slice(1, -1);
-        const trimmed = name.trim();
+      while (end > start && isWhite(text.charCodeAt(end - 1))) end--;
+      if (text.charCodeAt(start) === OPEN_BRACKET && text.charCodeAt(end - 1) === CLOSE_BRACKET) {
+        const trimmed = text.slice(start + 1, end - 1).trim();
         // A section that is not known is read like the first one, as osu!lazer does; a number is
         // a section too, whether it is one of the twelve or not.
         if (SECTIONS.includes(trimmed)) section = trimmed;
@@ -230,9 +272,10 @@ class StoryboardReader {
         continue;
       }
       try {
-        if (section === 'General') this.general(line);
-        else if (section === 'Events') this.event(line, source);
-        else if (section === 'Variables') this.variable(line);
+        if (section === 'General') this.general(text.slice(start, end));
+        else if (section === 'Events') {
+          this.event(text, start, end, source, within(dollars, start, end));
+        } else if (section === 'Variables') this.variable(text.slice(start, end));
       } catch (error) {
         if (!(error instanceof FieldError)) throw error;
         // The line is skipped.
@@ -271,17 +314,36 @@ class StoryboardReader {
     return result;
   }
 
-  private event(text: string, source: StoryboardSource): void {
-    const decoded = this.withVariables(text);
-    let depth = 0;
-    while (decoded[depth] === ' ' || decoded[depth] === '_') depth++;
-    const split = decoded.slice(depth).split(',');
-    if (depth === 0) {
+  /** Reads the event line from `start` to `end` of `text`, which has a `$` in it or not. */
+  private event(
+    text: string,
+    start: number,
+    end: number,
+    source: StoryboardSource,
+    hasDollar: boolean,
+  ): void {
+    let line = text;
+    let from = start;
+    let to = end;
+    if (hasDollar) {
+      line = this.withVariables(text.slice(start, end));
+      from = 0;
+      to = line.length;
+    }
+    let depth = from;
+    while (depth < to) {
+      const code = line.charCodeAt(depth);
+      if (code !== SPACE && code !== UNDERSCORE) break;
+      depth++;
+    }
+    const fields = this.fields;
+    fields.read(line, depth, to);
+    if (depth === from) {
       this.current = null;
-      this.declaration(split, source);
+      this.declaration(fields.strings(), source);
     } else {
-      if (depth < 2) this.group = this.current?.main ?? null;
-      this.command(split);
+      if (depth - from < 2) this.group = this.current?.main ?? null;
+      this.command(fields);
     }
   }
 
@@ -390,105 +452,105 @@ class StoryboardReader {
       y,
       frames,
       videoOffset,
-      main: new GroupBuilder(),
+      main: new GroupBuilder(this.tally),
       loops: [],
       triggers: [],
     };
   }
 
-  private command(split: readonly string[]): void {
-    const type = field(split, 0);
+  private command(fields: Fields): void {
+    const type = fields.string(0);
     const object = this.current;
     if (type === 'T') {
-      const name = field(split, 1);
-      const start = split.length > 2 ? parseDouble(field(split, 2)) : -Number.MAX_VALUE;
-      const end = split.length > 3 ? parseDouble(field(split, 3)) : Number.MAX_VALUE;
+      const name = fields.string(1);
+      const start = fields.count > 2 ? fields.double(2) : -Number.MAX_VALUE;
+      const end = fields.count > 3 ? fields.double(3) : Number.MAX_VALUE;
       // The number is negated, as osu!stable does.
-      const groupNumber = split.length > 4 ? -parseInt32(field(split, 4)) : 0;
+      const groupNumber = fields.count > 4 ? -fields.int32(4) : 0;
       if (object === null) {
         this.group = null;
         return;
       }
-      const builder = new GroupBuilder();
+      const builder = new GroupBuilder(this.tally);
       object.triggers.push({ builder, name, start, end, groupNumber });
       this.group = builder;
       return;
     }
     if (type === 'L') {
-      const start = parseDouble(field(split, 1));
-      const count = parseInt32(field(split, 2));
+      const start = fields.double(1);
+      const count = fields.int32(2);
       if (object === null) {
         this.group = null;
         return;
       }
       // Zero and one pass are both one pass.
-      const builder = new GroupBuilder(start);
+      const builder = new GroupBuilder(this.tally, start);
       object.loops.push({ builder, loopStart: start, totalIterations: Math.max(0, count - 1) + 1 });
       this.group = builder;
       return;
     }
 
-    const parts = [...split];
-    if (field(parts, 3) === '') parts[3] = field(parts, 2);
-    const easing = parseInt32(field(parts, 1));
-    const start = parseDouble(field(parts, 2));
-    const end = parseDouble(field(parts, 3));
+    if (fields.isEmpty(3)) fields.copy(3, 2);
+    const easing = fields.int32(1);
+    const start = fields.double(2);
+    const end = fields.double(3);
     const group = this.group;
-    const add = (property: StoryProperty, from: readonly number[], to: readonly number[]): void => {
-      group?.add(property, easing, start, end, from, to);
-    };
-    const pair = (property: StoryProperty, index: number, convert = (v: number) => v): void => {
-      const from = parseFloat32(field(parts, index));
-      const to = parts.length > index + 1 ? parseFloat32(field(parts, index + 1)) : from;
-      add(property, [convert(from)], [convert(to)]);
-    };
+    // The start values and then the end values of the command.
+    const values = this.values;
+    const count = fields.count;
     switch (type) {
       case 'F':
-        pair('alpha', 4);
+        this.single('alpha', easing, start, end);
         return;
       case 'S':
-        pair('scale', 4);
+        this.single('scale', easing, start, end);
         return;
-      case 'V': {
-        const startX = parseFloat32(field(parts, 4));
-        const startY = parseFloat32(field(parts, 5));
-        const endX = parts.length > 6 ? parseFloat32(field(parts, 6)) : startX;
-        const endY = parts.length > 7 ? parseFloat32(field(parts, 7)) : startY;
-        add('vectorScale', [startX, startY], [endX, endY]);
-        return;
-      }
       case 'R':
-        pair('rotation', 4, radiansToDegrees32);
+        this.single('rotation', easing, start, end, true);
         return;
-      case 'M': {
-        const startX = parseFloat32(field(parts, 4));
-        const startY = parseFloat32(field(parts, 5));
-        const endX = parts.length > 6 ? parseFloat32(field(parts, 6)) : startX;
-        const endY = parts.length > 7 ? parseFloat32(field(parts, 7)) : startY;
-        add('x', [startX], [endX]);
-        add('y', [startY], [endY]);
-        return;
-      }
       case 'MX':
-        pair('x', 4);
+        this.single('x', easing, start, end);
         return;
       case 'MY':
-        pair('y', 4);
+        this.single('y', easing, start, end);
         return;
+      case 'V':
+      case 'M': {
+        const startX = fields.float32(4);
+        const startY = fields.float32(5);
+        const endX = count > 6 ? fields.float32(6) : startX;
+        const endY = count > 7 ? fields.float32(7) : startY;
+        if (type === 'V') {
+          values[0] = startX;
+          values[1] = startY;
+          values[2] = endX;
+          values[3] = endY;
+          group?.add('vectorScale', easing, start, end, values);
+          return;
+        }
+        values[0] = startX;
+        values[1] = endX;
+        group?.add('x', easing, start, end, values);
+        values[0] = startY;
+        values[1] = endY;
+        group?.add('y', easing, start, end, values);
+        return;
+      }
       case 'C': {
-        const from = [4, 5, 6].map((i) => f32(parseFloat32(field(parts, i)) / 255));
-        const to = [7, 8, 9].map((i, k) =>
-          parts.length > i ? f32(parseFloat32(field(parts, i)) / 255) : from[k]!,
-        );
-        add('colour', from, to);
+        for (let i = 0; i < 3; i++) values[i] = f32(fields.float32(4 + i) / 255);
+        for (let i = 0; i < 3; i++) {
+          values[3 + i] = count > 7 + i ? f32(fields.float32(7 + i) / 255) : values[i]!;
+        }
+        group?.add('colour', easing, start, end, values);
         return;
       }
       case 'P': {
-        const kind = field(parts, 4);
-        const permanent = start === end ? 1 : 0;
-        if (kind === 'A') add('blend', [1], [permanent]);
-        else if (kind === 'H') add('flipH', [1], [permanent]);
-        else if (kind === 'V') add('flipV', [1], [permanent]);
+        const kind = fields.string(4);
+        values[0] = 1;
+        values[1] = start === end ? 1 : 0;
+        if (kind === 'A') group?.add('blend', easing, start, end, values);
+        else if (kind === 'H') group?.add('flipH', easing, start, end, values);
+        else if (kind === 'V') group?.add('flipV', easing, start, end, values);
         return;
       }
       default:
@@ -496,17 +558,38 @@ class StoryboardReader {
     }
   }
 
+  /** A command of one number: field 4 is its start value, and field 5, if there is one, its end. */
+  private single(
+    property: StoryProperty,
+    easing: number,
+    start: number,
+    end: number,
+    rotation = false,
+  ): void {
+    const fields = this.fields;
+    let from = fields.float32(4);
+    let to = fields.count > 5 ? fields.float32(5) : from;
+    if (rotation) {
+      from = radiansToDegrees32(from);
+      to = radiansToDegrees32(to);
+    }
+    this.values[0] = from;
+    this.values[1] = to;
+    this.group?.add(property, easing, start, end, this.values);
+  }
+
   finish(): Storyboard {
     const layers: StoryboardLayer[] = [];
     const objects: StoryboardObject[] = [];
     const finished = new Map<LayerDraft, StoryboardElement[]>();
     const byDepth = [...this.layers.values()].sort((a, b) => b.depth - a.depth);
+    const store = new ListStore(this.tally.total);
     let order = 0;
     for (const layer of byDepth) {
       const elements: StoryboardElement[] = [];
       for (const draft of layer.elements) {
         if ('draft' in draft) {
-          const object = packObject(draft, order);
+          const object = packObject(draft, order, store);
           if (object.drawable) {
             order++;
             objects.push(object);
@@ -555,13 +638,19 @@ class StoryboardReader {
   }
 }
 
-function packObject(draft: ObjectDraft, order: number): StoryboardObject {
-  const main: CommandGroup = draft.main.pack();
+function packObject(draft: ObjectDraft, order: number, store: ListStore): StoryboardObject {
+  const main: CommandGroup = draft.main.pack(store);
   const loops: LoopGroup[] = draft.loops.map((loop) =>
-    loop.builder.packLoop(loop.loopStart, loop.totalIterations),
+    loop.builder.packLoop(store, loop.loopStart, loop.totalIterations),
   );
   const triggers: TriggerGroup[] = draft.triggers.map((trigger) =>
-    trigger.builder.packTrigger(trigger.name, trigger.start, trigger.end, trigger.groupNumber),
+    trigger.builder.packTrigger(
+      store,
+      trigger.name,
+      trigger.start,
+      trigger.end,
+      trigger.groupNumber,
+    ),
   );
   const drawable =
     draft.kind === 'video' || main.hasCommands || loops.some((loop) => loop.hasCommands);
@@ -590,8 +679,12 @@ function packObject(draft: ObjectDraft, order: number): StoryboardObject {
 
 /** The version a `.osu` or `.osb` says it is in its first line, or the newest. */
 function versionOf(text: string): number {
-  for (const raw of splitLines(text)) {
-    const line = raw.trim();
+  // The lines are walked as in `read`, so that only the first that is not blank is cut out.
+  let start = firstLineStart(text);
+  while (start <= text.length) {
+    const end = lineEndOf(text, start);
+    const line = text.slice(start, end).trim();
+    start = nextLineStart(text, end);
     if (line === '') continue;
     if (!line.startsWith('osu file format v')) return LATEST_VERSION;
     const version = Number.parseInt(line.slice(line.lastIndexOf('v') + 1), 10);
