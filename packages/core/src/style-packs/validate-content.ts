@@ -233,10 +233,15 @@ function checkOverflow(
       `${path}.overflow`,
       'cannot be used when the text wraps: a wrapped text already ends with an ellipsis where its maxHeight cuts it',
     );
-  } else if (!Object.hasOwn(node, 'maxWidth') || !Object.hasOwn(node, 'minShrink')) {
+  } else if (
+    (!Object.hasOwn(node, 'maxWidth') && !Object.hasOwn(node, 'endBefore')) ||
+    !Object.hasOwn(node, 'minShrink')
+  ) {
     context.report(
       `${path}.overflow`,
-      'needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink',
+      Object.hasOwn(node, 'endBefore')
+        ? 'needs minShrink: the ellipsis ends a text that is too wide at its least shrink'
+        : 'needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink',
     );
   }
 }

@@ -165,6 +165,51 @@ describe('a text that ends before another', () => {
     expect(textOf(frame, 'name')!.shrink).toBe(1);
   });
 
+  it('is left as it is when the node is a text with no characters', () => {
+    const frame = frameOf(
+      soundPack([
+        text('name', 'ABCDEFGHIJ', { ...ENDS, endBefore: { node: 'value' } }),
+        text('value', '', { x: 10 }),
+      ]),
+    );
+    expect(textOf(frame, 'name')!.shrink).toBe(1);
+  });
+
+  it('is at its least size when the node stands left of the text', () => {
+    const frame = frameOf(
+      soundPack([
+        text('name', 'ABCDEFGHIJ', { ...ENDS, x: 40, endBefore: { node: 'value' } }),
+        text('value', '1', { x: 10 }),
+      ]),
+    );
+    expect(textOf(frame, 'name')!.shrink).toBeCloseTo(0.2, 6);
+  });
+
+  it('does not count the node it ends before, or what follows it, in a row layout', () => {
+    const row = (between: unknown[]) =>
+      frameOf(
+        soundPack([
+          {
+            type: 'group',
+            layout: { direction: 'row', gap: 8 },
+            children: [
+              text('name', 'ABCDEFGHIJ', { ...ENDS, endBefore: { node: 'value', gap: 4 } }),
+              ...between,
+              text('value', '12345'),
+              text('tail', 'XYZ'),
+            ],
+          },
+        ]),
+      );
+    // The value comes after the name in the row, so the name is not made smaller to leave room
+    // for it: the row lays the value out after the name, whatever the name's width.
+    expect(textOf(row([]), 'name')!.shrink).toBe(1);
+    // With a text between, that text is kept clear of; nothing is counted twice.
+    const between = row([text('mid', 'XY')]);
+    expect(textOf(between, 'name')!.shrink).toBe(1);
+    expect(textOf(between, 'mid')!.textWidth).toBe(10);
+  });
+
   it('draws nothing different for a pack that does not use it', () => {
     const plain = frameOf(
       soundPack([text('name', 'ABCDEFGHIJ', ENDS), text('value', '1', { x: 30 })]),
@@ -246,6 +291,46 @@ describe('endBefore in a pack', () => {
     ]);
     expect(problems([name({ endBefore: { node: 'value', side: 1 } }), value])).toEqual([
       'root[0].children[0].endBefore.side: is not a property of endBefore',
+    ]);
+  });
+
+  it('is refused across the border of a repeat, and accepted inside one item', () => {
+    const repeat = (item: unknown) => ({ type: 'repeat', count: 2, max: 2, item });
+    const inside = repeat({ type: 'group', children: [name(), value] });
+    expect(problems([inside])).toEqual([]);
+    const outsideValue = repeat({ type: 'group', children: [name()] });
+    expect(problems([outsideValue, value])).toEqual([
+      expect.stringContaining('is outside the repeat this text is in'),
+    ]);
+    const outsideName = repeat({ type: 'group', children: [value] });
+    expect(problems([name(), outsideName])).toEqual([
+      expect.stringContaining('is not under a group this text is in'),
+    ]);
+  });
+
+  it('is refused when more than three groups that hold such pairs stand in one another', () => {
+    const level = (depth: number): unknown => {
+      const pair = {
+        type: 'group',
+        children: [
+          name({ id: `n${depth}`, endBefore: { node: `v${depth}` } }),
+          text(`v${depth}`, '1'),
+        ],
+      };
+      return depth === 0
+        ? pair
+        : { type: 'group', children: [...(pair.children as unknown[]), level(depth - 1)] };
+    };
+    expect(problems([level(2)])).toEqual([]);
+    expect(problems([level(3)])).toEqual([
+      expect.stringContaining('at most 3 may stand in one another'),
+    ]);
+  });
+
+  it('lets overflow ellipsis stand on an endBefore alone, and still needs minShrink', () => {
+    expect(problems([name({ overflow: 'ellipsis', minShrink: 0.5 }), value])).toEqual([]);
+    expect(problems([name({ overflow: 'ellipsis' }), value])).toEqual([
+      expect.stringContaining('root[0].children[0].overflow: needs minShrink:'),
     ]);
   });
 });

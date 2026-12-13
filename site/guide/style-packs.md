@@ -121,8 +121,13 @@ Version 3 adds five properties of a text:
   node is drawn: the text has at most the room from its own left edge to the left edge of the node
   with that `id` (a node next to the text or under a group around it), less the gap, and is made
   smaller as `maxWidth` does (`shrink`, `minShrink`, `overflow`) when it is wider; with a
-  `maxWidth` too, the smaller room holds. A node that is not drawn leaves the limit out. Texts may
-  end before each other in a chain, not in a circle. The text needs an `id`, must be left-aligned
+  `maxWidth` too, the smaller room holds. A node that is not drawn, or a text with no characters, leaves the limit out; a group counts
+  by its own place even when it is empty. The node's place is its own `x` and the place its layout
+  gives it: `translate`, `rotate` and `scale` do not count. A node left of the text leaves no room,
+  so the text is at its least size. Texts may end before each other in a chain, not in a circle, and
+  at most three groups that hold such pairs may stand inside one another. The text and the node
+  stand in the same item of a `repeat`, or both in none. `overflow: "ellipsis"` works with
+  `endBefore` in place of `maxWidth` (it still needs `minShrink`). The text needs an `id`, must be left-aligned
   and cannot wrap.
 - `plate.slant`: a number of pixels that makes the plate behind a text a parallelogram. A slanted
   plate has square corners, and its `stroke` is drawn inside the slanted outline, as on a

@@ -35,6 +35,10 @@ function find(
   return null;
 }
 
+/** Whether the node `id` is under `node`. */
+const holds = (node: FrameNode, id: string): boolean =>
+  node.type === 'group' && find(node.children, id, 0, null) !== null;
+
 /** How far a text of the frame is from its anchor to its left edge: none, half or all its width. */
 const leftEdge = (found: Found): number =>
   found.node.type === 'text'
@@ -64,8 +68,12 @@ export function endRooms(
     let after = 0;
     if (limited.rowGap !== null && text.parent !== null) {
       const row = text.parent.children;
-      for (const next of row.slice(row.indexOf(text.node) + 1))
+      // What stands after the node it ends before is no business of the text's (the node and what
+      // follows it are not counted).
+      for (const next of row.slice(row.indexOf(text.node) + 1)) {
+        if (next.id === limited.endBefore!.node || holds(next, limited.endBefore!.node)) break;
         after += along(next) + limited.rowGap;
+      }
     }
     rooms.set(limited, leftEdge(target) - gapOf(limited) - text.x - after);
   }

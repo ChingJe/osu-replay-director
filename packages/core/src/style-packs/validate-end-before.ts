@@ -60,7 +60,12 @@ export function checkEndBefore(
 interface Walked {
   readonly ids: Set<string>;
   waiting: Waiting[];
+  /** How many groups that settle an `endBefore` stand in one another here, this one included. */
+  depth: number;
 }
+
+/** How many groups that each hold a text and the node it ends before may stand in one another. */
+const MOST_NESTED = 3;
 
 /** A text with an `endBefore`, waiting for a group that holds the node it names. */
 interface Waiting {
@@ -82,7 +87,7 @@ export function checkEndBeforeLinks(context: PackContext, root: readonly unknown
   for (const text of waiting) {
     context.report(
       `${text.path}.endBefore.node`,
-      `"${text.target}" is not under a group this text is in: it must be a node next to the text or under one of the groups around it`,
+      `"${text.target}" is not under a group this text is in: it must be a node next to the text or under one of the groups around it, in the same item of a repeat`,
     );
   }
   for (const start of ends.keys()) {
@@ -107,7 +112,7 @@ function walk(
   path: string,
   ends: Map<string, string>,
 ): Walked {
-  const found: Walked = { ids: new Set(), waiting: [] };
+  const found: Walked = { ids: new Set(), waiting: [], depth: 0 };
   if (!isPlainObject(node)) return found;
   const held: unknown[] =
     node.type === 'repeat' ? [node.item] : Array.isArray(node.children) ? node.children : [];
@@ -116,6 +121,7 @@ function walk(
     const walked = walk(context, child, own, ends);
     for (const id of walked.ids) found.ids.add(id);
     found.waiting.push(...walked.waiting);
+    found.depth = Math.max(found.depth, walked.depth);
   });
   const id = typeof node.id === 'string' ? node.id : null;
   if (node.type === 'text' && isPlainObject(node.endBefore)) {
@@ -129,7 +135,29 @@ function walk(
       }
     }
   }
+  const before = found.waiting.length;
   found.waiting = found.waiting.filter((text) => !found.ids.has(text.target));
+  if (found.waiting.length < before) {
+    found.depth += 1;
+    if (found.depth === MOST_NESTED + 1) {
+      context.report(
+        path,
+        `holds texts that end before nodes in a group that is the ${MOST_NESTED}rd such group inside others; at most ${MOST_NESTED} may stand in one another`,
+      );
+    }
+  }
+  if (node.type === 'repeat') {
+    // An item of a repeat is drawn on its own: a text cannot end before a node outside it, nor
+    // a node inside it be the end of a text outside.
+    for (const text of found.waiting) {
+      context.report(
+        `${text.path}.endBefore.node`,
+        `"${text.target}" is outside the repeat this text is in: both must stand in the same item of a repeat, or both in none`,
+      );
+    }
+    found.waiting = [];
+    found.ids.clear();
+  }
   if (id !== null) found.ids.add(id);
   return found;
 }
