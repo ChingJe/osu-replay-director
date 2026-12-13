@@ -93,6 +93,15 @@ describe('the Inspector of a Mods clip', () => {
     expect(mods).toBeDefined();
     await selectClip(mods);
     expect(await page.textContent(NOTE)).toBe('This play has no mods, so nothing is drawn.');
+    // A play without mods is no fault: the quiet note, not an alert, right above the style list.
+    expect(await page.getAttribute(NOTE, 'class')).toBe('studio-note');
+    expect(await page.getAttribute(NOTE, 'role')).toBeNull();
+    expect(
+      await page.$eval(NOTE, (note) => {
+        const next = note.nextElementSibling;
+        return next !== null && /style/i.test(next.textContent ?? '') && next.className;
+      }),
+    ).toBeTruthy();
     await saveShot(page, 'mods-hint-note', { stable: ['[data-studio="inspector"]'] });
   });
 
