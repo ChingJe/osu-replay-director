@@ -28,7 +28,7 @@ import {
 } from '../studio/media/import/import-jobs.ts';
 
 /** How long the import may go without a sign of progress before the video is left out, ms. */
-export const IMPORT_STALL_MS = 60_000;
+const IMPORT_STALL_MS = 60_000;
 
 /** What the placing reads: the new project, the beatmap's video, the settings. */
 export interface JobVideoStart {
