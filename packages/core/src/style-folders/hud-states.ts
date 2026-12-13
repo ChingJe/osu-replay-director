@@ -237,6 +237,51 @@ function extremeStates(): PackState[] {
   }));
 }
 
+/** A mod of a skin's: its picture and the shape after trimming. */
+function skinMod(acronym: string): Item {
+  return { acronym, icon: modIconRef('skin:a', acronym), 'icon.aspect': 22 / 17 };
+}
+
+/**
+ * The sample board with the mods of its rows as the icons of a skin, and the list of all of them.
+ */
+function rowModIcons(): Record<string, Value> {
+  const lists: Item[][] = [
+    [skinMod('HD'), skinMod('DT')],
+    ['HD', 'HR', 'DT', 'FL', 'NF', 'SO'].map(skinMod),
+    [skinMod('HD'), { acronym: 'CL' }],
+    [],
+  ];
+  const all: Item[] = [];
+  const rows = board().map((row, index): Item => {
+    const own = lists[index % lists.length]!;
+    const start = all.length;
+    all.push(...own);
+    return {
+      ...row,
+      mods: own.map((mod) => mod.acronym).join(''),
+      modStart: start,
+      modEnd: all.length,
+      ...(own.some((mod) => mod.icon !== undefined) ? { hasModIcons: true } : {}),
+    };
+  });
+  return { 'leaderboard.rows': rows, 'leaderboard.rowMods': all };
+}
+
+/** A play with many mods (as the icons of a skin when `icons`) and a speed of its own. */
+function barMods(icons: boolean): Record<string, Value> {
+  const acronyms = ['HD', 'HR', 'DT', 'FL', 'NF', 'SO'];
+  return {
+    'play.modList': icons
+      ? [...acronyms.map(skinMod), { acronym: 'CL' }]
+      : acronyms.map((acronym) => ({ acronym })),
+    'play.mods': acronyms.join(''),
+    ...(icons ? { 'play.hasModIcons': true } : {}),
+    rate: 1.3,
+    'rate.normal': 1.5,
+  };
+}
+
 /** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [
   { name: 'normal' },
@@ -300,6 +345,25 @@ export const PACK_STATES: readonly PackState[] = [
         mods: ['HDHRDT', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
       })),
     },
+  },
+  // Rows whose mods are the icons of a skin (a mod the skin has none for is a small badge), some
+  // rows with many of them, one row with none.
+  {
+    name: 'row-mod-icons',
+    only: ['leaderboard'],
+    values: rowModIcons(),
+  },
+  // The information bar with mods: many of them and a speed of its own beside a global rank of
+  // seven digits, and the same as the icons of a skin.
+  {
+    name: 'bar-mods',
+    only: ['mapInfo'],
+    values: { ...barMods(false), 'player.globalRank': 1_234_567 },
+  },
+  {
+    name: 'bar-mod-icons',
+    only: ['mapInfo'],
+    values: { ...barMods(true), 'player.globalRank': 1_234_567 },
   },
   // The mods element: a play with one mod, with a speed of its own, with the icons of a skin (the
   // mod without an icon is a badge) and with no mod at all; and the row at each end of its box.

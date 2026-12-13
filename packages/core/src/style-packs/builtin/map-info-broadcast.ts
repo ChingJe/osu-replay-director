@@ -1,4 +1,6 @@
 import type { StyleNode } from '../types.ts';
+import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
+import { modIconsGroup } from './sets/mod-icons.ts';
 import {
   ACCURACY_TEXT,
   FREE_TEXT_SHADOW,
@@ -6,6 +8,7 @@ import {
   PLACEHOLDER_TONES,
   READY,
   SECONDARY_TEXT,
+  SHOW_MODS_PARAM,
   builtinManifest,
   cornerMarks,
   plateNodes,
@@ -80,12 +83,178 @@ function value(
 const rank = (name: string): string => `{${name} == null ? '—' : '#' + thousands(${name})}`;
 
 /**
- * An information bar across the top of the frame, as a broadcast shows it. On a band of the
- * theme's plate, left of the middle the star rating so far (with a star in its colour) and the
- * BPM, then the player's global rank; right of the middle the play's place on the beatmap's
- * leaderboard, then the score, the accuracy and the grade. In the middle, over the band, a square
- * with the player's profile picture (their initial on a tone of their name while there is none),
- * framed by corner marks in the accent, and the name under it.
+ * The mods' column, right of the BPM: its label and its values start `x` px from the left edge;
+ * the acronyms are `size` px, `gap` apart; the column ends `before` px before the global rank.
+ * Icons (the clip chose a skin for them) are `icon` px high.
+ */
+const MODS = { x: BAR.second + 78, size: 20, gap: 6, before: 16, icon: 22 } as const;
+
+/** Whether the bar draws the mods: `Show mods` on and the play has any. */
+const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
+
+/**
+ * Whether the play has a speed of its own (not the speed mod's usual one), written after the mods.
+ */
+const SPEED_SHOWN = '(rate ?? 1) != (rate.normal ?? rate ?? 1)';
+
+/**
+ * The room the mods and the global rank share: from the mods' start to `before` px before the end
+ * of the rank.
+ */
+const SHARED_ROOM = `box.width / 2 - ${BAR.middleGap + MODS.before + MODS.x}`;
+
+/**
+ * The widths the mods and the global rank are reckoned to want at full size, in the numbers font
+ * both are written in: an acronym of two capitals with its gap (an icon is about as wide), the
+ * speed after them, and a letter of the rank (its digits, `#` and commas). Only their ratio counts.
+ * The rank keeps at least `rankLeast` of what it wants, so that it stays readable beside many mods.
+ */
+const WANTS = { acronym: 29, speed: 48, rankLetter: 13.5, rankLeast: 0.75 } as const;
+
+/** What the mods want: their acronyms (or icons) and the speed when it is the play's own. */
+const MODS_WANT = `(length(play.modList) ?? 0) * ${WANTS.acronym} + (${SPEED_SHOWN} ? ${WANTS.speed} : 0)`;
+
+/** What the global rank wants. */
+const RANK_WANT = `length(player.globalRank == null ? '—' : '#' + thousands(player.globalRank)) * ${WANTS.rankLetter}`;
+
+/**
+ * The width of the mods' column: the share of the room they and the global rank share that is
+ * theirs by what each wants, so both are drawn at full size when the room holds them both, and
+ * smaller by the same share when it does not, down to the least the rank keeps (then the mods are
+ * drawn smaller still). The rank is given the rest (`GLOBAL_ROOM`), so the two never meet whatever
+ * the font, and a rank is drawn smaller only while the bar shows mods. Held in the variable
+ * `modsColumn` (`MODS_COLUMN`), which the icons repeat many times.
+ */
+const MODS_ROOM = `max(1, min((${SHARED_ROOM}) * (${MODS_WANT}) / (${MODS_WANT} + ${RANK_WANT}), ${SHARED_ROOM} - ${RANK_WANT} * ${WANTS.rankLeast}))`;
+
+/** The mods' column, as the nodes read it. */
+const MODS_COLUMN = 'var(--modsColumn)';
+
+/**
+ * The room of the global rank: the rest of the shared room while the bar shows mods; all it needs
+ * otherwise.
+ */
+const GLOBAL_ROOM = `${MODS_SHOWN} ? ${SHARED_ROOM} - ${MODS_COLUMN} : box.width`;
+
+/** The speed after the mods, as the bar writes it, `height` high from the top of the row. */
+function speedText(id: string, height: number): StyleNode {
+  return {
+    type: 'text',
+    id,
+    visible: SPEED_SHOWN,
+    text: '{fixed(rate, 2)}×',
+    x: 0,
+    y: height / 2,
+    valign: 'middle',
+    font: 'theme.numbers',
+    size: MODS.size,
+    weight: 600,
+    colour: SECONDARY_TEXT,
+  };
+}
+
+/**
+ * The mods of the play right of the BPM: a label, then the acronyms (or the skin's icons) and the
+ * speed when it is the play's own, in a row drawn smaller as a whole when it is wider than its
+ * column. Not drawn at all when the play has no mods, so there is no empty column.
+ */
+function modsColumn(): StyleNode {
+  const high = MODS.size;
+  return {
+    type: 'group',
+    id: 'mods',
+    visible: MODS_SHOWN,
+    x: MODS.x,
+    children: [
+      label('Mods', 0, 'left'),
+      {
+        type: 'group',
+        id: 'mods-text',
+        visible: 'play.hasModIcons != true',
+        y: BAR.valueY - high / 2,
+        hug: true,
+        height: high,
+        fitWidth: MODS_COLUMN,
+        origin: [0, '50%'],
+        layout: { direction: 'row', gap: MODS.gap },
+        children: [
+          {
+            type: 'group',
+            id: 'mods-run',
+            hug: true,
+            height: high,
+            children: [
+              {
+                type: 'repeat',
+                id: 'mods-list',
+                each: 'play.modList',
+                max: STYLE_PACK_LIMITS.mods,
+                layout: { direction: 'row', gap: MODS.gap },
+                x: 0,
+                y: 0,
+                width: 0,
+                height: high,
+                item: {
+                  type: 'text',
+                  id: 'mod-acronym',
+                  text: '{item.acronym}',
+                  y: high / 2,
+                  valign: 'middle',
+                  font: 'theme.numbers',
+                  size: MODS.size,
+                  weight: 600,
+                  colour: 'theme.text',
+                },
+              },
+            ],
+          },
+          speedText('mods-speed', high),
+        ],
+      },
+      modIconsGroup({
+        x: 0,
+        y: BAR.valueY - MODS.icon / 2,
+        column: MODS_COLUMN,
+        height: MODS.icon,
+        iconHeight: MODS.icon,
+        gap: 2,
+        visible: 'play.hasModIcons',
+        each: 'play.modList',
+        max: STYLE_PACK_LIMITS.mods,
+        suffix: '-bar',
+        badgeLetter: 9,
+        badgeRoom: 8,
+        badge: {
+          fill: 'alpha(theme.text, 0.18)',
+          text: (spec) => ({
+            type: 'text',
+            id: spec.id,
+            text: spec.text,
+            x: spec.x,
+            y: spec.y,
+            align: 'center',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 13,
+            weight: 700,
+            maxWidth: spec.maxWidth,
+            shrink: 'both',
+            colour: 'theme.text',
+          }),
+        },
+        after: { gap: MODS.gap, nodes: [speedText('mods-speed-icons', MODS.icon)] },
+      }),
+    ],
+  };
+}
+
+/**
+ * An information bar across the top of the frame, as a broadcast shows it. On a band of the theme's
+ * plate, left of the middle the star rating so far (with a star in its colour) and the BPM, the
+ * mods (`Show mods`; no column when the play has none), then the player's global rank; right of the
+ * middle the play's place on the beatmap's leaderboard, then the score, the accuracy and the grade.
+ * In the middle, over the band, a square with the player's profile picture (their initial on a tone
+ * of their name while there is none), framed by corner marks in the accent, and the name under it.
  *
  * What is not known shows as `—`: the stars and the BPM without the pp calculator or timing
  * points, the ranks without the osu! API (or for Auto, or an unranked beatmap).
@@ -100,10 +269,12 @@ export const MAP_INFO_BROADCAST = builtinManifest({
   params: [
     { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
     { key: 'player', kind: 'boolean', label: 'Player name', default: true },
+    SHOW_MODS_PARAM,
   ],
   vars: {
     ...FREE_TEXT_VARS,
     tone: `mod(hash(player.name ?? ''), ${PLACEHOLDER_TONES.length})`,
+    modsColumn: MODS_ROOM,
   },
   root: [
     {
@@ -132,6 +303,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           BAR.second,
           'left',
         ),
+        modsColumn(),
         label('Global', `box.width / 2 - ${BAR.middleGap}`, 'right'),
         value(
           'global',
@@ -139,6 +311,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           `box.width / 2 - ${BAR.middleGap}`,
           'right',
           SECONDARY_TEXT,
+          GLOBAL_ROOM,
         ),
         label('Map', `box.width / 2 + ${BAR.middleGap}`, 'left'),
         value(

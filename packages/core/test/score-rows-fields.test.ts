@@ -76,7 +76,7 @@ const PLAIN = { gradeFollowsAccuracy: false };
 
 describe('the values of a leaderboard’s rows a clip can type', () => {
   it('are those its style shows', () => {
-    expect(board('builtin:leaderboard.classic')).toEqual(['name', 'pp']);
+    expect(board('builtin:leaderboard.classic')).toEqual(['name', 'mods', 'pp']);
     expect(board('builtin:leaderboard.arc')).toEqual([...BOARD_ROW_FIELDS]);
     expect(board('builtin:leaderboard.hairline')).toEqual(
       BOARD_ROW_FIELDS.filter((field) => field !== 'avatar' && field !== 'grade'),

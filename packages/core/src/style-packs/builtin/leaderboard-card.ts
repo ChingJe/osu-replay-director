@@ -8,6 +8,7 @@ import {
 import {
   BOARD_VARS,
   ORDER_PARAM,
+  ROW_MODS_SHOWN,
   SIZE_PARAM,
   NAME_TEXT,
   boardRoot,
@@ -17,7 +18,8 @@ import {
   valueLimit,
 } from './leaderboard-shared.ts';
 import type { StyleNode } from '../types.ts';
-import { builtinManifest, cornerMarks, themeLabel } from './shared.ts';
+import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, themeLabel } from './shared.ts';
+import { modIconsGroup } from './sets/mod-icons.ts';
 
 /** The cards' heights (the live one is taller by `liveExtra`), the gap, the margins, pixels. */
 const CARD = { height: 58, liveExtra: 14, gap: 8, padding: 16, inset: 6 } as const;
@@ -45,6 +47,68 @@ const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
  */
 const textRoom = (step: string): string =>
   `(item.live ? var(--roomLive) : var(--roomPlain) - ${step})`;
+
+/** The rank and accuracy of a card's second line, as written. */
+const DETAIL = "{item.rank == null ? '—' : '#' + item.rank.text} · {item.accuracy.text}%";
+
+/**
+ * The icons of a card's mods after its rank and accuracy (the clip chose a skin for them): `height`
+ * high, `gap` after the text, in a column of `width`, laid over each other past it.
+ */
+const DETAIL_ICONS = { height: 13, gap: 6, width: 72 } as const;
+
+/** The second line's text: the rank and accuracy, then the mods when they are written. */
+function detailText(id: string, text: string): StyleNode {
+  return {
+    ...themeLabel({ id, text, y: `${MIDDLE} + 13`, size: 12, fitsSpacing: true }),
+    x: TEXT_X,
+    // The rank and accuracy give way to the value like the name does.
+    ...endsBefore('value'),
+  };
+}
+
+/**
+ * The second line when the card's mods are icons: the rank and accuracy, then the icons, in a row;
+ * the text gives way to the value with the icons' column taken off its room.
+ */
+function detailWithIcons(): StyleNode {
+  return {
+    type: 'group',
+    id: 'detail-icons',
+    visible: `${ROW_MODS_SHOWN} and item.hasModIcons`,
+    x: TEXT_X,
+    layout: { direction: 'row', gap: DETAIL_ICONS.gap },
+    children: [
+      { ...detailText('detail-line', DETAIL), x: 0 },
+      modIconsGroup({
+        x: 0,
+        y: `${MIDDLE} + 13 - ${DETAIL_ICONS.height / 2}`,
+        column: DETAIL_ICONS.width,
+        height: DETAIL_ICONS.height,
+        iconHeight: DETAIL_ICONS.height,
+        visible: 'true',
+        badge: {
+          fill: 'alpha(theme.text, 0.18)',
+          text: (spec) => ({
+            type: 'text',
+            id: spec.id,
+            text: spec.text,
+            x: spec.x,
+            y: spec.y,
+            align: 'center',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 9,
+            weight: 800,
+            maxWidth: spec.maxWidth,
+            shrink: 'both',
+            colour: 'theme.text',
+          }),
+        },
+      }),
+    ],
+  };
+}
 
 /** The card's text in the numbers font (the grade, the name and the value). */
 function numbers(
@@ -134,18 +198,18 @@ function cardChildren(step: string): StyleNode[] {
       // Ends before the value, never cut.
       ...endsBefore('value'),
     }),
+    // The rank and accuracy, and the mods written after them (`Show mods`) unless they are icons.
     {
-      ...themeLabel({
-        id: 'detail',
-        text: "{item.rank == null ? '—' : '#' + item.rank.text} · {item.accuracy.text}%",
-        y: `${MIDDLE} + 13`,
-        size: 12,
-        fitsSpacing: true,
-      }),
-      x: TEXT_X,
-      // The rank and accuracy give way to the value like the name does.
-      ...endsBefore('value'),
+      ...detailText(
+        'detail',
+        `${DETAIL}{${ROW_MODS_SHOWN} and item.hasModIcons != true ? ' · ' + item.mods : ''}`,
+      ),
+      visible: `not (${ROW_MODS_SHOWN} and item.hasModIcons == true)`,
+      // Many mods are cut at the end once the line is as small as it is drawn.
+      maxWidth: 'box.width',
+      overflow: 'ellipsis',
     },
+    detailWithIcons(),
     valueColumn({
       right: `${width} - ${CARD.padding}`,
       gap: 3,
@@ -158,9 +222,9 @@ function cardChildren(step: string): StyleNode[] {
 
 /**
  * The leaderboard as a stack of cards, each with the grade in a square, the name, the rank and
- * accuracy, and the pp (or score). The live card is larger, in the `fill` colour, outlined and
- * framed in the accent; the others step in from the left by `stagger` pixels for every card
- * between them and it, so the stack points at the play.
+ * accuracy (and the mods after them, `Show mods`), and the pp (or score). The live card is larger,
+ * in the `fill` colour, outlined and framed in the accent; the others step in from the left by
+ * `stagger` pixels for every card between them and it, so the stack points at the play.
  */
 export const LEADERBOARD_CARD = builtinManifest({
   styleId: 'leaderboard.card',
@@ -186,6 +250,7 @@ export const LEADERBOARD_CARD = builtinManifest({
       unit: 'px',
     },
     { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
+    SHOW_MODS_PARAM,
   ],
   vars: {
     ...BOARD_VARS,

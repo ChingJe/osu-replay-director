@@ -21,20 +21,20 @@ const without = (...fields: BoardRowField[]) =>
   BOARD_ROW_FIELDS.filter((field) => !fields.includes(field));
 
 describe('the values of a row the built-in leaderboards read, ranked by pp', () => {
-  it('Classic: the name and the pp', () => {
-    expect(board('classic')).toEqual(['name', 'pp']);
+  it('Classic: the name, the mods and the pp', () => {
+    expect(board('classic')).toEqual(['name', 'mods', 'pp']);
   });
 
-  it('Compact rows: the name and the pp', () => {
-    expect(board('compact')).toEqual(['name', 'pp']);
+  it('Compact rows: the name, the mods and the pp', () => {
+    expect(board('compact')).toEqual(['name', 'mods', 'pp']);
   });
 
   it('Avatar + grade: all but the misses and the score', () => {
     expect(board('avatar')).toEqual(['name', 'avatar', 'grade', 'mods', 'accuracy', 'combo', 'pp']);
   });
 
-  it('Showcase cards: the name, the grade, the accuracy and the pp', () => {
-    expect(board('card')).toEqual(['name', 'grade', 'accuracy', 'pp']);
+  it('Showcase cards: the name, the grade, the mods, the accuracy and the pp', () => {
+    expect(board('card')).toEqual(['name', 'grade', 'mods', 'accuracy', 'pp']);
   });
 
   it('Arc: all nine', () => {

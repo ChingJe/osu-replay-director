@@ -409,3 +409,16 @@ export const ACCENT_PARAM: StyleParam = {
   default: 'accent',
   help: 'Theme accent is the accent colour of this clip’s theme. Custom keeps its own colour.',
 };
+
+/**
+ * Whether a style that can write mods (each row's, or the play's) writes them: the acronyms, or the
+ * icons of the skin the clip chose for them. A look stored before the option existed drew no mods,
+ * and is upgraded to it off (see `project-format/added-options.ts`).
+ */
+export const SHOW_MODS_PARAM: StyleParam = {
+  key: 'showMods',
+  kind: 'boolean',
+  label: 'Show mods',
+  default: true,
+  help: 'Writes the mods (or draws the icons of the skin chosen under Mod icons). A row with no mods leaves no gap.',
+};

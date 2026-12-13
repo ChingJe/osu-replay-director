@@ -38,7 +38,16 @@ export function rankRoom(room: number, tight: number): string {
  */
 export const MODS_TEXT_FLOOR = 0.56;
 
-/** A name as the rows show it: cut to 14 characters with an ellipsis. */
+/**
+ * Whether a row writes its mods: the style's `Show mods` is on and the row has some. A row with
+ * none leaves no room for them.
+ */
+export const ROW_MODS_SHOWN = "var(--showMods) and item.mods != ''";
+
+/**
+ * A name as the classic rows wrote it before they ended it before the value: cut at 14
+ * characters. They still write it so with the mods hidden.
+ */
 export const SHORT_NAME = '{ellipsis(item.name, 14)}';
 
 /**
@@ -68,7 +77,7 @@ const ROW_VALUE =
   "{var(--byPp) ? (item.pp == null ? '—' : thousands(item.pp)) : thousands(item.score)}";
 
 /** The gap kept between a name (or a line of text) and what follows it on the row, in pixels. */
-const TEXT_GAP = 8;
+export const TEXT_GAP = 8;
 
 /**
  * A name (or the second line of a row) that ends before the node `node` of its row, as that node
@@ -76,7 +85,7 @@ const TEXT_GAP = 8;
  * as its least size, when it has less room than it asks for. A text that has the room is drawn as
  * it is.
  */
-export function endsBefore(node: string, gap: number = TEXT_GAP) {
+export function endsBefore(node: string, gap: number | string = TEXT_GAP) {
   return { endBefore: { node, gap }, shrink: 'both', minShrink: NAME_MIN_SHRINK } as const;
 }
 
@@ -100,6 +109,7 @@ export function valueLimit(room: string): string {
  * A row's value with its `PP` unit after it (the unit only when ranking by pp), the two held at
  * the right edge `right` of the row: the unit ends there and the value ends `gap` before the
  * unit, or at the edge without it. The value is shrunk, evenly, to `maxWidth` when it is wider.
+ * The nodes of `lead` stand before the value, in the same row.
  */
 export function valueColumn(spec: {
   readonly right: number | string;
@@ -107,6 +117,8 @@ export function valueColumn(spec: {
   readonly maxWidth: string;
   readonly value: StyleNode;
   readonly unit: StyleNode;
+  /** Nodes that stand before the value in the same row, `gap` apart (the mods of a row). */
+  readonly lead?: readonly StyleNode[];
 }): StyleNode {
   return {
     type: 'group',
@@ -114,6 +126,7 @@ export function valueColumn(spec: {
     width: spec.right,
     layout: { direction: 'row', gap: spec.gap, align: 'end' },
     children: [
+      ...(spec.lead ?? []),
       {
         ...spec.value,
         id: 'value',

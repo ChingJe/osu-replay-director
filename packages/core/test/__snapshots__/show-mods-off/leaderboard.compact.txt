@@ -1,0 +1,93 @@
+normal | default | 63ce90eb2cd723f8
+normal | real fonts | 6af08ed5091f9450
+normal | pessimistic | 8508058bf33da566
+low-health | default | 63ce90eb2cd723f8
+low-health | real fonts | 6af08ed5091f9450
+low-health | pessimistic | 8508058bf33da566
+after-break | default | 63ce90eb2cd723f8
+after-break | real fonts | 6af08ed5091f9450
+after-break | pessimistic | 8508058bf33da566
+kiai-beat | default | 63ce90eb2cd723f8
+kiai-beat | real fonts | 6af08ed5091f9450
+kiai-beat | pessimistic | 8508058bf33da566
+no-api | default | 4f53cda18c2baa0c
+no-api | real fonts | 4f53cda18c2baa0c
+no-api | pessimistic | 4f53cda18c2baa0c
+no-performance | default | 4f53cda18c2baa0c
+no-performance | real fonts | 4f53cda18c2baa0c
+no-performance | pessimistic | 4f53cda18c2baa0c
+crowded | default | 47c9f62b29b7b46d
+crowded | real fonts | bf843678f5cf1b51
+crowded | pessimistic | f47008de723420f6
+long-mods | default | 63ce90eb2cd723f8
+long-mods | real fonts | 6af08ed5091f9450
+long-mods | pessimistic | 8508058bf33da566
+row-mod-icons | default | 63ce90eb2cd723f8
+row-mod-icons | real fonts | 6af08ed5091f9450
+row-mod-icons | pessimistic | 8508058bf33da566
+follow-top | default | 36637da7309cd5e9
+follow-top | real fonts | f8b617f6126c0207
+follow-top | pessimistic | 4a36b12a621a31a5
+follow-scrolled | default | 6dfde6cfe535e8bd
+follow-scrolled | real fonts | 419c4d66eb696bd1
+follow-scrolled | pessimistic | d8d7aab8967438b6
+follow-swap | default | e7538a99b9ca01c1
+follow-swap | real fonts | bd9d3765ce56c4d5
+follow-swap | pessimistic | dec50052a81c0268
+follow-unknown | default | 63ca1ecb22d458d6
+follow-unknown | real fonts | f52fb9d68e2622bf
+follow-unknown | pessimistic | bed17838be731512
+follow-last | default | 90268059f0034b90
+follow-last | real fonts | 7be09ea24c490527
+follow-last | pessimistic | e603914d71f6ec0c
+follow-short | default | 98a7c66450b58c4a
+follow-short | real fonts | 50c3b5824d758af6
+follow-short | pessimistic | 540b3b1014eecd87
+extreme-long-latin | default | 8e5e81bd8b64ddf6
+extreme-long-latin | real fonts | 88ce12a3f8e09982
+extreme-long-latin | pessimistic | dc534fd0426af418
+extreme-narrow | default | 880469d5cbf8e649
+extreme-narrow | real fonts | dddd34e3228aae85
+extreme-narrow | pessimistic | 637cc65fcb06d656
+extreme-cjk | default | 937de09665c567ee
+extreme-cjk | real fonts | 358edf3c1566fe9c
+extreme-cjk | pessimistic | 09e991a09801a6cf
+extreme-big-numbers | default | 10c1d13c3e278949
+extreme-big-numbers | real fonts | 7360501278adde6f
+extreme-big-numbers | pessimistic | 10002c1bcd276431
+extreme-heavy-mods | default | 05fdeebbdcc500fe
+extreme-heavy-mods | real fonts | 53acb5754060e83e
+extreme-heavy-mods | pessimistic | bb39c4f1b6d46d86
+extreme-old-replay | default | 63ce90eb2cd723f8
+extreme-old-replay | real fonts | 6af08ed5091f9450
+extreme-old-replay | pessimistic | 8508058bf33da566
+extreme-empty | default | 4f53cda18c2baa0c
+extreme-empty | real fonts | 4f53cda18c2baa0c
+extreme-empty | pessimistic | 4f53cda18c2baa0c
+extreme-board-first | default | 0ac9c7ef95211ec6
+extreme-board-first | real fonts | 76054b82cb73e2c6
+extreme-board-first | pessimistic | 4eb7b01f36c0cd83
+extreme-board-last | default | 4c0a7947b8dc8457
+extreme-board-last | real fonts | 27d266b7bae9b855
+extreme-board-last | pessimistic | 6979b96807d7c252
+extreme-board-outside | default | c2b2e3338d8e4e1c
+extreme-board-outside | real fonts | 518643fff4a6567b
+extreme-board-outside | pessimistic | 6c8d10d0c2b753b7
+extreme-board-tied | default | a30f993e1858de9f
+extreme-board-tied | real fonts | 235a7efea3404d7e
+extreme-board-tied | pessimistic | 7645f1249c185bc4
+extreme-board-one-row | default | 967d82abbd782796
+extreme-board-one-row | real fonts | eb183591d9430eb9
+extreme-board-one-row | pessimistic | 7ee3a1e8645665ce
+extreme-board-wide-rows | default | 10c1d13c3e278949
+extreme-board-wide-rows | real fonts | 7360501278adde6f
+extreme-board-wide-rows | pessimistic | 10002c1bcd276431
+extreme-perfect | default | 63ce90eb2cd723f8
+extreme-perfect | real fonts | 6af08ed5091f9450
+extreme-perfect | pessimistic | 8508058bf33da566
+extreme-perfect-silver | default | 63ce90eb2cd723f8
+extreme-perfect-silver | real fonts | 6af08ed5091f9450
+extreme-perfect-silver | pessimistic | 8508058bf33da566
+extreme-failed | default | 63ce90eb2cd723f8
+extreme-failed | real fonts | 6af08ed5091f9450
+extreme-failed | pessimistic | 8508058bf33da566

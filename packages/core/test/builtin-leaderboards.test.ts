@@ -88,6 +88,10 @@ function drawn(
   return group === undefined ? [] : group.children;
 }
 
+/** The texts among `nodes` (a row's value column also holds the mods' column when the row writes them). */
+const textsOf = (nodes: readonly FrameNode[]): TextFrame[] =>
+  nodes.filter((node): node is TextFrame => node.type === 'text');
+
 /** The children of the node `id` among `nodes`. */
 const inside = (nodes: readonly FrameNode[], id: string): readonly FrameNode[] =>
   (byId(nodes, id) as GroupFrame).children;
@@ -149,10 +153,21 @@ describe('every leaderboard style', () => {
   it('cuts a name that no player can have with an ellipsis, and shrinks any other to fit', () => {
     for (const id of STYLES) {
       const long = [row(1, 'Quite A Long Player Name', true)];
-      const shown = inside(drawn(id, long, {}), id.endsWith('card') ? 'cards' : 'rows');
-      // The classic rows cut at 14 characters; the Showcase styles shrink a name of up to 16.
+      const name = (options: Options) =>
+        text(
+          (
+            inside(
+              drawn(id, long, options),
+              id.endsWith('card') ? 'cards' : 'rows',
+            )[0] as GroupFrame
+          ).children,
+          'name',
+        ).text;
+      // The classic rows cut at 14 characters without the mods, as they always did; with them, and
+      // in the Showcase styles, a name of up to 16 is shrunk and a longer one cut.
       const cut = id.endsWith('classic') ? 'Quite A Long …' : 'Quite A Long Pl…';
-      expect(text((shown[0] as GroupFrame).children, 'name').text, id).toBe(cut);
+      expect(name({}), id).toBe(cut);
+      expect(name({ showMods: true }), id).toBe('Quite A Long Pl…');
     }
   });
 });
@@ -275,19 +290,21 @@ describe('the compact rows', () => {
     expect(
       text(first({}, [row(1, 'A', true, { rank: null, 'rank.text': '—' })]), 'rank').text,
     ).toBe('—');
-    const pp = inside(first({ order: 'pp' }), 'value-column') as TextFrame[];
+    const pp = textsOf(inside(first({ order: 'pp' }), 'value-column'));
     expect(pp.map((node) => node.text)).toEqual(['611', 'pp']);
-    const score = inside(first({ order: 'score' }), 'value-column') as TextFrame[];
+    const score = textsOf(inside(first({ order: 'score' }), 'value-column'));
     expect(score.map((node) => node.text)).toEqual(['6,411,830']);
     // A row without pp writes a dash.
-    const unknown = inside(first({}, [row(1, 'A', true, { pp: null })]), 'value-column');
-    expect((unknown[0] as TextFrame).text).toBe('—');
+    const unknown = textsOf(inside(first({}, [row(1, 'A', true, { pp: null })]), 'value-column'));
+    expect(unknown[0]!.text).toBe('—');
     // The pp as the director theme writes labels: in capitals.
-    const director = (
-      (inside(drawn(id, board(0), {}, DIRECTOR), 'rows')[0] as GroupFrame).children.find(
-        (node) => node.id === 'value-column',
-      ) as GroupFrame
-    ).children as TextFrame[];
+    const director = textsOf(
+      (
+        (inside(drawn(id, board(0), {}, DIRECTOR), 'rows')[0] as GroupFrame).children.find(
+          (node) => node.id === 'value-column',
+        ) as GroupFrame
+      ).children,
+    );
     expect(director[1]!.text).toBe('PP');
     expect(director[1]!.uppercase).toBe(true);
     expect(pp[1]!.uppercase).toBe(false);
@@ -295,10 +312,9 @@ describe('the compact rows', () => {
 
   it('holds the value against the right edge, the unit after it when ranking by pp', () => {
     const column = (order: 'pp' | 'score') =>
-      inside(
-        (inside(frame(0, { order }), 'rows')[0] as GroupFrame).children,
-        'value-column',
-      ) as TextFrame[];
+      textsOf(
+        inside((inside(frame(0, { order }), 'rows')[0] as GroupFrame).children, 'value-column'),
+      );
     const [value, unit] = column('pp');
     // The unit ends 10 px from the right edge; the value ends 4 px before it.
     expect(unit!.x).toBe(290);

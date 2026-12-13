@@ -29,14 +29,17 @@ is: the monitor shows exactly that, whatever **Hide UI** (`H`) is set to on the 
 
 ### Mod icons
 
-A clip that draws its mods one by one (a leaderboard in the Arc, Block, Hairline or Arcade look, the
-Avatar leaderboard, the Classic player info, and the results and player cards) can draw them as the
-icons of a skin instead of text badges. Select the clip and choose a skin in the **Mod icons** row
+A clip that draws its mods one by one (a leaderboard, the Broadcast bar, the Classic player info,
+and the results and player cards) can draw them as the icons of a skin instead of text. Select the clip and choose a skin in the **Mod icons** row
 under its style's options: the first choice, **Text badges**, is what the clip draws until you choose
 a skin. A mod the skin has no icon for, a mod you gave another rate (`DT(1.3x)`) and `NM` keep their
 text badge, and the icons are the ones of the stable skin elements (`selection-mod-hidden` and the
 like). The built-in skins have none, so choose one of your own; a skin with no mod icons says **This
 skin has no mod icons** under the row and the clip stays as it was.
+
+The Classic, Compact rows and Showcase cards leaderboards and the Broadcast bar have a **Show
+mods** switch among their options. It is on in a new clip, and off in the projects and layout presets made before
+these looks could show mods.
 
 Like everything else in a clip, **Mod icons** is the clip's own: changing the skin of the playfield
 clip, or the Mod icons of another clip, never changes it. With several clips selected (a leaderboard

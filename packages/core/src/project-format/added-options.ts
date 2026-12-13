@@ -8,6 +8,8 @@
  * - A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
  *   before it could dim the other rows it drew them as they were (a new one dims them).
  * - A results card stored before 0.2.0 has no credit line.
+ * - The Classic, Compact and Cards leaderboards and the Broadcast bar did not write the mods
+ *   before they could (`showMods`), and a look stored then keeps not writing them.
  * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), which
  *   the editor offered only to leaderboards that had it: it is gone, and such a leaderboard dims
  *   its other rows the way a new one does.
@@ -18,6 +20,9 @@ import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import { OTHER_ROWS_KEY } from '../widgets/leaderboard-other-rows.ts';
 import type { LookStep } from './stored-owners.ts';
+
+/** The key of the option that writes the mods in the styles that did not always write them. */
+const SHOW_MODS_KEY = 'showMods';
 
 /** What an element stored without an `order` ranked by. */
 export const MISSING_LEADERBOARD_ORDER = 'score';
@@ -34,8 +39,13 @@ function addedValues(
 ): Readonly<Record<string, OptionValue>> {
   if (!style.id.startsWith('builtin:')) return {};
   if (style.type === 'leaderboard') {
-    return { order: MISSING_LEADERBOARD_ORDER, [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED };
+    return {
+      order: MISSING_LEADERBOARD_ORDER,
+      [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED,
+      [SHOW_MODS_KEY]: false,
+    };
   }
+  if (style.type === 'mapInfo') return { [SHOW_MODS_KEY]: false };
   if (style.type === 'results') return { credit: false };
   return {};
 }
