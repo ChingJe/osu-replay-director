@@ -50,18 +50,30 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
   return window;
 }
 
-/** How long `pageReplayJob` waits for the page to load, start and answer, ms. */
+/** How long `pageReplayJob` waits for the page to load, start and answer, ms; each sign of life restarts it. */
 const PAGE_ANSWER_TIMEOUT_MS = 30_000;
+
+/**
+ * Signs that the page is still at work on an answer (a file it brought into the library moved
+ * on): `onSign` calls the listener at each sign and returns the function that stops it.
+ */
+export interface PageActivity {
+  onSign(listener: () => void): () => void;
+}
 
 /**
  * Asks the render window's page for the job of a library replay with the user's settings
  * (`ExportPageApi.replayJob`, `window.ordExportPage` of the page): the settings
  * are the page's. The answer is unchecked (the caller checks it with `checkExportJob`). Rejects when the page
- * does not answer in time, fails to load, or its process goes away meanwhile.
+ * does not answer in time (a sign of life from `activity` restarts the wait: a video being
+ * converted for the job takes as long as it takes while it moves on), fails to load, or its
+ * process goes away meanwhile.
  */
 export async function pageReplayJob(
   window: BrowserWindow,
   request: Parameters<ExportPageApi['replayJob']>[0],
+  activity?: PageActivity,
+  timeoutMs: number = PAGE_ANSWER_TIMEOUT_MS,
 ): Promise<unknown> {
   // The method the script calls, named through the page's interface so that a rename is seen.
   const method: keyof ExportPageApi = 'replayJob';
@@ -90,10 +102,16 @@ export async function pageReplayJob(
   };
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error('The render window did not answer in time.')),
-      PAGE_ANSWER_TIMEOUT_MS,
-    );
+    const arm = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => reject(new Error('The render window did not answer in time.')),
+        timeoutMs,
+      );
+    };
+    arm();
+    const stop = activity?.onSign(arm);
+    if (stop !== undefined) cleanups.push(stop);
   });
   const answering = answer();
   // It may still fail once something else has ended the wait.

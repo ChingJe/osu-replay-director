@@ -196,7 +196,8 @@ export class ExportQueue {
     return state;
   }
 
-  enqueue(job: ExportJob): Promise<ExportQueueItem> {
+  /** Queues `job`; `notes` (how it was made, if differently from what was asked) go in its log. */
+  enqueue(job: ExportJob, notes: readonly string[] = []): Promise<ExportQueueItem> {
     return this.change(async () => {
       this.checkOpen();
       await this.checkOutputFolder(job);
@@ -220,6 +221,7 @@ export class ExportQueue {
       this.entries.push({ item, folder: null, partFile: null, audioFile: null });
       this.log(item.id, `queued: ${jobSummary(job)}`);
       this.log(item.id, `online data: ${onlineSummary(job.online)}`);
+      for (const note of notes) this.log(item.id, `note: ${note}`);
       await this.changed();
       if (!this.paused) this.options.wake();
       return toQueueItem(item);

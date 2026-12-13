@@ -181,7 +181,13 @@ export interface ExportPageApi {
      * start.
      */
     fps?: ExportJob['video']['fps'];
-  }): Promise<ExportJob | ExportPageFailure>;
+  }): Promise<ExportPageJob | ExportPageFailure>;
+}
+
+/** What the page answers with: the job, and what it has to tell the user of how the job was made (the beatmap's video left out, and why). */
+export interface ExportPageJob {
+  job: ExportJob;
+  notes: string[];
 }
 
 /** What the page answers instead of a job when the settings do not make one (for example a time line that cannot be cut): why, for the user. */
