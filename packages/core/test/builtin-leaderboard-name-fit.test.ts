@@ -116,14 +116,16 @@ describe('the names and values of the Showcase leaderboards', () => {
       const last = names[names.length - 1]!;
       expect(last.text, style).toBe(WIDEST);
       // Shrunk, but not below the least a text may be shrunk to.
-      expect(last.shrink, style).toBeLessThan(1);
-      expect(last.shrink, style).toBeGreaterThanOrEqual(0.55);
+      // The compact rows have room for the name as it is; the others shrink it (to its floor at
+      // the least, which the real fonts' wider capitals can reach).
+      if (style !== 'compact') expect(last.shrink, style).toBeLessThan(1);
+      expect(last.shrink, style).toBeGreaterThanOrEqual(0.4);
       const values = all(frames, 'value');
       const value = values[values.length - 1]!;
       expect(value.text, style).toBe('2,147,483,647');
-      // The compact rows have room for ten digits as they are; the others shrink them.
-      if (style !== 'compact') expect(value.shrink, style).toBeLessThan(1);
-      expect(value.shrink, style).toBeGreaterThanOrEqual(0.55);
+      // A ten-digit score is drawn at about half its width, the wider measurer's a little less.
+      expect(value.shrink, style).toBeLessThan(1);
+      expect(value.shrink, style).toBeGreaterThanOrEqual(0.4);
     });
 
     it(`${style}: give the window that follows the play the same room`, () => {

@@ -40,16 +40,10 @@ const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--st
 const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
 
 /** The gap between the name and the value, in pixels. */
-const NAME_GAP = 10;
+const NAME_GAP = 0;
 
 /** The room of the unit: its gap and the width of its two letters (11 px high). */
 const UNIT_ROOM = 3 + 16;
-
-/**
- * The value and its unit have at most this share of the room a card leaves its texts, so that a
- * name of the widest letters keeps more than half its size beside a score of ten digits.
- */
-const VALUE_SHARE = 0.5;
 
 /**
  * The texts' room in a card, from where they start to the card's padding: the live card does not
@@ -82,7 +76,11 @@ function numbers(
 function cardChildren(step: string): StyleNode[] {
   const width = `box.width - ${step}`;
   const room = textRoom(step);
-  const value = valueFit({ size: 'item.live ? 28 : 20', room: `${room} * ${VALUE_SHARE}` });
+  // The value's own limit leaves out the step: it only keeps the value in a narrow card.
+  const value = valueFit({
+    size: 'item.live ? 28 : 20',
+    room: '(item.live ? var(--roomLive) : var(--roomPlain))',
+  });
   return [
     {
       type: 'rect',
@@ -158,6 +156,8 @@ function cardChildren(step: string): StyleNode[] {
         fitsSpacing: true,
       }),
       x: TEXT_X,
+      // The rank and accuracy give way to the value like the name does.
+      ...nameFit(`max(8, ${room} - ${value.taken} - ${NAME_GAP})`),
     },
     valueColumn({
       right: `${width} - ${CARD.padding}`,

@@ -50,7 +50,7 @@ const STATS_ICON = 14;
 /** How much room the icons after the combo have. */
 const STATS_ICONS_ROOM = 100;
 
-/** The gap between a name (or the grade after it) and the value, and the gap before the grade. */
+/** The gap before the grade and between the stats and the accuracy, in pixels. */
 const TEXT_GAP = 8;
 
 /** The room of the unit: its gap and the width of its two letters (11 px high). */
@@ -63,17 +63,13 @@ const GRADE_SIZE = 16;
 const TEXT_END = INNER - ROW.padding;
 const TEXT_ROOM = `${TEXT_END} - var(--nameX)`;
 
-/**
- * The value and its unit have at most this share of the room the row leaves the texts, so that a
- * name of the widest letters and its grade keep more than half their size beside a score of ten
- * digits.
- */
-const VALUE_SHARE = 0.43;
+const VALUE = valueFit({ size: 20, room: TEXT_ROOM });
 
-const VALUE = valueFit({
-  size: 20,
-  room: `(${TEXT_ROOM}) * ${VALUE_SHARE}`,
-});
+/** The gap between a name and the value, in pixels. */
+const VALUE_GAP = 0;
+
+/** The width of a grade's letter, in sizes (the widest of the shipped fonts has an S 0.65 wide). */
+const GRADE_LETTER = 0.66;
 
 /** How wide the accuracy at the right end of the second line is, at most (a figure and a percent sign). */
 const ACCURACY_WIDTH = widestOf('length(item.accuracy.text) + 1', 12, LABEL_CHARACTER_WIDTH);
@@ -228,7 +224,7 @@ function rowChildren(): StyleNode[] {
           tint: 'item.live ? #ffffff : theme.text',
           // Shrunk to what the grade and the value leave of the row, never cut.
           ...nameFit(
-            `max(8, (${TEXT_ROOM}) - (${VALUE.taken}) - ${2 * TEXT_GAP} - (${widestOf('length(item.grade)', GRADE_SIZE)}))`,
+            `max(8, (${TEXT_ROOM}) - (${VALUE.taken}) - ${TEXT_GAP + VALUE_GAP} - (${widestOf('length(item.grade)', GRADE_SIZE, GRADE_LETTER)}))`,
           ),
         },
         {
@@ -361,7 +357,7 @@ export const LEADERBOARD_AVATAR = builtinManifest({
         top: 'follow.gap.slot * var(--rowHeight)',
         width: INNER,
         height: 'var(--rowHeight)',
-        x: 'var(--avatar) ? ' + AVATAR_X + ' + var(--side) / 2 : var(--nameX)',
+        x: `var(--avatar) ? ${AVATAR_X} + var(--side) / 2 : var(--nameX)`,
         colour: 'theme.muted',
       }),
     }),

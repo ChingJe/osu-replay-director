@@ -150,12 +150,10 @@ const PLACES: readonly Place[] = [
   {
     name: 'the detail of a row of the Showcase cards',
     ids: /^detail(-follow)?$/,
-    // The value is limited to part of the card's room, so the detail has room beside it in the
-    // Showcase's own fonts; in a wide font for every role it still reaches the value's line.
-    expect: [
-      { pack: 'builtin:leaderboard.card', rule: 'stacked', a: 'detail-follow', b: 'value-follow' },
-    ],
-    fonts: ['all=inter'],
+    // The detail is fitted to the room the value leaves it (a `maxWidth`), so without its
+    // `fitSpacing` nothing runs into anything any more; the property stays because it keeps the
+    // detail drawn as it was at a wide letter spacing (the frame hashes pin that).
+    expect: [],
   },
 ];
 

@@ -33,7 +33,7 @@ const RANK_MAX_WIDTH = 22;
 const RANK_TIGHT_WIDTH = ROW.nameX - ROW.padding - 6;
 
 /** The gap between the name and the value that follows it, in pixels. */
-const NAME_GAP = 8;
+const NAME_GAP = 0;
 
 /** The room of the unit: its gap and the width of its two letters (11 px high). */
 const UNIT_ROOM = ROW.unitGap + 16;
@@ -41,17 +41,7 @@ const UNIT_ROOM = ROW.unitGap + 16;
 /** The width the names start and the value ends at: the room of both of them. */
 const TEXT_ROOM = `box.width - ${ROW.padding} - ${ROW.nameX}`;
 
-/**
- * The value and its unit have at most this share of the room the row leaves the texts, so that a
- * name of the widest letters of the real fonts (a capital W is about 0.86 of its size wide) keeps
- * more than half its size beside a score of ten digits.
- */
-const VALUE_SHARE = 0.45;
-
-const VALUE = valueFit({
-  size: 'var(--text)',
-  room: `(${TEXT_ROOM}) * ${VALUE_SHARE}`,
-});
+const VALUE = valueFit({ size: 'var(--text)', room: TEXT_ROOM });
 
 /** What a row holds: the live row's tint and bar, the rank, the name and the value. */
 function rowChildren(): StyleNode[] {

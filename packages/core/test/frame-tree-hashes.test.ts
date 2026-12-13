@@ -39,10 +39,11 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * names and values of the Showcase's avatar, card and compact leaderboards were given a width
  * limit (they gain `maxWidth`, so a name or value wider than its room is drawn smaller): only the
  * frames of those three styles changed, and with the shipped fonts' widths only those in the
- * extreme data set; the pessimistic measurer also draws the seven-digit scores of the avatar
- * rows at 0.92 of their size.
+ * extreme data set (the card's out-of-range twelve-row state apart), and the card's detail
+ * line, which the width limit now also holds; the pessimistic measurer draws values wider than
+ * the real fonts do, so it also shrinks some of the ordinary ones.
  */
-const PINNED_DIGEST = '326a81c1d4d515f4d4829cfc5d09e1776c968cd24f059149d690039b9638a7a4';
+const PINNED_DIGEST = '75c7e2b63863ac0c6cda2f946d242de49367de6d11d3b8585d6f053b710c3ff2';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

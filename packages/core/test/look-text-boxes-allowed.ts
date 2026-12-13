@@ -29,6 +29,15 @@ const SMALL_LABEL_OUT =
   'The label beside the combo is wider than the box of the small text when it is drawn with wide letters; the combo of an extreme play is as wide as the box and the label has nowhere to go.';
 
 export const ALLOWED: readonly Allowed[] = [
+  ...['avatar', 'card', 'compact'].map((look): Allowed => ({
+    pack: `builtin:leaderboard.${look}`,
+    rule: 'squashed',
+    a: 'value',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason:
+      'A score of ten digits is drawn at about half its width, so that a name of the widest letters has room beside it. The pessimistic measurer draws the thousands separators as wide as digits, so the score is wider than the shipped fonts make it, and the squeeze is under the least a text is shrunk to there; with the real fonts it is above it.',
+  })),
   {
     pack: 'builtin:combo.small',
     rule: 'outside-pack',
