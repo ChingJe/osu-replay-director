@@ -1,8 +1,8 @@
 /**
  * The storyboard's pictures: what they hold is reported to the media memory, and letting them go
  * gives every texture and the reservation back, also for a picture still loading at that moment;
- * a frame known not to fit is refused before anything is loaded and the latest frame's pictures
- * stay while another frame's load.
+ * a frame known not to fit is refused before anything is loaded, the latest frame's pictures stay
+ * while another frame's load, and one file named in two ways is held once.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -110,5 +110,14 @@ describe('StoryboardTextures', () => {
       textures.destroy();
       mediaMemory.setLimit(limit);
     }
+  });
+
+  it('holds one file named in two ways once', async () => {
+    const textures = new StoryboardTextures((path) => `set/${path}`);
+    await textures.prepare(new Set(['SB/Star.png', 'sb\\star.PNG']));
+    expect(hoisted.made).toHaveLength(1);
+    expect(textures.texture('sb/star.png')).not.toBeNull();
+    expect(textures.bytes).toBe(16 * 16 * 4);
+    textures.destroy();
   });
 });

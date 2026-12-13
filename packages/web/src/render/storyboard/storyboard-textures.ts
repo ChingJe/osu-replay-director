@@ -7,6 +7,7 @@
  * `mediaMemory`, so that the caches of decoded frames take their budgets from what is left.
  */
 
+import { fileIndexKey } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import { mediaMemory } from '../media/media-memory.ts';
 import { destroyImageTexture, loadImageTexture } from '../skin-textures.ts';
@@ -28,12 +29,13 @@ let nextOwner = 0;
 export class StoryboardTextures {
   private readonly urlOf: (path: string) => string | null;
   private readonly owner = `storyboard:${nextOwner++}`;
+  /** The pictures held, by the folded name the set's files are found by (see `fileIndexKey`). */
   private readonly entries = new Map<string, Entry>();
   /** The bytes of every picture loaded so far, held or let go of: what a frame is known to need. */
   private readonly sizes = new Map<string, number>();
   /** The pictures the frame asked for last: not let go of while another frame's are loading. */
   private latest: ReadonlySet<string> = new Set();
-  /** Pictures that are missing or cannot be decoded drawn as nothing, as the game does. */
+  /** Pictures that are missing or cannot be decoded (by folded name): drawn as nothing, as the game does. */
   private readonly lost = new Set<string>();
   private readonly loading = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
@@ -63,7 +65,7 @@ export class StoryboardTextures {
 
   /** The texture of a picture, or null when it is lost or not loaded yet. */
   texture(path: string): Texture | null {
-    const key = path;
+    const key = fileIndexKey(path);
     const entry = this.entries.get(key);
     if (entry === undefined) return null;
     // Most recently used last.
@@ -83,7 +85,8 @@ export class StoryboardTextures {
    * `paths` are held (or lost). Rejects with `StoryboardMemoryError` when they do not fit.
    */
   async prepare(paths: ReadonlySet<string>): Promise<void> {
-    const keys = paths;
+    // One picture named in two ways ("a.png", "A.PNG") is one file of the set, held once.
+    const keys = new Set([...paths].map(fileIndexKey));
     this.latest = keys;
     // What the frame is known to need is checked before anything is loaded, so a frame that does
     // not fit is refused without first taking all of it (pictures never loaded count once they
