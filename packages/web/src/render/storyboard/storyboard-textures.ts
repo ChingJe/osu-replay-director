@@ -29,7 +29,11 @@ export class StoryboardTextures {
   private readonly urlOf: (path: string) => string | null;
   private readonly owner = `storyboard:${nextOwner++}`;
   private readonly entries = new Map<string, Entry>();
-  /** Pictures that are missing or cannot be decoded: drawn as nothing, as the game does. */
+  /** The bytes of every picture loaded so far, held or let go of: what a frame is known to need. */
+  private readonly sizes = new Map<string, number>();
+  /** The pictures the frame asked for last: not let go of while another frame's are loading. */
+  private latest: ReadonlySet<string> = new Set();
+  /** Pictures that are missing or cannot be decoded drawn as nothing, as the game does. */
   private readonly lost = new Set<string>();
   private readonly loading = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
@@ -59,11 +63,12 @@ export class StoryboardTextures {
 
   /** The texture of a picture, or null when it is lost or not loaded yet. */
   texture(path: string): Texture | null {
-    const entry = this.entries.get(path);
+    const key = path;
+    const entry = this.entries.get(key);
     if (entry === undefined) return null;
     // Most recently used last.
-    this.entries.delete(path);
-    this.entries.set(path, entry);
+    this.entries.delete(key);
+    this.entries.set(key, entry);
     return entry.texture;
   }
 
@@ -78,29 +83,39 @@ export class StoryboardTextures {
    * `paths` are held (or lost). Rejects with `StoryboardMemoryError` when they do not fit.
    */
   async prepare(paths: ReadonlySet<string>): Promise<void> {
-    const wanted = [...paths].filter((path) => !this.entries.has(path) && !this.lost.has(path));
+    const keys = paths;
+    this.latest = keys;
+    // What the frame is known to need is checked before anything is loaded, so a frame that does
+    // not fit is refused without first taking all of it (pictures never loaded count once they
+    // are).
+    this.check(keys);
+    const wanted = [...keys].filter((key) => !this.entries.has(key) && !this.lost.has(key));
     let next = 0;
     const worker = async (): Promise<void> => {
       while (next < wanted.length) {
-        const path = wanted[next++]!;
-        await this.load(path);
+        const key = wanted[next++]!;
+        await this.load(key);
       }
     };
     await Promise.all(Array.from({ length: Math.min(PARALLEL, wanted.length) }, worker));
     if (this.destroyed) return;
-    this.makeRoom(paths);
-    const needed = [...paths].reduce((sum, path) => sum + (this.entries.get(path)?.bytes ?? 0), 0);
-    if (needed > this.budget) {
-      this.problemText =
-        `This storyboard needs ${Math.ceil(needed / MIB)} MiB of pictures at once, and the memory ` +
-        `limit allows ${Math.floor(this.budget / MIB)} MiB for them. Raise the memory limit in the settings.`;
-      this.tell();
-      throw new StoryboardMemoryError(this.problemText);
-    }
+    this.makeRoom(keys);
+    this.check(keys);
     if (this.problemText !== null) {
       this.problemText = null;
       this.tell();
     }
+  }
+
+  /** Refuses `keys` with `StoryboardMemoryError` when the pictures known of them are over the budget. */
+  private check(keys: ReadonlySet<string>): void {
+    const needed = [...keys].reduce((sum, key) => sum + (this.sizes.get(key) ?? 0), 0);
+    if (needed <= this.budget) return;
+    this.problemText =
+      `This storyboard needs ${Math.ceil(needed / MIB)} MiB of pictures at once, and the memory ` +
+      `limit allows ${Math.floor(this.budget / MIB)} MiB for them. Raise the memory limit in the settings.`;
+    this.tell();
+    throw new StoryboardMemoryError(this.problemText);
   }
 
   /** Starts loading what a frame shows without waiting (the preview draws what is there meanwhile). */
@@ -110,12 +125,12 @@ export class StoryboardTextures {
     });
   }
 
-  private load(path: string): Promise<void> {
-    const loading = this.loading.get(path);
+  private load(key: string): Promise<void> {
+    const loading = this.loading.get(key);
     if (loading !== undefined) return loading;
-    const url = this.urlOf(path);
+    const url = this.urlOf(key);
     if (url === null) {
-      this.lost.add(path);
+      this.lost.add(key);
       return Promise.resolve();
     }
     const made = loadImageTexture(url, 1).then(
@@ -126,28 +141,32 @@ export class StoryboardTextures {
           return;
         }
         const bytes = texture.source.pixelWidth * texture.source.pixelHeight * 4;
-        this.entries.set(path, { texture, bytes });
+        this.entries.set(key, { texture, bytes });
+        this.sizes.set(key, bytes);
         this.held += bytes;
         mediaMemory.reserve(this.owner, this.held);
-        this.loading.delete(path);
+        this.loading.delete(key);
         this.tell();
       },
       () => {
-        this.lost.add(path);
-        this.loading.delete(path);
+        this.lost.add(key);
+        this.loading.delete(key);
       },
     );
-    this.loading.set(path, made);
+    this.loading.set(key, made);
     return made;
   }
 
-  /** Lets go of the least recently used pictures that are not in `keep` while over the budget. */
+  /**
+   * Lets go of the least recently used pictures while over the budget, but not those in `keep` nor
+   * those of the latest frame asked for (which may still be loading in another call).
+   */
   private makeRoom(keep: ReadonlySet<string>): void {
     if (this.destroyed) return;
-    for (const [path, entry] of this.entries) {
+    for (const [key, entry] of this.entries) {
       if (this.held <= this.budget) break;
-      if (keep.has(path)) continue;
-      this.entries.delete(path);
+      if (keep.has(key) || this.latest.has(key)) continue;
+      this.entries.delete(key);
       this.held -= entry.bytes;
       destroyImageTexture(entry.texture);
     }

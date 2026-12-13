@@ -1,6 +1,8 @@
 /**
  * The storyboard's pictures: what they hold is reported to the media memory, and letting them go
- * gives every texture and the reservation back, also for a picture still loading at that moment.
+ * gives every texture and the reservation back, also for a picture still loading at that moment;
+ * a frame known not to fit is refused before anything is loaded and the latest frame's pictures
+ * stay while another frame's load.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,7 +52,7 @@ describe('StoryboardTextures', () => {
     textures.destroy();
     hoisted.waiting.get('set/slow')!();
     await preparing;
-    expect(hoisted.made).toEqual([{ url: 'set/slow', destroyed: true }]);
+    expect(hoisted.made).toMatchObject([{ url: 'set/slow', destroyed: true }]);
     expect(textures.texture('slow')).toBeNull();
     expect(mediaMemory.reserved).toBe(before);
   });
@@ -67,6 +69,43 @@ describe('StoryboardTextures', () => {
       expect(textures.problem).toMatch(/memory limit/);
       await textures.prepare(new Set(['a.png']));
       expect(textures.problem).toBeNull();
+    } finally {
+      textures.destroy();
+      mediaMemory.setLimit(limit);
+    }
+  });
+
+  it('refuses a frame known not to fit before loading any of it again', async () => {
+    const limit = mediaMemory.limit;
+    mediaMemory.setLimit(2 * 16 * 16 * 4 + 1);
+    const textures = new StoryboardTextures((path) => `set/${path}`);
+    try {
+      await textures.prepare(new Set(['a.png']));
+      // Room is made for b by letting a go: both sizes are known now.
+      await textures.prepare(new Set(['b.png']));
+      expect(textures.texture('a.png')).toBeNull();
+      const loaded = hoisted.made.length;
+      await expect(textures.prepare(new Set(['a.png', 'b.png']))).rejects.toBeInstanceOf(
+        StoryboardMemoryError,
+      );
+      expect(hoisted.made.length).toBe(loaded);
+    } finally {
+      textures.destroy();
+      mediaMemory.setLimit(limit);
+    }
+  });
+
+  it('keeps the latest frame’s pictures while an earlier frame’s picture is still loading', async () => {
+    const limit = mediaMemory.limit;
+    mediaMemory.setLimit(2 * 16 * 16 * 4 + 1);
+    const textures = new StoryboardTextures((path) => `set/${path}`);
+    try {
+      const earlier = textures.prepare(new Set(['slow']));
+      await textures.prepare(new Set(['b.png']));
+      hoisted.waiting.get('set/slow')!();
+      await earlier;
+      expect(textures.texture('b.png')).not.toBeNull();
+      expect(textures.texture('slow')).not.toBeNull();
     } finally {
       textures.destroy();
       mediaMemory.setLimit(limit);
