@@ -37,6 +37,7 @@ import type {
   PlayfieldLook,
   SceneClip,
   StoryboardAudioClip,
+  StoryboardClip,
   VideoClip,
   VideoTrack,
   StoryboardFrameChoice,
@@ -628,20 +629,28 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
-    // The skin a game sound clip plays, the storyboard's sounds fall back to and a skin element is
-    // drawn with, and the element's `Ignore beatmap skin`: each clip's own (the playfield clip's
-    // skin is not followed).
+    // The skin a game sound clip plays, the storyboard's sounds fall back to, a skin element is
+    // drawn with and a storyboard that asks for the skin's pictures looks them up in, and the
+    // `Ignore beatmap skin` of the last two: each clip's own (the playfield clip's skin is not
+    // followed).
     fixed({
       id: 'skin',
-      owners: [...ELEMENT_OWNERS, 'gameplayAudio', 'storyboardAudio'],
+      owners: [
+        ...ELEMENT_OWNERS,
+        'storyboard',
+        'storyboardFront',
+        'gameplayAudio',
+        'storyboardAudio',
+      ],
       applies: (clip, styles) =>
         clip.kind === 'gameplayAudio' ||
         clip.kind === 'storyboardAudio' ||
-        (clip.kind === 'element' && clipHasSkin(clip, styles)),
+        ((clip.kind === 'element' || clip.kind === 'storyboard') && clipHasSkin(clip, styles)),
       samples: (clip) =>
         ['builtin:flat', 'builtin:neon'].filter(
           (value) =>
-            value !== (clip as ElementClip | GameplayAudioClip | StoryboardAudioClip).skinId,
+            value !==
+            (clip as ElementClip | StoryboardClip | GameplayAudioClip | StoryboardAudioClip).skinId,
         ),
       edit: (target, value) => ({
         op: 'setClipSkin',
@@ -651,9 +660,10 @@ function fixedProperties(): ClipProperty[] {
     }),
     fixed({
       id: 'skin:ignoreBeatmapSkin',
-      owners: ELEMENT_OWNERS,
-      applies: (clip, styles) => clip.kind === 'element' && clipHasSkin(clip, styles),
-      samples: (clip) => [!((clip as ElementClip).ignoreBeatmapSkin ?? false)],
+      owners: [...ELEMENT_OWNERS, 'storyboard', 'storyboardFront'],
+      applies: (clip, styles) =>
+        (clip.kind === 'element' || clip.kind === 'storyboard') && clipHasSkin(clip, styles),
+      samples: (clip) => [!((clip as ElementClip | StoryboardClip).ignoreBeatmapSkin ?? false)],
       edit: (target, value) => ({
         op: 'setClipSkin',
         clips: [target.clip.id],

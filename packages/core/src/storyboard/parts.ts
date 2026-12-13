@@ -48,6 +48,11 @@ export interface StoryboardContents {
   readonly front: boolean;
   /** Every sample of every layer, in time order (those of one time in the order read). */
   readonly samples: readonly StoryboardSampleFact[];
+  /**
+   * The storyboard asks for the skin's pictures (`UseSkinSprites: 1`) and has pictures to look up:
+   * its clips keep a skin of their own. Absent otherwise.
+   */
+  readonly skinSprites?: true;
 }
 
 /** What `storyboard` holds for the clips. */
@@ -70,7 +75,12 @@ export function storyboardContents(storyboard: Storyboard): StoryboardContents {
   }
   // A stable sort: samples of one time keep the order they were read in.
   samples.sort((a, b) => a.time - b.time);
-  return { back, front, samples };
+  return {
+    back,
+    front,
+    samples,
+    ...(storyboard.useSkinSprites && (back || front) ? { skinSprites: true as const } : {}),
+  };
 }
 
 /**

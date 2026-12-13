@@ -121,13 +121,17 @@ export function backgroundClip(
   };
 }
 
-/** A storyboard clip of `part`; the part behind the objects is not written (its clips never had one). */
+/**
+ * A storyboard clip of `part`; the part behind the objects is not written (its clips never had
+ * one). `skin` only for a storyboard that asks for the skin's pictures.
+ */
 export function storyboardClip(
   start: number,
   duration: number,
   inPoint: number,
   dim: number,
   part: StoryboardPart = 'back',
+  skin: { skinId: string; ignoreBeatmapSkin: boolean } | null = null,
 ): WithoutId<StoryboardClip> {
   return {
     kind: 'storyboard',
@@ -139,6 +143,7 @@ export function storyboardClip(
     frame: 'beatmap',
     transform: restingTransform(),
     ...(part === 'front' ? { part } : {}),
+    ...(skin === null ? {} : { skinId: skin.skinId, ignoreBeatmapSkin: skin.ignoreBeatmapSkin }),
   };
 }
 
