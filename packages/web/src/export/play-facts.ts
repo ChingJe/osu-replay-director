@@ -41,5 +41,11 @@ export function playFactsOf(
     songLength: Math.max(1, source.songLength ?? play.end),
     // Seen from where the attempt begins, whether or not the playback then skips the intro.
     appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
+    ...(data.storyboard == null
+      ? {}
+      : {
+          hasStoryboard: true,
+          ...(data.storyboard.flashingLights ? { storyboardFlashes: true } : {}),
+        }),
   };
 }

@@ -270,6 +270,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     scenes: new Map(),
     sceneData: null,
     theme: {},
+    storyboard: null,
     elements,
     result: {},
     playfieldAnchor: 'auto',

@@ -57,7 +57,7 @@ async function started(exportFps: number, choice: typeof made.choice = 60) {
     createElement: () => ({ setAttribute: () => {}, append: () => {}, remove: () => {} }),
   });
   const playback = {
-    parts: {},
+    parts: { data: { storyboard: null } },
     session: { widgetFeed: null, widgetSources: {} },
     songUrl: null,
   };

@@ -10,12 +10,7 @@ export { hasEpilepsyWarning } from './storyboard/epilepsy-warning.ts';
 export { LivingIndex } from './storyboard/living.ts';
 export { storyboardReplacesBackground } from './storyboard/replaces-background.ts';
 export { createSpriteState, spriteStateAt } from './storyboard/state.ts';
-export type {
-  SpriteState,
-  Storyboard,
-  StoryboardLayer,
-  StoryboardObject,
-} from './storyboard/types.ts';
+export type { Storyboard, StoryboardObject } from './storyboard/types.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/mod-icons.ts';
 export * from './skin/skin-ini.ts';

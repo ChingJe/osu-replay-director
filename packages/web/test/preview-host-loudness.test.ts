@@ -67,7 +67,7 @@ function setUp() {
     state: { timeline: { video: [] }, project: { gameplay: {} } },
     facts: {},
     playback: () => ({
-      parts: {},
+      parts: { data: { storyboard: null } },
       session: { widgetFeed: null, widgetSources: {} },
       songUrl: null,
     }),
