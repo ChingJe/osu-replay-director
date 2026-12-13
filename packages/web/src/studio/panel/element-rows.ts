@@ -10,6 +10,7 @@ import { clipHasSkin, themeItemsUsedByAny } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
+import { el } from '../../dom.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
@@ -20,6 +21,21 @@ import type { ModsDraft } from './mods-draft.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { elementSkinRows } from './skin-rows.ts';
 import { styleSection } from './style-section.ts';
+
+/** What a Mods clip says when the play it shows has no mods. */
+const NO_MODS_NOTE = 'This play has no mods, so nothing is drawn.';
+
+/** The line under a Mods clip's style when its play has no mods; nothing for other clips or a play with mods. */
+function noModsRows(type: string, replayMods: readonly string[]): HTMLElement[] {
+  if (type !== 'mods' || replayMods.length > 0) return [];
+  return [
+    el('div', {
+      class: 'studio-problem',
+      attrs: { role: 'status', 'data-studio': 'mods-empty-note' },
+      text: NO_MODS_NOTE,
+    }),
+  ];
+}
 
 /**
  * The style picker and the style's options of `clips`, element clips of one type (one clip, or
@@ -73,11 +89,19 @@ export function styleRows(
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
     before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
-    after: () => [...elementSkinRows(state, skinned), ...modIconRows(state, elements)],
+    after: () => [
+      ...noModsRows(type, replayMods),
+      ...elementSkinRows(state, skinned),
+      ...modIconRows(state, elements),
+    ],
   });
   // Clips in different styles have no style form; the choice of skin is still theirs.
   if (look.styleId === null) {
-    rows.push(...elementSkinRows(state, skinned), ...modIconRows(state, elements));
+    rows.push(
+      ...noModsRows(type, replayMods),
+      ...elementSkinRows(state, skinned),
+      ...modIconRows(state, elements),
+    );
   }
   return rows;
 }
