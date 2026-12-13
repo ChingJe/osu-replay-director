@@ -884,6 +884,13 @@ describe('ExportQueue: the log', () => {
     expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
   });
 
+  it('writes the notes a job is queued with, after the lines of its queueing', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(jobNamed('a'), ['The beatmap’s video could not be used.']);
+    const id = shortId(item.id);
+    expect(notes.slice(2)).toEqual([`Export ${id}: note: The beatmap’s video could not be used.`]);
+  });
+
   it('writes what a failed, cancelled or never started job ends with', async () => {
     const queue = await openQueue();
     const failing = await queue.enqueue(jobNamed('a'));
