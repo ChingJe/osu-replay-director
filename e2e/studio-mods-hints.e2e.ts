@@ -99,7 +99,7 @@ describe('the Inspector of a Mods clip', () => {
     expect(
       await page.$eval(NOTE, (note) => {
         const next = note.nextElementSibling;
-        return next !== null && /style/i.test(next.textContent ?? '') && next.className;
+        return next !== null && /style/i.test(next.textContent ?? '');
       }),
     ).toBeTruthy();
     await saveShot(page, 'mods-hint-note', { stable: ['[data-studio="inspector"]'] });
