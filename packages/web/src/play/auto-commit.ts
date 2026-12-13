@@ -21,8 +21,10 @@ export class AutoCommit {
   /** The step the last change made and when, while it is the last step of the history. */
   private last: { readonly step: object | null; readonly at: number } | null = null;
 
-  /** The step the last change of the mods made, until a load of those mods has succeeded. */
-  private modsStep: object | null = null;
+  /** The steps that changed the mods. */
+  private readonly modsSteps = new WeakSet<object>();
+  /** The mods (as JSON) a playback has loaded with since the project was opened. */
+  private readonly loadedMods = new Set<string>();
 
   private readonly state: () => StudioState | null;
   private readonly now: () => number;
@@ -57,26 +59,35 @@ export class AutoCommit {
     if (state === null) return;
     state.commit({ auto }, AUTO_MODS_STEP_LABEL);
     this.last = null;
-    this.modsStep = state.undoStep;
+    if (state.undoStep !== null) this.modsSteps.add(state.undoStep);
   }
 
   /**
-   * A playback loaded with `mods`: when they are the project's, the change of mods that asked for
-   * them has worked, and a later failure is not its.
+   * A playback loaded with `mods`: they have worked, so a failure that comes later is not a fault
+   * of theirs.
    */
   loaded(mods: readonly AppliedMod[]): void {
-    const auto = this.state()?.committed.auto;
-    if (auto !== undefined && auto !== null && JSON.stringify(auto.mods) === JSON.stringify(mods)) {
-      this.modsStep = null;
-    }
+    this.loadedMods.add(JSON.stringify(mods));
   }
 
   /**
-   * Whether a load that has failed now is the load of a change of the mods, which one undo takes
-   * back: no load of those mods has succeeded since, and no other step came after it.
+   * The step a failed load can offer to take back: the last step an undo would take is a change of
+   * the mods, and the mods the project has now have not loaded since it was opened. Null: none.
    */
-  undoesFailedLoad(): boolean {
+  failedLoadStep(): object | null {
     const state = this.state();
-    return state !== null && this.modsStep !== null && state.undoStep === this.modsStep;
+    const step = state?.undoStep ?? null;
+    if (state === null || step === null || !this.modsSteps.has(step)) return null;
+    const mods = state.committed.auto?.mods ?? [];
+    return this.loadedMods.has(JSON.stringify(mods)) ? null : step;
+  }
+
+  /**
+   * Takes back `step` (what `failedLoadStep` gave) as Ctrl+Z does; nothing when it is not the last
+   * step any more. Gives the step's name, or null.
+   */
+  undoStep(step: object): string | null {
+    const state = this.state();
+    return state !== null && state.undoStep === step ? state.undo() : null;
   }
 }

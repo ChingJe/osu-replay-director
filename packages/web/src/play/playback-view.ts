@@ -155,9 +155,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     changeAutoMods: (auto) => autoCommit.setMods(auto),
     modsUndo: () => {
       const { state } = project;
-      if (state === null || !autoCommit.undoesFailedLoad()) return null;
-      // The same step as Ctrl+Z; the project's change loads the playback again.
-      return () => showToast(historyMessage('undo', state.undo()), 'info');
+      const step = autoCommit.failedLoadStep();
+      if (state === null || step === null) return null;
+      // The same step as Ctrl+Z, and only that step: not whatever came on top of it since.
+      return () => showToast(historyMessage('undo', autoCommit.undoStep(step)), 'info');
     },
     loadedWith: (mods) => autoCommit.loaded(mods),
   };

@@ -96,12 +96,19 @@ describe('the Inspector of a Mods clip', () => {
     // A play without mods is no fault: the quiet note, not an alert, right above the style list.
     expect(await page.getAttribute(NOTE, 'class')).toBe('studio-note');
     expect(await page.getAttribute(NOTE, 'role')).toBeNull();
+    // Right above the Style section: the next element is the one that holds the style list.
     expect(
       await page.$eval(NOTE, (note) => {
-        const next = note.nextElementSibling;
-        return next !== null && /style/i.test(next.textContent ?? '');
+        const style = document.querySelector(
+          '[data-studio="inspector"] [data-studio="style-picker"]',
+        );
+        return (
+          style !== null &&
+          (note.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+          note.nextElementSibling === style
+        );
       }),
-    ).toBeTruthy();
+    ).toBe(true);
     await saveShot(page, 'mods-hint-note', { stable: ['[data-studio="inspector"]'] });
   });
 
@@ -111,17 +118,19 @@ describe('the Inspector of a Mods clip', () => {
     expect(await page.$(NOTE)).toBeNull();
   });
 
-  it('says nothing once the play has mods, and again when an undo takes them back', async () => {
+  it('follows Apply and an undo with the clip left selected', async () => {
+    await selectClip(mods);
+    expect(await page.$(NOTE)).not.toBeNull();
+    // Nothing selects the clip again below: the note comes and goes with the mods.
     await apply(['HD']);
     await page.waitForSelector(READY, { timeout: 60_000 });
     await modsAre(['HD']);
-    await selectClip(mods);
-    expect(await page.$(NOTE)).toBeNull();
+    await page.waitForSelector(NOTE, { state: 'detached', timeout: 30_000 });
     await page.locator('body').click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('Control+KeyZ');
     await page.waitForSelector(READY, { timeout: 60_000 });
     await modsAre([]);
-    await selectClip(mods);
+    await page.waitForSelector(NOTE, { timeout: 30_000 });
     expect(await page.textContent(NOTE)).toBe('This play has no mods, so nothing is drawn.');
   });
 });
