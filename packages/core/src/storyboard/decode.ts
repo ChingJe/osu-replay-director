@@ -265,7 +265,8 @@ class StoryboardReader {
     let result = line;
     for (const [name, value] of this.variables) {
       if (name === '') throw new FieldError('empty variable name');
-      result = result.replaceAll(name, () => value);
+      // Same output as `replaceAll`, several times faster when most variables are absent.
+      if (result.includes(name)) result = result.split(name).join(value);
     }
     return result;
   }

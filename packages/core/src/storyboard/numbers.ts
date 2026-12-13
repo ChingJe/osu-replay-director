@@ -55,5 +55,6 @@ export function parseInt32(input: string | undefined, limit = MAX_PARSE_VALUE): 
 
 /** The 32-bit float a C# `float.RadiansToDegrees` makes of an angle in radians. */
 export function radiansToDegrees32(radians: number): number {
-  return Math.fround(radians * Math.fround(180 / Math.fround(Math.PI)));
+  // `(radians * 180f) / MathF.PI`, each step rounded to 32 bits.
+  return Math.fround(Math.fround(radians * 180) / Math.fround(Math.PI));
 }

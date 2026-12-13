@@ -26,9 +26,11 @@ interface Pick {
   /** The time added to the command's start and end (passes of a loop done before). */
   shift: number;
   start: number;
+  /** The start of the command in the first pass of its group (before `shift`). */
+  first: number;
 }
 
-const picked: Pick = { data: new Float64Array(0), at: 0, width: 1, shift: 0, start: 0 };
+const picked: Pick = { data: new Float64Array(0), at: 0, width: 1, shift: 0, start: 0, first: 0 };
 
 /** The index of the last command of `list` that starts at or before `limit`, or -1. */
 function lastStartedBy(list: CommandList, limit: number): number {
@@ -57,8 +59,14 @@ function pick(object: StoryboardObject, index: number, time: number): boolean {
   // The groups are taken in the order osu!lazer applies their commands in, and a command that
   // starts together with the best so far replaces it: the later one wins.
   const take = (list: CommandList, at: number, shift: number): void => {
-    const start = list.data[at * stride]! + shift;
+    const first = list.data[at * stride]!;
+    const start = first + shift;
     if (found && start < picked.start) return;
+    // Starting together, the command osu!lazer loads later wins: the one whose first pass starts
+    // later, then a loop over a plain command, then a later loop over an earlier one (the groups
+    // come in that order, so an equal first pass goes to the later group).
+    if (found && start === picked.start && first < picked.first) return;
+    picked.first = first;
     picked.data = list.data;
     picked.at = at * stride;
     picked.shift = shift;
@@ -71,6 +79,11 @@ function pick(object: StoryboardObject, index: number, time: number): boolean {
     const at = lastStartedBy(own, time);
     if (at >= 0) take(own, at, 0);
   }
+  // Loops: the command that started last wins, and every pass of a loop plays as it is written.
+  // osu!lazer keeps what an earlier command of the same property left running in a way that
+  // depends on the frame rate the storyboard is played at, and freezes loops their authors clearly
+  // meant to repeat (a switch as long as its loop is lost after the first pass). A picture that
+  // depends on the frame rate cannot be the same in a preview and an export, so it is not copied.
   for (const loop of object.loops) {
     const list = loop.lists[index];
     if (!list) continue;
@@ -98,6 +111,7 @@ function pick(object: StoryboardObject, index: number, time: number): boolean {
     picked.at = 0;
     picked.shift = 0;
     picked.start = start;
+    picked.first = start;
     found = true;
   };
   takeFirst(own);

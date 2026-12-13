@@ -406,3 +406,108 @@ describe('a frame depends on its time only', () => {
       expect(jumped.get(i), `t = ${times[i]}`).toEqual(playing[i]);
   });
 });
+
+// Where this differs from osu!lazer, on purpose: in its transform tracking a blend or flip command
+// as long as its loop (or sharing its end with another P command) is lost after the first pass.
+// The wiki describes the switch as being on for the command's time in every pass, which is what is
+// drawn here.
+describe('a blend or flip in a loop as long as the command', () => {
+  it('stays additive in every pass', () => {
+    const object = sprite(' L,0,3', '  F,0,0,1000,1,1', '  P,0,0,1000,A');
+    for (const time of [500, 1500, 2500]) expect(stateAt(object, time).additive).toBe(true);
+  });
+
+  it('stays flipped in every pass', () => {
+    const object = sprite(' L,0,3', '  F,0,0,1000,1,1', '  P,0,0,1000,H');
+    for (const time of [500, 1500, 2500]) expect(stateAt(object, time).scaleX).toBeLessThan(0);
+  });
+
+  it('keeps the switch of two P commands that end together', () => {
+    const object = sprite(' F,0,0,2000,1,1', ' P,0,0,1000,A', ' P,0,500,1000,H');
+    expect(stateAt(object, 750).additive).toBe(true);
+    expect(stateAt(object, 750).scaleX).toBeLessThan(0);
+  });
+});
+
+describe('what a loop leaves between its passes', () => {
+  it('holds the last command of the pass before while no command of this pass has begun', () => {
+    // The first move of a pass starts 300 ms into it; before that, in the second pass (1000 to
+    // 2000), the x the last move of the pass before ended on (100) is held, not the first move's.
+    const object = sprite(
+      ' L,0,3',
+      '  F,0,0,1000,1,1',
+      '  MX,0,300,400,50,60',
+      '  MX,0,500,1000,60,100',
+    );
+    expect(value(object, 'x', 1200)).toEqual([100]);
+    expect(value(object, 'x', 1299)).toEqual([100]);
+  });
+});
+
+describe('the numbers a value is made of', () => {
+  it('rounds an interpolated number to 32 bits', () => {
+    const object = alive(' R,0,0,1000,0,1');
+    const [turned] = value(object, 'rotation', 333);
+    expect(turned).toBe(Math.fround(turned!));
+  });
+
+  it('turns radians to degrees with two roundings: times 180, then over pi', () => {
+    const object = alive(' R,0,0,1000,0,1');
+    expect(stateAt(object, 1200).rotation).toBe(
+      Math.fround(Math.fround(1 * 180) / Math.fround(Math.PI)),
+    );
+  });
+});
+
+describe('what is not drawn at all', () => {
+  it('is an animation without frames', () => {
+    const object = decodeStoryboard(
+      [
+        '[Events]',
+        'Animation,Background,Centre,"a.png",320,240,0,100,LoopForever',
+        ' F,0,0,1000,1,1',
+      ].join('\n'),
+    ).objects[0]!;
+    expect(stateAt(object, 500).present).toBe(false);
+  });
+
+  it('is a sprite whose scale is 0 across or down', () => {
+    expect(stateAt(sprite(' F,0,0,2000,1,1', ' S,0,0,2000,0,0'), 500).present).toBe(false);
+    expect(stateAt(sprite(' F,0,0,2000,1,1', ' V,0,0,2000,1,0,1,0'), 500).present).toBe(false);
+    expect(stateAt(sprite(' F,0,0,2000,1,1', ' S,0,0,2000,1,1'), 500).present).toBe(true);
+  });
+});
+
+describe('the life of a sprite whose first opacity command does not start from 0', () => {
+  it('starts at its earliest command, not at the fade', () => {
+    const object = sprite(' MX,0,500,1500,0,10', ' F,0,1000,2000,0.5,1');
+    expect(object.startTime).toBe(500);
+  });
+});
+
+// Commands that start together: the one osu!lazer loads later wins, which is the one whose first
+// pass starts later, then a loop over a plain command, then a later loop over an earlier one. This
+// does not depend on the frame rate, so it is followed. Inside one loop a pass still begins over
+// what the pass before left.
+describe('commands of a plain group and of loops that start together', () => {
+  it('lets a plain command win over a later pass of a loop that starts with it', () => {
+    const object = sprite(' L,0,4', '  F,0,0,1000,0,1', ' F,0,2000,2500,1,0');
+    expect(value(object, 'alpha', 2000)).toEqual([1]);
+    expect(value(object, 'alpha', 2250)).toEqual([0.5]);
+    expect(value(object, 'alpha', 2500)).toEqual([0]);
+    // The next pass, at 3000, plays as written.
+    expect(value(object, 'alpha', 3500)).toEqual([0.5]);
+  });
+
+  it('lets the loop win when its first pass starts with the plain command', () => {
+    const object = sprite(' L,2000,2', '  F,0,0,1000,0,1', ' F,0,2000,2500,1,0');
+    expect(value(object, 'alpha', 2250)).toEqual([0.25]);
+  });
+
+  it('lets the loop whose first pass starts later win over another at a tie', () => {
+    const object = sprite(' L,0,4', '  F,0,0,1000,0,1', ' L,1000,2', '  F,0,0,1000,1,0');
+    // At 2000 the first loop begins its third pass and the second its second: the second's first
+    // pass started later (1000 against 0), so it wins.
+    expect(value(object, 'alpha', 2250)).toEqual([0.75]);
+  });
+});

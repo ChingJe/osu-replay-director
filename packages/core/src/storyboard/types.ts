@@ -191,6 +191,6 @@ export interface SpriteState {
   blue: number;
   alpha: number;
   additive: boolean;
-  /** Which frame of an animation; 0 for a sprite. */
+  /** Which frame of an animation; 0 for a sprite, -1 for an animation without frames (nothing is drawn). */
   frame: number;
 }

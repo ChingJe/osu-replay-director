@@ -575,3 +575,18 @@ describe('the times of an object (lazer tests)', () => {
     expect(read('BG.jpg')).toHaveLength(0);
   });
 });
+
+describe('a variable that stands twice in one line', () => {
+  it('is replaced both times', () => {
+    const sb = decodeStoryboard(
+      [
+        '[Variables]',
+        '$a=x.png',
+        '[Events]',
+        'Sprite,Background,Centre,"$a$a",0,0',
+        ' F,0,0,10,1',
+      ].join('\n'),
+    );
+    expect(sb.objects[0]!.path).toBe('x.pngx.png');
+  });
+});

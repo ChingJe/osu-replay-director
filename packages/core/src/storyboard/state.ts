@@ -41,7 +41,8 @@ function single(object: StoryboardObject, index: number, time: number, fallback:
 /** The frame an animation shows `time` ms into its life (osu!framework's `TextureAnimation`). */
 function animationFrame(object: StoryboardObject, time: number): number {
   const frames = object.frames;
-  if (frames === null || frames.count <= 0 || !(frames.delay > 0)) return 0;
+  if (frames === null || frames.count <= 0) return -1;
+  if (!(frames.delay > 0)) return 0;
   let position = time - object.earliestTransformTime;
   if (position < 0) return 0;
   const total = frames.delay * frames.count;
@@ -106,6 +107,11 @@ export function spriteStateAt(
     alpha > VISIBILITY_CUTOFF &&
     Number.isFinite(x) &&
     Number.isFinite(y) &&
-    Number.isFinite(out.scaleX);
+    Number.isFinite(out.scaleX) &&
+    // A scale of 0 across or down leaves nothing to draw.
+    out.scaleX !== 0 &&
+    out.scaleY !== 0 &&
+    // An animation without frames draws nothing.
+    (object.kind !== 'animation' || out.frame >= 0);
   return out;
 }
