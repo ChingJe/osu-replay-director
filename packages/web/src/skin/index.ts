@@ -38,8 +38,8 @@ import { beatmapSetFileUrl, skinFileUrl } from '../library/files.ts';
 import { findStoryboardSample } from '../audio/storyboard-samples.ts';
 import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
 
-/** Sample extensions in lookup order. */
-export const SAMPLE_EXTENSIONS: readonly string[] = ['.wav', '.ogg', '.mp3'];
+/** Sample extensions in lookup order, as osu!lazer looks them up. */
+export const SAMPLE_EXTENSIONS: readonly string[] = ['.wav', '.mp3', '.ogg'];
 
 /** One place images are taken from. */
 interface ImageSource {

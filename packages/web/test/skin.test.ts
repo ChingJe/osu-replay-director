@@ -244,7 +244,7 @@ describe('createSkinResolver with the default skin alone', () => {
     expect(odd.image('hitcircle')).toBeNull();
   });
 
-  it('resolves samples by extension order wav, ogg, mp3', () => {
+  it('resolves samples by extension order wav, mp3, ogg', () => {
     expect(skin.sample('combobreak')).toBe(`${DEFAULT_URL}/combobreak.wav`);
     expect(skin.sample('applause')).toBe(`${DEFAULT_URL}/applause.mp3`);
     expect(skin.sample('spinnerspin')).toBeNull();
@@ -253,9 +253,15 @@ describe('createSkinResolver with the default skin alone', () => {
     expect(skin.sample('hitsound/soft-hitfinish')).toBe(
       `${DEFAULT_URL}/hitsound/soft-hitfinish.wav`,
     );
-    const ogg = createSkinResolver(manifest('s', ['a.ogg', 'a.mp3', 'b.MP3']), null);
-    expect(ogg.sample('a')).toBe('ord://imported/skins/s/a.ogg');
-    expect(ogg.sample('b')).toBe('ord://imported/skins/s/b.MP3');
+    // osu!lazer's order: an mp3 wins over an ogg of the same name, a wav over both.
+    const both = createSkinResolver(
+      manifest('s', ['a.ogg', 'a.mp3', 'b.MP3', 'c.ogg', 'c.wav', 'd.ogg']),
+      null,
+    );
+    expect(both.sample('a')).toBe('ord://imported/skins/s/a.mp3');
+    expect(both.sample('b')).toBe('ord://imported/skins/s/b.MP3');
+    expect(both.sample('c')).toBe('ord://imported/skins/s/c.wav');
+    expect(both.sample('d')).toBe('ord://imported/skins/s/d.ogg');
   });
 
   it('ignores inherited property names', () => {
