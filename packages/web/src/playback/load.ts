@@ -9,6 +9,8 @@ import type {
   SkinManifest,
 } from '@ord/core';
 import { fetchText } from '../fetch.ts';
+import { loadStoryboardSource } from '../render/storyboard/storyboard-source.ts';
+import type { StoryboardSource } from '../render/storyboard/storyboard-source.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
 import { playedSkinFolder } from './beatmap-overrides.ts';
@@ -61,6 +63,8 @@ export interface PlayData {
   /** Null when the set has no audio file of that name: the playback is silent then. */
   audioUrl: string | null;
   backgroundUrl: string | null;
+  /** The beatmap's storyboard; null when it has nothing to draw. */
+  storyboard: StoryboardSource | null;
 }
 
 /** The skin a play is drawn with and whether the beatmap's folder brings skin elements. */
@@ -159,5 +163,6 @@ export async function loadPlayData(
     hasBeatmapSkin,
     audioUrl,
     backgroundUrl,
+    storyboard: await loadStoryboardSource({ osuText, parsed, manifest, fetchText }),
   };
 }

@@ -7,7 +7,13 @@
  */
 
 import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
-import type { ClipPlace, ElementClip, TimelineEdit, VideoClip } from '@ord/core/edit';
+import type {
+  ClipPlace,
+  ElementClip,
+  StoryboardFrameChoice,
+  TimelineEdit,
+  VideoClip,
+} from '@ord/core/edit';
 import {
   assetName,
   assetType,
@@ -213,10 +219,71 @@ function backgroundRows(
   ];
 }
 
-/** The length field of a failure effect or a background clip (a card's length is dragged, see `sceneRows`). */
+/** The dimming of a storyboard clip, the part of the plane it shows and the flashing lights line. */
+function storyboardRows(
+  ctx: PanelContext,
+  clip: Extract<VideoClip, { kind: 'storyboard' }>,
+): HTMLElement[] {
+  const { state } = ctx;
+  const patch = (value: { dim: number } | { frame: StoryboardFrameChoice }): TimelineEdit => ({
+    op: 'setClip',
+    clip: clip.id,
+    patch: value,
+    alone: false,
+  });
+  const dim = BACKGROUND_LIMITS.dim;
+  const rows = [
+    formRow(
+      'Dim',
+      numberField({
+        value: clip.dim * 100,
+        name: 'storyboard-dim',
+        unit: '%',
+        step: 1,
+        scrub: {
+          perPixel: 0.5,
+          min: dim.min * 100,
+          max: dim.max * 100,
+          decimals: 0,
+          live: (percent) => state.previewEdit(patch({ dim: percent / 100 })),
+          end: () => {
+            state.finish('Dim the storyboard');
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (percent) => state.edit(patch({ dim: percent / 100 })),
+      }),
+      'dim',
+    ),
+    formRow(
+      'Frame',
+      new Select<StoryboardFrameChoice>({
+        label: 'Storyboard frame',
+        name: 'storyboard-frame',
+        small: true,
+        options: [
+          { value: 'beatmap', label: 'Beatmap' },
+          { value: '4:3', label: '4:3' },
+          { value: '16:9', label: '16:9' },
+        ],
+        value: clip.frame,
+        onChange: (frame) => state.edit(patch({ frame })),
+      }).element,
+      'storyboardFrame',
+    ),
+  ];
+  if (ctx.facts.storyboardFlashes === true) {
+    const line = note('This storyboard has flashing lights.');
+    line.setAttribute('data-storyboard-flashes', '');
+    rows.push(line);
+  }
+  return rows;
+}
+
+/** The length field of a failure effect, a background or a storyboard clip (a card's length is dragged, see `sceneRows`). */
 function lengthRow(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'fail' | 'background' }>,
+  clip: Extract<VideoClip, { kind: 'fail' | 'background' | 'storyboard' }>,
 ): HTMLElement {
   const { state } = ctx;
   const trim = (seconds: number): TimelineEdit => ({
@@ -258,7 +325,10 @@ function videoRows(
   const { state } = ctx;
   const clip = place.clip;
   const rows: HTMLElement[] = [];
-  if (clip.kind === 'fail' || clip.kind === 'background') rows.push(lengthRow(ctx, clip));
+  if (clip.kind === 'fail' || clip.kind === 'background' || clip.kind === 'storyboard') {
+    rows.push(lengthRow(ctx, clip));
+  }
+  if (clip.kind === 'storyboard') rows.push(...storyboardRows(ctx, clip));
   if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
   if (clip.kind === 'scene') rows.push(...sceneRows(ctx, clip));
   if (clip.kind === 'fail') {

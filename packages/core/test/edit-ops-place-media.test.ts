@@ -246,7 +246,7 @@ describe('placeMedia: the tracks', () => {
     const base = project();
     for (const item of PROJECT_MEDIA) {
       if (item === 'failure') continue;
-      const placed = place(base, item, 6000);
+      const placed = place(base, item, 6000, null, { ...FACTS, hasStoryboard: true });
       expect(placed.timeline.links).toEqual(base.links);
       for (const track of [...placed.timeline.video, ...placed.timeline.audio]) {
         const clips = [...track.clips].sort((a, b) => a.start - b.start);

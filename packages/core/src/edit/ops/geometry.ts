@@ -5,6 +5,7 @@
  */
 
 import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
+import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import type { ElementType } from '../../styles/element-types.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
@@ -141,6 +142,16 @@ export function trimClip(
       break;
     }
     case 'background':
+      clip.duration = length;
+      break;
+    case 'storyboard':
+      if (edge === 'start') {
+        const inPoint = storyboardTime(clip, to, rate, failSpans(draft.tl));
+        if (Math.abs(inPoint) > MAX_SOURCE_MS) {
+          fail(`cannot start ${dv < 0 ? 'earlier' : 'later'}: the beatmap's time ends there`);
+        }
+        clip.inPoint = inPoint;
+      }
       clip.duration = length;
       break;
     case 'scene':

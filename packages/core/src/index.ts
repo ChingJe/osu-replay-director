@@ -4,6 +4,13 @@
 export * from './types.ts';
 export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
+export { decodeStoryboard } from './storyboard/decode.ts';
+export { animationFramePath, storyboardFileName } from './storyboard/file-name.ts';
+export { hasEpilepsyWarning } from './storyboard/epilepsy-warning.ts';
+export { LivingIndex } from './storyboard/living.ts';
+export { storyboardReplacesBackground } from './storyboard/replaces-background.ts';
+export { createSpriteState, spriteStateAt } from './storyboard/state.ts';
+export type { Storyboard, StoryboardObject } from './storyboard/types.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/mod-icons.ts';
 export * from './skin/skin-ini.ts';

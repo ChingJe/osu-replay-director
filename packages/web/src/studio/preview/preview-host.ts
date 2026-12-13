@@ -444,9 +444,24 @@ export class PreviewHost {
       renderer.onViews = () => transport.invalidate();
       renderer.onSkins = () => transport.invalidate();
       // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
-      this.unsubscribeMedia = windowAssetMedia().subscribe(() => {
+      const stopMedia = windowAssetMedia().subscribe(() => {
         if (!transport.playing || transport.waitingForGain) transport.invalidate();
       });
+      // The storyboard's pictures arrive as they are needed; what does not fit the memory is told once.
+      const pictures = playback.parts.data.storyboard?.textures;
+      let told: string | null = null;
+      const stopStoryboard =
+        pictures?.subscribe(() => {
+          if (!transport.playing || transport.waitingForGain) transport.invalidate();
+          if (pictures.problem !== null && pictures.problem !== told) {
+            this.config.toast(pictures.problem, 'error');
+          }
+          told = pictures.problem;
+        }) ?? (() => {});
+      this.unsubscribeMedia = () => {
+        stopMedia();
+        stopStoryboard();
+      };
       renderer.onNeedScenes = () => this.askScenes();
       this.renderer = renderer;
       this.transport = transport;

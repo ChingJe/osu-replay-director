@@ -31,6 +31,7 @@ const TAGS: Readonly<Record<ProjectMedia, string>> = {
   gameplayAudio: 'GAME',
   playfield: 'PLAY',
   background: 'BG',
+  storyboard: 'SB',
   failure: 'FAIL',
   playerCard: 'CARD',
   beatmapCard: 'CARD',
@@ -44,6 +45,7 @@ const TIPS: Readonly<Record<ProjectMedia, string>> = {
   gameplayAudio: 'The play’s sound: hitsounds and music as heard in the game',
   playfield: 'The replay itself',
   background: 'The beatmap’s picture',
+  storyboard: 'The beatmap’s storyboard',
   failure: 'The failure effect, with its sound',
   playerCard: 'Avatar, rank and pp',
   beatmapCard: 'Title, difficulty and stars',
@@ -68,6 +70,8 @@ function detailOf(
       return formatLength(play);
     case 'background':
       return formatLength(play + (facts.play.failTime === null ? 0 : rules.failure.effectMs));
+    case 'storyboard':
+      return formatLength(play);
     case 'failure':
       return `${rules.failure.style} · ${formatLength(rules.failure.effectMs)}`;
     case 'playerCard':

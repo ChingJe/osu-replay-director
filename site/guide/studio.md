@@ -354,9 +354,11 @@ Saving, applying, sharing and the rest are in [Layout presets](/guide/layout-pre
 ## The timeline
 
 The timeline works like a video editor's. Each **track** draws one layer of the picture, from the
-bottom up, and a **clip** is a piece of a track: **Background**, **Playfield**, the element clips
+bottom up, and a **clip** is a piece of a track: **Background**, **Storyboard**, **Playfield**, the element clips
 (the game's HUD and the widgets), **Cards**, **Overlays** and the sound tracks. The eye on a video
 track switches it on or off in the monitor and in the exported video alike.
+
+A **Storyboard** clip draws the beatmap's storyboard: its **Dim** darkens what it draws, and its **Frame** shows the beatmap's own choice, the 4:3 part or the 16:9 part. It follows the beatmap's time like the playfield does. When the storyboard draws the background picture itself, its clip covers the frame with black under the storyboard, as the game does, so a Background clip under it shows only where the clip is faded, moved or cropped. Add it to a project from **Media › Project**.
 
 <Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
 

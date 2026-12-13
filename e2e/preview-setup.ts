@@ -35,7 +35,12 @@ export const DEFAULT_MAP_MS = 40_000;
 const DEFAULT_TIMING: readonly string[] = ['0,500,4,1,0,70,1,0'];
 
 /** Circles every 400 ms from 1 s to `lastMs`, with a break from 18 s to 24 s. */
-function longOsuFile(lastMs: number, timingPoints: readonly string[]): string {
+function longOsuFile(
+  lastMs: number,
+  timingPoints: readonly string[],
+  extraEvents: readonly string[] = [],
+  general: Readonly<Record<string, string | number>> = {},
+): string {
   const hitObjects: string[] = [];
   for (let time = 1000; time <= lastMs; time += 400) {
     if (time > 17_000 && time < 24_000) continue;
@@ -43,7 +48,7 @@ function longOsuFile(lastMs: number, timingPoints: readonly string[]): string {
     hitObjects.push(`${80 + ((k * 97) % 350)},${80 + ((k * 61) % 220)},${time},1,0`);
   }
   return osuFile({
-    general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0 },
+    general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0, ...general },
     metadata: {
       Title: 'Preview Song',
       Artist: 'Synthetic Artist',
@@ -51,7 +56,7 @@ function longOsuFile(lastMs: number, timingPoints: readonly string[]): string {
       Version: 'Long',
     },
     difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
-    events: ['0,0,"bg.png",0,0', '2,18000,24000'],
+    events: ['0,0,"bg.png",0,0', '2,18000,24000', ...extraEvents],
     timingPoints,
     hitObjects,
   });
@@ -74,6 +79,14 @@ export async function launchWithLongMap(
   lastMs: number = DEFAULT_MAP_MS,
   timingPoints: readonly string[] = DEFAULT_TIMING,
   song?: Buffer,
+  storyboard?: {
+    /** Lines added to the difficulty's `[Events]`. */
+    readonly events?: readonly string[];
+    /** `[General]` fields of the difficulty. */
+    readonly general?: Readonly<Record<string, string | number>>;
+    /** Files added to the set (the `.osb` and the pictures it names). */
+    readonly files: readonly { readonly name: string; readonly data: Uint8Array | string }[];
+  },
 ): Promise<PreviewApp> {
   const launched = await launchApp();
   const { page } = launched;
@@ -88,7 +101,7 @@ export async function launchWithLongMap(
     makeZip([
       {
         name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu',
-        data: longOsuFile(lastMs, timingPoints),
+        data: longOsuFile(lastMs, timingPoints, storyboard?.events, storyboard?.general),
       },
       {
         name: 'click.wav',
@@ -100,6 +113,7 @@ export async function launchWithLongMap(
         deflate: true,
       },
       { name: 'bg.png', data: backgroundPng() },
+      ...(storyboard?.files ?? []),
     ]),
   );
   await answerImportDialog(launched.app, [archive]);

@@ -22,6 +22,7 @@ import {
   pairOf,
   run,
 } from '../packages/web/test/clip-independence-pairs.ts';
+import { solidPng } from '../test-support/images.ts';
 import { waitForInspector } from './inspector.ts';
 import { previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -128,10 +129,23 @@ const NOT_SEEN: Readonly<Record<string, string>> = {
   'element:countdown': 'It shows only in the moments before the play starts or resumes.',
 };
 
+/** The beatmap's storyboard: a square at the left edge of the 4:3 area, for the whole song. */
+const OSB = [
+  '[Events]',
+  'Sprite,Background,Centre,"square.png",40,240',
+  ' F,0,-60000,600000,1',
+  '',
+].join('\n');
+
 const known = new Set(KNOWN_VIOLATIONS.map((entry) => `${entry.property} @ ${entry.owner}`));
 
 beforeAll(async () => {
-  app = await launchWithLongMap();
+  app = await launchWithLongMap(undefined, undefined, undefined, undefined, {
+    files: [
+      { name: 'Synthetic Artist - Preview Song (Test Mapper).osb', data: OSB },
+      { name: 'square.png', data: solidPng(64, 64, [255, 0, 0, 255]) },
+    ],
+  });
   page = app.page;
   // The play is Auto's, with HD: the mods element has something to draw. Not DT: the shorter play
   // would put the pictures read below within two frames of the cut between the two playfields,

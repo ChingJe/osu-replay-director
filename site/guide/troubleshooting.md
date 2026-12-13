@@ -122,7 +122,13 @@ are used from then on).
 
 Yes. Replays are judged by the rules of the game that recorded them, stable or lazer, with their mods.
 A few lazer fun mods are not judged exactly the same way: the replay plays, but its result may differ
-from the game's. Beatmap storyboards are not supported yet (a beatmap's background video is).
+from the game's.
+
+## Is the beatmap's storyboard shown?
+
+Yes, as a **Storyboard** clip behind the play (see [The studio](/guide/studio)). Not yet: its sounds, the
+layer in front of the play, pictures from the skin, and what depends on hits or on passing and failing.
+A beatmap set that was imported with an older version has no storyboard file: import its `.osz` again.
 
 ## Is macOS supported?
 

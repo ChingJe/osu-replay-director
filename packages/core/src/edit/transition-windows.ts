@@ -66,6 +66,7 @@ function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extent: Repla
     case 'fail':
       return 0;
     case 'background':
+    case 'storyboard':
       return Number.POSITIVE_INFINITY;
   }
 }
@@ -84,6 +85,7 @@ function sourceBefore(clip: Readonly<VideoClip>, clockRate: number, extent: Repl
     case 'fail':
       return 0;
     case 'background':
+    case 'storyboard':
       return Number.POSITIVE_INFINITY;
   }
 }

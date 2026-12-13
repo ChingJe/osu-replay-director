@@ -299,7 +299,8 @@ const VIDEO_EXTENSIONS: readonly string[] = [
   '.m4v',
 ];
 
-function isVideoFile(filename: string): boolean {
+/** Whether a file name has the extension of a video osu!lazer plays. */
+export function isVideoFile(filename: string): boolean {
   const dot = filename.lastIndexOf('.');
   return dot >= 0 && VIDEO_EXTENSIONS.includes(filename.slice(dot).toLowerCase());
 }

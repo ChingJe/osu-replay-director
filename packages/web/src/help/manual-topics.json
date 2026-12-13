@@ -72,6 +72,7 @@
     "settings-auto-cursor": "guide/settings#playback",
     "settings-background-dim": "guide/settings#playback",
     "settings-beatmap-video": "guide/settings#playback",
+    "settings-beatmap-storyboard": "guide/settings#playback",
     "settings-cursor-size": "guide/settings#playback",
     "settings-automatic-cursor-size": "guide/settings#playback",
     "settings-skip-intro": "guide/settings#playback",

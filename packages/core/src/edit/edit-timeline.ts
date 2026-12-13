@@ -222,7 +222,8 @@ interface ClipBase {
 
 // ---- Video clips --------------------------------------------------------------------------
 
-export type VideoClip = BackgroundClip | PlayfieldClip | SceneClip | FailClip | ElementClip;
+export type VideoClip =
+  BackgroundClip | StoryboardClip | PlayfieldClip | SceneClip | FailClip | ElementClip;
 
 /**
  * The beatmap's background picture, covering the whole frame, with a blur and a dimming of its
@@ -240,6 +241,33 @@ export interface BackgroundClip extends ClipBase {
   blur: number;
   /** `#rrggbb` filled over the frame, undimmed, when the beatmap has no picture; null: nothing. */
   colour: string | null;
+  transform: ClipTransform;
+}
+
+/** Which part of the storyboard's plane a storyboard clip shows: the beatmap's own choice, the 4:3 part, or the 16:9 part. */
+export const STORYBOARD_FRAMES = ['beatmap', '4:3', '16:9'] as const;
+
+export type StoryboardFrameChoice = (typeof STORYBOARD_FRAMES)[number];
+
+/**
+ * The beatmap's storyboard, drawn over the whole frame: the sprites and animations of its
+ * Background, Pass and Foreground layers. `dim` multiplies the colours of what it draws down to
+ * black. A beatmap without a storyboard draws nothing. Like every clip it keeps its own settings.
+ */
+export interface StoryboardClip extends ClipBase {
+  kind: 'storyboard';
+  /** At least `MIN_CLIP_MS`. */
+  duration: number;
+  /**
+   * The beatmap time (ms) the clip shows at its start; it runs on from there at the clock rate,
+   * as a playfield clip does, but is not held within the replay: a storyboard also plays before
+   * the first object and after the last. May be negative.
+   */
+  inPoint: number;
+  /** 0–1: how much the colours are multiplied down to black. */
+  dim: number;
+  /** The part of the plane shown: `beatmap` is 16:9 when the beatmap asks for widescreen, else 4:3. */
+  frame: StoryboardFrameChoice;
   transform: ClipTransform;
 }
 
