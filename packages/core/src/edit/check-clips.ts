@@ -29,6 +29,7 @@ import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { STORYBOARD_FRAMES, TRACK_ID } from './edit-timeline.ts';
+import { STORYBOARD_PARTS } from '../storyboard/parts.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import {
@@ -260,7 +261,9 @@ export function checkVideoClip(
         ? ['player', 'rows', 'skinId', 'ignoreBeatmapSkin']
         : kind === 'fail'
           ? ['look']
-          : [],
+          : kind === 'storyboard'
+            ? ['part']
+            : [],
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
@@ -294,6 +297,7 @@ export function checkVideoClip(
       number(fields.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
       oneOf(fields.frame, `${path}.frame`, STORYBOARD_FRAMES);
+      if (fields.part !== undefined) oneOf(fields.part, `${path}.part`, STORYBOARD_PARTS);
       break;
     case 'playfield': {
       checkSourceRange(fields, path);

@@ -202,8 +202,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-beatmap-storyboard',
     'Beatmap storyboard',
     [
-      'Some beatmaps come with a storyboard: pictures that move, fade and flash behind the objects. With this on, a new project of a beatmap that has one puts it on its own track, “Storyboard”, above the Background and the beatmap’s video and under the playfield. Its Dim darkens what the storyboard draws and starts at the Background dim; its Frame says whether the 16:9 part is shown, or only the 4:3 part (Beatmap follows the beatmap’s own widescreen flag).',
-      'A storyboard that draws the beatmap’s background picture itself covers what is under its clip with black, as the game does. The clip is an ordinary clip: trim, move, fade, hide or delete it. On by default.',
+      'Some beatmaps come with a storyboard: pictures that move, fade and flash behind the objects, and some in front of them. With this on, a new project of a beatmap that has one puts what is behind the objects on its own track, “Storyboard”, above the Background and the beatmap’s video and under the playfield, and what is in front of them on another, “Storyboard (front)”, right above the playfield. Each clip’s Dim darkens what it draws and starts at the Background dim; its Frame says whether the 16:9 part is shown, or only the 4:3 part (Beatmap follows the beatmap’s own widescreen flag).',
+      'A storyboard that draws the beatmap’s background picture itself covers what is under its clip with black, as the game does. The two clips are linked, so moving, trimming, splitting or deleting one takes the other along, but each keeps its own Dim, Frame and place; otherwise they are ordinary clips: fade, hide or unlink them. On by default.',
       'Projects already made keep what they have: add the storyboard to one from Media › Project. A beatmap imported from an .osz file before storyboards were kept has no storyboard file; beatmaps read from osu! stable or lazer folders always have theirs.',
     ],
     ['beatmap', 'storyboard', 'sprites', 'osb', 'background'],

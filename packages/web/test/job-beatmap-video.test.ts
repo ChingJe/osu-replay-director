@@ -200,7 +200,7 @@ describe.each([
     const frameMs = options.frameMs ?? 1000 / 60;
     const facts = {
       ...FACTS,
-      hasStoryboard: options.storyboard,
+      ...(options.storyboard ? { storyboard: { back: true, front: true, samples: [] } } : {}),
       play: { ...FACTS.play, ...options.play },
     };
     const make = () =>
@@ -215,7 +215,6 @@ describe.each([
     const data = {
       parsed: parsedWith(options.video),
       manifest: MANIFEST,
-      storyboard: options.storyboard ? ({} as never) : null,
     };
     const prefs = prefsWith(true);
     const presets = presetLibrary(stored);
@@ -226,7 +225,7 @@ describe.each([
 
     // The studio's new project: the storyboard at once, the video when it is in the library.
     const state = new StudioState(projectWith(), contextOf);
-    addStoryboardToNewProject({ state, data, prefs: () => prefs, layoutPresets: presets });
+    addStoryboardToNewProject({ state, prefs: () => prefs, layoutPresets: presets });
     await addBeatmapVideoToNewProject({
       state,
       data,
@@ -241,7 +240,6 @@ describe.each([
     const rulesBase = stored ?? prefs.export.timeline;
     const board = timelineWithStoryboard({
       project,
-      data,
       prefs,
       rulesBase,
       context: contextOf(),

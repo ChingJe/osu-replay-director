@@ -3,7 +3,7 @@
 import { CLASSIC_THEME } from '@ord/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAYFIELD_SEED, clipLayers } from '@ord/core/edit';
-import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
+import type { ClipLayer, FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
@@ -98,11 +98,18 @@ vi.mock('../src/render/background-view.ts', () => ({
 
 vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
   StoryboardView: class {
-    display = { name: 'storyboard' };
-    update(time: number) {
-      hoisted.calls.push({ op: 'storyboardUpdate', time });
+    readonly part: string;
+    readonly display: { name: string };
+    constructor(_storyboard: unknown, _pictures: unknown, part: string) {
+      this.part = part;
+      this.display = { name: part === 'front' ? 'storyboard front' : 'storyboard' };
     }
-    picturesAt() {}
+    update(time: number) {
+      hoisted.calls.push({ op: 'storyboardUpdate', time, part: this.part });
+    }
+    picturesAt(time: number, into: Set<string>) {
+      into.add(`${this.part}@${time}`);
+    }
     destroy() {}
   },
 }));
@@ -642,6 +649,44 @@ describe('the storyboard', () => {
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
+  });
+
+  it('draws the front part with a view of its own, over what is under it and never on black', () => {
+    const rigged = rig({ storyboard: source(true) });
+    frame(
+      rigged,
+      planOf(
+        storyboardLayer({ track: 0 }),
+        backgroundLayer({ track: 1 }),
+        storyboardLayer({ clipId: 'front', track: 2, part: 'front', time: 6000 }),
+      ),
+    );
+    expect(hoisted.calls.map(named)).toEqual([
+      'clearBlack',
+      'storyboardUpdate',
+      'clearTransparent:storyboard',
+      'draw:storyboard base',
+      'draw:storyboard',
+      'drawTexture:storyboard',
+      'backgroundUpdate',
+      'drawMapped:background',
+      'storyboardUpdate',
+      'drawMapped:storyboard front',
+    ]);
+    expect(callsOf('storyboardUpdate')).toEqual([
+      { op: 'storyboardUpdate', time: 5000, part: 'back' },
+      { op: 'storyboardUpdate', time: 6000, part: 'front' },
+    ]);
+  });
+
+  it('asks each part for the pictures of its own layers', () => {
+    const rigged = rig({ storyboard: source(false) });
+    const pictures = new Set<string>();
+    rigged.compositor.storyboardPictures(
+      [storyboardLayer() as ClipLayer, storyboardLayer({ part: 'front', time: 7000 }) as ClipLayer],
+      pictures,
+    );
+    expect([...pictures]).toEqual(['back@5000', 'front@7000']);
   });
 
   it('lets a background on a track above it cover it', () => {

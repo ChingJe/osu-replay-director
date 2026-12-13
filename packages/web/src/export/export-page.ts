@@ -415,7 +415,6 @@ export async function startExportPage(): Promise<void> {
       if (made.origin === 'new') {
         const placed = timelineWithStoryboard({
           project,
-          data: played.play.data,
           prefs,
           rulesBase: opened.rules ?? prefs.export.timeline,
           context,

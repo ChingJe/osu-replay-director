@@ -294,7 +294,6 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   if (attached.origin === 'new') {
     addStoryboardToNewProject({
       state: attached.state,
-      data,
       prefs: loadPrefs,
       layoutPresets: options.layoutPresets,
     });

@@ -1,6 +1,7 @@
 /**
- * Draws a storyboard: the sprites and animations of its Background, Pass and Foreground layers at a
- * time, as osu!lazer shows them (MIT license; see THIRD_PARTY_NOTICES.md). Everything that shows is
+ * Draws a part of a storyboard: the sprites and animations of the layers behind the objects
+ * (Background, Pass, Foreground and the numbered ones) or of the one in front of them (Overlay) at
+ * a time, as osu!lazer shows them (MIT license; see THIRD_PARTY_NOTICES.md). Everything that shows is
  * found from the time alone (`createSampler` of core), so a frame jumped to is the frame played
  * to. The storyboard lives in a plane 640 x 480 units high, put in the frame by its height; a
  * widescreen storyboard shows the 854 x 480 around it, the others are cut to 640 x 480.
@@ -8,16 +9,19 @@
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { LivingIndex, animationFramePath, createSpriteState, spriteStateAt } from '@ord/core';
-import type { Storyboard, StoryboardObject } from '@ord/core';
+import {
+  LivingIndex,
+  animationFramePath,
+  createSpriteState,
+  drawnPartOf,
+  spriteStateAt,
+} from '@ord/core';
+import type { Storyboard, StoryboardObject, StoryboardPart } from '@ord/core';
 
 /** Where the pictures come from: null for one that is missing or not loaded yet. */
 export interface StoryboardPictures {
   texture(path: string): Texture | null;
 }
-
-/** The layers a storyboard clip draws, from the back one. */
-const DRAWN_LAYERS: readonly string[] = ['Background', 'Pass', 'Foreground'];
 
 /** What a frame shows of the plane: the wide frame, or the 4:3 part of it. */
 export type StoryboardFrame = 'wide' | 'narrow';
@@ -46,11 +50,12 @@ export class StoryboardView {
   /** How many sprites the last frame drew, for the measurements. */
   drawn = 0;
 
-  constructor(storyboard: Storyboard, pictures: StoryboardPictures) {
+  /** The view of the layers of `part`, drawn from the back one. */
+  constructor(storyboard: Storyboard, pictures: StoryboardPictures, part: StoryboardPart) {
     this.pictures = pictures;
     this.display.addChild(this.plane, this.cut);
     this.layers = storyboard.drawOrder
-      .filter((layer) => DRAWN_LAYERS.includes(layer.name))
+      .filter((layer) => drawnPartOf(layer.name) === part)
       .map((layer) => {
         const objects = layer.elements.filter(
           (element): element is StoryboardObject => element.kind !== 'sample' && element.drawable,

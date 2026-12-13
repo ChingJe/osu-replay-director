@@ -120,6 +120,14 @@ interface ArchivedFile {
 }
 
 /**
+ * Whether a file is a storyboard (`.osb`), the one file imports of earlier versions left out of a
+ * set: one the folder lacks can be added alone.
+ */
+function isStoryboardFileName(name: string): boolean {
+  return path.extname(name).toLowerCase() === '.osb';
+}
+
+/**
  * The entries under the paths they have once a single top-level folder that holds them all
  * is unwrapped (one level, as the import does).
  */
@@ -135,19 +143,24 @@ function unwrapped(entries: Map<string, yauzl.Entry>, kept: KeptVideos): Map<str
   );
 }
 
-/** A kept video that the folder lacks: where it is in the archive and where it belongs in the folder. */
-export interface MissingVideo {
+/**
+ * A file the folder lacks that can be added alone: a kept video, or a storyboard. Where it is in
+ * the archive and where it belongs in the folder.
+ */
+export interface MissingFile {
   archivePath: string;
   /** `/`-separated, relative to the folder. */
   folderPath: string;
+  kind: 'video' | 'storyboard';
 }
 
 /**
  * Whether extracting the archive `zipPath` would give the files below `dir` (apart from those
  * `ignore` names), without extracting it: an archive imported again is recognised quickly. The
- * folder may lack some of the videos in `kept`; they are the answer (empty when it holds exactly
- * what extraction gives). Null when it differs in any other way, or when there is any doubt.
- * Mirrors `extractArchive` followed by unwrapping a single top-level folder.
+ * folder may lack some of the videos in `kept` and, with `storyboards`, any storyboard (`.osb`,
+ * which a beatmap set imported by an earlier version lacks); they are the answer (empty when it
+ * holds exactly what extraction gives). Null when it differs in any other way, or when there is
+ * any doubt. Mirrors `extractArchive` followed by unwrapping a single top-level folder.
  *
  * Only the archive's directory is read. Every file must be there under the same name and
  * size, and the CRC-32 of the stored file must equal the one the archive records for it. A
@@ -163,7 +176,8 @@ export async function compareArchiveToFolder(
   limits: ImportLimits,
   ignore: (relativePath: string) => boolean = () => false,
   kept: KeptVideos = NO_VIDEOS,
-): Promise<MissingVideo[] | null> {
+  storyboards = false,
+): Promise<MissingFile[] | null> {
   let handle: FileHandle | undefined;
   try {
     handle = await open(zipPath, 'r');
@@ -173,12 +187,14 @@ export async function compareArchiveToFolder(
     const stored = await folderFiles(dir, ignore);
     // Nothing may be in the folder that the archive does not hold.
     if (![...stored].every((name) => archived.has(name))) return null;
-    const missing: MissingVideo[] = [];
+    const missing: MissingFile[] = [];
     const present: { file: string; entry: yauzl.Entry }[] = [];
     for (const [name, { entry, archivePath, video }] of archived) {
       if (stored.has(name)) present.push({ file: path.join(dir, ...name.split('/')), entry });
-      else if (video) missing.push({ archivePath, folderPath: name });
-      else return null;
+      else if (video) missing.push({ archivePath, folderPath: name, kind: 'video' });
+      else if (storyboards && isStoryboardFileName(name)) {
+        missing.push({ archivePath, folderPath: name, kind: 'storyboard' });
+      } else return null;
     }
     const same = await everyInParallel(present, async ({ file, entry }) => {
       const data = await readFile(file);

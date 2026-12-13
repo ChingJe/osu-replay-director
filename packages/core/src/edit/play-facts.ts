@@ -8,6 +8,7 @@
  * per video ms (1.5 with DT): the play's real speed, never the player's preview speed.
  */
 
+import type { StoryboardContents } from '../storyboard/parts.ts';
 import type { ElementType } from '../styles/element-types.ts';
 
 /**
@@ -59,8 +60,12 @@ export interface PlayFacts {
   songLength: number;
   /** When the elements that are not always on screen can be seen (a new time line's clips of them cover only that). */
   appears: Appearances;
-  /** Whether the beatmap has a storyboard to draw (the Media tab offers it only then); absent: none. */
-  hasStoryboard?: boolean;
+  /**
+   * What the beatmap's storyboard holds: pictures behind the objects, pictures in front of them,
+   * and its samples (the Media tab offers it only with something to put on the time line);
+   * absent: no storyboard.
+   */
+  storyboard?: StoryboardContents;
   /** Whether the beatmap asks for the flashing lights warning of its storyboard; absent: no. */
   storyboardFlashes?: boolean;
 }

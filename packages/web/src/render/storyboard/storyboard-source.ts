@@ -7,15 +7,18 @@
 import {
   decodeStoryboard,
   hasEpilepsyWarning,
+  storyboardContents,
   storyboardFileName,
   storyboardReplacesBackground,
 } from '@ord/core';
-import type { Beatmap, BeatmapSetManifest, Storyboard } from '@ord/core';
+import type { Beatmap, BeatmapSetManifest, Storyboard, StoryboardContents } from '@ord/core';
 import { beatmapSetFileUrlByName } from '../../library/files.ts';
 import { StoryboardTextures } from './storyboard-textures.ts';
 
 export interface StoryboardSource {
   readonly storyboard: Storyboard;
+  /** What it holds for the clips: pictures behind and in front of the objects, and samples. */
+  readonly contents: StoryboardContents;
   readonly textures: StoryboardTextures;
   /** Whether the storyboard draws the beatmap's background picture itself (its clip then stands on black over the whole frame). */
   readonly replacesBackground: boolean;
@@ -24,8 +27,8 @@ export interface StoryboardSource {
 }
 
 /**
- * The storyboard of a difficulty; null when it has nothing to draw. Never rejects: a storyboard
- * that cannot be read is no storyboard (the play goes on without it).
+ * The storyboard of a difficulty; null when it has nothing to draw or play. Never rejects: a
+ * storyboard that cannot be read is no storyboard (the play goes on without it).
  */
 export async function loadStoryboardSource(input: {
   readonly osuText: string;
@@ -44,9 +47,11 @@ export async function loadStoryboardSource(input: {
     const osbUrl = beatmapSetFileUrlByName(manifest, osbName);
     const osb = osbUrl === null ? null : await input.fetchText(osbUrl).catch(() => null);
     const storyboard = decodeStoryboard(input.osuText, osb);
-    if (!storyboard.hasVisuals) return null;
+    const contents = storyboardContents(storyboard);
+    if (!contents.back && !contents.front && contents.samples.length === 0) return null;
     return {
       storyboard,
+      contents,
       textures: new StoryboardTextures((path) => beatmapSetFileUrlByName(manifest, path)),
       flashingLights: hasEpilepsyWarning(input.osuText),
       replacesBackground: storyboardReplacesBackground(

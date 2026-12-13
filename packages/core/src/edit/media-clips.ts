@@ -22,6 +22,7 @@ import type {
 } from './edit-timeline.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
+import type { StoryboardPart } from '../storyboard/parts.ts';
 
 /** A clip as made, before it has an id. */
 type WithoutId<C> = C extends unknown ? Omit<C, 'id'> : never;
@@ -119,11 +120,13 @@ export function backgroundClip(
   };
 }
 
+/** A storyboard clip of `part`; the part behind the objects is not written (its clips never had one). */
 export function storyboardClip(
   start: number,
   duration: number,
   inPoint: number,
   dim: number,
+  part: StoryboardPart = 'back',
 ): WithoutId<StoryboardClip> {
   return {
     kind: 'storyboard',
@@ -134,6 +137,7 @@ export function storyboardClip(
     dim,
     frame: 'beatmap',
     transform: restingTransform(),
+    ...(part === 'front' ? { part } : {}),
   };
 }
 

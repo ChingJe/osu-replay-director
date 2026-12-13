@@ -51,7 +51,7 @@ export function clipName(clip: Readonly<VideoClip | AudioClip>): string {
     case 'background':
       return 'Background';
     case 'storyboard':
-      return 'Storyboard';
+      return clip.part === 'front' ? 'Storyboard (front)' : 'Storyboard';
     case 'playfield':
       return 'Playfield';
     case 'scene':

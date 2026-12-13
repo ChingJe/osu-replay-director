@@ -21,6 +21,7 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
+import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { FailureStyle } from './play-facts.ts';
 
 /**
@@ -250,12 +251,16 @@ export const STORYBOARD_FRAMES = ['beatmap', '4:3', '16:9'] as const;
 export type StoryboardFrameChoice = (typeof STORYBOARD_FRAMES)[number];
 
 /**
- * The beatmap's storyboard, drawn over the whole frame: the sprites and animations of its
- * Background, Pass and Foreground layers. `dim` multiplies the colours of what it draws down to
- * black. A beatmap without a storyboard draws nothing. Like every clip it keeps its own settings.
+ * The beatmap's storyboard, drawn over the whole frame: the sprites and animations of one of its
+ * two parts (see `StoryboardPart`): behind the objects, its Background, Pass, Foreground and
+ * numbered layers; in front of them, its Overlay. `dim` multiplies the colours of what it draws
+ * down to black. A beatmap without a storyboard draws nothing. Like every clip it keeps its own
+ * settings: the clips of the two parts are linked when placed, but each has its own values.
  */
 export interface StoryboardClip extends ClipBase {
   kind: 'storyboard';
+  /** The part drawn; absent (as every clip saved before there were two) is `back`. */
+  part?: StoryboardPart;
   /** At least `MIN_CLIP_MS`. */
   duration: number;
   /**

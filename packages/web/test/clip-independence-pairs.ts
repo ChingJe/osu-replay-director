@@ -106,7 +106,7 @@ function withOwnerClip(
       clip: effect(late + 1500),
     });
   }
-  if (owner === 'storyboard') {
+  if (owner === 'storyboard' || owner === 'storyboardFront') {
     const added = step(timeline, {
       op: 'addTrack',
       kind: 'video',
@@ -128,6 +128,7 @@ function withOwnerClip(
         inPoint: 0,
         dim: 0.7,
         frame: 'beatmap',
+        ...(owner === 'storyboardFront' ? { part: 'front' as const } : {}),
         transform: {
           rect: null,
           position: { value: [0, 0], keys: [] },
