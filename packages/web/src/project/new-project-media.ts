@@ -1,17 +1,24 @@
 /**
  * What a new project's media are placed with, read from the project itself, and the beatmap's
- * storyboard put in a project that is new. The studio and an export job without a saved project
+ * storyboard and video put in a project that is new. The studio and an export job without a saved project
  * (the command line's) both start a project with these, so both start from the same project.
  */
 
+import { REFERENCE_FRAME } from '@ord/core';
+import type { AssetInfo, AssetRef } from '@ord/core';
 import {
+  BEATMAP_VIDEO_TRACK,
   applyEdit,
+  beatmapVideoSpan,
   DEFAULT_BACKGROUNDS,
+  elementClipFile,
+  isBeatmapVideoTrack,
   newCardLooksOf,
   playfieldClipsOf,
   timelineRulesOf,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ProjectMediaParams, TimelineRules } from '@ord/core/edit';
+import { MEDIA_FULL, withMedia } from './media-list.ts';
 import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioProject } from './project.ts';
@@ -75,4 +82,99 @@ export function timelineWithStoryboard(
     context,
   );
   return placed.ok ? { timeline: placed.timeline, label: placed.label } : null;
+}
+
+/** What `timelineWithVideo` reads: the project's time line and media list, the imported video and how it lies. */
+export interface VideoStart {
+  readonly timeline: Readonly<EditTimeline>;
+  readonly media: readonly AssetRef[];
+  /** The beatmap's video as the library holds it. */
+  readonly asset: Pick<AssetInfo, 'sha256' | 'type' | 'name'>;
+  /** Beatmap time of the video's first frame, ms. */
+  readonly offsetMs: number;
+  /** How long the video plays, ms. */
+  readonly lengthMs: number;
+  readonly params: ProjectMediaParams;
+  readonly context: EditContext;
+}
+
+/** How putting the beatmap's video on a time line came out. */
+export type VideoPlacing =
+  | {
+      readonly status: 'placed';
+      readonly timeline: EditTimeline;
+      readonly media: AssetRef[];
+      readonly label: string;
+      /** The clips the edit made (what the studio selects when asked to). */
+      readonly select: readonly string[];
+    }
+  /** A clip of this file is on the beatmap video track already. */
+  | { readonly status: 'already' }
+  | { readonly status: 'failed'; readonly problem: string };
+
+/** Whether a clip of the library file `sha256` is on a beatmap video track of `timeline`. */
+function hasVideoClip(
+  timeline: Readonly<EditTimeline>,
+  sha256: string,
+  context: EditContext,
+): boolean {
+  return timeline.video.some(
+    (track) =>
+      isBeatmapVideoTrack(track) &&
+      track.clips.some(
+        (clip) => clip.kind === 'element' && elementClipFile(clip, context.styles) === sha256,
+      ),
+  );
+}
+
+/**
+ * The time line with the beatmap's video put on it, and the media list with its file: a clip of
+ * the whole frame (covering it, dimmed as the background under the gameplay is) on the beatmap
+ * video track, which starts where the first play clip puts the video's first frame, with no
+ * sound. The studio's new project, Media > Project and an export job without a saved project all
+ * place it with this. Nothing is put when a clip of the file is there already, or when the video
+ * lies outside the play.
+ */
+export function timelineWithVideo(start: VideoStart): VideoPlacing {
+  const { timeline, asset, context } = start;
+  if (hasVideoClip(timeline, asset.sha256, context)) return { status: 'already' };
+  const { frameMs } = context;
+  const span = beatmapVideoSpan(timeline, {
+    offsetMs: start.offsetMs,
+    lengthMs: Math.round(start.lengthMs / frameMs) * frameMs,
+  });
+  if (span === null) return { status: 'failed', problem: 'it does not overlap the play' };
+  const ref = { sha256: asset.sha256, type: asset.type, name: asset.name };
+  const media = withMedia(start.media, [ref]);
+  if (media === null) return { status: 'failed', problem: MEDIA_FULL };
+  const placed = applyEdit(
+    timeline,
+    {
+      op: 'placeMedia',
+      item: {
+        kind: 'video',
+        asset: ref,
+        rect: { ...REFERENCE_FRAME, x: 0, y: 0 },
+        options: { fit: 'cover', dim: Math.round(start.params.gameplayBackground.dim * 100) },
+        name: BEATMAP_VIDEO_TRACK,
+        inPoint: span.inPoint,
+        speed: span.speed,
+        duration: span.duration,
+        sounds: [],
+        track: 'beatmapVideo',
+      },
+      at: span.start,
+      track: null,
+      params: start.params,
+    },
+    context,
+  );
+  if (!placed.ok) return { status: 'failed', problem: placed.reason };
+  return {
+    status: 'placed',
+    timeline: placed.timeline,
+    media,
+    label: placed.label,
+    select: placed.select ?? [],
+  };
 }

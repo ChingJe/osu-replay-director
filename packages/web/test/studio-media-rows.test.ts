@@ -8,7 +8,7 @@ import type { AssetInfo, AssetRef, StylePackManifest } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
-import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
+import { withMedia, withoutMedia } from '../src/project/media-list.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';

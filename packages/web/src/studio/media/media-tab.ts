@@ -29,7 +29,7 @@ import { addFiles } from './import/add-files.ts';
 import { cancelImport, onImportsChanged, runningImports } from './import/import-jobs.ts';
 import type { ImportJob } from './import/import-jobs.ts';
 import { copyIntoLibrary, relink, removeLink, showFile, useChangedFile } from './media-links.ts';
-import { putInProject } from './media-list.ts';
+import { putInProject } from '../../project/media-list.ts';
 import { isBeingAdded } from '../library/library-add.ts';
 import type { LibraryItem } from '../library/library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';

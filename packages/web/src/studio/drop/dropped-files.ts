@@ -24,7 +24,7 @@ import type { Placing } from '../media/import/add-files.ts';
 import type { ImportEnd } from '../media/import/import-jobs.ts';
 import { importItems, initialChoice } from '../media/import/import-model.ts';
 import { copyIntoLibrary } from '../media/media-links.ts';
-import { putInProject } from '../media/media-list.ts';
+import { putInProject } from '../../project/media-list.ts';
 import { placeFiles } from '../library/place-file.ts';
 import { showPlacedNotice } from '../library/place-notice.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
