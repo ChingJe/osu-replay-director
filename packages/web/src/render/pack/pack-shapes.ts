@@ -372,7 +372,10 @@ export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
   return made;
 }
 
-/** A rounded-rectangle mask over a box of `width`×`height`. */
+/**
+ * A mask over a box of `width`×`height` (a stencil, with hard edges): what cuts to a box with
+ * square corners. A box with a rounded corner cuts with a smooth picture instead (`mask-layer.ts`).
+ */
 export function drawMask(graphics: Graphics, width: number, height: number, radii: Radii): void {
   graphics.clear();
   if (width <= 0 || height <= 0) return;
