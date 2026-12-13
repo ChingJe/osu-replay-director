@@ -5,7 +5,8 @@
 //   with the Dim of the new-project background;
 // - the preview draws the sprite in the 16:9 part and leaves it out of the 4:3 part;
 // - every compared frame of the preview is bit for bit the export's;
-// - two clips keep their own Dim: changing one in the Inspector leaves the other as it was.
+// - two clips keep their own Dim: changing one in the Inspector leaves the other as it was, in the
+//   project and in the picture.
 // Screenshots go to test-results/e2e.
 import type { EditTimeline, StoryboardClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -59,6 +60,9 @@ function pixel(pixels: Buffer, x: number, y: number, height = 1080): [number, nu
 
 /** Where the centre of the red square is in a 1920 x 1080 frame: x = -60 of the plane, at 2.25 pixels a unit. */
 const RED = { x: 240 + Math.round(-60 * 2.25), y: 540 };
+
+/** Where the centre of the turning green square is: (320, 40) of the plane, in the 4:3 area or the 16:9 frame alike. */
+const GREEN = { x: 240 + Math.round(320 * 2.25), y: Math.round(40 * 2.25) };
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(
@@ -185,7 +189,8 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
       };
       first.duration = half;
       second.duration = half;
-      second.inPoint = first.inPoint + half;
+      // Both show the same part of the storyboard, so only their Dim tells their pictures apart.
+      second.inPoint = first.inPoint;
       track.clips.push(second);
     });
     const [first, second] = clipsOf((await savedProject(page)).project.timeline);
@@ -198,5 +203,14 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
     expect(after.find((c) => c.id === first!.id)!.dim).toBeCloseTo(0.2);
     expect(after.find((c) => c.id === second!.id)!.dim).toBeCloseTo(0.7);
     expect(after.find((c) => c.id === second!.id)!.frame).toBe(second!.frame);
+    // The turning green square at the same storyboard time in each clip: bright under 20 % Dim,
+    // dark under 70 %.
+    const at = Math.max(3500, first!.inPoint + 1000);
+    expect(at - first!.inPoint).toBeLessThan(first!.duration);
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const lighter = pixel(await previewPixels(page, videoTimeOf(first!, at)), GREEN.x, GREEN.y);
+    const darker = pixel(await previewPixels(page, videoTimeOf(second!, at)), GREEN.x, GREEN.y);
+    expect(lighter[1], `20 %: ${lighter}, 70 %: ${darker}`).toBeGreaterThan(darker[1] + 60);
+    expect(lighter[1]).toBeGreaterThan(150);
   }, 300_000);
 });
