@@ -603,9 +603,25 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.display': field('font', 'The font of titles.'),
   'theme.body': field('font', 'The font of running text.'),
   'theme.numbers': field('font', 'The font of numbers.'),
+  'theme.displayFont': field(
+    'text',
+    'The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito` or `newsreader`. For a style that sets text by what a font needs, with `match()`.',
+    undefined,
+    FORMAT_VERSION_3,
+  ),
+  'theme.bodyFont': field(
+    'text',
+    'The name of the theme’s running-text font (see `theme.displayFont`).',
+    undefined,
+    FORMAT_VERSION_3,
+  ),
+  'theme.numbersFont': field(
+    'text',
+    'The name of the theme’s number font (see `theme.displayFont`).',
+    undefined,
+    FORMAT_VERSION_3,
+  ),
 });
-
-export const THEME_NAMES: Readonly<Record<string, ExprType>> = typesOf(THEME_INFO);
 
 export function isSceneType(type: StyledType): boolean {
   return (SCENE_KINDS as readonly string[]).includes(type);

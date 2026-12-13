@@ -20,22 +20,20 @@ import path from 'node:path';
 import {
   MAX_COMPRESSION_RATIO,
   STYLE_ENTRY_LIMITS,
-  STYLE_PACK_JSON_NAME,
   STYLE_PACK_LIMITS,
-  fontBytesMatch,
   shownName,
   styleArchiveProblem,
   styleEntryKind,
-  validateStylePack,
 } from '@ord/core';
-import type { ImageInfo, StylePackError, ValidatedStylePack } from '@ord/core';
+import type { StylePackError, ValidatedStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
-import { checkImage } from '../assets/image-check.ts';
+import { checkPackFiles } from './pack-files.ts';
+import type { PackFile, PackFilesChecked } from './pack-files.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { FileAccess } from '../fs/failures.ts';
-import { existingFile, openZip, readDirectory, streamEntry, utf8Strict } from '../fs/zip.ts';
+import { existingFile, openZip, readDirectory, streamEntry } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -54,13 +52,6 @@ export type StyleArchiveRead =
 
 const MISSING = 'That style pack file was not found.';
 
-/** The extension a picture of each kind has in a pack. */
-const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
-  png: 'png',
-  jpeg: 'jpg',
-  webp: 'webp',
-};
-
 function refused(problem: string): OrdError {
   return new OrdError('INVALID_ARCHIVE', problem);
 }
@@ -71,12 +62,13 @@ function archiveError(problem: string): StyleArchiveRead {
 
 /**
  * Reads and checks the `.ordstyle` file `file`. NOT_FOUND when there is no such file; every other
- * problem is in the answer (`ok: false`). With `stage`, each file of the archive is also written
+ * problem is in the answer (`ok: false`), at most `maxErrors` of them (an install lists 20). With `stage`, each file of the archive is also written
  * under that folder (which must exist; entries keep their names) as it is read.
  */
 export async function readStylePackArchive(
   file: string,
   stage: string | null,
+  maxErrors: number = STYLE_PACK_LIMITS.errors,
 ): Promise<StyleArchiveRead> {
   await existingFile(file, MISSING, 'the style pack file was not opened');
   // Reading for a preview writes nothing; only the install stages files.
@@ -106,7 +98,7 @@ export async function readStylePackArchive(
     return archiveError('it is not a zip archive');
   }
   try {
-    const read = await readOpened(zip, stage);
+    const read = await readOpened(zip, stage, maxErrors);
     return read.ok ? { ...read, sha256, bytes } : read;
   } catch (error) {
     if (error instanceof OrdError && error.code === 'INVALID_ARCHIVE') {
@@ -121,17 +113,16 @@ export async function readStylePackArchive(
   }
 }
 
-type Opened =
-  | { ok: true; pack: ValidatedStylePack; fileNames: string[] }
-  | { ok: false; errors: StylePackError[]; omitted: number };
-
-async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Opened> {
+async function readOpened(
+  zip: yauzl.ZipFile,
+  stage: string | null,
+  maxErrors: number,
+): Promise<PackFilesChecked> {
   const { entries, byName } = await readDirectory(zip, STYLE_PACK_LIMITS.entries, refused);
   const problem = styleArchiveProblem(entries);
   if (problem !== null) throw refused(problem);
 
-  const problems: StylePackError[] = [];
-  let json: unknown;
+  const files: PackFile[] = [];
   let total = 0;
   for (const { name } of entries) {
     const kind = styleEntryKind(name)!;
@@ -155,64 +146,13 @@ async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Ope
         `${shownName(name)} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`,
       );
     }
-    const content = Buffer.concat(chunks, streamed.length);
-    if (kind === 'json') {
-      json = parseJson(content, problems);
-    } else if (kind === 'image' || kind === 'preview') {
-      const message = await imageProblem(content, name, kind === 'preview');
-      if (message !== null) problems.push({ path: name, message });
-    } else if (kind === 'font') {
-      const extension = name.slice(name.lastIndexOf('.') + 1);
-      if (!fontBytesMatch(extension, streamed.head)) {
-        problems.push({ path: name, message: `is not a ${extension} font file` });
-      }
-    }
+    files.push({
+      name,
+      content: Buffer.concat(chunks, streamed.length),
+      head: streamed.head,
+    });
   }
-  const fileNames = entries.map((entry) => entry.name);
-  const result = json === undefined ? null : validateStylePack(json, fileNames);
-  if (result?.ok && problems.length === 0) {
-    return { ok: true, pack: result.pack, fileNames };
-  }
-  const found = result === null || result.ok ? [] : result.errors;
-  const all = [...found, ...problems];
-  const errors = all.slice(0, STYLE_PACK_LIMITS.errors);
-  const omitted = (result === null || result.ok ? 0 : result.omitted) + all.length - errors.length;
-  return { ok: false, errors, omitted };
-}
-
-function parseJson(content: Buffer, problems: StylePackError[]): unknown {
-  try {
-    return JSON.parse(utf8Strict.decode(content));
-  } catch {
-    problems.push({ path: STYLE_PACK_JSON_NAME, message: 'is not valid JSON text' });
-    return undefined;
-  }
-}
-
-/** What is wrong with a picture of the pack; null when it is sound. */
-async function imageProblem(
-  content: Buffer,
-  name: string,
-  preview: boolean,
-): Promise<string | null> {
-  let info: ImageInfo;
-  try {
-    info = await checkImage(content);
-  } catch (error) {
-    if (error instanceof OrdError) return error.message;
-    throw error;
-  }
-  const extension = name.slice(name.lastIndexOf('.') + 1);
-  if (IMAGE_EXTENSIONS[info.type] !== extension) {
-    return `is a ${info.type} picture, not a .${extension} file`;
-  }
-  if (info.frames !== 1) return 'is an animation; pictures of a style pack are still';
-  const maxWidth = preview ? STYLE_PACK_LIMITS.previewWidth : STYLE_PACK_LIMITS.imageSide;
-  const maxHeight = preview ? STYLE_PACK_LIMITS.previewHeight : STYLE_PACK_LIMITS.imageSide;
-  if (info.width > maxWidth || info.height > maxHeight) {
-    return `is ${info.width}×${info.height} pixels, larger than ${maxWidth}×${maxHeight}`;
-  }
-  return null;
+  return checkPackFiles(files, maxErrors);
 }
 
 async function openStaged(stage: string, name: string) {

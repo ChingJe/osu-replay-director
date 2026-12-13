@@ -66,5 +66,8 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.display', 'display'],
     ['theme.body', 'body'],
     ['theme.numbers', 'numbers'],
+    ['theme.displayFont', theme.fonts.display],
+    ['theme.bodyFont', theme.fonts.body],
+    ['theme.numbersFont', theme.fonts.numbers],
   ]);
 }

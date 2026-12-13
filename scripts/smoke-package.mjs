@@ -89,6 +89,10 @@ const expected = [
   [exe, 'the executable'],
   [path.join(resources, 'web', 'index.html'), 'the renderer (web/index.html)'],
   [path.join(resources, 'web', 'export.html'), 'the render page (web/export.html)'],
+  [
+    path.join(resources, 'web', 'style-preview.html'),
+    'the style preview page (web/style-preview.html)',
+  ],
   [path.join(resources, 'builtin-skins'), 'the built-in skins'],
   [helperExe, 'the helper'],
   [
@@ -189,6 +193,50 @@ const env = {
 };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.ORD_DEV_SERVER_URL;
+// 2b. The commands on a folder of styles, as an author runs them from the package: make a folder
+// of a look, check it, draw one style of it and pack it. They run beside nothing else here, but
+// they must work with the package's own files (the preview page, the commands' bundle).
+{
+  const work = path.join(tempDir, 'styles');
+  await mkdir(work, { recursive: true });
+  const look = path.join(work, 'look');
+  const pictures = path.join(work, 'pictures');
+  const run = (...args) =>
+    spawnSync(exe, [...args], {
+      env,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 240_000,
+    });
+  const made = run('--style-new', look, '--from', 'arc');
+  check(made.status === 0, `--style-new writes a look folder (exit ${made.status})`);
+  const checked = run('--style-check', look);
+  check(
+    checked.status === 0 && checked.stdout.includes('is sound'),
+    `--style-check finds it sound (exit ${checked.status})`,
+  );
+  const wrong = run('--style-check', path.join(work, 'no-such-folder'));
+  check(wrong.status === 2, `--style-check of a missing folder ends with 2 (exit ${wrong.status})`);
+  const drawn = run('--style-preview', look, '--only', 'combo', '--out', pictures);
+  check(drawn.status === 0, `--style-preview draws one style of it (exit ${drawn.status})`);
+  for (const picture of ['whole.png', path.join('styles-combo', 'ordinary.png')]) {
+    const size = await stat(path.join(pictures, picture)).then(
+      (info) => info.size,
+      () => 0,
+    );
+    check(size > 1000, `--style-preview wrote ${picture} (${size} bytes)`);
+  }
+  const packed = run('--style-pack', look);
+  const packSize = await stat(`${look}.ordlayout`).then(
+    (info) => info.size,
+    () => 0,
+  );
+  check(
+    packed.status === 0 && packSize > 1000,
+    `--style-pack writes the file (exit ${packed.status})`,
+  );
+}
+
 const app = spawn(
   exe,
   [

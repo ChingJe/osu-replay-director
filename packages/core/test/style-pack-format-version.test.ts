@@ -88,6 +88,19 @@ describe('the format versions of a style pack', () => {
     expect(problems(boardPack(3, text))).toEqual([]);
   });
 
+  it.each(['theme.displayFont', 'theme.bodyFont', 'theme.numbersFont'])(
+    'refuses a pack before version 3 that reads %s, and says why',
+    (name) => {
+      const text = `{match(${name}, 'nunito', 'a', 'b')}`;
+      for (const version of [1, 2]) {
+        expect(problems(boardPack(version, text))).toEqual([
+          `formatVersion: reads ${name}, which needs formatVersion 3 or later (this pack says ${version})`,
+        ]);
+      }
+      expect(problems(boardPack(3, text))).toEqual([]);
+    },
+  );
+
   it('refuses a pack of version 1 that follows the play, and still asks for version 2', () => {
     const found = problems({ ...followPack(), formatVersion: 1 });
     expect(found).toContain('follow: needs formatVersion 2 or later (this pack says 1)');

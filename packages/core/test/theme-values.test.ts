@@ -80,6 +80,9 @@ describe('the names and forms of the values of a theme, as a pack written for th
       ['theme.display', 'string'],
       ['theme.body', 'string'],
       ['theme.numbers', 'string'],
+      ['theme.displayFont', 'string'],
+      ['theme.bodyFont', 'string'],
+      ['theme.numbersFont', 'string'],
     ]);
   });
 

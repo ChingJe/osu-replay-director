@@ -5,12 +5,18 @@ const PRODUCTION_APP_URL = 'ord://app/index.html';
 export interface AppPages {
   main: string;
   render: string;
+  /** The hidden window that draws a folder of styles for the command line. */
+  stylePreview: string;
 }
 
 /** The pages, served by the main process or, in development, by the dev server. */
 export function appPages(devServer: URL | null): AppPages {
   const main = devServer ? devServer.href : PRODUCTION_APP_URL;
-  return { main, render: new URL('export.html', main).href };
+  return {
+    main,
+    render: new URL('export.html', main).href,
+    stylePreview: new URL('style-preview.html', main).href,
+  };
 }
 
 /**

@@ -32,8 +32,8 @@ import { testHookBuilds } from './test-hooks-marker.mjs';
  */
 const TEST_HOOK_NAME = '__ordTest';
 
-/** The renderer's pages: the main window's and the hidden render window's. */
-const PAGES = ['index.html', 'export.html'];
+/** The renderer's pages: the main window's, the hidden render window's and the style preview's. */
+const PAGES = ['index.html', 'export.html', 'style-preview.html'];
 
 /** How long a virtual display has to come up, ms. */
 const DISPLAY_START_MS = 15_000;

@@ -89,6 +89,10 @@ if (withHooks.length > 0 && !values['allow-test-hooks']) {
 
 await require(path.join(layout.webDist, 'index.html'), 'the built renderer (npm run build)');
 await require(path.join(layout.webDist, 'export.html'), 'the built render page (npm run build)');
+await require(path.join(
+  layout.webDist,
+  'style-preview.html',
+), 'the built style preview page (npm run build)');
 await require(path.join(layout.desktopDist, 'main.mjs'), 'the built main process');
 await require(path.join(layout.desktopDist, 'preload.cjs'), 'the built preload script');
 await require(path.join(layout.helper, info.helperExecutable), 'the helper build');
