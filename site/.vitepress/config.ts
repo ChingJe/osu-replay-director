@@ -51,6 +51,7 @@ export default defineConfig({
           { text: 'Export', link: '/guide/export' },
           { text: 'Settings', link: '/guide/settings' },
           { text: 'Style packs', link: '/guide/style-packs' },
+          { text: 'Style folders', link: '/guide/style-folders' },
           { text: 'Troubleshooting and FAQ', link: '/guide/troubleshooting' },
           { text: 'Privacy', link: '/guide/privacy' },
         ],

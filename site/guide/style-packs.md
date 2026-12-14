@@ -29,7 +29,7 @@ once. You can mix styles from different sets: each element has its own style.
 ## Install a pack
 
 1. Select an element or a card of the kind the pack styles.
-2. In the **Style** section, choose the **+** next to Style.
+2. In the **Style** section, choose the **+** next to Style, then **Import style pack…**.
 3. Pick the `.ordstyle` file. The app checks it and shows what it holds: its id, version, author and
    licence, the licences of its fonts, the number of images, fonts and options, and what it needs.
 4. Confirm to install it. The pack then appears in the **Installed packs** group of the tiles, and
@@ -69,6 +69,10 @@ A layout preset remembers the packs it uses. Exporting it (**Export…** in the 
 can be shared as one file.
 
 ## Make your own
+
+The easy way is a [style folder](/guide/style-folders): the app makes it from a style you like, shows
+your changes in the studio as you save them, and writes the pack for you. This section describes
+what is in a pack.
 
 A pack is a zip file named `something.ordstyle` with this inside, and nothing else:
 

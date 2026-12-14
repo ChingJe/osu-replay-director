@@ -47,7 +47,7 @@ Each replay is judged by the rules of the client that recorded it. Star ratings 
 
 ### Edits like a video editor
 
-Tracks, clips, cuts, transitions, keyframes and sound on one time line. Save a look as a layout preset and apply it to the next video.
+Tracks, clips, cuts, transitions, keyframes and sound on one time line. Save a look as a layout preset and apply it to the next video. Make your own look as a folder of files, and the studio draws it again each time you save ([Style folders](https://chingje.github.io/osu-replay-director/guide/style-folders)).
 
 ![The time line](https://chingje.github.io/osu-replay-director/screenshots/studio-timeline.png)
 

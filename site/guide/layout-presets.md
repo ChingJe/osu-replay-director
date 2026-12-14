@@ -199,3 +199,8 @@ The **…** button of one of your layout presets opens a menu:
 **Export…** writes an `.ordlayout` file. To use one you received, choose **Import layout preset…**
 in the tab, or drop the file on the tab. A preview of what it holds comes first, and
 nothing changes until you choose **Import**. The imported layout preset is listed under **Mine**.
+
+## Edit one as files
+
+**Style folders**, at the bottom of the Layouts tab, makes a folder of files from a layout preset, or from
+the project as it looks now, and shows in the studio what you change in them. See [Style folders](/guide/style-folders).
