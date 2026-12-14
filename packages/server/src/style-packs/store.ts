@@ -11,7 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { formatStylePackError, validateStylePack } from '@ord/core';
 import type { InstalledStylePack } from '@ord/core';
