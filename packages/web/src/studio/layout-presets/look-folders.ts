@@ -24,6 +24,7 @@ import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
+import { focusAfterRemoval } from '../style/style-folder-attention.ts';
 import { lookRow } from './look-folder-row.ts';
 import { showRefusal } from '../style/style-folder-commands.ts';
 import { openNewLookDialog } from './new-look-dialog.ts';
@@ -61,6 +62,14 @@ export class LookFolders {
     this.watching?.stop();
     this.watching = links === null ? null : { links, stop: links.onChange(this.config.changed) };
     return links;
+  }
+
+  /** `Stop watching`: the keyboard goes to the next row, or to `New style folder…`, once this row is gone. */
+  private async stop(links: StyleLinks, folder: StyleFolderState): Promise<void> {
+    const rows = links.states().filter((known) => known.kind === 'look');
+    const next = rows[rows.findIndex((known) => known.link === folder.link) + 1];
+    await links.stop(folder.link);
+    focusAfterRemoval(folder.link, next?.link ?? null, 'folder-stop', 'new-style-folder');
   }
 
   /** `Install…`: installs the styles of the version shown (the layout preset file the main process makes of it), then the project draws them. */
@@ -142,6 +151,7 @@ export class LookFolders {
           appVersion: config.appVersion,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
           install: (shown) => this.install(links, shown),
+          stop: (shown) => this.stop(links, shown),
         },
         folder,
       );

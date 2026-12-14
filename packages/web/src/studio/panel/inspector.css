@@ -591,10 +591,16 @@
   min-width: 0;
 }
 .studio-folder__changes {
+  flex: 1 1 12rem;
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--color-text-2);
   font-size: var(--text-sm);
+}
+/* A button whose action is under way: it stays where it is, says so, and does nothing when clicked again. */
+.studio-folder .btn.is-busy {
+  opacity: 0.6;
+  cursor: progress;
 }
 /* In the Layouts tab the rows are boxed like the layout presets are. */
 .studio-folder--look {

@@ -16,7 +16,7 @@ import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { button } from '../panel/parts.ts';
-import { announceFolder, keepFocus } from './style-folder-attention.ts';
+import { announceFolder, guardedButton, keepFocus } from './style-folder-attention.ts';
 import { installedFolder } from './installed-folder.ts';
 import { installFromToken } from './style-packs.ts';
 
@@ -67,10 +67,17 @@ export function arrow(
   return node;
 }
 
-/** `Use this version`: writes the version shown back into the folder, asking before it replaces changes that are in no version. */
-export function useVersionOf(links: StyleLinks, folder: StyleFolderState): () => void {
+/** What is told when the folder was saved to again while the person confirmed: nothing was written. */
+export const CHANGED_AGAIN = 'The folder changed again, so nothing was written. Try again.';
+
+/**
+ * `Use this version`: writes the version shown back into the folder, asking before it replaces
+ * changes that are in no version. What is written when the person confirmed is the version shown
+ * then; if the folder changed again meanwhile, that is said and nothing is written.
+ */
+export function useVersionOf(links: StyleLinks, folder: StyleFolderState): () => Promise<void> {
   return () =>
-    void attempt(async () => {
+    attempt(async () => {
       const first = await links.useVersion(folder.link, folder.shown, false);
       if (first === 'done') return;
       if (first === 'notWritten') {
@@ -88,9 +95,12 @@ export function useVersionOf(links: StyleLinks, folder: StyleFolderState): () =>
         confirmLabel: 'Replace',
       });
       if (!confirmed) return;
-      if ((await links.useVersion(folder.link, folder.shown, true)) === 'notWritten') {
+      const shown =
+        links.states().find((known) => known.link === folder.link)?.shown ?? folder.shown;
+      const second = await links.useVersion(folder.link, shown, true);
+      if (second === 'notWritten') {
         showToast('The folder is not watched any more, so nothing was written.', 'error');
-      }
+      } else if (second === 'unsaved') showToast(CHANGED_AGAIN, 'error');
     });
 }
 
@@ -123,7 +133,9 @@ export function folderRows(
       attrs: { 'data-studio': 'folder-version' },
     }),
     arrow('next', neighbour(folder, 1), show),
-    ...(canUse(folder) ? [button('Use this version', 'folder-use', useVersion)] : []),
+    ...(canUse(folder)
+      ? [guardedButton(folder.link, 'Use this version', 'folder-use', useVersion)]
+      : []),
   ]);
   // What is wrong is told by the one place that announces the folder, once (see `announceFolder`).
   const errors = problemRows(folder);
@@ -136,22 +148,17 @@ export function folderRows(
         if (name !== null) showToast(`Saved ${name}`);
       }),
   );
-  const install = button(
-    'Install…',
-    'folder-install',
-    () =>
-      void attempt(async () => {
-        const token = await call('styleFolders.offer', { link: folder.link });
-        await installFromToken(
-          token,
-          (pack) => void attempt(() => installedFolder(links, state, folder, pack)),
-        );
-      }),
+  const install = guardedButton(folder.link, 'Install…', 'folder-install', () =>
+    attempt(async () => {
+      const token = await call('styleFolders.offer', { link: folder.link });
+      await installFromToken(
+        token,
+        (pack) => void attempt(() => installedFolder(links, state, folder, pack)),
+      );
+    }),
   );
-  const stop = button(
-    'Stop watching',
-    'folder-stop',
-    () => void attempt(() => links.stop(folder.link)),
+  const stop = guardedButton(folder.link, 'Stop watching', 'folder-stop', () =>
+    attempt(() => links.stop(folder.link)),
   );
   const group = el(
     'div',

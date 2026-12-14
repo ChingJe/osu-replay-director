@@ -18,7 +18,8 @@ import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
 import { button } from '../panel/parts.ts';
-import { announceFolder, keepFocus } from '../style/style-folder-attention.ts';
+import { CHANGED_AGAIN } from '../style/style-folder-rows.ts';
+import { announceFolder, guardedButton, keepFocus } from '../style/style-folder-attention.ts';
 import {
   arrow,
   attempt,
@@ -40,22 +41,17 @@ export interface LookRowInput {
   readonly refreshLayoutPresets: () => Promise<void>;
   /** `Install…`: installs the styles of the version shown, then the project draws them. */
   readonly install: (folder: StyleFolderState) => Promise<void>;
+  /** `Stop watching`: stops the link; the keyboard goes to the next row. */
+  readonly stop: (folder: StyleFolderState) => Promise<void>;
 }
 
-/** Most differences the row names; the rest are counted. */
-const MAX_NAMED = 4;
+/** Most lines the row names (an element, card or the thumbnail each); the rest are counted. */
+const MAX_LINES = 3;
 
-/** What a difference is called to the person (`options.size` is the size, `place` the position and size). */
-function itemName(item: string): string {
-  if (item === 'place') return 'position and size';
-  return item.replace(/^options\./, '').replace(/^theme\./, 'theme ');
-}
-
-/** `size, theme accent and 2 more, changed in 3 elements`. */
-function modifiedText(items: readonly string[], clips: number): string {
-  const named = items.slice(0, MAX_NAMED).map(itemName).join(', ');
-  const more = items.length > MAX_NAMED ? ` and ${items.length - MAX_NAMED} more` : '';
-  return `${named}${more}, changed in ${clips} ${clips === 1 ? 'element' : 'elements'}`;
+/** The lines of what is modified: `Combo: position and size` for up to three, then `and 2 more`. */
+function modifiedLines(lines: readonly string[]): string[] {
+  if (lines.length <= MAX_LINES) return [...lines];
+  return [...lines.slice(0, MAX_LINES), `and ${lines.length - MAX_LINES} more`];
 }
 
 /** `Save to layout preset`: writes the studio's values into the folder's `layout.json`, a new version. */
@@ -79,6 +75,11 @@ async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promis
     });
     if (!replace) return;
     answer = await write(true);
+    // The folder was saved to again while the person confirmed: nothing was written.
+    if (answer.status === 'unsaved') {
+      showToast(CHANGED_AGAIN, 'error');
+      return;
+    }
   }
   if (answer.status === 'notWritten') {
     showToast('The folder is not watched any more, so nothing was written.', 'error');
@@ -141,7 +142,7 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
     }),
     arrow('next', neighbour(folder, 1), show),
     ...(canUse(folder)
-      ? [button('Use this version', 'folder-use', useVersionOf(links, folder))]
+      ? [guardedButton(folder.link, 'Use this version', 'folder-use', useVersionOf(links, folder))]
       : []),
   ]);
   const apply = button('Apply folder changes', 'folder-apply', () => {
@@ -153,10 +154,11 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
     { class: 'studio-folder__modified', attrs: { 'data-studio': 'folder-modified' } },
     [
       el('span', { class: 'studio-modified-badge', text: 'Modified' }),
-      el('span', {
-        class: 'studio-folder__changes',
-        text: modifiedText(differences.items, differences.clips),
-      }),
+      el(
+        'div',
+        { class: 'studio-folder__changes', attrs: { 'data-studio': 'folder-modified-lines' } },
+        modifiedLines(differences.lines).map((line) => el('div', { text: line })),
+      ),
     ],
   );
   const group = el(
@@ -179,16 +181,18 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
         ...(modified
           ? [
               apply,
-              button(
-                'Save to layout preset',
-                'folder-save-layout',
-                () => void attempt(() => saveLayout(input, folder)),
+              guardedButton(folder.link, 'Save to layout preset', 'folder-save-layout', () =>
+                attempt(() => saveLayout(input, folder)),
               ),
             ]
           : []),
         saveAsButton(input, folder),
-        button('Install…', 'folder-install', () => void attempt(() => input.install(folder))),
-        button('Stop watching', 'folder-stop', () => void attempt(() => links.stop(folder.link))),
+        guardedButton(folder.link, 'Install…', 'folder-install', () =>
+          attempt(() => input.install(folder)),
+        ),
+        guardedButton(folder.link, 'Stop watching', 'folder-stop', () =>
+          attempt(() => input.stop(folder)),
+        ),
       ]),
     ],
   );

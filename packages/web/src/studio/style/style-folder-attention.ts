@@ -5,10 +5,14 @@
  *   for good, so that a screen reader follows it; a version is announced when it changes, and
  *   what is wrong once, when it appears;
  * - the keyboard stays on the control it was on: when that control is gone or cannot be used any
- *   more (`›` at the newest version, `Use this version` once used) it goes to the nearest one.
+ *   more (`›` at the newest version, `Use this version` once used) it goes to the nearest one;
+ * - a control whose action is under way does nothing when it is clicked again, says it is busy
+ *   and keeps the focus (`guardedButton`); when a row is gone (`Stop watching`) the keyboard goes
+ *   to the next row, or to the control that makes a folder (`focusAfterRemoval`).
  */
 
 import { el } from '../../dom.ts';
+import { button } from '../panel/parts.ts';
 
 /** The controls of the rows in the order they are reached; the nearest one takes the focus of a gone one. */
 const CONTROLS = [
@@ -119,4 +123,81 @@ export function keepFocus(link: string, rows: HTMLElement): void {
     }
   };
   queueMicrotask(() => (rows.isConnected ? put() : requestAnimationFrame(put)));
+}
+
+/** The controls whose action is under way (`link` and control name). */
+const busy = new Set<string>();
+
+function markBusy(node: Element | null, on: boolean): void {
+  if (node === null) return;
+  if (on) {
+    node.setAttribute('aria-busy', 'true');
+    node.setAttribute('aria-disabled', 'true');
+    node.classList.add('is-busy');
+  } else {
+    node.removeAttribute('aria-busy');
+    node.removeAttribute('aria-disabled');
+    node.classList.remove('is-busy');
+  }
+}
+
+/**
+ * A button of the rows of `link` that runs `run` (which does not fail) once at a time: a click
+ * while it runs does nothing. The button says it is busy (`aria-busy`, `aria-disabled`; it is not
+ * disabled, so the keyboard stays on it), also when the rows are drawn again meanwhile.
+ */
+export function guardedButton(
+  link: string,
+  text: string,
+  control: string,
+  run: () => Promise<void>,
+): HTMLButtonElement {
+  const key = `${link}\n${control}`;
+  const node = button(text, control, () => {
+    if (busy.has(key)) return;
+    busy.add(key);
+    markBusy(node, true);
+    void run().finally(() => {
+      busy.delete(key);
+      markBusy(node, false);
+      markBusy(
+        document.querySelector(
+          `[data-studio="style-folder"][data-link="${link}"] [data-studio="${control}"]`,
+        ),
+        false,
+      );
+    });
+  });
+  if (busy.has(key)) markBusy(node, true);
+  return node;
+}
+
+/**
+ * Once the rows of the folder `gone` are out of the page: the keyboard goes to the control `control`
+ * of the rows of `next` (none: the element `fallback`, by its `data-studio`), if it was lost with
+ * the rows.
+ */
+export function focusAfterRemoval(
+  gone: string,
+  next: string | null,
+  control: string,
+  fallback: string,
+): void {
+  let frames = 0;
+  const step = (): void => {
+    if (document.querySelector(`[data-studio="style-folder"][data-link="${gone}"]`) !== null) {
+      if (frames++ < 60) requestAnimationFrame(step);
+      return;
+    }
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (!lost) return;
+    const target =
+      (next === null
+        ? null
+        : document.querySelector<HTMLElement>(
+            `[data-studio="style-folder"][data-link="${next}"] [data-studio="${control}"]`,
+          )) ?? document.querySelector<HTMLElement>(`[data-studio="${fallback}"]`);
+    target?.focus();
+  };
+  requestAnimationFrame(step);
 }
