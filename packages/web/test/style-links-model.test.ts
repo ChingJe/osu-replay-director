@@ -13,6 +13,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
+import { isKeptKey, keptKeyOf } from '../../core/src/styles/kept-options.ts';
 import { until } from '../../../test-support/timing.ts';
 import { validateStylePack } from '@ord/core';
 import { acceptsValue } from '../../core/src/styles/option-schema.ts';
@@ -25,6 +26,7 @@ import type { StyleLinksPort } from '../src/project/style-links.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { SKIN_LOOK, STYLE_CONTEXT, FACTS, newTimeline, withElement } from './project-fixtures.ts';
 import { builtinSceneLooks } from '@ord/core';
+import { settle } from './style-folder-fixtures.ts';
 
 type Rng = () => number;
 const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
@@ -229,7 +231,7 @@ describe('following style folders', () => {
       const links = new StyleLinks(() => 'project-1', port);
       links.attach(state);
       links.sync(false);
-      await until(() => links.states().length === 2 && links.idle, { what: 'the links known' });
+      await until(() => links.states().length === 2, { what: 'the links known' });
       const [first, second, plain] = made.clips as [string, string, string];
       /** States held back, to arrive after newer ones. */
       const late: StyleFolderState[] = [];
@@ -257,7 +259,7 @@ describe('following style folders', () => {
 
       // Clips 1 and 2 are drawn in link a's first version, put in as an edit of the person.
       state.edit({ op: 'setLook', clips: [first, second], styleId: folders.a.shownId });
-      await until(() => links.idle);
+      await settle();
 
       for (let step = 0; step < 45; step++) {
         const action = rng();
@@ -313,10 +315,10 @@ describe('following style folders', () => {
           // A state that was held back arrives after newer ones: it changes nothing of the history.
           const before = [history(), untouched()];
           emit(late.splice(Math.floor(rng() * late.length), 1)[0]!);
-          await until(() => links.idle);
+          await settle();
           expect([history(), untouched()]).toEqual(before);
         }
-        await until(() => links.idle);
+        await settle();
       }
 
       // Quiet: what was held back arrives, and every folder says its state again (as it does every few seconds).
@@ -324,9 +326,9 @@ describe('following style folders', () => {
       const before = [history(), untouched()];
       for (const held of late.splice(0)) emit(held);
       for (const link of LINKS) emit(folders[link].state);
-      await until(() => links.idle);
+      await settle();
       for (const link of LINKS) emit(folders[link].state);
-      await until(() => links.idle);
+      await settle();
       // A change of version is no step: the history is where it was, and what no folder draws is as it was.
       expect([history(), untouched()]).toEqual(before);
 
@@ -354,7 +356,7 @@ describe('following style folders', () => {
           folders[link].save({ ...randomSpec(rng), sizeMax: 100 });
           emit(folders[link].state);
         }
-        await until(() => links.idle);
+        await settle();
       }
       const now = options();
       for (const id of [first, second, plain]) {
@@ -363,11 +365,22 @@ describe('following style folders', () => {
           expect(now[id]).toEqual(was[id]);
           continue;
         }
+        // A value the person set is still the clip's: as the option's value, or kept under the
+        // reserved key while the version shown cannot hold it.
         for (const [key, value] of Object.entries(was[id]!)) {
-          if (isMine(value)) expect(now[id]![key]).toBe(value);
+          if (!isMine(value)) continue;
+          const base = isKeptKey(key) ? key.charAt(5).toLowerCase() + key.slice(6) : key;
+          expect(
+            now[id]![base] === value || now[id]![keptKeyOf(base) ?? ''] === value,
+            `${id} ${key}`,
+          ).toBe(true);
         }
         for (const spec of optionsOf(clip(id).styleId)) {
-          if (!isMine(was[id]![spec.key])) expect(now[id]![spec.key]).toBe(spec.default);
+          // Whatever was kept for the option (a value that was the person's when it was kept) comes back.
+          const kept = was[id]![keptKeyOf(spec.key) ?? ''];
+          if (!isMine(was[id]![spec.key]) && kept === undefined) {
+            expect(now[id]![spec.key]).toBe(spec.default);
+          }
         }
       }
       links.dispose();

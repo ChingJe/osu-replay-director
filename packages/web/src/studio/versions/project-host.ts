@@ -191,7 +191,11 @@ export class ProjectHost {
   private readonly startSeed: () => PlayfieldSeed;
   private readonly listeners = new Set<() => void>();
   /** The style folders watched for this project: what they show is what the project is drawn in. */
-  readonly links = new StyleLinks(() => this.ident.id);
+  readonly links = new StyleLinks(
+    () => this.ident.id,
+    undefined,
+    (message) => showToast(message, 'error'),
+  );
   /** What the studio's header knows of the project's file. */
   readonly file: ProjectFile = {
     id: () => this.ident.id,
@@ -659,7 +663,7 @@ export class ProjectHost {
       const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
-      else this.asFitting(() => state.reset(project));
+      else this.asFitting(() => state.reset(project, true));
     }
     this.attachedLook = loadedWith;
     this.noteShown(state);

@@ -106,6 +106,11 @@ export class StudioState {
   private context: EditContextSource;
 
   private history: EditHistory<StudioProject>;
+  /**
+   * Stands for the project the state holds: it is a new object whenever another project is put in,
+   * so that what was made for the one before can tell it is not for this one.
+   */
+  private whose: object = {};
 
   constructor(initial: StudioProject, context: EditContextSource) {
     this.history = new EditHistory(initial);
@@ -116,9 +121,11 @@ export class StudioState {
 
   /**
    * Starts again from `project`, without the history (a kept project fitted to the play it
-   * belongs to: undoing back to one the play cannot make would break the studio).
+   * belongs to: undoing back to one the play cannot make would break the studio). Unless
+   * `sameProject` says it is the same project, it is taken to be another one (see {@link lineage}).
    */
-  reset(project: StudioProject): void {
+  reset(project: StudioProject, sameProject = false): void {
+    if (!sameProject) this.whose = {};
     this.draft = null;
     this.history = new EditHistory(project);
     this.marks = project.inOut;
@@ -141,6 +148,11 @@ export class StudioState {
     this.stored = project.loudness;
     this.dropMissingSelection();
     this.notify('project');
+  }
+
+  /** Names the project the state holds now; another object once another project is put in. */
+  get lineage(): object {
+    return this.whose;
   }
 
   /** The step the history is at now, by identity: it is the same object whatever is undone or redone after. */

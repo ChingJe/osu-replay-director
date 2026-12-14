@@ -60,7 +60,7 @@ import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
-import { refreshDrafts } from './project/style-links.ts';
+import { refreshDrafts } from './render/pack/draft-packs.ts';
 import { onInstalledListChanged } from './render/pack/installed-packs.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';

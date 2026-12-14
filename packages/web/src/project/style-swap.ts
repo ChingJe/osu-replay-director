@@ -22,15 +22,15 @@ export function swapContext(): StyleVersionContext {
 }
 
 /**
- * `project` with every clip, card, new-card look and thumbnail drawn in a style `target` names
- * another for drawn in that one (the clips `pick` names, for the time line); `project` itself
- * when there are none.
+ * `project` with its clips and cards (those `pick` names a style for), its new-card looks and its
+ * thumbnail drawn in the style `target` names for the one they have; `project` itself when there
+ * is nothing to change. `target` returns null for a style to leave.
  */
-export function swapProjectStyles(
+function swapped(
   project: StudioProject,
   pick: StylePick,
   target: (styleId: string) => string | null,
-  context: StyleVersionContext = swapContext(),
+  context: StyleVersionContext,
 ): StudioProject {
   const timeline = swapTimelineStyles(project.timeline, pick, context);
   const scenes = swapSceneStyles(project.scenes, target, context);
@@ -49,13 +49,38 @@ export function swapProjectStyles(
   return { ...project, timeline, scenes, thumbnail };
 }
 
+/**
+ * `project` with everything drawn in a style `target` names another for (clips, cards, new-card
+ * looks, the thumbnail) drawn in that one, keeping what the person set.
+ */
+export function swapProjectStyles(
+  project: StudioProject,
+  target: (styleId: string) => string | null,
+  context: StyleVersionContext = swapContext(),
+): StudioProject {
+  return swapped(project, (clip) => target(clip.styleId), target, context);
+}
+
+/** `project` with only the clips `ids` (of its time line) drawn in the style `target` names for theirs. */
+export function swapClipStyles(
+  project: StudioProject,
+  ids: ReadonlySet<string>,
+  target: (styleId: string) => string | null,
+  context: StyleVersionContext = swapContext(),
+): StudioProject {
+  return swapped(
+    project,
+    (clip) => (ids.has(clip.id) ? target(clip.styleId) : null),
+    () => null,
+    context,
+  );
+}
+
 /** The change of a project that draws each family in the version its swap names (`familyTarget`). */
 export function swapFamilies(
   swaps: readonly StyleVersionSwap[],
-  context?: StyleVersionContext,
 ): (project: StudioProject) => StudioProject {
-  const target = (styleId: string): string | null => familyTarget(swaps, styleId);
-  return (project) => swapProjectStyles(project, (clip) => target(clip.styleId), target, context);
+  return (project) => swapProjectStyles(project, (styleId) => familyTarget(swaps, styleId));
 }
 
 /** Whether `project` draws anything in a style `swaps` would change. */

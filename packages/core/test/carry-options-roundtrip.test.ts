@@ -56,7 +56,7 @@ function schemaOf(next: () => number): OptionSchema {
 }
 
 /** A value the option accepts. */
-function valueOf(spec: OptionSpec, next: () => number): OptionValue {
+function valueFor(spec: OptionSpec, next: () => number): OptionValue {
   switch (spec.kind) {
     case 'number':
       return spec.min + Math.floor(next() * (spec.max - spec.min + 1));
@@ -78,7 +78,7 @@ describe('going to other versions of a style and back', () => {
       for (const spec of home) {
         const roll = next();
         if (roll < 0.25) continue;
-        values[spec.key] = roll < 0.4 ? spec.default : valueOf(spec, next);
+        values[spec.key] = roll < 0.4 ? spec.default : valueFor(spec, next);
       }
       let schema = home;
       let held: Record<string, OptionValue> = values;
@@ -104,7 +104,7 @@ describe('going to other versions of a style and back', () => {
       const next = random(seed * 7919);
       const home = schemaOf(next);
       if (home.length === 0) continue;
-      const values = Object.fromEntries(home.map((spec) => [spec.key, valueOf(spec, next)]));
+      const values = Object.fromEntries(home.map((spec) => [spec.key, valueFor(spec, next)]));
       const other = schemaOf(next);
       const out = carryOptions(values, home, other);
       // The person sets every option the other version has, on the way.
@@ -112,7 +112,7 @@ describe('going to other versions of a style and back', () => {
       const set: Record<string, OptionValue> = {};
       for (const spec of other) {
         // A value other than the default, so that it is a change.
-        const wanted = valueOf(spec, next);
+        const wanted = valueFor(spec, next);
         if (wanted === spec.default) continue;
         edited[spec.key] = wanted;
         set[spec.key] = wanted;
