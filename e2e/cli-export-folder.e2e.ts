@@ -7,7 +7,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { elementClipsOf } from '@ord/core/edit';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
@@ -17,13 +16,20 @@ import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from
 import type { LaunchedApp } from './launch.ts';
 import { greyFrame, regionDifference, runExport } from './export-run.ts';
 import { playStart } from './preview-rig.ts';
-import { openReplayStudio, playerJob, quickJob } from './studio-elements.ts';
+import {
+  openReplayStudio,
+  playerJob,
+  quickJob,
+  savedClipIdsOfType,
+  savedElementClip,
+  selectClip,
+} from './studio-elements.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { patchSavedProject, savedProject } from './saved.ts';
-import { untilValue } from './timing.ts';
+import { savedProject } from './saved.ts';
 
 /** The style the folder is edited to: a white slab in the middle of the picture, in place of the combo counter. */
 const SLAB = {
@@ -123,11 +129,22 @@ beforeAll(async () => {
   launched = await launchApp();
   const { page } = launched;
   replayFile = await openReplayInStudio(launched);
-  // A folder made from a combo style, then saved as the slab.
+  // The combo element is drawn in a style of a folder made from a combo style, which is then
+  // saved as the slab: by the interface, as a person does it.
+  const [combo] = await savedClipIdsOfType(page, 'combo');
+  const refused = await page.evaluate(
+    ([id, styleId]) =>
+      window.__ordTestEdit!({ op: 'setLook', clips: [id as string], styleId: styleId as string }),
+    [combo, 'builtin:combo.small'],
+  );
+  expect(refused).toBeNull();
+  await selectClip(page, combo!);
   folder = path.join(launched.tempDir, 'slab-folder');
   await answerSaveDialog(launched.app, folder);
-  const made = await invoke(page, 'styleFolders.create', { from: 'builtin:combo.small' });
-  expect(made.status).toBe('linked');
+  await chooseStyleMenuItem(page, 'new-style-folder');
+  await page.waitForSelector('dialog[data-dialog="new-style-folder"][open]');
+  await page.click('dialog[data-dialog="new-style-folder"] [data-action="create"]');
+  await page.waitForSelector('[data-studio="style-folder"]');
   const file = path.join(folder, 'style.json');
   const manifest = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
   delete manifest.params;
@@ -136,27 +153,12 @@ beforeAll(async () => {
     file,
     JSON.stringify({ ...manifest, box: SLAB.box, place: SLAB.place, root: SLAB.root }, null, 2),
   );
-  // The version with the slab is the draft the main process made of it.
-  const draft = await untilValue(
-    async () =>
-      (await invoke(page, 'styleFolders.drafts', { except: [] })).find((pack) =>
-        JSON.stringify(pack.manifest.root).includes('#ffffff'),
-      ),
-    (found) => found !== undefined,
-    { timeoutMs: 60_000 },
-  );
-  draftId = draft!.manifest.id;
-  // The project of the replay puts its combo in the folder's style; the studio opens it again.
+  await page.waitForSelector('[data-studio="folder-version"] >> text=Version 2 of 2');
+  draftId = (await savedElementClip(page, combo!)).styleId;
+  expect(draftId).toMatch(/^draft-/);
+  await page.evaluate(() => window.__ordTestFlush?.());
   await page.click('[data-tip="Back to the library"]');
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await patchSavedProject(page, (project) => {
-    for (const clip of elementClipsOf(project.timeline).filter((entry) => entry.type === 'combo')) {
-      clip.styleId = draftId;
-      clip.options = {} as never;
-      clip.transform.rect = { x: 660, y: 390, width: 600, height: 300 };
-      clip.disabled = false;
-    }
-  });
   const [replay] = await invoke(page, 'library.listReplays', {});
   const sets = await invoke(page, 'library.listBeatmapSets', {});
   await openReplayStudio(page, {

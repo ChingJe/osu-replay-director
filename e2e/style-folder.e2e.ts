@@ -6,7 +6,7 @@
 // version that is wrong leaving the picture and the project as they were, with the lines of
 // what is wrong; looking at an earlier version and putting it back in the folder; Save as…;
 // Install…; Open style folder…; and a card made from a style the same way.
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -366,28 +366,34 @@ describe('a style folder made from the style of a combo element', () => {
   });
 
   it('shows a long folder name in the title of a dialog wrapped, not cut', async () => {
-    const long = 'x'.repeat(100);
+    // A folder with a 100-character name and nothing usable in it: the dialog that says why it
+    // cannot be opened has the name in its title.
+    const bad = path.join(launched.tempDir, 'x'.repeat(100));
+    await mkdir(bad);
+    await writeFile(path.join(bad, 'style.json'), '{ not json');
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.evaluate((name) => {
-      const dialog = document.createElement('dialog');
-      dialog.className = 'dialog';
-      dialog.innerHTML = `<div class="dialog__head"><h3></h3><button class="icon-btn" type="button">x</button></div>`;
-      dialog.querySelector('h3')!.textContent = name;
-      dialog.dataset.dialog = 'long-title-check';
-      document.body.append(dialog);
-      dialog.showModal();
-    }, `${long} can't be opened`);
+    await answerImportDialog(launched.app, [bad]);
+    await chooseStyleMenuItem(page, 'open-style-folder');
+    await page.waitForSelector('dialog[data-dialog="style-folder-refused"][open]');
     const box = await page.evaluate(() => {
-      const dialog = document.querySelector<HTMLElement>('[data-dialog="long-title-check"]')!;
-      const head = dialog.querySelector('h3')!.getBoundingClientRect();
+      const dialog = document.querySelector<HTMLElement>('[data-dialog="style-folder-refused"]')!;
+      const title = dialog.querySelector('h3')!.getBoundingClientRect();
       const frame = dialog.getBoundingClientRect();
-      return { right: head.right, frameRight: frame.right, height: head.height };
+      const close = dialog.querySelector('.dialog__head button')!.getBoundingClientRect();
+      return {
+        right: title.right,
+        frameRight: frame.right,
+        height: title.height,
+        close: close.right,
+      };
     });
-    // Inside the dialog, and on more than one line.
+    // Inside the dialog, on more than one line, and the close button is still inside too.
     expect(box.right).toBeLessThanOrEqual(box.frameRight);
+    expect(box.close).toBeLessThanOrEqual(box.frameRight);
     expect(box.height).toBeGreaterThan(30);
     await saveShot(page, 'style-folder-long-title');
-    await page.evaluate(() => document.querySelector('[data-dialog="long-title-check"]')?.remove());
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="style-folder-refused"]', { state: 'detached' });
     await page.setViewportSize({ width: 1600, height: 900 });
   });
 
@@ -401,7 +407,11 @@ describe('a style folder made from the style of a combo element', () => {
     const group = page.locator('[data-studio="style-folder"]');
     expect(await group.getAttribute('role')).toBe('group');
     expect(await group.getAttribute('aria-label')).toBe('my-combo');
-    // A new version comes while the keyboard is on `‹`.
+    // The folder has a second version, and the keyboard is on `‹`.
+    const next = await manifest();
+    next.place = { x: next.place.x + 20, y: next.place.y };
+    await writeFile(path.join(FOLDER(), 'style.json'), JSON.stringify(next, null, 2));
+    await untilVersion('Version 2 of 2');
     await page.focus('[data-studio="folder-previous"]');
     const before = await versionText();
     const [shown, last] = /(\d+) of (\d+)/.exec(before)!.slice(1).map(Number) as [number, number];
