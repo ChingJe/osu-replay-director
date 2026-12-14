@@ -59,7 +59,7 @@ Use the built-in encoder, or FFmpeg for hardware encoders. Exports also run from
 
 ### Not supported yet
 
-Parts of beatmap storyboards (pictures from the skin, and what depends on hits or on passing and failing), and the judgement of a few lazer fun mods (the replay plays, but its results may differ from the game).
+The judgement of a few lazer fun mods (the replay plays, but its results may differ from the game).
 
 ## Download
 

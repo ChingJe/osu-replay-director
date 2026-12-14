@@ -37,6 +37,7 @@ import {
   storyboardAudioClip,
   storyboardClip,
 } from './media-clips.ts';
+import { newElementSkin } from './clip-skins.ts';
 import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import { linkOf } from './links.ts';
@@ -153,7 +154,7 @@ export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFa
     return (
       facts.storyboard?.back === true ||
       facts.storyboard?.front === true ||
-      playedSamples(facts.storyboard).length > 0
+      playedSamples(facts.storyboard, facts.storyboardFailing).length > 0
     );
   }
   return item !== 'failure' || facts.play.failTime !== null;
@@ -374,15 +375,26 @@ export function projectMediaClips(
       const under = storyboardStart(timeline, at);
       const duration = playMs + (failed ? rules.failure.effectMs : 0);
       const inPoint = under.inPoint ?? playExtent.start;
+      // A storyboard that asks for the skin's pictures draws them with the skin of the playfield
+      // clip under it, as a skin element put there does.
+      const skin =
+        facts.storyboard?.skinSprites === true ? newElementSkin(timeline, at, seed.look) : null;
       // Each part with something to draw: the front one starts as the one behind does.
       const part = (drawn: StoryboardPart): NewClip =>
-        storyboardClip(at, duration, inPoint, under.dim ?? params.gameplayBackground.dim, drawn);
+        storyboardClip(
+          at,
+          duration,
+          inPoint,
+          under.dim ?? params.gameplayBackground.dim,
+          drawn,
+          skin,
+        );
       const video: NewClip[] = [];
       if (facts.storyboard?.back === true) video.push(part('back'));
       if (facts.storyboard?.front === true) video.push(part('front'));
       // The sounds keep time with the pictures.
       const audio: NewClip[] =
-        playedSamples(facts.storyboard).length > 0
+        playedSamples(facts.storyboard, facts.storyboardFailing).length > 0
           ? [storyboardAudioClip(at, duration, inPoint, heardSkin(timeline, at, seed.look.skinId))]
           : [];
       return { video, audio };

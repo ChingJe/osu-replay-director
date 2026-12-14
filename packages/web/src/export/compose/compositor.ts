@@ -23,8 +23,8 @@
  */
 
 import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
-import { referenceScale, sameData } from '@ord/core';
-import type { ComponentTheme, LayoutRect, SceneData, StoryboardPart } from '@ord/core';
+import { passingAt, referenceScale, sameData } from '@ord/core';
+import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -38,7 +38,7 @@ import type {
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { Container, RenderTexture } from 'pixi.js';
-import { StoryboardView } from '../../render/storyboard/storyboard-view.ts';
+import { StoryboardViews } from './storyboard-views.ts';
 import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
 import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
@@ -105,8 +105,8 @@ export class Compositor {
   private readonly storyboardBase = new Graphics({ label: 'storyboard base' });
   /** The beatmap's picture as the background clips draw it; made on the first one. */
   private background: BackgroundView | null = null;
-  /** The view of each part of the storyboard; made on the first clip of that part. */
-  private readonly storyboardViews = new Map<StoryboardPart, StoryboardView>();
+  /** The views of the beatmap's storyboard and when its triggers fire. */
+  private readonly storyboard = new StoryboardViews();
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
@@ -493,23 +493,20 @@ export class Compositor {
     this.kit.drawMapped([shown], map, placement.opacity, crop, target);
   }
 
-  /** The view of the part of the storyboard a layer draws, made when first asked for; null without a storyboard. */
-  private viewOfStoryboard(layer: StoryboardLayer): StoryboardView | null {
-    const source = this.input.storyboard;
-    if (source === null) return null;
-    const part = layer.part ?? 'back';
-    let view = this.storyboardViews.get(part);
-    if (view === undefined) {
-      view = new StoryboardView(source.storyboard, source.textures, part);
-      this.storyboardViews.set(part, view);
-    }
-    return view;
-  }
-
-  /** Adds to `into` the pictures the storyboard layers of `layers` show. */
+  /** Adds to `into` the pictures the storyboard layers of `layers` show, by the names the storyboard's textures hold them by. */
   storyboardPictures(layers: readonly ClipLayer[], into: Set<string>): void {
     for (const layer of layers) {
-      if (layer.kind === 'storyboard') this.viewOfStoryboard(layer)?.picturesAt(layer.time, into);
+      if (layer.kind !== 'storyboard') continue;
+      const found = this.storyboard.of(this.input.storyboard, layer);
+      if (found === null) continue;
+      const paths = new Set<string>();
+      found.view.picturesAt(
+        layer.time,
+        paths,
+        passingAt(this.input.facts.storyboardFailing, layer.time),
+        this.storyboard.schedule(this.input.facts),
+      );
+      for (const path of paths) into.add(found.pictures.name(path));
     }
   }
 
@@ -520,12 +517,20 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const view = this.viewOfStoryboard(layer);
-    if (view === null) return;
+    const view = this.storyboard.of(this.input.storyboard, layer)?.view;
+    if (view === undefined) return;
     const wide =
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
-    view.update(layer.time, this.input.size, wide ? 'wide' : 'narrow', layer.dim);
+    const passing = passingAt(this.input.facts.storyboardFailing, layer.time);
+    view.update(
+      layer.time,
+      this.input.size,
+      wide ? 'wide' : 'narrow',
+      layer.dim,
+      passing,
+      this.storyboard.schedule(this.input.facts),
+    );
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
@@ -748,9 +753,7 @@ export class Compositor {
     this.storyboardBase.destroy();
     this.solid.destroy();
     this.background?.destroy();
-    // The views' sprites only; the pictures belong to the storyboard source.
-    for (const view of this.storyboardViews.values()) view.destroy();
-    this.storyboardViews.clear();
+    this.storyboard.destroy();
     this.kit.destroy();
   }
 }

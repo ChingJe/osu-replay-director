@@ -10,8 +10,12 @@ export { hasEpilepsyWarning } from './storyboard/epilepsy-warning.ts';
 export { LivingIndex } from './storyboard/living.ts';
 export { drawnPartOf, storyboardContents } from './storyboard/parts.ts';
 export type { StoryboardContents, StoryboardPart } from './storyboard/parts.ts';
+export { layerShown, passingAt, storyboardFailingSpans } from './storyboard/passing.ts';
 export { storyboardReplacesBackground } from './storyboard/replaces-background.ts';
 export { createSpriteState, spriteStateAt } from './storyboard/state.ts';
+export { TriggerSchedule } from './storyboard/fires.ts';
+export type { PlayedSound, PlayTriggerEvents } from './storyboard/fires.ts';
+export type { PlayedSample } from './storyboard/trigger-names.ts';
 export type { Storyboard, StoryboardObject } from './storyboard/types.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/mod-icons.ts';
@@ -375,6 +379,7 @@ export type {
   Value,
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
+export { copiedStyleName } from './style-packs/copy-name.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';

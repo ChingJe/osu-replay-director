@@ -263,7 +263,7 @@ export function checkVideoClip(
         : kind === 'fail'
           ? ['look']
           : kind === 'storyboard'
-            ? ['part']
+            ? ['part', 'skinId', 'ignoreBeatmapSkin']
             : [],
   );
   checkClipBase(fields, path);
@@ -299,6 +299,13 @@ export function checkVideoClip(
       number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
       oneOf(fields.frame, `${path}.frame`, STORYBOARD_FRAMES);
       if (fields.part !== undefined) oneOf(fields.part, `${path}.part`, STORYBOARD_PARTS);
+      // The skin and its switch come together: a clip keeps both or neither.
+      if ((fields.skinId === undefined) !== (fields.ignoreBeatmapSkin === undefined)) {
+        fail(
+          fields.skinId === undefined ? `${path}.skinId` : `${path}.ignoreBeatmapSkin`,
+          'missing: a storyboard clip keeps a skin and Ignore beatmap skin together',
+        );
+      }
       break;
     case 'playfield': {
       checkSourceRange(fields, path);

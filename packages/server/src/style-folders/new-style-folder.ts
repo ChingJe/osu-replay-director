@@ -15,12 +15,13 @@ import path from 'node:path';
 import {
   BUILTIN_PACKS,
   STYLE_PACK_JSON_NAME,
-  STYLE_PACK_LIMITS,
+  copiedStyleName,
   defaultStyleId,
   styleEntryKind,
 } from '@ord/core';
 import type { StyledType, StylePackManifest } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { packFileNames } from '../style-packs/pack-walk.ts';
 import type { FolderProblem } from '../style-packs/folder.ts';
 import { checkStyleTarget } from './style-check.ts';
 
@@ -51,12 +52,6 @@ export interface PreparedFolder {
 /** The namespace of the styles written into a new folder (see core's `newFolder`). */
 const OWN_NAMESPACE = 'mine';
 
-/** The name a style made from the one called `name` starts with, kept within the length a name may have. */
-function copyName(name: string): string {
-  const suffix = ' (copy)';
-  return `${name.slice(0, STYLE_PACK_LIMITS.nameChars - suffix.length).trimEnd()}${suffix}`;
-}
-
 /** The type of the style in a built-in style's `style.json`. */
 function typeOf(files: Map<string, string>): StyledType {
   return (JSON.parse(files.get(STYLE_PACK_JSON_NAME) ?? '{}') as { type: StyledType }).type;
@@ -65,17 +60,9 @@ function typeOf(files: Map<string, string>): StyledType {
 /** The files a style pack has to be copied from `directory` into a new folder: pictures, fonts, licence, preview. */
 async function packFiles(directory: string): Promise<Map<string, string>> {
   const copies = new Map<string, string>();
-  const consider = (name: string): void => {
+  for (const name of await packFileNames(directory)) {
     if (name !== STYLE_PACK_JSON_NAME && styleEntryKind(name) !== null) {
       copies.set(name, path.join(directory, ...name.split('/')));
-    }
-  };
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.isFile()) consider(entry.name);
-    else if (entry.isDirectory() && (entry.name === 'images' || entry.name === 'fonts')) {
-      for (const inner of await readdir(path.join(directory, entry.name))) {
-        consider(`${entry.name}/${inner}`);
-      }
     }
   }
   return copies;
@@ -111,7 +98,7 @@ export async function prepareStyleFolder(
     .$schema;
   delete own.$schema;
   own.id = manifest.id.replace(/^[^:]+:/, `${OWN_NAMESPACE}:`);
-  own.name = copyName(manifest.name);
+  own.name = copiedStyleName(manifest.name);
   files.set(
     STYLE_PACK_JSON_NAME,
     `${JSON.stringify(schema === undefined ? own : { $schema: schema, ...own }, null, 2)}\n`,

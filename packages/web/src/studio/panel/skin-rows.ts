@@ -15,6 +15,7 @@ import type {
   GameplayAudioClip,
   PlayfieldLook,
   StoryboardAudioClip,
+  StoryboardClip,
 } from '@ord/core/edit';
 import { panelSkinOf } from '../../project/skin-selection.ts';
 import type { PanelSkin, SelectionSkin } from '../../project/skin-selection.ts';
@@ -51,6 +52,8 @@ const CLIP_SKIN_TIP =
   'The skin this clip draws with. It is this clip’s own; to change other clips too, select them together.';
 const GAME_SOUND_SKIN_TIP =
   'The skin whose hit sounds and effects this clip plays. It is this clip’s own; it changes with the clip it is linked to (Alt-click selects one clip).';
+const STORYBOARD_SKIN_TIP =
+  'This beatmap’s storyboard asks for skin pictures: they are looked up in this skin first, then in the beatmap’s own files. It changes with the clips it is linked to (Alt-click selects one clip).';
 const STORYBOARD_SOUND_SKIN_TIP =
   'The skin a sample the beatmap’s folder lacks is taken from. It is this clip’s own.';
 const SELECTION_SKIN_TIP =
@@ -285,15 +288,24 @@ export function gameSoundSkinRow(
   });
 }
 
-/** The `Skin` and `Ignore beatmap skin` rows of the skin elements `clips` (the Style section's, after the options). */
-export function elementSkinRows(state: StudioState, clips: readonly ElementClip[]): HTMLElement[] {
+/**
+ * The `Skin` and `Ignore beatmap skin` rows of the skin elements `clips` (the Style section's,
+ * after the options), or of the storyboard clips of a storyboard that asks for the skin's pictures.
+ */
+export function elementSkinRows(
+  state: StudioState,
+  clips: readonly (ElementClip | StoryboardClip)[],
+): HTMLElement[] {
   if (clips.length === 0) return [];
   const panel = panelSkin(
     state,
     clips.map((clip) => clip.id),
   );
+  const tip = clips.every((clip) => clip.kind === 'storyboard')
+    ? STORYBOARD_SKIN_TIP
+    : CLIP_SKIN_TIP;
   return [
-    skinPicker(panel.skinId, 'skin', CLIP_SKIN_TIP, (skinId) => {
+    skinPicker(panel.skinId, 'skin', tip, (skinId) => {
       void state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId });
     }),
     ignoreRow(

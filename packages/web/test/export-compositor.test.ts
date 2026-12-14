@@ -104,11 +104,16 @@ vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
       this.part = part;
       this.display = { name: part === 'front' ? 'storyboard front' : 'storyboard' };
     }
-    update(time: number) {
-      hoisted.calls.push({ op: 'storyboardUpdate', time, part: this.part });
+    update(time: number, _frame: unknown, _shown: unknown, _dim: unknown, passing: boolean) {
+      hoisted.calls.push({
+        op: 'storyboardUpdate',
+        time,
+        part: this.part,
+        ...(passing ? {} : { failing: true }),
+      });
     }
-    picturesAt(time: number, into: Set<string>) {
-      into.add(`${this.part}@${time}`);
+    picturesAt(time: number, into: Set<string>, passing: boolean) {
+      into.add(`${this.part}@${time}${passing ? '' : ' failing'}`);
     }
     destroy() {}
   },
@@ -586,10 +591,15 @@ describe('the storyboard', () => {
       frame: 'beatmap',
       ...extra,
     }) as Layer;
-  const source = (replacesBackground: boolean) =>
+  const source = (replacesBackground: boolean, skinSprites = false) =>
     ({
       storyboard: { widescreen: true },
+      contents: { back: true, front: true, samples: [], ...(skinSprites ? { skinSprites } : {}) },
       textures: {},
+      pictures: (skin: { skinId: string; ignoreBeatmapSkin: boolean } | null) => ({
+        name: (path: string) =>
+          skin === null ? path : `${skin.skinId}${skin.ignoreBeatmapSkin ? '!' : ''}/${path}`,
+      }),
       replacesBackground,
     }) as unknown as CompositorInput['storyboard'];
   const named = (call: Call) =>
@@ -679,6 +689,33 @@ describe('the storyboard', () => {
     ]);
   });
 
+  it("draws and loads the storyboard in the play's state at the layer's time", () => {
+    const rigged = rig({
+      storyboard: source(false),
+      facts: {
+        play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
+        storyboardFailing: [{ start: 5500, end: 6500 }],
+      } as unknown as CompositorInput['facts'],
+    });
+    frame(
+      rigged,
+      planOf(
+        storyboardLayer({ track: 0 }),
+        storyboardLayer({ clipId: 'front', track: 1, part: 'front', time: 6000 }),
+      ),
+    );
+    expect(callsOf('storyboardUpdate')).toEqual([
+      { op: 'storyboardUpdate', time: 5000, part: 'back' },
+      { op: 'storyboardUpdate', time: 6000, part: 'front', failing: true },
+    ]);
+    const pictures = new Set<string>();
+    rigged.compositor.storyboardPictures(
+      [storyboardLayer() as ClipLayer, storyboardLayer({ part: 'front', time: 6000 }) as ClipLayer],
+      pictures,
+    );
+    expect([...pictures]).toEqual(['back@5000', 'front@6000 failing']);
+  });
+
   it('asks each part for the pictures of its own layers', () => {
     const rigged = rig({ storyboard: source(false) });
     const pictures = new Set<string>();
@@ -687,6 +724,29 @@ describe('the storyboard', () => {
       pictures,
     );
     expect([...pictures]).toEqual(['back@5000', 'front@7000']);
+  });
+
+  it("looks the pictures up in no skin unless the storyboard asks for the skin's", () => {
+    const rigged = rig({ storyboard: source(false) });
+    const pictures = new Set<string>();
+    const skin = { skinId: 'imported:b', ignoreBeatmapSkin: true };
+    rigged.compositor.storyboardPictures([storyboardLayer({ skin }) as ClipLayer], pictures);
+    expect([...pictures]).toEqual(['back@5000']);
+  });
+
+  it("looks the pictures of a storyboard that asks for them up in each clip's own skin", () => {
+    const rigged = rig({ storyboard: source(false, true) });
+    const pictures = new Set<string>();
+    rigged.compositor.storyboardPictures(
+      [
+        storyboardLayer({ skin: { skinId: 'imported:b', ignoreBeatmapSkin: true } }) as ClipLayer,
+        storyboardLayer({ skin: { skinId: 'imported:c', ignoreBeatmapSkin: false } }) as ClipLayer,
+        // Without a skin of its own: the beatmap's files alone, whatever the playfield's.
+        storyboardLayer() as ClipLayer,
+      ],
+      pictures,
+    );
+    expect([...pictures]).toEqual(['imported:b!/back@5000', 'imported:c/back@5000', 'back@5000']);
   });
 
   it('lets a background on a track above it cover it', () => {

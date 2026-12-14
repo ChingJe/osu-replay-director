@@ -7,7 +7,9 @@
 
 import { PROPERTY_INDEX } from './types.ts';
 import type { SpriteState, StoryboardObject } from './types.ts';
-import { propertyValue } from './timeline.ts';
+import { propertyValue, propertyValueFired } from './timeline.ts';
+import type { ObjectFires } from './fire-types.ts';
+import type { TriggerSchedule } from './fires.ts';
 
 /** A sprite fainter than this is not drawn (osu!framework's visibility cutoff). */
 const VISIBILITY_CUTOFF = Math.fround(0.0001);
@@ -33,9 +35,27 @@ export function createSpriteState(): SpriteState {
 
 const scratch = new Float64Array(3);
 
+/** The value of a property into `scratch`; false when the object has no command for it. */
+function read(
+  object: StoryboardObject,
+  fires: ObjectFires | null,
+  index: number,
+  time: number,
+): boolean {
+  return fires === null
+    ? propertyValue(object, index, time, scratch)
+    : propertyValueFired(object, fires, index, time, scratch);
+}
+
 /** The value of a one-number property, or `fallback` when the object has no command for it. */
-function single(object: StoryboardObject, index: number, time: number, fallback: number): number {
-  return propertyValue(object, index, time, scratch) ? scratch[0]! : fallback;
+function single(
+  object: StoryboardObject,
+  fires: ObjectFires | null,
+  index: number,
+  time: number,
+  fallback: number,
+): number {
+  return read(object, fires, index, time) ? scratch[0]! : fallback;
 }
 
 /** The frame an animation shows `time` ms into its life (osu!framework's `TextureAnimation`). */
@@ -52,38 +72,41 @@ function animationFrame(object: StoryboardObject, time: number): number {
 
 /**
  * Fills `out` with the state of `object` at `time`. `present` is false before the object's
- * life, after it, and while it is too faint or has no place to be drawn at.
+ * life, after it, and while it is too faint or has no place to be drawn at. With the play's
+ * `triggers`, the commands of the object's trigger groups that fired count too.
  */
 export function spriteStateAt(
   object: StoryboardObject,
   time: number,
   out: SpriteState,
+  triggers?: TriggerSchedule,
 ): SpriteState {
+  const fires = triggers === undefined ? null : triggers.firesOf(object);
   const alive = object.drawable && time >= object.startTime && time < object.endTimeForDisplay;
   out.present = false;
   if (!alive) return out;
 
-  const x = single(object, PROPERTY_INDEX.x, time, object.x);
-  const y = single(object, PROPERTY_INDEX.y, time, object.y);
-  let alpha = single(object, PROPERTY_INDEX.alpha, time, 1);
+  const x = single(object, fires, PROPERTY_INDEX.x, time, object.x);
+  const y = single(object, fires, PROPERTY_INDEX.y, time, object.y);
+  let alpha = single(object, fires, PROPERTY_INDEX.alpha, time, 1);
   // Stable shows nothing when an opacity goes above 1, and storyboards use it to flicker: the
   // part above a whole one is what is left.
   if (alpha > 1) alpha %= 1;
 
-  const scale = single(object, PROPERTY_INDEX.scale, time, 1);
+  const scale = single(object, fires, PROPERTY_INDEX.scale, time, 1);
   let vectorX = 1;
   let vectorY = 1;
-  if (propertyValue(object, PROPERTY_INDEX.vectorScale, time, scratch)) {
+  if (read(object, fires, PROPERTY_INDEX.vectorScale, time)) {
     vectorX = scratch[0]!;
     vectorY = scratch[1]!;
   }
-  const flipH = single(object, PROPERTY_INDEX.flipH, time, 0) !== 0;
-  const flipV = single(object, PROPERTY_INDEX.flipV, time, 0) !== 0;
+  const flipH = single(object, fires, PROPERTY_INDEX.flipH, time, 0) !== 0;
+  const flipV = single(object, fires, PROPERTY_INDEX.flipV, time, 0) !== 0;
 
   out.x = x;
   out.y = y;
   out.alpha = alpha;
-  out.rotation = single(object, PROPERTY_INDEX.rotation, time, 0);
+  out.rotation = single(object, fires, PROPERTY_INDEX.rotation, time, 0);
   out.scaleX = Math.fround((flipH ? -scale : scale) * vectorX);
   out.scaleY = Math.fround((flipV ? -scale : scale) * vectorY);
   // A flip or a negative scale mirrors the picture about the position, so the origin moves to the
@@ -92,7 +115,7 @@ export function spriteStateAt(
   const mirrorY = flipV !== vectorY < 0;
   out.originX = mirrorX && object.origin.x !== 0.5 ? 1 - object.origin.x : object.origin.x;
   out.originY = mirrorY && object.origin.y !== 0.5 ? 1 - object.origin.y : object.origin.y;
-  if (propertyValue(object, PROPERTY_INDEX.colour, time, scratch)) {
+  if (read(object, fires, PROPERTY_INDEX.colour, time)) {
     out.red = scratch[0]!;
     out.green = scratch[1]!;
     out.blue = scratch[2]!;
@@ -101,7 +124,7 @@ export function spriteStateAt(
     out.green = 1;
     out.blue = 1;
   }
-  out.additive = single(object, PROPERTY_INDEX.blend, time, 0) !== 0;
+  out.additive = single(object, fires, PROPERTY_INDEX.blend, time, 0) !== 0;
   out.frame = animationFrame(object, time);
   out.present =
     alpha > VISIBILITY_CUTOFF &&

@@ -103,6 +103,8 @@ export type ClipLayer =
       frame: StoryboardFrameChoice;
       /** The part drawn, as the clip says it; absent: the part behind the objects. */
       part?: StoryboardPart;
+      /** The skin its pictures are looked up in first, for a clip that keeps one (`UseSkinSprites`). */
+      skin?: { skinId: string; ignoreBeatmapSkin: boolean };
     }
   /** A play at beatmap time `time`: everything but the HUD. `session`: the playback it reads (see `replaySession`). */
   | {

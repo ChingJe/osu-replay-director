@@ -22,20 +22,30 @@ function machine() {
     const { epoch, again } = asked as Extract<Task, { kind: 'read' }>;
     model.readDone(epoch, time, again, outcome, print, { kind: 'found', print: after });
   };
-  const keep = (n: number, ok = true): void => {
+  const keep = (n: number, ok = true, permanent = false): void => {
     const asked = task();
     expect(asked).toMatchObject({ kind: 'keep', id: id(n) });
     model.kept(
       (asked as Extract<Task, { kind: 'keep' }>).epoch,
       time,
       id(n),
-      ok ? { ok } : { ok, message: 'full' },
+      ok ? { ok } : { ok, message: 'full', permanent },
     );
+  };
+  /** Moves on in poll steps listing `print`, until `ms` have passed. */
+  const listFor = (print: string, ms: number): void => {
+    for (let spent = 0; spent < ms; spent += LINK_TIMING.pollMs) {
+      const asked = task();
+      if (asked.kind === 'list') {
+        model.listed(asked.epoch, time, { kind: 'found', print });
+      }
+      time += LINK_TIMING.pollMs;
+    }
   };
   const wait = (ms: number): void => {
     time += ms;
   };
-  return { model, task, list, read, keep, wait, now: () => time };
+  return { model, task, list, read, keep, wait, listFor, now: () => time };
 }
 
 describe('the rules of a watched folder', () => {
@@ -108,12 +118,20 @@ describe('the rules of a watched folder', () => {
     expect(m.task().kind).toBe('wait');
   });
 
-  it('lists the problems of an unusable folder and keeps the versions', () => {
+  it('lists the problems of an unusable folder once it has stood so for two seconds, and keeps the versions', () => {
     const m = machine();
     m.list('a');
     m.wait(500);
     m.list('a');
     m.read('a', { kind: 'problems', lines: ['style.json: is missing'], omitted: 3 });
+    // A picture saved a moment before the style.json that names it is no error: not yet.
+    expect(m.model.snapshot().problems).toEqual([]);
+    m.wait(LINK_TIMING.problemsAfterMs - 500 - 1);
+    m.list('a');
+    expect(m.model.snapshot().problems).toEqual([]);
+    expect(m.task()).toEqual({ kind: 'wait', until: LINK_TIMING.problemsAfterMs });
+    m.wait(1);
+    m.task();
     const state = m.model.snapshot();
     expect(state.problems).toEqual(['style.json: is missing']);
     expect(state.omitted).toBe(3);
@@ -125,6 +143,30 @@ describe('the rules of a watched folder', () => {
     m.read('b', good(0));
     expect(m.model.snapshot().problems).toEqual([]);
     expect(m.model.snapshot().versions).toHaveLength(1);
+  });
+
+  it('does not tell the problems of a content that changed again before the two seconds', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', {
+      kind: 'problems',
+      lines: ['images/x.png: is not listed in style.json'],
+      omitted: 0,
+    });
+    // The style.json that names it is saved: a usable folder, and the error was never told.
+    m.wait(900);
+    m.list('b');
+    m.wait(500);
+    m.list('b');
+    m.read('b', good(1));
+    m.keep(1);
+    expect(m.model.snapshot().problems).toEqual([]);
+    m.wait(LINK_TIMING.problemsAfterMs * 2);
+    m.list('b');
+    expect(m.model.snapshot().problems).toEqual([]);
+    expect(m.model.snapshot().versions).toHaveLength(2);
   });
 
   it('waits for a file it cannot read, and lists it as an error only after five seconds', () => {
@@ -200,7 +242,7 @@ describe('the rules of a watched folder', () => {
     expect(shown).toBe(26);
   });
 
-  it('retries keeping a version every five seconds, and lists why', () => {
+  it('retries keeping a version after a wait that grows from five to sixty seconds, and lists why', () => {
     const m = machine();
     m.list('a');
     m.wait(500);
@@ -209,13 +251,51 @@ describe('the rules of a watched folder', () => {
     m.keep(1, false);
     expect(m.model.snapshot().problems).toEqual(['full']);
     expect(m.model.snapshot().versions).toHaveLength(1);
-    m.wait(LINK_TIMING.keepRetryMs - 1);
-    expect(m.task().kind).not.toBe('keep');
-    m.wait(1);
-    expect(m.task()).toMatchObject({ kind: 'keep', id: id(1) });
+    for (const waitMs of [5000, 10_000, 20_000, 40_000, 60_000, 60_000]) {
+      m.wait(waitMs - 1);
+      expect(m.task().kind).not.toBe('keep');
+      m.wait(1);
+      expect(m.task()).toMatchObject({ kind: 'keep', id: id(1) });
+      m.keep(1, false);
+    }
+    m.wait(60_000);
     m.keep(1);
     expect(m.model.snapshot().problems).toEqual([]);
     expect(m.model.snapshot().versions).toHaveLength(2);
+  });
+
+  it('does not try again to keep a content that can never be kept, until the content changes', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    m.keep(1, false, true);
+    expect(m.model.snapshot().problems).toEqual(['full']);
+    // Hours later, with the same content read again and again: no second try.
+    for (let i = 0; i < 20; i++) {
+      m.wait(10 * 60_000);
+      const asked = m.task();
+      if (asked.kind === 'read') m.read('a', good(1));
+      else m.list('a');
+      expect(m.task().kind).not.toBe('keep');
+    }
+    expect(m.model.snapshot().problems).toEqual(['full']);
+    // The content changes to another that can be kept: the line goes and a version is made.
+    m.wait(500);
+    m.list('b');
+    m.wait(500);
+    m.list('b');
+    m.read('b', good(2));
+    m.keep(2);
+    expect(m.model.snapshot().problems).toEqual([]);
+    // Back to the first content: tried once more, as the contents changed in between.
+    m.wait(500);
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    expect(m.task()).toMatchObject({ kind: 'keep', id: id(1) });
   });
 
   it('drops a version it could not keep when the folder turns bad meanwhile', () => {
@@ -233,6 +313,201 @@ describe('the rules of a watched folder', () => {
     m.wait(LINK_TIMING.keepRetryMs);
     expect(m.task().kind).not.toBe('keep');
     expect(m.model.snapshot().versions).toHaveLength(1);
+  });
+});
+
+describe('a folder that cannot be listed', () => {
+  const failed = { kind: 'failed' as const, message: 'The folder could not be listed (EBUSY).' };
+
+  /** Lists `listing` at the time the machine asks, then moves on half a second. */
+  function listAs(
+    m: ReturnType<typeof machine>,
+    listing: Parameters<LinkModel['listed']>[2],
+  ): void {
+    const asked = m.task();
+    if (asked.kind === 'list') m.model.listed(asked.epoch, m.now(), listing);
+    m.wait(LINK_TIMING.pollMs);
+  }
+
+  it('says so once it has lasted five seconds, and not before', () => {
+    const m = machine();
+    listAs(m, { kind: 'found', print: 'a' });
+    for (let i = 0; i < 9; i++) listAs(m, failed);
+    expect(m.model.snapshot().problems).toEqual([]);
+    listAs(m, failed);
+    listAs(m, failed);
+    expect(m.model.snapshot().problems).toEqual([failed.message]);
+  });
+
+  it('forgets the error when listing works again, whether or not the files changed', () => {
+    for (const print of ['a', 'other']) {
+      const m = machine();
+      // The folder was read and is known as 'a'.
+      m.list('a');
+      m.wait(500);
+      m.list('a');
+      m.read('a', good(0));
+      for (let i = 0; i < 14; i++) listAs(m, failed);
+      expect(m.model.snapshot().problems).toEqual([failed.message]);
+      // It lists again (as it was, or changed) and nothing else asks the error to go: it goes.
+      listAs(m, { kind: 'found', print });
+      expect(m.model.snapshot().problems).toEqual([]);
+      for (let i = 0; i < 100; i++) listAs(m, { kind: 'found', print });
+      expect(m.model.snapshot().problems).toEqual([]);
+    }
+  });
+});
+
+describe('the fresh read before a version is put back', () => {
+  function started(replace: boolean) {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    m.keep(1);
+    const start = m.model.beginUse(1);
+    if (start.kind !== 'reread') throw new Error('not started');
+    const unreadable: ReadOutcome = {
+      kind: 'unreadable',
+      message: 'The folder could not be read (EBUSY).',
+    };
+    return { m, epoch: start.epoch, unreadable, replace };
+  }
+
+  it('is tried again a few times, after a moment each, before the person is asked', () => {
+    const { m, epoch, unreadable } = started(false);
+    for (let tries = 0; tries < 3; tries++) {
+      expect(m.model.checked(epoch, m.now(), unreadable, false)).toEqual({ kind: 'again' });
+      // Not before the moment is over.
+      expect(m.task()).toEqual({ kind: 'wait', until: m.now() + LINK_TIMING.rereadRetryMs });
+      m.wait(LINK_TIMING.rereadRetryMs);
+      expect(m.task()).toEqual({ kind: 'reread', epoch });
+    }
+    expect(m.model.checked(epoch, m.now(), unreadable, false)).toEqual({ kind: 'unsaved' });
+  });
+
+  it('is read as it is when it can be read at a later try', () => {
+    const { m, epoch, unreadable } = started(false);
+    expect(m.model.checked(epoch, m.now(), unreadable, false)).toEqual({ kind: 'again' });
+    m.wait(LINK_TIMING.rereadRetryMs);
+    expect(m.model.checked(epoch, m.now(), good(1), false)).toMatchObject({ kind: 'write' });
+  });
+
+  it('writes nothing over a folder that cannot be read even when told to replace', () => {
+    const { m, epoch, unreadable } = started(true);
+    for (let tries = 0; tries < 3; tries++) {
+      m.model.checked(epoch, m.now(), unreadable, true);
+      m.wait(LINK_TIMING.rereadRetryMs);
+    }
+    expect(m.model.checked(epoch, m.now(), unreadable, true)).toEqual({
+      kind: 'failed',
+      message: 'The folder could not be read (EBUSY). Nothing was written.',
+    });
+    // Watching goes on: the folder is listed and read like any other change.
+    expect(m.task()).toMatchObject({ kind: 'list' });
+  });
+});
+
+describe('answers that were asked before something else began', () => {
+  it('are not applied: a listing asked before a pause, a write asked before a pause', () => {
+    const m = machine();
+    const asked = m.task() as Extract<Task, { kind: 'list' }>;
+    m.model.pause();
+    m.model.resume(m.now());
+    // Two alike listings would ask for a read if they were taken.
+    m.model.listed(asked.epoch, m.now(), { kind: 'found', print: 'x' });
+    m.wait(500);
+    m.model.listed(asked.epoch, m.now(), { kind: 'found', print: 'x' });
+    expect(m.task().kind).toBe('list');
+    // The listing of the same epoch is not taken while the machine is paused either.
+    const fresh = m.task() as Extract<Task, { kind: 'list' }>;
+    m.model.pause();
+    m.model.listed(fresh.epoch, m.now(), { kind: 'found', print: 'y' });
+    m.model.resume(m.now());
+    const current = (m.task() as Extract<Task, { kind: 'list' }>).epoch;
+    expect(current).toBeGreaterThan(fresh.epoch);
+    m.model.listed(current, m.now(), { kind: 'found', print: 'y' });
+    m.wait(500);
+    m.model.listed(current, m.now(), { kind: 'found', print: 'y' });
+    expect(m.task()).toMatchObject({ kind: 'read', print: 'y' });
+  });
+
+  it('are not applied to a version put back: the write of a stopped put-back changes no version', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    m.keep(1);
+    const start = m.model.beginUse(1);
+    if (start.kind !== 'reread') throw new Error('not started');
+    const check = m.model.checked(start.epoch, m.now(), good(1), false);
+    if (check.kind !== 'write') throw new Error('no write');
+    m.model.pause();
+    expect(m.model.usingEpoch(check.epoch)).toBe(false);
+    expect(m.model.wrote(check.epoch, m.now(), true)).toBe(false);
+    expect(m.model.snapshot().versions.map((version) => version.number)).toEqual([1, 2]);
+    // A machine that was stopped does not take the answer of a write either.
+    const stopped = machine();
+    stopped.list('a');
+    stopped.wait(500);
+    stopped.list('a');
+    stopped.read('a', good(1));
+    stopped.keep(1);
+    const begun = stopped.model.beginUse(1);
+    if (begun.kind !== 'reread') throw new Error('not started');
+    const toWrite = stopped.model.checked(begun.epoch, stopped.now(), good(1), false);
+    if (toWrite.kind !== 'write') throw new Error('no write');
+    stopped.model.stop();
+    expect(stopped.model.wrote(toWrite.epoch, stopped.now(), true)).toBe(false);
+    expect(stopped.model.snapshot().versions).toHaveLength(2);
+    // Nor to a later put-back of the same machine.
+    m.model.resume(m.now());
+    const again = m.model.beginUse(1);
+    if (again.kind !== 'reread') throw new Error('not started');
+    expect(m.model.wrote(check.epoch, m.now(), true)).toBe(false);
+    expect(m.model.snapshot().versions.map((version) => version.number)).toEqual([1, 2]);
+  });
+
+  it('are not applied after a pause when the pause was the only thing that changed the epoch', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    const read = m.task() as Extract<Task, { kind: 'read' }>;
+    m.model.pause();
+    m.model.resume(m.now());
+    m.model.readDone(read.epoch, m.now(), false, good(5), 'a', { kind: 'found', print: 'a' });
+    expect(m.model.snapshot().versions).toHaveLength(1);
+    expect(m.task()).toMatchObject({ kind: 'list' });
+  });
+});
+
+describe('the content of the newest version, read again', () => {
+  it('makes no version while an older version is the one shown, and shows the older one still', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    m.keep(1);
+    expect(m.model.show(1)).toBe(true);
+    // The read that follows each change, a few seconds later, finds the newest content again.
+    m.wait(LINK_TIMING.rereadMs);
+    const asked = m.task();
+    if (asked.kind === 'list') m.list('a');
+    m.wait(500);
+    if (m.task().kind === 'read') m.read('a', good(1));
+    for (let i = 0; i < 4; i++) {
+      m.wait(LINK_TIMING.rereadMs);
+      const next = m.task();
+      if (next.kind === 'list') m.list('a');
+      else if (next.kind === 'read') m.read('a', good(1));
+      expect(m.task().kind).not.toBe('keep');
+    }
+    expect(m.model.snapshot().versions.map((version) => version.number)).toEqual([1, 2]);
+    expect(m.model.snapshot().shown).toBe(1);
   });
 });
 
@@ -301,7 +576,6 @@ describe('what a person asks of a watched folder', () => {
     if (check.kind !== 'write') throw new Error('no write');
     m.model.wrote(check.epoch, m.now(), false);
     expect(m.model.snapshot().versions).toHaveLength(2);
-    expect(m.model.mode).toBe('watching');
     // The next thing is a listing, and then the folder is read, whatever it holds.
     expect(m.task()).toMatchObject({ kind: 'list' });
   });

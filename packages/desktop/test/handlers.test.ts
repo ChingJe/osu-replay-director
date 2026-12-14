@@ -689,6 +689,22 @@ describe('library files', () => {
     expect(mixed.ok ? 'ok' : mixed.error.code).toBe('NOT_FOUND');
   });
 
+  it('names the style folder channels that make, change or list files as refused while it moves, and the ones that only follow as not', () => {
+    for (const channel of [
+      'styleFolders.create',
+      'styleFolders.open',
+      'styleFolders.useVersion',
+      'styleFolders.saveAs',
+      'styleFolders.offer',
+      'styleFolders.drafts',
+    ] as const) {
+      expect(REFUSED_WHILE_MOVING, channel).toContain(channel);
+    }
+    for (const channel of ['styleFolders.follow', 'styleFolders.show', 'styleFolders.stop']) {
+      expect(REFUSED_WHILE_MOVING as readonly string[], channel).not.toContain(channel);
+    }
+  });
+
   it('refuses the channels that list or change the library while it moves', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});

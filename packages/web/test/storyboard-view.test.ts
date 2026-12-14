@@ -106,6 +106,16 @@ describe('StoryboardView', () => {
     expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([5, 6, 3, 2]);
   });
 
+  // osu!lazer shows a layer while `passing ? VisibleWhenPassing : VisibleWhenFailing`: Pass is
+  // visible only when passing, Fail only when failing, and Fail sits between Background and Pass.
+  it('draws the Fail layer in place of the Pass layer while the play is failing', () => {
+    const view = viewOf(EVERY_LAYER);
+    view.update(500, FRAME, 'narrow', 0, false);
+    expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([5, 4, 3, 2]);
+    view.update(500, FRAME, 'narrow', 0, true);
+    expect(drawn(view).map((sprite) => sprite.position.x)).toEqual([5, 6, 3, 2]);
+  });
+
   it('draws only the Overlay in front of the objects, and asks only for its pictures', () => {
     const view = viewOf(EVERY_LAYER, 64, 'front');
     view.update(500, FRAME, 'narrow', 0);
@@ -116,6 +126,9 @@ describe('StoryboardView', () => {
     const behind = new Set<string>();
     viewOf(EVERY_LAYER).picturesAt(500, behind);
     expect([...behind].sort()).toEqual(['l2.png', 'l3.png', 'l5.png', 'l6.png']);
+    const failing = new Set<string>();
+    viewOf(EVERY_LAYER).picturesAt(500, failing, false);
+    expect([...failing].sort()).toEqual(['l2.png', 'l3.png', 'l4.png', 'l5.png']);
   });
 
   it('asks for the pictures of what is alive, the frame of an animation by its time (250 ms into two frames of 100 ms that loop: the first)', () => {

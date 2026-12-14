@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
 import { LinkModel, MAX_VERSIONS } from '../src/style-folders/link-state.ts';
-import type { KeepResult, Listing } from '../src/style-folders/link-state.ts';
+import type { KeepResult, Listing, ReadOutcome } from '../src/style-folders/link-state.ts';
 import { LinkRunner } from '../src/style-folders/link-watch.ts';
 import type {
   FolderRead,
@@ -42,7 +42,7 @@ function deferred(): Deferred {
 }
 
 /** A made-up folder of one file, and what the real one does to the machine. */
-class FakeFolder implements LinkEnvironment<{ id: string }> {
+class FakeFolder implements LinkEnvironment<{ id: string }, string> {
   text = goodText(0);
   there = true;
   /** When the file was last written, as the disk keeps it. */
@@ -128,10 +128,24 @@ class FakeFolder implements LinkEnvironment<{ id: string }> {
     return { ok: true };
   }
 
-  async writeBack(id: string): Promise<WriteResult> {
+  /** What a fresh read before a put-back sees: the read, and the print as the proof. */
+  async reread(): Promise<{ outcome: ReadOutcome; proof: string | null }> {
+    const read = await this.read();
+    return {
+      outcome: read.outcome,
+      proof: read.outcome.kind === 'unreadable' ? null : this.print(),
+    };
+  }
+
+  async writeBack(id: string, proof: string, shouldStop: () => boolean): Promise<WriteResult> {
     await this.gate.promise;
+    if (shouldStop()) return { ok: false, reason: 'stopped' };
+    // A save after the fresh read is not written over.
+    if (proof !== this.print()) return { ok: false, reason: 'changed' };
     this.writes += 1;
-    if (this.writeFails) return { ok: false, message: 'style.json: could not be written' };
+    if (this.writeFails) {
+      return { ok: false, reason: 'failed', message: 'style.json: could not be written' };
+    }
     this.save(goodText(Number.parseInt(id.slice('draft-'.length, 'draft-'.length + 16), 16)));
     return { ok: true };
   }
@@ -279,8 +293,8 @@ async function run(seed: number): Promise<void> {
               expect(model.snapshot().shown).toBe(model.latest.number);
               expect(folder.writes).toBeGreaterThan(entry.writesBefore);
               picked = false;
-            } else if (outcome.status === 'unsaved') {
-              expect(replace).toBe(false);
+            } else if (outcome.status === 'unsaved' || outcome.status === 'gone') {
+              // Asked first, or the folder was saved to meanwhile, or it was paused: nothing written.
               expect(folder.writes).toBe(entry.writesBefore);
             }
             const at = asked.indexOf(entry);

@@ -19,19 +19,38 @@ export interface FolderRead<Payload> {
   payload: Payload | null;
 }
 
-/** The outcome of writing a version into the folder. */
-export type WriteResult = { ok: true } | { ok: false; message: string };
+/**
+ * The outcome of writing a version into the folder. `changed`: the folder held something the
+ * fresh read did not see, so nothing more was changed. `stopped`: the write was asked to stop
+ * before it changed anything.
+ */
+export type WriteResult =
+  | { ok: true }
+  | { ok: false; reason: 'changed' }
+  | { ok: false; reason: 'stopped' }
+  | { ok: false; reason: 'failed'; message: string };
 
-/** What the file system gives the machine. */
-export interface LinkEnvironment<Payload> {
+/**
+ * What the file system gives the machine. `Proof` is whatever the fresh read before a put-back
+ * saw of the folder, which the write is given back so that it can tell what changed since.
+ */
+export interface LinkEnvironment<Payload, Proof = unknown> {
   /** Lists the folder's files; never throws. */
   list(): Promise<Listing>;
   /** Reads and checks the folder; never throws. */
   read(): Promise<FolderRead<Payload>>;
   /** Keeps the version read as a draft; never throws. */
   keep(payload: Payload): Promise<KeepResult>;
-  /** Writes the version whose draft id is `id` into the folder; never throws. */
-  writeBack(id: string): Promise<WriteResult>;
+  /**
+   * Reads the folder afresh for a put-back, tries again when it changes under the read, and says
+   * what it saw (`proof` is null when it could not be read); never throws.
+   */
+  reread(): Promise<{ outcome: ReadOutcome; proof: Proof | null }>;
+  /**
+   * Writes the version whose draft id is `id` into the folder, unless that loses what the folder
+   * held beyond `proof`; `shouldStop` is asked before the first change; never throws.
+   */
+  writeBack(id: string, proof: Proof, shouldStop: () => boolean): Promise<WriteResult>;
   /** The draft ids of the versions listed now: the rest may be forgotten. */
   retain(ids: readonly string[]): void;
 }
@@ -43,7 +62,7 @@ export type UseResult =
   | { status: 'unsaved' }
   /** Writing failed; what is in the folder is read like any change. */
   | { status: 'failed'; message: string }
-  /** The link was paused or stopped meanwhile. */
+  /** The link was paused or stopped before anything was written. */
   | { status: 'gone' };
 
 /** What a step says about the next. */
@@ -60,14 +79,18 @@ interface UseWaiter {
   resolve(result: UseResult): void;
 }
 
-export class LinkRunner<Payload> {
+export class LinkRunner<Payload, Proof = unknown> {
   readonly #model: LinkModel;
-  readonly #env: LinkEnvironment<Payload>;
+  readonly #env: LinkEnvironment<Payload, Proof>;
   readonly #clock: () => number;
   readonly #changed: () => void;
   /** The checked files of the last good read, until they are kept. */
   #good: { id: string; payload: Payload } | null = null;
   #waiter: UseWaiter | null = null;
+  /** What the fresh read of a put-back saw, until the write that follows it. */
+  #proof: Proof | null = null;
+  /** Whether a write into the folder is under way: it is finished, not cut. */
+  #writing = false;
   #revision = 0;
 
   /**
@@ -76,7 +99,7 @@ export class LinkRunner<Payload> {
    */
   constructor(
     model: LinkModel,
-    env: LinkEnvironment<Payload>,
+    env: LinkEnvironment<Payload, Proof>,
     clock: () => number,
     changed: () => void,
   ) {
@@ -138,26 +161,39 @@ export class LinkRunner<Payload> {
         break;
       }
       case 'reread': {
-        const read = await this.#env.read();
-        const waiter = this.#waiter;
+        const read = await this.#env.reread();
         const check = this.#model.checked(
           task.epoch,
           this.#clock(),
           read.outcome,
-          waiter?.replace ?? false,
+          this.#waiter?.replace ?? false,
         );
-        if (check.kind === 'unsaved') this.#finish({ status: 'unsaved' });
+        if (check.kind === 'write') this.#proof = read.proof;
+        else if (check.kind === 'unsaved') this.#finish({ status: 'unsaved' });
+        else if (check.kind === 'failed')
+          this.#finish({ status: 'failed', message: check.message });
         else if (check.kind === 'gone') this.#finish({ status: 'gone' });
         break;
       }
       case 'write': {
-        const result = await this.#env.writeBack(task.id);
-        const applied = this.#model.wrote(task.epoch, this.#clock(), result.ok);
-        if (!applied) this.#finish({ status: 'gone' });
-        else
-          this.#finish(
-            result.ok ? { status: 'done' } : { status: 'failed', message: result.message },
+        const proof = this.#proof as Proof;
+        this.#writing = true;
+        let result: WriteResult;
+        try {
+          result = await this.#env.writeBack(
+            task.id,
+            proof,
+            () => !this.#model.usingEpoch(task.epoch),
           );
+        } finally {
+          this.#writing = false;
+        }
+        this.#model.wrote(task.epoch, this.#clock(), result.ok);
+        this.#proof = null;
+        if (result.ok) this.#finish({ status: 'done' });
+        else if (result.reason === 'changed') this.#finish({ status: 'unsaved' });
+        else if (result.reason === 'stopped') this.#finish({ status: 'gone' });
+        else this.#finish({ status: 'failed', message: result.message });
         break;
       }
     }
@@ -165,11 +201,17 @@ export class LinkRunner<Payload> {
     return { kind: 'now' };
   }
 
-  /** Keeps the files of a good read for the draft that may be made from them. */
+  /**
+   * Keeps the files of a good read for the draft that may be made from them, and only while that
+   * is a version not made yet: what is kept is dropped as soon as a read says otherwise.
+   */
   #remember(read: FolderRead<Payload>): void {
-    if (read.outcome.kind === 'good' && read.payload !== null) {
-      this.#good = { id: read.outcome.id, payload: read.payload };
-    }
+    this.#good =
+      read.outcome.kind === 'good' &&
+      read.payload !== null &&
+      read.outcome.id !== this.#model.latest.id
+        ? { id: read.outcome.id, payload: read.payload }
+        : null;
   }
 
   #finish(result: UseResult): void {
@@ -199,6 +241,7 @@ export class LinkRunner<Payload> {
     if (start.kind === 'refused')
       return Promise.resolve({ status: 'refused', reason: start.reason });
     this.#good = null;
+    this.#proof = null;
     this.#announce();
     return new Promise((resolve) => {
       this.#waiter = { replace, resolve };
@@ -207,8 +250,10 @@ export class LinkRunner<Payload> {
 
   pause(): void {
     this.#model.pause();
-    this.#finish({ status: 'gone' });
+    // A write that has begun is finished and answers for itself.
+    if (!this.#writing) this.#finish({ status: 'gone' });
     this.#good = null;
+    this.#proof = null;
     this.#announce();
   }
 
@@ -219,8 +264,9 @@ export class LinkRunner<Payload> {
 
   stop(): void {
     this.#model.stop();
-    this.#finish({ status: 'gone' });
+    if (!this.#writing) this.#finish({ status: 'gone' });
     this.#good = null;
+    this.#proof = null;
     this.#announce();
   }
 }

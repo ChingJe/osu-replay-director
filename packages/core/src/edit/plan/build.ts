@@ -96,6 +96,14 @@ export function planOfSelection(
           dim: clip.dim,
           frame: clip.frame,
           ...(clip.part === undefined ? {} : { part: clip.part }),
+          ...(clip.skinId === undefined
+            ? {}
+            : {
+                skin: {
+                  skinId: clip.skinId,
+                  ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? false,
+                },
+              }),
         };
       case 'playfield': {
         const session = replaySession(replayClipOrigin(clip, rate));

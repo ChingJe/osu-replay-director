@@ -54,9 +54,10 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * small combo's line came to draw itself smaller when too wide: only that style changed, its line
  * being a hugging group now. Recorded again when the made-up play of the states came to have the
  * beatmap's highest combo: only the info box combo, which writes it after the combo, changed. Recorded again when that
- * style's numbers came to be drawn smaller where they would run into its label: only it changed.
+ * style's numbers came to stand in a line of their own, drawn smaller where it would run into the
+ * label: only that style changed.
  */
-const PINNED_DIGEST = '44012f36c81e0282b752d7546ae1eae428187e608d2ce22ef86d8fb189f9c803';
+const PINNED_DIGEST = 'e302f373b4329e4efe865e9d521f50670819738968c853100a3d1336b6fac2d1';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

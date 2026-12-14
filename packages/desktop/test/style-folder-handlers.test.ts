@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/
 import os from 'node:os';
 import path from 'node:path';
 import type { StyleFolderState } from '@ord/core';
+import { BUILTIN_PACKS } from '@ord/core';
 import { newFolder } from '@ord/core/style-commands';
 import type { DraftStore, StyleLinkService, StylePackService } from '@ord/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -208,8 +209,14 @@ describe('the style folder handlers', () => {
       'schema',
       'style.json',
     ]);
-    expect(JSON.parse(await readFile(path.join(target, 'style.json'), 'utf-8')).id).toBe(
-      'mine:combo.arc',
+    const written = JSON.parse(await readFile(path.join(target, 'style.json'), 'utf-8')) as {
+      id: string;
+      name: string;
+    };
+    expect(written.id).toBe('mine:combo.arc');
+    // Not the built-in's own name: the style list would show two entries of one name.
+    expect(written.name).toBe(
+      `${BUILTIN_PACKS.find((p) => p.manifest.id === 'builtin:combo.arc')!.manifest.name} (copy)`,
     );
     expect(service.open).toHaveBeenCalledWith(target, 'combo');
   });
