@@ -90,6 +90,8 @@ function page() {
   const metaOf = (id: string): ProjectMeta => metas.get(id) ?? { ...META, name: `Version ${id}` };
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
+      // The style folders the open project is linked to: none, and not part of what these tests count.
+      if (channel.startsWith('styleFolders.')) return { ok: true, value: [] };
       calls.push({ channel, request });
       if (channel === 'projects.list') {
         return {

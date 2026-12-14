@@ -68,6 +68,7 @@ import type {
 import type { ProjectFile } from './file-host.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
+import { StyleLinks } from '../../project/style-links.ts';
 import { StudioState } from '../../project/studio-state.ts';
 import type { EditOutcome } from '../../project/studio-state.ts';
 
@@ -189,6 +190,8 @@ export class ProjectHost {
   /** What a clip put on a video that has none starts with: what a new project starts with. */
   private readonly startSeed: () => PlayfieldSeed;
   private readonly listeners = new Set<() => void>();
+  /** The style folders watched for this project: what they show is what the project is drawn in. */
+  readonly links = new StyleLinks(() => this.ident.id);
   /** What the studio's header knows of the project's file. */
   readonly file: ProjectFile = {
     id: () => this.ident.id,
@@ -257,7 +260,7 @@ export class ProjectHost {
       gone: (id) => this.markGone(id, writeStatusOf(id).unwritten),
       keep: () => this.keep(),
       keepOrphan: () => this.keepOrphan(),
-      changed: () => this.changed(),
+      changed: (switched) => this.changed(switched),
     });
     this.stopFiles = onProjectFile((event) => this.fileEvent(event));
     this.stopFlushing = onBeforeFlush(() => {
@@ -331,6 +334,7 @@ export class ProjectHost {
     this.stopFlushing();
     this.stopFiles();
     this.stopListing();
+    this.links.dispose();
     this.listeners.clear();
   }
 
@@ -340,7 +344,9 @@ export class ProjectHost {
     return () => this.listeners.delete(listener);
   }
 
-  private changed(): void {
+  /** `switched`: another version was opened in place of this one (its folders are not this one's). */
+  private changed(switched = false): void {
+    this.links.sync(!switched);
     for (const listener of this.listeners) listener();
   }
 
@@ -591,6 +597,8 @@ export class ProjectHost {
         }
       });
       this.current = state;
+      this.links.attach(state);
+      this.links.sync(false);
       this.noteShown(state);
       this.attachedLook = loadedWith;
       // A time line made again replaces one that could not be used: that file is set aside first.
@@ -761,6 +769,7 @@ export class ProjectHost {
     this.orphaned = false;
     // The first write makes the version: its id, name and time are fixed from here on.
     this.ident.id ??= newProjectId();
+    this.links.sync(true);
     const meta = this.metaOf(state.committed);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;

@@ -5,6 +5,14 @@
  * project, the inspector, the HUD) reads {@link currentStyles}, so a pack installed or removed
  * takes effect at once; the parts that keep a result of it compare the list (it is a new array
  * each time).
+ *
+ * The page also knows the drafts of the style folders it follows: ordinary packs made of the
+ * versions of a watched folder (`styleFolders.drafts`). They are drawn, exported and carried by
+ * layout presets like an installed pack, so {@link installedPacks} and the registry hold both
+ * (an installed pack wins where an id is in both); {@link isDraftStyle} tells them apart, for the
+ * picker and the removal of packs, which are for installed ones only. A draft never changes, so
+ * the page keeps one for as long as it runs, and lets go of its pictures and fonts when nothing
+ * draws from it (`retainPackResources`).
  */
 
 import { BUILTIN_PACKS, BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
@@ -12,28 +20,86 @@ import type { InstalledStylePack, StyleRegistry } from '@ord/core';
 import { retainPackResources } from './pack-resources.ts';
 import type { PackSource } from './pack-resources.ts';
 
+let installed: readonly InstalledStylePack[] = [];
+let drafts: readonly InstalledStylePack[] = [];
 let packs: readonly InstalledStylePack[] = [];
+/** The drafts whose pictures and fonts are kept while nothing draws from them: what the folders show now. */
+let held: ReadonlySet<string> = new Set();
 let registry: StyleRegistry = BUILTIN_STYLES;
 const listeners = new Set<() => void>();
+const installedListeners = new Set<() => void>();
 
-/** Replaces the list of installed packs; the registry is made again. */
-export function setInstalledPacks(next: readonly InstalledStylePack[]): void {
-  packs = next;
-  retainPackResources(new Set(next.map((pack) => pack.sha256)));
+/** Makes the list and the registry of the installed packs and the drafts the installed ones do not replace. */
+function rebuild(): void {
+  const taken = new Set(installed.map((pack) => pack.manifest.id));
+  packs = [...installed, ...drafts.filter((pack) => !taken.has(pack.manifest.id))];
+  retainPackResources(
+    new Set([
+      ...installed.map((pack) => pack.sha256),
+      ...drafts.filter((pack) => held.has(pack.manifest.id)).map((pack) => pack.sha256),
+    ]),
+  );
   registry = registryWithPacks(
     BUILTIN_STYLES,
-    next.map((pack) => packStyleDefinition(pack.manifest, pack.needs, pack.sha256)),
+    packs.map((pack) => packStyleDefinition(pack.manifest, pack.needs, pack.sha256)),
   );
   for (const listener of [...listeners]) listener();
 }
 
-/** Calls `listener` each time the list of installed packs is replaced; returns what stops it. */
+/** Replaces the list of installed packs; the registry is made again (the drafts stay). */
+export function setInstalledPacks(next: readonly InstalledStylePack[]): void {
+  installed = next;
+  rebuild();
+  for (const listener of [...installedListeners]) listener();
+}
+
+/** Names the drafts whose pictures and fonts are kept (the versions the style folders show now). */
+export function holdDrafts(ids: ReadonlySet<string>): void {
+  held = ids;
+}
+
+/**
+ * Adds drafts of style folders the page did not have yet (one it has is not added again). They
+ * are told to whoever is listening only when something is new.
+ */
+export function addDraftPacks(added: readonly InstalledStylePack[]): void {
+  const known = new Set(drafts.map((pack) => pack.manifest.id));
+  const fresh = added.filter((pack) => !known.has(pack.manifest.id));
+  if (fresh.length === 0) return;
+  drafts = [...drafts, ...fresh];
+  rebuild();
+}
+
+/** The ids of the drafts the page has (what `styleFolders.drafts` is told it has). */
+export function draftIds(): string[] {
+  return drafts.map((pack) => pack.manifest.id);
+}
+
+/** Whether `styleId` is a draft of a style folder: one the page has, and no installed pack's. */
+export function isDraftStyle(styleId: string): boolean {
+  return (
+    !installed.some((pack) => pack.manifest.id === styleId) &&
+    drafts.some((pack) => pack.manifest.id === styleId)
+  );
+}
+
+/**
+ * Calls `listener` each time the list of installed packs is replaced, not when a draft is added
+ * (what only the installed packs matter for, as the layout presets that use them); returns what
+ * stops it.
+ */
+export function onInstalledListChanged(listener: () => void): () => void {
+  installedListeners.add(listener);
+  return () => installedListeners.delete(listener);
+}
+
+/** Calls `listener` each time the packs the page can draw change (installed, or a draft added); returns what stops it. */
 export function onInstalledPacksChanged(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** The installed packs, by name. */
+/** The installed packs and the drafts of the style folders, by name. */
 export function installedPacks(): readonly InstalledStylePack[] {
   return packs;
 }
@@ -49,8 +115,8 @@ export function currentStyles(): StyleRegistry {
  * the id is no pack's (a skin style, an unknown id). Callers check the pack's type themselves.
  */
 export function packSourceOf(styleId: string): PackSource | undefined {
-  const installed = packs.find((entry) => entry.manifest.id === styleId);
-  if (installed !== undefined) return { sha256: installed.sha256, manifest: installed.manifest };
+  const known = packs.find((entry) => entry.manifest.id === styleId);
+  if (known !== undefined) return { sha256: known.sha256, manifest: known.manifest };
   const builtin = BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
   return builtin === undefined ? undefined : { sha256: null, manifest: builtin.manifest };
 }
