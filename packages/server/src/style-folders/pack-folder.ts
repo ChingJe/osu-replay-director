@@ -16,7 +16,7 @@ import type { FolderStyle } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
 import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
-import type { FolderPack, FolderProblem } from '../style-packs/folder.ts';
+import type { FolderProblem } from '../style-packs/folder.ts';
 import { MADE_BY, writeStyleArchive } from '../style-packs/write-archive.ts';
 import { checkStyleTarget } from './style-check.ts';
 
