@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
 import { until } from '../../../test-support/timing.ts';
+import type { EditTimeline, ElementClip, VideoClip } from '@ord/core/edit';
 import { lockedChange, putLookIn } from '../src/layout-presets/look-put-in.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
@@ -39,7 +40,7 @@ async function open(project = { id: 'p1' }) {
   await settle();
   const folder = other.state;
   links.adopt(folder);
-  const put = (label = 'New style folder') =>
+  const put = (label = 'New style folder', more: Partial<Parameters<typeof putLookIn>[0]> = {}) =>
     putLookIn({
       links,
       state,
@@ -47,8 +48,9 @@ async function open(project = { id: 'p1' }) {
       label,
       mark: links.here(),
       prefs: DEFAULT_PREFS as never,
+      ...more,
     });
-  return { other, state, links, folder, put, project };
+  return { other, mine, port, state, links, folder, put, project };
 }
 
 beforeEach(() => setInstalledPacks([]));
@@ -116,3 +118,118 @@ describe('putting a look in', () => {
     expect(lockedChange(timeline, { ...timeline, video: rest })).toBeNull();
   });
 });
+
+describe('what a step that puts a look in leaves alone, or does not wait for', () => {
+  it('stays, and with its link, when the main process cannot be told the version; it is told later', async () => {
+    const { other, port, state, links, put } = await open();
+    port.control.failApplied = true;
+    expect(await put()).toBe('done');
+    expect(state.undoLabel).toBe('New style folder');
+    expect(links.states()).toHaveLength(1);
+    expect(other.stopped).toEqual([]);
+    expect(other.told).toEqual([]);
+    // The state comes again: what was not told is told then.
+    port.control.failApplied = false;
+    port.emit(other.state);
+    await until(() => other.told.length === 1, { what: 'the version told' });
+    expect(other.told).toEqual([1]);
+    expect(other.toldGiven[0]).toEqual(expect.arrayContaining(['styles/combo', 'styles/pp']));
+    links.dispose();
+  });
+
+  it('makes no step and stops the link when the dialog was closed before it', async () => {
+    const { other, state, put } = await open();
+    const before = state.committed;
+    expect(await put('New style folder', { cancelled: () => true })).toBe('left');
+    expect(state.committed).toBe(before);
+    expect(other.stopped).toHaveLength(1);
+    expect(other.told).toEqual([]);
+  });
+
+  it('makes no step when the dialog was closed while the drafts loaded', async () => {
+    const { other, port, state, put } = await open();
+    const before = state.committed;
+    let release!: () => void;
+    port.control.holdDrafts = new Promise<void>((resolve) => (release = resolve));
+    let closed = false;
+    const answer = put('New style folder', { cancelled: () => closed });
+    closed = true;
+    release();
+    expect(await answer).toBe('left');
+    expect(state.committed).toBe(before);
+    expect(other.stopped).toHaveLength(1);
+  });
+
+  it('takes nothing away when the folder was made from the project as it is', async () => {
+    const { other, mine, state, put } = await open();
+    // A second combo clip on a track of its own, in a style the folder has no place for.
+    const { timeline } = state.committed;
+    const first = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'combo')!;
+    const second: ElementClip = {
+      ...structuredClone(first),
+      id: 'second',
+      styleId: 'builtin:combo.arc',
+    };
+    state.commit(
+      {
+        timeline: {
+          ...timeline,
+          video: [
+            ...timeline.video,
+            {
+              id: 'second-combo',
+              name: 'Second combo',
+              group: null,
+              locked: false,
+              kind: 'video',
+              disabled: false,
+              clips: [second as VideoClip],
+              transitions: [],
+            },
+          ],
+        } as EditTimeline,
+      },
+      'Add',
+    );
+    const before = state.committed;
+    const keep = new Map<string, string>(
+      ['styles/combo', 'styles/pp', 'cards/results', 'thumbnail'].map((place) => [
+        place,
+        mine.draft(place as 'styles/combo', 1),
+      ]),
+    );
+    expect(await put('New style folder', { keep })).toBe('done');
+    const after = state.committed;
+    // The same tracks and clips; only the styles of the folder's places are the folder's.
+    const back = new Map<string, string>(
+      ['styles/combo', 'styles/pp', 'cards/results', 'thumbnail'].map((place) => [
+        other.draft(place as 'styles/combo', 1),
+        mine.draft(place as 'styles/combo', 1),
+      ]),
+    );
+    const named = (project: typeof before) =>
+      // What a clip keeps for another style (`zKept…`) is never drawn: it is left out.
+      JSON.parse(JSON.stringify(project.timeline), (key, value: unknown) => {
+        if (/^zKept/.test(key)) return undefined;
+        return key === 'styleId' && typeof value === 'string' ? (back.get(value) ?? value) : value;
+      }) as unknown;
+    expect(named(after)).toEqual(named(before));
+    expect(after.timeline.video.map((track) => track.id)).toEqual(
+      before.timeline.video.map((track) => track.id),
+    );
+    const clips = after.timeline.video.flatMap((track) => track.clips) as ElementClip[];
+    expect(clips.find((clip) => clip.id === 'second')!.styleId).toBe('builtin:combo.arc');
+    expect(clips.find((clip) => clip.id === comboId(before))!.styleId).toBe(
+      other.draft('styles/combo', 1),
+    );
+    // The folder's own values are not put in: the person's 12 stays, not the folder's 33.
+    expect(comboOf(after).options.size).toBe(12);
+    expect(comboOf(after).theme.accent).toBe('#111111');
+    expect(state.undoLabel).toBe('New style folder');
+    expect(other.toldGiven[0]).toEqual(expect.arrayContaining(['styles/combo', 'styles/pp']));
+  });
+});
+
+const comboId = (project: ReturnType<typeof studioProjectIn>): string => comboOf(project).id;

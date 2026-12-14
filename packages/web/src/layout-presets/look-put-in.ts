@@ -10,10 +10,11 @@ import { CLASSIC_THEME, sameData } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
-import { lookPlanOf } from '../project/look-plan.ts';
+import { lookPlanOf, placesGivenBy } from '../project/look-plan.ts';
 import type { StudioProject } from '../project/project.ts';
 import { shownStyles } from '../project/style-link-states.ts';
 import type { ProjectMark, StyleLinks } from '../project/style-links.ts';
+import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import { LayoutPresetApplyError, projectFromParts } from './layout-preset-look.ts';
@@ -29,6 +30,18 @@ export function lockedChange(before: EditTimeline, after: EditTimeline): string 
     if (!track.locked) continue;
     const now = after.video.find((candidate) => candidate.id === track.id);
     if (now === undefined || !sameData(now, track)) return 'A track of the look is locked';
+  }
+  return null;
+}
+
+/** The reason a change of the styles of clips on a locked track is refused: one of `styles` is drawn there. */
+export function lockedStyles(timeline: EditTimeline, styles: ReadonlySet<string>): string | null {
+  for (const track of timeline.video) {
+    if (!track.locked) continue;
+    const drawn = track.clips.some(
+      (clip) => (clip.kind === 'element' || clip.kind === 'scene') && styles.has(clip.styleId),
+    );
+    if (drawn) return 'A track of the look is locked';
   }
   return null;
 }
@@ -93,15 +106,39 @@ export function lookPreview(
 }
 
 /**
+ * Why the step that puts the look of `parts` in the project of `state` would be refused (a
+ * locked track would change, a limit of the time line), else null. Nothing is changed.
+ */
+export function lookRefusal(
+  parts: Readonly<LayoutPresetParts>,
+  state: StudioState,
+  prefs: Prefs,
+): string | null {
+  try {
+    const made = lookChange(parts, state, prefs);
+    return lockedChange(state.committed.timeline, made.timeline ?? state.committed.timeline);
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/**
  * Puts the whole look the folder `folder` shows in the project of `state` as one step called
  * `label`: as applying a layout preset does (the elements of the time line by their tracks, the
  * cards, the new-card looks and the thumbnail), the styles drafts of the folder; then tells the
  * main process which version is in the project. The classic theme is not given the settings'
  * accent: the folder says what the theme is.
  *
- * `left` when the page was left for another project before the drafts were loaded (nothing is
- * changed, and the link is stopped); throws, having changed nothing, when the look cannot be put
- * in (a track is locked, the folder cannot be read, a limit of the time line).
+ * With `keep` (the folder was made from the project as it is: the id of the style each place had
+ * there) nothing of the project is taken away: only the clips, cards and the thumbnail drawn in
+ * those styles are drawn in the folder's copies, so the picture is the one there was, and the
+ * tracks and clips the folder cannot hold stay as they are.
+ *
+ * `left` when the page was left for another project or `cancelled` says so before the step was
+ * made (nothing is changed, and the link is stopped); throws, having changed nothing, when the
+ * look cannot be put in (a track is locked, the folder cannot be read, a limit of the time line).
+ * That the main process is told which version is in the project is not waited for to fail: what
+ * could not be told is told again later.
  */
 export async function putLookIn(input: {
   links: StyleLinks;
@@ -110,11 +147,13 @@ export async function putLookIn(input: {
   label: string;
   mark: ProjectMark;
   prefs: Prefs;
+  cancelled?: () => boolean;
+  keep?: ReadonlyMap<string, string>;
 }): Promise<LookIn> {
   const { links, state, label, mark } = input;
   const ids = Object.values(shownStyles(input.folder));
   const ready = await links.prepare(ids);
-  if (!links.isHere(mark)) {
+  if (!links.isHere(mark) || input.cancelled?.() === true) {
     await links.discard(input.folder.link);
     return 'left';
   }
@@ -122,11 +161,21 @@ export async function putLookIn(input: {
   const latest = links.states().find((known) => known.link === input.folder.link) ?? input.folder;
   const plan = lookPlanOf(latest, packOf);
   if (plan === null) throw new Error('The folder could not be read. Try again.');
-  const made = lookChange(plan.next, state, input.prefs);
-  const next = { ...state.committed, ...made };
+  let next: StudioProject;
+  if (input.keep === undefined) {
+    next = { ...state.committed, ...lookChange(plan.next, state, input.prefs) };
+  } else {
+    const drafts = shownStyles(latest);
+    const to = new Map<string, string>();
+    for (const [place, from] of input.keep) {
+      const draft = drafts[place];
+      if (draft !== undefined) to.set(from, draft);
+    }
+    next = swapProjectStyles(state.committed, (styleId) => to.get(styleId) ?? null);
+  }
   const refused = lockedChange(state.committed.timeline, next.timeline);
   if (refused !== null) throw new Error(refused);
   state.commit(changeOf(next), label);
-  await links.markApplied(latest.link, plan.number);
+  await links.markApplied(latest.link, plan.number, placesGivenBy(plan));
   return 'done';
 }

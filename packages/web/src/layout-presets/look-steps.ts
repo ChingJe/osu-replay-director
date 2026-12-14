@@ -7,7 +7,7 @@
 
 import type { StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
-import { lookInput, lookPlanOf } from '../project/look-plan.ts';
+import { lookInput, lookPlanOf, placesGivenBy } from '../project/look-plan.ts';
 import type { StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -29,18 +29,30 @@ export function applyFolderChanges(
   const latest = links.states().find((known) => known.link === folder.link) ?? folder;
   const plan = lookPlanOf(latest, packOf);
   if (plan === null) return 'The folder could not be read. Try again.';
-  const { project } = followLook(state.committed, lookInput(plan, 'replace', state));
-  if (project === state.committed) return null;
-  const refused = lockedChange(state.committed.timeline, project.timeline);
-  if (refused !== null) return refused;
-  state.commit(
-    { timeline: project.timeline, scenes: project.scenes, thumbnail: project.thumbnail },
-    'Apply folder changes',
-  );
+  const given = new Set(latest.applied?.given ?? []);
+  const { project } = followLook(state.committed, lookInput(plan, 'replace', state, given));
+  if (project !== state.committed) {
+    const refused = lockedChange(state.committed.timeline, project.timeline);
+    if (refused !== null) return refused;
+    state.commit(
+      { timeline: project.timeline, scenes: project.scenes, thumbnail: project.thumbnail },
+      'Apply folder changes',
+    );
+  }
+  // The tracks of this version are in the project now: none of them is ever given again.
+  const places = placesGivenBy(plan);
+  if (places.some((place) => !given.has(place))) {
+    void links.markApplied(latest.link, plan.number, places);
+  }
   return null;
 }
 
-/** Puts the styles `installed` gives in place of the versions of the folder, then stops watching it. */
+/**
+ * Puts the styles `installed` gives in place of the versions of the folder, then stops watching
+ * it. The folder is taken as the link is when the clips are changed, not as the row the person
+ * clicked was drawn: every clip of the family, in whatever version it is drawn, is given the
+ * installed style.
+ */
 export async function installedLook(
   links: StyleLinks,
   state: StudioState,
@@ -48,7 +60,8 @@ export async function installedLook(
   installed: ReadonlyMap<string, string>,
 ): Promise<boolean> {
   const to = new Map<string, string>();
-  for (const [place, ids] of Object.entries(folder.families)) {
+  const now = links.states().find((known) => known.link === folder.link) ?? folder;
+  for (const [place, ids] of Object.entries(now.families)) {
     const id = installed.get(place);
     if (id !== undefined) for (const family of ids) to.set(family, id);
   }
