@@ -54,15 +54,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason: LABEL_RUNS_IN,
   },
   {
-    pack: 'builtin:combo.box',
-    rule: 'squashed',
-    a: 'rest',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A combo and a highest combo of five digits each share the room beside the label; in the widest digits they are drawn at about half their size. No beatmap people play has such a combo, and with the real fonts the squeeze is above the least one.',
-  },
-  {
     pack: 'builtin:thumbnail.arc',
     rule: 'squashed',
     a: 'grade',
