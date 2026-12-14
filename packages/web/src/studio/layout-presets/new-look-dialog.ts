@@ -2,18 +2,33 @@
  * The dialog that makes a new look folder: choose what it starts from (a built-in layout preset,
  * one of the person's own, or the project as it looks now), see the project drawn in it and what
  * the folder cannot hold of it, and `Create folder` asks where to make the folder (a save dialog
- * of the system), writes it, watches it and puts the look in the project as one step. While the
- * dialog is open a start that is not the project is shown as an edit in progress: `Cancel`,
- * Escape and a click outside take that back and leave the project, its history and its saved
- * mark exactly as they were. An answer that comes after the dialog was closed or the project was
- * left is not used; its link is stopped. The dialog can always be closed.
+ * of the system), writes it, watches it and puts the look in the project as one step. It opens
+ * on the built-in layout preset the project is in when a folder holds all of it, otherwise on
+ * Arc. While the dialog is open a start that is not the project is shown as an edit in progress:
+ * `Cancel`, Escape and the cross take that back and leave the project, its history and its saved
+ * mark exactly as they were; closing at any moment before the step means no step and no link. A
+ * locked track, or anything else that would refuse the step, is told before a folder is written.
+ * `Create folder` is off from the click until it ended or failed. An answer that comes after the
+ * dialog was closed or the project was left is not used; its link is stopped. The dialog can
+ * always be closed.
+ *
+ * Starting from the project as it looks now takes nothing away: the folder's styles replace
+ * those the project's clips, cards and thumbnail are drawn in, and tracks and clips the folder
+ * cannot hold stay as they are. Any other start puts its look in as applying a layout preset does.
  */
 
-import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, builtinLayoutPresetById } from '@ord/core';
+import { styleIdsByRole, unheldSentence } from '@ord/core/style-folders';
 import type { LayoutPresetParts, LookSource, StoredLayoutPreset } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
-import { lookPartsOf, lookPreview, putLookIn } from '../../layout-presets/look-put-in.ts';
+import {
+  lockedStyles,
+  lookPartsOf,
+  lookPreview,
+  lookRefusal,
+  putLookIn,
+} from '../../layout-presets/look-put-in.ts';
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
@@ -23,6 +38,7 @@ import { openDialog } from '../../ui/dialog.ts';
 import { Select } from '../../ui/select.ts';
 import { showToast } from '../../ui/toast.ts';
 import { StartChoice } from './look-start-choice.ts';
+import type { Told } from './look-start-choice.ts';
 import { showPicture } from '../style/new-style-folder-dialog.ts';
 import { monitorPicture } from '../style/monitor-picture.ts';
 
@@ -39,6 +55,8 @@ export interface NewLookDialogInput {
 
 /** The value of the option for the project as it is. */
 const NOW = 'now';
+/** The built-in layout preset the dialog opens on when the project is in none that a folder holds whole. */
+const ARC = 'built-in:builtin:arc';
 /** What the values of the options for a built-in layout preset and one of the person's own start with. */
 const BUILT_IN = 'built-in:';
 const MINE = 'mine:';
@@ -46,10 +64,14 @@ const MINE = 'mine:';
 /** Opens the dialog; resolves when it has closed. */
 export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
   const { links, state } = input;
+  const inBuiltin = builtinLayoutPresetById(state.project.layoutPresetId);
+  const start = inBuiltin === undefined ? ARC : `${BUILT_IN}${inBuiltin.id}`;
   return new Promise((resolve) => {
     let closed = false;
-    /** Whether the answer for the choice shown has come: only then can the folder be made. */
+    /** Whether the answer for the choice shown has come and nothing refuses it: only then can the folder be made. */
     let ready = false;
+    /** Whether the folder is being made: from the click until it ended or failed. */
+    let creating = false;
     let stopPicture = (): void => {};
     let choice: StartChoice | null = null;
     const dialog = openDialog({
@@ -101,47 +123,68 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
         preset: newLayoutPreset('Project', parts, input.appVersion(), null),
       };
     };
-    const say = (lines: readonly string[], failed: boolean): void => {
+    const say = (told: Told): void => {
       unheld.replaceChildren();
-      if (lines.length === 0) {
-        if (!failed && ready) {
+      if (told.kind === 'unheld') {
+        if (told.lines.length > 0) {
+          unheld.append(
+            el('p', {
+              class: 'faint',
+              text: unheldSentence(told.lines),
+              attrs: { 'data-field': 'look-unheld-text' },
+            }),
+          );
+        } else if (ready) {
           unheld.append(el('p', { class: 'faint', text: 'The folder holds all of this look.' }));
         }
-        return;
+      } else if (told.kind === 'refused') {
+        unheld.append(
+          el('p', {
+            class: 'studio-problem',
+            text: `No folder is made: ${told.text}`,
+            attrs: { 'data-field': 'look-refusal', role: 'alert' },
+          }),
+        );
+      } else if (told.kind === 'failed') {
+        unheld.append(
+          el('p', {
+            class: 'studio-problem',
+            text: `The folder could not be checked: ${told.text}`,
+          }),
+        );
       }
-      unheld.append(
-        el('p', {
-          class: failed ? 'studio-problem' : 'faint',
-          text: failed ? 'The folder could not be checked:' : 'The folder cannot hold:',
-        }),
-        el(
-          'ul',
-          { class: 'studio-pack-errors' },
-          lines.map((line) => el('li', { text: line })),
-        ),
-      );
     };
+    /** Why the step that puts the look of the start `value` in would be refused; null when it would not. */
+    const refusalOf = (value: string, source: LookSource): string | null =>
+      source.kind === 'preset'
+        ? lockedStyles(state.committed.timeline, new Set(styleIdsByRole(source.preset).values()))
+        : lookRefusal(partsOf(value) ?? {}, state, input.prefs());
     choice = new StartChoice(
       {
         parts: (value) => (value === NOW ? null : partsOf(value)),
         preview: (parts) => state.preview(lookPreview(parts, state, input.prefs())),
         cancelPreview: () => void state.cancel(),
-        ask: async (value) =>
-          (await call('styleFolders.previewLook', { from: await sourceOf(value) })).unheld,
+        check: async (value) => {
+          const source = await sourceOf(value);
+          const { unheld: lines } = await call('styleFolders.previewLook', { from: source });
+          return { unheld: lines, refusal: refusalOf(value, source) };
+        },
         tell: say,
         ready: (value) => {
           ready = value;
-          create.disabled = !value;
+          create.disabled = creating || !value;
         },
+        chosen: (value) => select.setValue(value),
       },
-      NOW,
+      start,
+      start === ARC ? undefined : ARC,
     );
     const options = [
-      { value: NOW, label: 'This project as it looks now' },
       ...BUILTIN_LAYOUT_PRESETS.map((preset) => ({
         value: `${BUILT_IN}${preset.id}`,
         label: `Built-in · ${preset.name}`,
       })),
+      { value: NOW, label: 'This project as it looks now' },
       ...input.saved.map((entry) => ({
         value: `${MINE}${entry.id}`,
         label: `Mine · ${entry.layoutPreset.manifest.name}`,
@@ -151,18 +194,28 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
       label: 'Start from',
       name: 'look-start',
       options,
-      value: NOW,
+      value: start,
       onChange: (value) => choice?.choose(value),
     });
     create.addEventListener('click', () => {
+      if (creating || closed) return;
+      creating = true;
+      create.disabled = true;
+      select.disable('');
       // The project is the one the dialog was opened in.
       const mark = links.here();
-      create.disabled = true;
       void (async () => {
         try {
-          const answer = await call('styleFolders.createLook', {
-            from: await sourceOf(choice!.current),
-          });
+          const value = choice!.current;
+          const source = await sourceOf(value);
+          // What would refuse the step is found before a folder is written.
+          const refusal = refusalOf(value, source);
+          if (refusal !== null) {
+            ready = false;
+            say({ kind: 'refused', text: refusal });
+            return;
+          }
+          const answer = await call('styleFolders.createLook', { from: source });
           if (answer.status === 'cancelled') return;
           const link = answer.state.link;
           if (closed || !links.isHere(mark)) {
@@ -180,6 +233,8 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
               label: 'New style folder',
               mark,
               prefs: input.prefs(),
+              cancelled: () => closed,
+              ...(source.kind === 'preset' ? { keep: styleIdsByRole(source.preset) } : {}),
             });
             if (done === 'left') return;
           } catch (error) {
@@ -192,7 +247,11 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
         } catch (error) {
           showToast(describeError(error), 'error');
         } finally {
-          if (!closed) create.disabled = !ready;
+          creating = false;
+          if (!closed) {
+            select.disable(null);
+            create.disabled = !ready;
+          }
         }
       })();
     });
@@ -207,6 +266,6 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
       ]),
     );
     dialog.footer.append(cancel, create);
-    choice.choose(NOW);
+    choice.begin();
   });
 }

@@ -90,6 +90,8 @@ describe('a look the page follows', () => {
     expect(comboOf(state.committed).options.size).toBe(44);
     expect(ppOf(state.committed).options.size).toBe(30);
     expect(links.modified(LOOK_LINK).items).toEqual(['options.size']);
+    // By the studio's names: the element, then what differs.
+    expect(links.modified(LOOK_LINK).lines).toEqual(['Combo: size']);
     await save((s) => (s.layout.sizes = { 'styles/combo': 25, 'styles/pp': 25 }));
     expect(comboOf(state.committed).options.size).toBe(44);
     expect(ppOf(state.committed).options.size).toBe(25);
