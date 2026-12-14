@@ -417,7 +417,7 @@ describe('what the page applied last', () => {
     service.follow(project, false);
     const first = await link(project);
     expect(first.applied).toBeNull();
-    const told = await service.applied(first.link, 1);
+    const told = await service.applied(first.link, 1, []);
     expect(told.applied).toMatchObject({ number: 1, sha256: first.versions[0]!.layout });
     expect(told.applied!.layout).toBe(first.shownLayout);
     // A newer version does not change it, and it is kept when the version leaves the list.
@@ -449,20 +449,22 @@ describe('what the page applied last', () => {
     await makeLook();
     service.follow(project, false);
     const first = await link(project);
-    await expect(service.applied(first.link, 7)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(service.applied(first.link, 7, [])).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await service.stop(first.link);
     await rm(folder(), { recursive: true });
     await writeStyleFiles(folder(), comboManifest(1));
     const one = await service.open(folder(), 'combo');
     if (one.status !== 'linked') throw new Error(`not linked: ${JSON.stringify(one)}`);
-    await expect(service.applied(one.state.link, 1)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(service.applied(one.state.link, 1, [])).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
   });
 
   it('goes with the project when its file gets an id, and is cleaned when the project is gone', async () => {
     await makeLook();
     service.follow(null, false);
     const first = await link(null);
-    await service.applied(first.link, 1);
+    await service.applied(first.link, 1, []);
     // A draft project has no record; its file got an id, and the record is made for it.
     expect(await exists(path.join(library(), 'applied'))).toBe(false);
     service.follow(project, true);
@@ -500,7 +502,7 @@ describe('what the page applied last', () => {
     await makeLook();
     service.follow(project, false);
     const first = await link(project);
-    await service.applied(first.link, 1);
+    await service.applied(first.link, 1, []);
     const [name] = await readdir(path.join(library(), 'applied'));
     const projects = path.join(root, 'library', 'projects');
     await mkdir(projects, { recursive: true });
@@ -577,7 +579,7 @@ describe('making a look folder from a layout preset', () => {
     const preset = builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!);
     preset.parts.cursor = { visible: true } as never;
     const prepared = await prepareLookFolder(preset, source);
-    expect(prepared.unheld.join('\n')).toContain('"cursor"');
+    expect(prepared.unheld).toContain('the cursor');
   });
 });
 
@@ -645,13 +647,70 @@ describe('a layout.json that begins with a byte order mark', () => {
     await markedLook();
     service.follow(project, false);
     const first = await link(project);
-    const told = await service.applied(first.link, 1);
+    const told = await service.applied(first.link, 1, []);
     expect(told.applied).toMatchObject({ number: 1, sha256: newest(first).layout });
     await service.close();
     service = newService();
     service.follow(project, false);
     const again = await link(project);
     expect(again.applied).toMatchObject({ number: 1, layout: first.shownLayout });
+  });
+});
+
+describe('what the page applied last, after the program was closed', () => {
+  const project = 'abcdef123456';
+
+  it('names the drafts of that version in the family, and the places given, in a later run', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const oldDrafts = first.versions[0]!.styles;
+    await service.applied(first.link, 1, ['styles/combo']);
+    // The folder is edited while the program is closed: one of its styles and the layout change.
+    await service.close();
+    const file = path.join(folder(), 'styles', 'pp', 'style.json');
+    const manifest = JSON.parse(await readFile(file, 'utf-8')) as Record<string, unknown>;
+    manifest.version = '9.0.0';
+    await writeFile(file, JSON.stringify(manifest, null, 2));
+    service = newService();
+    service.follow(project, false);
+    const again = await link(project);
+    const now = again.versions.at(-1)!.styles;
+    expect(now['styles/pp']).not.toBe(oldDrafts['styles/pp']);
+    // Clips drawn in the version of the last run are the link's: both ids are in the family.
+    expect(again.families['styles/pp']).toEqual(
+      expect.arrayContaining([oldDrafts['styles/pp'], now['styles/pp']]),
+    );
+    expect(again.families['styles/combo']).toContain(oldDrafts['styles/combo']);
+    expect(again.applied).toMatchObject({ styles: oldDrafts, given: ['styles/combo'] });
+  });
+
+  it('only adds to the places given, whatever order the calls come in', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    await service.applied(first.link, 1, ['styles/combo', 'styles/pp']);
+    const later = await service.applied(first.link, 1, ['thumbnail']);
+    expect(later.applied!.given.sort()).toEqual(['styles/combo', 'styles/pp', 'thumbnail']);
+    const [name] = await readdir(path.join(library(), 'applied'));
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text)).toMatchObject({ given: expect.arrayContaining(['thumbnail']) });
+  });
+
+  it('takes a record without the styles for none', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    await service.applied(first.link, 1, []);
+    const [name] = await readdir(path.join(library(), 'applied'));
+    const file = path.join(library(), 'applied', name!);
+    const record = JSON.parse(await readFile(file, 'utf-8')) as Record<string, unknown>;
+    delete record.styles;
+    await writeFile(file, JSON.stringify(record));
+    await service.close();
+    service = newService();
+    service.follow(project, false);
+    expect((await link(project)).applied).toBeNull();
   });
 });
 
@@ -721,7 +780,9 @@ describe('saving the layout of a look', () => {
     track.clips[0]!.styleId = foreign;
     const answer = await service.saveLayout(first.link, preset, false);
     if (answer.status !== 'saved') throw new Error(answer.status);
-    expect(answer.unheld.join('\n')).toContain(foreign);
+    // Told by what it is, not by its id.
+    expect(answer.unheld.join('\n')).not.toContain(foreign);
+    expect(answer.unheld.join('\n')).toMatch(/not built in|the style of Combo/);
   });
 });
 
@@ -737,7 +798,7 @@ describe('what the page applied last, of which version', () => {
     manifest.version = '9.0.0';
     await writeFile(file, JSON.stringify(manifest, null, 2));
     await reach(() => latest(first.link).versions.length === 2, 'the second version');
-    await service.applied(first.link, 1);
+    await service.applied(first.link, 1, []);
     const [name] = await readdir(path.join(library(), 'applied'));
     const record = JSON.parse(await readFile(path.join(library(), 'applied', name!), 'utf-8')) as {
       drafts: string[];
@@ -766,7 +827,7 @@ describe('what the page applied last, of which version', () => {
     });
     service.follow(null, false);
     const first = await link(null);
-    await service.applied(first.link, 1);
+    await service.applied(first.link, 1, []);
     // The project got its file while the library moves.
     service.follow(project, true);
     for (let i = 0; i < 10; i++) clock.advance(600);

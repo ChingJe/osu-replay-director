@@ -1,15 +1,14 @@
 /**
  * The Layouts tab of the studio's library: whole looks in one click. The built-in layout presets
- * come first, then the user's (kept in the library, each with a thumbnail of its tracks, its
- * name, when it was saved and by whom, and a menu to rename, duplicate, export or delete it). The
- * look can be saved as a new layout preset, and `.ordlayout` files imported (picked, or dropped
- * on the library), with a preview before anything is written.
+ * come first, then the user's (each with a thumbnail of its tracks, its name, when it was saved
+ * and by whom, and a menu to rename, duplicate, export or delete it), then the style folders the
+ * project follows (see `look-folders.ts`). The look can be saved as a new layout preset, and
+ * `.ordlayout` files imported (picked, or dropped on the library), with a preview first.
  *
- * A project made with a layout preset shows "Modified" once its look differs from that layout
- * preset, and a box (see `layouts-modified.ts`) lists what changed, to save it to the layout
- * preset, save it as a new one, or go back. A layout preset is only a starting point: the project
- * keeps its own look, so deleting the layout preset changes nothing in it; the tab then says the
- * layout preset is gone and saving offers a new one.
+ * A project made with a layout preset shows "Modified" once its look differs from it, and a box
+ * (see `layouts-modified.ts`) lists what changed, to save it to the layout preset, save it as a
+ * new one, or go back. A layout preset is only a starting point: deleting it changes nothing in
+ * the project; the tab then says it is gone and saving offers a new one.
  */
 
 import {
@@ -17,14 +16,11 @@ import {
   builtinLayoutPresetById,
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_PARTS,
-  layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
-import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed, timelineStructure } from '@ord/core/edit';
 import type {
   LayoutPreset,
   LayoutPresetAsset,
-  LayoutPresetChange,
   LayoutPresetImportPreview,
   LayoutPresetParts,
   SkinInfo,
@@ -45,20 +41,16 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../../layout-presets-ui/layout-preset-dialogs.ts';
-import { layoutPresetIdOf, layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
+import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
-import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
 import {
-  currentParts,
   newLayoutPreset,
-  partsAsApplied,
   prefsFromParts,
   skinFromParts,
   withSkinGiven,
   layoutPresetSavedTo,
   followingSaved,
   projectFromParts,
-  rulesBaseOf,
   LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
 import { chooseLookToSave } from '../../layout-presets-ui/save-look.ts';
@@ -77,6 +69,8 @@ import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
+import { LayoutsLook } from './layouts-look.ts';
+import { LookFolders } from './look-folders.ts';
 import { layoutThumb } from './thumbs.ts';
 
 export interface LayoutsTabConfig {
@@ -97,35 +91,39 @@ export class LayoutsTab {
   private readonly config: LayoutsTabConfig;
   private readonly stopLayoutPresets: () => void;
   private readonly stopStart: () => void;
+  private readonly folders: LookFolders;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
-  /** The changes last worked out, and what from. */
-  private lastChanges: {
-    project: object;
-    /** The parts the look is compared with (a built-in preset's, or a saved layout preset's). */
-    saved: LayoutPresetParts;
-    skins: readonly SkinInfo[];
-    prefs: string;
-    changes: LayoutPresetChange[];
-  } | null = null;
+  private readonly look: LayoutsLook;
 
   constructor(config: LayoutsTabConfig) {
     this.config = config;
+    this.look = new LayoutsLook({
+      state: config.state,
+      layoutPresets: config.layoutPresets,
+      prefs: () => config.prefs(),
+      skins: () => this.skins,
+    });
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
-    // The row that new projects start from carries a mark: drawn again when it changes, also in
-    // the settings.
+    // The row that new projects start from carries a mark: drawn again when it changes.
     this.stopStart = onStartLayoutPresetChanged(() => config.changed());
     this.skinsRead = this.readSkins();
+    this.folders = new LookFolders({
+      ...config,
+      parts: () => this.skinsRead.then(() => this.look.nowParts()),
+      appVersion: () => this.appVersion,
+    });
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
       () => {},
     );
   }
 
-  /** Stops following the layout preset library. */
+  /** Stops following the libraries. */
   dispose(): void {
     this.stopLayoutPresets();
     this.stopStart();
+    this.folders.dispose();
   }
 
   /** The first reading of the library's skins: what a layout preset is saved after, to name the skins of the clips' mod icons. */
@@ -136,115 +134,30 @@ export class LayoutsTab {
       this.skins = await call('library.listSkins', {});
       this.config.changed();
     } catch {
-      // Without the list, a new layout preset is saved without a skin until it can be read (saving to
-      // a layout preset keeps the skin it has).
+      // Without the list, a new layout preset is saved without a skin until it can be read.
     }
   }
 
-  /**
-   * The parts of the look as it is now. The time line rules are read back against the layout
-   * preset the project is made with (see `rulesBaseOf`), so what the project cannot say is saved,
-   * and compared, as that layout preset has it.
-   */
-  private nowParts(): LayoutPresetParts {
-    const { project } = this.config.state;
-    const prefs = this.config.prefs();
-    const { facts, frameMs } = this.config.state.editContext();
-    // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
-    // gameplay switches are saved from).
-    const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
-    const skin = this.skins.find((entry) => entry.id === skinId);
-    return currentParts({
-      project,
-      prefs,
-      skinName: skin?.name ?? null,
-      skinNameOf: (id) => this.skins.find((entry) => entry.id === id)?.name ?? null,
-      rules: {
-        base: rulesBaseOf(project, this.config.layoutPresets, prefs),
-        failed: facts.play.failTime !== null,
-      },
-      frameMs,
-    });
+  /** The layout preset's parts the project is now in (see `LayoutsLook.nowParts`). */
+  nowParts(): ReturnType<LayoutsLook['nowParts']> {
+    return this.look.nowParts();
   }
 
-  /**
-   * What the look changed of `saved` (the parts of a built-in preset or a saved layout preset):
-   * asked for on every redraw (a drag redraws each frame), worked out again only when the project,
-   * the parts, the skins or the settings changed.
-   */
-  private changesOf(saved: LayoutPresetParts): LayoutPresetChange[] {
-    const { project } = this.config.state;
-    const prefs = JSON.stringify(this.config.prefs());
-    const last = this.lastChanges;
-    if (
-      last !== null &&
-      last.project === project &&
-      last.saved === saved &&
-      last.skins === this.skins &&
-      last.prefs === prefs
-    ) {
-      return last.changes;
-    }
-    const changes = layoutPresetChanges(
-      partsAsApplied(saved, this.config.prefs()),
-      this.nowParts(),
-      {
-        structure: timelineStructure(project.timeline),
-        frameMs: this.config.state.editContext().frameMs,
-        timeline: project.timeline,
-        skinFallback: savedSkinFallback(saved, project.timeline, this.skins),
-        styles: this.config.state.editContext().styles,
-      },
-    );
-    this.lastChanges = { project, saved, skins: this.skins, prefs, changes };
-    return changes;
-  }
-
-  /** The layout preset the project was made with, and what changed since; null when none. */
-  private applied(): { stored: StoredLayoutPreset; changes: LayoutPresetChange[] } | null {
-    const { project } = this.config.state;
-    const stored = this.config.layoutPresets.find(project.layoutPresetId);
-    if (stored === null) return null;
-    return { stored, changes: this.changesOf(stored.layoutPreset.parts) };
-  }
-
-  /**
-   * Whether the layout preset the project was made with is not in the library (deleted, or not
-   * readable), once the library was read: until then it is not known.
-   */
-  private layoutPresetGone(): boolean {
-    const { layoutPresetId } = this.config.state.project;
-    const { layoutPresets } = this.config;
-    return (
-      layoutPresetIdOf(layoutPresetId) !== null &&
-      layoutPresets.loaded &&
-      layoutPresets.find(layoutPresetId) === null
-    );
+  /** The stored layout preset the project was last put in and what differs from it, or null. */
+  applied(): ReturnType<LayoutsLook['applied']> {
+    return this.look.applied();
   }
 
   /** The name of the built-in or saved layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; modified: boolean } {
-    const { layoutPresetId } = this.config.state.project;
-    if (this.layoutPresetGone()) return { name: 'Layout preset not available', modified: false };
-    const applied = this.applied();
-    if (applied !== null) {
-      return {
-        name: applied.stored.layoutPreset.manifest.name,
-        modified: applied.changes.length > 0,
-      };
-    }
-    const builtin = builtinLayoutPresetById(layoutPresetId);
-    return {
-      name: builtin?.name ?? null,
-      modified: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
-    };
+    return this.look.status();
   }
 
   render(): HTMLElement[] {
     const { state, layoutPresets } = this.config;
     const { layoutPresetId } = state.project;
-    const applied = this.applied();
-    const { modified } = this.status();
+    const applied = this.look.applied();
+    const { modified } = this.look.status();
     const startId = selectedLayoutPreset()?.id ?? null;
     const row = (
       id: string,
@@ -339,7 +252,7 @@ export class LayoutsTab {
           : null;
     const { bins } = this.config;
     const builtin = builtinLayoutPresetById(layoutPresetId);
-    const builtinChanges = builtin === undefined ? [] : this.changesOf(builtin.parts);
+    const builtinChanges = builtin === undefined ? [] : this.look.changesOf(builtin.parts);
     const modifiedFrom =
       applied !== null && applied.changes.length > 0
         ? {
@@ -361,7 +274,7 @@ export class LayoutsTab {
             }
           : null;
     return [
-      ...(this.layoutPresetGone()
+      ...(this.look.layoutPresetGone()
         ? [unavailableBox({ saveAsNew: () => void this.saveAsNew() })]
         : []),
       ...(modifiedFrom === null ? [] : [modifiedBox(modifiedFrom.look, modifiedFrom.actions)]),
@@ -372,6 +285,7 @@ export class LayoutsTab {
         save,
         importButton,
       ]),
+      ...this.folders.render(),
     ];
   }
 
@@ -604,7 +518,7 @@ export class LayoutsTab {
       // The names of the skins come from the list: saved before it is read, the clips would lose them.
       await this.skinsRead;
       const chosen = await chooseLookToSave({
-        now: this.nowParts(),
+        now: this.look.nowParts(),
         appVersion: this.appVersion,
         replaces: (name) => layoutPresets.findByName(name) !== null,
       });
@@ -670,7 +584,7 @@ export class LayoutsTab {
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
       await this.skinsRead;
-      const now = this.nowParts();
+      const now = this.look.nowParts();
       const layoutPreset = layoutPresetSavedTo(
         stored.layoutPreset,
         now,

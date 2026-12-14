@@ -14,17 +14,23 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { isProjectId } from '@ord/core';
+import { draftHashOf, isProjectId } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 
 /** The folder of the records, inside the folder of drafts. */
 const APPLIED_FOLDER = 'applied';
 
-/** The version of a look that the page applied last, and the text of its `layout.json`. */
+/**
+ * The version of a look that the page applied last: the text of its `layout.json`, the draft id
+ * of each place it was made of, and the places the link has given the project a track for (a
+ * link gives the track of a place once only, also after the program was closed).
+ */
 export interface AppliedLook {
   number: number;
   sha256: string;
   layout: string;
+  styles: Record<string, string>;
+  given: string[];
 }
 
 /** What a record holds: the version applied, and the drafts (16 hex digits of each id) it was made of. */
@@ -49,19 +55,40 @@ export function appliedFileParts(name: string): { folder: string; project: strin
   return match === null ? null : { folder: match[1]!, project: match[2]! };
 }
 
+/** Whether `value` is the name of a place of a look folder (`styles/combo`, `cards/results`, `thumbnail`). */
+const isPlace = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= 64 && !/[\\:]/.test(value);
+
+/** Whether `value` is the id of a draft. */
+const isDraftId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 128 && draftHashOf(value) !== null;
+
 /** The shape of a record read from a file: anything else is no record. */
 function recordOf(value: unknown): AppliedRecord | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { number, sha256, layout, drafts } = value as Record<string, unknown>;
+  const { number, sha256, layout, drafts, styles, given } = value as Record<string, unknown>;
   if (!Number.isSafeInteger(number) || (number as number) < 1) return null;
   if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) return null;
   if (typeof layout !== 'string' || layout.length > 1024 * 1024) return null;
   if (!Array.isArray(drafts) || drafts.length > 64) return null;
   if (!drafts.every((hash) => typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash))) return null;
+  if (typeof styles !== 'object' || styles === null || Array.isArray(styles)) return null;
+  const places = Object.entries(styles);
+  if (places.length > 64 || !places.every(([place, id]) => isPlace(place) && isDraftId(id))) {
+    return null;
+  }
+  if (!Array.isArray(given) || given.length > 64 || !given.every(isPlace)) return null;
   // The hash is of the bytes of layout.json, which may have begun with a byte order mark the text lacks.
   const hashOf = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex');
   if (hashOf(layout) !== sha256 && hashOf(`\uFEFF${layout}`) !== sha256) return null;
-  return { number: number as number, sha256, layout, drafts: drafts as string[] };
+  return {
+    number: number as number,
+    sha256,
+    layout,
+    drafts: drafts as string[],
+    styles: styles as Record<string, string>,
+    given: given as string[],
+  };
 }
 
 /** Parses the text of a record's file; null when it is none. */

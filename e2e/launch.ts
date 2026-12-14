@@ -102,8 +102,11 @@ export interface LaunchedApp {
   /** Console errors matching this are expected and not collected. */
   ignoreConsole: ((message: ConsoleMessage) => boolean) | null;
   close(): Promise<void>;
-  /** Quits the app and starts it again on the same folders (what it saved is kept). */
-  restart(): Promise<LaunchedApp>;
+  /**
+   * Quits the app and starts it again on the same folders (what it saved is kept); `between` runs
+   * while the app is closed (to change a file it watches).
+   */
+  restart(between?: () => Promise<void>): Promise<LaunchedApp>;
 }
 
 /**
@@ -289,9 +292,10 @@ async function start(
       await closeOrKill(app);
       await rm(tempDir, { recursive: true, force: true });
     },
-    async restart() {
+    async restart(between) {
       // Already closed when the test closed the window itself.
       await closeOrKill(app);
+      await between?.();
       return start(tempDir, env, extraArgs);
     },
   };

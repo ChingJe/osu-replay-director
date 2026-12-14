@@ -134,6 +134,18 @@ own edits. Drafts are known to the page as packs (`render/pack/installed-packs.t
 thumbnails, exports and layout presets draw and carry them like any installed pack; the file of
 a project never holds more than a style id and option values.
 
+A folder of a whole look (a `layout.json` and a folder of styles) is followed the same way, and
+its values are merged too (`edit/look-follow.ts`, with `project/look-plan.ts` and
+`project/style-link-apply.ts` on the page's side). The styles of the folder's family are drawn in
+the version shown on any track; the values of `layout.json` (options, theme, place and size) are
+merged three ways only into the clips the layout has a place for: against the version applied
+last (kept by the main process for each folder and project, and told by the page with
+`styleFolders.applied`), an item the person left as that version gave it takes the new value, and
+one they changed stays theirs and is listed as modified. Each state of the history is merged on
+its own, so a new version is no step of it, and a clip merged once is not merged again for the
+other steps that share it. The person's own steps on a look (`layout-presets/look-put-in.ts`,
+`layout-presets/look-steps.ts`) are steps of the history and refuse a locked track.
+
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
 `messages.ts`, ...) are shared by every folder and import none.

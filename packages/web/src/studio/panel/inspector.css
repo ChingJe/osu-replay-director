@@ -582,6 +582,31 @@
 .studio-folder .studio-actions {
   padding: 0;
 }
+/* What the studio changed from the folder: the badge, then the names of the values, wrapping. */
+.studio-folder__modified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+.studio-folder__changes {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+/* A button whose action is under way: it stays where it is, says so, and does nothing when clicked again. */
+.studio-folder .btn.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* In the Layouts tab the rows are boxed like the layout presets are. */
+.studio-folder--look {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+}
 
 /* The dialog that makes a style folder: where it starts from, and the picture of the clips in it. */
 .studio-folder-dialog {
@@ -594,6 +619,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+.studio-folder-dialog__unheld {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
 }
 .studio-folder-dialog__picture {
   display: block;

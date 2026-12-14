@@ -47,6 +47,7 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import { FOLDER_STYLE, STYLE_FOLDER_FORMAT, STYLE_FOLDER_FORMAT_VERSION } from './layout-file.ts';
 import type { FolderElement, FolderStyleChoice, LayoutFile } from './layout-file.ts';
 import { LOOK_ELEMENT_TYPES, roleFolder } from './names.ts';
+import { elementName, extrasPhrase, nameList, partsPhrase, sceneName } from './unheld-names.ts';
 import type { FolderRole, LookElementType } from './names.ts';
 
 /** A style held in a look folder, as far as making a preset needs it. */
@@ -383,18 +384,19 @@ function heldByRole(
   return styles;
 }
 
-/** Describes what of `preset` the folder `layout` does not give back. */
+/**
+ * Describes what of `preset` the folder `layout` does not give back: short phrases that name the
+ * elements, cards and parts as the studio does, grouped by kind of loss (see `unheld-names.ts`).
+ */
 function whatIsLost(
   preset: Readonly<LayoutPreset>,
   layout: LayoutFile,
   held: ReadonlyMap<string, FolderStyle>,
 ): string[] {
   const lost: string[] = [];
-  for (const part of ['timeline', 'skin', 'cursor', 'export', 'youtube', 'theme'] as const) {
-    if (preset.parts[part] !== undefined) {
-      lost.push(`The "${part}" part of the layout preset has no place in a style folder.`);
-    }
-  }
+  const parts = (['timeline', 'skin', 'cursor', 'export', 'youtube', 'theme'] as const).filter(
+    (part) => preset.parts[part] !== undefined,
+  );
   // A style that is not built in has its files in a folder of its own, which this comparison
   // does not have: the rest of the comparison cannot be made, and that is said.
   const foreign = [
@@ -409,13 +411,13 @@ function whatIsLost(
     (id, index, all) =>
       BUILTIN_STYLES.get(id) === undefined && !held.has(id) && all.indexOf(id) === index,
   );
-  for (const id of foreign) {
-    lost.push(`The style "${id}" is not built in, so its files have to be put in the folder.`);
-  }
   if (foreign.length > 0) {
     lost.push(
-      'The rest of the preset is not compared with the folder while a style is not built in.',
+      foreign.length === 1
+        ? 'a style that is not built in (its files have to be put in the folder, and nothing else is compared meanwhile)'
+        : `${foreign.length} styles that are not built in (their files have to be put in the folder, and nothing else is compared meanwhile)`,
     );
+    if (parts.length > 0) lost.push(partsPhrase(parts));
     return lost;
   }
   let again: LayoutPreset;
@@ -428,17 +430,36 @@ function whatIsLost(
       },
     );
   } catch {
-    lost.push('The preset could not be compared with a style folder.');
+    lost.push('the look could not be compared with a style folder');
     return lost;
   }
   lost.push(...tracksLost(preset.parts.tracks, again.parts.tracks));
+  if (parts.length > 0) lost.push(partsPhrase(parts));
   lost.push(...scenesLost(preset.parts.scenes, again.parts.scenes));
   if (preset.parts.thumb !== undefined && !sameData(preset.parts.thumb, again.parts.thumb)) {
-    lost.push(
-      'The thumbnail has layers, typed values or hidden style that a style folder cannot hold.',
-    );
+    lost.push('the thumbnail’s layers, typed values and hidden style');
   }
   return lost;
+}
+
+/** The name the studio gives a track of a layout preset: its element, or what it is. */
+function trackName(
+  track: LayoutPresetTracks['video'][number] | LayoutPresetTracks['audio'][number],
+): string {
+  if ('role' in track) {
+    return (
+      {
+        background: 'Background',
+        playfield: 'Playfield',
+        cards: 'Cards',
+        gameplayAudio: 'Gameplay audio',
+        cardMusic: 'Card music',
+      } as const
+    )[track.role];
+  }
+  const first = track.clips[0];
+  if (first !== undefined && 'type' in first) return elementName(first.type);
+  return track.name;
 }
 
 function tracksLost(
@@ -449,25 +470,40 @@ function tracksLost(
   const lost: string[] = [];
   // Every track is compared with what the form makes of it: the tracks of elements, the
   // background, the playfield (its place and keyframes), the cards and the audio tracks.
-  const byId = (tracks: LayoutPresetTracks | undefined): Map<string, unknown> =>
-    new Map([...(tracks?.video ?? []), ...(tracks?.audio ?? [])].map((track) => [track.id, track]));
-  const was = byId(before);
-  const is = byId(after);
-  for (const [id, track] of was) {
-    const rebuilt = is.get(id);
-    const element = typeof track === 'object' && track !== null && 'clips' in track;
-    if (rebuilt === undefined) {
-      lost.push(`The track "${id}" is not held (a folder has one track for each element type).`);
-    } else if (!sameData(track, rebuilt)) {
-      lost.push(
-        element
-          ? `The track "${id}" differs from what a style folder makes of it (timing, keyframes, names or fades).`
-          : `The track "${id}" (not an element: its placement, keyframes, volume, sounds or settings) differs from what a style folder makes of it.`,
-      );
+  const all = (tracks: LayoutPresetTracks | undefined) => [
+    ...(tracks?.video ?? []),
+    ...(tracks?.audio ?? []),
+  ];
+  const is = new Map(all(after).map((track) => [track.id, track]));
+  const differ: string[] = [];
+  const held = new Set<string>();
+  const missing: string[] = [];
+  for (const track of all(before)) {
+    const rebuilt = is.get(track.id);
+    const name = trackName(track);
+    if (rebuilt === undefined) missing.push(name);
+    else {
+      held.add(name);
+      if (!sameData(track, rebuilt)) differ.push(name);
     }
   }
+  // An element of a kind the folder holds, that there is another of: the second (a folder has
+  // one track for each kind); an element of a kind it has no place for at all is named as it is.
+  const extras = new Map<string, number>();
+  const unplaced: string[] = [];
+  for (const name of missing) {
+    if (held.has(name)) extras.set(name, (extras.get(name) ?? 0) + 1);
+    else unplaced.push(name);
+  }
+  if (differ.length > 0) lost.push(`timing and keyframes of ${nameList(differ)}`);
+  if (extras.size > 0) lost.push(extrasPhrase(extras));
+  if (unplaced.length > 0) {
+    lost.push(
+      `${nameList(unplaced)} (a folder has no place for ${unplaced.length === 1 ? 'it' : 'them'})`,
+    );
+  }
   if (!sameData(before.groups, after?.groups) || before.links.length > 0) {
-    lost.push('The groups and links of the tracks are made again by the form.');
+    lost.push('track groups and links');
   }
   return lost;
 }
@@ -477,12 +513,15 @@ function scenesLost(
   after: LayoutPresetParts['scenes'],
 ): string[] {
   if (before === undefined) return [];
-  return SCENE_KINDS.flatMap((kind) => {
+  const more: string[] = [];
+  const differ: string[] = [];
+  for (const kind of SCENE_KINDS) {
     const was: readonly SceneChoice[] = before[kind] ?? [];
-    if (was.length > 1)
-      return [`The ${kind} has ${was.length} looks; a style folder holds the first.`];
-    return sameData(was, after?.[kind])
-      ? []
-      : [`The ${kind} look differs from what a style folder makes of it.`];
-  });
+    if (was.length > 1) more.push(sceneName(kind));
+    else if (!sameData(was, after?.[kind])) differ.push(sceneName(kind));
+  }
+  return [
+    ...(more.length > 0 ? [`the looks of ${nameList(more)} after the first`] : []),
+    ...(differ.length > 0 ? [`details of the look of ${nameList(differ)}`] : []),
+  ];
 }

@@ -21,6 +21,7 @@ import { BUILTIN_STYLES, draftHashOf } from '@ord/core';
 import type {
   InstalledStylePack,
   LayoutPreset,
+  SceneKind,
   StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
@@ -28,9 +29,11 @@ import type {
 } from '@ord/core';
 import {
   checkFolderLayout,
+  elementName,
   lookFolderToPreset,
   presetToLookFolder,
   readLayoutFile,
+  sceneName,
   styleIdsByRole,
 } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
@@ -324,11 +327,7 @@ export class StyleLinkService {
     const record = await store.read(link.root, link.project);
     if (record === null) return;
     link.applied = record;
-    link.runner.model.restoreApplied({
-      number: record.number,
-      sha256: record.sha256,
-      layout: record.layout,
-    });
+    link.runner.model.restoreApplied(record);
   }
 
   /** The page was told what `link` is now. */
@@ -389,19 +388,19 @@ export class StyleLinkService {
 
   /**
    * The page applied the version `number` of a look to its project: what later versions are
-   * merged against. It is kept beside the drafts for the project the link belongs to.
+   * merged against, with the places the link has given a track for (`given`). It is kept beside
+   * the drafts for the project the link belongs to.
    */
-  async applied(id: string, number: number): Promise<StyleFolderState> {
+  async applied(id: string, number: number, given: readonly string[]): Promise<StyleFolderState> {
     const link = this.#link(id);
     if (link.runner.model.kind !== 'look') {
       throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
     }
-    const styles = link.runner.model.stylesOf(number);
-    const applied = link.runner.markApplied(number);
-    if (applied === null || styles === undefined) {
+    const applied = link.runner.markApplied(number, given);
+    if (applied === null) {
       throw new OrdError('BAD_REQUEST', 'That version is not listed.');
     }
-    const drafts = Object.values(styles).flatMap((draft) => draftHashOf(draft) ?? []);
+    const drafts = Object.values(applied.styles).flatMap((draft) => draftHashOf(draft) ?? []);
     link.applied = { ...applied, drafts };
     link.unkept = true;
     await this.#keepRecord(link);
@@ -671,6 +670,8 @@ export class StyleLinkService {
       author: before.author,
       description: before.description,
     };
+    const name = (where: string, key: string): string =>
+      where === 'cards.' ? sceneName(key as SceneKind) : elementName(key);
     const keep = <K extends string>(
       entries: Partial<Record<K, { style?: string }>>,
       old: Partial<Record<K, { style?: string }>>,
@@ -679,9 +680,7 @@ export class StyleLinkService {
       for (const key of Object.keys(entries) as K[]) {
         const style = entries[key]?.style;
         if (style === undefined || BUILTIN_STYLES.get(style) !== undefined) continue;
-        unheld.push(
-          `The style "${style}" of ${where}${key} is neither built in nor of this folder, so layout.json keeps what it had there.`,
-        );
+        unheld.push(`the style of ${name(where, key)} (layout.json keeps what it had there)`);
         if (old[key] === undefined) delete entries[key];
         else entries[key] = old[key];
       }
@@ -692,9 +691,7 @@ export class StyleLinkService {
       result.thumbnail?.style !== undefined &&
       BUILTIN_STYLES.get(result.thumbnail.style) === undefined
     ) {
-      unheld.push(
-        `The style "${result.thumbnail.style}" of the thumbnail is neither built in nor of this folder, so layout.json keeps what it had there.`,
-      );
+      unheld.push('the style of the thumbnail (layout.json keeps what it had there)');
       if (before.thumbnail === undefined) delete result.thumbnail;
       else result.thumbnail = before.thumbnail;
     }

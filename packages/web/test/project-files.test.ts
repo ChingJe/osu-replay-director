@@ -1332,6 +1332,32 @@ describe('a project host', () => {
     expect(saves(calls)[0]!.request).toMatchObject({ id: ID_A, create: true });
   });
 
+  it('writes nothing when an edit in progress is taken back, and the step it becomes is written', async () => {
+    const { calls } = page();
+    const projects = host();
+    await projects.ready();
+    projects.attach(FACTS, context, LOAD_LOOK);
+    const state = projects.state!;
+    // A play nobody edited has no file: a preview that is taken back does not make one.
+    state.preview({ layoutPresetId: 'previewed' });
+    state.cancel();
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(0);
+    expect(projects.id).toBeNull();
+    state.commit({ layoutPresetId: 'edited' }, 'Edit');
+    await flushProjects();
+    calls.length = 0;
+    state.preview({ layoutPresetId: 'previewed' });
+    state.cancel();
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(0);
+    // An edit that ends as a step is written.
+    state.preview({ layoutPresetId: 'again' });
+    state.commit({ layoutPresetId: 'again' }, 'Edit again');
+    await flushProjects();
+    expect(saves(calls)).toHaveLength(1);
+  });
+
   it('sets the file aside before writing over a time line that could not be used', async () => {
     const { calls, files } = page();
     const first = host();
