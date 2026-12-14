@@ -5,17 +5,25 @@
  * the file made for the install dialog is named by a token, like any file offered for install.
  */
 import path from 'node:path';
-import { STYLE_PACK_FILE_EXTENSION } from '@ord/core';
-import type { StyleFolderChannels } from '@ord/core';
-import { OrdError, prepareStyleFolder, writeStyleFolder } from '@ord/server';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  LAYOUT_PRESET_FILE_EXTENSION,
+  STYLE_PACK_FILE_EXTENSION,
+  builtinAsLayoutPreset,
+} from '@ord/core';
+import type { LayoutPreset, LookSource, StyleFolderChannels } from '@ord/core';
+import { OrdError, prepareLookFolder, prepareStyleFolder, writeStyleFolder } from '@ord/server';
 import type {
   DraftStore,
+  LayoutPresetService,
+  LookStarterSource,
   StarterFolder,
   StarterSource,
   StyleLinkService,
   StylePackService,
 } from '@ord/server';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
+import { createLayoutPresetOffers } from './layout-preset-handlers.ts';
 import { offeredFileName, withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
@@ -26,11 +34,15 @@ export interface StyleFolderHandlerContext {
   styleFolders: StyleLinkService;
   drafts: DraftStore;
   stylePacks: StylePackService;
+  /** The person's own layout presets: a look folder can start from one, and a look can be kept in them. */
+  layoutPresets: LayoutPresetService;
   /**
    * Core's `newFolder`, which makes the text that explains a new folder: loaded when a folder is
    * made, so that the application does not carry those texts.
    */
   folderStarter(): Promise<(from: string) => StarterFolder>;
+  /** Core's `newFolderFromPreset`, loaded when a look folder is made, as {@link folderStarter} is. */
+  lookStarter(): Promise<LookStarterSource['newLook']>;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
@@ -60,9 +72,49 @@ async function findStarter(
   return draft === null ? null : { manifest: draft.pack.manifest, directory: draft.directory };
 }
 
+/** The layout preset a look folder is started from. */
+async function lookPresetOf(
+  context: StyleFolderHandlerContext,
+  from: LookSource,
+): Promise<LayoutPreset> {
+  switch (from.kind) {
+    case 'builtin': {
+      const named = from.id.startsWith('builtin:') ? from.id : `builtin:${from.id}`;
+      const builtin = BUILTIN_LAYOUT_PRESETS.find((candidate) => candidate.id === named);
+      if (builtin === undefined) {
+        throw new OrdError('BAD_REQUEST', `"${from.id}" is not a built-in layout preset.`);
+      }
+      return builtinAsLayoutPreset(builtin);
+    }
+    case 'saved':
+      return (await context.layoutPresets.get(from.id)).layoutPreset;
+    case 'preset':
+      return from.preset;
+  }
+}
+
+/** What a look folder started from `from` holds; nothing is written. */
+async function prepareLook(context: StyleFolderHandlerContext, from: LookSource) {
+  const { stylePacks, drafts } = context;
+  const preset = await lookPresetOf(context, from);
+  return prepareLookFolder(preset, {
+    newLook: await context.lookStarter(),
+    async find(id) {
+      const sha256 = await stylePacks.installedHash(id);
+      if (sha256 !== null) {
+        const pack = await stylePacks.get(sha256);
+        return { ...pack, directory: stylePacks.directory(sha256) };
+      }
+      const draft = await drafts.find(id);
+      return draft === null ? null : { ...draft.pack, directory: draft.directory };
+    },
+  });
+}
+
 export function createStyleFolderHandlers(
   context: StyleFolderHandlerContext,
   stylePackOffers: OfferedPaths,
+  layoutPresetOffers: OfferedPaths = createLayoutPresetOffers(),
 ): Pick<IpcHandlers, keyof StyleFolderChannels> {
   const { styleFolders } = context;
   return {
@@ -98,6 +150,38 @@ export function createStyleFolderHandlers(
       const [folder] = await context.showOpenDialog(STYLE_FOLDER_OPEN_DIALOG, 'style-folder');
       return folder === undefined ? { status: 'cancelled' } : styleFolders.open(folder, type);
     },
+    'styleFolders.previewLook': async ({ from }) => ({
+      unheld: (await prepareLook(context, from)).unheld,
+    }),
+    'styleFolders.createLook': async ({ from }) => {
+      const prepared = await prepareLook(context, from);
+      const chosen = await context.showSaveDialog(
+        {
+          title: 'New look folder',
+          defaultPath: 'my-look',
+          filters: [],
+          // A folder that is there is taken when it is empty: nothing to ask before replacing.
+          properties: [],
+        },
+        'style-folder',
+      );
+      if (chosen === null) return { status: 'cancelled' };
+      const written = await writeStyleFolder(chosen, prepared);
+      if (written.problems.length > 0) {
+        context.warn('A new look folder did not pass its own check.', written.problems);
+        throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
+      }
+      const outcome = await styleFolders.open(chosen, 'look');
+      if (outcome.status !== 'linked') {
+        throw new OrdError('BAD_REQUEST', 'The folder made could not be watched.');
+      }
+      return { status: 'linked', state: outcome.state, unheld: prepared.unheld };
+    },
+    'styleFolders.applied': ({ link, number }) => styleFolders.applied(link, number),
+    'styleFolders.saveLayout': ({ link, preset, replace }) =>
+      styleFolders.saveLayout(link, preset, replace),
+    'styleFolders.saveToMine': async ({ link }) =>
+      context.layoutPresets.save(null, await styleFolders.lookPreset(link, 'drafts')),
     'styleFolders.follow': async ({ project, carry }) => styleFolders.follow(project, carry),
     'styleFolders.show': async ({ link, number }) => styleFolders.show(link, number),
     'styleFolders.useVersion': ({ link, number, replace }) =>
@@ -107,22 +191,35 @@ export function createStyleFolderHandlers(
       return null;
     },
     'styleFolders.saveAs': async ({ link }) => {
-      const { name } = styleFolders.stateOf(link);
+      const { name, kind } = styleFolders.stateOf(link);
+      const look = kind === 'look';
+      const extension = look ? LAYOUT_PRESET_FILE_EXTENSION : STYLE_PACK_FILE_EXTENSION;
       const chosen = await context.showSaveDialog(
         {
-          title: 'Save the style as a file',
-          defaultPath: offeredFileName(name, STYLE_PACK_FILE_EXTENSION, 'style'),
-          filters: [{ name: 'Style packs', extensions: [STYLE_PACK_FILE_EXTENSION.slice(1)] }],
+          title: look ? 'Save the look as a file' : 'Save the style as a file',
+          defaultPath: offeredFileName(name, extension, look ? 'layoutPreset' : 'style'),
+          filters: [
+            {
+              name: look ? 'Layout presets' : 'Style packs',
+              extensions: [extension.slice(1)],
+            },
+          ],
           properties: ['showOverwriteConfirmation'],
         },
         'style-folder',
       );
       if (chosen === null) return null;
-      const file = await withExtension(chosen, STYLE_PACK_FILE_EXTENSION);
+      const file = await withExtension(chosen, extension);
       await styleFolders.saveVersion(link, file);
       return path.basename(file);
     },
-    'styleFolders.offer': async ({ link }) => stylePackOffers.offer(await styleFolders.offer(link)),
-    'styleFolders.drafts': ({ except }) => styleFolders.drafts(except),
+    'styleFolders.offer': async ({ link }) => {
+      const file = await styleFolders.offer(link);
+      return (
+        styleFolders.stateOf(link).kind === 'look' ? layoutPresetOffers : stylePackOffers
+      ).offer(file);
+    },
+    'styleFolders.drafts': ({ except, want }) =>
+      want === undefined ? styleFolders.drafts(except) : styleFolders.drafts(except, want),
   };
 }

@@ -13,6 +13,7 @@ import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
 import { createOfferedPaths } from '../validate/offered-paths.ts';
+import type { OfferedPaths } from '../validate/offered-paths.ts';
 import { offeredFileName, withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
 
@@ -45,14 +46,19 @@ export function layoutPresetFileName(name: string): string {
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
 const MAX_OFFERED_FILES = 32;
 
-export function createLayoutPresetHandlers(
-  context: LayoutPresetHandlerContext,
-): Pick<IpcHandlers, keyof LayoutPresetChannels> {
-  const { layoutPresets } = context;
-  const offered = createOfferedPaths(
+/** The files offered for import: those picked or dropped, and those a watched look folder made. */
+export function createLayoutPresetOffers(): OfferedPaths {
+  return createOfferedPaths(
     MAX_OFFERED_FILES,
     'That layout preset file is no longer at hand; choose it again.',
   );
+}
+
+export function createLayoutPresetHandlers(
+  context: LayoutPresetHandlerContext,
+  offered: OfferedPaths = createLayoutPresetOffers(),
+): Pick<IpcHandlers, keyof LayoutPresetChannels> {
+  const { layoutPresets } = context;
   return {
     'layoutPresets.list': () => layoutPresets.list(),
     'layoutPresets.get': ({ id }) => layoutPresets.get(id),

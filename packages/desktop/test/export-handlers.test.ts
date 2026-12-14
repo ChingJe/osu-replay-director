@@ -85,6 +85,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     drafts: {} as never,
     styleFolders: {} as never,
     folderStarter: async () => () => ({ error: 'none' }),
+    lookStarter: async () => () => ({ files: new Map(), unheld: [], copied: new Map() }),
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     peaks: {} as never,
