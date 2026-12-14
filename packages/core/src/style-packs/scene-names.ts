@@ -333,7 +333,7 @@ export const SCENE_TEXT_INFO: Readonly<Record<string, SceneNameInfo>> = dict(
       const need = fieldNeed(field);
       const info: SceneNameInfo = {
         type: 'text',
-        description: `The text of \`${field}\` as the cards write it (thousands separators, \`%\`, \`m:ss\`…); no value when the data is missing.`,
+        description: `The text of \`${field}\` as the cards write it, its unit and signs included; no value when the data is missing.`,
         ...(need === undefined ? {} : { need }),
       };
       return [`${field}.text`, info];

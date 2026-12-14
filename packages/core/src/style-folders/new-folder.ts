@@ -46,6 +46,15 @@ export interface NewFolder {
 const SCHEMA_STYLE = `${SCHEMA_FOLDER_NAME}/style.schema.json`;
 const SCHEMA_LAYOUT = `${SCHEMA_FOLDER_NAME}/layout.schema.json`;
 
+/**
+ * `$schema` of a file in `folder` (`''` for the folder's root): the schema's path relative to the
+ * file, as an editor resolves it.
+ */
+function schemaFrom(folder: string, schema: string): string {
+  const depth = folder === '' ? 0 : folder.split('/').length;
+  return `${'../'.repeat(depth)}${schema}`;
+}
+
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** The names of the built-in looks, as `--style-new --from` takes them. */
@@ -60,9 +69,9 @@ function ownManifest(manifest: StylePackManifest): StylePackManifest {
   return own;
 }
 
-/** The text of a `style.json` of the folder. */
-function styleText(manifest: StylePackManifest): string {
-  return json({ $schema: SCHEMA_STYLE, ...ownManifest(manifest) });
+/** The text of a `style.json` of the folder, in `folder` (`''` for the folder's root). */
+function styleText(manifest: StylePackManifest, folder = ''): string {
+  return json({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...ownManifest(manifest) });
 }
 
 /** The built-in pack with the id `id`, or undefined (a native style has none). */
@@ -100,6 +109,11 @@ export function newFolder(from: string): NewFolder | { error: string } {
   };
 }
 
+/** The name a look made from the built-in look `name` starts with (`Arc (copy)`). */
+function copyName(name: string): string {
+  return `${name} (copy)`;
+}
+
 function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number]): NewFolder {
   const { layout, unheld } = presetToLookFolder(builtinAsLayoutPreset(builtin));
   const files = guideFiles('look');
@@ -109,12 +123,16 @@ function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number])
     if (choice?.style === undefined) return;
     const manifest = builtinPack(choice.style);
     if (manifest === undefined) return;
-    files.set(`${roleFolder(role)}/style.json`, styleText(manifest));
+    files.set(`${roleFolder(role)}/style.json`, styleText(manifest, roleFolder(role)));
     delete choice.style;
   };
   for (const type of LOOK_ELEMENT_TYPES) take(written.elements[type], { kind: 'element', type });
   for (const scene of SCENE_KINDS) take(written.cards[scene], { kind: 'card', scene });
   take(written.thumbnail, { kind: 'thumbnail' });
+  // The look is the person's own from now on: a name of a built-in look would list the preset
+  // under the built-in's name once it is installed.
+  written.name = copyName(builtin.name);
+  written.description = '';
   files.set(LAYOUT_FILE_NAME, json({ $schema: SCHEMA_LAYOUT, ...written }));
   return { kind: 'look', from, files, unheld };
 }

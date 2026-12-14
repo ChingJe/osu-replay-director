@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLI_USAGE, parseCliArgs } from '../src/cli/cli.ts';
 import { guideText, newFolder } from '@ord/core/style-commands';
 import { checkStyleTarget } from '@ord/server';
-import { runStyleCheck, runStyleNew } from '../src/cli/style-cli.ts';
+import { runStyleCheck, runStyleNew, runStylePack } from '../src/cli/style-cli.ts';
 import { previewPlan } from '../src/cli/style-preview-job.ts';
 
 const cwd = path.resolve('/work');
@@ -156,6 +156,44 @@ describe('the commands', () => {
     out.length = 0;
     expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
     expect(out.join('\n')).toContain('is sound: look folder');
+  });
+
+  it('warns, and still passes and packs, a look named as a built-in look; a $schema path of before is accepted', async () => {
+    const folder = path.join(root, 'named');
+    expect(await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, io)).toBe(0);
+    const layoutFile = path.join(folder, 'layout.json');
+    const layout = JSON.parse(await readFile(layoutFile, 'utf8')) as Record<string, unknown>;
+    expect(layout.name).toBe('Arc (copy)');
+    layout.name = 'Arc';
+    await writeFile(layoutFile, JSON.stringify(layout));
+    // A folder written before the paths were relative to each file.
+    const comboFile = path.join(folder, 'styles', 'combo', 'style.json');
+    const combo = JSON.parse(await readFile(comboFile, 'utf8')) as Record<string, unknown>;
+    combo.$schema = 'schema/style.schema.json';
+    await writeFile(comboFile, JSON.stringify(combo));
+    const warning =
+      'Warning: layout.json: name: is the name of the built-in look "Arc": the preset would be listed under the same name. Give the look a name of its own.';
+    out.length = 0;
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+    expect(out).toContain(warning);
+    expect(out.join('\n')).toContain('is sound: look folder');
+    out.length = 0;
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: true }, io)).toBe(0);
+    expect(JSON.parse(out[0]!)).toMatchObject({
+      ok: true,
+      warnings: [{ file: 'layout.json', path: 'name', text: warning.slice('Warning: '.length) }],
+    });
+    out.length = 0;
+    const file = path.join(root, 'named.ordlayout');
+    expect(
+      await runStylePack(
+        { kind: 'style-pack', target: folder, out: file, json: false },
+        { appVersion: '0.0.0' },
+        io,
+      ),
+    ).toBe(0);
+    expect(out).toContain(warning);
+    expect(out[0]).toContain('Wrote ');
   });
 
   it('refuses a folder that is not empty and an unknown start', async () => {

@@ -59,6 +59,16 @@ const {
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/scene-names.ts')).href
 );
 
+const { sceneText } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/scenes/scene-data.ts')).href
+);
+const { SAMPLE_SCENE_DATA } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/scenes/sample-scene-data.ts')).href
+);
+const { FAILED: FAILED_SCENE_DATA } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-folders/card-states.ts')).href
+);
+
 const { THUMBNAIL_GENERAL_VALUES, THUMBNAIL_VALUE_INFO } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/thumbnail-names.ts')).href
 );
@@ -292,9 +302,21 @@ function sceneSection() {
   const fields = Object.keys(SCENE_FIELD_TYPES)
     .sort(byCodePoint)
     .map((name) => row(name, SCENE_FIELD_TYPES[name], SCENE_FIELD_NOTES[name]));
+  // Each text with what the program writes for the made-up play the previews use (a failed one
+  // for the fields only a failed play has), so the example is the program's own.
   const texts = Object.keys(SCENE_TEXT_INFO)
     .sort(byCodePoint)
-    .map((name) => row(name, SCENE_TEXT_INFO[name].type, SCENE_TEXT_INFO[name]));
+    .map((name) => {
+      const field = name.slice(0, -'.text'.length);
+      const example =
+        sceneText(SAMPLE_SCENE_DATA, field) ?? sceneText(FAILED_SCENE_DATA, field) ?? null;
+      const info = SCENE_TEXT_INFO[name];
+      return row(name, info.type, {
+        ...info,
+        description:
+          example === null ? info.description : `${info.description} Example: ${code(example)}.`,
+      });
+    });
   return [
     '## Scenes',
     '',
@@ -306,7 +328,9 @@ function sceneSection() {
     'value (`beatmap.bpm`, `play.mods`), a scene reads the scene field, which is fixed for the whole',
     'scene; the tempo that changes during a play is `beat.bpm`. The fields below are the raw values',
     '(a number, or a text for those that are written as one, no value when the data is missing); the',
-    'text each is written as on the cards is the `<field>.text` below.',
+    'text each is written as on the cards is the `<field>.text` below. A `.text` value already carries',
+    'its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}`, not',
+    '`{play.pp.text}pp`. Each example is what the program writes for the made-up play of the previews.',
     '',
     table(['Name', 'Type', 'Unit', 'Needs', 'Meaning'], [...fixed, ...fields, ...texts]),
   ].join('\n');

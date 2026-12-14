@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   allRoles,
+  layoutWarnings,
   presetToLookFolder,
   roleFolder,
   type FolderStyleChoice,
@@ -40,6 +41,11 @@ export interface StyleCheck {
   problems: FolderProblem[];
   styles: CheckedStyle[];
   /**
+   * What is not refused but is likely a mistake (a look folder named as a built-in look is), in
+   * the form of a problem; only a folder is warned of.
+   */
+  warnings?: FolderProblem[];
+  /**
    * The folder read, for the commands that go on to use it: a folder as it is, a `.ordstyle` as a
    * folder of one style, a `.ordlayout` as a look folder (only when its files are asked for).
    */
@@ -61,6 +67,12 @@ const summary = (where: string, pack: FolderPack): CheckedStyle =>
   checkedStyle(where, pack.pack.manifest);
 
 const MISSING = 'There is no such file or folder.';
+
+/** What the check warns of in a folder: the warnings of its `layout.json`, when it has a sound one. */
+function folderWarnings(folder: FolderRead): FolderProblem[] {
+  if (folder.layout === null) return [];
+  return layoutWarnings(folder.layout).map((warning) => ({ file: 'layout.json', ...warning }));
+}
 
 /** What `target` is, or NOT_FOUND. */
 async function kindOf(target: string): Promise<'folder' | 'style' | 'layout'> {
@@ -98,6 +110,7 @@ export async function checkStyleTarget(target: string, keepFiles = false): Promi
       kind: folder.kind === 'look' ? 'look folder' : 'style folder',
       problems: folder.problems,
       styles: [...folder.packs].map(([where, pack]) => summary(where === '' ? '.' : where, pack)),
+      warnings: folderWarnings(folder),
       folder,
     };
   }

@@ -52,9 +52,10 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * of the strain graph were put on whole units, a played bar starting where the reading part on it
  * ends: only the strain graphs of Block, Hairline and Arcade changed. Recorded again when the
  * small combo's line came to draw itself smaller when too wide: only that style changed, its line
- * being a hugging group now.
+ * being a hugging group now. Recorded again when the made-up play of the states came to have the
+ * beatmap's highest combo: only the info box combo, which writes it after the combo, changed.
  */
-const PINNED_DIGEST = 'b611e201f8128165db287ae6b5115c776c54a699be49a755acf616d5149504f5';
+const PINNED_DIGEST = '72bfccef2d84091c50c4b1afd2f8d73f41e29df79300a8eb9ba94ba452ac2f75';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

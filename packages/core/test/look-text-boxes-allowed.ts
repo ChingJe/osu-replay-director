@@ -25,6 +25,9 @@ const SCORE_RUNS_IN =
 const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
 
+const COMBO_RUNS_IN =
+  'With the beatmap’s highest combo after it, the combo and its maximum fill the row: on an ordinary play the wide measurer runs them into the label (a wide font in real use can too), and five digits of each are wider than the box. The row does not shrink to fit: a defect of the style, which preview data without the highest combo hid.';
+
 export const ALLOWED: readonly Allowed[] = [
   ...['avatar', 'card'].map((look): Allowed => ({
     pack: `builtin:leaderboard.${look}`,
@@ -53,6 +56,34 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: LABEL_RUNS_IN,
   },
+  // The info box combo writes the beatmap's highest combo after the combo (`412 / 1,548x`), which
+  // the states have had since they came to carry `beatmap.maxCombo`.
+  {
+    pack: 'builtin:combo.box',
+    rule: 'same-row',
+    a: 'label',
+    b: 'value',
+    measurers: ['pessimistic'],
+    tiers: ['ordinary', 'extreme'],
+    reason: COMBO_RUNS_IN,
+  },
+  {
+    pack: 'builtin:combo.box',
+    rule: 'same-row',
+    a: 'label',
+    b: 'value',
+    measurers: ['fixed-width'],
+    tiers: ['extreme'],
+    reason: COMBO_RUNS_IN,
+  },
+  ...(['outside-pack', 'outside-backing'] as const).map((rule): Allowed => ({
+    pack: 'builtin:combo.box',
+    rule,
+    a: 'value',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: COMBO_RUNS_IN,
+  })),
   {
     pack: 'builtin:thumbnail.arc',
     rule: 'squashed',

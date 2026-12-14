@@ -30,6 +30,8 @@ export interface PackResult {
   problems: FolderProblem[];
   /** How many styles the file holds. */
   styles: number;
+  /** What the check of the folder warns of; a warning does not stop the file being written. */
+  warnings: FolderProblem[];
 }
 
 /** Whether `file` ends with the comment this command writes. */
@@ -118,7 +120,13 @@ export async function packStyleFolder(
   }
   const kind = folder.kind;
   if (check.problems.length > 0) {
-    return { file: null, kind, problems: check.problems, styles: folder.packs.size };
+    return {
+      file: null,
+      kind,
+      problems: check.problems,
+      styles: folder.packs.size,
+      warnings: check.warnings ?? [],
+    };
   }
   const file = path.resolve(out ?? defaultPackFile(target, kind));
   const wanted = kind === 'style' ? '.ordstyle' : '.ordlayout';
@@ -180,5 +188,5 @@ export async function packStyleFolder(
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
-  return { file, kind, problems: [], styles: folder.packs.size };
+  return { file, kind, problems: [], styles: folder.packs.size, warnings: check.warnings ?? [] };
 }
