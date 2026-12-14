@@ -49,7 +49,7 @@ import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
-import { gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
+import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
 import { themeSectionOf } from './look-edits.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note } from './parts.ts';
@@ -329,7 +329,11 @@ function videoRows(
   if (clip.kind === 'fail' || clip.kind === 'background' || clip.kind === 'storyboard') {
     rows.push(lengthRow(ctx, clip));
   }
-  if (clip.kind === 'storyboard') rows.push(...storyboardRows(ctx, clip));
+  if (clip.kind === 'storyboard') {
+    rows.push(...storyboardRows(ctx, clip));
+    // Only a storyboard that asks for the skin's pictures has clips that keep a skin.
+    if (clip.skinId !== undefined) rows.push(...elementSkinRows(state, [clip]));
+  }
   if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
   if (clip.kind === 'scene') rows.push(...sceneRows(ctx, clip));
   if (clip.kind === 'fail') {

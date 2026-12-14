@@ -36,7 +36,7 @@ export interface SkinResolver {
    */
   animation(name: string, separator?: '-' | ''): readonly SkinImage[];
   /**
-   * URL of a skin sample by name without extension (`.wav`, `.ogg`, `.mp3` tried), from the
+   * URL of a skin sample by name without extension (`.wav`, `.mp3`, `.ogg` tried), from the
    * selected skin or the fallback skin, or null.
    */
   sample(name: string): string | null;

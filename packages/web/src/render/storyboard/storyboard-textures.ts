@@ -25,10 +25,21 @@ interface Entry {
   readonly bytes: number;
 }
 
+/** Where a picture is: its URL, or its URL and 2 for an `@2x` file (drawn at half its pixel size). */
+export type StoryboardPictureUrl = string | { readonly url: string; readonly scale: 1 | 2 };
+
+/**
+ * Finds a picture by the name it is held by (folded, see `fileIndexKey`): where it is, or null
+ * when there is no such file. May have to read something first.
+ */
+export type StoryboardPictureLocator = (
+  key: string,
+) => StoryboardPictureUrl | null | Promise<StoryboardPictureUrl | null>;
+
 let nextOwner = 0;
 
 export class StoryboardTextures {
-  private readonly urlOf: (path: string) => string | null;
+  private readonly urlOf: StoryboardPictureLocator;
   private readonly owner = `storyboard:${nextOwner++}`;
   /** The pictures held, by the folded name the set's files are found by (see `fileIndexKey`). */
   private readonly entries = new Map<string, Entry>();
@@ -51,7 +62,7 @@ export class StoryboardTextures {
    * it; `maxSide` the largest side a texture may have on this GPU (a larger picture is scaled down
    * to it, keeping the size it is drawn at).
    */
-  constructor(urlOf: (path: string) => string | null, maxSide: () => number = maxTextureSide) {
+  constructor(urlOf: StoryboardPictureLocator, maxSide: () => number = maxTextureSide) {
     this.urlOf = urlOf;
     this.maxSide = maxSide;
   }
@@ -139,12 +150,18 @@ export class StoryboardTextures {
   private load(key: string): Promise<void> {
     const loading = this.loading.get(key);
     if (loading !== undefined) return loading;
-    const url = this.urlOf(key);
-    if (url === null) {
+    const found = this.urlOf(key);
+    if (found === null) {
       this.lost.add(key);
       return Promise.resolve();
     }
-    const made = loadImageTexture(url, 1, this.maxSide()).then(
+    const start = (where: StoryboardPictureUrl | null): Promise<Texture> => {
+      if (where === null) throw new Error(`No file for the storyboard picture ${key}`);
+      const { url, scale } = typeof where === 'string' ? { url: where, scale: 1 } : where;
+      return loadImageTexture(url, scale, this.maxSide());
+    };
+    // A location known at once is loaded at once; one that has to be read first, when it is.
+    const made = (found instanceof Promise ? found.then(start) : start(found)).then(
       (texture) => {
         if (this.destroyed) {
           // Let go of while it loaded: nothing holds it any more.

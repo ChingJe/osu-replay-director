@@ -51,6 +51,7 @@ import {
   timelineEnd,
   storedPlayfieldSeed,
   withClipSkins,
+  withStoryboardSkins,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -565,8 +566,12 @@ export function projectOf(
     if (problem !== null) throw new RangeError(problem);
     // A time line an earlier version stored has no skin on its skin elements, game sound clips and
     // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
-    // file is not written because of it; it is written with them at the next save.
-    const read = withClipSkins(stored, currentStyles());
+    // file is not written because of it; it is written with them at the next save. So are the
+    // skins of storyboard clips saved before they kept one, on a storyboard that asks for them.
+    const read = withStoryboardSkins(
+      withClipSkins(stored, currentStyles()),
+      facts.storyboard?.skinSprites === true,
+    );
     const fit = fitTimelineToPlayWithMap(read, facts);
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);

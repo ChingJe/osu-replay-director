@@ -139,6 +139,20 @@ describe('sampleUrl', () => {
     expect(sampleUrl('soft-hitnormal', 3, sources())).toBe(`${S}/soft-hitnormal.wav`);
   });
 
+  it('takes the beatmap file in the order wav, mp3, ogg', () => {
+    const set: BeatmapSetManifest = {
+      id: BEATMAP.id,
+      files: index([
+        'soft-hitclap4.ogg',
+        'soft-hitclap4.mp3',
+        'soft-hitclap5.ogg',
+        'soft-hitclap5.wav',
+      ]),
+    };
+    expect(sampleUrl('soft-hitclap', 4, sources(true, set))).toBe(`${B}/soft-hitclap4.mp3`);
+    expect(sampleUrl('soft-hitclap', 5, sources(true, set))).toBe(`${B}/soft-hitclap5.wav`);
+  });
+
   it('is null when no source has the sample', () => {
     expect(sampleUrl('soft-slidertick', 0, sources())).toBeNull();
     expect(sampleUrl('soft-slidertick', 1, sources())).toBeNull();
