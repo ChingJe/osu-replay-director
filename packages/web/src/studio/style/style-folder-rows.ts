@@ -6,7 +6,7 @@
  * sends and what the project does with it (see `project/style-links.ts`); the rows only ask.
  */
 
-import type { InstalledStylePack, StyleFolderState } from '@ord/core';
+import type { StyleFolderState } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
