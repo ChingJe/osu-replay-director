@@ -146,6 +146,9 @@ describe('the follower of the style folders', () => {
     await until(() => styleOf(state, id) === V2);
     // An older state after a newer one changes nothing, and neither does the same one again.
     link.emit(folder(1, 1));
+    await until(() => links.idle);
+    expect(styleOf(state, id)).toBe(V2);
+    expect(links.states()[0]!.revision).toBe(2);
     link.emit(folder(2, 2));
     await until(() => links.idle);
     expect(styleOf(state, id)).toBe(V2);
