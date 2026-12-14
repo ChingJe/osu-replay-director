@@ -506,6 +506,10 @@ async function writeTree(
     if (known.get(name) !== hash) throw new Changed(name);
   };
 
+  /** Runs `change` again while another program holds the file: it compares anew every time. */
+  const whileLocked = (change: () => Promise<void>): Promise<void> =>
+    retryWhileLocked(change, { delaysMs: LOCK_WAITS_MS });
+
   try {
     for (const place of places) await checkFolders(root, place);
     await at('start');
@@ -561,11 +565,14 @@ async function writeTree(
     for (const step of steps) {
       await at(`before:${stepName(step)}`);
       if (step.kind === 'rename') {
-        await requirePlainFolders(root, folderOf(step.from));
-        await guard(step.from, null);
         try {
-          await rename(absolute(step.from), absolute(step.to));
+          await whileLocked(async () => {
+            await requirePlainFolders(root, folderOf(step.from));
+            await guard(step.from, null);
+            await rename(absolute(step.from), absolute(step.to));
+          });
         } catch (error) {
+          if (error instanceof Changed || error instanceof WriteProblem) throw error;
           throw new WriteProblem(step.from, reason(error, 'renamed'));
         }
         known.set(step.to, known.get(step.from)!);
@@ -574,23 +581,29 @@ async function writeTree(
         // What is left is removed only while what could name it still stands: the `style.json`
         // just written (one saved since may name the file), or for a place the version does not
         // have, the `layout.json` (one saved since may use the place again).
-        await requirePlainFolders(root, folderOf(step.name));
         const place = placeOf(step.name);
-        if (places.includes(place)) await guard(styleOf(place), files.get(styleOf(place))!);
-        else if (layout !== null) await guard(LAYOUT_FILE_NAME, layout);
-        await guard(step.name, null);
         try {
-          await rm(absolute(step.name));
+          await whileLocked(async () => {
+            await requirePlainFolders(root, folderOf(step.name));
+            if (places.includes(place)) await guard(styleOf(place), files.get(styleOf(place))!);
+            else if (layout !== null) await guard(LAYOUT_FILE_NAME, layout);
+            await guard(step.name, null);
+            await rm(absolute(step.name));
+          });
         } catch (error) {
+          if (error instanceof Changed || error instanceof WriteProblem) throw error;
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
             throw new WriteProblem(step.name, reason(error, 'removed'));
           }
         }
       } else if (step.kind === 'rmdir') {
-        await requirePlainFolders(root, folderOf(step.name));
         try {
-          if ((await kindAt(absolute(step.name))) === 'folder') await rmdir(absolute(step.name));
+          await whileLocked(async () => {
+            await requirePlainFolders(root, folderOf(step.name));
+            if ((await kindAt(absolute(step.name))) === 'folder') await rmdir(absolute(step.name));
+          });
         } catch (error) {
+          if (error instanceof WriteProblem) throw error;
           const code = (error as NodeJS.ErrnoException).code;
           // A folder that is not empty stays: something of the person's is in it.
           if (code !== 'ENOTEMPTY' && code !== 'EEXIST' && code !== 'ENOENT') {
