@@ -196,9 +196,9 @@ export function newFolderFromPreset(
     if (own !== undefined && BUILTIN_STYLES.get(id) === undefined) held.set(id, own);
   }
   const { layout, unheld } = presetToLookFolder(preset, held);
-  for (const id of missing) {
+  if (missing.length > 0) {
     unheld.unshift(
-      `The style "${id}" is not installed, so the folder uses the default style of its place.`,
+      `${missing.length === 1 ? 'a style that is' : `${missing.length} styles that are`} not installed any more (the folder uses the default style of its place)`,
     );
   }
   const files = guideFiles('look');

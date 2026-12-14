@@ -4,6 +4,7 @@ import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-pres
 import { sameData } from '../src/same-data.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
+import { unheldSentence } from '../src/style-folders/unheld-names.ts';
 import { checkFolderLayout } from '../src/style-folders/layout-check.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
@@ -40,9 +41,43 @@ describe('a layout preset as a look folder and back', () => {
     };
     preset.parts.scenes!.results.push({ ...preset.parts.scenes!.results[0]! });
     const { unheld } = presetToLookFolder(preset);
-    expect(unheld.join('\n')).toContain('"export" part');
-    expect(unheld.join('\n')).toContain(`The track "${first.id}"`);
-    expect(unheld.join('\n')).toContain('results has 2 looks');
+    // By the names the studio uses, grouped; never an id, never a quoted part.
+    expect(unheld).toEqual([
+      expect.stringMatching(/^timing and keyframes of /),
+      'export settings',
+      'the looks of Results after the first',
+    ]);
+    expect(unheld.join('\n')).not.toMatch(/"|combo|results has/);
+    expect(unheldSentence(unheld)).toMatch(
+      /^Not kept in the folder: timing and keyframes of .*; export settings; the looks of Results after the first\.$/,
+    );
+  });
+
+  it('names a second element of a kind, a part the folder has none for, and what several lose in a short list', () => {
+    const preset = builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!);
+    const elements = preset.parts.tracks!.video.filter((track) => 'clips' in track);
+    const progress = elements.find((track) => track.clips[0]!.type === 'progress');
+    if (progress === undefined || !('clips' in progress)) throw new Error('no progress track');
+    // A second Song progress on a track of its own, and the timing of every element changed.
+    preset.parts.tracks!.video.push({
+      ...structuredClone(progress),
+      id: 'second-progress',
+      name: 'Second',
+    });
+    for (const track of elements) {
+      if (!('clips' in track)) continue;
+      track.clips[0]!.timing = {
+        start: { to: 'gameplayStart', offset: 1234 },
+        end: { duration: 3000 },
+      };
+    }
+    preset.parts.skin = { name: null } as never;
+    preset.parts.cursor = { visible: true } as never;
+    preset.parts.youtube = {} as never;
+    const { unheld } = presetToLookFolder(preset);
+    expect(unheld[0]).toMatch(/^timing and keyframes of [A-Za-z ]+, [A-Za-z ]+ and \d+ more$/);
+    expect(unheld).toContain('a second Song progress');
+    expect(unheld).toContain('the skin, cursor and YouTube texts');
   });
 
   it('lists a moved playfield, an audio track and a style that is not built in', () => {
@@ -55,15 +90,15 @@ describe('a layout preset as a look folder and back', () => {
     const audio = preset.parts.tracks!.audio[0]!;
     (audio as unknown as { volume: number }).volume = 0.3;
     const lines = presetToLookFolder(preset).unheld.join('\n');
-    expect(lines).toContain(`The track "${playfield.id}"`);
-    expect(lines).toContain(`The track "${audio.id}"`);
+    expect(lines).toMatch(/timing and keyframes of .*Playfield/);
+    expect(lines).toMatch(/Gameplay audio|Card music/);
 
     const other = builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!);
     const [element] = other.parts.tracks!.video.filter((track) => 'clips' in track);
     if (element === undefined || !('clips' in element)) throw new Error('no element');
     element.clips[0]!.styleId = 'mine:combo.custom';
-    expect(presetToLookFolder(other).unheld.join('\n')).toContain(
-      'The style "mine:combo.custom" is not built in',
-    );
+    expect(presetToLookFolder(other).unheld).toEqual([
+      expect.stringMatching(/^a style that is not built in \(/),
+    ]);
   });
 });

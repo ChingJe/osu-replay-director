@@ -21,6 +21,7 @@ import { BUILTIN_STYLES, draftHashOf } from '@ord/core';
 import type {
   InstalledStylePack,
   LayoutPreset,
+  SceneKind,
   StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
@@ -28,9 +29,11 @@ import type {
 } from '@ord/core';
 import {
   checkFolderLayout,
+  elementName,
   lookFolderToPreset,
   presetToLookFolder,
   readLayoutFile,
+  sceneName,
   styleIdsByRole,
 } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
@@ -667,6 +670,8 @@ export class StyleLinkService {
       author: before.author,
       description: before.description,
     };
+    const name = (where: string, key: string): string =>
+      where === 'cards.' ? sceneName(key as SceneKind) : elementName(key);
     const keep = <K extends string>(
       entries: Partial<Record<K, { style?: string }>>,
       old: Partial<Record<K, { style?: string }>>,
@@ -675,9 +680,7 @@ export class StyleLinkService {
       for (const key of Object.keys(entries) as K[]) {
         const style = entries[key]?.style;
         if (style === undefined || BUILTIN_STYLES.get(style) !== undefined) continue;
-        unheld.push(
-          `The style "${style}" of ${where}${key} is neither built in nor of this folder, so layout.json keeps what it had there.`,
-        );
+        unheld.push(`the style of ${name(where, key)} (layout.json keeps what it had there)`);
         if (old[key] === undefined) delete entries[key];
         else entries[key] = old[key];
       }
@@ -688,9 +691,7 @@ export class StyleLinkService {
       result.thumbnail?.style !== undefined &&
       BUILTIN_STYLES.get(result.thumbnail.style) === undefined
     ) {
-      unheld.push(
-        `The style "${result.thumbnail.style}" of the thumbnail is neither built in nor of this folder, so layout.json keeps what it had there.`,
-      );
+      unheld.push('the style of the thumbnail (layout.json keeps what it had there)');
       if (before.thumbnail === undefined) delete result.thumbnail;
       else result.thumbnail = before.thumbnail;
     }

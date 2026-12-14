@@ -110,13 +110,15 @@ describe('the folder of a look made from a layout preset', () => {
     expect(same.layout.elements.combo?.options).toBeUndefined();
     // Without the style held, the preset names a style the folder has no file for, and says so.
     const lost = presetToLookFolder(withComboStyle('acme:combo.fancy', { max: false }));
-    expect(lost.unheld.join('\n')).toContain('"acme:combo.fancy" is not built in');
+    expect(lost.unheld.join('\n')).toContain('a style that is not built in');
+    expect(lost.unheld.join('\n')).not.toContain('acme');
   });
 
   it('tells a style that is not there and uses the default of its place instead', () => {
     const preset = withComboStyle('acme:combo.gone', { size: 3 });
     const made = newFolderFromPreset(preset, () => undefined);
-    expect(made.unheld[0]).toContain('"acme:combo.gone" is not installed');
+    expect(made.unheld[0]).toContain('a style that is not installed any more');
+    expect(made.unheld[0]).not.toContain('acme');
     const layout = JSON.parse(made.files.get('layout.json')!) as LayoutFile;
     expect(readLayoutFile(layout).problems).toEqual([]);
     // The options of the style that is not there are not carried to the style that stands in.
@@ -128,6 +130,6 @@ describe('the folder of a look made from a layout preset', () => {
     const preset = structuredClone(builtinAsLayoutPreset(BUILTIN));
     preset.parts.cursor = { visible: true } as never;
     const made = newFolderFromPreset(preset, () => undefined);
-    expect(made.unheld.some((line) => line.includes('"cursor"'))).toBe(true);
+    expect(made.unheld).toContain('the cursor');
   });
 });

@@ -579,7 +579,7 @@ describe('making a look folder from a layout preset', () => {
     const preset = builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!);
     preset.parts.cursor = { visible: true } as never;
     const prepared = await prepareLookFolder(preset, source);
-    expect(prepared.unheld.join('\n')).toContain('"cursor"');
+    expect(prepared.unheld).toContain('the cursor');
   });
 });
 
@@ -780,7 +780,9 @@ describe('saving the layout of a look', () => {
     track.clips[0]!.styleId = foreign;
     const answer = await service.saveLayout(first.link, preset, false);
     if (answer.status !== 'saved') throw new Error(answer.status);
-    expect(answer.unheld.join('\n')).toContain(foreign);
+    // Told by what it is, not by its id.
+    expect(answer.unheld.join('\n')).not.toContain(foreign);
+    expect(answer.unheld.join('\n')).toMatch(/not built in|the style of Combo/);
   });
 });
 
