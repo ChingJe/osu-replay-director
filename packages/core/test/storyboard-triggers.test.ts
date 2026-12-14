@@ -208,6 +208,19 @@ describe('a loop of the object that a firing meets', () => {
     expect(spriteStateAt(mine, 550, createSpriteState(), ofMine).y).toBe(50);
   });
 
+  it('ends for good when it fires before the first pass, the loop being all there is', () => {
+    // fired at 1000: the pass in the list is the first, which starts at 2000 > 1000 and is removed
+    // with the passes after it. The added command stays: 500 at 2050 and 5000, where the loop would
+    // have given 5 and 10.
+    const object = held(' L,2000,2', '  MX,0,0,100,0,10', ' T,HitObjectHit', '  MX,0,0,50,500,500')
+      .objects[0]!;
+    const schedule = new TriggerSchedule({ hits: [1000], sounds: [] });
+    expect(xAt(object, 999, schedule)).toBe(0);
+    expect(xAt(object, 1500, schedule)).toBe(500);
+    expect(xAt(object, 2050, schedule)).toBe(500);
+    expect(xAt(object, 5000, schedule)).toBe(500);
+  });
+
   it('is not changed by a firing when the loop is not asked about', () => {
     const object = held(...lines).objects[0]!;
     const schedule = new TriggerSchedule({ hits: [150], sounds: [] });

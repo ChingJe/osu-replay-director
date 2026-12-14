@@ -36,8 +36,9 @@ interface Pick {
   /** The start of the command in the first pass of its group (before `shift`). */
   first: number;
   /**
-   * The command is one a firing removed before it started: only its start value, which the object
-   * was given when it was made, is left of it.
+   * None of the commands that stand has started: this one starts first (or would have, had a
+   * firing not removed it), and only its start value, which the object was given when it was
+   * made, counts.
    */
   initialOnly: boolean;
 }
@@ -161,7 +162,8 @@ function pick(object: StoryboardObject, index: number, time: number, limits?: Li
   }
   if (found) return true;
 
-  // None has started: the one that starts first decides the value there is before it.
+  // None has started: the one that starts first decides the value there is before it. One whose
+  // start has passed was removed by a firing, so only the value it starts from counts.
   const takeFirst = (list: CommandList | null | undefined): void => {
     if (!list || list.count === 0) return;
     const start = list.data[0]!;
@@ -171,12 +173,10 @@ function pick(object: StoryboardObject, index: number, time: number, limits?: Li
     picked.shift = 0;
     picked.start = start;
     picked.first = start;
-    picked.initialOnly = false;
+    picked.initialOnly = true;
     found = true;
   };
   takeFirst(own);
-  // A firing removed the command if it starts after the earliest command the firings added.
-  if (found && limits !== undefined && picked.start > limits.cut) picked.initialOnly = true;
   for (const loop of object.loops) takeFirst(loop.lists[index]);
   return found;
 }
