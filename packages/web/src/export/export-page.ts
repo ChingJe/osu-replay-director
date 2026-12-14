@@ -9,7 +9,7 @@
  *
  * The page also builds the job of a replay with the user's own settings for the command line
  * (`window.ordExportPage.replayJob`, called by the main process): the settings are kept by the
- * page, where only it can read them. Its profile pictures are those a playback of the replay
+ * page, where only it can read them, and the installed style packs are read before each job. Its profile pictures are those a playback of the replay
  * would show.
  */
 
@@ -32,7 +32,8 @@ import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../render/hud/hud-styles.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
+import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
+import { refreshStylePacks } from '../project/pack-list.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
@@ -341,6 +342,18 @@ export async function startExportPage(): Promise<void> {
     replayJob: async ({ replayId, beatmap, layoutPreset, fps }) => {
       // The settings are read again: the main window may have changed them since the last job.
       await initPrefs({ peek: true });
+      // So are the installed style packs: the window's registry holds those of the job it ran
+      // last (`loadExport`), and a pack installed since is drawn here as in the studio. A list
+      // that cannot be read leaves the application's own styles, and the user is told.
+      /** What the user is told of how the job was made (the command line writes it out). */
+      const notes: string[] = [];
+      await refreshStylePacks().catch((error: unknown) => {
+        console.error('The installed style packs could not be read:', error);
+        setInstalledPacks([]);
+        notes.push(
+          'The installed style packs could not be read, so their elements are drawn in the default styles.',
+        );
+      });
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
@@ -381,8 +394,6 @@ export async function startExportPage(): Promise<void> {
         prefs.playback.backgroundDim / 100,
       );
       let { project } = made;
-      /** What the user is told of how the job was made (the command line writes it out). */
-      const notes: string[] = [];
       // What the edits of a layout preset and the storyboard of a new project are made with.
       const context = {
         facts,
