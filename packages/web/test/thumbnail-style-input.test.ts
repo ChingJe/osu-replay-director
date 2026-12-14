@@ -14,8 +14,12 @@ import type { ThumbnailDesign } from '@ord/core';
 import { thumbnailStyleInput } from '../src/thumbnail/style-input.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
 
-function host(styleId: string, theme = newThumbnailDesign().theme) {
-  const design: ThumbnailDesign = { ...newThumbnailDesign(), styleId, options: {}, theme };
+function host(
+  styleId: string,
+  theme = newThumbnailDesign().theme,
+  options: ThumbnailDesign['options'] = {},
+) {
+  const design: ThumbnailDesign = { ...newThumbnailDesign(), styleId, options, theme };
   const commit = vi.fn();
   const scene: ThumbnailScene = {
     design,
@@ -35,6 +39,7 @@ function host(styleId: string, theme = newThumbnailDesign().theme) {
       finish: () => undefined,
       cancel: () => undefined,
       replayMods: () => [],
+      picture: () => null,
     }),
   };
 }
@@ -50,6 +55,15 @@ describe('the thumbnail style rows', () => {
       styleId: 'builtin:thumbnail.arc',
       options: { accent: '#336699' },
     });
+  });
+
+  it('keep what the design holds for other versions of its style, except for the option set', () => {
+    const kept = { accent: '#112233', zKeptGlow: true, zKeptAccent: '#445566' };
+    const { input, commit } = host('builtin:thumbnail.arc', undefined, kept);
+    input.onOption('accent', '#336699');
+    const [design] = commit.mock.calls[0]! as [ThumbnailDesign];
+    expect(design.options).toMatchObject({ accent: '#336699', zKeptGlow: true });
+    expect(design.options).not.toHaveProperty('zKeptAccent');
   });
 
   it('put the options of a style back to their defaults', () => {

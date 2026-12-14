@@ -431,9 +431,15 @@ dialog.dialog--xl .dialog__body {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5) var(--space-2);
 }
+.dialog__head > :not(h3) {
+  flex: none;
+}
 .dialog__head h3 {
   margin: 0;
   flex: 1;
+  /* A long title (a folder's name has no spaces to break at) wraps within the dialog. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-lg);
   line-height: var(--leading-lg);
   font-weight: var(--weight-semibold);

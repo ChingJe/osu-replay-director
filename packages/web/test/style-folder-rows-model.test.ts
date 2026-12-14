@@ -1,0 +1,101 @@
+// What the Style section's rows decide without a screen: which styles the picker offers while a
+// folder is watched, and what Install… does to the project and to the link.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { until } from '../../../test-support/timing.ts';
+import type { StyleFolderState } from '@ord/core';
+import { StyleLinks } from '../src/project/style-links.ts';
+import type { StyleLinksPort } from '../src/project/style-links.ts';
+import {
+  setInstalledPacks,
+  currentStyles,
+  isDraftStyle,
+} from '../src/render/pack/installed-packs.ts';
+import { installedFolder } from '../src/studio/style/installed-folder.ts';
+import { offeredStyles, shownDraftIds } from '../src/studio/panel/offered-styles.ts';
+import { draftPack, settle, stateWithClip, styleOf } from './style-folder-fixtures.ts';
+
+const LINK = 'e'.repeat(32);
+const V1 = 'draft-5555555555555555:combo.mine';
+const V2 = 'draft-6666666666666666:combo.mine';
+const INSTALLED = 'mine:combo.mine';
+
+function folder(shown: number): StyleFolderState {
+  return {
+    link: LINK,
+    name: 'my-combo',
+    type: 'combo',
+    revision: 1,
+    versions: [
+      { number: 1, styles: { '': V1 } },
+      { number: 2, styles: { '': V2 } },
+    ],
+    shown,
+    families: { '': [V1, V2] },
+    problems: [],
+    omitted: 0,
+  };
+}
+
+function port(state: StyleFolderState) {
+  const stopped: string[] = [];
+  const value: StyleLinksPort = {
+    follow: async () => [state],
+    drafts: async (except) =>
+      [draftPack(V1, '5'), draftPack(V2, '6')].filter((pack) => !except.includes(pack.manifest.id)),
+    show: async () => state,
+    useVersion: async () => ({ status: 'done', state }),
+    stop: async (link) => {
+      stopped.push(link);
+    },
+    onChanged: () => () => {},
+  };
+  return { value, stopped };
+}
+
+beforeEach(() => setInstalledPacks([]));
+afterEach(() => setInstalledPacks([]));
+
+describe('the styles a picker offers while a folder is watched', () => {
+  it('leave out the versions the folder made before, and keep the one shown and the one in use', async () => {
+    const { state } = stateWithClip();
+    const answered = port(folder(2));
+    const links = new StyleLinks(() => 'p1', answered.value);
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1);
+    await settle();
+    expect(isDraftStyle(V1)).toBe(true);
+    const all = currentStyles().stylesOf('combo');
+    const ids = (inUse: string | null): string[] =>
+      offeredStyles(all, inUse, shownDraftIds(links.states()), isDraftStyle)
+        .map((entry) => entry.id)
+        .filter((id) => id.startsWith('draft-'));
+    // The version shown is offered; the older one only while it is the one in use.
+    expect(ids(null)).toEqual([V2]);
+    expect(ids(V1).sort()).toEqual([V1, V2]);
+    links.dispose();
+  });
+});
+
+describe('Install… on a folder', () => {
+  it('draws what was in the folder in the installed style, in one step, and stops watching', async () => {
+    const { state, id } = stateWithClip();
+    const answered = port(folder(1));
+    const links = new StyleLinks(() => 'p1', answered.value);
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1);
+    await settle();
+    state.edit({ op: 'setLook', clips: [id], styleId: V1 });
+    await settle();
+    expect(styleOf(state, id)).toBe(V1);
+    const pack = draftPack(INSTALLED, '9');
+    setInstalledPacks([pack]);
+    await installedFolder(links, state, links.states()[0]!, pack);
+    expect(styleOf(state, id)).toBe(INSTALLED);
+    expect(state.undoLabel).toBe('Install my-combo');
+    expect(answered.stopped).toEqual([LINK]);
+    expect(links.states()).toEqual([]);
+    links.dispose();
+  });
+});

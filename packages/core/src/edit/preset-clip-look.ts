@@ -6,6 +6,7 @@
  * fades, for one, are clamped to the play's place when the clip is laid).
  */
 
+import { withoutKept } from '../styles/kept-options.ts';
 import type { LayoutPresetElementClip } from './preset-tracks.ts';
 
 /**
@@ -32,5 +33,7 @@ export function presetLookValue(
   clip: Readonly<LayoutPresetElementClip>,
   field: PresetLookField,
 ): unknown {
-  return field === 'skin' ? [clip.skinName, clip.ignoreBeatmapSkin] : clip[field];
+  if (field === 'skin') return [clip.skinName, clip.ignoreBeatmapSkin];
+  // What a clip keeps for other versions of its style is not part of its look.
+  return field === 'options' ? withoutKept(clip.options) : clip[field];
 }

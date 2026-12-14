@@ -60,7 +60,8 @@ import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
-import { onInstalledPacksChanged } from './render/pack/installed-packs.ts';
+import { refreshDrafts } from './render/pack/draft-packs.ts';
+import { onInstalledListChanged } from './render/pack/installed-packs.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
@@ -404,11 +405,14 @@ async function start(): Promise<void> {
   void layoutPresets.refresh();
   // The installed style packs are known before a project is opened: its layout is read against them.
   await refreshStylePacks().catch((error: unknown) => console.error(error));
+  // So are the drafts of the style folders a project may have been drawn in: without them its
+  // clips would be drawn in the default styles and saved so.
+  await refreshDrafts().catch((error: unknown) => console.error(error));
   onEvent(window.ord, 'stylePacks.changed', () => {
     void refreshStylePacks().catch((error: unknown) => console.error(error));
   });
   // Saved layout presets that use packs are upgraded by the packs installed, now and when they change.
-  onInstalledPacksChanged(() => void upgradeSavedLayoutPresets());
+  onInstalledListChanged(() => void upgradeSavedLayoutPresets());
   void upgradeSavedLayoutPresets();
   installTooltips();
   setVolumeHost({ volume: () => prefs.volume, apply: applyVolume });

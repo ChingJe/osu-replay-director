@@ -10,12 +10,14 @@ import {
   baseThemeOf,
   defaultOptions,
   keepingBoardData,
+  keptOf,
   resolveOptions,
   switchThumbnailStyle,
   themeItemsUsedByThumbnail,
   withBuiltinTheme,
   withThemeItem,
   withThemeItemReset,
+  withOption,
   withThemeReset,
 } from '@ord/core';
 import type {
@@ -28,7 +30,11 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
+import { planFolderUse } from '../project/style-folder-target.ts';
+import type { FolderTarget } from '../project/style-folder-target.ts';
+import { swapContext } from '../project/style-swap.ts';
+import { currentStyles, isDraftStyle } from '../render/pack/installed-packs.ts';
+import { swapThumbnailStyle } from '@ord/core/edit';
 import type { ThemeEdits } from '../ui/theme-edits.ts';
 import type { ThumbnailScene } from './render.ts';
 import { resolvedStyle } from './style-layer.ts';
@@ -44,6 +50,8 @@ export interface ThumbnailStyleInput {
   readonly options: ThumbnailDesign['options'];
   readonly styles: readonly StyleDefinition[];
   readonly thumb: (style: StyleDefinition) => HTMLElement;
+  /** What the style menu's folder commands act on: the thumbnail's design. */
+  readonly folder: FolderTarget;
   readonly onStyle: (styleId: string) => void;
   readonly onInstalled: (pack: InstalledStylePack) => void;
   readonly onOption: (key: string, value: OptionValue) => void;
@@ -95,6 +103,8 @@ export interface StyleInputHost {
   cancel(): void;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
+  /** The canvas the thumbnail is drawn on; null when there is none. */
+  picture(): HTMLCanvasElement | null;
 }
 
 /**
@@ -169,6 +179,7 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
   return {
     styleId: scene.design.styleId,
     options: scene.design.options,
+    folder: thumbnailFolderTarget(host),
     styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
     themeSection: {
       themes: [scene.design.theme],
@@ -180,14 +191,46 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     onInstalled: (pack) => switchStyle(pack.manifest.id),
     onOption: (key, value) => {
       const now = drawn();
-      if (now !== null)
-        withOptions(now.style, { ...now.options, [key]: value }, 'Option of Thumbnail');
+      if (now === null) return;
+      // The options it is drawn with are only the style's own: what the design keeps for other
+      // versions of the style goes along, unless it is drawn in another style altogether.
+      const design = host.committed();
+      const held =
+        now.style.id === design.styleId
+          ? { ...keptOf(design.options), ...now.options }
+          : now.options;
+      withOptions(now.style, withOption(held, key, value), 'Option of Thumbnail');
     },
     onReset: () => {
       const now = drawn();
       if (now !== null)
         withOptions(now.style, defaultOptions(now.style.options), 'Reset options of Thumbnail');
     },
+  };
+}
+
+/** What the style menu's folder commands do to the thumbnail: its design is drawn in the folder's style. */
+function thumbnailFolderTarget(host: StyleInputHost): FolderTarget {
+  return {
+    type: THUMBNAIL_TYPE,
+    preview: (styleId) => {
+      if (styleId === null) host.cancel();
+      else host.preview(switchThumbnailStyle(host.committed(), styleId, currentStyles()));
+    },
+    use: (change) => {
+      const design = host.committed();
+      const plan = planFolderUse(design.styleId, change, isDraftStyle);
+      if (plan.look === null && !plan.swap) return null;
+      // A design that is not in the start is put in it first, with its theme, then in the draft.
+      const first =
+        plan.look === null ? design : switchThumbnailStyle(design, plan.look, currentStyles());
+      host.commit(
+        plan.swap ? swapThumbnailStyle(first, change.draft, swapContext()) : first,
+        'Style of Thumbnail',
+      );
+      return null;
+    },
+    picture: () => host.picture(),
   };
 }
 

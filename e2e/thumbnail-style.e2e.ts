@@ -24,6 +24,7 @@ import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProjectWhen } from './save
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -132,7 +133,7 @@ describe('a pack of a thumbnail', () => {
     const file = path.join(launched.tempDir, 'probe.ordstyle');
     await writeFile(file, thumbnailPackFile());
     await answerImportDialog(launched.app, [file]);
-    await page.click('[data-thumb="styles"] [data-studio="import-style-pack"]');
+    await chooseStyleMenuItem(page, 'import-style-pack', '[data-thumb="styles"]');
     await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
     const summary = (await page.textContent('[data-field="pack-summary"]'))!;
     for (const text of [PACK_ID, 'Thumbnail', '1.0.0', 'CC0-1.0']) expect(summary).toContain(text);

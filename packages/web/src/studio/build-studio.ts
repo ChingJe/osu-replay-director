@@ -19,6 +19,8 @@ import type { StudioToolbarParts } from './transport/tools.ts';
 import { StudioPreview } from './control/preview-control.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import { keepWhileOpen } from '../project/asset-keep.ts';
+import { linksOf } from '../project/style-links.ts';
+import { setMonitorPicture } from './style/monitor-picture.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { thumbnailStyleRows } from './style/thumbnail-style-rows.ts';
 import { IoControls } from './transport/io-controls.ts';
@@ -187,6 +189,14 @@ function wireStudio(
     if (change === 'project') follow.changed();
   });
   lifetime.signal.addEventListener('abort', () => follow.dispose());
+  // A folder watched for the project changed what it says (a version, an error): the panels draw it.
+  const links = linksOf(state);
+  if (links !== null) {
+    lifetime.signal.addEventListener(
+      'abort',
+      links.onChange(() => hooks.changed('status')),
+    );
+  }
   // A board that lists the library's replays reads them again when the library's replays change.
   watchLibraryReplays(window.ord);
   lifetime.signal.addEventListener(
@@ -621,6 +631,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
   });
 
+  // The dialog that makes a style folder shows the monitor's picture of the clips.
+  lifetime.signal.addEventListener(
+    'abort',
+    setMonitorPicture(() => preview.canvas),
+  );
   wireFileDrops(config, hooks, lifetime, { pending, timeline, monitor, library });
   const { keys, unsubscribe, resizeObserver } = wireStudio(config, hooks, lifetime, {
     layout,

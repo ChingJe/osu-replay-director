@@ -12,6 +12,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { clipFolderTarget } from '../style/clip-folder-target.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits, themeEdits } from './look-edits.ts';
@@ -79,6 +80,7 @@ export function styleRows(
       edits: themeEdits(state, elements),
     },
     ...lookEdits(state, clips, type),
+    folder: clipFolderTarget(state, clips, type),
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||

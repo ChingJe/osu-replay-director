@@ -310,7 +310,7 @@ export {
   referenceScale,
   toFrameRect,
 } from './styles/reference-frame.ts';
-export type { Anchor, BoxOnStyleChange, LayoutRect } from './styles/reference-frame.ts';
+export type { Anchor, BoxOnStyleChange, LayoutRect, StylePlace } from './styles/reference-frame.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
 export type { StyledType } from './styles/element-types.ts';
 export * from './styles/player-overrides.ts';
@@ -592,6 +592,7 @@ export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-des
 export { fitElement } from './thumbnail/ranges.ts';
 export { thumbnailWithSetValues } from './thumbnail/set-values.ts';
 export { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from './thumbnail/design.ts';
+export { keptOf, withOption } from './styles/kept-options.ts';
 export {
   THUMBNAIL_TYPE_NAMES,
   applyStyle,

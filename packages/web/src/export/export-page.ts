@@ -33,6 +33,7 @@ import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../render/hud/hud-styles.ts';
 import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
+import { refreshDrafts } from '../render/pack/draft-packs.ts';
 import { refreshStylePacks } from '../project/pack-list.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { timelineNeedsScenes } from './job-online.ts';
@@ -352,6 +353,14 @@ export async function startExportPage(): Promise<void> {
         setInstalledPacks([]);
         notes.push(
           'The installed style packs could not be read, so their elements are drawn in the default styles.',
+        );
+      });
+      // The drafts of the style folders a project may be drawn in are known too, or its clips
+      // would be drawn in the default styles; a list that cannot be read is told the same way.
+      await refreshDrafts().catch((error: unknown) => {
+        console.error('The drafts of the style folders could not be read:', error);
+        notes.push(
+          'The style folders could not be read, so their elements are drawn in the default styles.',
         );
       });
       const basePrefs = loadPrefs();

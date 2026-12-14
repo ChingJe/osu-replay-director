@@ -56,6 +56,7 @@ import type { EditorScene } from './render.ts';
 import { SceneCache } from './scene-cache.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
+import { linksOf } from '../project/style-links.ts';
 import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
 import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
 import type { SourceData } from './source-data.ts';
@@ -390,6 +391,7 @@ export class ThumbnailWorkspace {
       design.theme,
       this.arrivals,
       installedPacks().map((pack) => pack.sha256),
+      linksOf(this.config.state)?.version ?? 0,
     ]);
   }
 
@@ -404,6 +406,7 @@ export class ThumbnailWorkspace {
       finish: (label) => state.finish(label),
       cancel: () => void state.cancel(),
       replayMods: () => this.config.replayMods(),
+      picture: () => this.canvas.element.querySelector('canvas'),
     };
   }
 
