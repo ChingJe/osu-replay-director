@@ -242,7 +242,6 @@ export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
-export { carryOptions } from './scenes/carry-options.ts';
 export {
   boardQueriesOf,
   boardQueryOf,
