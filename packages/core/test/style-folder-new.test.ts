@@ -1,6 +1,8 @@
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
+import { copiedStyleName } from '../src/style-packs/copy-name.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import {
@@ -99,6 +101,25 @@ describe('the folder a new look starts from', () => {
       expect(read.problems).toEqual([]);
       expect(layoutWarnings(read.layout!)).toEqual([]);
     }
+  });
+
+  it('names a style made from a built-in style after it with (copy), within the length a name may have', () => {
+    const made = newFolder('builtin:score.small');
+    if ('error' in made) throw new Error(made.error);
+    const style = JSON.parse(text(made.files, 'style.json')) as { name: string; id: string };
+    expect(style.name).toBe('Small text (copy)');
+    expect(style.id).toBe('mine:score.small');
+    // Every built-in style: a name of its own that fits, and the same read of it by the checks.
+    for (const pack of BUILTIN_PACKS) {
+      const each = newFolder(pack.manifest.id);
+      if ('error' in each) throw new Error(each.error);
+      const name = (JSON.parse(text(each.files, 'style.json')) as { name: string }).name;
+      expect(name).toBe(copiedStyleName(pack.manifest.name));
+      expect(name.length).toBeLessThanOrEqual(STYLE_PACK_LIMITS.nameChars);
+    }
+    expect(copiedStyleName('x'.repeat(80))).toHaveLength(STYLE_PACK_LIMITS.nameChars);
+    expect(copiedStyleName('x'.repeat(80)).endsWith('x (copy)')).toBe(true);
+    expect(copiedStyleName('')).toBe(' (copy)');
   });
 
   it('warns, without refusing, of a look named as a built-in look is', () => {

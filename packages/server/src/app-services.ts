@@ -52,6 +52,9 @@ import { PerformanceService, performanceCacheFile } from './performance/service.
 import { AssetLibrary } from './assets/asset-library.ts';
 import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
+import { StyleLinkService } from './style-folders/links.ts';
+import { sweepDrafts } from './style-packs/draft-sweep.ts';
+import { DraftStore } from './style-packs/drafts.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { tidySettingsFolder } from './settings/folder-tidy.ts';
@@ -153,6 +156,10 @@ export interface AppServices {
   layoutPresets: LayoutPresetService;
   /** The installed style packs (`stylePacks.*`). */
   stylePacks: StylePackService;
+  /** The drafts of the folders of styles being edited, kept in the library like installed packs. */
+  drafts: DraftStore;
+  /** The folders of styles being edited and watched (`styleFolders.*`). */
+  styleFolders: StyleLinkService;
   /** The studio's projects (`projects.*`). */
   projects: ProjectService;
   /** The files of the elements the user adds (`assets.*`). */
@@ -247,6 +254,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     assets: paths.assets,
     pictures: picturesDir(cacheDir),
     styles: stylesDir(settingsDir),
+    styleDrafts: paths.styleDrafts,
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
     local,
@@ -281,14 +289,17 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir,
     osuFolders: () => local.folders(),
     importRunning: () => imports.running > 0,
-    onSwitch: (moved) => {
+    onSwitch: (moved, kind) => {
       Object.assign(roots, {
         songs: moved.songs,
         skins: moved.skins,
         replays: moved.replays,
         assets: moved.assets,
+        styleDrafts: moved.styleDrafts,
       });
       listings.clear();
+      // Another library has other projects and other drafts; a moved one has all of its own.
+      if (kind === 'use') void styleFolders.endAll();
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
     pauseBackground: () => performance.pause(),
@@ -476,8 +487,20 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: () => emit('stylePacks.changed', {}),
     warn: (message, error) => log.warn(message, error),
   });
+  const drafts = new DraftStore({
+    folder: () => dataPaths(libraryLocation.path).styleDrafts,
+    warn: (message, error) => log.warn(message, error),
+  });
+  const styleFolders = new StyleLinkService({
+    drafts,
+    emit: (state) => emit('styleFolders.changed', state),
+    // Nothing is kept in the library while it is being moved.
+    suspended: () => libraryLocation.moving,
+    warn: (message, error) => log.warn(message, error),
+  });
   const layoutPresets = new LayoutPresetService({
     stylePacks,
+    drafts,
     assets,
     libraryDir: () => libraryLocation.path,
     skins: () => library.listSkins(),
@@ -507,6 +530,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     storage,
     layoutPresets,
     stylePacks,
+    drafts,
+    styleFolders,
     projects,
     assets,
     assetUsage: (sha256, places) =>
@@ -556,6 +581,15 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       void stylePacks
         .removeStaleTemporaries()
         .catch((error: unknown) => log.warn('The style packs folder could not be tidied.', error));
+      // The drafts that nothing names any more, once they have been unused for a week.
+      const library = dataPaths(libraryLocation.path);
+      void sweepDrafts({
+        drafts,
+        scanFolders: [library.projects, library.layoutPresets],
+        scanFiles: [settingsFile('exportQueue')],
+        now: Date.now(),
+        warn: (message, error) => log.warn(message, error),
+      });
       // Temporary files of writes a crash cut short.
       void projects
         .removeStaleTemporaries()
@@ -579,6 +613,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         helperDone,
         projects.idle(),
         settings.idle(),
+        styleFolders.close(),
       ]);
     },
   };

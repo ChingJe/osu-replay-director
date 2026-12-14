@@ -156,6 +156,26 @@ describe('writeFileAtomic', () => {
     },
   );
 
+  it('asks before every attempt whether it may still replace the file', async () => {
+    pretendPlatform('win32');
+    const file = path.join(root, 'style.json');
+    await writeFile(file, 'old');
+    // The target is in use at the first two attempts, and whoever held it saves it meanwhile.
+    blocked.failures = 2;
+    let asked = 0;
+    const write = writeFileAtomic(file, 'new', {
+      beforeRename: async () => {
+        asked++;
+        if (asked === 2) await writeFile(file, 'saved meanwhile');
+        if ((await readFile(file, 'utf-8')) !== 'old') throw new Error('changed');
+      },
+    });
+    await expect(write).rejects.toThrow('changed');
+    expect(asked).toBe(2);
+    expect(await readFile(file, 'utf-8')).toBe('saved meanwhile');
+    expect(await listTree(root)).toEqual(['style.json']);
+  });
+
   it('gives up on a blocked rename after a few attempts', async () => {
     pretendPlatform('win32');
     blocked.failures = 100;

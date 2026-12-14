@@ -321,6 +321,7 @@ export { BUILTIN_STYLES } from './style-packs/builtin-styles.ts';
 export {
   STYLE_ID,
   createStyleRegistry,
+  defaultStyleId,
   registryWithPacks,
   resolveStyle,
 } from './styles/registry.ts';
@@ -378,6 +379,7 @@ export type {
   Value,
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
+export { copiedStyleName } from './style-packs/copy-name.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
@@ -385,6 +387,13 @@ export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';
 export { formatStylePackError, validateStylePack } from './style-packs/validate.ts';
 export type { ValidatedStylePack } from './style-packs/validate.ts';
+export { draftHashOf, draftHashesIn, draftStyleId } from './style-packs/draft-id.ts';
+export { MAX_DRAFT_EXCEPT, STYLE_FOLDER_LINK } from './api-style-folders.ts';
+export type {
+  StyleFolderChannels,
+  StyleFolderState,
+  StyleFolderUseAnswer,
+} from './api-style-folders.ts';
 export type {
   InstalledStylePack,
   StylePackChannels,

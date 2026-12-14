@@ -20,6 +20,12 @@ import {
 } from './style-scratch.ts';
 import type { StyleHost } from './style-run.ts';
 
+/**
+ * What the studio asks of this bundle: the files of a new folder of styles, texts that explain it
+ * included (see `main.ts`). Core's `newFolder`, which brings the texts, is in no other bundle.
+ */
+export { newFolder as starterFolder } from '@ord/core/style-commands';
+
 const processIo: StyleIo = {
   stdout: (line) => process.stdout.write(`${line}\n`),
   stderr: (line) => process.stderr.write(`${line}\n`),

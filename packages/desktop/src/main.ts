@@ -36,6 +36,7 @@ import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/ap
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
+import type * as StyleCommands from './cli/style-commands.ts';
 import type { StyleCommand } from './cli/cli.ts';
 import { styleCommandOf } from './cli/style-run.ts';
 import { scratchPath } from './cli/style-scratch.ts';
@@ -75,6 +76,16 @@ import {
   showNow,
 } from './windows/background-windows.ts';
 import { secureWebPreferences, senderWindow } from './windows/window-access.ts';
+
+/**
+ * The bundle of the commands on a folder of styles, loaded when one runs or when the studio makes
+ * a new folder: it carries the texts that explain such a folder, which the application does not.
+ */
+function loadStyleCommands(): Promise<typeof StyleCommands> {
+  return import(pathToFileURL(path.join(here, 'style-commands.mjs')).href) as Promise<
+    typeof StyleCommands
+  >;
+}
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -539,6 +550,7 @@ async function startServices(): Promise<AppServices> {
     updateFetch: updateFeedFor(packaged, process.env),
     emit: sendEvent,
     log: appLog,
+    folderStarter: async () => (await loadStyleCommands()).starterFolder,
     trashItem: (item) =>
       trashItem(
         item,
@@ -609,11 +621,7 @@ app
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
     if (styleCommand !== null) {
       // A bundle of its own, so that the application does not carry the style commands.
-      const commands = (await import(
-        pathToFileURL(path.join(here, 'style-commands.mjs')).href
-      )) as {
-        runStyleCommand: typeof import('./cli/style-commands.ts').runStyleCommand;
-      };
+      const commands = await loadStyleCommands();
       await commands.runStyleCommand(styleCommand, {
         packaged,
         webDist: devServer ? null : appPaths.webDist,

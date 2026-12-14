@@ -106,6 +106,12 @@ export interface DataPaths {
   /** Saved layout presets, one `.json` file each. */
   layoutPresets: string;
   /**
+   * The drafts of folders of styles that are being edited (see `style-packs/drafts.ts`): packs
+   * kept by content, like the installed ones, but in the library because the projects that name
+   * them are. The folder is made when the first draft is kept, never before.
+   */
+  styleDrafts: string;
+  /**
    * Scratch space for imports in progress. It lives inside the library folder
    * so that moving a finished import into place is a rename on one file system.
    * Its name is specific to this application because `ORD_DATA_DIR` may point
@@ -124,6 +130,7 @@ export function dataPaths(dataDir: string): DataPaths {
     assets: path.join(dataDir, 'assets'),
     projects: path.join(dataDir, 'projects'),
     layoutPresets: path.join(dataDir, 'layout-presets'),
+    styleDrafts: path.join(dataDir, 'style-drafts'),
     scratch: path.join(dataDir, '.ord-import-tmp'),
   };
 }

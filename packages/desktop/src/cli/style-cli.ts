@@ -5,10 +5,16 @@
  * to standard output (as JSON with `--json`), the reasons they could not run to standard error.
  */
 
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newFolder } from '@ord/core/style-commands';
-import { OrdError, checkStyleTarget, folderProblemText, packStyleFolder } from '@ord/server';
+import {
+  OrdError,
+  checkStyleTarget,
+  folderProblemText,
+  isFreeFolder,
+  packStyleFolder,
+  writeStyleFolder,
+} from '@ord/server';
 import type { FolderProblem, StyleCheck } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
@@ -93,17 +99,6 @@ export async function runStyleCheck(command: Of<'style-check'>, io: StyleIo): Pr
     : CLI_EXIT_CODES.failed;
 }
 
-/** Whether `folder` does not exist or is an empty folder. */
-async function isFree(folder: string): Promise<boolean> {
-  try {
-    return (await readdir(folder)).length === 0;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
-    if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') return false;
-    throw error;
-  }
-}
-
 /** `--style-pack`: 0 when the file is written, 1 when the folder has problems (nothing is written), 2 for a folder or file that cannot be used. */
 export async function runStylePack(
   command: Of<'style-pack'>,
@@ -160,23 +155,18 @@ export async function runStyleNew(command: Of<'style-new'>, io: StyleIo): Promis
     io.stderr(made.error);
     return CLI_EXIT_CODES.usage;
   }
-  if (!(await isFree(command.folder))) {
+  if (!(await isFreeFolder(command.folder))) {
     io.stderr(`${command.folder} exists and is not empty; give a folder that is new or empty.`);
     return CLI_EXIT_CODES.usage;
   }
-  for (const [name, text] of made.files) {
-    const target = path.join(command.folder, ...name.split('/'));
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, text);
-  }
   // What was written must be what the check accepts: a folder that starts out unsound is a bug.
-  const check = await checkStyleTarget(command.folder);
-  if (check.problems.length > 0) {
-    for (const problem of check.problems) io.stderr(folderProblemText(problem));
+  const written = await writeStyleFolder(command.folder, { files: made.files, copies: new Map() });
+  if (written.problems.length > 0) {
+    for (const problem of written.problems) io.stderr(folderProblemText(problem));
     io.stderr('The folder made does not pass its own check.');
     return CLI_EXIT_CODES.failed;
   }
-  const files = [...made.files.keys()].sort();
+  const { files } = written;
   if (command.json) {
     io.stdout(
       JSON.stringify({

@@ -92,6 +92,12 @@ export interface OrdRoots {
    */
   styles?: string | null;
   /**
+   * The drafts of folders of styles being edited, kept like the installed packs (one folder per
+   * pack named by the SHA-256 of its file) and served the same way, under the same URLs: a hash
+   * is looked up in `styles` first and then here. Null when they are not served.
+   */
+  styleDrafts?: string | null;
+  /**
    * The media indexes (`ord://media-index/<sha256>`): the cache folder that holds them, and what
    * makes the index of a file of the asset folder that has none yet (it resolves when it is
    * there, and rejects when the library has no such file or it cannot be read). Null when they
@@ -200,7 +206,9 @@ export async function resolveOrdUrl(
   }
   if (host === 'media-index') return resolveMediaIndex(segments, roots);
   if (host === 'media-peaks') return resolveMediaPeaks(segments, roots);
-  if (host === 'style') return resolveStyleFile(segments, roots.styles ?? null);
+  if (host === 'style') {
+    return resolveStyleFile(segments, [roots.styles ?? null, roots.styleDrafts ?? null]);
+  }
   if (host === 'picture') return resolveByHash(segments, roots.pictures, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
@@ -253,25 +261,30 @@ async function resolveByHash(
   return fail(404, 'not found');
 }
 
-/** The picture or font of an installed style pack: `<sha256>/images|fonts/<name>`, or its preview. */
+/**
+ * The picture or font of a style pack: `<sha256>/images|fonts/<name>`, or its preview. The
+ * pack is looked for in each of `folders` in turn (the installed ones, then the drafts).
+ */
 async function resolveStyleFile(
   segments: readonly string[],
-  folder: string | null,
+  folders: readonly (string | null)[],
 ): Promise<OrdResolution> {
   const [sha256, kind, name] = segments;
   const isPreview = segments.length === 2 && kind === 'preview.png';
   const isFile = segments.length === 3 && (kind === 'images' || kind === 'fonts');
-  if (
-    folder === null ||
-    sha256 === undefined ||
-    !SHA256_HEX.test(sha256) ||
-    !(isPreview || isFile)
-  ) {
+  if (sha256 === undefined || !SHA256_HEX.test(sha256) || !(isPreview || isFile)) {
     return fail(404, 'unknown style path');
   }
   if (isFile && !/^[a-z0-9-]+\.[a-z0-9]+$/.test(name ?? '')) return fail(404, 'unknown style path');
-  // Looked up afresh: packs are installed at any time.
-  return resolveBelow(folder, segments, new DirectoryListings());
+  // Looked up afresh: packs are installed, and drafts made, at any time.
+  let missing: OrdResolution = fail(404, 'unknown style path');
+  for (const folder of folders) {
+    if (folder === null) continue;
+    const resolution = await resolveBelow(folder, segments, new DirectoryListings());
+    if (resolution.ok || resolution.status !== 404) return resolution;
+    missing = resolution;
+  }
+  return missing;
 }
 
 /** The file linked under `key`, when it is the file that was linked. */

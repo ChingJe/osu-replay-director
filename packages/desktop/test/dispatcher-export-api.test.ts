@@ -370,6 +370,9 @@ function setup() {
     settings: {} as SettingsStore,
     updates: {} as UpdateService,
     stylePacks: {} as never,
+    drafts: {} as never,
+    styleFolders: {} as never,
+    folderStarter: async () => () => ({ error: 'none' }),
     showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));

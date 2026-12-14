@@ -53,7 +53,9 @@ import type { MediaHandlerContext } from './media-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createLayoutPresetHandlers } from './layout-preset-handlers.ts';
 import type { LayoutPresetHandlerContext } from './layout-preset-handlers.ts';
-import { createStylePackHandlers } from './style-pack-handlers.ts';
+import { createStylePackHandlers, createStylePackOffers } from './style-pack-handlers.ts';
+import { createStyleFolderHandlers } from './style-folder-handlers.ts';
+import type { StyleFolderHandlerContext } from './style-folder-handlers.ts';
 import type { StylePackHandlerContext } from './style-pack-handlers.ts';
 import { createProjectHandlers } from './project-handlers.ts';
 import type { ProjectHandlerContext } from './project-handlers.ts';
@@ -69,7 +71,7 @@ export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]
 /** The parts of Electron's open dialog the handlers use. */
 export interface OpenDialogOptions {
   title: string;
-  properties: Array<'openFile' | 'multiSelections'>;
+  properties: Array<'openFile' | 'openDirectory' | 'multiSelections'>;
   /** Where the dialog opens; left out, the dialog opens in the folder last used for its purpose. */
   defaultPath?: string;
   filters: Array<{ name: string; extensions: string[] }>;
@@ -89,6 +91,7 @@ export interface HandlerContext
     ExportHandlerContext,
     LayoutPresetHandlerContext,
     StylePackHandlerContext,
+    StyleFolderHandlerContext,
     ProjectHandlerContext,
     AssetHandlerContext,
     MediaHandlerContext,
@@ -207,6 +210,14 @@ export const REFUSED_WHILE_MOVING = [
   'layoutPresets.exportFile',
   'layoutPresets.previewImport',
   'layoutPresets.import',
+  // The drafts of folders of styles are kept in the library folder. What watches the folders
+  // waits while it moves; following a project, showing a version and stopping touch no file.
+  'styleFolders.create',
+  'styleFolders.open',
+  'styleFolders.useVersion',
+  'styleFolders.saveAs',
+  'styleFolders.offer',
+  'styleFolders.drafts',
   // So are the studio's projects.
   'projects.list',
   'projects.get',
@@ -303,6 +314,8 @@ async function currentFolder(context: HandlerContext, source: LocalSource): Prom
 export function createHandlers(context: HandlerContext): IpcHandlers {
   const { library, libraryLocation } = context;
   // The page names the files, folders and programs the user chose or dropped by tokens.
+  // The files offered for install: those picked, and those made from a watched folder.
+  const stylePackOffers = createStylePackOffers();
   const imports = createOfferedPaths(
     MAX_OFFERED_IMPORTS,
     'That file is no longer at hand; choose it again.',
@@ -489,7 +502,9 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // Layout presets (LayoutPresetChannels).
     ...createLayoutPresetHandlers(context),
     // Style packs (StylePackChannels).
-    ...createStylePackHandlers(context),
+    ...createStylePackHandlers(context, stylePackOffers),
+    // Folders of styles being edited (StyleFolderChannels).
+    ...createStyleFolderHandlers(context, stylePackOffers),
     // The studio's projects (ProjectChannels).
     ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).

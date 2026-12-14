@@ -19,11 +19,18 @@ function isRenameLock(error: unknown): boolean {
   return process.platform === 'win32' && isLockError(error);
 }
 
-function renameWithRetry(from: string, to: string): Promise<void> {
-  return retryWhileLocked(() => rename(from, to), {
-    delaysMs: RENAME_RETRY_DELAYS_MS,
-    isLocked: isRenameLock,
-  });
+function renameWithRetry(
+  from: string,
+  to: string,
+  before: (() => Promise<void>) | undefined,
+): Promise<void> {
+  return retryWhileLocked(
+    async () => {
+      await before?.();
+      await rename(from, to);
+    },
+    { delaysMs: RENAME_RETRY_DELAYS_MS, isLocked: isRenameLock },
+  );
 }
 
 /**
@@ -76,6 +83,13 @@ interface AtomicWriteOptions {
    * that no reader (or later writer) ever sees the file with another time.
    */
   modifiedAt?: Date;
+  /**
+   * Runs after the temporary file is written and just before the rename, and again before each
+   * new attempt when the target was in use: whoever held it open may have saved it meanwhile.
+   * When it throws, the temporary file is removed, the target is left as it is and the error is
+   * thrown.
+   */
+  beforeRename?: () => Promise<void>;
 }
 
 async function writeNow(
@@ -93,7 +107,7 @@ async function writeNow(
     if (options.modifiedAt !== undefined) {
       await utimes(temporary, options.modifiedAt, options.modifiedAt);
     }
-    await renameWithRetry(temporary, target);
+    await renameWithRetry(temporary, target, options.beforeRename);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
     throw error;

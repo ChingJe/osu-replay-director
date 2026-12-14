@@ -290,6 +290,36 @@ describe('library.move', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('moves the drafts of style folders with the library, and says it was a move', async () => {
+    const hash = 'a'.repeat(64);
+    const drafts = path.join(defaultDir, 'style-drafts');
+    await mkdir(path.join(drafts, hash, 'images'), { recursive: true });
+    await writeFile(path.join(drafts, hash, 'style.json'), '{}');
+    await writeFile(path.join(drafts, hash, 'images', 'a.png'), 'png');
+    await writeFile(path.join(drafts, `${hash}.ordstyle`), 'archive');
+    const before = await contents(defaultDir);
+    const kinds: string[] = [];
+    const target = path.join(root, 'moved', 'library');
+    await service({
+      onSwitch: (paths, kind) => {
+        switched.push(paths);
+        kinds.push(kind);
+      },
+    }).move(target);
+    const after = await contents(target);
+    expect(after).toEqual(before);
+    expect(Object.keys(after)).toEqual(
+      expect.arrayContaining([
+        'style-drafts',
+        `style-drafts/${hash}`,
+        `style-drafts/${hash}.ordstyle`,
+        `style-drafts/${hash}/images/a.png`,
+      ]),
+    );
+    expect(switched[0]!.styleDrafts).toBe(path.join(target, 'style-drafts'));
+    expect(kinds).toEqual(['move']);
+  });
+
   it('moves back to the default folder, which the setting then names no more', async () => {
     const listed = await lists();
     const target = path.join(root, 'elsewhere');

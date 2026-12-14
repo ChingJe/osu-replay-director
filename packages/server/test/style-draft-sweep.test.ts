@@ -1,0 +1,252 @@
+import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DraftStore } from '../src/index.ts';
+import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-packs/draft-sweep.ts';
+import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+let root: string;
+let warnings: string[];
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  warnings = [];
+});
+afterEach(() => removeTempRoot(root));
+
+const library = (): string => path.join(root, 'library');
+const exists = (file: string): Promise<boolean> =>
+  stat(file).then(
+    () => true,
+    () => false,
+  );
+
+function store(): DraftStore {
+  return new DraftStore({
+    folder: () => path.join(library(), 'style-drafts'),
+    warn: (message) => warnings.push(message),
+  });
+}
+
+/** Keeps the draft of the example combo style number `n`, from a folder of its own. */
+async function keepDraft(drafts: DraftStore, n: number) {
+  const folder = path.join(root, `folder-${n}`);
+  await writeStyleFiles(folder, comboManifest(n));
+  return drafts.keep(await readPack(folder), folder);
+}
+
+async function sweep(drafts: DraftStore, now: number) {
+  return sweepDrafts({
+    drafts,
+    scanFolders: [path.join(library(), 'projects'), path.join(library(), 'layout-presets')],
+    scanFiles: [path.join(root, 'export-queue.json')],
+    now,
+    warn: (message) => warnings.push(message),
+  });
+}
+
+/** A file that names the draft `id` among other things, as a project or a queue would. */
+async function nameIn(file: string, id: string): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify({ clips: [{ look: { styleId: id } }], other: 'x' }));
+}
+
+describe('cleaning the drafts', () => {
+  it('reads and makes nothing for a library that has no drafts', async () => {
+    // Even the places that would be read are not there as folders: nothing is looked at.
+    const result = await sweepDrafts({
+      drafts: store(),
+      scanFolders: [path.join(library(), 'projects')],
+      scanFiles: [],
+      now: 0,
+      warn: (message) => warnings.push(message),
+    });
+    expect(result).toEqual({ stopped: false, marked: 0, unmarked: 0, deleted: 0 });
+    expect(warnings).toEqual([]);
+  });
+
+  it('marks a draft that nothing names, and deletes it only when the mark is a week old', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const first = await sweep(drafts, 1_000_000);
+    expect(first).toMatchObject({ stopped: false, marked: 1, deleted: 0 });
+    const mark = path.join(drafts.folder, `${kept.sha256}.unused`);
+    expect(await readFile(mark, 'utf-8')).toBe('1000000');
+    // A day short of the week: still there, and the mark keeps its first time.
+    await sweep(drafts, 1_000_000 + UNUSED_KEPT_MS - DAY);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+    expect(await readFile(mark, 'utf-8')).toBe('1000000');
+    // A week: gone, the archive and the mark with it.
+    const last = await sweep(drafts, 1_000_000 + UNUSED_KEPT_MS);
+    expect(last.deleted).toBe(1);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(false);
+    expect(await exists(drafts.archiveFile(kept.sha256))).toBe(false);
+    expect(await exists(mark)).toBe(false);
+  });
+
+  it('waits seven days, to the millisecond, whatever the constant is called', async () => {
+    expect(UNUSED_KEPT_MS).toBe(7 * 24 * 60 * 60 * 1000);
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await sweep(drafts, 5_000);
+    await sweep(drafts, 5_000 + 604_800_000 - 1);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+    await sweep(drafts, 5_000 + 604_800_000);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(false);
+  });
+
+  it('reads the files in the folders below projects and layout presets too', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const file = path.join(library(), 'projects', 'archive', '2026', 'old.json');
+    await nameIn(file, kept.id);
+    await sweep(drafts, 0);
+    const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(result).toMatchObject({ stopped: false, marked: 0, deleted: 0 });
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'stops the round, marks and deletes nothing, when a file below them cannot be read',
+    async () => {
+      const kept = await keepDraft(store(), 1);
+      const drafts = store();
+      const file = path.join(library(), 'projects', 'locked.json');
+      await nameIn(file, 'draft-0000000000000000:combo.other');
+      await chmod(file, 0o000);
+      try {
+        const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+        expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+        expect(await exists(path.join(drafts.folder, `${kept.sha256}.unused`))).toBe(false);
+        expect(warnings.length).toBeGreaterThan(0);
+      } finally {
+        await chmod(file, 0o644);
+      }
+    },
+  );
+
+  it.each([
+    ['a project', 'projects/abc.json'],
+    ['a backup of a project', 'projects/abc.json.v1-backup'],
+    ['a project set aside as damaged', 'projects/abc.json.damaged'],
+    ['a layout preset', 'layout-presets/look.json'],
+    ['a backup of a layout preset', 'layout-presets/look.json.v1-backup'],
+    ['a damaged file that is no JSON at all', 'projects/broken.json'],
+  ])('keeps a draft that only %s names', async (_what, where) => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const file = path.join(library(), where);
+    await mkdir(path.dirname(file), { recursive: true });
+    // Not valid JSON for the damaged one, which names the draft all the same.
+    await writeFile(
+      file,
+      where.includes('broken')
+        ? `{"clips": [ {"look": "${kept.id}`
+        : JSON.stringify({ id: kept.id }),
+    );
+    await sweep(drafts, 0);
+    const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(result).toMatchObject({ stopped: false, marked: 0, deleted: 0 });
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it('keeps a draft that only a queued job names (a file outside the library)', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await nameIn(path.join(root, 'export-queue.json'), kept.id);
+    await sweep(drafts, 0);
+    await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it('keeps a draft named by a file the size of many pieces, wherever the name falls', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    // A stream reads 64 KiB at a time: the name is cut across the boundary.
+    const file = path.join(library(), 'projects', 'big.json');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, `${' '.repeat(65_536 - 9)}${kept.id}${' '.repeat(100)}`);
+    await sweep(drafts, 0);
+    await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it('takes the mark away from a draft that is named again, and keeps it', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await sweep(drafts, 0);
+    const mark = path.join(drafts.folder, `${kept.sha256}.unused`);
+    expect(await exists(mark)).toBe(true);
+    await nameIn(path.join(library(), 'projects', 'p.json'), kept.id);
+    const result = await sweep(drafts, 3 * DAY);
+    expect(result).toMatchObject({ unmarked: 1, deleted: 0 });
+    expect(await exists(mark)).toBe(false);
+    // Unnamed again, the week starts anew.
+    await rm(path.join(library(), 'projects', 'p.json'));
+    await sweep(drafts, 20 * DAY);
+    expect(await readFile(mark, 'utf-8')).toBe(String(20 * DAY));
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it('deletes nothing, and marks nothing, when one file that may name a draft cannot be read', async () => {
+    const drafts = store();
+    const named = await keepDraft(drafts, 1);
+    const unnamed = await keepDraft(drafts, 2);
+    // `projects` is a file where a folder should be: listing it fails.
+    await writeFile(path.join(library(), 'projects'), 'in the way');
+    await nameIn(path.join(library(), 'layout-presets', 'l.json'), named.id);
+    const fresh = store();
+    const result = await sweep(fresh, 10 * UNUSED_KEPT_MS);
+    expect(result).toMatchObject({ stopped: true, marked: 0, deleted: 0 });
+    expect(await exists(fresh.directory(unnamed.sha256))).toBe(true);
+    expect(await exists(path.join(fresh.folder, `${unnamed.sha256}.unused`))).toBe(false);
+    expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
+  });
+
+  it('leaves alone a draft kept or listed in this run, whatever its mark says', async () => {
+    const drafts = store();
+    const kept = await keepDraft(drafts, 1);
+    await writeFile(path.join(drafts.folder, `${kept.sha256}.unused`), '0');
+    const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(result.deleted).toBe(0);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+    // The mark of a draft in use goes.
+    expect(await exists(path.join(drafts.folder, `${kept.sha256}.unused`))).toBe(false);
+  });
+
+  it('leaves alone what is not a draft it can name, and a mark it cannot read counts from now', async () => {
+    const drafts = store();
+    const kept = await keepDraft(drafts, 1);
+    const stray = path.join(drafts.folder, 'e'.repeat(64));
+    await mkdir(stray);
+    await writeFile(path.join(stray, 'style.json'), 'not json');
+    const fresh = store();
+    await writeFile(path.join(fresh.folder, `${kept.sha256}.unused`), 'garbage');
+    const result = await sweep(fresh, 10 * UNUSED_KEPT_MS);
+    expect(result.deleted).toBe(0);
+    expect(await exists(stray)).toBe(true);
+    expect(await readFile(path.join(fresh.folder, `${kept.sha256}.unused`), 'utf-8')).toBe(
+      String(10 * UNUSED_KEPT_MS),
+    );
+  });
+
+  it('removes what a crash left half made, once it is old', async () => {
+    const drafts = store();
+    await keepDraft(drafts, 1);
+    const old = path.join(drafts.folder, '.tmp-0123456789ab');
+    const young = path.join(drafts.folder, '.tmp-ba9876543210.ordstyle');
+    await mkdir(old);
+    await writeFile(young, 'half');
+    const now = Date.now();
+    await utimes(old, new Date(now - 2 * 60 * 60 * 1000), new Date(now - 2 * 60 * 60 * 1000));
+    await sweep(store(), now);
+    expect(await exists(old)).toBe(false);
+    expect(await exists(young)).toBe(true);
+    expect((await readdir(drafts.folder)).filter((name) => name.endsWith('.unused'))).toHaveLength(
+      1,
+    );
+  });
+});

@@ -37,6 +37,8 @@ const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   // The style packs installed, which a job made in the render window draws its project with
   // (only the list: installing and removing stay with the main window).
   'stylePacks.list',
+  // The drafts of folders of styles that the project names, listed the same way (reads only).
+  'styleFolders.drafts',
   // The settings and the stored project a job made in the render window starts from (the
   // newest version of the replay's projects).
   'settings.read',
