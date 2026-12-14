@@ -418,10 +418,11 @@ describe('a style folder made from the style of a combo element', () => {
     expect(last).toBeGreaterThan(1);
     await page.keyboard.press('Enter');
     await untilVersion(`Version ${shown - 1} of ${last}`);
-    const onPrevious = await page.evaluate(() =>
-      document.activeElement?.getAttribute('data-studio'),
+    // The rows are drawn again, and the keyboard is put back on the control within a frame.
+    await untilValue(
+      () => page.evaluate(() => document.activeElement?.getAttribute('data-studio') ?? ''),
+      (control) => ['folder-previous', 'folder-next'].includes(control),
     );
-    expect(['folder-previous', 'folder-next']).toContain(onPrevious);
     // The same element announces, and says the version.
     const live = await page.evaluate(() => {
       const node = document.querySelector('[data-studio="folder-live"]') as HTMLElement & {
