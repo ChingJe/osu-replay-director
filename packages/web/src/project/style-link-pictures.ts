@@ -14,9 +14,10 @@ import { preparePacks } from '../render/pack/pack-resources.ts';
  * be had.
  */
 export async function prepareDrafts(ids: readonly string[], fetch: FetchDrafts): Promise<boolean> {
-  if (ids.some((id) => currentStyles().get(id) === undefined)) {
+  const missing = ids.filter((id) => currentStyles().get(id) === undefined);
+  if (missing.length > 0) {
     try {
-      await refreshDrafts(fetch);
+      await refreshDrafts(fetch, missing);
     } catch {
       return false;
     }

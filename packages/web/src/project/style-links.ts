@@ -23,6 +23,8 @@
 import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
+import { LookModified } from './look-modified.ts';
+import type { LookDifferences } from './look-modified.ts';
 import { LinkApplier } from './style-link-apply.ts';
 import { prepareDrafts } from './style-link-pictures.ts';
 import { LinkStates } from './style-link-states.ts';
@@ -31,8 +33,10 @@ import type { StudioState } from './studio-state.ts';
 /** What the page asks of the main process; the page's own tests stand in for it. */
 export interface StyleLinksPort {
   follow(project: string | null, carry: boolean): Promise<StyleFolderState[]>;
-  drafts(except: string[]): Promise<InstalledStylePack[]>;
+  drafts(except: string[], want?: string[]): Promise<InstalledStylePack[]>;
   show(link: string, number: number): Promise<StyleFolderState>;
+  /** Says that version `number` of the look `link` is in the project; the state with it kept. */
+  applied?(link: string, number: number): Promise<StyleFolderState>;
   /** `unsaved` when the folder has changes that are in no version and `replace` is false. */
   useVersion(link: string, number: number, replace: boolean): Promise<StyleFolderUseAnswer>;
   stop(link: string): Promise<void>;
@@ -43,8 +47,10 @@ export interface StyleLinksPort {
 /** The port that goes through the bridge to the main process. */
 const ipcStyleLinksPort: StyleLinksPort = {
   follow: (project, carry) => call('styleFolders.follow', { project, carry }),
-  drafts: (except) => call('styleFolders.drafts', { except }),
+  drafts: (except, want) =>
+    call('styleFolders.drafts', want === undefined ? { except } : { except, want }),
   show: (link, number) => call('styleFolders.show', { link, number }),
+  applied: (link, number) => call('styleFolders.applied', { link, number }),
   useVersion: (link, number, replace) => call('styleFolders.useVersion', { link, number, replace }),
   stop: async (link) => {
     await call('styleFolders.stop', { link });
@@ -76,6 +82,7 @@ export function linksOf(state: StudioState): StyleLinks | null {
 export class StyleLinks {
   private readonly known = new LinkStates();
   private readonly applier: LinkApplier;
+  private readonly differences = new LookModified();
   private readonly listeners = new Set<() => void>();
   private state: StudioState | null = null;
   private stopState: (() => void) | null = null;
@@ -112,7 +119,8 @@ export class StyleLinks {
       state: () => this.state,
       bound: () => this.bound,
       disposed: () => this.disposed,
-      fetch: (except) => this.port.drafts(except),
+      fetch: (except, want) => this.port.drafts(except, want),
+      applied: (link, number) => this.markApplied(link, number),
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
   }
@@ -125,6 +133,15 @@ export class StyleLinks {
   /** The link that has `styleId` among the ids of its versions; null when none. */
   linkOf(styleId: string): StyleFolderState | null {
     return this.known.linkOf(styleId);
+  }
+
+  /**
+   * What the person changed in the project that the version the look `link` shows gives otherwise
+   * (the values of its clips, cards and thumbnail); none for a link that is no look.
+   */
+  modified(link: string): LookDifferences {
+    const held = this.known.get(link);
+    return held === undefined ? { items: [], clips: 0 } : this.differences.of(this.state, held);
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
@@ -242,6 +259,15 @@ export class StyleLinks {
     this.changed();
   }
 
+  /**
+   * Tells the main process that version `number` of the look `link` is in the project (the person's
+   * step that put the whole look in, or a new version merged); the state that comes back is taken.
+   */
+  async markApplied(link: string, number: number): Promise<void> {
+    if (this.port.applied === undefined) return;
+    this.accept(await this.port.applied(link, number), false);
+  }
+
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
   async show(link: string, number: number): Promise<void> {
     this.accept(await this.port.show(link, number), false);
@@ -273,12 +299,13 @@ export class StyleLinks {
    * one of them is drawn at once; false when one cannot be had.
    */
   prepare(ids: readonly string[]): Promise<boolean> {
-    return prepareDrafts(ids, (except) => this.port.drafts(except));
+    return prepareDrafts(ids, (except, want) => this.port.drafts(except, want));
   }
 
   private forget(): void {
     this.away++;
     this.known.clear();
+    this.differences.forget();
     this.applier.forget();
     this.holdShown();
     this.changed();
@@ -286,6 +313,7 @@ export class StyleLinks {
 
   private drop(link: string): void {
     this.known.drop(link);
+    this.differences.forget(link);
     this.applier.forget(link);
     this.holdShown();
   }

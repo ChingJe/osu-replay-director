@@ -1,0 +1,441 @@
+// Putting a version of a look in a project that follows it (`followLook`): the style and the values
+// are told apart, a clip stands on its own, and what the person changed stays theirs.
+import { describe, expect, it } from 'vitest';
+import { styledClipsOf } from '../src/edit/card-look.ts';
+import { elementClipsOf } from '../src/edit/element-look.ts';
+import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
+import { followLook } from '../src/edit/look-follow.ts';
+import type { LookProject } from '../src/edit/look-follow.ts';
+import {
+  PLACES,
+  draftId,
+  inputOf,
+  projectIn,
+  versionOf,
+} from '../../../test-support/look-follow-fixtures.ts';
+import type { Version, VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
+
+const SPEC: VersionSpec = {
+  places: Object.fromEntries(
+    PLACES.map((place) => [place, { sizeDefault: 10, sizeMax: 100, hasGlow: true, box: 200 }]),
+  ) as VersionSpec['places'],
+  layout: { accent: '#112233', sizes: {}, boxes: {}, accents: {} },
+};
+const spec = (change: (copy: VersionSpec) => void): VersionSpec => {
+  const copy = structuredClone(SPEC);
+  change(copy);
+  return copy;
+};
+const BOX = { x: 50, y: 60, width: 200, height: 100 };
+
+const combo = (project: LookProject): ElementClip =>
+  elementClipsOf(project.timeline).find((clip) => clip.type === 'combo')!;
+const pp = (project: LookProject): ElementClip =>
+  elementClipsOf(project.timeline).find((clip) => clip.type === 'pp')!;
+const results = (project: LookProject): SceneClip =>
+  styledClipsOf(project.timeline).find(
+    (clip): clip is SceneClip => clip.kind === 'scene' && clip.scene === 'results',
+  )!;
+
+/** `project` with the element clip `id` changed. */
+function edit(
+  project: LookProject,
+  id: string,
+  change: (clip: ElementClip) => ElementClip,
+): LookProject {
+  const video = project.timeline.video.map((track) => ({
+    ...track,
+    clips: track.clips.map((clip) => (clip.id === id ? change(clip as ElementClip) : clip)),
+  }));
+  return { ...project, timeline: { ...project.timeline, video } as EditTimeline };
+}
+
+/** Moves a project from `a` to `b` of `versions`. */
+function follow(
+  project: LookProject,
+  versions: readonly Version[],
+  a: Version | null,
+  b: Version,
+  mode: 'merge' | 'replace' | 'compare' = 'merge',
+) {
+  return followLook(project, inputOf(versions, a, b, mode));
+}
+
+const v1 = versionOf('a', 1, SPEC);
+
+describe('the style and the values are told apart', () => {
+  it('draws every clip of the family in the version shown, and merges the values of the layout', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const out = follow(projectIn(v1), [v1, v2], v1, v2);
+    expect(combo(out.project).styleId).toBe(draftId('a', 'styles/combo', 2));
+    expect(combo(out.project).theme.accent).toBe('#445566');
+    expect(results(out.project).styleId).toBe(draftId('a', 'cards/results', 2));
+    expect(out.project.thumbnail.styleId).toBe(draftId('a', 'thumbnail', 2));
+    expect(out.project.scenes.results[0]!.styleId).toBe(draftId('a', 'cards/results', 2));
+    expect(out.modified).toEqual([]);
+  });
+
+  it('draws a clip of the family on a track the layout does not name in the style, and leaves its values', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const base = projectIn(v1);
+    const loose = structuredClone(combo(base));
+    loose.id = 'loose';
+    const project: LookProject = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        video: [
+          ...base.timeline.video,
+          {
+            id: 'mine',
+            name: 'Mine',
+            group: null,
+            locked: true,
+            kind: 'video',
+            disabled: true,
+            clips: [loose as VideoClip],
+            transitions: [],
+          },
+        ],
+      },
+    };
+    const out = follow(project, [v1, v2], v1, v2);
+    const found = elementClipsOf(out.project.timeline).find((clip) => clip.id === 'loose')!;
+    expect(found.styleId).toBe(draftId('a', 'styles/combo', 2));
+    expect(found.theme).toEqual(loose.theme);
+    expect(found.transform).toEqual(loose.transform);
+  });
+
+  it('never touches a clip that is not of the link, byte for byte', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const base = projectIn(v1);
+    const stranger = structuredClone(combo(base));
+    stranger.id = 'stranger';
+    stranger.styleId = 'builtin:combo.arc';
+    const project: LookProject = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        video: base.timeline.video.map((track) =>
+          track.clips.some((clip) => clip.id === combo(base).id)
+            ? { ...track, clips: [...track.clips, stranger as VideoClip] }
+            : track,
+        ),
+      },
+    };
+    const before = JSON.stringify(stranger);
+    const out = follow(project, [v1, v2], v1, v2);
+    const after = elementClipsOf(out.project.timeline).find((clip) => clip.id === 'stranger')!;
+    expect(JSON.stringify(after)).toBe(before);
+    expect(after).toBe(stranger);
+  });
+
+  it('gives back the same project when nothing changes', () => {
+    const project = projectIn(v1);
+    const again = versionOf('a', 2, SPEC);
+    // The same values in another version of the styles: only the styles are drawn again.
+    const out = follow(project, [v1, again], v1, again);
+    expect(out.project).not.toBe(project);
+    const second = follow(out.project, [v1, again], again, again);
+    expect(second.project).toBe(out.project);
+    expect(second.modified).toEqual([]);
+  });
+
+  it('changes only the styles when no version was applied before', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const out = follow(projectIn(v1), [v1, v2], null, v2);
+    expect(combo(out.project).styleId).toBe(draftId('a', 'styles/combo', 2));
+    expect(combo(out.project).theme.accent).toBe('#112233');
+  });
+});
+
+describe('what the person changed stays theirs', () => {
+  it('takes the new value for an option left alone and keeps the one the person set, told as modified', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30, 'styles/pp': 30 })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).options.size).toBe(44);
+    expect(pp(out.project).options.size).toBe(30);
+    expect(out.modified).toEqual(['options.size']);
+    expect(out.modifiedClips).toBe(1);
+  });
+
+  it('merges the theme value by value: a changed font does not stop the new accent', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      theme: { ...clip.theme, fonts: { ...clip.theme.fonts, display: 'inter' } },
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).theme.accent).toBe('#445566');
+    expect(combo(out.project).theme.fonts.display).toBe('inter');
+    expect(out.modified).toEqual(['theme.fonts.display']);
+  });
+
+  it('keeps where the person put a clip, and moves one they left', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.boxes = { combo: BOX, pp: BOX })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, rect: { x: 5, y: 5, width: 200, height: 100 } },
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).transform.rect).toEqual({ x: 5, y: 5, width: 200, height: 100 });
+    expect(pp(out.project).transform.rect).toEqual(BOX);
+    expect(out.modified).toEqual(['place']);
+  });
+
+  it('puts a clip at the box the layout gives even when the style’s natural size changed', () => {
+    const wide = spec((s) => {
+      s.layout.boxes = { combo: BOX };
+      s.places['styles/combo'].box = 300;
+    });
+    const v2 = versionOf('a', 2, wide);
+    const v0 = versionOf(
+      'a',
+      1,
+      spec((s) => (s.layout.boxes = { combo: { ...BOX, x: 7 } })),
+    );
+    const out = follow(projectIn(v0), [v0, v2], v0, v2);
+    expect(combo(out.project).transform.rect).toEqual(BOX);
+  });
+
+  it('tells nothing of a value the person changed to what the new version gives', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 30 },
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).options.size).toBe(30);
+    expect(out.modified).toEqual([]);
+  });
+
+  it('counts a value the person set that an older version gives as left alone (nothing records who set it)', () => {
+    // At version 2 (size 30) the person sets 10, which is what version 1 gives: at version 1 the
+    // clip holds 10, and when version 2 comes back it follows the folder to 30.
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v2);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 10 },
+    }));
+    const there = follow(mine, [v1, v2], v2, v1);
+    expect(combo(there.project).options.size).toBe(10);
+    const back = follow(there.project, [v1, v2], v1, v2);
+    expect(combo(back.project).options.size).toBe(30);
+  });
+
+  it('tells a value of the person’s that the style shown cannot take as theirs, and returns it when one can', () => {
+    const roomy = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 20 })),
+    );
+    const narrow = versionOf(
+      'a',
+      3,
+      spec((s) => {
+        s.places['styles/combo'].sizeMax = 45;
+        s.places['styles/combo'].sizeDefault = 20;
+      }),
+    );
+    const base = projectIn(roomy);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 48 },
+    }));
+    const versions = [roomy, narrow];
+    const squeezed = follow(mine, versions, roomy, narrow);
+    // The version gives the default there (20), which is what the base gave: the clip still
+    // keeps what the person set, for a version that can take it.
+    expect(combo(squeezed.project).options.size).toBe(20);
+    const again = follow(squeezed.project, versions, narrow, roomy);
+    expect(combo(again.project).options.size).toBe(48);
+  });
+
+  it('merges the options and theme of a card, the new-card look and the thumbnail as it does a clip', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => {
+        s.layout.sizes = { 'cards/results': 30, thumbnail: 30 };
+        s.layout.accent = '#445566';
+      }),
+    );
+    const base = projectIn(v1);
+    const card = results(base);
+    const video = base.timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.map((clip) =>
+        clip.id === card.id ? { ...card, options: { ...card.options, size: 44 } } : clip,
+      ),
+    }));
+    const project: LookProject = {
+      ...base,
+      timeline: { ...base.timeline, video } as EditTimeline,
+      thumbnail: { ...base.thumbnail, options: { ...base.thumbnail.options, size: 44 } },
+    };
+    const out = follow(project, [v1, v2], v1, v2);
+    expect(results(out.project).options.size).toBe(44);
+    expect(out.project.thumbnail.options.size).toBe(44);
+    expect(out.project.scenes.results[0]!.options.size).toBe(30);
+    expect(results(out.project).theme.accent).toBe('#445566');
+    expect(out.project.thumbnail.theme.accent).toBe('#445566');
+    expect(out.modified).toEqual(['options.size']);
+    expect(out.modifiedClips).toBe(2);
+  });
+
+  it('never gives a skin', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      skinId: 'mine',
+      ignoreBeatmapSkin: true,
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).skinId).toBe('mine');
+    expect(combo(out.project).ignoreBeatmapSkin).toBe(true);
+    const whole = follow(mine, [v1, v2], v1, v2, 'replace');
+    expect(combo(whole.project).skinId).toBe('mine');
+  });
+});
+
+describe('Apply folder changes and what Modified says', () => {
+  it('gives the new version’s values whole, the person’s changes given up', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+      transform: { ...clip.transform, rect: BOX },
+    }));
+    const merged = follow(mine, [v1, v2], v1, v2);
+    expect(merged.modified.sort()).toEqual(['options.size', 'place']);
+    const whole = follow(merged.project, [v1, v2], v2, v2, 'replace');
+    expect(combo(whole.project).options.size).toBe(30);
+    expect(combo(whole.project).transform.rect).toEqual(combo(projectIn(v2)).transform.rect);
+    expect(follow(whole.project, [v1, v2], v2, v2, 'compare').modified).toEqual([]);
+  });
+
+  it('compares without changing anything', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v2);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    const told = follow(mine, [v1, v2], v2, v2, 'compare');
+    expect(told.project).toBe(mine);
+    expect(told.modified).toEqual(['options.size']);
+  });
+});
+
+describe('tracks', () => {
+  /** A version with the track of the pp element taken out. */
+  const withoutPp = (n: number): Version => {
+    const made = versionOf('a', n, SPEC);
+    return {
+      ...made,
+      parts: {
+        ...made.parts,
+        tracks: {
+          ...made.parts.tracks!,
+          video: made.parts.tracks!.video.filter(
+            (entry) => !('clips' in entry && entry.id === 'pp'),
+          ),
+        },
+      },
+    };
+  };
+
+  it('keeps the clips of a kind of element the new version lacks, and adds a track it has anew', () => {
+    const lean = withoutPp(2);
+    const leaner = follow(projectIn(v1), [v1, lean], v1, lean);
+    expect(pp(leaner.project)).toBeDefined();
+    expect(leaner.added).toEqual([]);
+    // A project that never had the track gets it when the version gives it anew.
+    const bare = projectIn(lean);
+    expect(elementClipsOf(bare.timeline).some((clip) => clip.type === 'pp')).toBe(false);
+    const v3 = versionOf('a', 3, SPEC);
+    const added = follow(bare, [lean, v3], lean, v3);
+    expect(added.added).toEqual(['pp']);
+    expect(pp(added.project).styleId).toBe(draftId('a', 'styles/pp', 3));
+  });
+
+  it('does not bring back a track the person deleted, unless the version is put in whole', () => {
+    const base = projectIn(v1);
+    const without: LookProject = {
+      ...base,
+      timeline: {
+        ...base.timeline,
+        video: base.timeline.video.filter((track) => track.id !== 'pp'),
+      },
+    };
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.accent = '#445566')),
+    );
+    const out = follow(without, [v1, v2], v1, v2);
+    expect(out.added).toEqual([]);
+    expect(out.project.timeline.video.some((track) => track.id === 'pp')).toBe(false);
+    const whole = follow(out.project, [v1, v2], v2, v2, 'replace');
+    expect(whole.added).toEqual(['pp']);
+  });
+});
