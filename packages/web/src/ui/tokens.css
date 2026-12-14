@@ -1,54 +1,66 @@
-/* Design tokens of the application interface. Every other stylesheet refers to these instead of literal values. */
+/*
+ * Design tokens of the application interface. Every other stylesheet refers to these instead of
+ * literal values.
+ *
+ * Two modes, dark (the default) and light: a colour token that differs between them is written
+ * once as `light-dark(<light value>, <dark value>)`, which the browser resolves by the
+ * `color-scheme` of the element that uses it. The root has `dark`, or `light` when
+ * `data-mode="light"` (applied by script from the user's Mode setting, see `ui/appearance.ts`),
+ * and the dark regions below always have `dark`. A few values are not colours or must follow the
+ * mode even inside a dark region (the shades over covers); they are declared in the root's dark
+ * block and again in the light one. The tokens that every theme defines are in `themes.css`,
+ * written the same way.
+ */
 :root {
   color-scheme: dark;
   /* surfaces (darkest → lightest) */
   --color-stage: #000000;
-  --color-overlay: rgba(4, 5, 9, 0.64);
+  --color-overlay: light-dark(rgba(28, 32, 44, 0.36), rgba(4, 5, 9, 0.64));
   /* controls drawn on their own: scrollbars, the switch, keys on a filled button */
-  --color-scrollbar: #3a4150;
-  --color-scrollbar-hover: #4b5366;
-  --color-switch-track: #3a4150;
-  --color-switch-track-hover: #474f61;
-  --color-switch-knob: #c9cfdb;
-  --color-slider-track: #3a4150;
+  --color-scrollbar: light-dark(#c2c6cf, #3a4150);
+  --color-scrollbar-hover: light-dark(#a3a8b5, #4b5366);
+  --color-switch-track: light-dark(#c2c6cf, #3a4150);
+  --color-switch-track-hover: light-dark(#aeb3bf, #474f61);
+  --color-switch-knob: light-dark(#ffffff, #c9cfdb);
+  --color-slider-track: light-dark(#c8ccd5, #3a4150);
   --color-slider-thumb: #ffffff;
   --color-kbd-on-fill: rgba(255, 255, 255, 0.14);
   --color-kbd-on-fill-border: rgba(255, 255, 255, 0.22);
   /* text */
-  --color-text-disabled: #5b6376;
+  --color-text-disabled: light-dark(#9ba0ab, #5b6376);
   --color-text-on-fill: #ffffff;
   --color-text-on-light: #10131a;
   /* status */
-  --color-danger: #ff6b78;
+  --color-danger: light-dark(#ab2534, #ff6b78);
   --color-danger-fill: #c93545;
-  --color-danger-fill-hover: #d03d4d;
-  --color-danger-fill-active: #b52e3d;
-  --color-danger-soft: rgba(255, 107, 120, 0.13);
-  --color-warning: #f2b84b;
-  --color-warning-soft: rgba(242, 184, 75, 0.13);
-  --color-success: #5fd49a;
-  --color-success-soft: rgba(95, 212, 154, 0.13);
-  --color-info: #62b8ff;
-  --color-info-soft: rgba(98, 184, 255, 0.13);
+  --color-danger-fill-hover: light-dark(#b82f3e, #d03d4d);
+  --color-danger-fill-active: light-dark(#a52a38, #b52e3d);
+  --color-danger-soft: light-dark(rgba(201, 53, 69, 0.1), rgba(255, 107, 120, 0.13));
+  --color-warning: light-dark(#805100, #f2b84b);
+  --color-warning-soft: light-dark(rgba(214, 150, 30, 0.16), rgba(242, 184, 75, 0.13));
+  --color-success: light-dark(#14673f, #5fd49a);
+  --color-success-soft: light-dark(rgba(23, 140, 85, 0.12), rgba(95, 212, 154, 0.13));
+  --color-info: light-dark(#195c98, #62b8ff);
+  --color-info-soft: light-dark(rgba(29, 107, 176, 0.11), rgba(98, 184, 255, 0.13));
   /* osu! domain: judgements */
-  --color-judge-300: #62b8ff;
-  --color-judge-100: #7fdc8a;
-  --color-judge-50: #efc659;
-  --color-judge-miss: #ff6b78;
-  --color-slider-break: #ff9a4d;
+  --color-judge-300: light-dark(#1964ac, #62b8ff);
+  --color-judge-100: light-dark(#22712f, #7fdc8a);
+  --color-judge-50: light-dark(#805c00, #efc659);
+  --color-judge-miss: light-dark(#b82e3d, #ff6b78);
+  --color-slider-break: light-dark(#b85a14, #ff9a4d);
   /* library sources */
-  --color-src-stable: #f59cc0;
-  --color-src-lazer: #c6a2ff;
-  --color-src-imported: #5fd4bf;
-  --color-src-api: #f2c46b;
+  --color-src-stable: light-dark(#9b3362, #f59cc0);
+  --color-src-lazer: light-dark(#6b3cc6, #c6a2ff);
+  --color-src-imported: light-dark(#0c6659, #5fd4bf);
+  --color-src-api: light-dark(#785500, #f2c46b);
   /* mods (fill; text is --color-text-on-light) */
   --color-mod-reduce: #8fe3a5;
   --color-mod-hidden: #ffd36e;
   --color-mod-hardrock: #ff8a7a;
   --color-mod-speed: #c79bff;
   --color-mod-auto: #8ccfff;
-  --color-mod-none-bg: #333a48;
-  --color-mod-none-text: #b4bccb;
+  --color-mod-none-bg: light-dark(#e1e4ea, #333a48);
+  --color-mod-none-text: light-dark(#464d5c, #b4bccb);
   /* grades */
   --color-grade-ss: #ffe08a;
   --color-grade-s: #f2c94c;
@@ -58,114 +70,120 @@
   --color-grade-c: #b783f5;
   --color-grade-d: #ef5f6f;
   /* timeline */
-  --color-timeline-density: rgba(162, 169, 185, 0.3);
-  --color-timeline-break: rgba(162, 169, 185, 0.1);
-  --color-timeline-break-edge: rgba(162, 169, 185, 0.18);
-  --color-timeline-hover: rgba(255, 255, 255, 0.35);
-  --color-timeline-scene: #2a3040;
-  --color-playhead: #ffffff;
+  --color-timeline-density: light-dark(rgba(52, 58, 72, 0.3), rgba(162, 169, 185, 0.3));
+  --color-timeline-break: light-dark(rgba(52, 58, 72, 0.07), rgba(162, 169, 185, 0.1));
+  --color-timeline-break-edge: light-dark(rgba(52, 58, 72, 0.16), rgba(162, 169, 185, 0.18));
+  --color-timeline-hover: light-dark(rgba(20, 24, 34, 0.3), rgba(255, 255, 255, 0.35));
+  --color-timeline-scene: light-dark(#d3d7e0, #2a3040);
+  --color-playhead: light-dark(var(--color-accent-fill), #ffffff);
   /* where players are, on the natural cursor's option sliders */
-  --color-players-band: rgba(95, 212, 154, 0.3);
-  --color-players-tick: #5fd49a;
+  --color-players-band: light-dark(rgba(23, 140, 85, 0.3), rgba(95, 212, 154, 0.3));
+  --color-players-tick: light-dark(#17784a, #5fd49a);
   /* layout editor element groups + guides */
-  --color-group-gameplay: #6fe0c0;
+  --color-group-gameplay: light-dark(#108c70, #6fe0c0);
   --color-group-ours: var(--color-accent);
-  --color-group-skin: #ff9a4d;
-  --color-group-custom: #c6a2ff;
-  --color-group-scene: #efc659;
-  --color-group-background: #b39ad0;
-  --color-group-storyboard: #c8925a;
+  --color-group-skin: light-dark(#c0621a, #ff9a4d);
+  --color-group-custom: light-dark(#7a4fc4, #c6a2ff);
+  --color-group-scene: light-dark(#9a7000, #efc659);
+  --color-group-background: light-dark(#76609a, #b39ad0);
+  --color-group-storyboard: light-dark(#8f5d2c, #c8925a);
   --color-guide: #ff4fd8;
   /* timeline relations: selection uses the accent; a link and a group have colours of their own */
-  --color-link: #ff9a5c;
-  --color-group: #f06bb4;
+  --color-link: light-dark(#c9611e, #ff9a5c);
+  --color-group: light-dark(#bf3b84, #f06bb4);
 
   /*
    * Colours of particular parts, the same in every theme: each was written out where it is used.
    * The interface's stylesheets name no colour but these tokens (checked by the unit tests).
    */
-  --border-detail-stat: 1px solid rgba(255, 255, 255, 0.04);
+  --border-detail-stat: 1px solid light-dark(rgba(20, 24, 34, 0.06), rgba(255, 255, 255, 0.04));
   --border-difficulty-ring-a: 3px solid rgba(0, 0, 0, 0.5);
-  --border-handle: 1px solid #000;
-  --border-mini-playfield: 1px solid #2a2c33;
-  --border-offline-media: 1px solid #5b616e;
-  --border-replay-panel-b: 1px solid rgba(255, 255, 255, 0.045);
+  --border-handle: 1px solid light-dark(rgba(20, 24, 34, 0.55), #000);
+  --border-mini-playfield: 1px solid light-dark(rgba(20, 24, 34, 0.14), #2a2c33);
+  --border-offline-media: 1px solid light-dark(#b4b9c4, #5b616e);
+  --border-replay-panel-b: 1px solid light-dark(rgba(20, 24, 34, 0.06), rgba(255, 255, 255, 0.045));
   --border-safe-area: 1px dashed rgba(255, 255, 255, 0.35);
-  --border-spent: 1px solid rgba(255, 255, 255, 0.35);
+  --border-spent: 1px solid light-dark(rgba(20, 24, 34, 0.3), rgba(255, 255, 255, 0.35));
   --border-thumb-undrawn: 1px dashed rgba(255, 255, 255, 0.6);
   --border-thumb-zone: 1px dashed rgba(255, 255, 255, 0.55);
   --border-viewfinder: 0 solid rgba(255, 255, 255, 0.55);
-  --color-attr-track: rgba(255, 255, 255, 0.08);
+  --color-attr-track: light-dark(rgba(20, 24, 34, 0.1), rgba(255, 255, 255, 0.08));
   --color-banner-artist: #e3e6ee;
-  --color-callout: rgba(240, 180, 60, 0.1);
-  --color-clip-bg: #2a2533;
-  --color-clip-element: #232738;
-  --color-clip-fail: #2c2023;
-  --color-clip-game: #26292b;
-  --color-clip-media: #1f2d27;
-  --color-clip-scene: #2a2822;
-  --color-clip-selected-text: #fff;
-  --color-clip-selected-tint: white;
-  --color-clip-storyboard: #2d261f;
-  --color-detail-artist: #e1e5ee;
-  --color-detail-stat: rgba(255, 255, 255, 0.035);
-  --color-drop-overlay: rgba(0, 0, 0, 0.55);
-  --color-edge-hover: rgba(255, 255, 255, 0.2);
-  --color-fade-ramp: rgba(255, 255, 255, 0.85);
-  --color-fade-scrim: rgba(0, 0, 0, 0.45);
-  --color-fader-cap-line: #1b1b1f;
-  --color-fader-cap: #c8c8cf;
-  --color-fader-range: rgba(142, 154, 255, 0.3);
-  --color-fader-track: #0b0b0d;
+  --color-callout: light-dark(rgba(214, 150, 30, 0.14), rgba(240, 180, 60, 0.1));
+  --color-clip-bg: light-dark(#e6e0ee, #2a2533);
+  --color-clip-element: light-dark(#dde1f3, #232738);
+  --color-clip-fail: light-dark(#f1dcdf, #2c2023);
+  --color-clip-game: light-dark(#dcebe6, #26292b);
+  --color-clip-media: light-dark(#d8ece1, #1f2d27);
+  --color-clip-scene: light-dark(#eee8d2, #2a2822);
+  --color-clip-selected-text: light-dark(var(--color-text), #fff);
+  --color-clip-selected-tint: light-dark(var(--color-accent-fill), white);
+  --color-clip-storyboard: light-dark(#eee3d6, #2d261f);
+  --color-detail-artist: light-dark(var(--color-text-2), #e1e5ee);
+  --color-detail-stat: light-dark(rgba(20, 24, 34, 0.03), rgba(255, 255, 255, 0.035));
+  --color-drop-overlay: light-dark(rgba(20, 24, 34, 0.4), rgba(0, 0, 0, 0.55));
+  --color-edge-hover: light-dark(rgba(20, 24, 34, 0.15), rgba(255, 255, 255, 0.2));
+  --color-fade-ramp: light-dark(rgba(20, 24, 34, 0.5), rgba(255, 255, 255, 0.85));
+  --color-fade-scrim: light-dark(rgba(20, 24, 34, 0.14), rgba(0, 0, 0, 0.45));
+  --color-fader-cap-line: light-dark(#6b7280, #1b1b1f);
+  --color-fader-cap: light-dark(#ffffff, #c8c8cf);
+  --color-fader-range: light-dark(rgba(75, 89, 220, 0.3), rgba(142, 154, 255, 0.3));
+  --color-fader-track: light-dark(#d4d7de, #0b0b0d);
   --color-flag-text: #000;
   --color-grade-s-text: #3f2a00;
   --color-grade-silver-text: #252b37;
   --color-grid-artist: #dcdce2;
-  --color-handle-hover: #fff;
-  --color-handle-selected-edge: #fff;
-  --color-judgement-track: rgba(255, 255, 255, 0.06);
-  --color-key-region: rgba(255, 255, 255, 0.04);
-  --color-keys-lane: color-mix(in srgb, var(--color-surface-1) 70%, #000);
-  --color-list-col-c: rgba(12, 12, 14, 0.62);
-  --color-mini-playfield: #0d0e12;
+  --color-handle-hover: light-dark(color-mix(in srgb, var(--color-accent-fill) 18%, #fff), #fff);
+  --color-handle-selected-edge: light-dark(var(--color-accent-fill), #fff);
+  --color-judgement-track: light-dark(rgba(20, 24, 34, 0.1), rgba(255, 255, 255, 0.06));
+  --color-key-region: light-dark(rgba(20, 24, 34, 0.04), rgba(255, 255, 255, 0.04));
+  --color-keys-lane: light-dark(
+    color-mix(in srgb, var(--color-surface-1) 94%, #000),
+    color-mix(in srgb, var(--color-surface-1) 70%, #000)
+  );
+  --color-list-col-c: light-dark(rgba(248, 248, 249, 0.62), rgba(12, 12, 14, 0.62));
+  --color-mini-playfield: light-dark(var(--color-surface-2), #0d0e12);
   --color-monitor-peek-tag: rgba(12, 12, 14, 0.86);
   --color-monitor-tag: rgba(0, 0, 0, 0.78);
-  --color-mute-on-text: #ffd7db;
-  --color-mute-on: #5a2f35;
-  --color-offline-media-icon: #f2c25b;
-  --color-offline-media-text-2: #aab0bd;
-  --color-offline-media-text: #e8eaf0;
-  --color-offline-row: rgba(255, 107, 120, 0.08);
+  --color-mute-on-text: light-dark(#8f1d2b, #ffd7db);
+  --color-mute-on: light-dark(#fbdde0, #5a2f35);
+  --color-offline-media-icon: light-dark(#946b00, #f2c25b);
+  --color-offline-media-text-2: light-dark(#5a6070, #aab0bd);
+  --color-offline-media-text: light-dark(#2a2f3a, #e8eaf0);
+  --color-offline-row: light-dark(rgba(201, 53, 69, 0.07), rgba(255, 107, 120, 0.08));
   --color-on-fill-flash: #fff;
   --color-on-picture: #fff;
   --color-peek: #050506;
   --color-picture-badge: rgba(0, 0, 0, 0.7);
   --color-picture-button: rgba(0, 0, 0, 0.55);
-  --color-problem: rgba(255, 107, 120, 0.12);
-  --color-progress-track: #2f3542;
+  --color-problem: light-dark(rgba(201, 53, 69, 0.09), rgba(255, 107, 120, 0.12));
+  --color-progress-track: light-dark(#d5d9e1, #2f3542);
   --color-range-thumb-a: #fff;
-  --color-replay-panel-c: rgba(20, 20, 22, 0.86);
-  --color-solo-on-text: #ffe6b3;
-  --color-solo-on: #4d3f1c;
+  --color-replay-panel-c: light-dark(rgba(248, 248, 249, 0.88), rgba(20, 20, 22, 0.86));
+  --color-solo-on-text: light-dark(#6b4a00, #ffe6b3);
+  --color-solo-on: light-dark(#f7e8c2, #4d3f1c);
   --color-studio-thumb: #15161a;
   --color-tcode-c: rgba(0, 0, 0, 0.62);
   --color-tcode-label-c: #93939d;
   --color-tcode-text-c: #ededf0;
   --color-thumb-undrawn-text: rgba(255, 255, 255, 0.42);
   --color-thumb-zone: rgba(0, 0, 0, 0.35);
-  --color-timeline-band: rgba(142, 154, 255, 0.18);
-  --color-timeline-multi: rgba(242, 184, 75, 0.35);
-  --color-transition-dip-edge: #d7dae0;
-  --color-transition-dip: rgba(0, 0, 0, 0.6);
-  --color-transition-dissolve: color-mix(in srgb, var(--color-accent) 42%, #15161a);
-  --color-volume-effects: #5fd3e8;
-  --color-volume-label-selected: #fff;
-  --color-volume-master: #ff7fb0;
-  --color-volume-track: rgba(255, 255, 255, 0.13);
+  --color-timeline-band: light-dark(rgba(75, 89, 220, 0.14), rgba(142, 154, 255, 0.18));
+  --color-timeline-multi: light-dark(rgba(214, 150, 30, 0.3), rgba(242, 184, 75, 0.35));
+  --color-transition-dip-edge: light-dark(rgba(20, 24, 34, 0.45), #d7dae0);
+  --color-transition-dip: light-dark(rgba(20, 24, 34, 0.16), rgba(0, 0, 0, 0.6));
+  --color-transition-dissolve: light-dark(
+    color-mix(in srgb, var(--color-accent-fill) 42%, #fff),
+    color-mix(in srgb, var(--color-accent) 42%, #15161a)
+  );
+  --color-volume-effects: light-dark(#0e8aa6, #5fd3e8);
+  --color-volume-label-selected: light-dark(var(--color-text), #fff);
+  --color-volume-master: light-dark(#d6336c, #ff7fb0);
+  --color-volume-track: light-dark(rgba(20, 24, 34, 0.14), rgba(255, 255, 255, 0.13));
   --gradient-art-loading: linear-gradient(
     100deg,
     transparent 30%,
-    rgba(255, 255, 255, 0.06) 50%,
+    light-dark(rgba(20, 24, 34, 0.05), rgba(255, 255, 255, 0.06)) 50%,
     transparent 70%
   );
   --gradient-banner-scrim-c: linear-gradient(
@@ -182,13 +200,13 @@
   );
   --gradient-clip-changed: repeating-linear-gradient(
     135deg,
-    rgba(242, 184, 75, 0.28) 0 6px,
-    rgba(242, 184, 75, 0.1) 6px 12px
+    light-dark(rgba(214, 150, 30, 0.32), rgba(242, 184, 75, 0.28)) 0 6px,
+    light-dark(rgba(214, 150, 30, 0.12), rgba(242, 184, 75, 0.1)) 6px 12px
   );
   --gradient-clip-offline: repeating-linear-gradient(
     135deg,
-    rgba(229, 72, 77, 0.28) 0 6px,
-    rgba(229, 72, 77, 0.1) 6px 12px
+    light-dark(rgba(201, 53, 69, 0.26), rgba(229, 72, 77, 0.28)) 0 6px,
+    light-dark(rgba(201, 53, 69, 0.1), rgba(229, 72, 77, 0.1)) 6px 12px
   );
   --gradient-detail-scrim-c:
     linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent 55%),
@@ -203,7 +221,7 @@
   --gradient-gap: repeating-linear-gradient(
     135deg,
     transparent 0 4px,
-    rgba(255, 255, 255, 0.05) 4px 5px
+    light-dark(rgba(20, 24, 34, 0.03), rgba(255, 255, 255, 0.05)) 4px 5px
   );
   --gradient-grade-silver: linear-gradient(135deg, #fff, var(--color-grade-silver));
   --gradient-grid-scrim: linear-gradient(
@@ -215,17 +233,25 @@
   --gradient-hold: repeating-linear-gradient(
     135deg,
     transparent 0 3px,
-    rgba(255, 255, 255, 0.25) 3px 4px
+    light-dark(rgba(20, 24, 34, 0.25), rgba(255, 255, 255, 0.25)) 3px 4px
   );
   --gradient-meter: linear-gradient(to top, #7fdc8a 0 70%, #f2b84b 70% 90%, #ff6b78 90%);
-  --gradient-offline-media: repeating-linear-gradient(135deg, #23262d 0 10px, #30343d 10px 20px);
-  --gradient-replay-unknown: repeating-linear-gradient(135deg, #2a2a30 0 6px, #202024 6px 12px);
+  --gradient-offline-media: repeating-linear-gradient(
+    135deg,
+    light-dark(#e6e8ed, #23262d) 0 10px,
+    light-dark(#dcdfe6, #30343d) 10px 20px
+  );
+  --gradient-replay-unknown: repeating-linear-gradient(
+    135deg,
+    light-dark(#e8e8ec, #2a2a30) 0 6px,
+    light-dark(#dedee3, #202024) 6px 12px
+  );
   --gradient-scene-thumb: linear-gradient(135deg, #1c1830, #0c1220);
   --gradient-set-hover-a: linear-gradient(90deg, transparent, rgba(102, 128, 255, 0.25));
   --gradient-spent: repeating-linear-gradient(
     135deg,
     transparent 0 5px,
-    rgba(255, 255, 255, 0.16) 5px 6px
+    light-dark(rgba(20, 24, 34, 0.14), rgba(255, 255, 255, 0.16)) 5px 6px
   );
   --gradient-star-chip: conic-gradient(
     #4fc0ff,
@@ -253,23 +279,61 @@
   --gradient-transition-held: repeating-linear-gradient(
     135deg,
     transparent 0 3px,
-    rgba(255, 255, 255, 0.35) 3px 4px
+    light-dark(rgba(20, 24, 34, 0.2), rgba(255, 255, 255, 0.35)) 3px 4px
   );
   --outline-selection-shared: 1.5px dashed #fff;
-  --shadow-clip-moving: inset 0 0 0 2px var(--color-accent), 0 0 0 1px #000;
-  --shadow-fader-cap: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-grid-set: 0 0 0 1px rgba(255, 255, 255, 0.05);
-  --shadow-range-thumb: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-row-art: 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --shadow-set: var(--selection-ring), 0 10px 26px -12px #000;
+  --shadow-clip-moving:
+    inset 0 0 0 2px var(--color-accent), 0 0 0 1px light-dark(rgba(20, 24, 34, 0.5), #000);
+  --shadow-fader-cap: 0 1px 2px light-dark(rgba(20, 24, 34, 0.25), rgba(0, 0, 0, 0.5));
+  --shadow-grid-set: 0 0 0 1px light-dark(rgba(20, 24, 34, 0.08), rgba(255, 255, 255, 0.05));
+  --shadow-range-thumb: 0 1px 3px light-dark(rgba(20, 24, 34, 0.4), rgba(0, 0, 0, 0.5));
+  --shadow-row-art: 0 0 0 1px light-dark(rgba(20, 24, 34, 0.08), rgba(255, 255, 255, 0.06));
+  --shadow-set: var(--selection-ring), 0 10px 26px -12px light-dark(rgba(20, 24, 36, 0.45), #000);
   --shadow-slider-thumb-hover:
-    0 0 0 4px var(--color-accent-soft-hover), 0 0 0 1px rgba(0, 0, 0, 0.3);
-  --shadow-slider-thumb: 0 0 0 1px rgba(0, 0, 0, 0.3), var(--shadow-1);
-  --shadow-spread-dark: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
-  --shadow-star-dark: 0 0 0 1px rgba(255, 255, 255, 0.22);
-  --shadow-tab-selected: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --text-shadow-list-head-a: 0 1px 2px rgba(0, 0, 0, 0.6);
+    0 0 0 4px var(--color-accent-soft-hover),
+    0 0 0 1px light-dark(rgba(20, 24, 34, 0.25), rgba(0, 0, 0, 0.3));
+  --shadow-slider-thumb:
+    0 0 0 1px light-dark(rgba(20, 24, 34, 0.25), rgba(0, 0, 0, 0.3)), var(--shadow-1);
+  --shadow-spread-dark: inset 0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.28));
+  --shadow-star-dark: 0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.22));
+  --shadow-tab-selected: 0 1px 2px light-dark(rgba(20, 24, 34, 0.12), rgba(0, 0, 0, 0.4));
+  --text-shadow-list-head-a: 0 1px 2px light-dark(transparent, rgba(0, 0, 0, 0.6));
   --text-shadow-on-picture: 0 1px 2px rgba(0, 0, 0, 0.5);
+
+  /*
+   * Where the mode shows beyond the colours: what darkens or lightens the page background, how
+   * deep a beatmap's colour bars are drawn, the cover's letterbox, and the title of the detail
+   * panel (which stands on a cover, or on the page background in theme A).
+   */
+  --color-backdrop-dim: light-dark(var(--color-bg), var(--color-stage));
+  --color-star-bar-ink: #000;
+  --color-detail-title: light-dark(var(--color-text), #fff);
+  --text-shadow-detail: 0 1px 2px light-dark(transparent, rgba(0, 0, 0, 0.5));
+  --color-play-fill: light-dark(var(--color-accent-fill), var(--color-text));
+  --color-play-fill-hover: light-dark(var(--color-accent-fill-hover), var(--color-text-on-fill));
+  --color-play-icon: light-dark(var(--color-text-on-fill), var(--color-text-on-light));
+  --color-settings-content: light-dark(var(--color-surface-2), var(--color-bg));
+  /* The studio draws one line between rows and none between a name and its lane in the light mode,
+     where the surfaces' brightness tells them apart. */
+  /* The ground the mixer's strips stand on: its gaps are hairlines in the dark mode; in the light
+     mode the empty part beside the strips is the page's lightest ground, as the rest of the studio. */
+  --color-mixer-ground: light-dark(var(--color-surface-1), var(--color-border-subtle));
+  --color-tl-row-line: light-dark(rgba(20, 24, 34, 0.06), var(--color-border-subtle));
+  --color-studio-edge: light-dark(transparent, var(--color-border-subtle));
+  --color-panel-head-line: light-dark(rgba(20, 24, 34, 0.07), var(--color-border-subtle));
+  --color-tool-on: light-dark(var(--color-accent-soft), var(--color-surface-4));
+  --color-tool-on-hover: var(--color-accent-soft-hover);
+  --color-tool-on-text: light-dark(var(--color-accent-hover), var(--color-text));
+  --color-tool-on-edge: light-dark(transparent, var(--color-accent-border));
+  --color-fade-handle: light-dark(var(--color-surface-2), var(--color-text));
+  --color-key-fill: light-dark(var(--color-surface-2), var(--color-text-2));
+  --color-region-black: light-dark(#2a2d35, var(--color-stage));
+  --color-mini-frame: light-dark(var(--color-surface-3), var(--color-stage));
+  --color-mini-edge: light-dark(rgba(20, 24, 34, 0.1), var(--color-border));
+  --color-mini-element: light-dark(
+    color-mix(in srgb, var(--color-accent-fill) 45%, transparent),
+    var(--color-accent)
+  );
 
   /* typography */
   --font-ui:
@@ -329,9 +393,11 @@
   --radius-full: 999px;
 
   /* elevation */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
-  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.62);
+  --shadow-1: 0 1px 2px light-dark(rgba(20, 24, 36, 0.14), rgba(0, 0, 0, 0.45));
+  --shadow-2:
+    0 8px 24px light-dark(rgba(20, 24, 36, 0.16), rgba(0, 0, 0, 0.5)),
+    0 0 0 1px light-dark(rgba(20, 24, 36, 0.06), rgba(0, 0, 0, 0.2));
+  --shadow-3: 0 24px 64px light-dark(rgba(20, 24, 36, 0.24), rgba(0, 0, 0, 0.62));
 
   /* motion */
   --duration-instant: 60ms;
@@ -348,6 +414,14 @@
    */
   /* how much the page background is darkened, 0–1; set by script from the theme's settings */
   --backdrop-dim: 0.45;
+  /* how strongly that layer covers the page background (the light mode starts higher) */
+  --backdrop-dim-opacity: var(--backdrop-dim);
+  --detail-letterbox: 7%;
+  --spread-edge-shadow: none;
+  --color-src-cover-fill: transparent;
+  /* a mixer group's own hue gives the strip its colour, with this saturation and lightness */
+  --group-strip-saturation: 45%;
+  --group-strip-lightness: 50%;
 
   /* layers */
   --z-base: 0;
@@ -359,6 +433,52 @@
   --z-menu: 400;
   --z-toast: 500;
   --z-tooltip: 600;
+}
+
+/*
+ * The light mode. Colour tokens are written as light-dark() above; these are the values that
+ * must follow the mode even in a dark region (a cover's shade is lighter in light mode while the
+ * cover keeps its dark colours), and the ones that are not colours.
+ */
+:root[data-mode='light'] {
+  color-scheme: light;
+  --backdrop-dim-opacity: calc(0.7 + var(--backdrop-dim) * 0.3);
+  --detail-letterbox: 0%;
+  --spread-edge-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  /* The shade under a source tag on a cover, where a bright picture would hide the tag's text. */
+  --color-src-cover-fill: rgba(10, 14, 16, 0.74);
+  --group-strip-lightness: 42%;
+  /* Shades sit only behind the text of a cover and never end in black. */
+  --gradient-banner-scrim: linear-gradient(
+    100deg,
+    rgba(0, 0, 0, 0.56) 0 38%,
+    rgba(0, 0, 0, 0.28) 62%,
+    rgba(0, 0, 0, 0.06) 86%,
+    transparent 100%
+  );
+  --gradient-banner-scrim-c: var(--gradient-banner-scrim);
+  --gradient-detail-scrim: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.6) 0 30%,
+    rgba(0, 0, 0, 0.28) 50%,
+    transparent 72%
+  );
+  --gradient-detail-scrim-c: var(--gradient-detail-scrim);
+}
+
+/*
+ * The dark regions: what keeps the dark look of its theme in light mode (the video and its
+ * surroundings in the playback screen and the studio, the thumbnail workspace's canvas, and the
+ * covers with text on them: banners and grid cards of the list, the head of the detail panel but
+ * in theme A, which has none). Their `color-scheme` is dark, so every light-dark() token resolves
+ * to its dark value there: no token is declared again. The top bar and the control bar of the
+ * playback screen are not in it: they follow the mode. This is the one list; add a region here.
+ */
+.playback > .playback-view,
+.thumb-area,
+:root:is([data-list-style='banners'], [data-list-style='grid']) .library-set__in,
+:root:not([data-theme='a']) .detail__head {
+  color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) {
   /* The doubled attribute out-ranks the theme blocks (:root[data-theme='x']) whatever their order. */

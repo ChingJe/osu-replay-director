@@ -85,6 +85,8 @@
 
 /* C: a letterboxed slate with a timecode and frame corners. */
 :root[data-theme='c'] .detail__head {
+  /* As wide as the panel also where the height is held back: the ratio would make it narrower. */
+  width: 100%;
   height: auto;
   aspect-ratio: 2.39 / 1;
   max-height: 36vh;
@@ -94,7 +96,7 @@
 
 :root[data-theme='c'] .detail__art,
 :root[data-theme='c'] .detail__shade {
-  inset: 7% 0;
+  inset: var(--detail-letterbox) 0;
 }
 
 :root[data-theme='c'] .detail__shade {
@@ -104,7 +106,7 @@
 :root[data-theme='c'] .detail__tcode {
   position: absolute;
   left: 30px;
-  top: calc(7% + 8px);
+  top: calc(var(--detail-letterbox) + 8px);
   z-index: 1;
   display: flex;
   gap: 10px;
@@ -128,7 +130,7 @@
   position: absolute;
   left: 30px;
   right: 30px;
-  bottom: calc(7% + 10px);
+  bottom: calc(var(--detail-letterbox) + 10px);
 }
 
 :root[data-theme='c'] .detail__meta,
@@ -137,7 +139,7 @@
 }
 
 :root[data-theme='c'] .detail__head-actions {
-  top: calc(7% + 8px);
+  top: calc(var(--detail-letterbox) + 8px);
 }
 
 :root[data-theme='c'] .detail__selected {

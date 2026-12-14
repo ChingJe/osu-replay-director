@@ -352,7 +352,16 @@ describe('window channels', () => {
   it('hand the page’s background colour on to be kept', async () => {
     const { handlers, context } = setup([]);
     expect(await handlers['window.setBackground']({ color: '#0d1016' })).toBeNull();
-    expect(context.setBackground).toHaveBeenCalledWith('#0d1016');
+    expect(context.setBackground).toHaveBeenCalledWith('#0d1016', undefined, undefined);
+    expect(
+      await handlers['window.setBackground']({ color: '#efeff1', text: '#5a5a63' }),
+    ).toBeNull();
+    expect(context.setBackground).toHaveBeenLastCalledWith('#efeff1', '#5a5a63', undefined);
+    const system = { dark: { color: '#0c0c0e' }, light: { color: '#efeff1', text: '#5a5a63' } };
+    expect(
+      await handlers['window.setBackground']({ color: '#efeff1', text: '#5a5a63', system }),
+    ).toBeNull();
+    expect(context.setBackground).toHaveBeenLastCalledWith('#efeff1', '#5a5a63', system);
   });
 });
 

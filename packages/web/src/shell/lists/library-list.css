@@ -216,6 +216,14 @@
   box-shadow: var(--shadow-spread-dark);
 }
 
+/* On a cover (always dark) the light mode outlines the squares: a bright one is lost on a pale picture. */
+:root:is([data-list-style='banners'], [data-list-style='grid'])
+  .library-set__in
+  .spread
+  i:not(.dark) {
+  box-shadow: var(--spread-edge-shadow);
+}
+
 .spread i.off {
   opacity: 0.2;
 }

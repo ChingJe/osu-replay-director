@@ -19,6 +19,7 @@ import {
   launchDrawing,
   loadingPageHasLeft,
 } from './launch.ts';
+import { hexOf, tokenColour } from './colours.ts';
 import { untilValue } from './timing.ts';
 
 interface Held {
@@ -162,12 +163,7 @@ describe('start-up', () => {
     await first.page.waitForFunction(() => document.getElementById('boot') === null);
 
     // The colour the theme gives the page is what the main process keeps and gives the window.
-    const themeColor = await first.page.evaluate(() =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--color-bg')
-        .trim()
-        .toLowerCase(),
-    );
+    const themeColor = hexOf(await tokenColour(first.page, '--color-bg'));
     expect(themeColor).toMatch(/^#[0-9a-f]{6}$/);
     const kept = await untilValue(
       () => readFile(first.colorFile, 'utf8').catch(() => ''),

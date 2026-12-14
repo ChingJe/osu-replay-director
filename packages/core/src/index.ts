@@ -35,6 +35,7 @@ export type * from './api-export.ts';
 export type * from './api-osu.ts';
 export type * from './api-window.ts';
 export { isWindowBackground } from './api-window.ts';
+export type { WindowLook } from './api-window.ts';
 export type * from './api-layout-presets.ts';
 export type * from './api-assets.ts';
 export type * from './api-projects.ts';

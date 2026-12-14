@@ -26,6 +26,7 @@ import type {
   AppearanceSettings,
   DetailSide,
   ListStyle,
+  Mode,
   ThemeId,
 } from '../prefs/appearance-prefs.ts';
 import { slider } from '../ui/slider.ts';
@@ -67,6 +68,20 @@ export function themeControl(ctx: SettingsContext): HTMLElement {
     'btn--ghost',
   );
   return el('div', { class: 'setting-inline' }, [theme.element, pairing]);
+}
+
+export function modeControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<Mode>({
+    label: 'Mode',
+    name: 'mode',
+    options: [
+      { value: 'dark', label: 'Dark' },
+      { value: 'light', label: 'Light' },
+      { value: 'system', label: 'System' },
+    ],
+    value: ctx.prefs().appearance.mode,
+    onChange: (value) => setAppearance(ctx, { ...ctx.prefs().appearance, mode: value }),
+  }).element;
 }
 
 export function listStyleControl(ctx: SettingsContext): HTMLElement {

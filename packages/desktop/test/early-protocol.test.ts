@@ -44,16 +44,21 @@ afterEach(() => {
 function setup(webDist: string | null = path.join(base, 'web')) {
   const services = createStartupGate<OrdRequestOptions>('The library', 60_000);
   let background = '#15151c';
+  let text = '#93939d';
   const handle = createEarlyProtocolHandler({
     webDist,
     background: () => background,
+    text: () => text,
     services,
   });
   const get = (url: string) => handle(new Request(url));
   return {
     services,
     get,
-    setBackground: (color: string) => (background = color),
+    setBackground: (color: string, quiet = text) => {
+      background = color;
+      text = quiet;
+    },
     open: () => services.open({ roots }),
   };
 }
@@ -74,10 +79,15 @@ describe('createEarlyProtocolHandler', () => {
     const first = await get(`ord://app${BOOT_THEME_PATH}`);
     expect(first.headers.get('content-type')).toBe('text/css');
     expect(first.headers.get('cache-control')).toBe('no-cache');
-    expect(await first.text()).toBe(':root{--boot-bg:#15151c}\n');
+    expect(await first.text()).toBe(':root{--boot-bg:#15151c;--boot-fg:#93939d}\n');
     setBackground('#0d1016');
     expect(await (await get(`ord://app${BOOT_THEME_PATH}`)).text()).toBe(
-      ':root{--boot-bg:#0d1016}\n',
+      ':root{--boot-bg:#0d1016;--boot-fg:#93939d}\n',
+    );
+    // A light interface: a light ground and dark text, from the first frame.
+    setBackground('#efeff1', '#5a5a63');
+    expect(await (await get(`ord://app${BOOT_THEME_PATH}`)).text()).toBe(
+      ':root{--boot-bg:#efeff1;--boot-fg:#5a5a63}\n',
     );
   });
 

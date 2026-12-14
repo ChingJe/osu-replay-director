@@ -10,7 +10,7 @@ import type { OrdRequestOptions } from './protocol.ts';
 import { StartupTimeoutError } from './startup-gate.ts';
 import type { StartupGate } from './startup-gate.ts';
 
-/** The page's file that gives the loading page the window's background colour (served by the main process, not a file of the build). */
+/** The page's file that gives the loading page the window's background and text colours (served by the main process, not a file of the build). */
 export const BOOT_THEME_PATH = '/boot-theme.css';
 
 export interface EarlyProtocolOptions {
@@ -18,6 +18,8 @@ export interface EarlyProtocolOptions {
   webDist: string | null;
   /** The background colour of the window (`#rrggbb`). */
   background(): string;
+  /** The colour of the loading page's text (`#rrggbb`). */
+  text(): string;
   /** The options of the full handler, once the services are ready. */
   services: StartupGate<OrdRequestOptions>;
 }
@@ -62,7 +64,8 @@ export function createEarlyProtocolHandler(
     const url = new URL(request.url);
     const isPage = url.hostname === 'app';
     if (isPage && url.pathname === BOOT_THEME_PATH) {
-      return textResponse(200, 'OK', `:root{--boot-bg:${options.background()}}\n`, 'text/css');
+      const look = `--boot-bg:${options.background()};--boot-fg:${options.text()}`;
+      return textResponse(200, 'OK', `:root{${look}}\n`, 'text/css');
     }
     const services = options.services.current();
     if (services !== undefined) return handleOrdRequest(request, services);

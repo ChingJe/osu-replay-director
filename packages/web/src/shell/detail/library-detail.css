@@ -212,13 +212,13 @@
 
 .detail__title {
   overflow: hidden;
-  color: var(--color-on-picture);
+  color: var(--color-detail-title);
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: var(--weight-semibold);
   line-height: 32px;
   text-overflow: ellipsis;
-  text-shadow: var(--text-shadow-on-picture);
+  text-shadow: var(--text-shadow-detail);
   white-space: nowrap;
 }
 
@@ -227,7 +227,7 @@
   color: var(--color-detail-artist);
   font-size: var(--text-md);
   text-overflow: ellipsis;
-  text-shadow: var(--text-shadow-on-picture);
+  text-shadow: var(--text-shadow-detail);
   white-space: nowrap;
 }
 
@@ -352,6 +352,13 @@
   transition: width 600ms var(--ease-emphasis);
 }
 
+/* The bright colours of a beatmap's stars glow on a light page: in the light mode the bars use a
+   deeper one (the badges keep the bright one). */
+:root[data-mode='light'] .attr__bar i,
+:root[data-mode='light'] .difficulty-row::before {
+  background: color-mix(in srgb, var(--sc), var(--color-star-bar-ink) 32%);
+}
+
 .detail__body {
   padding: 0 var(--space-5);
   container-type: inline-size;
@@ -462,6 +469,11 @@
 .difficulty-row__vals span {
   width: 46px;
   text-align: right;
+}
+
+/* The count sits on the panel, not on a cover: the cover's pale ink would vanish on a light panel. */
+:root[data-mode='light'] .difficulty-row .rcount {
+  color: var(--color-text-2);
 }
 
 .difficulty-row__count {

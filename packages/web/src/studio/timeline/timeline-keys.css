@@ -54,7 +54,7 @@
   height: 10px;
   margin: -5px 0 0 -5px;
   border: var(--border-handle);
-  background: var(--color-text-2);
+  background: var(--color-key-fill);
   transform: rotate(45deg);
   cursor: ew-resize;
 }
