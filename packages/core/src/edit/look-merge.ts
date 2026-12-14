@@ -89,12 +89,25 @@ function mergeRecord(
     const [a, b, c] = sides.map((side) => (Object.hasOwn(side, key) ? side[key] : undefined));
     const name = `${prefix}.${key}`;
     const present = [a, b, c].filter((value) => value !== undefined);
-    let value =
-      deep && present.length > 0 && present.every(isRecord)
-        ? mergeRecord(a, b, c, name, true, modified)
-        : mergeItem(a, b, c, name, modified);
-    // A record the new version lacks, left empty by the merge, goes as the new version has it.
-    if (c === undefined && isRecord(value) && Object.keys(value).length === 0) value = undefined;
+    let value: unknown;
+    if (deep && present.length > 0 && present.every(isRecord)) {
+      value = mergeRecord(a, b, c, name, true, modified);
+      // A record the merge left empty is empty only where a side holds an empty one: the group
+      // goes as the new version has it when the user left it as it was (a group the new version
+      // removed stays away), and as the user has it when the user changed it (an empty record of
+      // the user's own stays, a group the user removed stays removed).
+      if (Object.keys(value as object).length === 0) {
+        value = sameData(b, a)
+          ? c === undefined
+            ? undefined
+            : copyData(c)
+          : isRecord(b)
+            ? {}
+            : undefined;
+      }
+    } else {
+      value = mergeItem(a, b, c, name, modified);
+    }
     if (value !== undefined) result[key] = value;
   }
   return result;

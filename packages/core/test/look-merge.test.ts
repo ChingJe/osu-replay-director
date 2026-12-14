@@ -251,3 +251,72 @@ describe('random bases, user changes and new versions', () => {
     }
   });
 });
+
+describe('records of the theme that are empty', () => {
+  /** A look whose theme has the record `extra` (left out when `extra` is undefined). */
+  const withExtra = (extra: unknown): MergedLook =>
+    look((l) => {
+      if (extra !== undefined) l.theme = { ...l.theme, extra } as never;
+    });
+  const extraOf = (l: MergedLook): unknown => (l.theme as unknown as Record<string, unknown>).extra;
+
+  it('lets a group the new version removed stay away when the user left it as it was', () => {
+    const base = withExtra({ glow: 1 });
+    expect(Object.hasOwn(mergeLook(base, base, BASE).look.theme, 'extra')).toBe(false);
+  });
+
+  it('keeps an empty record the user made, and a group the user removed stays removed', () => {
+    expect(extraOf(mergeLook(BASE, withExtra({}), BASE).look)).toEqual({});
+    const base = withExtra({ glow: 1 });
+    const removed = mergeLook(base, BASE, base).look;
+    expect(Object.hasOwn(removed.theme, 'extra')).toBe(false);
+    expect(Object.hasOwn(mergeLook(withExtra({}), BASE, withExtra({})).look.theme, 'extra')).toBe(
+      false,
+    );
+  });
+
+  it('gives an empty record the new version has', () => {
+    expect(extraOf(mergeLook(BASE, BASE, withExtra({})).look)).toEqual({});
+    expect(
+      extraOf(mergeLook(withExtra({ glow: 1 }), withExtra({ glow: 1 }), withExtra({})).look),
+    ).toEqual({});
+  });
+
+  it('merges again to the same look, and also against the base that has advanced', () => {
+    const rng = random(40_417);
+    const pick = <T>(values: readonly T[]): T => values[Math.floor(rng() * values.length)]!;
+    const group = (depth: number): unknown => {
+      const record: Record<string, unknown> = {};
+      for (const key of ['a', 'b', 'c']) {
+        const roll = rng();
+        if (roll < 0.3) record[key] = pick([1, 2, 'x']);
+        else if (roll < 0.5 && depth < 2) record[key] = group(depth + 1);
+      }
+      return record;
+    };
+    /** `from` with some keys of some groups changed, removed or made empty. */
+    const edit = (from: unknown, depth = 0): unknown => {
+      const record = { ...(from as Record<string, unknown>) };
+      for (const key of ['a', 'b', 'c']) {
+        const roll = rng();
+        const own = record[key];
+        if (roll < 0.15) delete record[key];
+        else if (roll < 0.3) record[key] = pick([1, 2, 'x']);
+        else if (roll < 0.4) record[key] = {};
+        else if (roll < 0.5 && depth < 2) record[key] = group(depth + 1);
+        else if (typeof own === 'object' && own !== null && depth < 2)
+          record[key] = edit(own, depth + 1);
+      }
+      return record;
+    };
+    for (let round = 0; round < 4000; round++) {
+      const base = withExtra(group(0));
+      const mine = withExtra(rng() < 0.2 ? undefined : edit(extraOf(base)));
+      const next = withExtra(rng() < 0.2 ? undefined : edit(extraOf(base)));
+      const once = mergeLook(base, mine, next);
+      const detail = `${round} ${JSON.stringify([extraOf(base), extraOf(mine), extraOf(next)])}`;
+      expect(mergeLook(base, once.look, next), detail).toEqual(once);
+      expect(mergeLook(next, once.look, next).look, detail).toEqual(once.look);
+    }
+  });
+});
