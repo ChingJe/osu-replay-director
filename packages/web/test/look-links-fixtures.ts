@@ -23,7 +23,7 @@ import { FACTS, SKIN_LOOK, STYLE_CONTEXT } from './project-fixtures.ts';
 export const LOOK_LINK = 'c'.repeat(32);
 
 /** The layout text a version of the fixtures writes, as the folder holds it. */
-export const layoutText = (version: Version): string =>
+const layoutText = (version: Version): string =>
   `${JSON.stringify(layoutOf(version.spec.layout), null, 2)}\n`;
 const shaOf = (text: string): string => createHash('sha256').update(text).digest('hex');
 
