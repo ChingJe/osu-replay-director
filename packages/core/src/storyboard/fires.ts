@@ -15,7 +15,7 @@ import type { FailingSpan } from './passing.ts';
 import { triggerEventOf, soundMatches } from './trigger-names.ts';
 import type { PlayedSample, TriggerEvent } from './trigger-names.ts';
 import { COMMAND_HEADER, PROPERTIES } from './types.ts';
-import type { CommandList, StoryboardObject, TriggerGroup } from './types.ts';
+import type { CommandList, LoopGroup, StoryboardObject, TriggerGroup } from './types.ts';
 
 /** The sound a hit object played at a time. */
 export interface PlayedSound {
@@ -136,7 +136,7 @@ function listOf(group: TriggerGroup, property: number): CommandList | null {
 }
 
 /** What `firings` (in order) of the trigger groups of `object` do to each property. */
-export function compileFires(object: StoryboardObject, firings: readonly Firing[]): ObjectFires {
+function compileFires(object: StoryboardObject, firings: readonly Firing[]): ObjectFires {
   return {
     properties: PROPERTIES.map((_, property) => compileProperty(object, firings, property)),
   };
@@ -183,9 +183,7 @@ function compileProperty(
   }
   if (times.length === 0) return null;
 
-  const kills = object.loops.map((loop, loopIndex) =>
-    loopKills(object, loopIndex, property, times, firstStarts),
-  );
+  const kills = object.loops.map((loop) => loopKills(loop, property, times, firstStarts));
   return {
     times: Float64Array.from(times),
     top: Int32Array.from(top),
@@ -200,19 +198,17 @@ function compileProperty(
 }
 
 /**
- * The commands of loop `loopIndex` for `property` whose passes a firing ended. The framework keeps
+ * The commands of `loop` for `property` whose passes a firing ended. The framework keeps
  * one pass of a looping command in its list, and adds the next when that one is done; a firing
  * removes the pass that is in the list if it starts later than the firing's first command, and
  * with it every pass to come. A pass is in the list from when the one before it ended.
  */
 function loopKills(
-  object: StoryboardObject,
-  loopIndex: number,
+  loop: LoopGroup,
   property: number,
   times: readonly number[],
   firstStarts: readonly number[],
 ): LoopKills | null {
-  const loop = object.loops[loopIndex]!;
   const list = loop.lists[property];
   if (!list || list.count === 0) return null;
   const stride = COMMAND_HEADER + 2 * list.width;

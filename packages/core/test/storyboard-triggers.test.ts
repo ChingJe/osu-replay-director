@@ -432,12 +432,16 @@ describe('what the facts need of a storyboard with triggers', () => {
 
   it('reads the failing stretches for a Passing or Failing trigger without Pass or Fail layers', () => {
     const health = [{ time: 500, value: 0.2 }];
-    expect(storyboardFailingSpans(decodeStoryboard(text('Failing')), health, 1)).toEqual([
+    expect(storyboardFailingSpans(decodeStoryboard(text('Failing')), health, 1, true)).toEqual([
       { start: 500, end: null },
     ]);
-    expect(storyboardFailingSpans(decodeStoryboard(text('Passing')), health, 1)).toHaveLength(1);
+    expect(storyboardFailingSpans(decodeStoryboard(text('Passing')), health, 1, true)).toHaveLength(
+      1,
+    );
     expect(
-      storyboardFailingSpans(decodeStoryboard(text('HitObjectHit')), health, 1),
+      storyboardFailingSpans(decodeStoryboard(text('HitObjectHit')), health, 1, true),
     ).toBeUndefined();
+    // the objects are not looked through for a storyboard that is not marked as having triggers
+    expect(storyboardFailingSpans(decodeStoryboard(text('Failing')), health, 1)).toBeUndefined();
   });
 });

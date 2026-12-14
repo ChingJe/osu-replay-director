@@ -73,7 +73,12 @@ export function storyboardFactsOf(
   const failing =
     record === undefined
       ? undefined
-      : storyboardFailingSpans(data.storyboard.storyboard, record.health, record.initialHealth);
+      : storyboardFailingSpans(
+          data.storyboard.storyboard,
+          record.health,
+          record.initialHealth,
+          data.storyboard.contents.triggers === true,
+        );
   return {
     storyboard: data.storyboard.contents,
     ...(data.storyboard.flashingLights ? { storyboardFlashes: true } : {}),
