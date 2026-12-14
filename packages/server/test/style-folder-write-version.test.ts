@@ -333,6 +333,30 @@ describe('what was saved after the folder was read', () => {
 });
 
 describe('a write that fails half way', () => {
+  it('keeps the pictures it put in a folder it made, once style.json names them', async () => {
+    await lay(
+      new Map<string, Uint8Array>([
+        ['style.json', framed(1).get('style.json')!],
+        ['fonts/old.ttf', Buffer.from('an old font')],
+      ]),
+    );
+    const seen = await snapshotPackFiles(folder, false);
+    const outcome = await writeVersionInto(folder, framed(2), seen, {
+      caseInsensitive: false,
+      hooks: {
+        at: async (point) => {
+          if (point === 'before:remove:fonts/old.ttf')
+            await writeFile(path.join(folder, 'fonts', 'old.ttf'), 'saved meanwhile');
+        },
+      },
+    });
+    expect(outcome.status).toBe('changed');
+    // The style is the version whole; only the surplus was left.
+    expect((await names()).filter((name) => name !== 'fonts/old.ttf')).toEqual(
+      [...framed(2).keys()].sort(),
+    );
+  });
+
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
     'leaves the folder readable: the font its style.json names is not removed before it is written',
     async () => {

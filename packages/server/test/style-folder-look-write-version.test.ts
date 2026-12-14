@@ -241,6 +241,33 @@ describe('a write that does not end', () => {
     expect(await exists(at('thumbnail/images/frame.png'))).toBe(false);
   });
 
+  it('keeps the places it made once layout.json names them, when only the surplus is left', async () => {
+    const held = look(1, ['styles/combo']);
+    held.places.get('styles/combo')!.set('images/old.png', packPicture(8));
+    await lay(held);
+    const version = look(2, ['styles/combo', 'cards/results', 'thumbnail']);
+    const outcome = await write(version, async (point) => {
+      if (point === 'before:remove:styles/combo/images/old.png')
+        await writeFile(at('styles/combo/images/old.png'), 'saved meanwhile');
+    });
+    expect(outcome.status).toBe('changed');
+    for (const [place, files] of version.places)
+      for (const name of files.keys()) expect(await exists(at(`${place}/${name}`))).toBe(true);
+  });
+
+  it('keeps the pictures it put in a place that was there, once its style.json names them', async () => {
+    const held = look(1, ['styles/combo']);
+    held.places.get('styles/combo')!.delete('images/frame.png');
+    await lay(held);
+    const outcome = await write(look(2, ['styles/combo', 'thumbnail']), async (point) => {
+      if (point === 'before:put:layout.json') await writeFile(at('layout.json'), 'saved again');
+    });
+    expect(outcome.status).toBe('changed');
+    expect(await readFile(at('styles/combo/style.json'), 'utf-8')).toContain('1.0.2');
+    expect(await exists(at('styles/combo/images/frame.png'))).toBe(true);
+    expect(await exists(at('thumbnail'))).toBe(false);
+  });
+
   it('does not take away a file of its own that the person saved to since', async () => {
     await lay(look(1, ['styles/combo']));
     await write(look(2, ['styles/combo', 'cards/results']), async (point) => {

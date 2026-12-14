@@ -164,6 +164,8 @@ async function run(seed: number, only: boolean): Promise<void> {
   const saved = new Set<string>();
   let counter = 0;
   let touched = false;
+  /** The names the outside program deleted, moved away or put behind a link. */
+  const taken = new Set<string>();
   /** The outside program itself left a place without its `style.json`. */
   let brokeItself = false;
   /** What the folder a link was put in front of held when that was done. */
@@ -220,12 +222,14 @@ async function run(seed: number, only: boolean): Promise<void> {
         if (content === null) return;
         saved.delete(sha(content));
         await rm(file(name));
+        taken.add(name);
         if (name.endsWith('style.json')) brokeItself = true;
         break;
       }
       case 3: {
         // Renames a picture.
         if (name === undefined || !name.includes('/images/')) return;
+        taken.add(name);
         await rename(file(name), path.join(path.dirname(file(name)), `moved-${counter}.png`)).catch(
           () => {},
         );
@@ -251,6 +255,7 @@ async function run(seed: number, only: boolean): Promise<void> {
         await mkdir(elsewhere, { recursive: true });
         await rename(file(parent), real);
         await symlink(real, file(parent), 'dir');
+        for (const n of names) if (n.startsWith(`${parent}/`)) taken.add(n);
         // What the writer put in a place it made before that is behind the link now: not its to take away.
         brokeItself = true;
         behind = { folder: elsewhere, files: untemp(await everything(elsewhere)) };
@@ -325,6 +330,27 @@ async function run(seed: number, only: boolean): Promise<void> {
         await stat(path.join(dir, 'style.json')).catch(() => null),
         `seed ${seed}: ${place} was left without its style.json after ${outcome.status}`,
       ).not.toBeNull();
+    }
+  }
+  // What stands of the version names nothing that is missing: the files of a style.json that was
+  // put are there, and so are the styles of a layout.json that was put.
+  if (behind === null && !only) {
+    const layoutStands = after.get('layout.json') === sha(target.layout);
+    for (const [place, files] of target.places) {
+      const stands = after.get(`${place}/style.json`) === sha(files.get('style.json')!);
+      if (layoutStands && !taken.has(`${place}/style.json`))
+        expect(
+          after.has(`${place}/style.json`),
+          `seed ${seed}: ${place} is gone, and layout.json names it (${outcome.status})`,
+        ).toBe(true);
+      if (!stands) continue;
+      for (const name of files.keys()) {
+        if (taken.has(`${place}/${name}`)) continue;
+        expect(
+          after.has(`${place}/${name}`),
+          `seed ${seed}: ${place}/${name} is gone, and style.json names it (${outcome.status})`,
+        ).toBe(true);
+      }
     }
   }
   // Nothing behind a link was changed.

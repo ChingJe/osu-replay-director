@@ -414,9 +414,11 @@ async function writeTree(
     await hooks?.at(point);
   };
   const absolute = (name: string): string => path.join(root, ...name.split('/'));
-  /** The folders this call made, in the order it made them, and the files it put in places it made. */
+  /** The folders this call made, in the order it made them, and the files it put where none was. */
   const made: string[] = [];
   const putNew = new Map<string, Uint8Array>();
+  /** Whether the version's `layout.json` stands: from then on it names the places this call made. */
+  let layoutStands = false;
   /** The folder that holds `name` (`''` for one at the root). */
   const folderOf = (name: string): string => name.split('/').slice(0, -1).join('/');
   const styleOf = (place: string): string => joinName(place, STYLE_PACK_JSON_NAME);
@@ -452,13 +454,17 @@ async function writeTree(
   };
 
   /**
-   * A write that did not end takes away what it made in places that were not there: the files it
-   * put there that still hold the very bytes it put (compared right before each removal), then
-   * the folders it made, each only when it is empty. Places that were there stay as they are.
+   * A write that did not end takes away the places it made, as long as no `layout.json` of the
+   * version names them: the files it put there that still hold the very bytes it put (compared
+   * right before each removal), then the folders it made, each only when it is empty. In a place
+   * that was there everything put stays, also in an `images` or `fonts` made for it: the
+   * `style.json` put after it names it.
    */
   const undoMade = async (): Promise<void> => {
+    if (layoutStands) return;
+    const newPlaces = places.filter((place) => place !== '' && made.includes(place));
     for (const [name, content] of putNew) {
-      if (!made.some((folder) => name.startsWith(`${folder}/`))) continue;
+      if (!newPlaces.some((place) => name.startsWith(`${place}/`))) continue;
       try {
         await requirePlainFolders(root, folderOf(name));
         if (sha256Of(await readFile(absolute(name))) === sha256Of(content))
@@ -614,6 +620,7 @@ async function writeTree(
           }
           if (kind === 'nothing') putNew.set(step.name, content);
         }
+        if (step.name === LAYOUT_FILE_NAME) layoutStands = true;
       }
       await at(`after:${stepName(step)}`);
     }
