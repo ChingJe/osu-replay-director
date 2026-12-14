@@ -375,6 +375,7 @@ export type {
   Value,
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
+export { copiedStyleName } from './style-packs/copy-name.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';

@@ -12,6 +12,7 @@
 import { copyData } from '../field-checks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../layout-presets/builtin-layout-preset.ts';
+import { copiedStyleName } from '../style-packs/copy-name.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -70,8 +71,10 @@ function ownManifest(manifest: StylePackManifest): StylePackManifest {
 }
 
 /** The text of a `style.json` of the folder, in `folder` (`''` for the folder's root). */
-function styleText(manifest: StylePackManifest, folder = ''): string {
-  return json({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...ownManifest(manifest) });
+function styleText(manifest: StylePackManifest, folder = '', name?: string): string {
+  const own = ownManifest(manifest);
+  if (name !== undefined) own.name = name;
+  return json({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...own });
 }
 
 /** The built-in pack with the id `id`, or undefined (a native style has none). */
@@ -100,7 +103,9 @@ export function newFolder(from: string): NewFolder | { error: string } {
   const manifest = builtinPack(from);
   if (manifest !== undefined) {
     const files = guideFiles('style');
-    files.set('style.json', styleText(manifest));
+    // The style is the person's own from now on: under the built-in's name the style list would
+    // show two entries of one name.
+    files.set('style.json', styleText(manifest, '', copiedStyleName(manifest.name)));
     return { kind: 'style', from, files, unheld: [] };
   }
   const looks = builtinLookNames().join(', ');

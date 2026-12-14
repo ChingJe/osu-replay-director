@@ -138,6 +138,22 @@ describe('the commands', () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  it('writes a folder of one built-in style under a name of its own, and it passes its check', async () => {
+    const folder = path.join(root, 'small');
+    expect(
+      await runStyleNew(
+        { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
+        io,
+      ),
+    ).toBe(0);
+    const style = JSON.parse(await readFile(path.join(folder, 'style.json'), 'utf-8')) as {
+      name: string;
+    };
+    expect(style.name).toBe('Small text (copy)');
+    out.length = 0;
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+  });
+
   it('writes a look folder that passes its own check, and says so', async () => {
     const folder = path.join(root, 'arc');
     expect(await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, io)).toBe(0);
