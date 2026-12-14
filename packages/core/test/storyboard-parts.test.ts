@@ -16,9 +16,9 @@ describe('drawnPartOf', () => {
     }
   });
 
-  it('draws neither the video nor the Fail layer', () => {
+  it('draws no video, and the Fail layer behind the objects (shown only while failing)', () => {
     expect(drawnPartOf('Video')).toBeNull();
-    expect(drawnPartOf('Fail')).toBeNull();
+    expect(drawnPartOf('Fail')).toBe('back');
   });
 });
 

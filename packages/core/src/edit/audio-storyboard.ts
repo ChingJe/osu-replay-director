@@ -92,7 +92,7 @@ export function addStoryboardSounds(
   clip: Readonly<StoryboardAudioClip>,
   stretch: Stretch,
 ): void {
-  const samples = playedSamples(ctx.facts.storyboard);
+  const samples = playedSamples(ctx.facts.storyboard, ctx.facts.storyboardFailing);
   const first = partitionPoint(samples.length, (index) => samples[index]!.time < clip.inPoint);
   if (first >= samples.length || !(samples[first]!.time < stretch.until)) return;
   const rate = ctx.timeline.clockRate;

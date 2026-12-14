@@ -133,6 +133,26 @@ describe('the storyboard sound clip: when its samples play', () => {
     ]);
   });
 
+  it('plays the Fail layer in place of the Pass layer while the play is failing', () => {
+    // As osu!lazer: a layer not shown in the play's state (health below half: failing) is silent.
+    const both = (time: number) => [
+      sample(time, `pass-${time}.wav`, 100, 'Pass'),
+      sample(time, `fail-${time}.wav`, 100, 'Fail'),
+    ];
+    const value = schedule(
+      withSound([sound(0, 10_000, 0)]),
+      {},
+      {
+        ...playWith([...both(1000), ...both(3000)]),
+        storyboardFailing: [{ start: 2000, end: 4000 }],
+      },
+    );
+    expect(shotsOf(value).map((shot) => shot.sample)).toEqual([
+      { storyboard: 'pass-1000.wav' },
+      { storyboard: 'fail-3000.wav' },
+    ]);
+  });
+
   it('plays nothing from a muted track or a disabled clip, nor without samples', () => {
     const play = playWith([sample(1000)]);
     expect(shotsOf(schedule(withSound([sound(0, 5000, 0)], 1, null, true), {}, play))).toEqual([]);

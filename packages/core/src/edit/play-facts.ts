@@ -9,6 +9,7 @@
  */
 
 import type { StoryboardContents } from '../storyboard/parts.ts';
+import type { FailingSpan } from '../storyboard/passing.ts';
 import type { ElementType } from '../styles/element-types.ts';
 
 /**
@@ -68,6 +69,11 @@ export interface PlayFacts {
   storyboard?: StoryboardContents;
   /** Whether the beatmap asks for the flashing lights warning of its storyboard; absent: no. */
   storyboardFlashes?: boolean;
+  /**
+   * When the play is failing, as the storyboard's Pass and Fail layers read it (health below
+   * half); absent: passing throughout, also when those layers hold nothing.
+   */
+  storyboardFailing?: readonly FailingSpan[];
 }
 
 /**

@@ -2,9 +2,12 @@
  * The two parts a storyboard is drawn in, each by a clip of its own: the part behind the objects
  * (Background, Pass, Foreground and the numbered layers, which osu!lazer puts between the
  * Foreground and the Overlay, behind the objects) and the part in front of them (the Overlay).
- * The video and the Fail layer are drawn by neither (a play is taken to pass).
+ * The video is drawn by neither. The Fail layer is in the part behind the objects, shown only
+ * while the play is failing (`layerShown`).
  */
 
+import { layerShown, passingAt } from './passing.ts';
+import type { FailingSpan } from './passing.ts';
 import type { Storyboard } from './types.ts';
 
 /** The parts of a storyboard a clip can draw. */
@@ -12,11 +15,10 @@ export const STORYBOARD_PARTS = ['back', 'front'] as const;
 
 export type StoryboardPart = (typeof STORYBOARD_PARTS)[number];
 
-/** The part layer `name` is drawn in; null for the layers no clip draws (the video, Fail). */
+/** The part layer `name` is drawn in; null for the layer no clip draws (the video). */
 export function drawnPartOf(name: string): StoryboardPart | null {
   switch (name) {
     case 'Video':
-    case 'Fail':
       return null;
     case 'Overlay':
       return 'front';
@@ -85,10 +87,17 @@ export function storyboardContents(storyboard: Storyboard): StoryboardContents {
 
 /**
  * The samples of `contents` a storyboard's sound clip plays: those of every layer a clip draws
- * (not Fail, as a play is taken to pass, nor the video's), in time order.
+ * (not the video's) that is shown in the play's state at the sample's time, in time order. As in
+ * osu!lazer, a layer that is not shown plays nothing: without `failing` the play is taken to pass
+ * throughout, so the Fail layer is silent.
  */
 export function playedSamples(
   contents: StoryboardContents | undefined,
+  failing?: readonly FailingSpan[],
 ): readonly StoryboardSampleFact[] {
-  return (contents?.samples ?? []).filter((sample) => drawnPartOf(sample.layer) !== null);
+  return (contents?.samples ?? []).filter(
+    (sample) =>
+      drawnPartOf(sample.layer) !== null &&
+      layerShown(sample.layer, passingAt(failing, sample.time)),
+  );
 }
