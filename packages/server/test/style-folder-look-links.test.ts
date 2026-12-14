@@ -610,6 +610,19 @@ describe('a layout.json that begins with a byte order mark', () => {
     expect(await service.offer(state.link)).toMatch(/\.ordlayout$/);
   });
 
+  it('is kept without the mark also when the mark is put in front of a later version', async () => {
+    await makeLook();
+    const first = await link();
+    const file = path.join(folder(), 'layout.json');
+    const bytes = Buffer.concat([MARK, await readFile(file), Buffer.from('\n')]);
+    await writeFile(file, bytes);
+    await reach(() => latest(first.link).versions.length === 2, 'the second version');
+    expect(newest(latest(first.link)).layout).toBe(sha(bytes));
+    const shown = service.show(first.link, 2);
+    expect(shown.shownLayout!.charCodeAt(0)).not.toBe(0xfeff);
+    expect(() => JSON.parse(shown.shownLayout!)).not.toThrow();
+  });
+
   it('is written back as the bytes it had, and saving the layout needs no mark', async () => {
     const bytes = await markedLook();
     const first = await link();
