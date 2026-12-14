@@ -12,6 +12,10 @@
  * - a draft this run kept or served is left alone;
  * - a draft whose `style.json` cannot be read is left as it is.
  *
+ * What the page applied last of a look in a project (`style-packs/applied-store.ts`) is cleaned
+ * the same way: a record that its project does not use (the project is gone, or names none of the
+ * drafts the record was made for) is marked, and deleted when it is still unused seven days later.
+ *
  * Nothing is read, and nothing is made, for a library that has no drafts.
  */
 
@@ -20,6 +24,8 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { draftHashOf, draftHashesIn } from '@ord/core';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { appliedFileParts, parseAppliedRecord } from './applied-store.ts';
+import type { AppliedStore } from './applied-store.ts';
 import { SCRATCH_PREFIX } from './store.ts';
 import { packIdIn } from './drafts.ts';
 import type { DraftStore } from './drafts.ts';
@@ -37,6 +43,10 @@ export interface SweepOptions {
   scanFolders: readonly string[];
   /** The single files that name drafts (the export queue); a file that is not there names none. */
   scanFiles: readonly string[];
+  /** What the page applied last of looks; with `projectFile`, those no project uses any more are cleaned too. */
+  applied?: AppliedStore;
+  /** The file of the project `id` (`<id>.json`). */
+  projectFile?: (id: string) => string;
   /** The time now, ms. */
   now: number;
   warn(message: string, error?: unknown): void;
@@ -108,10 +118,56 @@ async function removeStale(folder: string, now: number): Promise<void> {
 /** One round of cleaning. Never throws: what goes wrong is said and ends the round. */
 export async function sweepDrafts(options: SweepOptions): Promise<SweepResult> {
   const result: SweepResult = { stopped: false, marked: 0, unmarked: 0, deleted: 0 };
+  await sweepStyles(options, result);
+  await sweepApplied(options, result);
+  return result;
+}
+
+/** Marks and deletes the records of what was applied last that no project uses. */
+async function sweepApplied(options: SweepOptions, result: SweepResult): Promise<void> {
+  const { applied, projectFile, now } = options;
+  if (applied === undefined || projectFile === undefined) return;
+  try {
+    for (const name of await applied.names()) {
+      const parts = appliedFileParts(name)!;
+      const file = path.join(applied.folder, name);
+      const record = parseAppliedRecord(await readFile(file, 'utf-8'));
+      // A damaged record says nothing a later merge could use: it goes like an unused one.
+      let used = false;
+      if (record !== null) {
+        const named = new Set<string>();
+        await scanHashesIfThere(projectFile(parts.project), named, draftHashesIn);
+        used = record.drafts.some((hash) => named.has(hash));
+      }
+      const mark = `${file}${MARK_SUFFIX}`;
+      if (used) {
+        if (await exists(mark)) {
+          await rm(mark, { force: true });
+          result.unmarked += 1;
+        }
+        continue;
+      }
+      const since = await markedAt(mark);
+      if (since === null) {
+        await writeFile(mark, String(now));
+        result.marked += 1;
+      } else if (now - since >= UNUSED_KEPT_MS) {
+        await applied.remove(name);
+        await rm(mark, { force: true });
+        result.deleted += 1;
+      }
+    }
+  } catch (error) {
+    result.stopped = true;
+    options.warn('The records of applied looks were not cleaned: a file could not be read.', error);
+  }
+}
+
+async function sweepStyles(options: SweepOptions, result: SweepResult): Promise<void> {
   const { drafts, now } = options;
   try {
     const hashes = await drafts.hashes();
-    if (hashes.length === 0) return result;
+    if (hashes.length === 0) return;
     const named = await namedDrafts(options);
     await removeStale(drafts.folder, now).catch((error: unknown) =>
       options.warn('The folder of drafts could not be tidied.', error),
@@ -149,7 +205,6 @@ export async function sweepDrafts(options: SweepOptions): Promise<SweepResult> {
       error,
     );
   }
-  return result;
 }
 
 async function exists(file: string): Promise<boolean> {

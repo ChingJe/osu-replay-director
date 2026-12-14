@@ -551,6 +551,7 @@ async function startServices(): Promise<AppServices> {
     emit: sendEvent,
     log: appLog,
     folderStarter: async () => (await loadStyleCommands()).starterFolder,
+    lookStarter: async () => (await loadStyleCommands()).lookStarterFolder,
     trashItem: (item) =>
       trashItem(
         item,

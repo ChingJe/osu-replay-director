@@ -51,7 +51,7 @@ import type { AssetHandlerContext } from './asset-handlers.ts';
 import { createMediaHandlers } from './media-handlers.ts';
 import type { MediaHandlerContext } from './media-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
-import { createLayoutPresetHandlers } from './layout-preset-handlers.ts';
+import { createLayoutPresetHandlers, createLayoutPresetOffers } from './layout-preset-handlers.ts';
 import type { LayoutPresetHandlerContext } from './layout-preset-handlers.ts';
 import { createStylePackHandlers, createStylePackOffers } from './style-pack-handlers.ts';
 import { createStyleFolderHandlers } from './style-folder-handlers.ts';
@@ -214,6 +214,11 @@ export const REFUSED_WHILE_MOVING = [
   // waits while it moves; following a project, showing a version and stopping touch no file.
   'styleFolders.create',
   'styleFolders.open',
+  'styleFolders.previewLook',
+  'styleFolders.createLook',
+  'styleFolders.applied',
+  'styleFolders.saveLayout',
+  'styleFolders.saveToMine',
   'styleFolders.useVersion',
   'styleFolders.saveAs',
   'styleFolders.offer',
@@ -316,6 +321,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
   // The page names the files, folders and programs the user chose or dropped by tokens.
   // The files offered for install: those picked, and those made from a watched folder.
   const stylePackOffers = createStylePackOffers();
+  const layoutPresetOffers = createLayoutPresetOffers();
   const imports = createOfferedPaths(
     MAX_OFFERED_IMPORTS,
     'That file is no longer at hand; choose it again.',
@@ -500,11 +506,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
     // Layout presets (LayoutPresetChannels).
-    ...createLayoutPresetHandlers(context),
+    ...createLayoutPresetHandlers(context, layoutPresetOffers),
     // Style packs (StylePackChannels).
     ...createStylePackHandlers(context, stylePackOffers),
     // Folders of styles being edited (StyleFolderChannels).
-    ...createStyleFolderHandlers(context, stylePackOffers),
+    ...createStyleFolderHandlers(context, stylePackOffers, layoutPresetOffers),
     // The studio's projects (ProjectChannels).
     ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).

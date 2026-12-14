@@ -59,6 +59,7 @@ export interface ServicesEnvironment extends Pick<
   trashItem: HandlerContext['trashItem'];
   /** Loads what makes the text of a new folder of styles (the bundle the style commands are in). */
   folderStarter: HandlerContext['folderStarter'];
+  lookStarter: HandlerContext['lookStarter'];
   openFolder: HandlerContext['openFolder'];
   /** The system's file dialogs, over the main window when there is one. */
   dialogs: {
@@ -170,6 +171,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     drafts: started.drafts,
     styleFolders: started.styleFolders,
     folderStarter: env.folderStarter,
+    lookStarter: env.lookStarter,
     projects: started.projects,
     assets: started.assets,
     peaks: started.peaks,

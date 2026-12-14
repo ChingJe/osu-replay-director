@@ -390,7 +390,9 @@ export type { ValidatedStylePack } from './style-packs/validate.ts';
 export { draftHashOf, draftHashesIn, draftStyleId } from './style-packs/draft-id.ts';
 export { MAX_DRAFT_EXCEPT, STYLE_FOLDER_LINK } from './api-style-folders.ts';
 export type {
+  LookSource,
   StyleFolderChannels,
+  StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
 } from './api-style-folders.ts';
@@ -494,7 +496,7 @@ export {
 export { gameplayOfSeed, seedOfSkinPart } from './layout-presets/skin-part.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';
 export { layoutPresetChanges } from './layout-presets/layout-preset-changes.ts';
-export { sameData } from './layout-presets/same-data.ts';
+export { sameData } from './same-data.ts';
 export type { LayoutPresetChange } from './layout-presets/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes, jobAssetTypes } from './style-packs/style-assets.ts';

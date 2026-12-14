@@ -3,9 +3,15 @@ import os from 'node:os';
 import path from 'node:path';
 import type { StyleFolderState } from '@ord/core';
 import { BUILTIN_PACKS } from '@ord/core';
-import { newFolder } from '@ord/core/style-commands';
-import type { DraftStore, StyleLinkService, StylePackService } from '@ord/server';
+import { newFolder, newFolderFromPreset } from '@ord/core/style-commands';
+import type {
+  DraftStore,
+  LayoutPresetService,
+  StyleLinkService,
+  StylePackService,
+} from '@ord/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { framedPack } from '../../../test-support/style-packs.ts';
 import {
   STYLE_FOLDER_OPEN_DIALOG,
@@ -35,6 +41,15 @@ describe('what the style folder channels accept', () => {
       ['styleFolders.offer', { link: LINK }],
       ['styleFolders.drafts', { except: [] }],
       ['styleFolders.drafts', { except: ['draft-0123456789abcdef:combo.glow'] }],
+      ['styleFolders.drafts', { except: [], want: ['draft-0123456789abcdef:combo.glow'] }],
+      ['styleFolders.open', { type: 'look' }],
+      ['styleFolders.previewLook', { from: { kind: 'builtin', id: 'arc' } }],
+      ['styleFolders.previewLook', { from: { kind: 'builtin', id: 'builtin:arc' } }],
+      ['styleFolders.createLook', { from: { kind: 'saved', id: 'my-look-2' } }],
+      ['styleFolders.createLook', { from: { kind: 'preset', preset: sampleLayoutPreset() } }],
+      ['styleFolders.applied', { link: LINK, number: 3 }],
+      ['styleFolders.saveToMine', { link: LINK }],
+      ['styleFolders.saveLayout', { link: LINK, preset: sampleLayoutPreset(), replace: false }],
     ];
     for (const [channel, request] of valid) {
       expect(isValidRequest(channel, request), `${channel} ${JSON.stringify(request)}`).toBe(true);
@@ -63,6 +78,22 @@ describe('what the style folder channels accept', () => {
       ['styleFolders.drafts', { except: 'draft-0123456789abcdef:combo.glow' }],
       ['styleFolders.drafts', { except: [42] }],
       ['styleFolders.drafts', { except: ['../../etc/passwd'] }],
+      ['styleFolders.drafts', { except: [], want: 'draft-0123456789abcdef:combo.glow' }],
+      ['styleFolders.drafts', { except: [], want: ['not an id'] }],
+      ['styleFolders.drafts', { want: [] }],
+      ['styleFolders.open', { type: 'looks' }],
+      ['styleFolders.previewLook', { from: { kind: 'builtin', id: '../arc' } }],
+      ['styleFolders.previewLook', { from: { kind: 'builtin', id: 'arc', path: '/tmp' } }],
+      ['styleFolders.previewLook', { from: { kind: 'file', path: '/tmp/look' } }],
+      ['styleFolders.createLook', { from: { kind: 'saved', id: '../x' } }],
+      ['styleFolders.createLook', { from: { kind: 'preset', preset: { format: 'nope' } } }],
+      ['styleFolders.createLook', { from: 'arc' }],
+      ['styleFolders.applied', { link: LINK, number: 0 }],
+      ['styleFolders.applied', { link: 'xyz', number: 1 }],
+      ['styleFolders.saveToMine', { link: LINK, file: '/tmp/x' }],
+      ['styleFolders.saveLayout', { link: LINK, preset: sampleLayoutPreset() }],
+      ['styleFolders.saveLayout', { link: LINK, preset: { not: 'a preset' }, replace: false }],
+      ['styleFolders.saveLayout', { link: LINK, preset: sampleLayoutPreset(), replace: 'yes' }],
     ];
     for (const [channel, request] of invalid) {
       expect(isValidRequest(channel, request), `${channel} ${JSON.stringify(request)}`).toBe(false);
@@ -79,6 +110,7 @@ describe('what the style folder channels accept', () => {
 const STATE: StyleFolderState = {
   link: LINK,
   name: 'my-combo',
+  kind: 'style',
   type: 'combo',
   revision: 1,
   versions: [{ number: 1, styles: { '': 'draft-0123456789abcdef:combo.glow' } }],
@@ -86,6 +118,8 @@ const STATE: StyleFolderState = {
   families: { '': ['draft-0123456789abcdef:combo.glow'] },
   problems: [],
   omitted: 0,
+  shownLayout: null,
+  applied: null,
 };
 
 let root: string;
@@ -105,26 +139,35 @@ function setup(overrides: Partial<StyleFolderHandlerContext> = {}) {
     saveVersion: vi.fn(async () => {}),
     offer: vi.fn(async () => '/tmp/offered/my-combo.ordstyle'),
     drafts: vi.fn(async () => []),
+    applied: vi.fn(async () => STATE),
+    saveLayout: vi.fn(async () => ({ status: 'notWritten' as const })),
+    lookPreset: vi.fn(async () => sampleLayoutPreset()),
   };
+  const saved = vi.fn(async () => ({ id: 'kept', layoutPreset: sampleLayoutPreset() }));
   const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
   const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
   const context: StyleFolderHandlerContext = {
     styleFolders: service as unknown as StyleLinkService,
     drafts: { find: async () => null } as unknown as DraftStore,
     stylePacks: { installedHash: async () => null } as unknown as StylePackService,
+    layoutPresets: { save: saved, get: vi.fn() } as unknown as LayoutPresetService,
     folderStarter: async () => newFolder,
+    lookStarter: async () => newFolderFromPreset,
     showOpenDialog,
     showSaveDialog,
     warn: () => {},
     ...overrides,
   };
   const offers = createOfferedPaths(4, 'gone');
+  const layoutOffers = createOfferedPaths(4, 'gone');
   return {
     service,
+    saved,
     showOpenDialog,
     showSaveDialog,
     offers,
-    handlers: createStyleFolderHandlers(context, offers),
+    layoutOffers,
+    handlers: createStyleFolderHandlers(context, offers, layoutOffers),
   };
 }
 
@@ -278,5 +321,101 @@ describe('the style folder handlers', () => {
     }
     expect((await stat(path.join(target, 'GUIDE.md'))).isFile()).toBe(true);
     expect(service.open).toHaveBeenCalledWith(target, 'score');
+  });
+});
+
+describe('the handlers of a whole look', () => {
+  it('say what a look folder cannot hold without asking or writing anything', async () => {
+    const { handlers, showSaveDialog } = setup();
+    expect(
+      await handlers['styleFolders.previewLook']({ from: { kind: 'builtin', id: 'arc' } }),
+    ).toEqual({
+      unheld: [],
+    });
+    const preset = sampleLayoutPreset();
+    const answer = await handlers['styleFolders.previewLook']({ from: { kind: 'preset', preset } });
+    expect(answer.unheld.length).toBeGreaterThanOrEqual(0);
+    expect(showSaveDialog).not.toHaveBeenCalled();
+    await expect(
+      handlers['styleFolders.previewLook']({ from: { kind: 'builtin', id: 'nothing' } }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+
+  it('make a look folder from a built-in look after asking where, write it and link it as a look', async () => {
+    const { handlers, showSaveDialog, service } = setup();
+    expect(
+      await handlers['styleFolders.createLook']({ from: { kind: 'builtin', id: 'arc' } }),
+    ).toEqual({
+      status: 'cancelled',
+    });
+    expect(showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultPath: 'my-look', properties: [] }),
+      'style-folder',
+    );
+    expect(service.open).not.toHaveBeenCalled();
+    const target = path.join(root, 'my-look');
+    showSaveDialog.mockResolvedValueOnce(target);
+    expect(
+      await handlers['styleFolders.createLook']({ from: { kind: 'builtin', id: 'builtin:arc' } }),
+    ).toEqual({
+      status: 'linked',
+      state: STATE,
+      unheld: [],
+    });
+    expect(service.open).toHaveBeenCalledWith(target, 'look');
+    const names = await readdir(target);
+    expect(names).toEqual(expect.arrayContaining(['layout.json', 'styles', 'cards', 'thumbnail']));
+    const layout = JSON.parse(await readFile(path.join(target, 'layout.json'), 'utf-8')) as {
+      name: string;
+    };
+    expect(layout.name).toMatch(/ \(copy\)$/);
+  });
+
+  it('refuse a place that is not free for a look as for a style', async () => {
+    const { handlers, showSaveDialog } = setup();
+    const taken = path.join(root, 'taken-look');
+    await mkdir(taken);
+    await writeFile(path.join(taken, 'x'), 'x');
+    showSaveDialog.mockResolvedValueOnce(taken);
+    await expect(
+      handlers['styleFolders.createLook']({ from: { kind: 'builtin', id: 'arc' } }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(await readdir(taken)).toEqual(['x']);
+  });
+
+  it('pass what the page applied, and what the studio changed, to the service', async () => {
+    const { handlers, service } = setup();
+    expect(await handlers['styleFolders.applied']({ link: LINK, number: 2 })).toEqual(STATE);
+    expect(service.applied).toHaveBeenCalledWith(LINK, 2);
+    const preset = sampleLayoutPreset();
+    expect(
+      await handlers['styleFolders.saveLayout']({ link: LINK, preset, replace: true }),
+    ).toEqual({ status: 'notWritten' });
+    expect(service.saveLayout).toHaveBeenCalledWith(LINK, preset, true);
+  });
+
+  it('keep the look of the shown version in the person’s own layout presets', async () => {
+    const { handlers, service, saved } = setup();
+    await handlers['styleFolders.saveToMine']({ link: LINK });
+    expect(service.lookPreset).toHaveBeenCalledWith(LINK, 'drafts');
+    expect(saved).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ format: expect.any(String) }),
+    );
+  });
+
+  it('save a look as a layout preset file, and offer it as one by a token of the layout presets', async () => {
+    const { handlers, showSaveDialog, service, layoutOffers, offers } = setup();
+    service.stateOf.mockReturnValue({ ...STATE, kind: 'look', type: null });
+    showSaveDialog.mockResolvedValueOnce(path.join(root, 'look.ordlayout'));
+    expect(await handlers['styleFolders.saveAs']({ link: LINK })).toBe('look.ordlayout');
+    expect(showSaveDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultPath: 'my-combo.ordlayout' }),
+      'style-folder',
+    );
+    service.offer.mockResolvedValueOnce('/tmp/offered/my-look.ordlayout');
+    const token = await handlers['styleFolders.offer']({ link: LINK });
+    expect(layoutOffers.path(token)).toBe('/tmp/offered/my-look.ordlayout');
+    expect(() => offers.path(token)).toThrow();
   });
 });

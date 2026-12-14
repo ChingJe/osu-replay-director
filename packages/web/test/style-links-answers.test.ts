@@ -17,6 +17,7 @@ function folder(revision: number, shown: number): StyleFolderState {
   return {
     link: LINK,
     name: 'my-combo',
+    kind: 'style',
     type: 'combo',
     revision,
     versions: [
@@ -27,6 +28,8 @@ function folder(revision: number, shown: number): StyleFolderState {
     families: { '': [V1, V2] },
     problems: [],
     omitted: 0,
+    shownLayout: null,
+    applied: null,
   };
 }
 

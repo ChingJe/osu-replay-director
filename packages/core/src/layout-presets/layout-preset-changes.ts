@@ -13,7 +13,7 @@ import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
-import { sameData } from './same-data.ts';
+import { sameData } from '../same-data.ts';
 import { tracksChange } from './tracks-changes.ts';
 import type { TracksContext } from './tracks-changes.ts';
 

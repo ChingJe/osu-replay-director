@@ -218,7 +218,7 @@ async function checkLayoutFile(target: string, keepFiles: boolean): Promise<Styl
       kind: 'layout file',
       problems,
       styles,
-      folder: { kind: 'look', root: target, problems, packs, layout },
+      folder: { kind: 'look', root: target, problems, packs, layout, layoutBytes: null },
     };
   } finally {
     await rm(scratch, { recursive: true, force: true });

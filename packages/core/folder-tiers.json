@@ -21,7 +21,8 @@
         "asset-refs.ts",
         "asset-magic.ts",
         "star-colors.ts",
-        "skin-name-length.ts"
+        "skin-name-length.ts",
+        "same-data.ts"
       ]
     },
     { "name": "objects", "folders": ["objects"] },

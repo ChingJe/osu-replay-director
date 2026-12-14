@@ -16,7 +16,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { sameData } from '../layout-presets/same-data.ts';
+import { sameData } from '../same-data.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -191,6 +191,31 @@ function thumbnailOptions(schema: OptionSchema, given: OptionValues): OptionValu
   return { ...newThumbnailOptions(schema), ...set };
 }
 
+/**
+ * The id of the style a layout preset gives each place of a look folder (`styles/combo`,
+ * `cards/results`, `thumbnail`); the first clip of an element type, the first look of a card.
+ */
+export function styleIdsByRole(preset: Readonly<LayoutPreset>): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const track of preset.parts.tracks?.video ?? []) {
+    if (!('clips' in track)) continue;
+    for (const clip of track.clips) {
+      const type = LOOK_ELEMENT_TYPES.find((candidate) => candidate === clip.type);
+      if (type === undefined) continue;
+      const folder = roleFolder({ kind: 'element', type });
+      if (!ids.has(folder)) ids.set(folder, clip.styleId);
+    }
+  }
+  for (const scene of SCENE_KINDS) {
+    const first = preset.parts.scenes?.[scene]?.[0];
+    if (first !== undefined) ids.set(roleFolder({ kind: 'card', scene }), first.styleId);
+  }
+  if (preset.parts.thumb !== undefined) {
+    ids.set(roleFolder({ kind: 'thumbnail' }), preset.parts.thumb.styleId);
+  }
+  return ids;
+}
+
 /** What writing a layout preset as a folder gave. */
 export interface PresetAsFolder {
   layout: LayoutFile;
@@ -219,19 +244,30 @@ function sharedTheme(themes: readonly ComponentTheme[]): ComponentTheme {
   return copyData(best);
 }
 
-/** `choice`'s style and options for a style id of the preset, in the file's words. */
+/** The held style `held` as the schema of its options. */
+function heldSchema(held: FolderStyle): OptionSchema {
+  return packStyleDefinition(held.manifest, held.needs, held.sha256).options;
+}
+
+/**
+ * `choice`'s style and options for a style id of the preset, in the file's words. A style in
+ * `held` has a folder of its own: the entry names no style (the folder's), and its options are
+ * what differs from that style's defaults.
+ */
 function choiceOf(
   styleId: string,
   options: OptionValues,
   theme: ComponentTheme,
   shared: ComponentTheme,
   baseline: (schema: OptionSchema) => OptionValues = defaultOptions,
+  held: ReadonlyMap<string, FolderStyle> = new Map(),
 ): FolderStyleChoice {
-  const schema = BUILTIN_STYLES.get(styleId)?.options;
+  const own = held.get(styleId);
+  const schema = own === undefined ? BUILTIN_STYLES.get(styleId)?.options : heldSchema(own);
   const changed = schema === undefined ? options : changedOptions(baseline(schema), options);
   const override = themeOverride(shared, theme);
   return {
-    style: styleId,
+    ...(own === undefined ? { style: styleId } : {}),
     ...(Object.keys(changed).length === 0 ? {} : { options: changed }),
     ...(override === null ? {} : { theme: override }),
   };
@@ -241,8 +277,15 @@ function choiceOf(
  * Writes `preset` as a look folder's `layout.json`. Its styles are named by id (a built-in one;
  * a style of an installed pack is named the same way and the folder then has to be given its
  * file); `unheld` lists what the folder cannot give back.
+ *
+ * `held` are the styles the folder has a folder for, by the id the preset names them with
+ * (the manifest of each may have another id: the folder's own): the entries that use them name
+ * no style (the folder's is meant) and hold options as that style's defaults differ.
  */
-export function presetToLookFolder(preset: Readonly<LayoutPreset>): PresetAsFolder {
+export function presetToLookFolder(
+  preset: Readonly<LayoutPreset>,
+  held: ReadonlyMap<string, FolderStyle> = new Map(),
+): PresetAsFolder {
   const { parts } = preset;
   const unheld: string[] = [];
   const elements: Partial<Record<LookElementType, FolderElement>> = {};
@@ -279,7 +322,7 @@ export function presetToLookFolder(preset: Readonly<LayoutPreset>): PresetAsFold
   const shared = sharedTheme(themes);
   for (const clip of clips) {
     elements[clip.type] = {
-      ...choiceOf(clip.styleId, clip.options, clip.theme, shared),
+      ...choiceOf(clip.styleId, clip.options, clip.theme, shared, defaultOptions, held),
       ...(clip.box === null || clip.box === undefined ? {} : { box: clip.box }),
       ...(clip.track === trackIdOf(clip.type) ? {} : { track: clip.track }),
     };
@@ -288,7 +331,14 @@ export function presetToLookFolder(preset: Readonly<LayoutPreset>): PresetAsFold
   for (const kind of SCENE_KINDS) {
     const first = parts.scenes?.[kind]?.[0];
     if (first !== undefined)
-      cards[kind] = choiceOf(first.styleId, first.options, first.theme, shared);
+      cards[kind] = choiceOf(
+        first.styleId,
+        first.options,
+        first.theme,
+        shared,
+        defaultOptions,
+        held,
+      );
   }
   const layout: LayoutFile = {
     format: STYLE_FOLDER_FORMAT,
@@ -308,15 +358,37 @@ export function presetToLookFolder(preset: Readonly<LayoutPreset>): PresetAsFold
             parts.thumb.theme,
             shared,
             newThumbnailOptions,
+            held,
           ),
         }),
   };
-  unheld.push(...whatIsLost(preset, layout));
+  unheld.push(...whatIsLost(preset, layout, held));
   return { layout, unheld };
 }
 
+/**
+ * The styles of `held` in the folders of the roles that use them: what the folder `layout` has
+ * to be read with to give the preset back. Each is given the id the preset names it with, so
+ * that what is compared is the entries and not the names of the styles.
+ */
+function heldByRole(
+  preset: Readonly<LayoutPreset>,
+  held: ReadonlyMap<string, FolderStyle>,
+): Map<string, FolderStyle> {
+  const styles = new Map<string, FolderStyle>();
+  for (const [folder, id] of styleIdsByRole(preset)) {
+    const own = held.get(id);
+    if (own !== undefined) styles.set(folder, { ...own, manifest: { ...own.manifest, id } });
+  }
+  return styles;
+}
+
 /** Describes what of `preset` the folder `layout` does not give back. */
-function whatIsLost(preset: Readonly<LayoutPreset>, layout: LayoutFile): string[] {
+function whatIsLost(
+  preset: Readonly<LayoutPreset>,
+  layout: LayoutFile,
+  held: ReadonlyMap<string, FolderStyle>,
+): string[] {
   const lost: string[] = [];
   for (const part of ['timeline', 'skin', 'cursor', 'export', 'youtube', 'theme'] as const) {
     if (preset.parts[part] !== undefined) {
@@ -333,7 +405,10 @@ function whatIsLost(preset: Readonly<LayoutPreset>, layout: LayoutFile): string[
       (preset.parts.scenes?.[kind] ?? []).map((card) => card.styleId),
     ),
     ...(preset.parts.thumb === undefined ? [] : [preset.parts.thumb.styleId]),
-  ].filter((id, index, all) => BUILTIN_STYLES.get(id) === undefined && all.indexOf(id) === index);
+  ].filter(
+    (id, index, all) =>
+      BUILTIN_STYLES.get(id) === undefined && !held.has(id) && all.indexOf(id) === index,
+  );
   for (const id of foreign) {
     lost.push(`The style "${id}" is not built in, so its files have to be put in the folder.`);
   }
@@ -346,7 +421,7 @@ function whatIsLost(preset: Readonly<LayoutPreset>, layout: LayoutFile): string[
   let again: LayoutPreset;
   try {
     again = lookFolderToPreset(
-      { layout, styles: new Map() },
+      { layout, styles: heldByRole(preset, held) },
       {
         appVersion: preset.manifest.appVersion,
         createdAt: preset.manifest.createdAt,

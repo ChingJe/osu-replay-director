@@ -230,14 +230,19 @@ export class DraftStore {
   }
 
   /**
-   * The drafts whose ids are not in `except`, as installed packs are listed. A draft that
+   * The drafts whose ids are not in `except`, as installed packs are listed; with `want`, only
+   * those of its ids (a page that needs a few is not sent every draft there is). A draft that
    * cannot be read is left out with a warning.
    */
-  async list(except: ReadonlySet<string>): Promise<InstalledStylePack[]> {
+  async list(
+    except: ReadonlySet<string>,
+    want?: ReadonlySet<string>,
+  ): Promise<InstalledStylePack[]> {
     const packs: InstalledStylePack[] = [];
     for (const sha256 of await this.hashes()) {
       const id = await this.#idOf(sha256);
       if (id === null || id === undefined || except.has(id)) continue;
+      if (want !== undefined && !want.has(id)) continue;
       const found = await this.#store.inspect(sha256);
       if (found.kind === 'ok') {
         this.#touched.add(sha256);

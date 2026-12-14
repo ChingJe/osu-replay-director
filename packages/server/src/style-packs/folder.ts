@@ -72,6 +72,8 @@ export interface FolderRead {
   packs: Map<string, FolderPack>;
   /** `layout.json` of a look folder, when it is sound. */
   layout: LayoutFile | null;
+  /** The bytes `layout.json` was read from, when it is sound (what a version of the look keeps of it). */
+  layoutBytes: Buffer | null;
 }
 
 /** What a folder may hold, besides the styles. */
@@ -313,6 +315,15 @@ async function loadStyle(
   return { folder: name, pack: checked.pack, files: keep ? contents : new Map() };
 }
 
+/**
+ * The text of the `layout.json` bytes `bytes`, as the reader takes it: UTF-8 without the byte
+ * order mark an editor may put in front. The one place the text of a layout is made from its
+ * bytes; the hash and what is written back stay the bytes. Throws for bytes that are not UTF-8.
+ */
+export function layoutText(bytes: Uint8Array): string {
+  return utf8Strict.decode(bytes);
+}
+
 /** Whether `name` of `directory` is a plain folder (not a link to one). */
 async function isFolder(directory: string, name: string): Promise<boolean> {
   try {
@@ -322,7 +333,10 @@ async function isFolder(directory: string, name: string): Promise<boolean> {
   }
 }
 
-async function readLayout(root: string, problems: FolderProblem[]): Promise<LayoutFile | null> {
+async function readLayout(
+  root: string,
+  problems: FolderProblem[],
+): Promise<{ layout: LayoutFile; bytes: Buffer } | null> {
   const file = path.join(root, LAYOUT_FILE_NAME);
   const info = await lstat(file);
   if (!info.isFile()) {
@@ -340,7 +354,7 @@ async function readLayout(root: string, problems: FolderProblem[]): Promise<Layo
   }
   let json: unknown;
   try {
-    json = JSON.parse(utf8Strict.decode(content));
+    json = JSON.parse(layoutText(content));
   } catch {
     problems.push({ file: LAYOUT_FILE_NAME, path: null, message: 'is not valid JSON text' });
     return null;
@@ -349,7 +363,7 @@ async function readLayout(root: string, problems: FolderProblem[]): Promise<Layo
   for (const problem of read.problems) {
     problems.push({ file: LAYOUT_FILE_NAME, path: problem.path, message: problem.message });
   }
-  return read.layout;
+  return read.layout === null ? null : { layout: read.layout, bytes: content };
 }
 
 /** The folders under `styles/` and `cards/` of a look folder, and `thumbnail`, as they are named. */
@@ -422,9 +436,10 @@ export async function readStyleFolder(root: string, keep: boolean): Promise<Fold
     const listing = await listStyle(root, '', SHOWN_AT_ROOT, problems);
     const pack = await loadStyle(listing, keep, problems);
     if (pack !== null) packs.set('', pack);
-    return { kind: 'style', root, problems, packs, layout: null };
+    return { kind: 'style', root, problems, packs, layout: null, layoutBytes: null };
   }
-  const layout = await readLayout(root, problems);
+  const layoutRead = await readLayout(root, problems);
+  const layout = layoutRead?.layout ?? null;
   await strayAtRoot(root, problems);
   const folders = await styleFolders(root, problems);
   const listings: Listing[] = [];
@@ -459,5 +474,5 @@ export async function readStyleFolder(root: string, keep: boolean): Promise<Fold
       problems.push({ file: LAYOUT_FILE_NAME, path: problem.path, message: problem.message });
     }
   }
-  return { kind: 'look', root, problems, packs, layout };
+  return { kind: 'look', root, problems, packs, layout, layoutBytes: layoutRead?.bytes ?? null };
 }
