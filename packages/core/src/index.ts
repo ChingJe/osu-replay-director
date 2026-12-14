@@ -382,21 +382,12 @@ export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';
 export { formatStylePackError, validateStylePack } from './style-packs/validate.ts';
 export type { ValidatedStylePack } from './style-packs/validate.ts';
-export {
-  DRAFT_HASH_DIGITS,
-  draftHashOf,
-  draftHashesIn,
-  draftStyleId,
-  isDraftStyleId,
-} from './style-packs/draft-id.ts';
+export { draftHashOf, draftHashesIn, draftStyleId } from './style-packs/draft-id.ts';
 export { MAX_DRAFT_EXCEPT, STYLE_FOLDER_LINK } from './api-style-folders.ts';
 export type {
   StyleFolderChannels,
-  StyleFolderLinkAnswer,
-  StyleFolderOpenAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
-  StyleFolderVersion,
 } from './api-style-folders.ts';
 export type {
   InstalledStylePack,

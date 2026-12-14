@@ -50,8 +50,7 @@ export interface StyleFolderState {
 
 /** What `styleFolders.create` and `styleFolders.open` answer. */
 export type StyleFolderLinkAnswer =
-  | { status: 'cancelled' }
-  | { status: 'linked'; state: StyleFolderState };
+  { status: 'cancelled' } | { status: 'linked'; state: StyleFolderState };
 
 /** What `styleFolders.open` answers. */
 export type StyleFolderOpenAnswer =

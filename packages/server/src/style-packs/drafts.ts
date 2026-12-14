@@ -23,7 +23,7 @@ import { STYLE_PACK_JSON_NAME, draftStyleId, formatStylePackError } from '@ord/c
 import type { InstalledStylePack } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
-import { writeStyleArchive } from '../style-folders/pack-folder.ts';
+import { writeStyleArchive } from './write-archive.ts';
 import { readStylePackArchive } from './archive.ts';
 import type { FolderPack } from './folder.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';

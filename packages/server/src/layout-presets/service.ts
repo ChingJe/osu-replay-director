@@ -241,7 +241,14 @@ export class LayoutPresetService {
   async #archiveOf(sha256: string): Promise<string | null> {
     const { stylePacks, drafts } = this.#options;
     for (const file of [stylePacks.archiveFile(sha256), drafts?.archiveFile(sha256)]) {
-      if (file !== undefined && (await stat(file).then(() => true, () => false))) return file;
+      if (
+        file !== undefined &&
+        (await stat(file).then(
+          () => true,
+          () => false,
+        ))
+      )
+        return file;
     }
     return null;
   }

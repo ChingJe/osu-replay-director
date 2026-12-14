@@ -15,6 +15,7 @@
  * Nothing is read, and nothing is made, for a library that has no drafts.
  */
 
+import type { Dirent } from 'node:fs';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { draftHashOf, draftHashesIn } from '@ord/core';
@@ -52,7 +53,7 @@ export interface SweepResult {
 
 /** Every file below `folder` (a folder that is not there holds none); a failure to list or read throws. */
 async function filesBelow(folder: string): Promise<string[]> {
-  let entries;
+  let entries: Dirent[];
   try {
     entries = await readdir(folder, { withFileTypes: true });
   } catch (error) {
@@ -72,7 +73,8 @@ async function filesBelow(folder: string): Promise<string[]> {
 async function namedDrafts(options: SweepOptions): Promise<Set<string>> {
   const named = new Set<string>();
   for (const folder of options.scanFolders) {
-    for (const file of await filesBelow(folder)) await scanHashesIfThere(file, named, draftHashesIn);
+    for (const file of await filesBelow(folder))
+      await scanHashesIfThere(file, named, draftHashesIn);
   }
   for (const file of options.scanFiles) await scanHashesIfThere(file, named, draftHashesIn);
   return named;
@@ -93,7 +95,12 @@ async function removeStale(folder: string, now: number): Promise<void> {
   for (const name of await readdir(folder)) {
     if (!name.startsWith(SCRATCH_PREFIX)) continue;
     const file = path.join(folder, name);
-    const age = now - (await stat(file).then((info) => info.mtimeMs, () => now));
+    const age =
+      now -
+      (await stat(file).then(
+        (info) => info.mtimeMs,
+        () => now,
+      ));
     if (age > STALE_MS) await rm(file, { recursive: true, force: true });
   }
 }
@@ -137,7 +144,10 @@ export async function sweepDrafts(options: SweepOptions): Promise<SweepResult> {
     }
   } catch (error) {
     result.stopped = true;
-    options.warn('The drafts were not cleaned: something that may name one could not be read.', error);
+    options.warn(
+      'The drafts were not cleaned: something that may name one could not be read.',
+      error,
+    );
   }
   return result;
 }

@@ -1,12 +1,18 @@
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { draftHashOf, draftStyleId, isDraftStyleId } from '@ord/core';
+import { draftHashOf, draftStyleId } from '@ord/core';
 import { layoutPresetWithPack } from '../../../test-support/layout-presets.ts';
 import { DraftStore, LayoutPresetService, StylePackService } from '../src/index.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
+import type { OrdRoots } from '../src/ord-url.ts';
 import { draftContentHash } from '../src/style-packs/drafts.ts';
-import { comboManifest, readPack, writeFramedFolder, writeStyleFiles } from './style-folder-helpers.ts';
+import {
+  comboManifest,
+  readPack,
+  writeFramedFolder,
+  writeStyleFiles,
+} from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -50,7 +56,9 @@ describe('the hash a draft is named by', () => {
   it('differs when a file changes by one byte, a name changes or a file is added', () => {
     const base = draftContentHash('/work/mine', files);
     const changed = new Map(files).set('images/a.png', Buffer.from([1, 2, 4]));
-    const renamed = new Map([...files].map(([name, data]) => [name.replace('a.png', 'b.png'), data]));
+    const renamed = new Map(
+      [...files].map(([name, data]) => [name.replace('a.png', 'b.png'), data]),
+    );
     const added = new Map(files).set('LICENSE.txt', Buffer.from('x'));
     for (const other of [changed, renamed, added]) {
       expect(draftContentHash('/work/mine', other)).not.toBe(base);
@@ -84,16 +92,14 @@ describe('keeping a version of a folder as a draft', () => {
     expect(await exists(path.join(root, 'library', 'style-drafts'))).toBe(true);
   });
 
-  it('keeps an ordinary pack whose id is the folder\'s own with a namespace of the hash', async () => {
+  it("keeps an ordinary pack whose id is the folder's own with a namespace of the hash", async () => {
     const drafts = store();
     const folder = path.join(root, 'mine');
     await writeFramedFolder(folder);
     const pack = await readPack(folder);
     const kept = await drafts.keep(pack, folder);
-    expect(isDraftStyleId(kept.id)).toBe(true);
-    expect(kept.id).toBe(
-      draftStyleId(draftContentHash(folder, pack.files), pack.pack.manifest.id),
-    );
+    expect(draftHashOf(kept.id)).not.toBeNull();
+    expect(kept.id).toBe(draftStyleId(draftContentHash(folder, pack.files), pack.pack.manifest.id));
     // The folder's own pack id is the rest of it.
     expect(kept.id.slice(kept.id.indexOf(':'))).toBe(
       pack.pack.manifest.id.slice(pack.pack.manifest.id.indexOf(':')),
@@ -153,7 +159,10 @@ describe('keeping a version of a folder as a draft', () => {
     expect(await drafts.list(new Set([a.id, b.id]))).toEqual([]);
     // A folder that is not a pack is left out.
     await mkdir(path.join(drafts.folder, 'f'.repeat(64)));
-    await writeFile(path.join(drafts.folder, 'f'.repeat(64), 'style.json'), '{"id":"draft-0123456789abcdef:combo.x"}');
+    await writeFile(
+      path.join(drafts.folder, 'f'.repeat(64), 'style.json'),
+      '{"id":"draft-0123456789abcdef:combo.x"}',
+    );
     expect((await drafts.list(new Set([a.id, b.id]))).length).toBe(0);
     await drafts.list(new Set([a.id]));
     await drafts.list(new Set([a.id]));
@@ -164,7 +173,7 @@ describe('keeping a version of a folder as a draft', () => {
 });
 
 describe('where a draft is served and carried', () => {
-  it('serves a draft\'s files under the same URLs as an installed pack\'s', async () => {
+  it("serves a draft's files under the same URLs as an installed pack's", async () => {
     const drafts = store();
     const folder = path.join(root, 'mine');
     await writeFramedFolder(folder);
@@ -179,7 +188,9 @@ describe('where a draft is served and carried', () => {
       builtinSkins: '',
       styles: installed,
       styleDrafts: drafts.folder,
-    };
+      app: null,
+      local: null,
+    } satisfies OrdRoots;
     const image = (await readdir(path.join(drafts.folder, kept.sha256, 'images')))[0]!;
     const found = await resolveOrdUrl(`ord://style/${kept.sha256}/images/${image}`, roots);
     expect(found).toEqual({

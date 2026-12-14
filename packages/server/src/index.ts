@@ -39,6 +39,14 @@ export { StylePackService } from './style-packs/service.ts';
 export { checkStyleTarget } from './style-folders/style-check.ts';
 export type { StyleCheck } from './style-folders/style-check.ts';
 export { packStyleFolder } from './style-folders/pack-folder.ts';
+export { StyleLinkService } from './style-folders/links.ts';
+export {
+  isFreeFolder,
+  prepareStyleFolder,
+  writeStyleFolder,
+} from './style-folders/new-style-folder.ts';
+export type { StarterFolder, StarterSource } from './style-folders/new-style-folder.ts';
+export { DraftStore } from './style-packs/drafts.ts';
 export { folderProblemText } from './style-packs/folder.ts';
 export type { FolderPack, FolderProblem, FolderRead } from './style-packs/folder.ts';
 export { AssetLibrary } from './assets/asset-library.ts';

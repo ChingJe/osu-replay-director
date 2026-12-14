@@ -272,11 +272,7 @@ async function resolveStyleFile(
   const [sha256, kind, name] = segments;
   const isPreview = segments.length === 2 && kind === 'preview.png';
   const isFile = segments.length === 3 && (kind === 'images' || kind === 'fonts');
-  if (
-    sha256 === undefined ||
-    !SHA256_HEX.test(sha256) ||
-    !(isPreview || isFile)
-  ) {
+  if (sha256 === undefined || !SHA256_HEX.test(sha256) || !(isPreview || isFile)) {
     return fail(404, 'unknown style path');
   }
   if (isFile && !/^[a-z0-9-]+\.[a-z0-9]+$/.test(name ?? '')) return fail(404, 'unknown style path');

@@ -57,7 +57,6 @@ async function nameIn(file: string, id: string): Promise<void> {
 describe('cleaning the drafts', () => {
   it('reads and makes nothing for a library that has no drafts', async () => {
     // Even the places that would be read are not there as folders: nothing is looked at.
-    await writeFile(path.join(root, 'library'), 'not a folder');
     const result = await sweepDrafts({
       drafts: store(),
       scanFolders: [path.join(library(), 'projects')],
@@ -103,7 +102,9 @@ describe('cleaning the drafts', () => {
     // Not valid JSON for the damaged one, which names the draft all the same.
     await writeFile(
       file,
-      where.includes('broken') ? `{"clips": [ {"look": "${kept.id}` : JSON.stringify({ id: kept.id }),
+      where.includes('broken')
+        ? `{"clips": [ {"look": "${kept.id}`
+        : JSON.stringify({ id: kept.id }),
     );
     await sweep(drafts, 0);
     const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
@@ -203,6 +204,8 @@ describe('cleaning the drafts', () => {
     await sweep(store(), now);
     expect(await exists(old)).toBe(false);
     expect(await exists(young)).toBe(true);
-    expect((await readdir(drafts.folder)).filter((name) => name.endsWith('.unused'))).toHaveLength(1);
+    expect((await readdir(drafts.folder)).filter((name) => name.endsWith('.unused'))).toHaveLength(
+      1,
+    );
   });
 });

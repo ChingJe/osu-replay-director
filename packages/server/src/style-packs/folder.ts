@@ -96,6 +96,8 @@ interface Listed {
   deep: Set<string>;
   /** Whether the walk stopped at the limit. */
   cut: boolean;
+  /** One line for each file or folder met: its name, kind, size and times, in the order of the walk. */
+  stamps: string[];
 }
 
 /** Whether a name is hidden (starts with a dot): version control and the like, never part of a style. */
@@ -105,7 +107,7 @@ function isHidden(name: string): boolean {
 
 /** Files of a style, relative to its folder, as an archive lists them. Hidden names are left out. */
 async function walk(folder: string, skip: readonly string[]): Promise<Listed> {
-  const found: Listed = { entries: [], deep: new Set(), cut: false };
+  const found: Listed = { entries: [], deep: new Set(), cut: false, stamps: [] };
   const visit = async (directory: string, prefix: string, depth: number): Promise<void> => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       if (found.cut) return;
@@ -118,6 +120,14 @@ async function walk(folder: string, skip: readonly string[]): Promise<Listed> {
       if (prefix === '' && skip.includes(entry.name)) continue;
       const full = path.join(directory, entry.name);
       const info = await lstat(full);
+      const stampKind = info.isDirectory()
+        ? 'folder'
+        : info.isFile()
+          ? 'file'
+          : info.isSymbolicLink()
+            ? 'link'
+            : 'other';
+      found.stamps.push([name, stampKind, info.size, info.mtimeMs, info.ctimeMs].join('\0'));
       if (info.isDirectory()) {
         if (depth < FOLDER_LIMITS.depth) {
           await visit(full, `${name}/`, depth + 1);
@@ -133,6 +143,17 @@ async function walk(folder: string, skip: readonly string[]): Promise<Listed> {
   };
   await visit(folder, '', 0);
   return found;
+}
+
+/**
+ * What the files of the style folder `root` are now, as text: the name, kind, size and times
+ * (modified and changed) of each, so that two prints are alike when nothing in the folder was
+ * written between them (the files that are listed are the ones {@link readStyleFolder} reads of a
+ * style folder, and the same names are left out). Rejects when the folder cannot be listed.
+ */
+export async function fingerprintStyleFolder(root: string): Promise<string> {
+  const listed = await walk(root, SHOWN_AT_ROOT);
+  return `${listed.cut ? 'cut\n' : ''}${listed.stamps.sort().join('\n')}`;
 }
 
 /** Reads the whole of `file`, at most `limit` bytes (the size was checked; the file may have grown). */
