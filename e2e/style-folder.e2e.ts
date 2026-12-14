@@ -117,6 +117,27 @@ describe('a style folder made from the style of a combo element', () => {
     expect(await page.locator(ROW).count()).toBe(0);
   });
 
+  it('is reached with the keyboard: the menu, its items and the dialog', async () => {
+    const before = await savedElementClips(page);
+    await page.focus('[data-studio="style-menu"]');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[data-item="new-style-folder"]');
+    // The arrow keys walk the items; at most one press for each item of the menu.
+    for (let press = 0; press < 5; press++) {
+      const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-item'));
+      if (focused === 'new-style-folder') break;
+      await page.keyboard.press('ArrowDown');
+    }
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-item'))).toBe(
+      'new-style-folder',
+    );
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('dialog[data-dialog="new-style-folder"][open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="new-style-folder"]', { state: 'detached' });
+    expect(await savedElementClips(page)).toEqual(before);
+  });
+
   it('is made in one step, with the picture as it was, and Ctrl+Z takes it back', async () => {
     const started = (await savedElementClip(page, first)).styleId;
     const pictureBefore = await previewHash(page, at);
