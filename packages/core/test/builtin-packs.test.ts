@@ -894,14 +894,33 @@ describe('the combo box', () => {
   const box = (values: Record<string, Value>, max = true) =>
     frameOf(pack('builtin:combo.box').manifest, { values, params: { max }, theme: CLASSIC });
 
+  /** The line of the two numbers, where it ends in the box, and how much it is drawn at. */
+  const lineOf = (values: Record<string, Value>, max = true) => {
+    const numbers = box(values, max).find((node) => node.id === 'numbers') as GroupFrame;
+    const line = numbers.children[0] as GroupFrame;
+    const [value, rest] = line.children as [TextFrame, TextFrame];
+    return { line, value, rest, width: value.textWidth + rest.textWidth };
+  };
+
   it('ends its numbers at the right padding, the combo then the smaller max combo', () => {
-    const nodes = box({ combo: 412, 'beatmap.maxCombo': 1402 });
-    const numbers = nodes.find((node) => node.id === 'numbers') as GroupFrame;
-    const [value, rest] = numbers.children as [TextFrame, TextFrame];
-    expect([value.text, rest.text]).toEqual(['412', ' / 1,402x']);
-    // Each text is held by its right edge: the row ends at 220 - 16 = 204.
-    expect(rest!.x).toBe(204);
-    expect(value!.x).toBe(204 - rest!.textWidth);
+    const { line, value, rest, width } = lineOf({ combo: 999, 'beatmap.maxCombo': 999 });
+    expect([value.text, rest.text]).toEqual(['999', ' / 999x']);
+    expect([value.size, rest.size]).toEqual([32, 22]);
+    // Three digits of 16 px and seven characters of 11 px: 125 px, which the 130 px hold.
+    expect(width).toBe(125);
+    expect([line.scaleX, line.scaleY]).toEqual([1, 1]);
+    expect(line.x + line.width).toBe(204);
+  });
+
+  it('draws numbers wider than their room smaller, both alike, up to the right padding', () => {
+    // Three digits of 16 px and nine characters of 11 px: 147 px for the 130 px beside the label.
+    const { line, width } = lineOf({ combo: 412, 'beatmap.maxCombo': 1402 });
+    expect(width).toBe(147);
+    expect(line.scaleX).toBeCloseTo(130 / 147, 9);
+    expect(line.scaleY).toBe(line.scaleX);
+    // It is made smaller about its right end, which stays at the padding.
+    expect(line.x + line.width).toBe(204);
+    expect(line.originX).toBe(line.width);
   });
 
   it('writes only an x without the max combo, or when it is not asked for', () => {

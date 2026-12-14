@@ -45,6 +45,19 @@ describe('the states a style is previewed in', () => {
     }
   });
 
+  it('give an element the beatmap’s highest combo in every state, at least the combo', () => {
+    const { manifest, needs } = BUILTIN_PACKS.find((pack) => pack.manifest.type === 'combo')!;
+    const options = defaultOptions(packStyleDefinition(manifest, needs, '0'.repeat(64)).options);
+    for (const entry of previewCases(manifest, CLASSIC_THEME, options)) {
+      if (entry.request.surface !== 'hud') continue;
+      const values = entry.request.values;
+      expect(values['beatmap.maxCombo'], entry.state).toBeTypeOf('number');
+      expect(values['beatmap.maxCombo'] as number, entry.state).toBeGreaterThanOrEqual(
+        values['combo.max'] as number,
+      );
+    }
+  });
+
   it('are handed to the page without losing a number JSON cannot write', () => {
     const data = { a: [-Infinity, 1.5, Infinity, null], b: { c: 'x' } };
     expect(fromPreviewJson(toPreviewJson(data))).toEqual(data);

@@ -6,6 +6,7 @@
  */
 
 import { Invalid } from '../field-checks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../style-packs/pack-style.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
@@ -142,4 +143,21 @@ export function checkFolderLayout(
     }
   }
   return problems;
+}
+
+/**
+ * What `layout.json` is warned of without being refused: a name that is a built-in look's (letter
+ * case and spaces at the ends aside), under which the installed preset would be listed beside the
+ * built-in one.
+ */
+export function layoutWarnings(layout: LayoutFile): FileProblem[] {
+  const own = layout.name.trim().toLowerCase();
+  const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name.toLowerCase() === own);
+  if (builtin === undefined) return [];
+  return [
+    {
+      path: 'name',
+      message: `is the name of the built-in look "${builtin.name}": the preset would be listed under the same name. Give the look a name of its own.`,
+    },
+  ];
 }

@@ -1,18 +1,25 @@
+import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import {
   guideText,
+  minimalCard,
   minimalStyle,
   mistakeRows,
   styleWithParts,
 } from '../src/style-folders/guide.ts';
 import { LOOK_ELEMENT_TYPES } from '../src/style-folders/names.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
+import { layoutWarnings } from '../src/style-folders/layout-check.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinLookNames, newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 import { VALUES_TEXT } from '../src/style-folders/values-text.ts';
+import { formatAccuracy } from '../src/grades.ts';
+import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 
 const STYLE_SCHEMA = JSON.parse(STYLE_SCHEMA_TEXT) as Record<string, unknown>;
 const LAYOUT_SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
@@ -60,6 +67,56 @@ describe('the folder a new look starts from', () => {
     expect('error' in made && made.error).toContain('"nope" is not a built-in look (stable-plus');
   });
 
+  it('names every schema by a path that leads to it from the file that names it', () => {
+    const starts = [...builtinLookNames(), 'builtin:combo.arc'];
+    for (const start of starts) {
+      const made = newFolder(start);
+      if ('error' in made) throw new Error(made.error);
+      let named = 0;
+      for (const [file, content] of made.files) {
+        if (!file.endsWith('.json') || file.startsWith('schema/')) continue;
+        const schema = (JSON.parse(content) as { $schema?: string }).$schema;
+        expect(schema, file).toBeTypeOf('string');
+        const resolved = posix.normalize(posix.join(posix.dirname(file), schema!));
+        expect(made.files.has(resolved), `${start}: ${file} -> ${schema}`).toBe(true);
+        named++;
+      }
+      expect(named).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives the look a name of its own and no description, which the check does not warn of', () => {
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      const made = newFolder(preset.id);
+      if ('error' in made) throw new Error(made.error);
+      const layout = JSON.parse(text(made.files, 'layout.json')) as {
+        name: string;
+        description: string;
+      };
+      expect(layout.name).toBe(`${preset.name} (copy)`);
+      expect(layout.description).toBe('');
+      const read = readLayoutFile(layout);
+      expect(read.problems).toEqual([]);
+      expect(layoutWarnings(read.layout!)).toEqual([]);
+    }
+  });
+
+  it('warns, without refusing, of a look named as a built-in look is', () => {
+    const made = newFolder('arc');
+    if ('error' in made) throw new Error(made.error);
+    const layout = JSON.parse(text(made.files, 'layout.json')) as Record<string, unknown>;
+    layout.name = ' arc ';
+    const read = readLayoutFile(layout);
+    expect(read.problems).toEqual([]);
+    expect(layoutWarnings(read.layout!)).toEqual([
+      {
+        path: 'name',
+        message:
+          'is the name of the built-in look "Arc": the preset would be listed under the same name. Give the look a name of its own.',
+      },
+    ]);
+  });
+
   it('carries the guide, the values and both schemas', () => {
     const made = newFolder('arc');
     if ('error' in made) throw new Error(made.error);
@@ -98,8 +155,57 @@ describe('the guide', () => {
     expect(guide).toContain('osu-replay-director.exe');
   });
 
+  it('shows a card that passes the check, and the made-up data and the typing of "??" as the program has them', () => {
+    expect(validateStylePack(minimalCard(), ['style.json']).ok).toBe(true);
+    const guide = guideText('style');
+    expect(guide).toContain(JSON.stringify(minimalCard(), null, 2));
+    expect(guide).toContain('`uses "??" on number and text`');
+    expect(guide).toContain('## The made-up data of the previews');
+    expect(guide).toContain('| `beatmap.maxCombo` |');
+    for (const name of ['order', 'boardSize', 'scoresFrom']) expect(guide).toContain(`\`${name}\``);
+  });
+
   it('is about the kind of folder it is in', () => {
     expect(guideText('look')).toContain('layout.json');
     expect(guideText('style')).not.toContain('## layout.json');
+  });
+});
+
+describe('the examples of VALUES.md', () => {
+  /** The row of `name` in the part of VALUES.md under `heading` (up to the next heading). */
+  function rowOf(heading: string, name: string): string {
+    const from = VALUES_TEXT.indexOf(`\n${heading}\n`);
+    expect(from, heading).toBeGreaterThanOrEqual(0);
+    const rest = VALUES_TEXT.slice(from + heading.length + 2);
+    const part = rest.slice(
+      0,
+      rest.search(/\n#{2,3} /) === -1 ? undefined : rest.search(/\n#{2,3} /),
+    );
+    const found = part.split('\n').find((line) => line.startsWith(`| \`${name}\` |`));
+    if (found === undefined) throw new Error(`no ${name} under ${heading}`);
+    return found;
+  }
+
+  it('shows the accuracy of a play and of a leaderboard row as the program writes them, without the percent sign', () => {
+    const written = formatAccuracy(0.9876, 'stable');
+    expect(written).toBe('98.76');
+    for (const [heading, name] of [
+      ['## Values', 'accuracy.text'],
+      ['### `leaderboard.rows`', 'accuracy.text'],
+      ['### `follow.rows`', 'accuracy.text'],
+    ] as const) {
+      const row = rowOf(heading, name);
+      expect(row, heading).toContain(`(\`${written}\`;`);
+      expect(row, heading).toContain('without the percent sign');
+    }
+  });
+
+  it('shows the accuracy of a best score with the percent sign, as a scene has it', () => {
+    const rows = sceneValues(SAMPLE_SCENE_DATA).get('online.topPlays') as Record<string, unknown>[];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(String(row['accuracy.text'])).toMatch(/^\d+\.\d\d%$/);
+    expect(rowOf('### `online.topPlays`', 'accuracy.text')).toContain(
+      'with the percent sign (`98.76%`)',
+    );
   });
 });

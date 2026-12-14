@@ -86,7 +86,7 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
       'number',
       'Place of the row, from 1; no value for the live row where its place is not known.',
     ),
-    'rank.text': field('text', 'The place as text, `—` where it is not known.'),
+    'rank.text': field('text', 'The place as text, without `#` (`4`), `—` where it is not known.'),
     name: field('text', 'Player’s name.'),
     avatar: field('image', 'Player’s avatar; no value without one.'),
     pp: field('number', 'pp of the score; no value for the live row of Auto.', 'pp'),
@@ -103,7 +103,10 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     mods: field('text', 'Mods as acronyms written together (`HDDT`), without Classic.'),
     grade: field('text', 'Grade letter of the score (`F` once the live play failed).'),
     'grade.colour': field('colour', 'The colour the grade is drawn in.'),
-    'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
+    'accuracy.text': field(
+      'text',
+      'Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one).',
+    ),
     live: field('boolean', 'True for the row of the play being shown.'),
     modStart: field(
       'number',
@@ -203,7 +206,10 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     grade: field('text', 'Grade letter of the score.'),
     'grade.colour': field('colour', 'The colour the grade is drawn in.'),
     'combo.max': field('number', 'Highest combo of the score.'),
-    'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
+    'accuracy.text': field(
+      'text',
+      'Accuracy as the client writes it, with the percent sign (`98.76%`); unlike the rows of a leaderboard.',
+    ),
     pp: field('number', 'pp of the score; no value for a score without pp.', 'pp'),
     ago: field(
       'text',

@@ -29,4 +29,10 @@ describe('the rows of a leaderboard as items', () => {
     const [item] = leaderboardRowItems([row(null)], null, 'stable');
     expect(item!['score.total']).toBeNull();
   });
+
+  it('writes the accuracy without the percent sign, as released styles expect (they add it)', () => {
+    const [stable] = leaderboardRowItems([{ ...row(null), accuracy: 0.9876 }], null, 'stable');
+    expect(stable!['accuracy.text']).toBe('98.76');
+    expect(stable!['rank.text']).toBe('1');
+  });
 });

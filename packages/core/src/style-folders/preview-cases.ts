@@ -11,6 +11,7 @@
 
 import { sceneTimingOf } from '../style-packs/scene-timing.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
+import type { Value } from '../style-packs/run/values.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { statesOf, timeOf } from './card-states.ts';
@@ -80,6 +81,29 @@ function noData(): PackState {
     name: 'no-data',
     values: Object.assign({}, ...parts.map((state) => state.values)),
   };
+}
+
+/**
+ * The made-up values of each state every element is drawn in (not the states made for one type),
+ * by the name the pictures have, for the guide's table: the values a style of any type reads there.
+ */
+export function hudPreviewValues(): { name: string; values: Record<string, Value> }[] {
+  const named = (name: string): PackState | undefined =>
+    PACK_STATES.find((state) => state.name === name);
+  const states: [PackState | undefined, string][] = [
+    [START, 'start'],
+    ...HUD_PICKED.map(([from, to]): [PackState | undefined, string] => [named(from), to]),
+    [noData(), 'no-data'],
+  ];
+  const any = { type: 'score', params: [] } as unknown as StylePackManifest;
+  return states
+    .filter((entry): entry is [PackState, string] => entry[0] !== undefined)
+    .map(([state, name]) => ({ name, values: stateInputs(any, state).values }));
+}
+
+/** The names the state of no data leaves with no value: no website data and no pp calculation. */
+export function noDataNames(): string[] {
+  return Object.keys(noData().values ?? {});
 }
 
 /** The states of the checks an element is also drawn in, by their name and the name they have here. */
