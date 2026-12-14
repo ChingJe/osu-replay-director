@@ -81,6 +81,7 @@ describe('the follower of the style folders', () => {
     const shown = {
       link,
       name: 'my-combo',
+      kind: 'style' as const,
       type: 'combo' as const,
       revision: 1,
       versions: [
@@ -91,6 +92,8 @@ describe('the follower of the style folders', () => {
       families: { '': [first, second] },
       problems: [],
       omitted: 0,
+      shownLayout: null,
+      applied: null,
     };
     const links = new StyleLinks(() => 'p1', {
       follow: async () => [shown],

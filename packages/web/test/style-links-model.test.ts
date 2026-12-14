@@ -118,6 +118,7 @@ class Folder {
     return {
       link: `${this.link}`.repeat(32),
       name: `my-${this.link}`,
+      kind: 'style',
       type: 'combo',
       revision: this.revision,
       versions: this.versions.map((number) => ({
@@ -128,6 +129,8 @@ class Folder {
       families: { '': [...this.specs.keys()].map((number) => idOf(this.link, number)) },
       problems: [],
       omitted: 0,
+      shownLayout: null,
+      applied: null,
     };
   }
 
