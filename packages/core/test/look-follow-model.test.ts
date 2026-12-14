@@ -7,11 +7,12 @@ import { random } from '../../../test-support/random.ts';
 import type { Rng } from '../../../test-support/random.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
-import { followLook } from '../src/edit/look-follow.ts';
+import { followLook, placesOfTracks } from '../src/edit/look-follow.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
 import {
   PLACES,
   draftId,
+  givenBy,
   inputOf,
   projectIn,
   versionOf,
@@ -443,5 +444,187 @@ describe('a project that follows a look', () => {
         expect((found as ElementClip).transform).toEqual(clip.transform);
       }
     }
+  });
+});
+
+/** A version of the folder with the track of the pp element taken out, or kept. */
+function withPpTrack(n: number, spec: VersionSpec, has: boolean): Version {
+  const made = versionOf(LINK, n, spec);
+  if (has) return made;
+  const tracks = made.parts.tracks!;
+  return {
+    ...made,
+    parts: {
+      ...made.parts,
+      tracks: {
+        ...tracks,
+        video: tracks.video.filter((entry) => !('clips' in entry && entry.id === 'pp')),
+      },
+    },
+  };
+}
+
+const hasPpTrack = (project: LookProject): boolean =>
+  project.timeline.video.some((track) => track.id === 'pp');
+
+/** The project without the pp track, as the person's deleting it leaves it. */
+const withoutPpTrack = (project: LookProject): LookProject => ({
+  ...project,
+  timeline: {
+    ...project.timeline,
+    video: project.timeline.video.filter((track) => track.id !== 'pp'),
+  },
+});
+
+describe('the tracks of a project that follows a look', () => {
+  /**
+   * The model: the track of the pp element is in the project when the link has put it there and
+   * the person has not deleted it since; the link puts it there once only (when a version it
+   * applies has it and it was never given), and `Apply folder changes` puts it back; undoing the
+   * person's deleting brings it back too.
+   */
+  it('adds the track of a place once only, whatever the folder and the person do', () => {
+    let steps = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = random(15_000 + seed);
+      const v1 = withPpTrack(1, randomSpec(rng), rng() < 0.5);
+      const versions = [v1];
+      let applied = v1;
+      let shown = v1;
+      let project = projectIn(v1);
+      let given = givenBy(v1);
+      let present = hasPpTrack(project);
+      let everGiven = present;
+      let undo: { project: LookProject; present: boolean } | null = null;
+      const log: string[] = [];
+      const move = (to: Version, mode: 'merge' | 'replace'): void => {
+        const input = inputOf(versions, applied, to, mode, given);
+        const out = followLook(project, input);
+        project = out.project;
+        given = new Set([
+          ...given,
+          ...out.gave,
+          ...(mode === 'replace' ? placesOfTracks(to.parts, input.placeOf) : []),
+        ]);
+        const gives = to.parts.tracks!.video.some((entry) => 'clips' in entry && entry.id === 'pp');
+        if (gives && !present && (mode === 'replace' || !everGiven)) {
+          present = true;
+          everGiven = true;
+        } else if (gives && mode === 'replace') everGiven = true;
+        applied = to;
+        shown = to;
+      };
+      for (let i = 0; i < 30; i++) {
+        const roll = rng();
+        if (roll < 0.25) {
+          const next = withPpTrack(versions.length + 1, randomSpec(rng), rng() < 0.5);
+          versions.push(next);
+          move(next, 'merge');
+          log.push(`save ${next.n}${hasPpTrack(projectIn(next)) ? '' : ' (lean)'}`);
+          undo = null;
+        } else if (roll < 0.55) {
+          const to = pick(rng, versions);
+          move(to, 'merge');
+          log.push(`show ${to.n}`);
+          undo = null;
+        } else if (roll < 0.75) {
+          if (present) {
+            undo = { project, present };
+            project = withoutPpTrack(project);
+            present = false;
+          }
+          log.push('delete pp');
+        } else if (roll < 0.9) {
+          if (undo !== null) {
+            project = undo.project;
+            present = undo.present;
+            undo = null;
+          }
+          log.push('undo');
+        } else {
+          move(shown, 'replace');
+          undo = null;
+          log.push('apply folder changes');
+        }
+        expect(hasPpTrack(project), `seed ${seed} after ${log.join(', ')}`).toBe(present);
+        steps++;
+      }
+    }
+    expect(steps).toBe(1200);
+  });
+
+  it('brings a track back when the folder drops the element and brings it back, never after the person deleted it', () => {
+    const rng = random(77);
+    const spec = randomSpec(rng);
+    const v1 = withPpTrack(1, spec, true);
+    const v2 = withPpTrack(2, spec, false);
+    const v3 = withPpTrack(3, spec, true);
+    const versions = [v1, v2, v3];
+    // Nobody deleted it: it is there all along.
+    let project = projectIn(v1);
+    let given = givenBy(v1);
+    for (const [base, to] of [
+      [v1, v2],
+      [v2, v3],
+    ] as const) {
+      const out = followLook(project, inputOf(versions, base, to, 'merge', given));
+      project = out.project;
+      given = new Set([...given, ...out.gave]);
+      expect(hasPpTrack(project)).toBe(true);
+    }
+    // The person deleted it while the folder had dropped the element: v3 does not bring it back.
+    project = withoutPpTrack(projectIn(v1));
+    given = givenBy(v1);
+    const dropped = followLook(project, inputOf(versions, v1, v2, 'merge', given));
+    expect(hasPpTrack(dropped.project)).toBe(false);
+    const back = followLook(dropped.project, inputOf(versions, v2, v3, 'merge', given));
+    expect(hasPpTrack(back.project)).toBe(false);
+    expect(back.gave).toEqual([]);
+  });
+
+  it('adds a track only while the project holds something of the link', () => {
+    const rng = random(78);
+    const spec = randomSpec(rng);
+    const lean = withPpTrack(1, spec, false);
+    const full = withPpTrack(2, spec, true);
+    const versions = [lean, full];
+    const mine = projectIn(lean);
+    // Drawn in a style of the link: the track of the new place is added.
+    const added = followLook(mine, inputOf(versions, lean, full, 'merge', givenBy(lean)));
+    expect(hasPpTrack(added.project)).toBe(true);
+    expect(added.gave).toEqual(['styles/pp']);
+    // Every clip, card and the thumbnail drawn in a style that is not the link's: nothing is added.
+    const strangers = projectIn(lean);
+    const otherLook = {
+      ...strangers,
+      timeline: {
+        ...strangers.timeline,
+        video: strangers.timeline.video.map((track) => ({
+          ...track,
+          clips: track.clips.map((clip) =>
+            clip.kind === 'element' || clip.kind === 'scene'
+              ? {
+                  ...clip,
+                  styleId: `builtin:${clip.kind === 'scene' ? clip.scene : clip.type}.arc`,
+                }
+              : clip,
+          ),
+        })),
+      } as EditTimeline,
+      scenes: Object.fromEntries(
+        Object.entries(strangers.scenes).map(([kind, looks]) => [
+          kind,
+          (looks as { styleId: string }[]).map((look) => ({
+            ...look,
+            styleId: `builtin:${kind}.arc`,
+          })),
+        ]),
+      ) as LookProject['scenes'],
+      thumbnail: { ...strangers.thumbnail, styleId: 'builtin:thumbnail.arc' },
+    };
+    const none = followLook(otherLook, inputOf(versions, lean, full, 'merge', givenBy(lean)));
+    expect(none.added).toEqual([]);
+    expect(none.gave).toEqual([]);
+    expect(hasPpTrack(none.project)).toBe(false);
   });
 });

@@ -23,9 +23,15 @@
  *
  * A clip that is not of the link is never touched, nor is a clip of the link that the layout
  * has no place for (its style is swapped, its values stay). A kind of element the new version
- * lacks keeps its clips. A track the new version has that neither the project nor the base had
- * is added; one the person deleted does not come back unless the new version is put in whole
- * (`mode: 'replace'`, what `Apply folder changes` does).
+ * lacks keeps its clips.
+ *
+ * **Tracks.** A link adds the track of a place once only: the places it has given the project
+ * (`given`) are kept with what was applied, and the track of one of them is never added again,
+ * whether the person deleted it, or the folder dropped the element and brought it back later. A
+ * track the version has for places not given yet is added when the project lacks it, and only
+ * while the project still holds something of the link (a look the person replaced adds nothing).
+ * Only a whole put-in (`mode: 'replace'`, what `Apply folder changes` does) brings a deleted
+ * track back.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -118,6 +124,11 @@ export interface LookFollowInput {
    * new version gives otherwise.
    */
   readonly mode: 'merge' | 'replace' | 'compare';
+  /**
+   * The places the link has given the project a track for already (see the notes of the module);
+   * `placesOfTracks` of what a whole put-in gave, then every place a merge added.
+   */
+  readonly given: ReadonlySet<string>;
   readonly context: StyleVersionContext;
   readonly appears: Appearances;
   /**
@@ -143,6 +154,8 @@ export interface LookFollowResult<P extends LookProject> {
   modifiedClips: number;
   /** The ids of the tracks added. */
   added: string[];
+  /** The places those tracks are for: to be added to `given`. */
+  gave: string[];
 }
 
 /** The part of a clip's look that sits where it is and how big. */
@@ -276,7 +289,7 @@ function mergeOne(
     anchor: merged.look.anchor,
     transform: merged.look.transform,
     tookPlace,
-    modified: merged.modified.filter((item) => item !== 'skin'),
+    modified: merged.modified,
   };
 }
 
@@ -325,24 +338,71 @@ function differingPlaces(input: LookFollowInput): Set<string> {
   return out;
 }
 
-/** The tracks the new version has that the project lacks and neither the base nor the person's deleting explains. */
-function newTracks(before: EditTimeline, input: LookFollowInput): LayoutPresetVideoTrack[] {
-  const { base, next, mode } = input;
-  if (mode !== 'replace' && base === null) return [];
-  const have = new Set(before.video.map((track) => track.id));
-  const hadInBase = new Set(
-    (base?.tracks?.video ?? []).flatMap((track) => ('clips' in track ? [track.id] : [])),
-  );
-  return (next.tracks?.video ?? []).filter(
+/** The places the element tracks of `parts` are for (a track is for the places of its clips). */
+export function placesOfTracks(
+  parts: Pick<LookParts, 'tracks'>,
+  placeOf: (clip: PlacedClip) => string | null,
+): string[] {
+  const places = new Set<string>();
+  for (const entry of parts.tracks?.video ?? []) {
+    if (!('clips' in entry)) continue;
+    for (const clip of entry.clips) {
+      const place = placeOf(clip);
+      if (place !== null) places.add(place);
+    }
+  }
+  return [...places];
+}
+
+/** Whether the project holds a clip, a card look or the thumbnail drawn in a style of the link's family for its place. */
+export function holdsLook(
+  project: LookProject,
+  input: Pick<LookFollowInput, 'places' | 'placeOf' | 'thumbnailPlace'>,
+): boolean {
+  const { places, placeOf } = input;
+  const inFamily = (place: string | null, styleId: string): boolean =>
+    place !== null && places[place]?.family.has(styleId) === true;
+  for (const track of project.timeline.video) {
+    for (const clip of track.clips) {
+      if (
+        (clip.kind === 'element' || clip.kind === 'scene') &&
+        inFamily(placeOf(clip), clip.styleId)
+      ) {
+        return true;
+      }
+    }
+  }
+  for (const kind of SCENE_KINDS) {
+    const place = placeOf({ kind: 'scene', scene: kind });
+    if (project.scenes[kind].some((choice) => inFamily(place, choice.styleId))) return true;
+  }
+  return inFamily(input.thumbnailPlace, project.thumbnail.styleId);
+}
+
+/**
+ * The tracks the new version has that the project lacks and that are to be added: for places the
+ * link has not given yet, with the styles of the family (and, unless the version is put in whole,
+ * only while the project holds something of the link and a version was applied before).
+ */
+function newTracks(before: LookProject, input: LookFollowInput): LayoutPresetVideoTrack[] {
+  const { base, next, mode, given } = input;
+  const whole = mode === 'replace';
+  if (!whole && base === null) return [];
+  const have = new Set(before.timeline.video.map((track) => track.id));
+  const fresh = (next.tracks?.video ?? []).filter(
     (entry): entry is LayoutPresetVideoTrack =>
       'clips' in entry &&
       !have.has(entry.id) &&
-      (mode === 'replace' || !hadInBase.has(entry.id)) &&
       entry.clips.every((clip) => {
         const place = input.placeOf(clip);
-        return place !== null && input.places[place]?.family.has(clip.styleId) === true;
+        return (
+          place !== null &&
+          input.places[place]?.family.has(clip.styleId) === true &&
+          (whole || !given.has(place))
+        );
       }),
   );
+  return fresh.length > 0 && (whole || holdsLook(before, input)) ? fresh : [];
 }
 
 /** Puts the tracks `fresh` of the new version on `timeline` as a layout preset puts the ones it adds; the same when that cannot be done. */
@@ -611,6 +671,7 @@ export function followLook<P extends LookProject>(
   let valued = timeline;
   let looks = swapped;
   let added: string[] = [];
+  let gave: string[] = [];
   if (!skip && (differing === null || differing.size > 0)) {
     const merged = mergedClips(project.timeline, timeline, input, differing, told);
     if (merged.size > 0 && input.mode !== 'compare') {
@@ -625,26 +686,33 @@ export function followLook<P extends LookProject>(
     looks = mergedLooks(project, swapped, input, differing, told);
   }
   if (input.mode !== 'compare' && !skip) {
-    const fresh = newTracks(project.timeline, input);
+    const fresh = newTracks(project, input);
     const laid = withTracks(valued, fresh, input.next, input.appears);
     valued = laid.timeline;
     added = laid.added;
+    gave = placesOfTracks(
+      {
+        tracks: { video: fresh.filter((entry) => added.includes(entry.id)) } as LayoutPresetTracks,
+      },
+      input.placeOf,
+    );
   }
   const modified = [...told.items];
   if (input.mode === 'compare') {
-    return { project, modified, modifiedClips: told.clips, added };
+    return { project, modified, modifiedClips: told.clips, added, gave };
   }
   if (
     valued === project.timeline &&
     looks.scenes === project.scenes &&
     looks.thumbnail === project.thumbnail
   ) {
-    return { project, modified, modifiedClips: told.clips, added };
+    return { project, modified, modifiedClips: told.clips, added, gave };
   }
   return {
     project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
     modified,
     modifiedClips: told.clips,
     added,
+    gave,
   };
 }

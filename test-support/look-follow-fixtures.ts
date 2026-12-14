@@ -26,6 +26,7 @@ import type {
   LookProject,
   PlaceVersions,
 } from '../packages/core/src/edit/look-follow.ts';
+import { placesOfTracks } from '../packages/core/src/edit/look-follow.ts';
 import type { PlacedClip } from '../packages/core/src/edit/look-follow.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
@@ -240,12 +241,21 @@ function placesOf(versions: readonly Version[], shown: Version): Record<string, 
   );
 }
 
-/** What `followLook` is given to move from `base` to `next` over `versions`. */
+/** The places `version` gives tracks for: what a link has given when it is the version applied. */
+export function givenBy(version: Version | null): Set<string> {
+  return new Set(version === null ? [] : placesOfTracks(version.parts, placeOfClip));
+}
+
+/**
+ * What `followLook` is given to move from `base` to `next` over `versions`; `given` are the places
+ * the link has given tracks for (those of the base's tracks when not said).
+ */
 export function inputOf(
   versions: readonly Version[],
   base: Version | null,
   next: Version,
   mode: LookFollowInput['mode'] = 'merge',
+  given: ReadonlySet<string> = givenBy(base),
 ): LookFollowInput {
   const registry = registryOf(versions);
   return {
@@ -255,6 +265,7 @@ export function inputOf(
     base: base?.parts ?? null,
     next: next.parts,
     mode,
+    given,
     context: { styles: registry, placeOf: placeOfDraft(registry, versions) },
     appears: {},
     backgroundOf: () => ({ dim: 0.5, blur: 0, colour: '#000000' }),

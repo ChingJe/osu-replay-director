@@ -6,6 +6,7 @@ import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import { followLook } from '../src/edit/look-follow.ts';
 import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
+import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
 import {
   PLACES,
@@ -344,6 +345,8 @@ describe('what the person changed stays theirs', () => {
     const out = follow(mine, [v1, v2], v1, v2);
     expect(combo(out.project).skinId).toBe('mine');
     expect(combo(out.project).ignoreBeatmapSkin).toBe(true);
+    // A skin is no value of the look: it is never told as one the person changed.
+    expect(out.modified).toEqual([]);
     const whole = follow(mine, [v1, v2], v1, v2, 'replace');
     expect(combo(whole.project).skinId).toBe('mine');
   });
@@ -482,5 +485,124 @@ describe('the box a clip keeps for another style', () => {
     expect(combo(out.project).options[KEPT_BOX_KEY]).toBeDefined();
     expect(pp(out.project).options[KEPT_BOX_KEY]).toBeUndefined();
     expect(pp(out.project).transform.rect).toEqual(BOX);
+  });
+});
+
+describe('what the merge does with clips that share an object, lists of looks and the box kept', () => {
+  const accentV2 = spec((s) => (s.layout.accent = '#445566'));
+
+  it('merges a clip again when it stands on another track, though a step before shares the clip', () => {
+    // The history of a project shares its clips; one that is on another track in a step is merged
+    // for that track: the layout has no combo on the pp track, so its values stay.
+    const v2 = versionOf('a', 2, accentV2);
+    const p1 = projectIn(v1);
+    const clip = combo(p1);
+    const moved: LookProject = {
+      ...p1,
+      timeline: {
+        ...p1.timeline,
+        video: p1.timeline.video.map((track) => {
+          if (track.clips.includes(clip))
+            return { ...track, clips: track.clips.filter((c) => c !== clip) };
+          return track.id === 'pp' ? { ...track, clips: [...track.clips, clip] } : track;
+        }),
+      } as EditTimeline,
+    };
+    const input = { ...inputOf([v1, v2], v1, v2), memo: new WeakMap() };
+    expect(combo(followLook(p1, input).project).theme.accent).toBe('#445566');
+    const out = followLook(moved, input).project;
+    expect(combo(out).styleId).toBe(draftId('a', 'styles/combo', 2));
+    expect(combo(out).theme.accent).toBe('#112233');
+  });
+
+  it('tells the same modified items for a clip merged before, as every step of a history is told', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    const input = { ...inputOf([v1, v2], v1, v2), memo: new WeakMap() };
+    const first = followLook(mine, input);
+    const again = followLook(mine, input);
+    expect(first.modified).toEqual(['options.size']);
+    expect(again.modified).toEqual(first.modified);
+    expect(again.modifiedClips).toBe(first.modifiedClips);
+  });
+
+  it('compares with the version shown when none was applied before', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    const told = followLook(mine, inputOf([v1, v2], null, v2, 'compare'));
+    expect(told.modified).toEqual(['options.size']);
+    expect(told.modifiedClips).toBe(1);
+    expect(told.project).toBe(mine);
+  });
+
+  it('takes the look of a new-card list by the index, the last look when the list is shorter', () => {
+    const accents = (n: number) => ['#aa0000', '#00aa00', '#0000aa'].slice(0, n);
+    const looksWith = (version: Version, list: string[]): Version => {
+      const first = version.parts.scenes!.results[0]!;
+      return {
+        ...version,
+        parts: {
+          ...version.parts,
+          scenes: {
+            ...version.parts.scenes!,
+            results: list.map(
+              (accent) => ({ ...first, theme: { ...first.theme, accent } }) as SceneChoice,
+            ),
+          },
+        },
+      };
+    };
+    const base = looksWith(v1, ['#112233', '#112233']);
+    const next = looksWith(versionOf('a', 2, SPEC), accents(2));
+    const project = projectIn(v1);
+    const first = project.scenes.results[0]!;
+    const three: LookProject = {
+      ...project,
+      scenes: { ...project.scenes, results: [first, first, first] },
+    };
+    const out = followLook(three, inputOf([v1, next], base, next));
+    expect(out.project.scenes.results.map((look) => look.theme.accent)).toEqual([
+      '#aa0000',
+      '#00aa00',
+      '#00aa00',
+    ]);
+  });
+
+  it('drops the box a clip keeps when the new version gives its place, and keeps it for a place the person set', () => {
+    const wider = spec((s) => {
+      s.layout.boxes = { combo: BOX, pp: BOX };
+      for (const place of PLACES) s.places[place].box = 300;
+    });
+    const v2 = versionOf('a', 2, wider);
+    const kept = JSON.stringify({
+      origin: { x: 1, y: 2, width: 50, height: 60 },
+      place: null,
+      shown: null,
+    });
+    const base = projectIn(v1);
+    // The pp clip is where the version applied last put it, and still holds a box from a look back.
+    const withKept = edit(base, pp(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, [KEPT_BOX_KEY]: kept },
+    }));
+    const out = follow(withKept, [v1, v2], v1, v2);
+    expect(pp(out.project).transform.rect).toEqual(BOX);
+    expect(pp(out.project).options[KEPT_BOX_KEY]).toBeUndefined();
   });
 });
