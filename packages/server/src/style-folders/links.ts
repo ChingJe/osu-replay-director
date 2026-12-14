@@ -117,6 +117,8 @@ class Link {
   readonly runner: LinkRunner<FolderPayload, Seen>;
   /** What the page said it applied last (a look), with what a record of it needs. */
   applied: AppliedRecord | null = null;
+  /** The record of `applied` is not in its file yet (the file is written when the library is not moving). */
+  unkept = false;
   /** The scratch folder of the file made for the install dialog, once there is one. */
   offers: string | null = null;
   #running = false;
@@ -307,6 +309,14 @@ export class StyleLinkService {
     return { status: 'linked', state: this.#stateOf(link) };
   }
 
+  /** Writes the record of what `link` applied last when it is not in its file yet and the library is not moving. */
+  async #keepRecord(link: Link): Promise<void> {
+    if (!link.unkept || link.applied === null || link.project === null) return;
+    if (this.#options.suspended?.() === true) return;
+    link.unkept = false;
+    await this.#options.applied?.write(link.root, link.project, link.applied);
+  }
+
   /** Takes up what a record says was applied last in this project of this folder. */
   async #restoreApplied(link: Link): Promise<void> {
     const store = this.#options.applied;
@@ -340,9 +350,11 @@ export class StyleLinkService {
       for (const id of this.#active) {
         const link = this.#links.get(id)!;
         link.project = project;
-        // What was applied in the project that went on in another is kept for the new one too.
+        // What was applied in the project that went on in another is kept for the new one too,
+        // as soon as the library is not moving (a move would take the file with it or miss it).
         if (link.applied !== null && project !== null) {
-          void this.#options.applied?.write(link.root, project, link.applied);
+          link.unkept = true;
+          void this.#keepRecord(link);
         }
       }
       this.#current = project;
@@ -391,9 +403,8 @@ export class StyleLinkService {
     }
     const drafts = Object.values(styles).flatMap((draft) => draftHashOf(draft) ?? []);
     link.applied = { ...applied, drafts };
-    if (link.project !== null) {
-      await this.#options.applied?.write(link.root, link.project, link.applied);
-    }
+    link.unkept = true;
+    await this.#keepRecord(link);
     return this.#stateOf(link);
   }
 
@@ -567,12 +578,9 @@ export class StyleLinkService {
     replace: boolean,
   ): Promise<StyleFolderSaveAnswer> {
     const link = this.#link(id);
-    const { latest } = link.runner.model;
-    const current = link.runner.model.latestContent.layout;
-    if (current === null) {
+    if (link.runner.model.kind !== 'look') {
       throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
     }
-    const before = JSON.parse(current.text) as LayoutFile & { $schema?: string };
     // The drafts of the link the preset uses are the folder's own styles.
     const held = new Map<string, FolderStyle>();
     for (const styleId of new Set(styleIdsByRole(preset).values())) {
@@ -585,6 +593,13 @@ export class StyleLinkService {
         });
       }
     }
+    // The newest version as it is after the waits above, not as it was when the call came in.
+    const { latest } = link.runner.model;
+    const current = link.runner.model.latestContent.layout;
+    if (current === null) {
+      throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
+    }
+    const before = JSON.parse(current.text) as LayoutFile & { $schema?: string };
     const made = presetToLookFolder(preset, held);
     const unheld = [...made.unheld];
     const layout = this.#layoutKeeping(before, made.layout, unheld);
@@ -594,11 +609,10 @@ export class StyleLinkService {
         { manifest: own.manifest, needs: own.needs, sha256: own.sha256 },
       ]),
     );
+    const read = readLayoutFile(layout);
     const problems = [
-      ...readLayoutFile(layout).problems,
-      ...(readLayoutFile(layout).layout === null
-        ? []
-        : checkFolderLayout(readLayoutFile(layout).layout!, styles, new Set())),
+      ...read.problems,
+      ...(read.layout === null ? [] : checkFolderLayout(read.layout, styles, new Set())),
     ];
     if (problems.length > 0) {
       throw new OrdError(
@@ -613,7 +627,7 @@ export class StyleLinkService {
     const next = link.folder.prepareLayout(latest.id, bytes);
     let result: Awaited<ReturnType<LinkRunner<FolderPayload, Seen>['saveVersion']>>;
     try {
-      const wait = link.runner.saveVersion(next.id, next.content, replace);
+      const wait = link.runner.saveVersion(next.id, next.content, replace, true);
       link.wake();
       result = await wait;
     } finally {
@@ -741,6 +755,7 @@ export class StyleLinkService {
         continue;
       }
       try {
+        await this.#keepRecord(link);
         const pause = await link.runner.step();
         if (pause.kind === 'until') {
           await link.waitFor(this.#clock.delay(Math.max(0, pause.at - this.#clock.now())));

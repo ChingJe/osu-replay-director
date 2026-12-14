@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { draftHashOf } from '@ord/core';
 import type { StyleFolderState } from '@ord/core';
 import { newFolder, newFolderFromPreset } from '@ord/core/style-commands';
 import { BUILTIN_LAYOUT_PRESETS, builtinAsLayoutPreset } from '@ord/core';
@@ -121,7 +122,10 @@ async function snapshot(): Promise<Map<string, string>> {
 /** Edits the `layout.json` of the folder: `change` is given its parsed text. */
 async function editLayout(change: (layout: Record<string, unknown>) => void): Promise<void> {
   const file = path.join(folder(), 'layout.json');
-  const layout = JSON.parse(await readFile(file, 'utf-8')) as Record<string, unknown>;
+  const layout = JSON.parse((await readFile(file, 'utf-8')).replace(/^\uFEFF/, '')) as Record<
+    string,
+    unknown
+  >;
   change(layout);
   await writeFile(file, `${JSON.stringify(layout, null, 2)}\n`);
 }
@@ -573,5 +577,195 @@ describe('making a look folder from a layout preset', () => {
     preset.parts.cursor = { visible: true } as never;
     const prepared = await prepareLookFolder(preset, source);
     expect(prepared.unheld.join('\n')).toContain('"cursor"');
+  });
+});
+
+describe('a layout.json that begins with a byte order mark', () => {
+  const MARK = Buffer.from([0xef, 0xbb, 0xbf]);
+
+  /** Makes the look with a mark in front of its layout.json; answers the bytes as they are. */
+  async function markedLook(): Promise<Buffer> {
+    await makeLook();
+    const file = path.join(folder(), 'layout.json');
+    const bytes = Buffer.concat([MARK, await readFile(file)]);
+    await writeFile(file, bytes);
+    return bytes;
+  }
+
+  it('is kept as the text the reader decoded, the hash staying that of the bytes', async () => {
+    const bytes = await markedLook();
+    const state = await link();
+    expect(state.problems).toEqual([]);
+    expect(state.shownLayout!.charCodeAt(0)).not.toBe(0xfeff);
+    expect(JSON.parse(state.shownLayout!)).toMatchObject({ format: expect.any(String) });
+    expect(newest(state).layout).toBe(sha(bytes));
+    // Every use of the text works on it: the layout preset, the file saved and the file offered.
+    const preset = await service.lookPreset(state.link, 'drafts');
+    expect(preset.parts.tracks).toBeDefined();
+    const file = path.join(root, 'marked.ordlayout');
+    await service.saveVersion(state.link, file);
+    expect(
+      (await readLayoutPresetArchive(file, undefined, undefined, () => null)).stylePacks.length,
+    ).toBeGreaterThan(5);
+    expect(await service.offer(state.link)).toMatch(/\.ordlayout$/);
+  });
+
+  it('is written back as the bytes it had, and saving the layout needs no mark', async () => {
+    const bytes = await markedLook();
+    const first = await link();
+    await editLayout((layout) => {
+      (layout.theme as Record<string, unknown>).accent = '#0a0b0c';
+    });
+    await reach(() => latest(first.link).versions.length === 2, 'the second version');
+    expect((await service.useVersion(first.link, 1, false)).status).toBe('done');
+    expect(await readFile(path.join(folder(), 'layout.json'))).toEqual(bytes);
+    const preset = await service.lookPreset(first.link, 'drafts');
+    expect((await service.saveLayout(first.link, preset, false)).status).toBe('saved');
+    expect(JSON.parse(await readFile(path.join(folder(), 'layout.json'), 'utf-8'))).toMatchObject({
+      format: expect.any(String),
+    });
+  });
+
+  it('is named again after a restart: the record holds the text and the hash of the bytes', async () => {
+    const project = 'abcdef123456';
+    await markedLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const told = await service.applied(first.link, 1);
+    expect(told.applied).toMatchObject({ number: 1, sha256: newest(first).layout });
+    await service.close();
+    service = newService();
+    service.follow(project, false);
+    const again = await link(project);
+    expect(again.applied).toMatchObject({ number: 1, layout: first.shownLayout });
+  });
+});
+
+describe('saving the layout of a look', () => {
+  it('writes layout.json alone even when it is the layout of a version that is listed', async () => {
+    await makeLook();
+    const first = await link();
+    const preset = await service.lookPreset(first.link, 'drafts');
+    // A picture the person has just saved, which no version has: a whole write with `replace` removes it.
+    const extra = path.join(folder(), 'styles', 'combo', 'images', 'extra.png');
+    await mkdir(path.dirname(extra), { recursive: true });
+    await writeFile(extra, Buffer.from('not really a picture'));
+    const before = await snapshot();
+    const answer = await service.saveLayout(first.link, preset, true);
+    expect(answer.status).toBe('saved');
+    expect(await exists(extra)).toBe(true);
+    const after = await snapshot();
+    const changed = [...after.keys()].filter((name) => after.get(name) !== before.get(name));
+    expect(changed.every((name) => name === 'layout.json')).toBe(true);
+  });
+
+  it('takes the newest version after what it waits for, not the one it began with', async () => {
+    await makeLook();
+    const first = await link();
+    const preset = await service.lookPreset(first.link, 'drafts');
+    const find = drafts.find.bind(drafts);
+    let once = true;
+    vi.spyOn(drafts, 'find').mockImplementation(async (id) => {
+      if (once) {
+        once = false;
+        // While the preset's styles are looked up, the person renames the look in the folder.
+        await editLayout((layout) => {
+          layout.name = 'renamed by hand';
+        });
+        await reach(() => latest(first.link).versions.length === 2, 'the renamed version');
+      }
+      return find(id);
+    });
+    expect((await service.saveLayout(first.link, preset, false)).status).toBe('saved');
+    const layout = JSON.parse(await readFile(path.join(folder(), 'layout.json'), 'utf-8')) as {
+      name: string;
+    };
+    expect(layout.name).toBe('renamed by hand');
+  });
+
+  it('keeps the entry of a style that is a draft of another folder and says so', async () => {
+    await makeLook();
+    const first = await link();
+    const preset = await service.lookPreset(first.link, 'drafts');
+    // A draft of some other look's combo, not one this link made.
+    const other = path.join(root, 'other-look');
+    const made = newFolder('arc');
+    if ('error' in made) throw new Error(made.error);
+    const manifestName = 'styles/combo/style.json';
+    const manifest = JSON.parse(made.files.get(manifestName)!) as Record<string, unknown>;
+    manifest.version = '3.1.4';
+    made.files.set(manifestName, JSON.stringify(manifest, null, 2));
+    await writeStyleFolder(other, { files: made.files, copies: new Map() });
+    const outcome = await service.open(other, 'look');
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    const foreign = newest(outcome.state).styles['styles/combo']!;
+    expect(foreign).not.toBe(newest(first).styles['styles/combo']);
+    const track = preset.parts.tracks!.video.find(
+      (entry) => 'clips' in entry && entry.id === 'combo',
+    )!;
+    if (!('clips' in track)) throw new Error('no combo track');
+    track.clips[0]!.styleId = foreign;
+    const answer = await service.saveLayout(first.link, preset, false);
+    if (answer.status !== 'saved') throw new Error(answer.status);
+    expect(answer.unheld.join('\n')).toContain(foreign);
+  });
+});
+
+describe('what the page applied last, of which version', () => {
+  const project = 'abcdef123456';
+
+  it('names the drafts of the version told, not those of the newest', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const file = path.join(folder(), 'styles', 'pp', 'style.json');
+    const manifest = JSON.parse(await readFile(file, 'utf-8')) as Record<string, unknown>;
+    manifest.version = '9.0.0';
+    await writeFile(file, JSON.stringify(manifest, null, 2));
+    await reach(() => latest(first.link).versions.length === 2, 'the second version');
+    await service.applied(first.link, 1);
+    const [name] = await readdir(path.join(library(), 'applied'));
+    const record = JSON.parse(await readFile(path.join(library(), 'applied', name!), 'utf-8')) as {
+      drafts: string[];
+    };
+    const hashes = (styles: Record<string, string>): string[] =>
+      Object.values(styles)
+        .map((id) => draftHashOf(id)!)
+        .sort();
+    const [one, two] = latest(first.link).versions;
+    expect([...record.drafts].sort()).toEqual(hashes(one!.styles));
+    expect([...record.drafts].sort()).not.toEqual(hashes(two!.styles));
+  });
+
+  it('is written when the library has moved, not while it moves', async () => {
+    await makeLook();
+    let moving = true;
+    await service.close();
+    service = new StyleLinkService({
+      drafts,
+      applied,
+      appVersion: '9.9.9',
+      emit: (state) => events.push(state),
+      clock,
+      suspended: () => moving,
+      warn: (message) => warnings.push(message),
+    });
+    service.follow(null, false);
+    const first = await link(null);
+    await service.applied(first.link, 1);
+    // The project got its file while the library moves.
+    service.follow(project, true);
+    for (let i = 0; i < 10; i++) clock.advance(600);
+    await quietFor(50);
+    expect(await exists(path.join(library(), 'applied'))).toBe(false);
+    moving = false;
+    await until(
+      async () => {
+        clock.advance(600);
+        return exists(path.join(library(), 'applied'));
+      },
+      { what: 'the record', intervalMs: 5, timeoutMs: 10_000 },
+    );
+    expect(await readdir(path.join(library(), 'applied'))).toHaveLength(1);
   });
 });

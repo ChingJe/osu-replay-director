@@ -315,6 +315,15 @@ async function loadStyle(
   return { folder: name, pack: checked.pack, files: keep ? contents : new Map() };
 }
 
+/**
+ * The text of the `layout.json` bytes `bytes`, as the reader takes it: UTF-8 without the byte
+ * order mark an editor may put in front. The one place the text of a layout is made from its
+ * bytes; the hash and what is written back stay the bytes. Throws for bytes that are not UTF-8.
+ */
+export function layoutText(bytes: Uint8Array): string {
+  return utf8Strict.decode(bytes);
+}
+
 /** Whether `name` of `directory` is a plain folder (not a link to one). */
 async function isFolder(directory: string, name: string): Promise<boolean> {
   try {
@@ -345,7 +354,7 @@ async function readLayout(
   }
   let json: unknown;
   try {
-    json = JSON.parse(utf8Strict.decode(content));
+    json = JSON.parse(layoutText(content));
   } catch {
     problems.push({ file: LAYOUT_FILE_NAME, path: null, message: 'is not valid JSON text' });
     return null;

@@ -15,6 +15,7 @@ import type { StylePackManifest } from '@ord/core';
 import type { FolderStyle } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
 import type { DraftStore, KeptDraft } from '../style-packs/drafts.ts';
+import { layoutText } from '../style-packs/folder.ts';
 import type { FolderPack } from '../style-packs/folder.ts';
 import { readPackFiles } from '../style-packs/pack-walk.ts';
 import {
@@ -59,8 +60,6 @@ interface KeptVersion {
   places: ReadonlyMap<string, KeptPlace>;
   /** The bytes of `layout.json`; null for a folder of one style. */
   layout: Buffer | null;
-  /** Only `layout.json` is written when this version is put in the folder (the studio's changes to a look). */
-  layoutOnly: boolean;
 }
 
 /** Whether two snapshots of a folder hold the same files with the same bytes. */
@@ -91,7 +90,7 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   /** A version of one style that was kept before the link was made (its first). */
   adopt(id: string, sha256: string, pack: FolderPack): void {
     const place = this.#placeOf(id, sha256, pack);
-    this.#kept.set(id, { places: new Map([['', place]]), layout: null, layoutOnly: false });
+    this.#kept.set(id, { places: new Map([['', place]]), layout: null });
   }
 
   #placeOf(id: string, sha256: string, pack: FolderPack): KeptPlace {
@@ -139,10 +138,10 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
     }
     const sha256 = sha256Hex(payload.layout);
     const id = lookVersionId(styles, sha256);
-    this.#kept.set(id, { places, layout: payload.layout, layoutOnly: false });
+    this.#kept.set(id, { places, layout: payload.layout });
     return {
       id,
-      content: { styles, layout: { sha256, text: payload.layout.toString('utf-8') } },
+      content: { styles, layout: { sha256, text: layoutText(payload.layout) } },
     };
   }
 
@@ -229,7 +228,8 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   /**
    * Makes ready a version that has the places of the version `base` and `layout` for its
    * `layout.json`, which is written over the folder's (and nothing else is): its id, and what it
-   * holds. It is not let go of until {@link forget} says its write is over.
+   * holds. It is not let go of until {@link forget} says its write is over. Whether a write
+   * puts only `layout.json` in the folder is said by the call that writes, not by the version.
    */
   prepareLayout(base: string, layout: Buffer): { id: string; content: VersionContent } {
     const kept = this.#keptVersion(base);
@@ -238,28 +238,31 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
     const sha256 = sha256Hex(layout);
     const id = lookVersionId(styles, sha256);
     if (!this.#kept.has(id)) {
-      this.#kept.set(id, { places: kept.places, layout, layoutOnly: true });
+      this.#kept.set(id, { places: kept.places, layout });
     }
     this.#unlisted.add(id);
-    return { id, content: { styles, layout: { sha256, text: layout.toString('utf-8') } } };
+    return { id, content: { styles, layout: { sha256, text: layoutText(layout) } } };
   }
 
   /**
-   * The write of a version made by {@link prepareLayout} is over: from now on it is a version
-   * like any other (put back, it writes all of the look).
+   * The write of a version made by {@link prepareLayout} is over: from now on it is let go of
+   * like any other version that is not listed.
    */
   forget(id: string): void {
     this.#unlisted.delete(id);
-    const kept = this.#kept.get(id);
-    if (kept !== undefined) kept.layoutOnly = false;
   }
 
-  async writeBack(id: string, proof: Seen, shouldStop: () => boolean): Promise<WriteResult> {
+  async writeBack(
+    id: string,
+    proof: Seen,
+    shouldStop: () => boolean,
+    layoutOnly: boolean,
+  ): Promise<WriteResult> {
     try {
       const kept = this.#keptVersion(id);
       const outcome = !this.#look
         ? await writeVersionInto(this.#root, await this.filesOf(id), proof, { shouldStop })
-        : kept.layoutOnly
+        : layoutOnly
           ? await writeLayoutInto(this.#root, kept.layout!, proof, { shouldStop })
           : await writeLookInto(this.#root, await this.lookFilesOf(id), proof, { shouldStop });
       return outcome.status === 'written' ? { ok: true } : { ok: false, reason: outcome.status };

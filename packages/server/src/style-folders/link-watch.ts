@@ -49,9 +49,15 @@ export interface LinkEnvironment<Payload, Proof = unknown> {
   reread(): Promise<{ outcome: ReadOutcome; proof: Proof | null }>;
   /**
    * Writes the version whose draft id is `id` into the folder, unless that loses what the folder
-   * held beyond `proof`; `shouldStop` is asked before the first change; never throws.
+   * held beyond `proof`; `shouldStop` is asked before the first change; never throws. With
+   * `layoutOnly` only the `layout.json` of a look is written (the studio's changes to a look).
    */
-  writeBack(id: string, proof: Proof, shouldStop: () => boolean): Promise<WriteResult>;
+  writeBack(
+    id: string,
+    proof: Proof,
+    shouldStop: () => boolean,
+    layoutOnly: boolean,
+  ): Promise<WriteResult>;
   /** The draft ids of the versions listed now: the rest may be forgotten. */
   retain(ids: readonly string[]): void;
 }
@@ -77,6 +83,8 @@ export type Pause =
 
 interface UseWaiter {
   replace: boolean;
+  /** Only the `layout.json` of a look is written. */
+  layoutOnly: boolean;
   resolve(result: UseResult): void;
 }
 
@@ -185,6 +193,7 @@ export class LinkRunner<Payload, Proof = unknown> {
             task.id,
             proof,
             () => !this.#model.usingEpoch(task.epoch),
+            this.#waiter?.layoutOnly ?? false,
           );
         } finally {
           this.#writing = false;
@@ -249,13 +258,15 @@ export class LinkRunner<Payload, Proof = unknown> {
     id: string,
     content: VersionContent,
     replace: boolean,
+    layoutOnly = false,
   ): Promise<UseResult | { status: 'refused'; reason: string }> {
-    return this.#putBack(this.#model.beginSave(id, content), replace);
+    return this.#putBack(this.#model.beginSave(id, content), replace, layoutOnly);
   }
 
   #putBack(
     start: UseStart,
     replace: boolean,
+    layoutOnly = false,
   ): Promise<UseResult | { status: 'refused'; reason: string }> {
     if (start.kind === 'refused')
       return Promise.resolve({ status: 'refused', reason: start.reason });
@@ -263,7 +274,7 @@ export class LinkRunner<Payload, Proof = unknown> {
     this.#proof = null;
     this.#announce();
     return new Promise((resolve) => {
-      this.#waiter = { replace, resolve };
+      this.#waiter = { replace, layoutOnly, resolve };
     });
   }
 

@@ -58,7 +58,9 @@ function recordOf(value: unknown): AppliedRecord | null {
   if (typeof layout !== 'string' || layout.length > 1024 * 1024) return null;
   if (!Array.isArray(drafts) || drafts.length > 64) return null;
   if (!drafts.every((hash) => typeof hash === 'string' && /^[0-9a-f]{16}$/.test(hash))) return null;
-  if (createHash('sha256').update(layout, 'utf-8').digest('hex') !== sha256) return null;
+  // The hash is of the bytes of layout.json, which may have begun with a byte order mark the text lacks.
+  const hashOf = (text: string): string => createHash('sha256').update(text, 'utf-8').digest('hex');
+  if (hashOf(layout) !== sha256 && hashOf(`\uFEFF${layout}`) !== sha256) return null;
   return { number: number as number, sha256, layout, drafts: drafts as string[] };
 }
 

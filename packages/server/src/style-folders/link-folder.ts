@@ -12,6 +12,7 @@ import { draftStyleId } from '@ord/core';
 import {
   fingerprintStyleFolder,
   folderProblemText,
+  layoutText,
   readStyleFolder,
 } from '../style-packs/folder.ts';
 import type { FolderPack } from '../style-packs/folder.ts';
@@ -184,7 +185,7 @@ export async function readLook(root: string): Promise<ReadResult<LookPayload>> {
         id: lookVersionId(styles, sha256),
         type: null,
         styles,
-        layout: { sha256, text: read.layoutBytes.toString('utf-8') },
+        layout: { sha256, text: layoutText(read.layoutBytes) },
       },
       payload: { packs: read.packs, layout: read.layoutBytes },
     };
