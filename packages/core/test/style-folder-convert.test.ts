@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
-import { sameData } from '../src/layout-presets/same-data.ts';
+import { sameData } from '../src/same-data.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import { checkFolderLayout } from '../src/style-folders/layout-check.ts';

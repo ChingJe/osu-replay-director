@@ -16,10 +16,16 @@ import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { isProjectId } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
-import type { AppliedLook } from './link-state.ts';
 
 /** The folder of the records, inside the folder of drafts. */
 const APPLIED_FOLDER = 'applied';
+
+/** The version of a look that the page applied last, and the text of its `layout.json`. */
+export interface AppliedLook {
+  number: number;
+  sha256: string;
+  layout: string;
+}
 
 /** What a record holds: the version applied, and the drafts (16 hex digits of each id) it was made of. */
 export interface AppliedRecord extends AppliedLook {

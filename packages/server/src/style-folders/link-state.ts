@@ -30,6 +30,7 @@
  */
 
 import type { StyledType } from '@ord/core';
+import type { AppliedLook } from '../style-packs/applied-store.ts';
 
 /** The times the machine works to, ms. */
 export const LINK_TIMING = Object.freeze({
@@ -119,13 +120,6 @@ export type Task =
   | { kind: 'reread'; epoch: number }
   /** Write the version `number`, whose draft is `id`, into the folder. */
   | { kind: 'write'; epoch: number; number: number; id: string };
-
-/** The version of a look that the page applied last, and the text of its `layout.json`. */
-export interface AppliedLook {
-  number: number;
-  sha256: string;
-  layout: string;
-}
 
 /** What the page is told of a link, except which link it is and its folder's name. */
 export interface LinkSnapshot {

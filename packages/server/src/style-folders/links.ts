@@ -39,7 +39,7 @@ import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
 import { writeArchiveOf } from '../style-packs/write-archive.ts';
-import type { AppliedRecord, AppliedStore } from './applied-store.ts';
+import type { AppliedRecord, AppliedStore } from '../style-packs/applied-store.ts';
 import { FolderLink } from './folder-link.ts';
 import {
   ONE_STYLE_PROBLEM,

@@ -16,7 +16,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { sameData } from '../layout-presets/same-data.ts';
+import { sameData } from '../same-data.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,

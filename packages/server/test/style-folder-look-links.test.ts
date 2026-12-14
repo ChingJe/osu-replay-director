@@ -22,7 +22,7 @@ import {
   prepareLookFolder,
   writeStyleFolder,
 } from '../src/index.ts';
-import { AppliedStore } from '../src/style-folders/applied-store.ts';
+import { AppliedStore } from '../src/style-packs/applied-store.ts';
 import { sweepDrafts, UNUSED_KEPT_MS } from '../src/style-packs/draft-sweep.ts';
 import { readLayoutPresetArchive } from '../src/layout-presets/archive.ts';
 import { FakeLinkClock } from './link-clock.ts';

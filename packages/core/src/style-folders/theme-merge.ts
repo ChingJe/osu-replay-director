@@ -5,7 +5,7 @@
  */
 
 import { copyData, isPlainObject } from '../field-checks.ts';
-import { sameData } from '../layout-presets/same-data.ts';
+import { sameData } from '../same-data.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThemeOverride } from './layout-file.ts';
 

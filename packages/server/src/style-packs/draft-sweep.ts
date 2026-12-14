@@ -12,7 +12,7 @@
  * - a draft this run kept or served is left alone;
  * - a draft whose `style.json` cannot be read is left as it is.
  *
- * What the page applied last of a look in a project (`style-folders/applied-store.ts`) is cleaned
+ * What the page applied last of a look in a project (`style-packs/applied-store.ts`) is cleaned
  * the same way: a record that its project does not use (the project is gone, or names none of the
  * drafts the record was made for) is marked, and deleted when it is still unused seven days later.
  *
@@ -24,8 +24,8 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { draftHashOf, draftHashesIn } from '@ord/core';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
-import { appliedFileParts, parseAppliedRecord } from '../style-folders/applied-store.ts';
-import type { AppliedStore } from '../style-folders/applied-store.ts';
+import { appliedFileParts, parseAppliedRecord } from './applied-store.ts';
+import type { AppliedStore } from './applied-store.ts';
 import { SCRATCH_PREFIX } from './store.ts';
 import { packIdIn } from './drafts.ts';
 import type { DraftStore } from './drafts.ts';

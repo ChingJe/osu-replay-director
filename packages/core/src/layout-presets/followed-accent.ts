@@ -10,7 +10,7 @@ import { classicThemeForThumbnail } from '../thumbnail/set-values.ts';
 import { classicThemeWithAccent, CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { LayoutPresetParts } from './layout-preset.ts';
-import { sameData } from './same-data.ts';
+import { sameData } from '../same-data.ts';
 
 /**
  * Whether `theme` is the classic theme as a video shows it with the settings' `accent`: the

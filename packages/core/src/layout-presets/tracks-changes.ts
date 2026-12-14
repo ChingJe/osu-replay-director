@@ -25,7 +25,7 @@ import { primaryPlayfieldLook } from '../edit/playfield-look.ts';
 import { withSkinFallback } from '../edit/preset-tracks-skins.ts';
 import type { SkinFallback } from '../edit/preset-tracks-skins.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { sameData } from './same-data.ts';
+import { sameData } from '../same-data.ts';
 
 /**
  * What a layout preset's parts are compared in: the structure of the project's play and its frame
