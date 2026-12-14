@@ -4,12 +4,13 @@
  * ends or fails, and its speed; the beatmap's preview point.
  */
 
-import { beatmapEndTime, clockRate, skipTargetTime } from '@ord/core';
+import { beatmapEndTime, clockRate, skipTargetTime, storyboardFailingSpans } from '@ord/core';
 import { playAppearances } from '@ord/core/edit';
-import type { RuleSet } from '@ord/core';
+import type { GameEvent, PlayRecord, RuleSet } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { PlayData } from '../playback/load.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
+import { triggerEventsOf } from '../playback/trigger-events.ts';
 
 /** What the facts are worked out from. */
 export interface PlayFactsSource {
@@ -21,11 +22,20 @@ export interface PlayFactsSource {
   readonly songLength: number | null;
 }
 
-/** The facts of the play of `source`; `failTime` is when it fails (null when it does not). */
+/** What of a play's record the storyboard's Pass and Fail layers read. */
+export type StoryboardRecord = Pick<PlayRecord, 'health' | 'initialHealth'>;
+
+/**
+ * The facts of the play of `source`; `failTime` is when it fails (null when it does not).
+ * Without `record` the play is taken to pass throughout, as the storyboard reads it, and without
+ * `events` (every event of the play) its triggers never fire.
+ */
 export function playFactsOf(
   source: PlayFactsSource,
   skipIntro: boolean,
   failTime: number | null,
+  record?: StoryboardRecord,
+  events?: readonly GameEvent[],
 ): PlayFacts {
   const { data, rules } = source;
   const play = playExtent(
@@ -41,17 +51,42 @@ export function playFactsOf(
     songLength: Math.max(1, source.songLength ?? play.end),
     // Seen from where the attempt begins, whether or not the playback then skips the intro.
     appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
-    ...storyboardFactsOf(data),
+    ...storyboardFactsOf(data, record, events),
   };
 }
 
-/** What a play's facts say of the beatmap's storyboard: nothing when it has none. */
+/**
+ * What a play's facts say of the beatmap's storyboard: nothing when it has none. With the play's
+ * `record`, when it is failing as the Pass and Fail layers and the `Passing` and `Failing`
+ * triggers read it; with its `events`, what its other triggers wait for (only when a picture
+ * of the storyboard has a trigger group).
+ */
 export function storyboardFactsOf(
-  data: Pick<PlayData, 'storyboard'>,
-): Pick<PlayFacts, 'storyboard' | 'storyboardFlashes'> {
+  data: Pick<PlayData, 'storyboard'> & Partial<Pick<PlayData, 'beatmap'>>,
+  record?: StoryboardRecord,
+  events?: readonly GameEvent[],
+): Pick<
+  PlayFacts,
+  'storyboard' | 'storyboardFlashes' | 'storyboardFailing' | 'storyboardTriggers'
+> {
   if (data.storyboard == null) return {};
+  const failing =
+    record === undefined
+      ? undefined
+      : storyboardFailingSpans(
+          data.storyboard.storyboard,
+          record.health,
+          record.initialHealth,
+          data.storyboard.contents.triggers === true,
+        );
   return {
     storyboard: data.storyboard.contents,
     ...(data.storyboard.flashingLights ? { storyboardFlashes: true } : {}),
+    ...(failing === undefined ? {} : { storyboardFailing: failing }),
+    ...(events !== undefined &&
+    data.beatmap !== undefined &&
+    data.storyboard.contents.triggers === true
+      ? { storyboardTriggers: triggerEventsOf(events, data.beatmap) }
+      : {}),
   };
 }

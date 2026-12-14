@@ -9,6 +9,8 @@
  */
 
 import type { StoryboardContents } from '../storyboard/parts.ts';
+import type { PlayTriggerEvents } from '../storyboard/fires.ts';
+import type { FailingSpan } from '../storyboard/passing.ts';
 import type { ElementType } from '../styles/element-types.ts';
 
 /**
@@ -68,6 +70,17 @@ export interface PlayFacts {
   storyboard?: StoryboardContents;
   /** Whether the beatmap asks for the flashing lights warning of its storyboard; absent: no. */
   storyboardFlashes?: boolean;
+  /**
+   * When the play is failing, as the storyboard's Pass and Fail layers and its `Passing` and
+   * `Failing` triggers read it (health below half); absent: passing throughout, also when nothing
+   * of the storyboard reads it.
+   */
+  storyboardFailing?: readonly FailingSpan[];
+  /**
+   * What the play did that the storyboard's trigger groups wait for (the hits that count, the
+   * sounds hit objects played); absent: nothing, also when the storyboard has no triggers.
+   */
+  storyboardTriggers?: PlayTriggerEvents;
 }
 
 /**
