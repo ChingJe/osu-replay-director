@@ -5,18 +5,23 @@
 // Ctrl+Z takes back; a new accent in layout.json reaching every element that shares the theme,
 // and one style.json changing only its own kind of element; a value the person set staying
 // while the folder moves, the row offering Apply folder changes, and that being one step; looking
-// at an earlier version and putting it back in the folder; and a stored layout preset and another
-// project keeping every byte while the folder is edited.
-import { readFile, writeFile } from 'node:fs/promises';
+// at an earlier version (the picture of the monitor is that version's) and putting it back in the
+// folder; Save to layout preset; a stored layout preset and another project keeping every byte
+// while the folder is edited; then, for good: Install…, Open style folder… (also a folder that
+// cannot be opened), Stop watching with the keyboard, and a folder edited while the program was
+// closed that is followed when it is opened again.
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newProjectId } from '@ord/core';
-import { invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { onFrameGrid, playStart, previewHash } from './preview-rig.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { answerSaveDialog } from './save-dialog.ts';
+import { waitForPlayback } from './player.ts';
 import { saveShot } from './shots.ts';
 import {
   openAutoStudio,
@@ -30,6 +35,8 @@ import { quietFor, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
+/** A time in the play at which elements are drawn. */
+let at: number;
 const FOLDER = (): string => path.join(launched.tempDir, 'my-look');
 const DRAFT = /^draft-[0-9a-f]{16}:/;
 const ROW = '[data-studio="style-folder"]';
@@ -40,6 +47,7 @@ beforeAll(async () => {
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
   await openAutoStudio(launched);
+  at = onFrameGrid(playStart((await savedProject(page)).project.timeline) + 4000);
   await page.click('[data-tab="layouts"]');
 }, 180_000);
 
@@ -221,6 +229,7 @@ describe('a look folder made from the built-in Arc look', () => {
     await selectClip(page, mine.id);
     await placeElement(page, mine.id, 123, 87);
     const moved = (await savedElementClip(page, mine.id)).transform.position.value;
+    const everyBefore = await savedElementClips(page);
     // The folder moves the element (and every other one with a box).
     const elements = Object.fromEntries(
       Object.entries(layout.elements).map(([type, entry]) => [
@@ -239,6 +248,18 @@ describe('a look folder made from the built-in Arc look', () => {
     await saveShot(page, 'look-folder-row-modified');
     // The person's element stays where they put it.
     expect((await savedElementClip(page, mine.id)).transform.position.value).toEqual(moved);
+    // The other elements that the folder places have followed it.
+    const everyAfter = await savedElementClips(page);
+    const followed = everyBefore.filter(
+      (clip) => clip.id !== mine.id && layout.elements[clip.type]?.box != null,
+    );
+    expect(followed.length).toBeGreaterThan(0);
+    for (const clip of followed) {
+      const now = everyAfter.find((entry) => entry.id === clip.id)!;
+      expect(JSON.stringify(now.transform), `${clip.type} follows the folder`).not.toBe(
+        JSON.stringify(clip.transform),
+      );
+    }
     await page.click('[data-studio="folder-apply"]');
     await untilValue(
       async () => (await savedElementClip(page, mine.id)).transform.position.value,
@@ -261,8 +282,18 @@ describe('a look folder made from the built-in Arc look', () => {
     expect(shown).toBe(last);
     // The last write moved every box 60 px to the right: the earlier version is the file before it.
     const newest = await layoutFile();
+    const newestPicture = await previewHash(page, at);
     await page.click('[data-studio="folder-previous"]');
     await untilVersion(`Version ${last - 1} of ${last}`);
+    // The monitor draws the earlier version: another picture; `›` gives the first one back.
+    const earlierPicture = await previewHash(page, at);
+    expect(earlierPicture).not.toBe(newestPicture);
+    await page.click('[data-studio="folder-next"]');
+    await untilVersion(`Version ${last} of ${last}`);
+    expect(await previewHash(page, at)).toBe(newestPicture);
+    await page.click('[data-studio="folder-previous"]');
+    await untilVersion(`Version ${last - 1} of ${last}`);
+    expect(await previewHash(page, at)).toBe(earlierPicture);
     // The folder still holds the newest file until the earlier version is used.
     expect(await layoutFile()).toEqual(newest);
     await page.click('[data-studio="folder-use"]');
@@ -276,6 +307,36 @@ describe('a look folder made from the built-in Arc look', () => {
     expect(await layoutFile()).toEqual({ ...newest, elements: back });
     await quietFor(2_000);
     expect(await versionText()).toBe(`Version ${last + 1} of ${last + 1}`);
+  });
+
+  it('Save to layout preset writes the studio’s values into layout.json as a new version, and nothing is modified after', async () => {
+    // What the person moved cannot be written into layout.json (the folder holds a box, not a
+    // position): it is given up first; then a value the file holds is changed, and saved.
+    await page.click('[data-studio="folder-apply"]');
+    await page.waitForSelector('[data-studio="folder-modified"]', { state: 'detached' });
+    const mine = (await savedElementClips(page)).find((clip) => clip.type === 'combo')!;
+    const accent = '#abcdef';
+    const refused = await page.evaluate(
+      ([id, value]) =>
+        window.__ordTestEdit!({ op: 'setThemeItem', clips: [id!], item: 'accent', value: value! }),
+      [mine.id, accent],
+    );
+    expect(refused).toBeNull();
+    await page.waitForSelector('[data-studio="folder-save-layout"]');
+    expect(await page.locator('[data-studio="folder-modified"]').innerText()).toContain(
+      'Combo: theme accent',
+    );
+    const [, last] = /(\d+) of (\d+)/
+      .exec(await versionText())!
+      .slice(1)
+      .map(Number) as [number, number];
+    const before = await layoutFile();
+    await page.click('[data-studio="folder-save-layout"]');
+    await untilVersion(`Version ${last + 1} of ${last + 1}`);
+    expect(JSON.stringify(await layoutFile())).toContain(accent);
+    expect(await layoutFile()).not.toEqual(before);
+    await page.waitForSelector('[data-studio="folder-modified"]', { state: 'detached' });
+    expect(await page.locator('[data-studio="folder-save-layout"]').count()).toBe(0);
   });
 
   it('changes only the project that follows the folder, and no stored layout preset', async () => {
@@ -348,5 +409,136 @@ describe('a look folder made from the built-in Arc look', () => {
     await page.waitForSelector(`${DIALOG}[open]`);
     await page.keyboard.press('Escape');
     await page.waitForSelector(DIALOG, { state: 'detached' });
+  });
+});
+
+describe('a look folder lived with for good', () => {
+  const REFUSED = 'dialog[data-dialog="style-folder-refused"]';
+  /** The rows by the folder's name. */
+  const rowNames = (): Promise<string[]> =>
+    page.locator(`${ROW} .studio-folder__name`).allInnerTexts();
+  const focused = (): Promise<string> =>
+    page.evaluate(() => {
+      const node = document.activeElement;
+      const row = node?.closest('[data-studio="style-folder"]');
+      return `${node?.getAttribute('data-studio') ?? ''}|${row?.getAttribute('aria-label') ?? ''}`;
+    });
+  const openFolder = async (folder: string): Promise<void> => {
+    await answerImportDialog(launched.app, [folder]);
+    await page.click('[data-studio="open-style-folder"]');
+  };
+
+  it('Install… puts the installed styles in every clip of the folder’s and stops watching it', async () => {
+    const before = await styleIds();
+    expect([...before.elements.values()].every((id) => DRAFT.test(id))).toBe(true);
+    await page.click(`${ROW} [data-studio="folder-install"]`);
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
+    await page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
+    await page.waitForSelector(ROW, { state: 'detached', timeout: 60_000 });
+    const after = await untilValue(styleIds, (now) => !DRAFT.test(now.thumb));
+    expect([...after.elements.values()].some((id) => DRAFT.test(id))).toBe(false);
+    expect(after.cards.some((id) => DRAFT.test(id))).toBe(false);
+    await undoNames(page, `Install ${path.basename(FOLDER())}`);
+  });
+
+  it('Open style folder… puts a look the project holds none of in whole, as one step', async () => {
+    await openFolder(FOLDER());
+    await page.waitForSelector(ROW);
+    const after = await untilValue(styleIds, (now) => DRAFT.test(now.thumb));
+    expect([...after.elements.values()].every((id) => DRAFT.test(id))).toBe(true);
+    await undoNames(page, 'Open style folder');
+    expect(await rowNames()).toEqual([path.basename(FOLDER())]);
+  });
+
+  it('lists what is wrong with a folder that cannot be opened in a dialog, also one of a single style, and no toast', async () => {
+    const bad = path.join(launched.tempDir, 'bad-look');
+    await mkdir(bad, { recursive: true });
+    await writeFile(path.join(bad, 'layout.json'), '{ "format": ');
+    const single = path.join(launched.tempDir, 'one-style');
+    await cp(path.join(FOLDER(), 'styles', 'combo'), single, { recursive: true });
+    for (const [folder, name] of [
+      [bad, 'bad-look'],
+      [single, 'one-style'],
+    ] as const) {
+      await openFolder(folder);
+      await page.waitForSelector(`${REFUSED}[open]`);
+      expect(await page.locator(REFUSED).innerText()).toContain(name);
+      expect(await page.locator('.toast').count()).toBe(0);
+      if (folder === bad) await saveShot(page, 'look-folder-refused');
+      await page.click(`${REFUSED} [data-action="cancel"]`);
+      await page.waitForSelector(REFUSED, { state: 'detached' });
+    }
+    expect(await rowNames()).toEqual([path.basename(FOLDER())]);
+  });
+
+  it('Stop watching moves the keyboard to the next row, and from the last to New style folder…', async () => {
+    const second = path.join(launched.tempDir, 'second-look');
+    await cp(FOLDER(), second, { recursive: true });
+    await openFolder(second);
+    await untilValue(rowNames, (names) => names.length === 2);
+    await page
+      .locator(`${ROW}[aria-label="${path.basename(FOLDER())}"] [data-studio="folder-stop"]`)
+      .click();
+    await untilValue(rowNames, (names) => names.length === 1);
+    await untilValue(focused, (now) => now === 'folder-stop|second-look');
+    await page.keyboard.press('Enter');
+    await untilValue(rowNames, (names) => names.length === 0);
+    await untilValue(focused, (now) => now.startsWith('new-style-folder|'));
+  });
+
+  it('follows a folder that was edited while the program was closed, and keeps what the person changed', async () => {
+    await openFolder(FOLDER());
+    await page.waitForSelector(ROW);
+    await untilVersion('Version 1 of 1');
+    const clips = (await savedElementClips(page)).filter((clip) => clip.type === 'combo');
+    const mine = clips[0]!;
+    await selectClip(page, mine.id);
+    await placeElement(page, mine.id, 111, 99);
+    const moved = (await savedElementClip(page, mine.id)).transform.position.value;
+    const draftBefore = (await savedElementClip(page, mine.id)).styleId;
+    const accent = '#34cc56';
+    const pictureBefore = await previewHash(page, at);
+    await page.evaluate(() => window.__ordTestFlush?.());
+    // The program is closed; the folder is edited: layout.json and one style.
+    launched = await launched.restart(async () => {
+      const layout = await layoutFile();
+      await writeLayout({ ...layout, theme: { ...layout.theme, accent } });
+      const file = path.join(FOLDER(), 'styles', 'combo', 'style.json');
+      const style = JSON.parse(await readFile(file, 'utf8')) as { place: { x: number; y: number } };
+      await writeFile(
+        file,
+        JSON.stringify({ ...style, place: { x: style.place.x + 40, y: style.place.y } }, null, 2),
+      );
+    });
+    page = launched.page;
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
+    await page.click('#beatmap-sets [data-set-id]');
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (now) => now.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForSelector('.playback-stage .preview-canvas', { state: 'attached' });
+    await page.click('[data-tab="layouts"]');
+    const tip = await undoTipOf();
+    await openFolder(FOLDER());
+    await page.waitForSelector(ROW);
+    // The picture is the new one: the combo is drawn in the style as it is now, the theme is the
+    // new accent, and the person's own place is still theirs.
+    await untilValue(
+      async () => (await savedElementClip(page, mine.id)).styleId,
+      (id) => id !== draftBefore && DRAFT.test(id),
+    );
+    await untilValue(
+      async () =>
+        (await savedElementClips(page)).filter((clip) => clip.theme.accent === accent).length,
+      (count) => count > 0,
+    );
+    expect((await savedElementClip(page, mine.id)).transform.position.value).toEqual(moved);
+    expect(await previewHash(page, at)).not.toBe(pictureBefore);
+    // Following is no step of the history.
+    expect(await undoTipOf()).toBe(tip);
   });
 });
