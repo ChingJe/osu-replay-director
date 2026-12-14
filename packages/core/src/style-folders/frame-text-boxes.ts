@@ -48,7 +48,7 @@ const TOLERANCE = 0.5;
 const ROW_INSET = 0.15;
 /** The share of a text's height its box may stick out of what holds it: the font's box is taller than its glyphs. */
 const EDGE_INSET = 0.1;
-/** The least a text may be shrunk to (a share of its width); under it the check fails. */
+/** The least a text may be shrunk to (a share of its width); under it the check fails. The built-in styles' `READABLE_SHRINK` is kept equal to it. */
 const MIN_SHRINK = 0.55;
 /** A text shrunk to less than this is listed for a look. */
 const WATCH_SHRINK = 0.7;

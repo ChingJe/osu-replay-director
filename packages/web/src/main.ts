@@ -78,7 +78,8 @@ import { setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/screen/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/screen/library-types.ts';
-import { applyAppearance } from './ui/appearance.ts';
+import { SYSTEM_LIGHT_QUERY, applyAppearance, watchSystemScheme } from './ui/appearance.ts';
+import { notifyLookChange } from './ui/look-change.ts';
 import { BOOT_STEPS, finishBootAfterFirstFrame, setBootStep } from './boot-screen.ts';
 import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
 import { askAboutImports, noImportsRunning } from './close-imports.ts';
@@ -225,6 +226,27 @@ function applyMemoryLimit(performance: Prefs['performance']): void {
   setLibraryPictureLimitMb(performance.libraryPictureCacheMb);
 }
 
+/** The theme and the mode the page shows now, to tell a change of the colours from another one. */
+let shownLook = '';
+
+/**
+ * Puts the appearance on the page's root, tells the main process the colours the next start's
+ * loading page begins with, and has what is drawn by script in these colours drawn again when
+ * the theme or the mode shown changed.
+ */
+function applyLook(): void {
+  const mode = applyAppearance(document.documentElement, prefs.appearance);
+  reportBackground(
+    pageBackgroundRoot(document.documentElement),
+    mode,
+    prefs.appearance.mode === 'system',
+  );
+  const look = `${prefs.appearance.theme}/${mode}`;
+  if (look === shownLook) return;
+  shownLook = look;
+  notifyLookChange();
+}
+
 /** Remembers `next` and applies what the whole page follows: the theme, the shortcut keys and the memory limit. */
 function rememberPrefs(next: Prefs): void {
   const appearanceChanged = next.appearance !== prefs.appearance;
@@ -233,10 +255,7 @@ function rememberPrefs(next: Prefs): void {
   const performanceChanged = next.performance !== prefs.performance;
   prefs = next;
   if (performanceChanged) applyMemoryLimit(prefs.performance);
-  if (appearanceChanged) {
-    applyAppearance(document.documentElement, prefs.appearance);
-    reportBackground(pageBackgroundRoot(document.documentElement));
-  }
+  if (appearanceChanged) applyLook();
   if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
   if (keymapChanged) setTimelineKeymap(prefs.keymap);
   savePrefs(prefs);
@@ -374,8 +393,11 @@ async function start(): Promise<void> {
   prefs = loadPrefs();
   applyMemoryLimit(prefs.performance);
   // The stylesheets select on the root's appearance attributes; they are set before anything shows.
-  applyAppearance(document.documentElement, prefs.appearance);
-  reportBackground(pageBackgroundRoot(document.documentElement));
+  applyLook();
+  // With the System mode the page follows the system's light or dark setting as it changes.
+  watchSystemScheme(matchMedia(SYSTEM_LIGHT_QUERY), () => {
+    if (prefs.appearance.mode === 'system') applyLook();
+  });
   // The key handling and the shortcut lists follow the keys the user rebound.
   setShortcutOverrides(prefs.shortcuts);
   setTimelineKeymap(prefs.keymap);

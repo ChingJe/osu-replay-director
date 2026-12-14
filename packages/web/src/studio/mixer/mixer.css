@@ -31,14 +31,24 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  background: var(--color-border-subtle);
+  background: var(--color-mixer-ground);
 }
 .mx-master {
   flex: none;
   display: flex;
   gap: 1px;
   border-left: 1px solid var(--color-border);
-  background: var(--color-border-subtle);
+  background: var(--color-mixer-ground);
+}
+/* The light mode's strips are as light as the ground: a hairline at the right edge parts them. */
+:root[data-mode='light'] .mx-strip {
+  box-shadow: 1px 0 0 var(--color-border-subtle);
+}
+:root[data-mode='light'] .mx-strip[data-grouped] {
+  box-shadow:
+    inset 0 3px 0
+      hsl(var(--group-hue, 0) var(--group-strip-saturation) var(--group-strip-lightness)),
+    1px 0 0 var(--color-border-subtle);
 }
 
 .mx-strip {
@@ -58,7 +68,8 @@
   background: var(--color-surface-2);
 }
 .mx-strip[data-grouped] {
-  box-shadow: inset 0 3px 0 hsl(var(--group-hue, 0) 45% 50%);
+  box-shadow: inset 0 3px 0
+    hsl(var(--group-hue, 0) var(--group-strip-saturation) var(--group-strip-lightness));
 }
 .mx-strip--dim {
   opacity: 0.5;
@@ -143,14 +154,14 @@
   border-color: var(--color-border-strong);
 }
 .mx-ms--m.mx-ms--on {
-  background: #5a2f35;
+  background: var(--color-mute-on);
   border-color: var(--color-danger);
-  color: #ffd7db;
+  color: var(--color-mute-on-text);
 }
 .mx-ms--s.mx-ms--on {
-  background: #4d3f1c;
+  background: var(--color-solo-on);
   border-color: var(--color-warning);
-  color: #ffe6b3;
+  color: var(--color-solo-on-text);
 }
 .mx-fm {
   display: flex;
@@ -201,7 +212,7 @@
   box-sizing: border-box;
   border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: #0b0b0d;
+  background: var(--color-fader-track);
 }
 .mx-fader__marks {
   position: absolute;
@@ -241,7 +252,7 @@
   width: 10px;
   display: none;
   border-radius: 3px;
-  background: rgba(142, 154, 255, 0.3);
+  background: var(--color-fader-range);
 }
 .mx-fader--mixed .mx-fader__range {
   display: block;
@@ -253,10 +264,10 @@
   height: 12px;
   margin-top: -6px;
   box-sizing: border-box;
-  border: 1px solid #000;
+  border: var(--border-handle);
   border-radius: 2px;
-  background: #c8c8cf;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  background: var(--color-fader-cap);
+  box-shadow: var(--shadow-fader-cap);
 }
 .mx-fader__cap::after {
   content: '';
@@ -265,13 +276,13 @@
   right: 3px;
   top: 5px;
   height: 1px;
-  background: #1b1b1f;
+  background: var(--color-fader-cap-line);
 }
 .mx-fader:hover .mx-fader__cap {
-  background: #fff;
+  background: var(--color-handle-hover);
 }
 .mx-fader--mixed .mx-fader__cap {
-  background: #1b1b1f;
+  background: var(--color-fader-cap-line);
   border-color: var(--color-accent);
 }
 .mx-fader--mixed .mx-fader__cap::after {
@@ -282,7 +293,7 @@
   opacity: 0.4;
 }
 .mx-fader--off:hover .mx-fader__cap {
-  background: #c8c8cf;
+  background: var(--color-fader-cap);
 }
 .mx-fader--mini {
   width: 30px;
@@ -311,7 +322,7 @@
   flex: none;
   width: 8px;
   overflow: hidden;
-  background: #0b0b0d;
+  background: var(--color-fader-track);
   border: 1px solid var(--color-border);
   border-radius: 1px;
   box-sizing: border-box;
@@ -321,7 +332,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(to top, #7fdc8a 0 70%, #f2b84b 70% 90%, #ff6b78 90%);
+  background: var(--gradient-meter);
 }
 .mx-meter i {
   position: absolute;

@@ -79,41 +79,41 @@
 :root[data-theme='a'] .difficulty-row__strip .ring {
   width: 12px;
   height: 12px;
-  border: 3px solid rgba(0, 0, 0, 0.5);
+  border: var(--border-difficulty-ring-a);
   border-radius: 50%;
 }
 
 /* C: a letterboxed slate with a timecode and frame corners. */
 :root[data-theme='c'] .detail__head {
+  /* As wide as the panel also where the height is held back: the ratio would make it narrower. */
+  width: 100%;
   height: auto;
   aspect-ratio: 2.39 / 1;
   max-height: 36vh;
   padding: 0;
-  background: #000;
+  background: var(--color-stage);
 }
 
 :root[data-theme='c'] .detail__art,
 :root[data-theme='c'] .detail__shade {
-  inset: 7% 0;
+  inset: var(--detail-letterbox) 0;
 }
 
 :root[data-theme='c'] .detail__shade {
-  background:
-    linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent 55%),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 30%);
+  background: var(--gradient-detail-scrim-c);
 }
 
 :root[data-theme='c'] .detail__tcode {
   position: absolute;
   left: 30px;
-  top: calc(7% + 8px);
+  top: calc(var(--detail-letterbox) + 8px);
   z-index: 1;
   display: flex;
   gap: 10px;
   padding: 5px 8px;
   border-radius: 2px;
-  background: rgba(0, 0, 0, 0.62);
-  color: #ededf0;
+  background: var(--color-tcode-c);
+  color: var(--color-tcode-text-c);
   font-family: var(--font-mono);
   font-variant-ligatures: none;
   font-size: var(--text-xs);
@@ -122,7 +122,7 @@
 
 :root[data-theme='c'] .detail__tcode b {
   margin-right: 4px;
-  color: #93939d;
+  color: var(--color-tcode-label-c);
   font-weight: var(--weight-medium);
 }
 
@@ -130,7 +130,7 @@
   position: absolute;
   left: 30px;
   right: 30px;
-  bottom: calc(7% + 10px);
+  bottom: calc(var(--detail-letterbox) + 10px);
 }
 
 :root[data-theme='c'] .detail__meta,
@@ -139,7 +139,7 @@
 }
 
 :root[data-theme='c'] .detail__head-actions {
-  top: calc(7% + 8px);
+  top: calc(var(--detail-letterbox) + 8px);
 }
 
 :root[data-theme='c'] .detail__selected {

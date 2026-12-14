@@ -22,7 +22,7 @@
 }
 .playback[data-studio] > .playback-view {
   grid-area: view;
-  background: #000;
+  background: var(--color-stage);
 }
 .playback[data-studio] > .playback-bottom {
   grid-area: bottom;
@@ -147,7 +147,7 @@
   height: 32px;
   flex: none;
   padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-panel-head-line);
   background: var(--color-surface-1);
 }
 .studio-panel__title,
@@ -185,7 +185,7 @@
   min-width: 0;
   margin-bottom: -1px;
   padding: 0 2px;
-  border-right: 1px solid var(--color-border-subtle);
+  border-right: 1px solid var(--color-studio-edge);
   font-size: 9.5px;
   letter-spacing: 0;
 }
@@ -193,7 +193,7 @@
   border-right: 0;
 }
 .studio-lib .studio-tab:hover {
-  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+  background: var(--color-hover-layer);
   color: var(--color-text);
 }
 .studio-lib .studio-tab[aria-selected='true'] {
@@ -252,7 +252,7 @@
 .studio-addable:hover,
 .studio-layer:hover,
 .studio-style:hover {
-  background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
+  background: var(--color-hover-layer);
 }
 .studio-layout-preset[aria-pressed='true'],
 .studio-addable[data-selected='true'],

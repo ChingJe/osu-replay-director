@@ -15,6 +15,12 @@ export function isWindowBackground(value: unknown): value is string {
   return typeof value === 'string' && WINDOW_BACKGROUND.test(value);
 }
 
+/** The colours of one look of the page: its background and, when it is not the default one, the text colour on it (`#rrggbb`). */
+export interface WindowLook {
+  color: string;
+  text?: string;
+}
+
 export interface WindowChannels {
   /** Whether the app's window is full screen (F11, or the player's fullscreen button). */
   'window.isFullScreen': { request: EmptyRequest; response: boolean };
@@ -25,11 +31,17 @@ export interface WindowChannels {
    */
   'window.setFullScreen': { request: { on: boolean }; response: null };
   /**
-   * The page's background colour (`#rrggbb`) under the theme in use. The main process keeps it for
-   * the next start, whose window and loading page show it before the page has read its settings,
-   * and sets the open window's background to it.
+   * The page's background colour (`#rrggbb`) under the theme and mode in use, and the colour of
+   * the text on it (`text`, also `#rrggbb`; the loading page's own grey when left out). The main
+   * process keeps them for the next start, whose window and loading page show them before the
+   * page has read its settings, and sets the open window's background to the colour. Under the
+   * System mode the page also gives both looks (`system`): the next start shows the one that
+   * matches the system's setting then, which may have changed while the app was closed.
    */
-  'window.setBackground': { request: { color: string }; response: null };
+  'window.setBackground': {
+    request: { color: string; text?: string; system?: { dark: WindowLook; light: WindowLook } };
+    response: null;
+  };
   /**
    * The page's answer to `window.closeRequested` (or, with `ready`, that it listens for it, which
    * it says each time it loads: before that the window closes without asking): `close` (what it holds is written, or the user

@@ -22,6 +22,13 @@ const SHADOW_DISTANCE = 2;
  */
 export const ONE_LINE_FLOOR = 0.7;
 
+/**
+ * The least a count of key presses is shrunk to before what is beside it gives way: the least
+ * share the text box checks accept, so that it stays readable. Keep it equal to `MIN_SHRINK` of
+ * the text box checks.
+ */
+export const READABLE_SHRINK = 0.55;
+
 /** The `fitSpacing` of a text that keeps the room it has at a letter spacing of `em` em. */
 export function fitSpacingIn(em: number): string {
   return `${em}em`;
@@ -36,7 +43,7 @@ export const STANDALONE_FIT_SPACING = 0.08;
 /**
  * The properties of a text that fits one line in `room` (px): shrunk evenly down to `floor`,
  * and, where it is still too wide, cut and ended with an ellipsis. For titles, versions and
- * the like; a player's name is never cut, it is squeezed in width only.
+ * the like; a player's name is never cut, it is made smaller to fit.
  */
 export function oneLine(
   room: number | string,

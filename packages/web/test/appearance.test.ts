@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  SYSTEM_LIGHT_QUERY,
   applyAppearance,
   currentBackdrop,
+  shownMode,
+  systemPrefersLight,
+  watchSystemScheme,
   withBackdrop,
   withDefaultBackdrop,
   withThemeLayout,
@@ -27,6 +31,7 @@ describe('applyAppearance', () => {
     applyAppearance(root, DEFAULT_APPEARANCE);
     expect(Object.fromEntries(root.attributes)).toEqual({
       'data-theme': 'c',
+      'data-mode': 'dark',
       'data-list-style': 'banners',
       'data-detail-side': 'left',
       'data-arc': 'on',
@@ -47,6 +52,7 @@ describe('applyAppearance', () => {
     applyAppearance(root, appearance);
     expect(Object.fromEntries(root.attributes)).toEqual({
       'data-theme': 'b',
+      'data-mode': 'dark',
       'data-list-style': 'grid',
       'data-detail-side': 'right',
       'data-arc': 'off',
@@ -54,6 +60,55 @@ describe('applyAppearance', () => {
     expect(root.properties.get('--backdrop-dim')).toBe('0');
     applyAppearance(root, { ...appearance, theme: 'a' });
     expect(root.properties.get('--backdrop-dim')).toBe('0.25');
+  });
+});
+
+describe('the mode', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is shown as chosen, and System as the system asks', () => {
+    const root = fakeRoot();
+    expect(applyAppearance(root, { ...DEFAULT_APPEARANCE, mode: 'light' }, false)).toBe('light');
+    expect(root.attributes.get('data-mode')).toBe('light');
+    expect(applyAppearance(root, { ...DEFAULT_APPEARANCE, mode: 'dark' }, true)).toBe('dark');
+    expect(root.attributes.get('data-mode')).toBe('dark');
+    for (const [prefersLight, shown] of [
+      [true, 'light'],
+      [false, 'dark'],
+    ] as const) {
+      applyAppearance(root, { ...DEFAULT_APPEARANCE, mode: 'system' }, prefersLight);
+      expect(root.attributes.get('data-mode')).toBe(shown);
+      expect(shownMode('system', prefersLight)).toBe(shown);
+    }
+  });
+
+  it('asks the system by the media query, and is dark where it cannot be asked', () => {
+    const asked: string[] = [];
+    vi.stubGlobal('matchMedia', (query: string) => {
+      asked.push(query);
+      return { matches: true };
+    });
+    expect(systemPrefersLight()).toBe(true);
+    expect(asked).toEqual([SYSTEM_LIGHT_QUERY]);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(systemPrefersLight()).toBe(false);
+    vi.stubGlobal('matchMedia', undefined);
+    expect(systemPrefersLight()).toBe(false);
+  });
+
+  it('follows the system as it changes, until it is stopped', () => {
+    const listeners = new Set<() => void>();
+    const query = {
+      addEventListener: (_type: 'change', listener: () => void) => void listeners.add(listener),
+      removeEventListener: (_type: 'change', listener: () => void) =>
+        void listeners.delete(listener),
+    };
+    const changed = vi.fn();
+    const stop = watchSystemScheme(query, changed);
+    for (const listener of listeners) listener();
+    expect(changed).toHaveBeenCalledTimes(1);
+    stop();
+    expect(listeners.size).toBe(0);
   });
 });
 

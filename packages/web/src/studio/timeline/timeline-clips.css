@@ -134,31 +134,31 @@
 }
 .tl-clip--game {
   --clip: var(--color-group-gameplay);
-  --clip-fill: #26292b;
+  --clip-fill: var(--color-clip-game);
 }
 .tl-clip--bg {
   --clip: var(--color-group-background);
-  --clip-fill: #2a2533;
+  --clip-fill: var(--color-clip-bg);
 }
 .tl-clip--storyboard {
   --clip: var(--color-group-storyboard);
-  --clip-fill: #2d261f;
+  --clip-fill: var(--color-clip-storyboard);
 }
 .tl-clip--scene {
   --clip: var(--color-group-scene);
-  --clip-fill: #2a2822;
+  --clip-fill: var(--color-clip-scene);
 }
 .tl-clip--fail {
   --clip: var(--color-judge-miss);
-  --clip-fill: #2c2023;
+  --clip-fill: var(--color-clip-fail);
 }
 .tl-clip--element {
   --clip: var(--color-accent);
-  --clip-fill: #232738;
+  --clip-fill: var(--color-clip-element);
 }
 .tl-clip--media {
   --clip: var(--color-success);
-  --clip-fill: #1f2d27;
+  --clip-fill: var(--color-clip-media);
 }
 .tl-clip[data-disabled='true'] {
   opacity: 0.4;
@@ -169,13 +169,15 @@
 /* Selected: a 2px accent frame and a lighter fill (what the inspector and the monitor act on). */
 .tl-clip[aria-selected='true'] {
   box-shadow: inset 0 0 0 2px var(--color-accent);
-  background: color-mix(in srgb, var(--clip-fill, var(--color-surface-4)) 84%, white 16%);
-  color: #fff;
+  background: color-mix(
+    in srgb,
+    var(--clip-fill, var(--color-surface-4)) 84%,
+    var(--color-clip-selected-tint) 16%
+  );
+  color: var(--color-clip-selected-text);
 }
 .tl-clip[data-moving='true'] {
-  box-shadow:
-    inset 0 0 0 2px var(--color-accent),
-    0 0 0 1px #000;
+  box-shadow: var(--shadow-clip-moving);
   cursor: grabbing;
 }
 /* Linked: a chain before the name. A link acts on the timeline's edits, not on the selection. */
@@ -207,12 +209,8 @@
   top: 0;
   bottom: 0;
   z-index: 1;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 5px,
-    rgba(255, 255, 255, 0.16) 5px 6px
-  );
-  border-left: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--gradient-spent);
+  border-left: var(--border-spent);
   pointer-events: none;
 }
 /* The part of an element clip where its element cannot be seen (the game does not show it then): dimmed. */
@@ -221,7 +219,7 @@
   top: 0;
   bottom: 0;
   z-index: 1;
-  background: color-mix(in srgb, var(--color-surface-1, #14161a) 62%, transparent);
+  background: color-mix(in srgb, var(--color-surface-1) 62%, transparent);
   pointer-events: none;
 }
 /* A selected card clip: a thin line where all the style's enter animations have finished. */
@@ -235,27 +233,19 @@
 }
 /* A clip whose linked file is not the file that was linked: amber stripes, until the user decides. */
 .tl-clip[data-offline='changed'] {
-  --clip: var(--color-warning, #f2b84b);
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(242, 184, 75, 0.28) 0 6px,
-    rgba(242, 184, 75, 0.1) 6px 12px
-  );
+  --clip: var(--color-warning);
+  background: var(--gradient-clip-changed);
 }
 .tl-clip[data-offline='changed'] .tl-clip__name {
-  color: var(--color-warning, #f2b84b);
+  color: var(--color-warning);
 }
 /* A clip whose file is missing: red, with red stripes over the whole clip. */
 .tl-clip[data-offline='true'] {
-  --clip: var(--color-danger, #e5484d);
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(229, 72, 77, 0.28) 0 6px,
-    rgba(229, 72, 77, 0.1) 6px 12px
-  );
+  --clip: var(--color-danger);
+  background: var(--gradient-clip-offline);
 }
 .tl-clip[data-offline='true'] .tl-clip__name {
-  color: var(--color-danger, #e5484d);
+  color: var(--color-danger);
 }
 .tl-clip__label {
   display: flex;
@@ -296,7 +286,7 @@
   right: 0;
 }
 .tl-edge:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--color-edge-hover);
 }
 /* A transition: a block over its window on the track's lane; stripes where a frame is held. */
 .tl-transition {
@@ -314,8 +304,8 @@
   cursor: pointer;
 }
 .tl-transition--dip {
-  --tr: #d7dae0;
-  background: rgba(0, 0, 0, 0.6);
+  --tr: var(--color-transition-dip-edge);
+  background: var(--color-transition-dip);
 }
 .tl-transition[data-plays='false'] {
   opacity: 0.4;
@@ -348,11 +338,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 3px,
-    rgba(255, 255, 255, 0.35) 3px 4px
-  );
+  background: var(--gradient-transition-held);
   pointer-events: none;
 }
 /* The edge of a block that changes its length (the one away from the cut). */
@@ -420,7 +406,7 @@
   padding: 4px 8px;
   border: 1px solid var(--color-accent-border, var(--color-accent));
   border-radius: 4px;
-  background: var(--color-surface-4);
+  background: var(--color-floating);
   color: var(--color-text-2);
   font-size: 11px;
   line-height: 18px;
@@ -435,11 +421,7 @@
   position: absolute;
   top: 3px;
   bottom: 3px;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 4px,
-    rgba(255, 255, 255, 0.05) 4px 5px
-  );
+  background: var(--gradient-gap);
   border-radius: 2px;
   cursor: pointer;
 }
@@ -473,9 +455,7 @@
 }
 .tl-gspan[data-moving='true'] {
   border-color: transparent;
-  box-shadow:
-    inset 0 0 0 2px var(--color-accent),
-    0 0 0 1px #000;
+  box-shadow: var(--shadow-clip-moving);
   cursor: grabbing;
 }
 .tl-gspan__bars {
@@ -506,11 +486,7 @@
   position: absolute;
   top: 2px;
   bottom: 2px;
-  background: repeating-linear-gradient(
-    135deg,
-    transparent 0 3px,
-    rgba(255, 255, 255, 0.25) 3px 4px
-  );
+  background: var(--gradient-hold);
   pointer-events: none;
 }
 .tl-chip {

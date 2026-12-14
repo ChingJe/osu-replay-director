@@ -149,12 +149,12 @@
   font-variant-ligatures: none;
 }
 .studio-transition__tag[data-kind='crossDissolve'] {
-  background: color-mix(in srgb, var(--color-accent) 42%, #15161a);
+  background: var(--color-transition-dissolve);
   border-color: var(--color-accent);
 }
 .studio-transition__tag[data-kind='dipToBlack'] {
-  background: #000;
-  border-color: #d7dae0;
+  background: var(--color-stage);
+  border-color: var(--color-transition-dip-edge);
 }
 .studio-transition__use {
   color: var(--color-text-3);
@@ -214,8 +214,8 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: #15161a;
-  color: #fff;
+  background: var(--color-studio-thumb);
+  color: var(--color-on-picture);
   font: var(--weight-semibold) 12px/1 var(--font-ui);
   white-space: nowrap;
 }
@@ -223,19 +223,19 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-mini-edge);
   border-radius: 2px;
-  background: #000;
+  background: var(--color-mini-frame);
 }
 .studio-mini i {
   position: absolute;
   border-radius: 1px;
 }
 .studio-mini__playfield {
-  border: 1px solid #2a2c33;
-  background: #0d0e12;
+  border: var(--border-mini-playfield);
+  background: var(--color-mini-playfield);
 }
 .studio-mini__element {
-  background: var(--color-accent);
+  background: var(--color-mini-element);
   opacity: 0.75;
 }

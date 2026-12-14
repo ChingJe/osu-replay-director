@@ -1,5 +1,6 @@
 /**
- * The interface's appearance as the prefs remember it: the theme, the layout options (list
+ * The interface's appearance as the prefs remember it: the theme, the mode (dark, light or the
+ * system's), the layout options (list
  * style, detail panel side, banner arc) and the page background's blur and dim per theme, their
  * defaults, and how they are read back from storage. What each choice looks like, and the
  * contract with the stylesheets, is in `ui/themes.ts`.
@@ -10,6 +11,15 @@ import { optionOr } from './stored-values.ts';
 export const THEME_IDS = ['a', 'b', 'c'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 const DEFAULT_THEME: ThemeId = 'c';
+
+/**
+ * Light or dark colours, chosen apart from the theme: each theme has both sets. `system` follows
+ * the operating system's setting and is resolved to one of the other two before it reaches the
+ * stylesheets.
+ */
+export const MODES = ['dark', 'light', 'system'] as const;
+export type Mode = (typeof MODES)[number];
+const DEFAULT_MODE: Mode = 'dark';
 
 export const LIST_STYLES = ['rows', 'banners', 'grid'] as const;
 export type ListStyle = (typeof LIST_STYLES)[number];
@@ -22,6 +32,8 @@ const DEFAULT_DETAIL_SIDE: DetailSide = 'left';
 /** The root attributes that carry the choices (see the contract above). */
 export const APPEARANCE_ATTRIBUTES = Object.freeze({
   theme: 'data-theme',
+  /** `dark` or `light`: `system` is resolved (see `shownMode` in `ui/appearance.ts`). */
+  mode: 'data-mode',
   listStyle: 'data-list-style',
   detailSide: 'data-detail-side',
   arc: 'data-arc',
@@ -53,6 +65,7 @@ export const DEFAULT_BACKDROP: Readonly<Record<ThemeId, BackdropSettings>> = Obj
 /** The look and layout the user chose; stored in the prefs. */
 export interface AppearanceSettings {
   readonly theme: ThemeId;
+  readonly mode: Mode;
   readonly listStyle: ListStyle;
   readonly detailSide: DetailSide;
   /**
@@ -66,6 +79,7 @@ export interface AppearanceSettings {
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = Object.freeze({
   theme: DEFAULT_THEME,
+  mode: DEFAULT_MODE,
   listStyle: DEFAULT_LIST_STYLE,
   detailSide: DEFAULT_DETAIL_SIDE,
   arc: true,
@@ -102,6 +116,7 @@ export function parseAppearance(value: unknown): AppearanceSettings {
   }
   return {
     theme: optionOr(THEME_IDS, source.theme, DEFAULT_APPEARANCE.theme),
+    mode: optionOr(MODES, source.mode, DEFAULT_APPEARANCE.mode),
     listStyle: optionOr(LIST_STYLES, source.listStyle, DEFAULT_APPEARANCE.listStyle),
     detailSide: optionOr(DETAIL_SIDES, source.detailSide, DEFAULT_APPEARANCE.detailSide),
     arc: typeof source.arc === 'boolean' ? source.arc : DEFAULT_APPEARANCE.arc,

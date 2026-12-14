@@ -43,18 +43,18 @@ follow-last | pessimistic | 6335efd7b335128f
 follow-short | default | a42348ad10f66de6
 follow-short | real fonts | 85b9e75724e743ea
 follow-short | pessimistic | ef8e60f1c03a52ae
-extreme-long-latin | default | b12445c9ab2e5848
-extreme-long-latin | real fonts | 390c0197960cadfd
-extreme-long-latin | pessimistic | 8dd352171425e112
-extreme-narrow | default | 86972886f48850bd
-extreme-narrow | real fonts | 4f44e609ebec0e55
-extreme-narrow | pessimistic | 21011eca40929e86
+extreme-long-latin | default | 21ae9afa93b23d87
+extreme-long-latin | real fonts | 43aa5e1053e36955
+extreme-long-latin | pessimistic | 7a24078354701f75
+extreme-narrow | default | bf1d344145ab6883
+extreme-narrow | real fonts | 610d9899c0e81e6a
+extreme-narrow | pessimistic | 133080549231a276
 extreme-cjk | default | e665d51e5af3cb59
 extreme-cjk | real fonts | e361acb6b29531c5
-extreme-cjk | pessimistic | bc4b8d57a14d0b0a
-extreme-big-numbers | default | 14303d72be80413c
-extreme-big-numbers | real fonts | 5b5419d725b56032
-extreme-big-numbers | pessimistic | b80ff4585756ceb3
+extreme-cjk | pessimistic | 93a9747f5eb29e6c
+extreme-big-numbers | default | d9a26c63d43105ba
+extreme-big-numbers | real fonts | ae3bb4531461a52a
+extreme-big-numbers | pessimistic | 70518dba25534c25
 extreme-heavy-mods | default | c7937d6c00c7c515
 extreme-heavy-mods | real fonts | 916107424346d1fd
 extreme-heavy-mods | pessimistic | 1703e8c45d387b6d
@@ -79,9 +79,9 @@ extreme-board-tied | pessimistic | b49dfd4fc44200a8
 extreme-board-one-row | default | fa8a399cb06a99d9
 extreme-board-one-row | real fonts | 6c242d8cb7107101
 extreme-board-one-row | pessimistic | 4ec0b4eb613be9a4
-extreme-board-wide-rows | default | 14303d72be80413c
-extreme-board-wide-rows | real fonts | 5b5419d725b56032
-extreme-board-wide-rows | pessimistic | b80ff4585756ceb3
+extreme-board-wide-rows | default | d9a26c63d43105ba
+extreme-board-wide-rows | real fonts | ae3bb4531461a52a
+extreme-board-wide-rows | pessimistic | 70518dba25534c25
 extreme-perfect | default | 039f5f7775f7a8d7
 extreme-perfect | real fonts | 71fff31411bab24b
 extreme-perfect | pessimistic | b13e561c66679727

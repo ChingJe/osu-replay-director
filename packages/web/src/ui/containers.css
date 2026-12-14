@@ -141,6 +141,7 @@
   cursor: pointer;
 }
 .timeline__density {
+  color: var(--color-timeline-density);
   border-radius: inherit;
 }
 .timeline__density {
@@ -289,6 +290,13 @@
   background: color-mix(in srgb, var(--sc) 9%, transparent);
   border: 1px solid color-mix(in srgb, var(--sc) 38%, transparent);
 }
+/* On a cover (always dark) the light mode puts a shade under the tag; the dark mode keeps the tint above. */
+:root[data-mode='light']:is([data-list-style='banners'], [data-list-style='grid'])
+  .library-set__in
+  .src,
+:root[data-mode='light']:not([data-theme='a']) .detail__head .src {
+  background: var(--color-src-cover-fill);
+}
 .src .icon {
   width: 11px;
   height: 11px;
@@ -364,7 +372,7 @@
   position: relative;
   height: 4px;
   border-radius: 2px;
-  background: #2f3542;
+  background: var(--color-progress-track);
   overflow: hidden;
 }
 .progress > i {

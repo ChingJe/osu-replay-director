@@ -31,8 +31,13 @@ export const COMBO_SMALL = builtinManifest({
   vars: { shadow: SHADOW_COLOUR_WITHOUT_GROW, grow: FREE_TEXT_VARS.grow },
   root: [
     {
+      // A line wider than the box (a long combo in a big size) is drawn smaller as a whole, about
+      // its left end and its middle, so that the label after the number stays inside.
       type: 'group',
       id: 'line',
+      hug: true,
+      origin: [0, '50%'],
+      fitWidth: 'box.width',
       layout: { direction: 'row', gap: 8 },
       children: [
         {

@@ -45,12 +45,6 @@ export const MODS_TEXT_FLOOR = 0.56;
 export const ROW_MODS_SHOWN = "var(--showMods) and item.mods != ''";
 
 /**
- * A name as the classic rows wrote it before they ended it before the value: cut at 14
- * characters. They still write it so with the mods hidden.
- */
-export const SHORT_NAME = '{ellipsis(item.name, 14)}';
-
-/**
  * A name as the rows write it. Usernames have at most 15 characters and are fitted by width (see
  * `nameFit`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
  */

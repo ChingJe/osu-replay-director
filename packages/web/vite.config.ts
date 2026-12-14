@@ -5,6 +5,9 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { TEST_HOOKS_MARKER, testHooksRequested } from '../../scripts/test-hooks-marker.mjs';
 
+/** The CSS target of the build (see `build.cssTarget` below): a Chromium that has `light-dark()`. */
+const LIGHT_DARK_CSS_TARGET = 'chrome123';
+
 // Port of the Vite dev server; the desktop dev script reads the same variable.
 const webPort = Number(process.env.ORD_WEB_PORT) || 5173;
 
@@ -193,6 +196,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // The app runs in the Chromium of Electron only. The default target would have the CSS
+    // minifier rewrite `light-dark()`, which the stylesheets use for the two modes, into a form
+    // that resolves where a token is declared instead of where it is used: the dark regions
+    // would show the light colours. 123 is the first Chromium that has it.
+    cssTarget: LIGHT_DARK_CSS_TARGET,
     // PixiJS alone is larger than the default warning threshold.
     chunkSizeWarningLimit: 2000,
     rolldownOptions: { input: pages },

@@ -25,9 +25,6 @@ const SCORE_RUNS_IN =
 const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
 
-const SMALL_LABEL_OUT =
-  'The label beside the combo is wider than the box of the small text when it is drawn with wide letters; the combo of an extreme play is as wide as the box and the label has nowhere to go.';
-
 export const ALLOWED: readonly Allowed[] = [
   ...['avatar', 'card'].map((look): Allowed => ({
     pack: `builtin:leaderboard.${look}`,
@@ -38,14 +35,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'A score of ten digits is drawn at about a third of the room of the row, so that a name of the widest letters has room beside it. The pessimistic measurer draws the thousands separators as wide as digits, so the score is wider than the shipped fonts make it, and the squeeze is under the least a text is shrunk to there; with the real fonts it is above it.',
   })),
-  {
-    pack: 'builtin:combo.small',
-    rule: 'outside-pack',
-    a: 'label-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: SMALL_LABEL_OUT,
-  },
   {
     pack: 'builtin:mapInfo.broadcast',
     rule: 'same-row',

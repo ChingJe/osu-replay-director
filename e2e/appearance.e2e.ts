@@ -5,6 +5,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { hexOf, tokenColour } from './colours.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -70,7 +71,7 @@ describe('the appearance', () => {
       arc: 'on',
       dim: '0.62',
     });
-    expect(await token('--color-bg')).toBe('#0c0c0e');
+    expect(hexOf(await tokenColour(page, '--color-bg'))).toBe('#0c0c0e');
     expect(await token('--font-display')).toMatch(/^["']Saira Semi Condensed["']/);
   });
 
@@ -185,7 +186,7 @@ describe('the appearance', () => {
       arc: 'on',
       dim: '0.62',
     });
-    expect(await token('--color-bg')).toBe('#0c0c0e');
+    expect(hexOf(await tokenColour(page, '--color-bg'))).toBe('#0c0c0e');
   });
 
   it('logs no errors', () => {

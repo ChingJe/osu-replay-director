@@ -84,7 +84,8 @@ export class WaveLayer {
     const from = Math.max(0, Math.floor((span.start - clip.start) * pxPerMs));
     const to = Math.min(Math.ceil(length * pxPerMs), Math.ceil((span.end - clip.start) * pxPerMs));
     const columns = Math.max(0, to - from);
-    const shown = JSON.stringify([clip, clockRate, pxPerMs, from, columns, length]);
+    const colour = getComputedStyle(canvas).color;
+    const shown = JSON.stringify([clip, clockRate, pxPerMs, from, columns, length, colour]);
     const before = this.drawn.get(canvas);
     if (
       reuse &&
@@ -111,7 +112,7 @@ export class WaveLayer {
       points: clip.volume,
       relOf: (at) => relOfPoint(clip, at, clockRate),
     });
-    drawWave(canvas, heights, getComputedStyle(canvas).color);
+    drawWave(canvas, heights, colour);
     this.drawn.set(canvas, { answer, shown });
     // A count for the end-to-end tests; test builds only.
     if (__ORD_TEST_HOOKS__) {

@@ -3,6 +3,7 @@ import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from '../src/prefs/library-prefs.ts';
 import { normalizeAutoMods } from '../src/library/auto-mods.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
+import { changedHalves, joinPrefs } from '../src/prefs/prefs-split.ts';
 import { DEFAULT_APPEARANCE, parseAppearance } from '../src/prefs/appearance-prefs.ts';
 
 const MD5 = '0123456789abcdef'.repeat(2);
@@ -133,6 +134,7 @@ describe('appearance prefs', () => {
       }),
     ).toEqual({
       theme: 'a',
+      mode: 'dark',
       listStyle: 'banners',
       detailSide: 'left',
       arc: false,
@@ -144,6 +146,27 @@ describe('appearance prefs', () => {
     });
   });
 
+  it('keep the light and system modes, and read a file without one as dark', () => {
+    expect(parseAppearance({ mode: 'light' }).mode).toBe('light');
+    expect(parseAppearance({ mode: 'system' }).mode).toBe('system');
+    expect(parseAppearance({ theme: 'b' }).mode).toBe('dark');
+    expect(parsePrefs({ appearance: { theme: 'a', listStyle: 'rows' } }).appearance.mode).toBe(
+      'dark',
+    );
+  });
+
+  it('store the mode with the portable half, and only once it is changed', () => {
+    expect(changedHalves(DEFAULT_PREFS).portable).not.toHaveProperty('appearance');
+    const light = {
+      ...DEFAULT_PREFS,
+      appearance: { ...DEFAULT_PREFS.appearance, mode: 'light' as const },
+    };
+    const { portable, machine } = changedHalves(light);
+    expect(portable).toEqual({ appearance: { mode: 'light' } });
+    expect(machine).not.toHaveProperty('appearance');
+    expect(parsePrefs(joinPrefs(portable, machine)).appearance.mode).toBe('light');
+  });
+
   it('keep a saved choice that differs from the defaults', () => {
     expect(
       parseAppearance({ theme: 'b', listStyle: 'rows', detailSide: 'right', arc: true }),
@@ -152,7 +175,13 @@ describe('appearance prefs', () => {
 
   it('default unknown or malformed values', () => {
     expect(
-      parseAppearance({ theme: 'base', listStyle: 'list', detailSide: 'top', arc: 'yes' }),
+      parseAppearance({
+        theme: 'base',
+        mode: 'dim',
+        listStyle: 'list',
+        detailSide: 'top',
+        arc: 'yes',
+      }),
     ).toEqual(DEFAULT_APPEARANCE);
     for (const value of [undefined, null, 'c', 1, []]) {
       expect(parseAppearance(value)).toEqual(DEFAULT_APPEARANCE);

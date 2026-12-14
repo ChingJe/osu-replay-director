@@ -10,19 +10,12 @@ import {
   THEME_IDS,
 } from '../src/prefs/appearance-prefs.ts';
 import type { BackdropSettings } from '../src/prefs/appearance-prefs.ts';
-import tokensCss from '../src/ui/tokens.css?raw';
 
 describe('theme contract', () => {
   it('names each token once', () => {
     const names = THEME_TOKENS.map((token) => token.name);
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^--[a-z0-9-]+$/);
-  });
-
-  it('lists as existing only tokens that tokens.css defines', () => {
-    for (const token of THEME_TOKENS) {
-      if (token.kind === 'existing') expect(tokensCss, token.name).toContain(`${token.name}:`);
-    }
   });
 
   it('gives every theme a backdrop within the limits', () => {

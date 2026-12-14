@@ -143,8 +143,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'Changes the look of the whole interface: Lazer is close to osu!lazer, Tool is a calm tool, Monitor (the default) looks like a director’s monitor. Videos are not affected.',
       '“Use the theme’s layout” also sets the list style and side of the detail panel the theme was designed with.',
+      'Mode chooses dark, light, or whatever your computer is set to (System, which follows it while the app is open). The video, the thumbnail canvas and covers with text on them stay dark in every mode.',
     ],
-    ['theme', 'look', 'colours', 'appearance'],
+    ['theme', 'look', 'colours', 'appearance', 'mode', 'dark', 'light', 'system'],
   ),
   topic(
     'settings-start-layout-preset',

@@ -3,9 +3,12 @@
 /** Red, green and blue 0–255 and alpha 0–1. */
 export type Rgba = readonly [number, number, number, number];
 
-/** Parses `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(...)` and `rgba(...)` (comma or space syntax). */
+/** Parses `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(...)`, `rgba(...)` (comma or space syntax), `white`, `black` and `transparent`. */
 export function parseColour(text: string): Rgba {
   const value = text.trim().toLowerCase();
+  if (value === 'white') return [255, 255, 255, 1];
+  if (value === 'black') return [0, 0, 0, 1];
+  if (value === 'transparent') return [0, 0, 0, 0];
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(value);
   if (hex) {
     let digits = hex[1]!;

@@ -6,45 +6,51 @@
  */
 
 /*
- * Theme B (the default): a tool look made richer. The surfaces are a step lighter than the
- * fallbacks to separate them, panels are translucent glass over the page background, titles
- * use a display face, and transitions ease out with a long tail.
+ * Theme B: a tool look made richer. The surfaces are a step lighter than theme C's to separate
+ * them, panels are translucent glass over the page background, titles use a display face, and
+ * transitions ease out with a long tail. Its block also serves a root without data-theme (under
+ * the loading cover, or after a failed start), at no specificity so that the reduced-motion rule
+ * in tokens.css still wins there.
  */
+:where(:root:not([data-theme])),
 :root[data-theme='b'] {
-  --color-bg: #0d1016;
-  --color-field: #11141b;
-  --color-surface-1: #151922;
-  --color-surface-2: #1c212c;
-  --color-surface-3: #252b38;
-  --color-surface-4: #2c3342;
-  --color-border-subtle: #262c39;
-  --color-border: #323a4a;
-  --color-border-strong: #434c5f;
-  --color-text: #e8ebf2;
-  --color-text-2: #adb4c3;
-  --color-text-3: #959db0;
-  --color-accent: #8e9aff;
-  --color-accent-hover: #a9b2ff;
-  --color-accent-fill: #4e5ce0;
-  --color-accent-fill-hover: #5b69ea;
-  --color-accent-fill-active: #4451c9;
-  --color-accent-soft: rgba(142, 154, 255, 0.14);
-  --color-accent-soft-hover: rgba(142, 154, 255, 0.22);
-  --color-accent-border: rgba(142, 154, 255, 0.55);
-  --color-focus: #a9b2ff;
-  --focus-ring: 0 0 0 3px rgba(142, 154, 255, 0.28);
-  --color-timeline-track: #161a22;
-  --color-timeline-played: rgba(142, 154, 255, 0.1);
+  --color-bg: light-dark(#eef0f3, #0d1016);
+  --color-field: light-dark(#f3f4f7, #11141b);
+  --color-surface-1: light-dark(#f7f8fa, #151922);
+  --color-surface-2: light-dark(#ffffff, #1c212c);
+  --color-surface-3: light-dark(#eceef2, #252b38);
+  --color-surface-4: light-dark(#e2e5eb, #2c3342);
+  --color-floating: light-dark(#ffffff, #2c3342);
+  --color-border-subtle: light-dark(#e0e3e9, #262c39);
+  --color-border: light-dark(#cdd1d9, #323a4a);
+  --color-border-strong: light-dark(#b1b7c3, #434c5f);
+  --color-text: light-dark(#151922, #e8ebf2);
+  --color-text-2: light-dark(#424959, #adb4c3);
+  --color-text-3: light-dark(#575f70, #959db0);
+  --color-accent: light-dark(#3f4dc8, #8e9aff);
+  --color-accent-hover: light-dark(#3340b0, #a9b2ff);
+  --color-accent-fill: light-dark(#4b59dc, #4e5ce0);
+  --color-accent-fill-hover: light-dark(#4250cc, #5b69ea);
+  --color-accent-fill-active: light-dark(#3a47b8, #4451c9);
+  --color-accent-soft: light-dark(rgba(75, 89, 220, 0.1), rgba(142, 154, 255, 0.14));
+  --color-accent-soft-hover: light-dark(rgba(75, 89, 220, 0.16), rgba(142, 154, 255, 0.22));
+  --color-accent-border: light-dark(rgba(75, 89, 220, 0.55), rgba(142, 154, 255, 0.55));
+  --color-focus: light-dark(#4b59dc, #a9b2ff);
+  --focus-ring: 0 0 0 3px light-dark(rgba(75, 89, 220, 0.25), rgba(142, 154, 255, 0.28));
+  --color-timeline-track: light-dark(#f0f1f4, #161a22);
+  --color-timeline-played: light-dark(rgba(75, 89, 220, 0.08), rgba(142, 154, 255, 0.1));
   --radius-control: 6px;
   --radius-panel: 8px;
   --shear: 0deg;
   --font-display: 'Outfit', var(--font-ui);
-  --color-glass: rgba(21, 25, 34, 0.9);
-  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+  --color-glass: light-dark(rgba(250, 251, 252, 0.9), rgba(21, 25, 34, 0.9));
+  --shadow-panel:
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.04)),
+    0 10px 28px -14px light-dark(rgba(20, 24, 36, 0.3), rgba(0, 0, 0, 0.7));
   --color-row: transparent;
   --color-selection: var(--color-accent-soft);
-  --selection-ring: 0 0 0 2px var(--color-accent);
-  --color-hover-layer: rgba(255, 255, 255, 0.06);
+  --selection-ring: 0 0 0 2px light-dark(var(--color-accent-fill), var(--color-accent));
+  --color-hover-layer: light-dark(rgba(20, 24, 34, 0.045), rgba(255, 255, 255, 0.06));
   --hover-blend: normal;
   --duration-hover-in: 120ms;
   --duration-hover-out: 400ms;
@@ -61,41 +67,50 @@
  * background, buttons and rows are sheared, and the selection glows.
  */
 :root[data-theme='a'] {
-  --color-bg: #17181c; /* hsl(230 10% 10%) */
-  --color-field: #1c1d22; /* 12% */
-  --color-surface-1: #22242a; /* 15% */
-  --color-surface-2: #2e3038; /* 20% */
-  --color-surface-3: #393b46; /* 25% */
-  --color-surface-4: #454754; /* 30% */
-  --color-border-subtle: #292c3d; /* hsl(230 20% 20%) */
-  --color-border: #3d425c; /* 30% */
-  --color-border-strong: #4e5474; /* 38% */
-  --color-text: #ffffff;
-  --color-text-2: #dbdff0; /* hsl(230 40% 90%) */
-  --color-text-3: #b0b8dd; /* hsl(230 40% 78%) */
-  --color-accent: #a8b7ff; /* hsl(230 100% 83%) */
-  --color-accent-hover: #c2ccff; /* 88% */
+  --color-bg: light-dark(#eceef4, #17181c); /* hsl(230 10% 10%) */
+  --color-field: light-dark(#eef0f6, #1c1d22); /* 12% */
+  --color-surface-1: light-dark(#f5f6fa, #22242a); /* 15% */
+  --color-surface-2: light-dark(#ffffff, #2e3038); /* 20% */
+  --color-surface-3: light-dark(#e9ebf4, #393b46); /* 25% */
+  --color-surface-4: light-dark(#dde0ec, #454754); /* 30% */
+  --color-floating: light-dark(#ffffff, #454754);
+  --color-border-subtle: light-dark(#dadeea, #292c3d); /* hsl(230 20% 20%) */
+  --color-border: light-dark(#c3c8db, #3d425c); /* 30% */
+  --color-border-strong: light-dark(#a2a9c4, #4e5474); /* 38% */
+  --color-text: light-dark(#141729, #ffffff);
+  --color-text-2: light-dark(#3a3f5e, #dbdff0); /* hsl(230 40% 90%) */
+  --color-text-3: light-dark(#50567a, #b0b8dd); /* hsl(230 40% 78%) */
+  --color-accent: light-dark(#3048c4, #a8b7ff); /* hsl(230 100% 83%) */
+  --color-accent-hover: light-dark(#2639a6, #c2ccff); /* 88% */
   --color-accent-fill: #334dcc; /* hsl(230 60% 50%) */
-  --color-accent-fill-hover: #3c57dd; /* hsl(230 70% 55%) */
-  --color-accent-fill-active: #2d43b4; /* hsl(230 60% 44%) */
-  --color-accent-soft: rgba(102, 128, 255, 0.14); /* hsl(230 100% 70%) */
-  --color-accent-soft-hover: rgba(102, 128, 255, 0.22);
-  --color-accent-border: rgba(102, 128, 255, 0.6);
-  --color-focus: #a8b7ff;
-  --focus-ring: 0 0 0 3px rgba(102, 128, 255, 0.35);
-  --color-timeline-track: rgba(28, 29, 34, 0.9);
-  --color-timeline-played: rgba(102, 128, 255, 0.1);
+  --color-accent-fill-hover: light-dark(#2c44bb, #3c57dd); /* hsl(230 70% 55%) */
+  --color-accent-fill-active: light-dark(#263ba6, #2d43b4); /* hsl(230 60% 44%) */
+  --color-accent-soft: light-dark(
+    rgba(51, 77, 204, 0.1),
+    rgba(102, 128, 255, 0.14)
+  ); /* hsl(230 100% 70%) */
+  --color-accent-soft-hover: light-dark(rgba(51, 77, 204, 0.16), rgba(102, 128, 255, 0.22));
+  --color-accent-border: light-dark(rgba(51, 77, 204, 0.55), rgba(102, 128, 255, 0.6));
+  --color-focus: light-dark(#334dcc, #a8b7ff);
+  --focus-ring: 0 0 0 3px light-dark(rgba(51, 77, 204, 0.25), rgba(102, 128, 255, 0.35));
+  --color-timeline-track: light-dark(rgba(238, 240, 246, 0.92), rgba(28, 29, 34, 0.9));
+  --color-timeline-played: light-dark(rgba(51, 77, 204, 0.08), rgba(102, 128, 255, 0.1));
   --radius-control: 7px;
   --radius-panel: 10px;
   /* atan(0.2), leaning right like italics */
   --shear: -11.31deg;
   --font-display: 'Outfit', var(--font-ui);
-  --color-glass: rgba(34, 36, 42, 0.9);
-  --shadow-panel: 0 12px 32px -16px rgba(0, 0, 0, 0.75);
-  --color-row: rgba(39, 40, 48, 0.84); /* hsl(230 10% 17% / 0.84) */
-  --color-selection: rgba(102, 128, 255, 0.08);
-  --selection-ring: 0 0 0 2px rgba(102, 128, 255, 0.8), 0 0 14px rgba(102, 128, 255, 0.35);
-  --color-hover-layer: rgba(102, 128, 255, 0.1);
+  --color-glass: light-dark(rgba(246, 247, 251, 0.9), rgba(34, 36, 42, 0.9));
+  --shadow-panel: 0 12px 32px -16px light-dark(rgba(20, 26, 60, 0.4), rgba(0, 0, 0, 0.75));
+  --color-row: light-dark(
+    rgba(255, 255, 255, 0.86),
+    rgba(39, 40, 48, 0.84)
+  ); /* hsl(230 10% 17% / 0.84) */
+  --color-selection: light-dark(rgba(51, 77, 204, 0.07), rgba(102, 128, 255, 0.08));
+  --selection-ring:
+    0 0 0 2px light-dark(rgba(51, 77, 204, 0.85), rgba(102, 128, 255, 0.8)),
+    0 0 14px light-dark(rgba(51, 77, 204, 0.25), rgba(102, 128, 255, 0.35));
+  --color-hover-layer: light-dark(rgba(51, 77, 204, 0.06), rgba(102, 128, 255, 0.1));
   --hover-blend: plus-lighter;
   --duration-hover-in: 100ms;
   --duration-hover-out: 800ms;
@@ -107,45 +122,54 @@
 }
 
 /*
+ * The one theme token that is not a colour and differs between the modes: an additive hover layer
+ * would vanish on light surfaces.
+ */
+:root[data-theme='a'][data-mode='light'] {
+  --hover-blend: normal;
+}
+
+/*
  * Theme C: a director's monitor. Neutral graphite without a hue, so that colour comes only from
  * the images and the meaning colours (stars, judgements, mods); small radii, a condensed title
  * face, and frame corners mark the selection.
  */
 :root[data-theme='c'] {
-  --color-bg: #0c0c0e;
-  --color-field: #101012;
-  --color-surface-1: #141416;
-  --color-surface-2: #1b1b1f;
-  --color-surface-3: #232328;
-  --color-surface-4: #2b2b31;
-  --color-border-subtle: #232327;
-  --color-border: #2f2f35;
-  --color-border-strong: #404048;
-  --color-text: #ededf0;
-  --color-text-2: #b4b4bc;
-  --color-text-3: #93939d;
-  --color-accent: #8e9aff;
-  --color-accent-hover: #a9b2ff;
-  --color-accent-fill: #4e5ce0;
-  --color-accent-fill-hover: #5b69ea;
-  --color-accent-fill-active: #4451c9;
-  --color-accent-soft: rgba(142, 154, 255, 0.12);
-  --color-accent-soft-hover: rgba(142, 154, 255, 0.2);
-  --color-accent-border: rgba(142, 154, 255, 0.55);
-  --color-focus: #a9b2ff;
-  --focus-ring: 0 0 0 3px rgba(142, 154, 255, 0.28);
-  --color-timeline-track: #121214;
-  --color-timeline-played: rgba(255, 255, 255, 0.05);
+  --color-bg: light-dark(#efeff1, #0c0c0e);
+  --color-field: light-dark(#f2f2f4, #101012);
+  --color-surface-1: light-dark(#f7f7f8, #141416);
+  --color-surface-2: light-dark(#ffffff, #1b1b1f);
+  --color-surface-3: light-dark(#ececee, #232328);
+  --color-surface-4: light-dark(#e1e1e4, #2b2b31);
+  --color-floating: light-dark(#ffffff, #2b2b31);
+  --color-border-subtle: light-dark(#dedee2, #232327);
+  --color-border: light-dark(#cbcbd0, #2f2f35);
+  --color-border-strong: light-dark(#adadb4, #404048);
+  --color-text: light-dark(#141416, #ededf0);
+  --color-text-2: light-dark(#44444b, #b4b4bc);
+  --color-text-3: light-dark(#5a5a63, #93939d);
+  --color-accent: light-dark(#3f4dc8, #8e9aff);
+  --color-accent-hover: light-dark(#3340b0, #a9b2ff);
+  --color-accent-fill: light-dark(#4b59dc, #4e5ce0);
+  --color-accent-fill-hover: light-dark(#4250cc, #5b69ea);
+  --color-accent-fill-active: light-dark(#3a47b8, #4451c9);
+  --color-accent-soft: light-dark(rgba(75, 89, 220, 0.09), rgba(142, 154, 255, 0.12));
+  --color-accent-soft-hover: light-dark(rgba(75, 89, 220, 0.15), rgba(142, 154, 255, 0.2));
+  --color-accent-border: light-dark(rgba(75, 89, 220, 0.55), rgba(142, 154, 255, 0.55));
+  --color-focus: light-dark(#4b59dc, #a9b2ff);
+  --focus-ring: 0 0 0 3px light-dark(rgba(75, 89, 220, 0.25), rgba(142, 154, 255, 0.28));
+  --color-timeline-track: light-dark(#f1f1f3, #121214);
+  --color-timeline-played: light-dark(rgba(20, 20, 22, 0.05), rgba(255, 255, 255, 0.05));
   --radius-control: 4px;
   --radius-panel: 4px;
   --shear: 0deg;
   --font-display: 'Saira Semi Condensed', var(--font-ui);
-  --color-glass: rgba(20, 20, 22, 0.9);
+  --color-glass: light-dark(rgba(248, 248, 249, 0.9), rgba(20, 20, 22, 0.9));
   --shadow-panel: none;
   --color-row: transparent;
-  --color-selection: rgba(255, 255, 255, 0.05);
-  --selection-ring: 0 0 0 1px var(--color-accent);
-  --color-hover-layer: rgba(255, 255, 255, 0.05);
+  --color-selection: light-dark(rgba(20, 20, 22, 0.05), rgba(255, 255, 255, 0.05));
+  --selection-ring: 0 0 0 1px light-dark(var(--color-accent-fill), var(--color-accent));
+  --color-hover-layer: light-dark(rgba(20, 20, 22, 0.045), rgba(255, 255, 255, 0.05));
   --hover-blend: normal;
   --duration-hover-in: 120ms;
   --duration-hover-out: 300ms;
@@ -158,26 +182,50 @@
 
 /* ---- Decorations: the page background's scrim, over the image and its dim ---- */
 
-/* B: darker towards the bottom, where the lists end. */
+/* B: darker (lighter in light mode) towards the bottom, where the lists end. */
 :root[data-theme='b'] .backdrop__scrim {
-  background: linear-gradient(180deg, rgba(13, 16, 22, 0.35), rgba(13, 16, 22, 0.8) 70%);
+  background: linear-gradient(
+    180deg,
+    light-dark(rgba(238, 240, 243, 0.3), rgba(13, 16, 22, 0.35)),
+    light-dark(rgba(238, 240, 243, 0.8), rgba(13, 16, 22, 0.8)) 70%
+  );
 }
 
-/* A: darker behind the list, lighter in the middle where the image shows (as in lazer). */
+/* A: stronger behind the list, weaker in the middle where the image shows (as in lazer). */
 :root[data-theme='a'][data-detail-side='left'] .backdrop__scrim {
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 60%),
-    linear-gradient(90deg, transparent 45%, rgba(0, 0, 0, 0.5));
+    linear-gradient(
+      90deg,
+      light-dark(rgba(236, 238, 244, 0.7), rgba(0, 0, 0, 0.3)),
+      light-dark(rgba(236, 238, 244, 0.25), transparent) 60%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 45%,
+      light-dark(rgba(236, 238, 244, 0.55), rgba(0, 0, 0, 0.5))
+    );
 }
 :root[data-theme='a'][data-detail-side='right'] .backdrop__scrim {
   background:
-    linear-gradient(270deg, rgba(0, 0, 0, 0.3), transparent 60%),
-    linear-gradient(270deg, transparent 45%, rgba(0, 0, 0, 0.5));
+    linear-gradient(
+      270deg,
+      light-dark(rgba(236, 238, 244, 0.7), rgba(0, 0, 0, 0.3)),
+      light-dark(rgba(236, 238, 244, 0.25), transparent) 60%
+    ),
+    linear-gradient(
+      270deg,
+      transparent 45%,
+      light-dark(rgba(236, 238, 244, 0.55), rgba(0, 0, 0, 0.5))
+    );
 }
 
 /* C: a vignette, like a monitor's edge. */
 :root[data-theme='c'] .backdrop__scrim {
-  background: radial-gradient(ellipse 90% 90% at 50% 40%, transparent 30%, rgba(0, 0, 0, 0.55));
+  background: radial-gradient(
+    ellipse 90% 90% at 50% 40%,
+    transparent 30%,
+    light-dark(rgba(239, 239, 241, 0.55), rgba(0, 0, 0, 0.55))
+  );
 }
 
 /* ---- Decorations: controls ---- */
@@ -192,7 +240,7 @@
   background: linear-gradient(180deg, var(--color-surface-4), var(--color-surface-3));
 }
 :root[data-theme='a'] .btn--primary {
-  box-shadow: 0 0 14px -2px rgba(102, 128, 255, 0.45);
+  box-shadow: 0 0 14px -2px light-dark(rgba(51, 77, 204, 0.3), rgba(102, 128, 255, 0.45));
 }
 :root[data-theme='a'] .row[aria-selected='true'] {
   box-shadow: var(--selection-ring);

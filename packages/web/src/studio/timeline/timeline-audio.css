@@ -29,10 +29,10 @@
   pointer-events: none;
 }
 .tl-fade-shade {
-  fill: rgba(0, 0, 0, 0.45);
+  fill: var(--color-fade-scrim);
 }
 .tl-fade-ramp {
-  stroke: rgba(255, 255, 255, 0.85);
+  stroke: var(--color-fade-ramp);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
@@ -60,8 +60,8 @@
   height: 9px;
   margin-left: -4.5px;
   box-sizing: border-box;
-  border: 1px solid #000;
-  background: var(--color-text);
+  border: var(--border-handle);
+  background: var(--color-fade-handle);
   cursor: ew-resize;
 }
 .tl-fade:hover {
@@ -74,17 +74,17 @@
   height: 9px;
   margin: -4.5px 0 0 -4.5px;
   box-sizing: border-box;
-  border: 1px solid #000;
+  border: var(--border-handle);
   border-radius: 50%;
   background: var(--color-warning);
   cursor: grab;
 }
 .tl-vpoint:hover {
-  background: #fff;
+  background: var(--color-handle-hover);
 }
 .tl-vpoint[aria-selected='true'] {
   background: var(--color-accent);
-  border-color: #fff;
+  border-color: var(--color-handle-selected-edge);
 }
 /* The name of an audio clip stays readable over its waveform. */
 .tl-clip .tl-clip__label {

@@ -74,10 +74,13 @@ The look of the interface. Videos are not affected.
 | Row                         | What it does                                                                 | Default   |
 | --------------------------- | ---------------------------------------------------------------------------- | --------- |
 | **Theme**                   | **Lazer**, **Tool** or **Monitor**.                                          | Monitor   |
+| **Mode**                    | **Dark**, **Light** or **System**, which follows your computer's setting.    | Dark      |
 | **List style**              | How the library lists beatmap sets: **Rows**, **Banners** or **Grid**.       | Banners   |
 | **Detail panel**            | Which side of the library the selected set's panel is on.                    | Left      |
 | **Curved banner list**      | Banners curve like a carousel.                                               | On        |
 | **Background blur and dim** | The selected beatmap's picture behind the library; each theme keeps its own. | Per theme |
+
+Each theme comes in a dark and a light mode. The video, the thumbnail canvas and covers with text on them (the banners and the detail panel's cover) stay dark in both, and nothing in an exported video changes with the mode.
 
 **Use the theme's layout** next to **Theme** sets the list style, detail panel and curved list to what the theme was made with.
 
