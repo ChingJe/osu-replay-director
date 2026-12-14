@@ -58,7 +58,7 @@ export interface VersionOpsHost {
   keep(): Promise<void>;
   /** Writes what the studio holds as a new version, when no file holds it (its version was deleted). */
   keepOrphan(): void;
-  changed(): void;
+  changed(switched?: boolean): void;
 }
 
 /** How many times the changes made while another version is read are written before it gives up. */
@@ -213,7 +213,7 @@ export class VersionOps {
       ident.createdAt = stored.meta.createdAt;
       ident.hasFile = origin !== 'rebuilt';
       ident.storedAt = stored.modifiedAt;
-      this.h.changed();
+      this.h.changed(true);
     } finally {
       this.endOperation(state);
     }

@@ -106,6 +106,11 @@ export class StudioState {
   private context: EditContextSource;
 
   private history: EditHistory<StudioProject>;
+  /**
+   * Stands for the project the state holds: it is a new object whenever another project is put in,
+   * so that what was made for the one before can tell it is not for this one.
+   */
+  private whose: object = {};
 
   constructor(initial: StudioProject, context: EditContextSource) {
     this.history = new EditHistory(initial);
@@ -116,9 +121,11 @@ export class StudioState {
 
   /**
    * Starts again from `project`, without the history (a kept project fitted to the play it
-   * belongs to: undoing back to one the play cannot make would break the studio).
+   * belongs to: undoing back to one the play cannot make would break the studio). Unless
+   * `sameProject` says it is the same project, it is taken to be another one (see {@link lineage}).
    */
-  reset(project: StudioProject): void {
+  reset(project: StudioProject, sameProject = false): void {
+    if (!sameProject) this.whose = {};
     this.draft = null;
     this.history = new EditHistory(project);
     this.marks = project.inOut;
@@ -141,6 +148,11 @@ export class StudioState {
     this.stored = project.loudness;
     this.dropMissingSelection();
     this.notify('project');
+  }
+
+  /** Names the project the state holds now; another object once another project is put in. */
+  get lineage(): object {
+    return this.whose;
   }
 
   /** The step the history is at now, by identity: it is the same object whatever is undone or redone after. */
@@ -320,11 +332,33 @@ export class StudioState {
   }
 
   /**
+   * Replaces every project the state holds (the current one, those an undo or a redo brings back,
+   * and the one a drag shows) with `change` of it: a change that is no step of the history, so an
+   * undo goes back to what the person did and not to what a program made of the project since.
+   * Marks and the selection stay. Nothing is told when `change` changes none of them.
+   */
+  rewrite(change: (project: StudioProject) => StudioProject): boolean {
+    const before = this.projects;
+    this.history.mapAll(change);
+    if (this.draft !== null) this.draft = { ...this.draft, project: change(this.draft.project) };
+    const after = this.projects;
+    if (after.every((project, index) => project === before[index])) return false;
+    this.dropMissingSelection();
+    this.notify('project');
+    return true;
+  }
+
+  /**
    * Applies `edit` as one step of the history. A refusal changes nothing and is said in the status
    * line. An edit that only collapses or expands a group is no step (and is kept through undo).
-   * `also` is what of the project besides the time line the same step changes.
+   * `also` is what of the project besides the time line the same step changes; `after` changes
+   * the project the edit made before it is kept, in the same step.
    */
-  edit(edit: EditInput, also: Partial<StudioProject> = {}): EditOutcome {
+  edit(
+    edit: EditInput,
+    also: Partial<StudioProject> = {},
+    after?: (project: StudioProject) => StudioProject,
+  ): EditOutcome {
     const base = this.history.current;
     const result = applyInput(base, edit, this.context());
     if (!result.ok) {
@@ -341,7 +375,8 @@ export class StudioState {
       this.notify('project');
       return { ok: true, label: result.label };
     }
-    this.history.push({ ...base, ...also, timeline: result.timeline }, result.label);
+    const made = { ...base, ...also, timeline: result.timeline };
+    this.history.push(after === undefined ? made : after(made), result.label);
     // Selecting what the edit made clears the line, so the edit's own label is said after it.
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.say(result.label);

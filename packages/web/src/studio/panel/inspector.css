@@ -539,3 +539,68 @@
 .studio-swatch--judgement.studio-swatch--mixed {
   color: var(--color-text-3);
 }
+
+/* The folder a Style section follows: its name, the version shown, what is wrong with it, its commands. */
+.studio-folder {
+  display: grid;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5);
+  border-top: 1px solid var(--color-border-subtle);
+}
+/* A long folder name wraps inside the panel, whole, and never past it. */
+.studio-folder__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+.studio-folder__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+.studio-folder__number {
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Each line of an error is a red row of its own; a long path wraps (see `.studio-problem`). */
+.studio-folder__problems {
+  display: grid;
+  min-width: 0;
+}
+.studio-folder__problems > .studio-problem {
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-variant-ligatures: none;
+  font-size: var(--text-sm);
+}
+.studio-folder .studio-actions {
+  padding: 0;
+}
+
+/* The dialog that makes a style folder: where it starts from, and the picture of the clips in it. */
+.studio-folder-dialog {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.studio-folder-dialog__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.studio-folder-dialog__picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-stage);
+  object-fit: contain;
+}

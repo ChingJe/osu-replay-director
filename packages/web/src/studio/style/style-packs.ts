@@ -108,15 +108,14 @@ function showRefusal(preview: Extract<StylePackInstallPreview, { ok: false }>): 
 }
 
 /**
- * Opens the file dialog, checks the file and, when the user confirms, installs it. `onInstalled`
- * gets the installed pack (the inspector uses it for the element it was opened from).
+ * Checks the file `token` names and, when the user confirms, installs it. `onInstalled` gets
+ * the installed pack (the inspector uses it for the element it was opened from).
  */
-export async function importStylePack(
+export async function installFromToken(
+  token: string,
   onInstalled: (pack: InstalledStylePack) => void,
 ): Promise<void> {
   try {
-    const token = await call('stylePacks.pickFile', {});
-    if (token === null) return;
     const preview = await call('stylePacks.previewInstall', { token });
     if (!preview.ok) {
       showRefusal(preview);
@@ -160,6 +159,21 @@ export async function importStylePack(
       summary(preview),
     );
     dialog.footer.append(...buttons(dialog.close, confirm));
+  } catch (error) {
+    showToast(describeError(error), 'error');
+  }
+}
+
+/**
+ * Opens the file dialog, checks the file and, when the user confirms, installs it (see
+ * {@link installFromToken}).
+ */
+export async function importStylePack(
+  onInstalled: (pack: InstalledStylePack) => void,
+): Promise<void> {
+  try {
+    const token = await call('stylePacks.pickFile', {});
+    if (token !== null) await installFromToken(token, onInstalled);
   } catch (error) {
     showToast(describeError(error), 'error');
   }

@@ -9,6 +9,7 @@
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
+import { withOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
@@ -16,7 +17,7 @@ import { newElementSkin } from '../clip-skins.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
-import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
+import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
@@ -26,12 +27,13 @@ type SetLook = Extract<TimelineEdit, { op: 'setLook' }>;
 /** A clip with a look of its own. */
 type LookClip = ElementClip | SceneClip;
 
-/** The element or card clip `id`; refuses any other clip. */
+/** The element or card clip `id`; refuses any other clip, and one on a locked track. */
 function lookClipOf(draft: Draft, id: string): LookClip {
-  const { clip } = placeOf(draft, id);
+  const { clip, track } = placeOf(draft, id);
   if (clip.kind !== 'element' && clip.kind !== 'scene') {
     refuse(`${clipName(clip)} has no look to change`);
   }
+  if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
   return clip;
 }
 
@@ -110,7 +112,7 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     const spec = draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
     if (spec === undefined) continue;
     if (!acceptsValue(spec, value)) refuse(`${String(value)} is not a value of option ${key}`);
-    clip.options = { ...clip.options, [key]: value };
+    clip.options = withOption(clip.options, key, value);
     changed++;
     if (
       clip.kind === 'element' &&

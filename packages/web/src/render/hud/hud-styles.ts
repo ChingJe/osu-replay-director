@@ -33,6 +33,7 @@ import type {
   OptionValues,
   PlayerOverrides,
   StyleDefinition,
+  StylePlace,
   StyleRegistry,
   StyledType,
   StyleWarning,
@@ -279,6 +280,11 @@ export function styleDefaultBox(look: Readonly<HudStyleLook>): LayoutRect | null
 /** The styles of `type` the renderer draws, in core's order: what the studio offers. */
 export function drawnStylesOf(type: StyledType): StyleDefinition[] {
   return drawnWithPacks().drawn.stylesOf(type);
+}
+
+/** How the style `id` is placed and how large its own box is, as an element's box follows it; undefined for a style not drawn. */
+export function stylePlaceOf(id: string): StylePlace | undefined {
+  return hudStyleOf(id);
 }
 
 /** What an element's box becomes when its style changes (see `boxAfterStyleChange`). */

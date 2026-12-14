@@ -1,0 +1,315 @@
+/**
+ * The page's side of the style folders the person watches: it holds the state the main process
+ * sends of each link of the open project, and keeps the project drawn in the version each link
+ * shows. A folder is edited by someone else (an editor, a program); the main process reads it,
+ * keeps every usable version as a draft (an ordinary style pack) and says which one to show.
+ * All the page does is replace, in the project it has open, the styles of a link's earlier
+ * versions with the one shown (see `swapFamilies`), as a change that is no step of the history
+ * (`StudioState.rewrite`): an undo goes back to what the person did, drawn in the style shown now.
+ *
+ * What it relies on, and what it does not:
+ * - A state is the whole of the link and carries a `revision`; the main process sends it at every
+ *   change and again every few seconds, so the page takes any state whose revision is higher
+ *   than the one it has and loses nothing by missing, repeating or reordering events.
+ * - A state of a link this project does not have is ignored (the project was left, or it is
+ *   another project's).
+ * - The drafts a version names are fetched and their pictures and fonts loaded before the project
+ *   changes, so no element is blank for a moment; a state that comes while that waits replaces
+ *   the one waited on.
+ * - Whatever else puts an old version in the project (a layout preset saved earlier, an undo to a
+ *   state made before the link) is put right after the change, so a clip never stays behind.
+ */
+
+import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
+import { call, onEvent } from '../ipc.ts';
+import { holdDrafts } from '../render/pack/installed-packs.ts';
+import { LinkApplier } from './style-link-apply.ts';
+import { prepareDrafts } from './style-link-pictures.ts';
+import { LinkStates } from './style-link-states.ts';
+import type { StudioState } from './studio-state.ts';
+
+/** What the page asks of the main process; the page's own tests stand in for it. */
+export interface StyleLinksPort {
+  follow(project: string | null, carry: boolean): Promise<StyleFolderState[]>;
+  drafts(except: string[]): Promise<InstalledStylePack[]>;
+  show(link: string, number: number): Promise<StyleFolderState>;
+  /** `unsaved` when the folder has changes that are in no version and `replace` is false. */
+  useVersion(link: string, number: number, replace: boolean): Promise<StyleFolderUseAnswer>;
+  stop(link: string): Promise<void>;
+  /** A state of a link, as the main process sends them. */
+  onChanged(listener: (state: StyleFolderState) => void): () => void;
+}
+
+/** The port that goes through the bridge to the main process. */
+const ipcStyleLinksPort: StyleLinksPort = {
+  follow: (project, carry) => call('styleFolders.follow', { project, carry }),
+  drafts: (except) => call('styleFolders.drafts', { except }),
+  show: (link, number) => call('styleFolders.show', { link, number }),
+  useVersion: (link, number, replace) => call('styleFolders.useVersion', { link, number, replace }),
+  stop: async (link) => {
+    await call('styleFolders.stop', { link });
+  },
+  onChanged: (listener) =>
+    onEvent(
+      typeof window === 'undefined' ? undefined : window.ord,
+      'styleFolders.changed',
+      listener,
+    ),
+};
+
+/** Which project the page had open at a moment (see `StyleLinks.here`). */
+export interface ProjectMark {
+  readonly away: number;
+  readonly whose: object | null;
+}
+
+/** The link that owns the project's styles at the moment; only its page may leave the project. */
+let owner: StyleLinks | null = null;
+
+const FOLLOWERS = new WeakMap<StudioState, StyleLinks>();
+
+/** The links of the project `state` holds, when it is followed; null otherwise. */
+export function linksOf(state: StudioState): StyleLinks | null {
+  return FOLLOWERS.get(state) ?? null;
+}
+
+export class StyleLinks {
+  private readonly known = new LinkStates();
+  private readonly applier: LinkApplier;
+  private readonly listeners = new Set<() => void>();
+  private state: StudioState | null = null;
+  private stopState: (() => void) | null = null;
+  private readonly stopEvents: () => void;
+  private followed: string | null | undefined;
+  /** Counts the project changes of `sync`, so that what an older one asked is dropped. */
+  private generation = 0;
+  /** Counts the times the page went to another project (what a link made meanwhile is not of). */
+  private away = 0;
+  private disposed = false;
+  private revision = 0;
+  /** The project the links held were told for (by the main process, for the project the page had then). */
+  private bound: object | null = null;
+  /** How many times in a row the main process did not answer which links the project has. */
+  private failures = 0;
+
+  private readonly projectId: () => string | null;
+  private readonly port: StyleLinksPort;
+  private readonly tell: (message: string) => void;
+
+  /**
+   * `projectId` tells which project the page has open (null for one without a file yet); `tell`
+   * is given what the person is to be told (a message in English).
+   */
+  constructor(
+    projectId: () => string | null,
+    port: StyleLinksPort = ipcStyleLinksPort,
+    tell: (message: string) => void = () => {},
+  ) {
+    this.projectId = projectId;
+    this.port = port;
+    this.tell = tell;
+    this.applier = new LinkApplier(this.known, {
+      state: () => this.state,
+      bound: () => this.bound,
+      disposed: () => this.disposed,
+      fetch: (except) => this.port.drafts(except),
+    });
+    this.stopEvents = port.onChanged((state) => this.accept(state, false));
+  }
+
+  /** The states of the links of the open project, in the order they were made. */
+  states(): StyleFolderState[] {
+    return this.known.all();
+  }
+
+  /** The link that has `styleId` among the ids of its versions; null when none. */
+  linkOf(styleId: string): StyleFolderState | null {
+    return this.known.linkOf(styleId);
+  }
+
+  /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Changes whenever what the links show or hold changes (what the panels that draw them depend on). */
+  get version(): number {
+    return this.revision;
+  }
+
+  private changed(): void {
+    this.revision++;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /** The studio's state exists (the playback loaded): what the links show is put in it. */
+  attach(state: StudioState): void {
+    if (this.state === state) return;
+    this.stopState?.();
+    // Links of another state's project are not this one's.
+    if (this.state !== null) this.forget();
+    this.state = state;
+    this.bound = state.lineage;
+    FOLLOWERS.set(state, this);
+    // Anything that puts an older version in the project is put right after it.
+    this.stopState = state.subscribe((change) => {
+      if (change === 'project') this.applier.keepUp();
+    });
+    for (const held of this.known.all()) void this.applier.apply(held.link);
+  }
+
+  /**
+   * The project the page has open may be another one now: tell the main process which project it
+   * is. `carry` says the project is the one the page had, with an id of its own now (it was
+   * written for the first time, or saved as another): the links go with it. A project that
+   * became a draft (its file was deleted) keeps its links.
+   */
+  sync(carry: boolean): void {
+    const id = this.projectId();
+    this.bound = this.state?.lineage ?? null;
+    if (this.disposed || id === this.followed) return;
+    if (id === null && this.followed !== undefined) return;
+    this.followed = id;
+    owner = this;
+    const mine = ++this.generation;
+    if (!carry) this.forget();
+    this.port.follow(id, carry).then(
+      (answered) => {
+        if (mine !== this.generation || this.disposed) return;
+        this.failures = 0;
+        const links = new Set(answered.map((state) => state.link));
+        for (const link of this.known.missingFrom(links)) this.drop(link);
+        for (const state of answered) this.accept(state, true);
+        this.changed();
+      },
+      () => {
+        if (mine !== this.generation || this.disposed) return;
+        // Not told which links the project has: asked again at the next chance (the next change
+        // of the project), and the person is told when it fails twice in a row.
+        this.followed = undefined;
+        this.failures++;
+        if (this.failures === 2) {
+          this.tell(
+            'The style folders of this project could not be read. Its styles are shown as they were saved.',
+          );
+        }
+      },
+    );
+  }
+
+  /** The page is left: the links pause (unless another page has taken over), and nothing more is applied. */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stopEvents();
+    this.stopState?.();
+    this.stopState = null;
+    this.listeners.clear();
+    if (this.state !== null && FOLLOWERS.get(this.state) === this) FOLLOWERS.delete(this.state);
+    if (owner === this) {
+      owner = null;
+      void this.port.follow(null, false).catch(() => {});
+    }
+  }
+
+  /** Which project the page has open now, for {@link isHere}: what a dialog that waits asks first. */
+  here(): ProjectMark {
+    return { away: this.away, whose: this.state?.lineage ?? null };
+  }
+
+  /** Whether the page has the project `mark` was made in still open (and the page was not left). */
+  isHere(mark: ProjectMark): boolean {
+    return (
+      !this.disposed && mark.away === this.away && mark.whose === (this.state?.lineage ?? null)
+    );
+  }
+
+  /**
+   * Stops a link the page does not follow (an answer that came after the project was left, or
+   * after the dialog was closed, or a folder that could not be used): nothing of the project
+   * changes.
+   */
+  async discard(link: string): Promise<void> {
+    this.drop(link);
+    this.changed();
+    await this.port.stop(link).catch(() => {});
+  }
+
+  /** A link the person just made or opened: it is followed from now on. */
+  adopt(state: StyleFolderState): void {
+    this.accept(state, true);
+    this.changed();
+  }
+
+  /** Shows version `number` of `link` (a click on `‹` or `›`). */
+  async show(link: string, number: number): Promise<void> {
+    this.accept(await this.port.show(link, number), false);
+  }
+
+  /**
+   * Writes version `number` of `link` back into the folder; `unsaved` when it asks first,
+   * `notWritten` when the link was paused or stopped before anything was written.
+   */
+  async useVersion(
+    link: string,
+    number: number,
+    replace: boolean,
+  ): Promise<'done' | 'unsaved' | 'notWritten'> {
+    const answer = await this.port.useVersion(link, number, replace);
+    if (answer.status === 'done') this.accept(answer.state, false);
+    return answer.status;
+  }
+
+  /** Stops watching `link`; what was drawn stays in the project. */
+  async stop(link: string): Promise<void> {
+    await this.port.stop(link);
+    this.drop(link);
+    this.changed();
+  }
+
+  /**
+   * Gets the drafts `ids` into the page and loads their pictures and fonts, so that a clip given
+   * one of them is drawn at once; false when one cannot be had.
+   */
+  prepare(ids: readonly string[]): Promise<boolean> {
+    return prepareDrafts(ids, (except) => this.port.drafts(except));
+  }
+
+  private forget(): void {
+    this.away++;
+    this.known.clear();
+    this.applier.forget();
+    this.holdShown();
+    this.changed();
+  }
+
+  private drop(link: string): void {
+    this.known.drop(link);
+    this.applier.forget(link);
+    this.holdShown();
+  }
+
+  /** Takes `state` when it is of a link of this project and newer than what the page has. */
+  private accept(state: StyleFolderState, adding: boolean): void {
+    if (this.disposed) return;
+    switch (this.known.take(state, adding)) {
+      case 'ignored':
+        return;
+      case 'again':
+        // Sent again: nothing is new, but a change that could not be made (a draft the page
+        // could not get) is tried again.
+        if (!this.applier.isCurrent(state.link)) void this.applier.apply(state.link);
+        return;
+      case 'new':
+        this.holdShown();
+        this.changed();
+        void this.applier.apply(state.link);
+    }
+  }
+
+  /** Keeps the pictures and fonts of the versions the links show. */
+  private holdShown(): void {
+    holdDrafts(this.known.shownIds());
+  }
+}

@@ -121,6 +121,19 @@ is and how it is stored and edited); `layout-presets/`; `export/` and `style-pre
 `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`, then the screens `studio/`,
 `settings/`, `shell/` and `play/`.
 
+**Watched style folders.** A person (or a program) edits a folder of styles while the studio is
+open. The main process reads the folder and keeps every usable version of it as a draft, an
+ordinary style pack with a content hash in its id; the page never sees a path. The page's side
+is `project/style-links.ts`, which follows the states the main process sends (each whole, with a
+`revision`, sent again every few seconds, so a lost, repeated or late one changes nothing) and
+draws the open project in the version each folder shows: every clip, card, new-card look and
+thumbnail drawn in an earlier version of a folder's style is drawn in that one, and what the
+person set stays (`carryOptions`). That is `StudioState.rewrite`, which replaces the project in
+every state of the history, so it is no step of the undo history: Ctrl+Z takes back the person's
+own edits. Drafts are known to the page as packs (`render/pack/installed-packs.ts`), so previews,
+thumbnails, exports and layout presets draw and carry them like any installed pack; the file of
+a project never holds more than a style id and option values.
+
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
 `messages.ts`, ...) are shared by every folder and import none.
@@ -129,7 +142,7 @@ Inside the two biggest screens the files are grouped by area, and the style shee
 code they style (`main.ts` imports them in a fixed order, because the order of the style sheets
 changes the look). `studio/` has `control/` (what the studio does with the keys, the playhead and
 the preview), `transport/` (the controls under the monitor), `workspace/` (the sizes of the panels
-and the two workspaces), `layout-presets/` (the Layouts tab), `library/` (the library panel beside the monitor, with its tabs), `media-library/` (the separate Media library window), `style/` (the style picker and installing packs), and the folders of the parts it
+and the two workspaces), `layout-presets/` (the Layouts tab), `library/` (the library panel beside the monitor, with its tabs), `media-library/` (the separate Media library window), `style/` (the style picker, installing packs, and the rows, menu and dialog of watched style folders), and the folders of the parts it
 shows (`monitor/`, `timeline/`, `panel/`, `mixer/`, `preview/`, `media/`,
 `drop/`, `versions/`). `shell/` has `screen/` (the library screen's state, keys, top bar and
 filters), `lists/` (the beatmap and replay lists), `detail/` (the detail panel and its tabs),

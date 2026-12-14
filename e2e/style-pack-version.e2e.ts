@@ -22,6 +22,7 @@ import {
   savedElementClips,
   selectClip,
 } from './studio-elements.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -100,7 +101,7 @@ async function importPack(
   const file = path.join(launched.tempDir, `${name}.ordstyle`);
   await writeFile(file, stylePackZip({ ...labelsPack(formatVersion), ...extra }));
   await answerImportDialog(launched.app, [file]);
-  await page.click('[data-studio="import-style-pack"]');
+  await chooseStyleMenuItem(page, 'import-style-pack');
 }
 
 /** Where the pixels of one colour are on a frame: their box, edges included. */

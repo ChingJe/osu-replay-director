@@ -22,6 +22,7 @@ import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { styleSection } from './style-section.ts';
+import { clipFolderTarget } from '../style/clip-folder-target.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
 
 /** What the "Length" row tells beside the clip's length, as a tip. */
@@ -115,6 +116,11 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
         ctx.sceneData,
       ),
     ...lookEdits(
+      state,
+      cards.map((card) => card.id),
+      kind,
+    ),
+    folder: clipFolderTarget(
       state,
       cards.map((card) => card.id),
       kind,

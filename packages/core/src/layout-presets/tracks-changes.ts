@@ -10,6 +10,7 @@
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { styleKey } from '../edit/clip-look.ts';
+import { withoutKept } from '../styles/kept-options.ts';
 import { PRESET_LOOK_FIELDS, presetLookValue } from '../edit/preset-clip-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
@@ -81,12 +82,17 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
+/** The look of a saved clip as it is compared: what it keeps for other versions of its style left out. */
+function lookOf<T extends { options: Readonly<Record<string, unknown>> }>(clip: T): T {
+  return { ...clip, options: withoutKept(clip.options) };
+}
+
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     // The fields applying a layout preset copies (the same list), and the replay offset.
     if (
-      styleKey(a) !== styleKey(b) ||
+      styleKey(lookOf(a)) !== styleKey(lookOf(b)) ||
       !sameData(a.replay, b.replay) ||
       PRESET_LOOK_FIELDS.some(
         (field) => !sameData(presetLookValue(a, field), presetLookValue(b, field)),
