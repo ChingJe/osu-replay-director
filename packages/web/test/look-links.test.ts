@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
 import { until } from '../../../test-support/timing.ts';
-import { applyFolderChanges } from '../src/layout-presets/look-steps.ts';
+import { applyFolderChanges, installedLook } from '../src/layout-presets/look-steps.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
-import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { installedPacks, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { settle } from './style-folder-fixtures.ts';
 import {
   LOOK_LINK,
@@ -117,6 +117,26 @@ describe('a look the page follows', () => {
     links.dispose();
   });
 
+  it('is not modified any more once the studio’s values are written into the folder as a new version', async () => {
+    const { state, links, save } = await open();
+    editClip(state, comboOf(state.committed).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+      theme: { ...clip.theme, accent: '#abcdef' },
+    }));
+    await save((s) => (s.layout.sizes = { 'styles/pp': 20 }));
+    expect([...links.modified(LOOK_LINK).items].sort()).toEqual(['options.size', 'theme.accent']);
+    // What `Save to layout preset` does: the version that comes holds the person's values.
+    await save((s) => {
+      s.layout.sizes = { 'styles/pp': 20, 'styles/combo': 44 };
+      s.layout.accents = { 'styles/combo': '#abcdef' };
+    });
+    expect(comboOf(state.committed).options.size).toBe(44);
+    expect(comboOf(state.committed).theme.accent).toBe('#abcdef');
+    expect(links.modified(LOOK_LINK).items).toEqual([]);
+    links.dispose();
+  });
+
   it('draws only the styles when no version was applied before, and tells nothing', async () => {
     const { folder, state, links, save } = await open(false);
     await save((s) => (s.layout.accent = '#445566'));
@@ -205,6 +225,57 @@ describe('a look the page follows', () => {
     expect(comboOf(state.committed).theme.accent).toBe('#112233');
     expect(folder.told).toEqual([]);
     expect(made.n).toBe(2);
+    links.dispose();
+  });
+
+  it('tells nothing when the project was left by the very change that drew the version', async () => {
+    const { folder, link, state, links, v1, project } = await open();
+    let armed = true;
+    state.subscribe(() => {
+      if (!armed) return;
+      armed = false;
+      project.id = 'p2';
+      state.reset(studioProjectIn(v1));
+      links.sync(false);
+    });
+    folder.save(spec((s) => (s.layout.accent = '#445566')));
+    link.emit(folder.state);
+    await until(() => !armed, { what: 'the project left' });
+    await settle();
+    expect(folder.told).toEqual([]);
+    links.dispose();
+  });
+
+  it('puts the installed styles where the folder’s were drawn, as one step, and stops watching', async () => {
+    const { folder, state, links } = await open();
+    const draft = folder.packs.get(folder.draft('styles/combo', 1))!;
+    const installed = { ...draft, manifest: { ...draft.manifest, id: 'mine:combo.kept' } };
+    setInstalledPacks([...installedPacks(), installed]);
+    const pp = ppOf(state.committed);
+    const before = state.committed;
+    const made = await installedLook(
+      links,
+      state,
+      links.states()[0]!,
+      new Map([['styles/combo', 'mine:combo.kept']]),
+    );
+    expect(made).toBe(true);
+    expect(comboOf(state.committed).styleId).toBe('mine:combo.kept');
+    // What the folder did not give an installed style to is as it was.
+    expect(ppOf(state.committed)).toEqual(pp);
+    expect(folder.stopped).toEqual([LOOK_LINK]);
+    expect(state.undoLabel).toMatch(/^Install /);
+    state.undo();
+    expect(comboOf(state.committed).styleId).toBe(comboOf(before).styleId);
+    links.dispose();
+  });
+
+  it('installs nothing, and keeps watching, when no style of the folder was installed', async () => {
+    const { folder, state, links } = await open();
+    const before = state.committed;
+    expect(await installedLook(links, state, links.states()[0]!, new Map())).toBe(false);
+    expect(state.committed).toBe(before);
+    expect(folder.stopped).toEqual([]);
     links.dispose();
   });
 });

@@ -35,6 +35,8 @@ export class LookFolder {
 
   readonly versions: Version[] = [];
   readonly packs = new Map<string, InstalledStylePack>();
+  /** The links the page stopped. */
+  readonly stopped: string[] = [];
   shown = 0;
   revision = 0;
   applied: StyleFolderState['applied'] = null;
@@ -131,7 +133,9 @@ export function lookPort(folder: LookFolder) {
       return folder.state;
     },
     useVersion: async () => ({ status: 'unsaved' }),
-    stop: async () => {},
+    stop: async (link) => {
+      folder.stopped.push(link);
+    },
     onChanged: (next) => {
       listener = next;
       return () => {

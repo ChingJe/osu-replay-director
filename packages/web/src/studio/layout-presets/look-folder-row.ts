@@ -1,0 +1,201 @@
+/**
+ * The row of a look folder the project follows, in the Layouts tab: its name, the version shown
+ * (`‹` and `›`, `Use this version`), what is wrong with the folder, `Modified` with what the
+ * studio changed and `Apply folder changes` / `Save to layout preset`, and `Save as…`,
+ * `Install…` and `Stop watching`. Everything is the state the main process sends and what the
+ * project does with it (see `project/style-links.ts`); the row only asks.
+ */
+
+import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
+import { el } from '../../dom.ts';
+import { call } from '../../ipc.ts';
+import { applyFolderChanges } from '../../layout-presets/look-steps.ts';
+import { lookPartsOf } from '../../layout-presets/look-put-in.ts';
+import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
+import type { StyleLinks } from '../../project/style-links.ts';
+import type { StudioState } from '../../project/studio-state.ts';
+import { confirmDialog } from '../../ui/confirm-dialog.ts';
+import { attachDropdown } from '../../ui/dropdown.ts';
+import { showToast } from '../../ui/toast.ts';
+import { button } from '../panel/parts.ts';
+import { announceFolder, keepFocus } from '../style/style-folder-attention.ts';
+import {
+  arrow,
+  attempt,
+  canUse,
+  neighbour,
+  problemRows,
+  useVersionOf,
+  versionText,
+} from '../style/style-folder-rows.ts';
+
+/** What a row needs from the tab. */
+export interface LookRowInput {
+  readonly links: StyleLinks;
+  readonly state: StudioState;
+  /** The look as the project has it now (read when the person saves it). */
+  readonly parts: () => Promise<LayoutPresetParts>;
+  readonly appVersion: () => string;
+  /** Reads the person's own layout presets again (after one was made). */
+  readonly refreshLayoutPresets: () => Promise<void>;
+  /** `Install…`: installs the styles of the version shown, then the project draws them. */
+  readonly install: (folder: StyleFolderState) => Promise<void>;
+}
+
+/** Most differences the row names; the rest are counted. */
+const MAX_NAMED = 4;
+
+/** What a difference is called to the person (`options.size` is the size, `place` the position and size). */
+function itemName(item: string): string {
+  if (item === 'place') return 'position and size';
+  return item.replace(/^options\./, '').replace(/^theme\./, 'theme ');
+}
+
+/** `size, theme accent and 2 more, changed in 3 elements`. */
+function modifiedText(items: readonly string[], clips: number): string {
+  const named = items.slice(0, MAX_NAMED).map(itemName).join(', ');
+  const more = items.length > MAX_NAMED ? ` and ${items.length - MAX_NAMED} more` : '';
+  return `${named}${more}, changed in ${clips} ${clips === 1 ? 'element' : 'elements'}`;
+}
+
+/** `Save to layout preset`: writes the studio's values into the folder's `layout.json`, a new version. */
+async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promise<void> {
+  const preset = newLayoutPreset(
+    folder.name,
+    lookPartsOf(await input.parts()),
+    input.appVersion(),
+    null,
+    [],
+  );
+  const write = (replace: boolean) =>
+    call('styleFolders.saveLayout', { link: folder.link, preset, replace });
+  let answer = await write(false);
+  if (answer.status === 'unsaved') {
+    const replace = await confirmDialog({
+      title: 'Save to layout preset',
+      name: 'style-folder-replace',
+      body: [el('p', { text: 'The folder has changes that are in no version. Replace them?' })],
+      confirmLabel: 'Replace',
+    });
+    if (!replace) return;
+    answer = await write(true);
+  }
+  if (answer.status === 'notWritten') {
+    showToast('The folder is not watched any more, so nothing was written.', 'error');
+    return;
+  }
+  if (answer.status !== 'saved') return;
+  input.links.adopt(answer.state);
+  showToast(
+    answer.unheld.length === 0
+      ? `Saved to ${folder.name}`
+      : `Saved to ${folder.name}. Not kept in the folder: ${answer.unheld.join(' ')}`,
+  );
+}
+
+/** `Save as…`: a layout preset file, or one of the person's own layout presets. */
+function saveAsButton(input: LookRowInput, folder: StyleFolderState): HTMLButtonElement {
+  const node = button('Save as…', 'folder-save-as', () => {});
+  attachDropdown(
+    node,
+    [
+      {
+        label: 'Layout preset file…',
+        icon: null,
+        name: 'folder-save-file',
+        run: () =>
+          void attempt(async () => {
+            const name = await call('styleFolders.saveAs', { link: folder.link });
+            if (name !== null) showToast(`Saved ${name}`);
+          }),
+      },
+      {
+        label: 'My layout presets',
+        icon: null,
+        name: 'folder-save-mine',
+        run: () =>
+          void attempt(async () => {
+            const stored = await call('styleFolders.saveToMine', { link: folder.link });
+            await input.refreshLayoutPresets();
+            showToast(`Saved ${stored.layoutPreset.manifest.name} to your layout presets`);
+          }),
+      },
+    ],
+    'folder-save-as',
+  );
+  return node;
+}
+
+/** The row of the look folder `folder`. */
+export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElement {
+  const { links, state } = input;
+  const show = (number: number): void => void attempt(() => links.show(folder.link, number));
+  const differences = links.modified(folder.link);
+  const modified = differences.items.length > 0;
+  const versionRow = el('div', { class: 'studio-folder__version' }, [
+    arrow('previous', neighbour(folder, -1), show),
+    el('span', {
+      class: 'studio-folder__number',
+      text: versionText(folder),
+      attrs: { 'data-studio': 'folder-version' },
+    }),
+    arrow('next', neighbour(folder, 1), show),
+    ...(canUse(folder)
+      ? [button('Use this version', 'folder-use', useVersionOf(links, folder))]
+      : []),
+  ]);
+  const apply = button('Apply folder changes', 'folder-apply', () => {
+    const refused = applyFolderChanges(links, state, folder);
+    if (refused !== null) showToast(refused, 'error');
+  });
+  const changes = el(
+    'div',
+    { class: 'studio-folder__modified', attrs: { 'data-studio': 'folder-modified' } },
+    [
+      el('span', { class: 'studio-modified-badge', text: 'Modified' }),
+      el('span', {
+        class: 'studio-folder__changes',
+        text: modifiedText(differences.items, differences.clips),
+      }),
+    ],
+  );
+  const group = el(
+    'div',
+    {
+      class: 'studio-folder studio-folder--look',
+      attrs: {
+        'data-studio': 'style-folder',
+        'data-link': folder.link,
+        role: 'group',
+        'aria-label': folder.name,
+      },
+    },
+    [
+      el('div', { class: 'studio-folder__name', text: folder.name, attrs: { title: folder.name } }),
+      versionRow,
+      ...(modified ? [changes] : []),
+      problemRows(folder),
+      el('div', { class: 'studio-actions' }, [
+        ...(modified
+          ? [
+              apply,
+              button(
+                'Save to layout preset',
+                'folder-save-layout',
+                () => void attempt(() => saveLayout(input, folder)),
+              ),
+            ]
+          : []),
+        saveAsButton(input, folder),
+        button('Install…', 'folder-install', () => void attempt(() => input.install(folder))),
+        button('Stop watching', 'folder-stop', () => void attempt(() => links.stop(folder.link))),
+      ]),
+    ],
+  );
+  announceFolder(folder.link, folder.name, versionText(folder), [
+    ...folder.problems,
+    ...(folder.omitted > 0 ? [`and ${folder.omitted} more`] : []),
+  ]);
+  keepFocus(folder.link, group);
+  return group;
+}

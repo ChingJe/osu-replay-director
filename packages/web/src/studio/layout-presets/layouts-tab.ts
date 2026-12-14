@@ -1,15 +1,14 @@
 /**
  * The Layouts tab of the studio's library: whole looks in one click. The built-in layout presets
- * come first, then the user's (kept in the library, each with a thumbnail of its tracks, its
- * name, when it was saved and by whom, and a menu to rename, duplicate, export or delete it). The
- * look can be saved as a new layout preset, and `.ordlayout` files imported (picked, or dropped
- * on the library), with a preview before anything is written.
+ * come first, then the user's (each with a thumbnail of its tracks, its name, when it was saved
+ * and by whom, and a menu to rename, duplicate, export or delete it), then the style folders the
+ * project follows (see `look-folders.ts`). The look can be saved as a new layout preset, and
+ * `.ordlayout` files imported (picked, or dropped on the library), with a preview first.
  *
- * A project made with a layout preset shows "Modified" once its look differs from that layout
- * preset, and a box (see `layouts-modified.ts`) lists what changed, to save it to the layout
- * preset, save it as a new one, or go back. A layout preset is only a starting point: the project
- * keeps its own look, so deleting the layout preset changes nothing in it; the tab then says the
- * layout preset is gone and saving offers a new one.
+ * A project made with a layout preset shows "Modified" once its look differs from it, and a box
+ * (see `layouts-modified.ts`) lists what changed, to save it to the layout preset, save it as a
+ * new one, or go back. A layout preset is only a starting point: deleting it changes nothing in
+ * the project; the tab then says it is gone and saving offers a new one.
  */
 
 import {
@@ -77,6 +76,7 @@ import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
+import { LookFolders } from './look-folders.ts';
 import { layoutThumb } from './thumbs.ts';
 
 export interface LayoutsTabConfig {
@@ -97,12 +97,12 @@ export class LayoutsTab {
   private readonly config: LayoutsTabConfig;
   private readonly stopLayoutPresets: () => void;
   private readonly stopStart: () => void;
+  private readonly folders: LookFolders;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
   /** The changes last worked out, and what from. */
   private lastChanges: {
     project: object;
-    /** The parts the look is compared with (a built-in preset's, or a saved layout preset's). */
     saved: LayoutPresetParts;
     skins: readonly SkinInfo[];
     prefs: string;
@@ -112,20 +112,25 @@ export class LayoutsTab {
   constructor(config: LayoutsTabConfig) {
     this.config = config;
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
-    // The row that new projects start from carries a mark: drawn again when it changes, also in
-    // the settings.
+    // The row that new projects start from carries a mark: drawn again when it changes.
     this.stopStart = onStartLayoutPresetChanged(() => config.changed());
     this.skinsRead = this.readSkins();
+    this.folders = new LookFolders({
+      ...config,
+      parts: () => this.skinsRead.then(() => this.nowParts()),
+      appVersion: () => this.appVersion,
+    });
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
       () => {},
     );
   }
 
-  /** Stops following the layout preset library. */
+  /** Stops following the libraries. */
   dispose(): void {
     this.stopLayoutPresets();
     this.stopStart();
+    this.folders.dispose();
   }
 
   /** The first reading of the library's skins: what a layout preset is saved after, to name the skins of the clips' mod icons. */
@@ -136,15 +141,13 @@ export class LayoutsTab {
       this.skins = await call('library.listSkins', {});
       this.config.changed();
     } catch {
-      // Without the list, a new layout preset is saved without a skin until it can be read (saving to
-      // a layout preset keeps the skin it has).
+      // Without the list, a new layout preset is saved without a skin until it can be read.
     }
   }
 
   /**
-   * The parts of the look as it is now. The time line rules are read back against the layout
-   * preset the project is made with (see `rulesBaseOf`), so what the project cannot say is saved,
-   * and compared, as that layout preset has it.
+   * The parts of the look as it is now; the time line rules are read back against the layout
+   * preset the project is made with (see `rulesBaseOf`).
    */
   private nowParts(): LayoutPresetParts {
     const { project } = this.config.state;
@@ -372,6 +375,7 @@ export class LayoutsTab {
         save,
         importButton,
       ]),
+      ...this.folders.render(),
     ];
   }
 

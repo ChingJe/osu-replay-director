@@ -15,6 +15,8 @@ const CONTROLS = [
   'folder-previous',
   'folder-next',
   'folder-use',
+  'folder-apply',
+  'folder-save-layout',
   'folder-save-as',
   'folder-install',
   'folder-stop',
@@ -99,11 +101,13 @@ function watchFocus(): void {
 export function keepFocus(link: string, rows: HTMLElement): void {
   watchFocus();
   const wanted = last !== null && last.link === link ? last.control : null;
-  // Only when the focus was lost with the old rows: otherwise the person went elsewhere.
-  const lost = document.activeElement === null || document.activeElement === document.body;
-  if (wanted === null || !lost) return;
+  if (wanted === null) return;
   const put = (): void => {
-    if (!rows.isConnected) return;
+    // Only when the focus was lost with the old rows: otherwise the person went elsewhere. This is
+    // asked once the new rows are in the page, not while they are made (the old ones are still
+    // there then, and have the focus).
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (!lost || !rows.isConnected) return;
     const at = CONTROLS.indexOf(wanted as (typeof CONTROLS)[number]);
     const order = at < 0 ? [] : [...CONTROLS.slice(0, at + 1).reverse(), ...CONTROLS.slice(at + 1)];
     for (const control of order) {

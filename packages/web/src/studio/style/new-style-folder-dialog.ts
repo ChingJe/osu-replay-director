@@ -41,7 +41,7 @@ export interface NewStyleFolderInput {
 }
 
 /** Copies the monitor's picture into `canvas` while the dialog is open (the dialog covers the monitor). */
-function showPicture(
+export function showPicture(
   canvas: HTMLCanvasElement,
   source: () => HTMLCanvasElement | null,
 ): () => void {

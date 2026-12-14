@@ -192,8 +192,10 @@ function styleHeading(
 export function stylePicker(input: StyleSectionInput): HTMLElement {
   const { folds } = input;
   const links = input.folder === undefined ? null : linksOf(input.state);
-  // The folder the style in use is a version of, if it is one of a folder that is watched.
-  const folder = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
+  // The folder the style in use is a version of, if it is one of a folder of one style that is
+  // watched (a folder of a whole look has its row in the Layouts tab).
+  const found = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
+  const folder = found?.kind === 'style' ? found : null;
   const styles = offeredStyles(
     input.styles,
     input.styleId,
