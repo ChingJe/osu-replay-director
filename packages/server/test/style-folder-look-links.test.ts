@@ -466,12 +466,13 @@ describe('what the page applied last', () => {
     // A draft project has no record; its file got an id, and the record is made for it.
     expect(await exists(path.join(library(), 'applied'))).toBe(false);
     service.follow(project, true);
-    await until(async () => exists(path.join(library(), 'applied')), {
+    // The record itself: the folder is there earlier, with the temporary file it is made from.
+    await until(async () => (await applied.names()).length > 0, {
       what: 'the record',
       intervalMs: 5,
       timeoutMs: 10_000,
     });
-    const [name] = await readdir(path.join(library(), 'applied'));
+    const [name] = await applied.names();
     expect(name).toBeDefined();
     // The project file is not there (the project was deleted): marked, then deleted after a week.
     const projects = path.join(root, 'library', 'projects');
@@ -775,10 +776,10 @@ describe('what the page applied last, of which version', () => {
     await until(
       async () => {
         clock.advance(600);
-        return exists(path.join(library(), 'applied'));
+        return (await applied.names()).length > 0;
       },
       { what: 'the record', intervalMs: 5, timeoutMs: 10_000 },
     );
-    expect(await readdir(path.join(library(), 'applied'))).toHaveLength(1);
+    expect(await applied.names()).toHaveLength(1);
   });
 });
