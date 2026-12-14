@@ -98,7 +98,12 @@ export function folderRows(
   const show = (number: number): void => void attempt(() => links.show(folder.link, number));
   const useVersion = (): void =>
     void attempt(async () => {
-      if ((await links.useVersion(folder.link, folder.shown, false)) === 'done') return;
+      const first = await links.useVersion(folder.link, folder.shown, false);
+      if (first === 'done') return;
+      if (first === 'notWritten') {
+        showToast('The folder is not watched any more, so nothing was written.', 'error');
+        return;
+      }
       const confirmed = await confirmDialog({
         title: 'Use this version',
         name: 'style-folder-replace',
@@ -109,7 +114,10 @@ export function folderRows(
         ],
         confirmLabel: 'Replace',
       });
-      if (confirmed) await links.useVersion(folder.link, folder.shown, true);
+      if (!confirmed) return;
+      if ((await links.useVersion(folder.link, folder.shown, true)) === 'notWritten') {
+        showToast('The folder is not watched any more, so nothing was written.', 'error');
+      }
     });
   const versionRow = el('div', { class: 'studio-folder__version' }, [
     arrow('previous', neighbour(folder, -1), show),

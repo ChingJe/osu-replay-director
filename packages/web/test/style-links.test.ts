@@ -7,7 +7,6 @@ import { StyleLinks } from '../src/project/style-links.ts';
 import type { StyleLinksPort } from '../src/project/style-links.ts';
 import { addDraftPacks, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { carriesTo } from '../src/project/style-folder-target.ts';
-import type { StudioState } from '../src/project/studio-state.ts';
 import { draftPack, settle, stateWithClip, styleOf } from './style-folder-fixtures.ts';
 
 const LINK = 'a'.repeat(32);

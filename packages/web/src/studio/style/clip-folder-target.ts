@@ -6,7 +6,6 @@
 
 import type { StyledType } from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
-import type { TimelineEdit } from '@ord/core/edit';
 import { isDraftStyle } from '../../render/pack/installed-packs.ts';
 import { carriesTo, planFolderUse } from '../../project/style-folder-target.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';

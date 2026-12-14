@@ -219,10 +219,10 @@ describe('going to other versions and back', () => {
         start,
       ];
       for (const stop of stops) line = swapTimelineStyles(line, () => stop, here);
-      const clip = line.video[0]!.clips[0] as unknown as typeof original & {
-        options: Record<string, unknown>;
-      };
-      const was = original as unknown as { options: Record<string, unknown>; transform: unknown };
+      const shape = (value: unknown) =>
+        value as { options: Record<string, unknown>; transform: unknown };
+      const clip = shape(line.video[0]!.clips[0]);
+      const was = shape(original);
       // The same box, and the same value of every option (the same options, but for what is kept).
       expect(clip.transform, `seed ${seed}`).toEqual(was.transform);
       expect(clip.options.size, `seed ${seed}`).toBe(was.options.size);

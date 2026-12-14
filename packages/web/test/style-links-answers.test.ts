@@ -37,7 +37,8 @@ function port(initial: StyleFolderState) {
     gate: Promise<void> | null;
     show: StyleFolderState;
     use: StyleFolderState;
-  } = { gate: null, show: initial, use: initial };
+    answer: 'done' | 'notWritten';
+  } = { gate: null, show: initial, use: initial, answer: 'done' };
   const value: StyleLinksPort = {
     follow: async () => [initial],
     drafts: async (except) => {
@@ -45,7 +46,8 @@ function port(initial: StyleFolderState) {
       return PACKS.filter((pack: InstalledStylePack) => !except.includes(pack.manifest.id));
     },
     show: async () => control.show,
-    useVersion: async () => ({ status: 'done', state: control.use }),
+    useVersion: async () =>
+      control.answer === 'done' ? { status: 'done', state: control.use } : { status: 'notWritten' },
     stop: async (link) => {
       calls.push(`stop ${link}`);
     },
@@ -78,6 +80,11 @@ describe('the answers of the main process', () => {
     link.control.use = folder(3, 1);
     expect(await links.useVersion(LINK, 1, false)).toBe('done');
     await until(() => styleOf(state, id) === V1);
+    expect(links.states()[0]!.revision).toBe(3);
+    // A link that was paused before anything was written: nothing is taken from the answer.
+    link.control.answer = 'notWritten';
+    link.control.use = folder(9, 2);
+    expect(await links.useVersion(LINK, 2, false)).toBe('notWritten');
     expect(links.states()[0]!.revision).toBe(3);
     links.dispose();
   });

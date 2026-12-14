@@ -20,7 +20,7 @@
  *   state made before the link) is put right after the change, so a clip never stays behind.
  */
 
-import type { InstalledStylePack, StyleFolderState } from '@ord/core';
+import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LinkApplier } from './style-link-apply.ts';
@@ -34,11 +34,7 @@ export interface StyleLinksPort {
   drafts(except: string[]): Promise<InstalledStylePack[]>;
   show(link: string, number: number): Promise<StyleFolderState>;
   /** `unsaved` when the folder has changes that are in no version and `replace` is false. */
-  useVersion(
-    link: string,
-    number: number,
-    replace: boolean,
-  ): Promise<{ status: 'done'; state: StyleFolderState } | { status: 'unsaved' }>;
+  useVersion(link: string, number: number, replace: boolean): Promise<StyleFolderUseAnswer>;
   stop(link: string): Promise<void>;
   /** A state of a link, as the main process sends them. */
   onChanged(listener: (state: StyleFolderState) => void): () => void;
@@ -251,8 +247,15 @@ export class StyleLinks {
     this.accept(await this.port.show(link, number), false);
   }
 
-  /** Writes version `number` of `link` back into the folder; `unsaved` when it asks first. */
-  async useVersion(link: string, number: number, replace: boolean): Promise<'done' | 'unsaved'> {
+  /**
+   * Writes version `number` of `link` back into the folder; `unsaved` when it asks first,
+   * `notWritten` when the link was paused or stopped before anything was written.
+   */
+  async useVersion(
+    link: string,
+    number: number,
+    replace: boolean,
+  ): Promise<'done' | 'unsaved' | 'notWritten'> {
     const answer = await this.port.useVersion(link, number, replace);
     if (answer.status === 'done') this.accept(answer.state, false);
     return answer.status;
