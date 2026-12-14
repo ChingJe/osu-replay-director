@@ -153,3 +153,136 @@ describe('swapping the versions of a style in the looks of cards and thumbnails'
     expect(swapThumbnailStyle(other, familyTarget(family, other.styleId), context)).toBe(other);
   });
 });
+
+describe('going to other versions and back', () => {
+  /** A small seeded generator (mulberry32). */
+  function random(seed: number): () => number {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const ids = ['draft-a000000000000001:combo.walk', 'draft-a000000000000002:combo.walk'];
+  const walkIds = [
+    ...ids,
+    'draft-a000000000000003:combo.walk',
+    'draft-a000000000000004:combo.walk',
+  ];
+
+  it('gives the box and the options there were, for random versions', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const next = random(seed);
+      const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)]!;
+      const placed: Record<string, StylePlace | undefined> = {};
+      const maxOf: Record<string, number> = {};
+      const defs: StyleDefinition[] = [];
+      for (const id of walkIds) {
+        placed[id] = pick<StylePlace | undefined>([
+          box(200, 100),
+          box(400, 150),
+          box(100, 300),
+          { placement: 'fill', defaultBox: { width: 300, height: 300 } },
+          { placement: 'anchored' },
+          undefined,
+        ]);
+        const max = pick([50, 100]);
+        maxOf[id] = max;
+        defs.push(
+          definition(id, 'combo', [
+            { key: 'size', label: 'Size', kind: 'number', default: 10, min: 0, max, step: 1 },
+          ]),
+        );
+      }
+      const walk = createStyleRegistry([...BUILTIN_STYLES.styles, ...defs]);
+      const here: StyleVersionContext = { styles: walk, placeOf: (id) => placed[id] };
+      const rect = pick([
+        null,
+        { x: 100, y: 100, width: 100, height: 50 },
+        { x: 1500, y: 700, width: 333, height: 77 },
+        { x: 800, y: 400, width: 250, height: 250 },
+      ]);
+      const start = walkIds[0]!;
+      const value = Math.floor(next() * (maxOf[start]! + 1));
+      const first = element('w', 'combo', 0, 1000, { styleId: start, options: { size: value } });
+      const original = {
+        ...first,
+        transform: { ...(first as { transform: object }).transform, rect },
+      } as never;
+      let line = timeline({ video: [videoTrack('a', [original])] });
+      const stops = [
+        ...Array.from({ length: 1 + Math.floor(next() * 3) }, () => pick(walkIds)),
+        start,
+      ];
+      for (const stop of stops) line = swapTimelineStyles(line, () => stop, here);
+      const clip = line.video[0]!.clips[0] as unknown as typeof original & {
+        options: Record<string, unknown>;
+      };
+      const was = original as unknown as { options: Record<string, unknown>; transform: unknown };
+      // The same box, and the same value of every option (the same options, but for what is kept).
+      expect(clip.transform, `seed ${seed}`).toEqual(was.transform);
+      expect(clip.options.size, `seed ${seed}`).toBe(was.options.size);
+    }
+  });
+
+  it('lets a box the person moved on the way be theirs', () => {
+    const [a, b] = ids as [string, string];
+    const places2: Record<string, StylePlace> = { [a]: box(200, 100), [b]: box(400, 200) };
+    const reg = createStyleRegistry([
+      ...BUILTIN_STYLES.styles,
+      definition(a, 'combo', [size(10)]),
+      definition(b, 'combo', [size(10)]),
+    ]);
+    const here: StyleVersionContext = { styles: reg, placeOf: (id) => places2[id] };
+    const first = element('w', 'combo', 0, 1000, { styleId: a });
+    const withBox = (rect: unknown) =>
+      ({ ...first, transform: { ...(first as { transform: object }).transform, rect } }) as never;
+    const line = timeline({
+      video: [videoTrack('a', [withBox({ x: 100, y: 100, width: 100, height: 50 })])],
+    });
+    const out = swapTimelineStyles(line, () => b, here);
+    const moved = out.video[0]!.clips[0] as { transform: { rect: unknown } };
+    expect(moved.transform.rect).toEqual({ x: 100, y: 100, width: 200, height: 100 });
+    // The person moves it, then the first version comes back: their box is kept as it is.
+    const edited = {
+      ...out.video[0]!.clips[0]!,
+      transform: { ...moved.transform, rect: { x: 5, y: 6, width: 200, height: 100 } },
+    } as never;
+    const back = swapTimelineStyles(
+      timeline({ video: [videoTrack('a', [edited])] }),
+      () => a,
+      here,
+    );
+    const result = back.video[0]!.clips[0] as { transform: { rect: unknown } };
+    expect(result.transform.rect).toEqual({ x: 5, y: 6, width: 100, height: 50 });
+  });
+
+  it('never takes a box away because a style is not known', () => {
+    const known = ids[0]!;
+    const reg = createStyleRegistry([
+      ...BUILTIN_STYLES.styles,
+      definition(known, 'combo', [size(10)]),
+    ]);
+    const here: StyleVersionContext = {
+      styles: reg,
+      placeOf: (id) => (id === known ? box(200, 100) : undefined),
+    };
+    const first = element('w', 'combo', 0, 1000, { styleId: 'draft-ffffffffffffffff:combo.gone' });
+    const rect = { x: 100, y: 100, width: 100, height: 50 };
+    const line = timeline({
+      video: [
+        videoTrack('a', [
+          { ...first, transform: { ...(first as { transform: object }).transform, rect } } as never,
+        ]),
+      ],
+    });
+    const out = swapTimelineStyles(line, () => known, here);
+    expect((out.video[0]!.clips[0] as { transform: { rect: unknown } }).transform.rect).toEqual(
+      rect,
+    );
+  });
+});

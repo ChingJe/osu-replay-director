@@ -10,6 +10,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
+import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from './same-data.ts';
@@ -255,7 +256,7 @@ export function layoutPresetChanges(
     const after = now.thumb;
     if (before.styleId !== after.styleId) {
       push('thumb', 'Thumbnail style', styleName(before.styleId), styleName(after.styleId));
-    } else if (!sameData(before.options, after.options)) {
+    } else if (!sameData(withoutKept(before.options), withoutKept(after.options))) {
       changes.push({ part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' });
     }
     if (!sameData(before.theme, after.theme)) {

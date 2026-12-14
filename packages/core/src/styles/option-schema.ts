@@ -15,6 +15,7 @@ import { TEXT_PURPOSES } from '../text-template.ts';
 import type { TextPurpose } from '../text-template.ts';
 import { FONT_IDS, FONT_ROLES, isColourValue } from '../theme/theme.ts';
 import type { ColourValue, FontId, FontRole } from '../theme/theme.ts';
+import { isKeptKey } from './kept-options.ts';
 
 /** An option's key: what values are stored under. */
 export const OPTION_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/;
@@ -155,8 +156,10 @@ export function resolveOptions(
   const resolved = defaultOptions(schema);
   for (const [key, value] of Object.entries(given)) {
     const spec = schema.find((entry) => entry.key === key);
-    if (spec === undefined) issues.push({ key, problem: 'unknown' });
-    else if (acceptsValue(spec, value)) resolved[key] = value as OptionValue;
+    if (spec === undefined) {
+      // What a clip keeps for another version of its style is not a value that was lost.
+      if (!isKeptKey(key)) issues.push({ key, problem: 'unknown' });
+    } else if (acceptsValue(spec, value)) resolved[key] = value as OptionValue;
     else issues.push({ key, problem: 'invalid' });
   }
   return { values: resolved, issues };

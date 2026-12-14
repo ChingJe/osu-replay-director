@@ -33,9 +33,18 @@ describe('carrying option values to another version of a style', () => {
 
   it('gives the new default to a changed value the new version does not accept', () => {
     const narrow: OptionSchema = [num('size', 20, 0, 30), bool('glow', false)];
-    expect(carryOptions({ size: 40, glow: false }, v1, narrow)).toEqual({ size: 20, glow: false });
+    // The value waits under a reserved key, for a version that accepts it.
+    expect(carryOptions({ size: 40, glow: false }, v1, narrow)).toEqual({
+      size: 20,
+      glow: false,
+      zKeptSize: 40,
+    });
     const other: OptionSchema = [choice('size', 'a', ['a', 'b']), bool('glow', false)];
-    expect(carryOptions({ size: 40, glow: false }, v1, other)).toEqual({ size: 'a', glow: false });
+    expect(carryOptions({ size: 40, glow: false }, v1, other)).toEqual({
+      size: 'a',
+      glow: false,
+      zKeptSize: 40,
+    });
   });
 
   it('fills in an option the clip holds no value of with the new default', () => {
@@ -46,11 +55,12 @@ describe('carrying option values to another version of a style', () => {
   it('keeps the value of a removed option only when the person changed it, and finds it again', () => {
     const without: OptionSchema = [num('size', 10)];
     const kept = carryOptions({ size: 10, glow: true }, v1, without);
-    expect(kept).toEqual({ size: 10, glow: true });
+    expect(kept).toEqual({ size: 10, zKeptGlow: true });
     // An option left alone is not kept: it follows the default of whichever version brings it back.
     expect(carryOptions({ size: 10, glow: false }, v1, without)).toEqual({ size: 10 });
     const back: OptionSchema = [num('size', 10), bool('glow', false)];
     expect(carryOptions(kept, without, back)).toEqual({ size: 10, glow: true });
+    // ... and what was kept is used up once it is.
     // Left alone through the version that had none, then brought back with another default.
     const other: OptionSchema = [num('size', 10), bool('glow', true)];
     expect(carryOptions({ size: 10 }, without, other)).toEqual({ size: 10, glow: true });
@@ -62,23 +72,42 @@ describe('carrying option values to another version of a style', () => {
     expect(carryOptions({ [LEADERBOARD_SIZE_KEY]: 50 }, before, after)).toEqual({
       [LEADERBOARD_SIZE_KEY]: 50,
     });
-    expect(carryOptions({ [LEADERBOARD_SIZE_KEY]: 50 }, before, [])).toEqual({
-      [LEADERBOARD_SIZE_KEY]: 50,
-    });
+    // Without the option, the value waits for a version that has it again.
+    const kept = carryOptions({ [LEADERBOARD_SIZE_KEY]: 50 }, before, []);
+    expect(Object.values(kept)).toEqual([50]);
+    expect(carryOptions(kept, [], before)[LEADERBOARD_SIZE_KEY]).toBe(50);
   });
 
-  it('holds at most 32 values, the new version’s first', () => {
+  it('holds at most 31 values and leaves room for the box a clip keeps, the new version’s first', () => {
     const many: OptionSchema = Array.from({ length: 31 }, (_, i) => num(`k${i}`, 1));
     const values = Object.fromEntries([
       ...many.map((spec) => [spec.key, 2] as const),
-      ['old1', 5],
-      ['old2', 6],
+      ['zKeptOldOne', 5],
+      ['zKeptOldTwo', 6],
     ]);
     const result = carryOptions(values, many, many.slice(0, 30));
-    expect(Object.keys(result)).toHaveLength(32);
+    expect(Object.keys(result)).toHaveLength(31);
     expect(Object.keys(result).slice(0, 30)).toEqual(many.slice(0, 30).map((spec) => spec.key));
-    expect(result.k30).toBe(2);
-    expect(result.old1).toBe(5);
-    expect(result.old2).toBeUndefined();
+    // The value of the option that went comes before the ones already kept.
+    expect(result.zKeptK30).toBe(2);
+    expect(result.zKeptOldOne).toBeUndefined();
+  });
+
+  it('gives back a value a version could not hold, when a version that can is shown again', () => {
+    const wide: OptionSchema = [num('size', 10, 0, 100)];
+    const narrow: OptionSchema = [num('size', 10, 0, 50)];
+    const out = carryOptions({ size: 80 }, wide, narrow);
+    expect(out.size).toBe(10);
+    expect(carryOptions(out, narrow, wide)).toEqual({ size: 80 });
+    // Through a second version that cannot hold it either.
+    const narrower: OptionSchema = [num('size', 20, 0, 30)];
+    expect(carryOptions(carryOptions(out, narrow, narrower), narrower, wide)).toEqual({ size: 80 });
+  });
+
+  it('lets the person’s change meanwhile win over what was kept', () => {
+    const wide: OptionSchema = [num('size', 10, 0, 100)];
+    const narrow: OptionSchema = [num('size', 10, 0, 50)];
+    const out = carryOptions({ size: 80 }, wide, narrow);
+    expect(carryOptions({ ...out, size: 33 }, narrow, wide)).toEqual({ size: 33 });
   });
 });

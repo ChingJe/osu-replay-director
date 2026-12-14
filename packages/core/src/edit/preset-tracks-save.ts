@@ -11,6 +11,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { withoutKept } from '../styles/kept-options.ts';
 import { SEEN_AT_TIMES } from './appearance.ts';
 import { clipEnd } from './clips.ts';
 import { elementCategory } from './element-look.ts';
@@ -155,6 +156,8 @@ export function layoutPresetTracksOf(
       return [
         {
           ...rest,
+          // What the clip keeps for other versions of its style stays with the clip.
+          options: withoutKept(rest.options),
           ...(skinName === null ? {} : { skinName }),
           replay:
             clip.replay === null

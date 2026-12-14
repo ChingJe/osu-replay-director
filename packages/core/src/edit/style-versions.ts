@@ -10,6 +10,8 @@
 
 import { carryOptions } from '../scenes/carry-options.ts';
 import type { SceneLooks } from '../style-packs/scene-styles.ts';
+import { keptBoxOf, samePlace, sameBox, withKeptBox } from './kept-box.ts';
+import type { KeptBox } from './kept-box.ts';
 import { boxAfterStyleChange, resizedInPlace } from '../styles/reference-frame.ts';
 import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
@@ -61,37 +63,66 @@ function carriedValues(
 }
 
 /**
- * The box of a clip that has one of its own after its style changes from `from` to `to`: the
- * same where the two are drawn in boxes of one size; scaled by the ratio of the two natural sizes
- * where they are not, staying where it is anchored (the size the person gave is kept, not
- * reset); without a box of its own (null) the clip follows the new style's own place and size.
+ * The box of a clip that has one of its own after its style changes from `from` to `to`, and what
+ * is kept to undo it. The same where the two are drawn in boxes of one size; scaled by the ratio
+ * of the two natural sizes where they are not, staying where it is anchored (the size the person
+ * gave is kept, not reset); without a box of its own (null) the clip follows the new style's own
+ * place and size. A style that is not known is no reason to take a box away: it stays. The box
+ * is worked out from the one the clip had before the first change (see `KeptBox`) while it is
+ * still the one that change gave, so that the result does not depend on the way there.
  */
 function boxAfter(
   context: StyleVersionContext,
-  rect: Readonly<LayoutRect> | null,
-  from: string,
+  clip: Readonly<ElementClip>,
+  options: OptionValues,
   to: string,
-): LayoutRect | null {
-  if (rect === null) return null;
-  const was = context.placeOf(from);
-  const box = boxAfterStyleChange(was, context.placeOf(to));
-  if (box === 'keep') return { ...rect };
-  if (box === 'own') return null;
-  // A size means both are drawn in boxes of their own, so `was` has a natural size.
-  const old = was !== undefined && was.placement !== 'anchored' ? was.defaultBox : null;
-  if (old === null || old.width <= 0 || old.height <= 0) return resizedInPlace(rect, box);
-  return resizedInPlace(rect, {
-    width: Math.max(1, (rect.width * box.width) / old.width),
-    height: Math.max(1, (rect.height * box.height) / old.height),
+): { rect: LayoutRect | null; options: OptionValues } {
+  const current = clip.transform.rect;
+  const toPlace = context.placeOf(to);
+  const kept = keptBoxOf(clip.options);
+  const untouched = kept !== undefined && sameBox(kept.shown, current);
+  const baseRect = untouched ? kept.origin : current;
+  const basePlace = untouched ? kept.place : (context.placeOf(clip.styleId) ?? null);
+  const done = (rect: LayoutRect | null, box: KeptBox | null) => ({
+    rect,
+    options: withKeptBox(options, box),
   });
+  if (baseRect === null) return done(null, null);
+  // A style that is not known tells nothing of how a box is to change: it stays as it is, and
+  // what it was before is kept for the styles that come after.
+  if (basePlace === null || toPlace === undefined) {
+    const rect = current === null ? null : { ...current };
+    return done(rect, untouched ? kept : { origin: baseRect, place: basePlace, shown: rect });
+  }
+  const how = boxAfterStyleChange(basePlace, toPlace);
+  let rect: LayoutRect | null;
+  if (how === 'keep') {
+    rect = { ...baseRect };
+  } else if (how === 'own') {
+    rect = null;
+  } else {
+    // A size means both are drawn in boxes of their own, so the base place has a natural size.
+    const old = basePlace.placement === 'anchored' ? null : basePlace.defaultBox;
+    rect =
+      old === null || old.width <= 0 || old.height <= 0
+        ? resizedInPlace(baseRect, how)
+        : resizedInPlace(baseRect, {
+            width: Math.max(1, (baseRect.width * how.width) / old.width),
+            height: Math.max(1, (baseRect.height * how.height) / old.height),
+          });
+  }
+  // Back in a style placed as the first was, there is nothing more to keep.
+  if (samePlace(basePlace, toPlace)) return done(rect, null);
+  return done(rect, { origin: baseRect, place: basePlace, shown: rect });
 }
 
 function swappedElement(context: StyleVersionContext, clip: ElementClip, to: string): ElementClip {
-  const rect = boxAfter(context, clip.transform.rect, clip.styleId, to);
+  const options = carriedValues(context, clip.options, clip.styleId, to);
+  const { rect, options: withBox } = boxAfter(context, clip, options, to);
   return {
     ...clip,
     styleId: to,
-    options: carriedValues(context, clip.options, clip.styleId, to),
+    options: { ...withBox },
     transform: { ...clip.transform, rect },
   };
 }

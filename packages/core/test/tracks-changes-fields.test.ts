@@ -67,6 +67,18 @@ describe('the comparison of saved element clips', () => {
     }
   });
 
+  it('is not changed by what a clip keeps for other versions of its style, and saves none of it', () => {
+    const base = tracksOf();
+    const kept = tracksOf((t) => {
+      const clip = (t.video.find((x) => x.id === 'pp') as VideoTrack).clips[0] as ElementClip;
+      clip.options = { ...clip.options, zKeptSize: 80, zKept0: '{"origin":1}' };
+    });
+    expect(clipIn(kept).options).toEqual(clipIn(base).options);
+    const now = structuredClone(base);
+    (clipIn(now) as { options: Record<string, unknown> }).options.zKeptSize = 80;
+    expect(tracksChange(base, now, TRACKS_CONTEXT)).toBeNull();
+  });
+
   it('is not changed by what applying a layout preset does not copy', () => {
     const base = tracksOf();
     const now = structuredClone(base);
