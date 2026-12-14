@@ -21,6 +21,7 @@ import {
 } from '@ord/core';
 import type { StyledType, StylePackManifest } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { packFileNames } from '../style-packs/pack-walk.ts';
 import type { FolderProblem } from '../style-packs/folder.ts';
 import { checkStyleTarget } from './style-check.ts';
 
@@ -65,17 +66,9 @@ function typeOf(files: Map<string, string>): StyledType {
 /** The files a style pack has to be copied from `directory` into a new folder: pictures, fonts, licence, preview. */
 async function packFiles(directory: string): Promise<Map<string, string>> {
   const copies = new Map<string, string>();
-  const consider = (name: string): void => {
+  for (const name of await packFileNames(directory)) {
     if (name !== STYLE_PACK_JSON_NAME && styleEntryKind(name) !== null) {
       copies.set(name, path.join(directory, ...name.split('/')));
-    }
-  };
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.isFile()) consider(entry.name);
-    else if (entry.isDirectory() && (entry.name === 'images' || entry.name === 'fonts')) {
-      for (const inner of await readdir(path.join(directory, entry.name))) {
-        consider(`${entry.name}/${inner}`);
-      }
     }
   }
   return copies;

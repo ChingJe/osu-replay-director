@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DraftStore } from '../src/index.ts';
@@ -86,6 +86,47 @@ describe('cleaning the drafts', () => {
     expect(await exists(drafts.archiveFile(kept.sha256))).toBe(false);
     expect(await exists(mark)).toBe(false);
   });
+
+  it('waits seven days, to the millisecond, whatever the constant is called', async () => {
+    expect(UNUSED_KEPT_MS).toBe(7 * 24 * 60 * 60 * 1000);
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await sweep(drafts, 5_000);
+    await sweep(drafts, 5_000 + 604_800_000 - 1);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+    await sweep(drafts, 5_000 + 604_800_000);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(false);
+  });
+
+  it('reads the files in the folders below projects and layout presets too', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const file = path.join(library(), 'projects', 'archive', '2026', 'old.json');
+    await nameIn(file, kept.id);
+    await sweep(drafts, 0);
+    const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(result).toMatchObject({ stopped: false, marked: 0, deleted: 0 });
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'stops the round, marks and deletes nothing, when a file below them cannot be read',
+    async () => {
+      const kept = await keepDraft(store(), 1);
+      const drafts = store();
+      const file = path.join(library(), 'projects', 'locked.json');
+      await nameIn(file, 'draft-0000000000000000:combo.other');
+      await chmod(file, 0o000);
+      try {
+        const result = await sweep(drafts, 10 * UNUSED_KEPT_MS);
+        expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+        expect(await exists(path.join(drafts.folder, `${kept.sha256}.unused`))).toBe(false);
+        expect(warnings.length).toBeGreaterThan(0);
+      } finally {
+        await chmod(file, 0o644);
+      }
+    },
+  );
 
   it.each([
     ['a project', 'projects/abc.json'],

@@ -17,6 +17,7 @@ import { formatStylePackError, validateStylePack } from '@ord/core';
 import type { InstalledStylePack } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
+import { packFileNames } from './pack-walk.ts';
 
 /** What a pack's hash looks like: the name of its folder. */
 export const PACK_HASH = /^[0-9a-f]{64}$/;
@@ -55,38 +56,45 @@ export class PackStore {
     return path.join(this.folder, `${sha256}.ordstyle`);
   }
 
-  /** The files of the pack folder `sha256`, as names the validator takes. */
-  async #fileNames(sha256: string): Promise<string[]> {
-    const root = this.directory(sha256);
-    const names: string[] = [];
-    for (const entry of await readdir(root, { withFileTypes: true })) {
-      if (entry.isFile()) names.push(entry.name);
-      else if (entry.isDirectory() && (entry.name === 'images' || entry.name === 'fonts')) {
-        for (const inner of await readdir(path.join(root, entry.name)))
-          names.push(`${entry.name}/${inner}`);
-      }
-    }
-    return names;
-  }
-
-  /** The pack `sha256`, checked again as it is read; null when it is not usable. */
-  async load(sha256: string): Promise<InstalledStylePack | null> {
+  /**
+   * The pack `sha256`, checked again as it is read: the pack, or why there is none. `unsound`
+   * says the files can never make a pack (they are what they are); `unreadable` says they could
+   * not be read now, which may pass (a lock, too many open files).
+   */
+  async inspect(
+    sha256: string,
+  ): Promise<{ kind: 'ok'; pack: InstalledStylePack } | { kind: 'unsound' | 'unreadable' }> {
+    let json: unknown;
+    let names: string[];
     try {
-      const json = JSON.parse(
-        await readFile(path.join(this.directory(sha256), 'style.json'), 'utf-8'),
-      );
-      const result = validateStylePack(json, await this.#fileNames(sha256));
-      if (result.ok) return { sha256, manifest: result.pack.manifest, needs: result.pack.needs };
-      this.#options.warn(
-        `The style pack ${sha256.slice(0, 12)} is no longer sound (${formatStylePackError(result.errors[0]!)}); it is not used.`,
-      );
+      const directory = this.directory(sha256);
+      names = await packFileNames(directory);
+      json = JSON.parse(await readFile(path.join(directory, 'style.json'), 'utf-8'));
     } catch (error) {
       this.#options.warn(
         `The style pack ${sha256.slice(0, 12)} could not be read; it is not used.`,
         error,
       );
+      // A file that is not valid JSON is what it is; a file that cannot be read may be later.
+      return { kind: error instanceof SyntaxError ? 'unsound' : 'unreadable' };
     }
-    return null;
+    const result = validateStylePack(json, names);
+    if (result.ok) {
+      return {
+        kind: 'ok',
+        pack: { sha256, manifest: result.pack.manifest, needs: result.pack.needs },
+      };
+    }
+    this.#options.warn(
+      `The style pack ${sha256.slice(0, 12)} is no longer sound (${formatStylePackError(result.errors[0]!)}); it is not used.`,
+    );
+    return { kind: 'unsound' };
+  }
+
+  /** The pack `sha256`, checked again as it is read; null when it is not usable. */
+  async load(sha256: string): Promise<InstalledStylePack | null> {
+    const found = await this.inspect(sha256);
+    return found.kind === 'ok' ? found.pack : null;
   }
 
   /**

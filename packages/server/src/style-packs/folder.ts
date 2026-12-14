@@ -36,6 +36,7 @@ import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
 import { checkPackFiles } from './pack-files.ts';
 import type { PackFile } from './pack-files.ts';
 import { utf8Strict } from '../fs/zip.ts';
+import { packedBytesIfLarge, tooLarge } from './write-archive.ts';
 
 /** One problem of a folder: the file it is in (relative to the folder), the place in it and what. */
 export interface FolderProblem {
@@ -299,6 +300,14 @@ async function loadStyle(
   if (!checked.ok) {
     for (const error of checked.errors) problems.push(placed(prefix, error));
     return null;
+  }
+  const packed = packedBytesIfLarge(contents);
+  if (packed !== null && packed > STYLE_PACK_LIMITS.zipBytes) {
+    problems.push({
+      file: prefix === '' ? '.' : prefix.slice(0, -1),
+      path: null,
+      message: tooLarge(packed),
+    });
   }
   if (problems.length > before) return null;
   return { folder: name, pack: checked.pack, files: keep ? contents : new Map() };

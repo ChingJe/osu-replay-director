@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { draftHashOf, draftStyleId } from '@ord/core';
@@ -78,6 +78,15 @@ describe('the hash a draft is named by', () => {
       ['', Buffer.from('y')],
     ]);
     expect(draftContentHash('/r', c)).not.toBe(draftContentHash('/r', d));
+    // A file's content may hold what looks like the next file's length and name.
+    const e = new Map<string, Uint8Array>([
+      ['a', Buffer.from('X')],
+      ['b', Buffer.alloc(0)],
+    ]);
+    const f = new Map<string, Uint8Array>([
+      ['a', Buffer.concat([Buffer.from('X'), Buffer.from([0, 0, 0, 1]), Buffer.from('b')])],
+    ]);
+    expect(draftContentHash('/r', e)).not.toBe(draftContentHash('/r', f));
   });
 });
 
@@ -172,6 +181,65 @@ describe('keeping a version of a folder as a draft', () => {
   });
 });
 
+describe('a draft that cannot be read once', () => {
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is listed and found again when it can be read, in the same run',
+    async () => {
+      const drafts = store();
+      const folder = path.join(root, 'mine');
+      await writeStyleFiles(folder, comboManifest(1));
+      const kept = await drafts.keep(await readPack(folder), folder);
+      // A store that has not looked at the draft before, as after a start.
+      const fresh = store();
+      const file = path.join(fresh.folder, kept.sha256, 'style.json');
+      await chmod(file, 0o000);
+      try {
+        expect(await fresh.list(new Set())).toEqual([]);
+        expect(await fresh.find(kept.id)).toBeNull();
+      } finally {
+        await chmod(file, 0o644);
+      }
+      expect((await fresh.list(new Set())).map((pack) => pack.manifest.id)).toEqual([kept.id]);
+      expect((await fresh.find(kept.id))?.pack.sha256).toBe(kept.sha256);
+    },
+  );
+
+  it('is left out for good when its files can never make a pack', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    await writeStyleFiles(folder, comboManifest(1));
+    const kept = await drafts.keep(await readPack(folder), folder);
+    const fresh = store();
+    await writeFile(path.join(fresh.folder, kept.sha256, 'style.json'), '{ not json');
+    expect(await fresh.list(new Set())).toEqual([]);
+    await writeFile(
+      path.join(fresh.folder, kept.sha256, 'style.json'),
+      JSON.stringify({ ...comboManifest(1), id: kept.id }),
+    );
+    // Said once and not looked at again: a kept draft never changes.
+    expect(await fresh.list(new Set())).toEqual([]);
+  });
+});
+
+describe('keeping drafts at the same moment', () => {
+  it('keeps each content once and leaves no scratch behind', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    const packs = [];
+    for (let n = 1; n <= 4; n++) {
+      await writeStyleFiles(folder, comboManifest(n));
+      packs.push(await readPack(folder));
+    }
+    const kept = await Promise.all(
+      [...packs, ...packs, ...packs].map((pack) => drafts.keep(pack, folder)),
+    );
+    expect(new Set(kept.map((entry) => entry.sha256)).size).toBe(4);
+    expect(await drafts.hashes()).toHaveLength(4);
+    const names = await readdir(drafts.folder);
+    expect(names.filter((name) => name.startsWith('.tmp-'))).toEqual([]);
+  });
+});
+
 describe('where a draft is served and carried', () => {
   it("serves a draft's files under the same URLs as an installed pack's", async () => {
     const drafts = store();
@@ -205,6 +273,43 @@ describe('where a draft is served and carried', () => {
       styleDrafts: null,
     });
     expect(without).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it('serves only the names a pack gives its files, whatever else the folder holds', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    await writeFramedFolder(folder);
+    const kept = await drafts.keep(await readPack(folder), folder);
+    const roots = {
+      songs: '',
+      skins: '',
+      replays: '',
+      assets: '',
+      pictures: '',
+      builtinSkins: '',
+      styles: null,
+      styleDrafts: drafts.folder,
+      app: null,
+      local: null,
+    } satisfies OrdRoots;
+    const inside = path.join(drafts.folder, kept.sha256, 'images');
+    for (const name of ['UPPER.png', '.hidden', 'two words.png', 'a.b.c', 'noextension']) {
+      await writeFile(path.join(inside, name), 'x');
+      const served = await resolveOrdUrl(
+        `ord://style/${kept.sha256}/images/${encodeURIComponent(name)}`,
+        roots,
+      );
+      expect(served, name).toMatchObject({ ok: false, status: 404 });
+    }
+    await writeFile(path.join(inside, 'fine-1.png'), 'x');
+    expect(
+      await resolveOrdUrl(`ord://style/${kept.sha256}/images/fine-1.png`, roots),
+    ).toMatchObject({ ok: true });
+    for (const tail of ['images', 'images/a/b.png', 'style.json', 'preview.png/x']) {
+      expect(await resolveOrdUrl(`ord://style/${kept.sha256}/${tail}`, roots)).toMatchObject({
+        ok: false,
+      });
+    }
   });
 
   it('is carried by a layout preset saved from a project that names it, and exported', async () => {
