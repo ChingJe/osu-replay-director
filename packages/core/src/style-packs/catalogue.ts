@@ -136,7 +136,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   accuracy: general('number', 'Accuracy so far, from 0 to 1.'),
   'accuracy.text': general(
     'text',
-    'Accuracy written as the client writes it (`98.76%`): stable rounds to the nearest hundredth, lazer down.',
+    'Accuracy written as the client writes it, without the percent sign (`98.76`; write `{accuracy.text}%` to show one): stable rounds to the nearest hundredth, lazer down.',
   ),
   // The letter the play shows (`SS`, `S`, `A`…, `F`): silver and gold SS and S are one letter;
   // `grade.colour` tells them apart.
@@ -190,7 +190,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   // The rating as written, rounded down to two decimals; `stars.colour` is the colour of this number.
   'stars.text': general(
     'text',
-    'The star rating as written, rounded down to two decimals (`5.99` for 5.996).',
+    'The star rating as written, rounded down to two decimals, with no star (`5.99` for 5.996).',
     {
       need: 'performance',
     },

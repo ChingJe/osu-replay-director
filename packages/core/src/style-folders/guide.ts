@@ -17,6 +17,19 @@ import { LAYOUT_BOXES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import { STYLE_PACK_FORMAT_VERSION } from '../style-packs/types.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
+import { sceneText } from '../scenes/scene-data.ts';
+import type { SceneField } from '../scenes/scene-data.ts';
+import { SCENE_GENERAL_VALUES } from '../style-packs/scene-names.ts';
+import type { Value } from '../style-packs/run/values.ts';
+import type { StylePackManifest } from '../style-packs/types.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY } from '../widgets/board-query.ts';
+import { DEFAULT_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
+import { DEFAULT_LEADERBOARD_SIZE } from '../widgets/leaderboard-size.ts';
+import { statesOf } from './card-states.ts';
+import { PACK_STATES } from './hud-states.ts';
+import { CARD_PICKED, hudPreviewValues, noDataNames } from './preview-cases.ts';
 import {
   GUIDE_FILE_NAME,
   LAYOUT_FILE_NAME,
@@ -87,11 +100,67 @@ export function styleWithParts(): Json {
   return style;
 }
 
+/**
+ * A card in short: the results card with the score, the accuracy, the combo and the pp, the score
+ * fading in as the card comes in. It shows `scene`, `vars`, `keyframes` and an animation.
+ */
+export function minimalCard(): Json {
+  return {
+    $schema: `${SCHEMA_FOLDER_NAME}/style.schema.json`,
+    format: 'osu-replay-director/style',
+    formatVersion: STYLE_PACK_FORMAT_VERSION,
+    id: 'mine:results.simple',
+    type: 'results',
+    name: 'Simple results',
+    version: '1.0.0',
+    author: 'Your name',
+    license: 'CC0-1.0',
+    box: { width: 1920, height: 1080, resize: 'scale' },
+    place: { x: 0, y: 0 },
+    scene: { natural: 6000, in: 500, out: 400 },
+    vars: { pp: "play.pp.text ?? 'no pp'" },
+    keyframes: { 'fade-in': { '0%': { opacity: 0 }, '100%': { opacity: 1 } } },
+    root: [
+      {
+        type: 'text',
+        id: 'title',
+        text: '{beatmap.title.text}',
+        x: 120,
+        y: 120,
+        size: 56,
+        colour: 'theme.text',
+      },
+      {
+        type: 'text',
+        id: 'score',
+        text: '{play.score.text}',
+        x: 120,
+        y: 220,
+        size: 120,
+        colour: 'theme.accent',
+        animations: [
+          { keyframes: 'fade-in', on: 'scene.enter', duration: 600, easing: 'out-quint' },
+        ],
+      },
+      {
+        type: 'text',
+        id: 'facts',
+        text: '{play.accuracy.text} · {play.maxCombo.text} · {var(--pp)}',
+        x: 120,
+        y: 380,
+        size: 48,
+        colour: 'theme.text',
+      },
+    ],
+  };
+}
+
 /** Throws when an example of the page is not one the check accepts. */
 function checkExamples(): void {
   const examples: [Json, string[]][] = [
     [minimalStyle(), ['style.json']],
     [styleWithParts(), ['style.json', 'images/badge.png']],
+    [minimalCard(), ['style.json']],
   ];
   for (const [example, files] of examples) {
     const result = validateStylePack(example, files);
@@ -160,6 +229,13 @@ const MISTAKES: readonly Mistake[] = [
       style.version = '1';
     },
     fix: 'Write it as `1.0.0`.',
+  },
+  {
+    what: "The two sides of `??` are of two types (`{score ?? 'none'}`)",
+    make: (style) => {
+      (style.root as Json[])[0]!.text = "{score ?? 'none'}";
+    },
+    fix: "Both sides must be of one type: write the number as a text first (`{fixed(score, 0) ?? 'none'}`).",
   },
   {
     what: 'A file is in the style but nothing uses it',
@@ -235,6 +311,151 @@ function boxRows(): string[][] {
   });
 }
 
+/** A made-up value as a cell of the guide's table. */
+function cell(value: Value | undefined): string {
+  if (value === null || value === undefined) return 'no value';
+  if (Array.isArray(value)) return `${value.length} rows`;
+  if (typeof value === 'string') return value === '' ? 'empty text' : code(value);
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return 'a value';
+}
+
+/** The values of a play the table of the element previews shows. */
+const HUD_TABLE_NAMES: readonly string[] = [
+  'combo',
+  'combo.max',
+  'beatmap.maxCombo',
+  'score',
+  'accuracy',
+  'accuracy.text',
+  'grade',
+  'pp',
+  'stars.text',
+  'hp',
+  'count.miss',
+  'player.name',
+  'leaderboard.rows',
+  'leaderboard.liveRank',
+];
+
+/** The table of the made-up values every element is drawn with, one column for each state. */
+function hudPreviewTable(): string {
+  const states = hudPreviewValues();
+  return table(
+    ['Value', ...states.map((state) => code(state.name))],
+    HUD_TABLE_NAMES.map((name) => [code(name), ...states.map((state) => cell(state.values[name]))]),
+  );
+}
+
+/** The scene values the table of the card previews shows. */
+const CARD_TABLE_FIELDS: readonly SceneField[] = [
+  'player.name',
+  'player.globalRank',
+  'beatmap.title',
+  'beatmap.maxCombo',
+  'play.score',
+  'play.accuracy',
+  'play.maxCombo',
+  'play.pp',
+  'play.grade',
+];
+
+/** The table of the made-up play a card is drawn with, one column for each state. */
+function cardPreviewTable(): string {
+  const states = statesOf({ type: 'results' } as StylePackManifest);
+  const ordinary = states.find((state) => state.time === 'settle');
+  const columns: [string, (typeof states)[number] | undefined][] = [
+    ['start, ordinary', ordinary],
+    ...CARD_PICKED.map(([pattern, name]): [string, (typeof states)[number] | undefined] => [
+      name,
+      states.find((state) => pattern.test(state.name)),
+    ]),
+  ];
+  const shown = columns.filter(
+    (entry): entry is [string, (typeof states)[number]] => entry[1] !== undefined,
+  );
+  return table(
+    ['Value', ...shown.map(([name]) => code(name))],
+    CARD_TABLE_FIELDS.map((field) => [
+      code(`${field}.text`),
+      ...shown.map(([, state]) => cell(sceneText(state.data, field))),
+    ]),
+  );
+}
+
+/** The option keys the states set when a style has an option of that key. */
+function stateOptionKeys(): string[] {
+  const keys = new Set<string>(['listMode']);
+  for (const state of PACK_STATES) {
+    if (state.extreme === true) continue;
+    for (const key of Object.keys(state.params ?? {})) keys.add(key);
+  }
+  return [...keys];
+}
+
+/** The element types a style that scales is stretched for, and those that keep its proportions. */
+function sizingOf(kind: 'uniform' | 'free'): string {
+  return LOOK_ELEMENT_TYPES.filter((type) => ELEMENT_TYPE_INFO[type].sizing === kind)
+    .map(code)
+    .join(', ');
+}
+
+/** The section on the made-up data the previews are drawn from. */
+function previewDataLines(): string[] {
+  const after = PACK_STATES.find((state) => state.name === 'after-break');
+  const events = Object.keys(after?.events ?? {})
+    .map(code)
+    .join(' and ');
+  return [
+    '## The made-up data of the previews',
+    '',
+    `Every element is drawn in these states with the values below (the moment is ${code('time')} 10 s into the play, except at the start). A value with no value is drawn as the style draws a missing value. The states of one type (a leaderboard that follows the play, the ends of a strain graph…) change only what they are named for.`,
+    '',
+    hudPreviewTable(),
+    '',
+    `- ${code('combo-break')} is just after a miss that broke the combo: the events ${events} happened 100 ms before.`,
+    `- ${code('no-data')} has neither the website’s data nor the pp calculation: ${noDataNames().map(code).join(', ')} have no value.`,
+    `- ${code('cjk-names')} has names with spaces and brackets but no Chinese, Japanese or Korean for an element: what an element reads by name is an osu! player name, which is plain ASCII. The titles, artist, difficulty and creator in those scripts are read by the cards and the thumbnail.`,
+    `- When a style has an option with one of the keys ${stateOptionKeys().map(code).join(', ')}, the states of its type set it to what they show (a leaderboard drawn at the top of its list and following the play, the hit error panel off…).`,
+    '',
+    'A card is drawn from one made-up play (the texts as the cards write them):',
+    '',
+    cardPreviewTable(),
+    '',
+    `- ${code('no-data')} for a card is the play without the osu! API: the player’s and the beatmap’s website data (ranks, pp of the profile, play counts, status, best scores) has no value; what the replay and the pp calculation give is there.`,
+    `- ${code('start')} is the moment the card comes in (time 0 of the card) and ${code('ordinary')} the moment it has settled.`,
+    `- The thumbnail is drawn from the facts of the same kinds of play: ${code('ordinary')}, ${code('no-data')} (the beatmap alone), ${code('long-names')}, ${code('big-numbers')}, ${code('cjk-names')} and ${code('failed')}.`,
+    '',
+  ];
+}
+
+/** The sections on expressions, animations and the option names the application reads. */
+function expressionLines(): string[] {
+  const boardKeys = [...BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY].map(code).join(', ');
+  return [
+    '## Expressions',
+    '',
+    `In a ${code('text')}, what is in braces is an expression and the rest is written as it is (${code("'{combo}x'")}). Any other property that takes a value may be a whole expression, written without braces (${code("'box.width - 16'")}).`,
+    '',
+    `- Operators, from the loosest to the tightest: ${code('a ? b : c')}, ${code('??')} (the left side, or the right one when the left has no value), ${code('or')}, ${code('and')}, ${code('==')} ${code('!=')}, ${code('<')} ${code('<=')} ${code('>')} ${code('>=')}, ${code('+')} ${code('-')}, ${code('*')} ${code('/')}, then ${code('not')} and the minus sign. Parentheses group. A binary ${code('-')} needs a space on each side (${code('a - b')}), because names may hold a hyphen. ${code('+')} also joins texts.`,
+    `- Literals: numbers, with a unit if wanted (${code('300ms')}, ${code('2s')}, ${code('90deg')}, ${code('50%')} is 0.5), texts in single quotes (${code("'none'")}), colours (${code('#rrggbb')}), ${code('true')}, ${code('false')} and ${code('null')}.`,
+    `- ${code('var(--name)')} reads an option (${code('params')}) or a variable (${code('vars')}); ${code('theme.*')} reads the theme; the functions are listed in ${code(VALUES_FILE_NAME)}.`,
+    `- Types are checked: both sides of ${code('??')} must be of one type, and so must the two branches of ${code('? :')}; a condition, ${code('and')}, ${code('or')} and ${code('not')} take booleans; ${code('+')} never turns a number into text (write it as text with ${code('fixed')}, ${code('thousands')} or ${code('pad')}). ${code("{combo ?? 'none'}")} is refused with ${code('uses "??" on number and text')}; write ${code("{fixed(combo, 0) ?? 'none'}")}.`,
+    `- A card’s ${code('.text')} value is already written with its unit and signs (${code('play.pp.text')} is ${code(sceneText(SAMPLE_SCENE_DATA, 'play.pp') ?? '')}, ${code('play.accuracy.text')} ${code(sceneText(SAMPLE_SCENE_DATA, 'play.accuracy') ?? '')}): do not add one. Some other ${code('.text')} values have none: the accuracy of a play in an element (${code('accuracy.text')}) and of a leaderboard row (${code('item.accuracy.text')}) have no ${code('%')}, ${code('stars.text')} no star and ${code('item.rank.text')} no ${code('#')}. ${code(VALUES_FILE_NAME)} gives an example of each.`,
+    '',
+    '## Animations',
+    '',
+    `A node moves with ${code('animations')}: a list of ${code('{ keyframes, on, duration, delay, easing, iterations }')} (or ${code('while')} in place of ${code('on')}). ${code('keyframes')} names an entry of the style’s ${code('keyframes')}, whose steps (${code('"0%"')} to ${code('"100%"')}) may set ${code('x')}, ${code('y')}, ${code('width')}, ${code('height')}, ${code('rotate')}, ${code('scale')}, ${code('translate')}, ${code('opacity')}, ${code('radius')}, ${code('fill')}, ${code('stroke')}, ${code('tint')}, ${code('size')}, ${code('letterSpacing')}, ${code('colour')}, ${code('trimStart')} and ${code('trimEnd')}. ${code('on')} names the event that starts it (${code('combo.break')}, ${code('scene.enter')}…; see Events in ${code(VALUES_FILE_NAME)}) and it runs from the event’s latest happening; ${code('while')} is a condition, and the animation loops while it is true. ${code('duration')} and ${code('delay')} are in ms, ${code('iterations')} a count or ${code("'infinite'")}.`,
+    '',
+    `Before its ${code('delay')} has passed, and after its last iteration, a node is drawn as it is written, not as at ${code('0%')} or ${code('100%')}. So write a node as it looks once it has come in, and to keep it hidden until then, leave out ${code('delay')} and repeat the first step up to the delay’s share of the duration (${code('"0%"')} and ${code('"30%"')} both ${code('opacity: 0')}, then ${code('"100%"')} at ${code('opacity: 1')}).`,
+    '',
+    '## Option names the application reads',
+    '',
+    `The application itself reads these keys of ${code('params')} from any style (an element, a card or the thumbnail): ${boardKeys}. They decide which scores the website is asked for and how they are ranked; a style without them gets the board ranked by ${code(DEFAULT_LEADERBOARD_ORDER)}, the first ${DEFAULT_LEADERBOARD_SIZE} scores, with no mods filter, from the website. Copy them from a built-in leaderboard to let a person change them (the studio shows its leaderboard settings for a style that has the first ${BOARD_DATA_KEYS.length}), and do not use these names for anything else.`,
+    '',
+  ];
+}
+
 /** What kind of folder the page is for. */
 export type GuideKind = 'style' | 'look';
 
@@ -255,9 +476,11 @@ export function guideText(kind: GuideKind): string {
     '',
     `To begin a new folder (this one was made by it): ${code(`${GUIDE_COMMAND} --style-new <new folder> --from <look or style>`)}. It starts from a built-in look (${code('arc')}, ${code('block')}, ${code('hairline')}, ${code('arcade')}, ${code('stable-plus')}, ${code('showcase')}, ${code('no-hud')}) or from one built-in style (such as ${code('builtin:combo.arc')}), which is the nearest thing to an empty folder there is: delete what you do not want and change the rest.`,
     '',
-    '1. Change the files.',
+    kind === 'look'
+      ? `1. Change the files. A look made from a built-in look is named after it with ${code('(copy)')} and has no description: give it a ${code('name')} and a ${code('description')} of your own in ${code(LAYOUT_FILE_NAME)}. The check and the pack warn (and still pass) while the name is a built-in look’s, under which the installed preset would be listed.`
+      : '1. Change the files.',
     `2. Check them: ${code(`${GUIDE_COMMAND} --style-check ${target}`)}. It does what installing does and lists every problem with the file it is in, and the place in the file. Exit code 0: nothing is wrong. 1: problems were listed. 2: the command was wrong (no such folder…). Add ${code('--json')} for the same as data.`,
-    `3. Look at the result: ${code(`${GUIDE_COMMAND} --style-preview ${target} --out <pictures folder>`)}. It draws PNG files from made-up data with the program’s own drawing code: the whole picture${kind === 'look' ? ' of the look' : ''}, and each style by itself in a few states (the start, an ordinary moment, a combo break, no data, very long names and wide numbers), and prints the files it wrote. ${code('--only combo')} draws one type. It also lists texts that overlap, or reach out of their plate or box by a pixel or more; a text that shrinks to fit is listed only when it is drawn below 0.55 of its size and below its own ${code('minShrink')}; a row that slides in is not listed. The folder after ${code('--out')} must be new, empty, or made by an earlier run (the pictures of the last run are replaced, nothing else is touched); without ${code('--out')} it is ${code('<this folder>-preview')} beside this folder. Open the pictures and look at them.`,
+    `3. Look at the result: ${code(`${GUIDE_COMMAND} --style-preview ${target} --out <pictures folder>`)}. It draws PNG files from made-up data with the program’s own drawing code: the whole picture${kind === 'look' ? ' of the look' : ''}, and each style by itself in a few states (the start, an ordinary moment, a combo break, no data, very long names and wide numbers), and prints the files it wrote. ${code('--only combo')} draws one type (and ${code('whole.png')}). It also lists texts that overlap, or reach out of their plate or box by a pixel or more; a text that shrinks to fit is listed only when it is drawn below 0.55 of its size and below its own ${code('minShrink')}; a row that slides in is not listed. The folder after ${code('--out')} must be new, empty, or made by an earlier run (every picture of the last run is replaced, also those of the types ${code('--only')} left out; nothing else is touched); without ${code('--out')} it is ${code('<this folder>-preview')} beside this folder. Open the pictures and look at them; what each state is made of is under “The made-up data of the previews” below.${kind === 'look' ? ` A folder fresh from ${code('--style-new')} is not always silent: the built-in player card of some looks shrinks the very long name of ${code('long-names')} below the floor (${code('squashed: name …')}); that is the built-in style’s own look.` : ''}`,
     '4. Go back to 1 until the check is silent and the pictures are right.',
     `5. Pack it: ${code(`${GUIDE_COMMAND} --style-pack ${target}`)}. It checks the folder again and, when it is sound, writes ${kind === 'look' ? `a ${code('.ordlayout')} file` : `a ${code('.ordstyle')} file`} beside the folder (${code('--out <file>')} says where). Do not zip the folder yourself: the installer refuses a ${code('GUIDE.md')}, ${code('VALUES.md')} or ${code('schema/')} in it, and folder entries. A file this command did not make is never written over; a file it made is replaced.`,
     kind === 'look'
@@ -271,7 +494,7 @@ export function guideText(kind: GuideKind): string {
     `Every command above is the program with a flag, written ${code(GUIDE_COMMAND)} here.`,
     '',
     `- **Windows:** the program is ${code('osu-replay-director.exe')} in the folder the application is installed in (right-click its shortcut and choose “Open file location”). It is a window program: started from ${code('cmd')} or PowerShell it returns at once and prints nothing. To read what it says, send the output somewhere: ${code('osu-replay-director.exe --style-check <folder> | more')} or ${code('osu-replay-director.exe --style-check <folder> > result.txt')}. To get the exit code, wait for it: ${code('start /wait "" osu-replay-director.exe --style-check <folder>')} then ${code('echo %ERRORLEVEL%')} (in PowerShell: ${code('(Start-Process -Wait -PassThru -NoNewWindow osu-replay-director.exe --style-check,<folder>).ExitCode')}).`,
-    `- **Linux:** the program is the ${code('osu-replay-director')} executable of the unpacked download (or the AppImage). ${code('--style-new')}, ${code('--style-check')} and ${code('--style-pack')} draw nothing, so on a machine without a display (a server, a container) start the program with ${code('--ozone-platform=headless')} as its first argument: ${code('osu-replay-director --ozone-platform=headless --style-check <folder>')}. ${code('--style-preview')} draws, so it needs a display: on a machine without one run ${code('xvfb-run -a osu-replay-director --style-preview <folder>')}. Without a display and without the switch the commands say what to do and end with 2.`,
+    `- **Linux:** the program is the ${code('osu-replay-director')} executable of the unpacked download (or the AppImage). ${code('--style-new')}, ${code('--style-check')} and ${code('--style-pack')} draw nothing, so on a machine without a display (a server, a container) start the program with ${code('--ozone-platform=headless')} as its first argument: ${code('osu-replay-director --ozone-platform=headless --style-check <folder>')}. ${code('--style-preview')} draws, so it needs a display: on a machine without one run ${code('xvfb-run -a osu-replay-director --style-preview <folder>')}. Without a display and without the switch the commands say what to do and end with 2. Lines of Chromium and Electron such as ${code('ANGLE Display::initialize error')}, ${code('Failed to connect to the bus')} or ${code('The NODE_OPTION … is not supported in Electron')} are harmless: the program’s own output is the last lines (add ${code('2>/dev/null')} to hide them, or ${code('--json')} to read the result as data).`,
     `- A path with spaces goes in quotes. ${code('<folder>')} is the folder you are working in: the one this page is in.`,
     '',
     '## What is in this folder',
@@ -312,6 +535,8 @@ export function guideText(kind: GuideKind): string {
       ],
     ),
     '',
+    `${code('$schema')} is the path of the schema from the file it is in${kind === 'look' ? ` (${code('../../schema/style.schema.json')} in ${code('styles/<element>/')} and ${code('cards/<card>/')}, ${code('../schema/style.schema.json')} in ${code('thumbnail/')})` : ''}, so that an editor checks the file as you type; the check does not read it, and an older path is not a problem.`,
+    '',
     'Nothing else may be in a style’s folder: a file with another name, a link, or a folder inside a folder is refused. Files and folders whose names start with a dot (`.git`, `.gitignore`) are left out, so the folder may be kept under version control. Files of this page, the values and the schemas are not part of any style.',
     '',
     '## A style, in short',
@@ -328,10 +553,17 @@ export function guideText(kind: GuideKind): string {
     JSON.stringify(styleWithParts(), null, 2),
     '```',
     '',
+    `A card (${SCENE_KINDS.map(code).join(', ')}) is the whole frame: its ${code('box')} is 1920 × 1080 with ${code('scale')} at ${code('place')} 0, 0, and it needs ${code('scene')} (${code('natural')}, its length in ms, and optionally ${code('settle')}, ${code('in')}, ${code('out')} and ${code('background')}). It reads the scene’s values in ${code(VALUES_FILE_NAME)} (Scenes) and of a play’s values only ${[...SCENE_GENERAL_VALUES].map(code).join(', ')}. The smallest results card, with a variable and an animation:`,
+    '',
+    '```json',
+    JSON.stringify(minimalCard(), null, 2),
+    '```',
+    '',
     `- ${code('id')} is ${code('namespace:type.name')}; ${code('type')} is the element (${code('score')}, ${code('combo')}…), a card or ${code('thumbnail')}.`,
-    `- ${code('box')} is the size the style is drawn in, in a frame of 1920 × 1080; ${code('resize')} is ${code('scale')} (drawn at that size, then scaled to the element) or ${code('fill')} (laid out again at the element’s real size).`,
+    `- ${code('box')} is the size the style is drawn in, in a frame of 1920 × 1080; ${code('resize')} is ${code('scale')} (drawn at that size, then scaled to the element) or ${code('fill')} (laid out again at the element’s real size). When the element’s box has other proportions than the style’s, a style that scales is stretched to fill it for ${sizingOf('free')}, and kept in proportion, at the smaller of the two scales and centred, for ${sizingOf('uniform')}.`,
     `- ${code('root')} lists the nodes, drawn in order, the last on top: ${code('group')}, ${code('rect')}, ${code('ellipse')}, ${code('polygon')}, ${code('image')}, ${code('text')} and ${code('repeat')}. A value written in braces (${code('{score}')}) is read while the play runs; other properties may be written as an expression over the values too.`,
     `- ${code('params')} are the options a person can change in the application (a colour, a number, a switch, a choice…); a style reads one as ${code('var(--key)')}. ${code('theme.accent')} and the other ${code('theme.*')} names read the theme. ${code('assets')} lists the pictures (one name each, the file under ${code('images/')}, ${code('slice')} for a stretchable frame) and ${code('fonts')} the fonts. The properties of every node and of every option are in ${code(`${SCHEMA_FOLDER_NAME}/style.schema.json`)}; the names a style may read while the play runs are in ${code(VALUES_FILE_NAME)}: search it, do not read it all.`,
+    `- ${code('vars')} names expressions the style reads as ${code('var(--name)')}, like an option that nobody can change; ${code('keyframes')} names the steps of animations (see Animations); ${code('follow')} (a leaderboard, ${code('formatVersion')} 2 or later) is a window of rows that scrolls with the play’s row; ${code('scene')} is a card’s timing. Their properties are in ${code(`${SCHEMA_FOLDER_NAME}/style.schema.json`)}.`,
     `- ${code('formatVersion')} (now ${STYLE_PACK_FORMAT_VERSION}) says which version of the format the style is written for; a style that uses something newer than that is refused.`,
     `- Every name a style reads, and every function, is listed in ${code(VALUES_FILE_NAME)}. A name that is not there is refused.`,
     '',
@@ -361,7 +593,7 @@ export function guideText(kind: GuideKind): string {
           ],
           [
             code('box'),
-            'Elements only: where it sits, `{ "x", "y", "width", "height" }` in the 1920 × 1080 frame. Left out: the style’s own place.',
+            `Elements only: where it sits, ${code('{ "x", "y", "width", "height" }')} in the 1920 × 1080 frame. Left out: the style’s own place. A folder made from a look writes one for every element: when you change the size of a style’s ${code('box')}, change this one too, or take it out. A style with ${code('resize: scale')} is scaled to this box as “A style, in short” says (stretched for some types, kept in proportion for others); one with ${code('resize: fill')} is laid out at this box’s own size.`,
           ],
           [
             code('track'),
@@ -379,6 +611,8 @@ export function guideText(kind: GuideKind): string {
     );
   }
   lines.push(
+    ...expressionLines(),
+    ...previewDataLines(),
     '## The mistakes made most',
     '',
     'Each row is a real answer of the check to that mistake.',

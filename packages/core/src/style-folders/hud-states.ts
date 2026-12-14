@@ -146,6 +146,7 @@ export function middle(): Record<string, Value> {
     'grade.colour': colour('#6fdc8c'),
     combo: 412,
     'combo.max': 520,
+    'beatmap.maxCombo': 1548,
     pp: 515.4,
     'pp.fcNow': 1477.2,
     'pp.ss': 1500,

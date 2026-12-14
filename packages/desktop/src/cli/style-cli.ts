@@ -9,7 +9,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newFolder } from '@ord/core/style-commands';
 import { OrdError, checkStyleTarget, folderProblemText, packStyleFolder } from '@ord/server';
-import type { StyleCheck } from '@ord/server';
+import type { FolderProblem, StyleCheck } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
 
@@ -20,6 +20,21 @@ export interface StyleIo {
 
 type Of<K extends StyleCommand['kind']> = Extract<StyleCommand, { kind: K }>;
 
+/** A problem or a warning as data: where it is, and the line it is printed as. */
+function problemJson(problem: FolderProblem): FolderProblem & { text: string } {
+  return {
+    file: problem.file,
+    path: problem.path,
+    message: problem.message,
+    text: folderProblemText(problem),
+  };
+}
+
+/** Prints each warning as a line of its own; a warning never changes the exit code. */
+function printWarnings(warnings: readonly FolderProblem[], io: StyleIo): void {
+  for (const warning of warnings) io.stdout(`Warning: ${folderProblemText(warning)}`);
+}
+
 /** The report of a check as data: what `--json` prints. */
 function checkJson(target: string, check: StyleCheck): unknown {
   return {
@@ -28,12 +43,8 @@ function checkJson(target: string, check: StyleCheck): unknown {
     kind: check.kind,
     ok: check.problems.length === 0,
     styles: check.styles,
-    problems: check.problems.map((problem) => ({
-      file: problem.file,
-      path: problem.path,
-      message: problem.message,
-      text: folderProblemText(problem),
-    })),
+    problems: check.problems.map(problemJson),
+    warnings: (check.warnings ?? []).map(problemJson),
   };
 }
 
@@ -45,6 +56,7 @@ function reportCheck(target: string, check: StyleCheck, json: boolean, io: Style
     return sound;
   }
   for (const problem of check.problems) io.stdout(folderProblemText(problem));
+  printWarnings(check.warnings ?? [], io);
   if (sound) {
     const listed = check.styles.map((style) => `${style.id} (${style.where})`).join(', ');
     io.stdout(
@@ -110,12 +122,7 @@ export async function runStylePack(
     io.stderr(`${command.target}: ${message}`);
     return CLI_EXIT_CODES.usage;
   }
-  const problems = result.problems.map((problem) => ({
-    file: problem.file,
-    path: problem.path,
-    message: problem.message,
-    text: folderProblemText(problem),
-  }));
+  const problems = result.problems.map(problemJson);
   if (command.json) {
     io.stdout(
       JSON.stringify({
@@ -126,6 +133,7 @@ export async function runStylePack(
         file: result.file,
         styles: result.styles,
         problems,
+        warnings: result.warnings.map(problemJson),
       }),
     );
   } else if (result.file === null) {
@@ -135,6 +143,7 @@ export async function runStylePack(
     );
   } else {
     io.stdout(`Wrote ${result.file} (${result.styles} style${result.styles === 1 ? '' : 's'})`);
+    printWarnings(result.warnings, io);
     io.stdout(
       result.kind === 'style'
         ? 'Install it in the studio: select an element of its type, choose + next to Style and pick the file.'

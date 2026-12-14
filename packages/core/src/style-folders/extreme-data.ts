@@ -298,6 +298,7 @@ const BIG_NUMBERS = variant(
     score: 2_147_483_647,
     combo: 99_999,
     'combo.max': 99_999,
+    'beatmap.maxCombo': 99_999,
     pp: 1_234.56,
     'pp.fcNow': 1_299.99,
     'pp.ss': 1_399.99,

@@ -901,7 +901,9 @@ describe('the combo box', () => {
     expect([value.text, rest.text]).toEqual(['412', ' / 1,402x']);
     // Each text is held by its right edge: the row ends at 220 - 16 = 204.
     expect(rest!.x).toBe(204);
-    expect(value!.x).toBe(204 - rest!.textWidth);
+    expect(value!.x).toBeCloseTo(204 - rest!.textWidth, 9);
+    // As large as ever while there is room for both.
+    expect([value.size, rest.size]).toEqual([32, 22]);
   });
 
   it('writes only an x without the max combo, or when it is not asked for', () => {

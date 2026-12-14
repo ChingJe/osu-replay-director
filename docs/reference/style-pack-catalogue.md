@@ -27,7 +27,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | Name | Type | Unit | Needs | Meaning |
 | --- | --- | --- | --- | --- |
 | `accuracy` | `number` | - | - | Accuracy so far, from 0 to 1. |
-| `accuracy.text` | `text` | - | - | Accuracy written as the client writes it (`98.76%`): stable rounds to the nearest hundredth, lazer down. |
+| `accuracy.text` | `text` | - | - | Accuracy written as the client writes it, without the percent sign (`98.76`; write `{accuracy.text}%` to show one): stable rounds to the nearest hundredth, lazer down. |
 | `beat.bpm` | `number` | BPM | - | Tempo as heard: the tempo of the red line in effect times the clock rate (a line of 120 at rate 1.5 is 180), from the same line as `beat.length`. `beatmap.bpm` is the value of the BPM widget instead; without timing points it has no value, and this gives the default of 60. |
 | `beat.inMeasure` | `number` | - | - | Beat of the measure, from 0 (the red line’s meter); no value before the first red line. |
 | `beat.index` | `number` | - | - | Whole beats since the red line in effect (counts again from 0 at a tempo change); no value before the first red line. |
@@ -105,7 +105,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `skip.visible` | `boolean` | - | - | True while the skip button shows. |
 | `stars` | `number` | - | `performance` | Star rating of the beatmap under the play’s mods, so far. |
 | `stars.colour` | `colour` | - | `performance` | The colour of the star rating, from the number `stars.text` shows. |
-| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals (`5.99` for 5.996). |
+| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals, with no star (`5.99` for 5.996). |
 | `time` | `number` | ms | - | Time of the play in real time (the beatmap time divided by the clock rate). |
 
 ### Values of one element
@@ -188,7 +188,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `rank` | `number` | - | Place of the row, from 1; no value for the live row where its place is not known. |
-| `rank.text` | `text` | - | The place as text, `—` where it is not known. |
+| `rank.text` | `text` | - | The place as text, without `#` (`4`), `—` where it is not known. |
 | `name` | `text` | - | Player’s name. |
 | `avatar` | `image` | - | Player’s avatar; no value without one. |
 | `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
@@ -200,7 +200,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
-| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |
 | `live` | `boolean` | - | True for the row of the play being shown. |
 | `modStart` | `number` | - | Where the row’s mods start in `leaderboard.rowMods`. Needs `formatVersion` 3. |
 | `modEnd` | `number` | - | Where the row’s mods end in `leaderboard.rowMods` (not included). Needs `formatVersion` 3. |
@@ -312,7 +312,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `grade` | `text` | - | Grade letter of the score. |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `combo.max` | `number` | - | Highest combo of the score. |
-| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it, with the percent sign (`98.76%`); unlike the rows of a leaderboard. |
 | `pp` | `number` | pp | pp of the score; no value for a score without pp. |
 | `ago` | `text` | - | How long ago it was set, as of when the website was asked (`5d ago`); `this play` for this play. |
 | `title` | `text` | - | The beatmap’s title; this play’s own for this play; no value when the website sent none. |
@@ -343,7 +343,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `rank` | `number` | - | Place of the row, from 1; no value for the live row where its place is not known. |
-| `rank.text` | `text` | - | The place as text, `—` where it is not known. |
+| `rank.text` | `text` | - | The place as text, without `#` (`4`), `—` where it is not known. |
 | `name` | `text` | - | Player’s name. |
 | `avatar` | `image` | - | Player’s avatar; no value without one. |
 | `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
@@ -355,7 +355,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
-| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |
 | `live` | `boolean` | - | True for the row of the play being shown. |
 | `modStart` | `number` | - | Where the row’s mods start in `leaderboard.rowMods`. Needs `formatVersion` 3. |
 | `modEnd` | `number` | - | Where the row’s mods end in `leaderboard.rowMods` (not included). Needs `formatVersion` 3. |
@@ -423,7 +423,9 @@ the scene’s events are `scene.enter` and `scene.exit`. Where a scene field has
 value (`beatmap.bpm`, `play.mods`), a scene reads the scene field, which is fixed for the whole
 scene; the tempo that changes during a play is `beat.bpm`. The fields below are the raw values
 (a number, or a text for those that are written as one, no value when the data is missing); the
-text each is written as on the cards is the `<field>.text` below.
+text each is written as on the cards is the `<field>.text` below. A `.text` value already carries
+its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}`, not
+`{play.pp.text}pp`. Each example is what the program writes for the made-up play of the previews.
 
 | Name | Type | Unit | Needs | Meaning |
 | --- | --- | --- | --- | --- |
@@ -510,62 +512,62 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.playTime` | `number` | - | `online` | Time the player has played. |
 | `player.playedAt` | `text` | - | - | The date the play was set; no value for Auto. |
 | `player.pp` | `number` | pp | `online` | Total pp of the player. |
-| `beatmap.ar.text` | `text` | - | - | The text of `beatmap.ar` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.arMs.text` | `text` | - | - | The text of `beatmap.arMs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.artist.text` | `text` | - | - | The text of `beatmap.artist` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.ar.text` | `text` | - | - | The text of `beatmap.base.ar` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.bpm.text` | `text` | - | - | The text of `beatmap.base.bpm` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.cs.text` | `text` | - | - | The text of `beatmap.base.cs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.hp.text` | `text` | - | - | The text of `beatmap.base.hp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.length.text` | `text` | - | - | The text of `beatmap.base.length` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.base.od.text` | `text` | - | - | The text of `beatmap.base.od` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.bpm.text` | `text` | - | - | The text of `beatmap.bpm` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.creator.text` | `text` | - | - | The text of `beatmap.creator` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.cs.text` | `text` | - | - | The text of `beatmap.cs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.csPx.text` | `text` | - | - | The text of `beatmap.csPx` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.favourites.text` | `text` | - | `online` | The text of `beatmap.favourites` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.hp.text` | `text` | - | - | The text of `beatmap.hp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.length.text` | `text` | - | - | The text of `beatmap.length` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.maxCombo.text` | `text` | - | `performance` | The text of `beatmap.maxCombo` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.od.text` | `text` | - | - | The text of `beatmap.od` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.odMs.text` | `text` | - | - | The text of `beatmap.odMs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.passRate.text` | `text` | - | `online` | The text of `beatmap.passRate` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.playCount.text` | `text` | - | `online` | The text of `beatmap.playCount` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.rankedDate.text` | `text` | - | `online` | The text of `beatmap.rankedDate` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.stars.text` | `text` | - | `performance` | The text of `beatmap.stars` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.status.text` | `text` | - | `online` | The text of `beatmap.status` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.title.text` | `text` | - | - | The text of `beatmap.title` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `beatmap.version.text` | `text` | - | - | The text of `beatmap.version` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `online.leaderboardFilter.text` | `text` | - | `online`, `board` | The text of `online.leaderboardFilter` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `online.leaderboardRank.text` | `text` | - | `online`, `board` | The text of `online.leaderboardRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `online.totalPp.text` | `text` | - | `online` | The text of `online.totalPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.accuracy.text` | `text` | - | - | The text of `play.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.calculator.text` | `text` | - | `performance` | The text of `play.calculator` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.count100.text` | `text` | - | - | The text of `play.count100` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.count300.text` | `text` | - | - | The text of `play.count300` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.count50.text` | `text` | - | - | The text of `play.count50` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.countMiss.text` | `text` | - | - | The text of `play.countMiss` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.failedAt.text` | `text` | - | - | The text of `play.failedAt` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.failedFraction.text` | `text` | - | - | The text of `play.failedFraction` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.fcPp.text` | `text` | - | `performance` | The text of `play.fcPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.grade.text` | `text` | - | - | The text of `play.grade` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.maxCombo.text` | `text` | - | - | The text of `play.maxCombo` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.mods.text` | `text` | - | - | The text of `play.mods` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.pp.text` | `text` | - | `performance` | The text of `play.pp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.score.text` | `text` | - | - | The text of `play.score` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `play.ssPp.text` | `text` | - | `performance` | The text of `play.ssPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.accuracy.text` | `text` | - | `online` | The text of `player.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.badges.text` | `text` | - | `online` | The text of `player.badges` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.country.text` | `text` | - | `online` | The text of `player.country` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.countryName.text` | `text` | - | `online` | The text of `player.countryName` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.countryRank.text` | `text` | - | `online` | The text of `player.countryRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.globalRank.text` | `text` | - | `online` | The text of `player.globalRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.level.text` | `text` | - | `online` | The text of `player.level` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.name.text` | `text` | - | - | The text of `player.name` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.playCount.text` | `text` | - | `online` | The text of `player.playCount` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.playTime.text` | `text` | - | `online` | The text of `player.playTime` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.playedAt.text` | `text` | - | - | The text of `player.playedAt` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
-| `player.pp.text` | `text` | - | `online` | The text of `player.pp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.ar.text` | `text` | - | - | The text of `beatmap.ar` as the cards write it, its unit and signs included; no value when the data is missing. Example: `10.33`. |
+| `beatmap.arMs.text` | `text` | - | - | The text of `beatmap.arMs` as the cards write it, its unit and signs included; no value when the data is missing. Example: `400 ms`. |
+| `beatmap.artist.text` | `text` | - | - | The text of `beatmap.artist` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Lumen Drift`. |
+| `beatmap.base.ar.text` | `text` | - | - | The text of `beatmap.base.ar` as the cards write it, its unit and signs included; no value when the data is missing. Example: `9.0`. |
+| `beatmap.base.bpm.text` | `text` | - | - | The text of `beatmap.base.bpm` as the cards write it, its unit and signs included; no value when the data is missing. Example: `180`. |
+| `beatmap.base.cs.text` | `text` | - | - | The text of `beatmap.base.cs` as the cards write it, its unit and signs included; no value when the data is missing. Example: `4.0`. |
+| `beatmap.base.hp.text` | `text` | - | - | The text of `beatmap.base.hp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `6.0`. |
+| `beatmap.base.length.text` | `text` | - | - | The text of `beatmap.base.length` as the cards write it, its unit and signs included; no value when the data is missing. Example: `3:12`. |
+| `beatmap.base.od.text` | `text` | - | - | The text of `beatmap.base.od` as the cards write it, its unit and signs included; no value when the data is missing. Example: `8.0`. |
+| `beatmap.bpm.text` | `text` | - | - | The text of `beatmap.bpm` as the cards write it, its unit and signs included; no value when the data is missing. Example: `270`. |
+| `beatmap.creator.text` | `text` | - | - | The text of `beatmap.creator` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Kaelin`. |
+| `beatmap.cs.text` | `text` | - | - | The text of `beatmap.cs` as the cards write it, its unit and signs included; no value when the data is missing. Example: `4.0`. |
+| `beatmap.csPx.text` | `text` | - | - | The text of `beatmap.csPx` as the cards write it, its unit and signs included; no value when the data is missing. Example: `36 px`. |
+| `beatmap.favourites.text` | `text` | - | `online` | The text of `beatmap.favourites` as the cards write it, its unit and signs included; no value when the data is missing. Example: `2,931`. |
+| `beatmap.hp.text` | `text` | - | - | The text of `beatmap.hp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `6.0`. |
+| `beatmap.length.text` | `text` | - | - | The text of `beatmap.length` as the cards write it, its unit and signs included; no value when the data is missing. Example: `2:08`. |
+| `beatmap.maxCombo.text` | `text` | - | `performance` | The text of `beatmap.maxCombo` as the cards write it, its unit and signs included; no value when the data is missing. Example: `1,284x`. |
+| `beatmap.od.text` | `text` | - | - | The text of `beatmap.od` as the cards write it, its unit and signs included; no value when the data is missing. Example: `9.78`. |
+| `beatmap.odMs.text` | `text` | - | - | The text of `beatmap.odMs` as the cards write it, its unit and signs included; no value when the data is missing. Example: `±21 ms`. |
+| `beatmap.passRate.text` | `text` | - | `online` | The text of `beatmap.passRate` as the cards write it, its unit and signs included; no value when the data is missing. Example: `12.00%`. |
+| `beatmap.playCount.text` | `text` | - | `online` | The text of `beatmap.playCount` as the cards write it, its unit and signs included; no value when the data is missing. Example: `1,204,331`. |
+| `beatmap.rankedDate.text` | `text` | - | `online` | The text of `beatmap.rankedDate` as the cards write it, its unit and signs included; no value when the data is missing. Example: `2025-03-14`. |
+| `beatmap.stars.text` | `text` | - | `performance` | The text of `beatmap.stars` as the cards write it, its unit and signs included; no value when the data is missing. Example: `7.21`. |
+| `beatmap.status.text` | `text` | - | `online` | The text of `beatmap.status` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Ranked`. |
+| `beatmap.title.text` | `text` | - | - | The text of `beatmap.title` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Velvet Horizon`. |
+| `beatmap.version.text` | `text` | - | - | The text of `beatmap.version` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Crimson Insane`. |
+| `online.leaderboardFilter.text` | `text` | - | `online`, `board` | The text of `online.leaderboardFilter` as the cards write it, its unit and signs included; no value when the data is missing. |
+| `online.leaderboardRank.text` | `text` | - | `online`, `board` | The text of `online.leaderboardRank` as the cards write it, its unit and signs included; no value when the data is missing. Example: `#1`. |
+| `online.totalPp.text` | `text` | - | `online` | The text of `online.totalPp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `9,872 → 9,901pp`. |
+| `play.accuracy.text` | `text` | - | - | The text of `play.accuracy` as the cards write it, its unit and signs included; no value when the data is missing. Example: `98.71%`. |
+| `play.calculator.text` | `text` | - | `performance` | The text of `play.calculator` as the cards write it, its unit and signs included; no value when the data is missing. Example: `official calculator, 2026.718.0`. |
+| `play.count100.text` | `text` | - | - | The text of `play.count100` as the cards write it, its unit and signs included; no value when the data is missing. Example: `18`. |
+| `play.count300.text` | `text` | - | - | The text of `play.count300` as the cards write it, its unit and signs included; no value when the data is missing. Example: `912`. |
+| `play.count50.text` | `text` | - | - | The text of `play.count50` as the cards write it, its unit and signs included; no value when the data is missing. Example: `0`. |
+| `play.countMiss.text` | `text` | - | - | The text of `play.countMiss` as the cards write it, its unit and signs included; no value when the data is missing. Example: `0`. |
+| `play.failedAt.text` | `text` | - | - | The text of `play.failedAt` as the cards write it, its unit and signs included; no value when the data is missing. Example: `0:58`. |
+| `play.failedFraction.text` | `text` | - | - | The text of `play.failedFraction` as the cards write it, its unit and signs included; no value when the data is missing. Example: `45%`. |
+| `play.fcPp.text` | `text` | - | `performance` | The text of `play.fcPp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `597pp`. |
+| `play.grade.text` | `text` | - | - | The text of `play.grade` as the cards write it, its unit and signs included; no value when the data is missing. Example: `S`. |
+| `play.maxCombo.text` | `text` | - | - | The text of `play.maxCombo` as the cards write it, its unit and signs included; no value when the data is missing. Example: `1,201x`. |
+| `play.mods.text` | `text` | - | - | The text of `play.mods` as the cards write it, its unit and signs included; no value when the data is missing. Example: `HD DT`. |
+| `play.pp.text` | `text` | - | `performance` | The text of `play.pp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `584pp`. |
+| `play.score.text` | `text` | - | - | The text of `play.score` as the cards write it, its unit and signs included; no value when the data is missing. Example: `52,418,270`. |
+| `play.ssPp.text` | `text` | - | `performance` | The text of `play.ssPp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `703pp`. |
+| `player.accuracy.text` | `text` | - | `online` | The text of `player.accuracy` as the cards write it, its unit and signs included; no value when the data is missing. Example: `98.41%`. |
+| `player.badges.text` | `text` | - | `online` | The text of `player.badges` as the cards write it, its unit and signs included; no value when the data is missing. Example: `4`. |
+| `player.country.text` | `text` | - | `online` | The text of `player.country` as the cards write it, its unit and signs included; no value when the data is missing. Example: `FI`. |
+| `player.countryName.text` | `text` | - | `online` | The text of `player.countryName` as the cards write it, its unit and signs included; no value when the data is missing. Example: `Finland`. |
+| `player.countryRank.text` | `text` | - | `online` | The text of `player.countryRank` as the cards write it, its unit and signs included; no value when the data is missing. Example: `#42`. |
+| `player.globalRank.text` | `text` | - | `online` | The text of `player.globalRank` as the cards write it, its unit and signs included; no value when the data is missing. Example: `#1,284`. |
+| `player.level.text` | `text` | - | `online` | The text of `player.level` as the cards write it, its unit and signs included; no value when the data is missing. Example: `102`. |
+| `player.name.text` | `text` | - | - | The text of `player.name` as the cards write it, its unit and signs included; no value when the data is missing. Example: `nightwhisk`. |
+| `player.playCount.text` | `text` | - | `online` | The text of `player.playCount` as the cards write it, its unit and signs included; no value when the data is missing. Example: `84,231`. |
+| `player.playTime.text` | `text` | - | `online` | The text of `player.playTime` as the cards write it, its unit and signs included; no value when the data is missing. Example: `1,203 h`. |
+| `player.playedAt.text` | `text` | - | - | The text of `player.playedAt` as the cards write it, its unit and signs included; no value when the data is missing. Example: `2026-10-12`. |
+| `player.pp.text` | `text` | - | `online` | The text of `player.pp` as the cards write it, its unit and signs included; no value when the data is missing. Example: `9,872pp`. |
 
 ## Thumbnails
 

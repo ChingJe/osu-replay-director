@@ -40,7 +40,7 @@ export { checkStyleTarget } from './style-folders/style-check.ts';
 export type { StyleCheck } from './style-folders/style-check.ts';
 export { packStyleFolder } from './style-folders/pack-folder.ts';
 export { folderProblemText } from './style-packs/folder.ts';
-export type { FolderPack, FolderRead } from './style-packs/folder.ts';
+export type { FolderPack, FolderProblem, FolderRead } from './style-packs/folder.ts';
 export { AssetLibrary } from './assets/asset-library.ts';
 /** The settings; the desktop tests make one of their own. */
 export { SettingsStore } from './settings/store.ts';
