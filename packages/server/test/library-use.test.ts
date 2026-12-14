@@ -28,6 +28,7 @@ let cacheDir: string;
 let osuDir: string;
 let library: LibraryService;
 let switched: DataPaths[];
+let switchKinds: string[];
 
 function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocationService {
   return new LibraryLocationService({
@@ -37,7 +38,10 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     fixed: false,
     cacheDir,
     osuFolders: async () => [osuDir],
-    onSwitch: (paths) => switched.push(paths),
+    onSwitch: (paths, kind) => {
+      switched.push(paths);
+      switchKinds.push(kind);
+    },
     onProgress: () => {},
     warn: () => {},
     ...options,
@@ -63,6 +67,7 @@ beforeEach(async () => {
   await mkdir(cacheDir, { recursive: true });
   await mkdir(osuDir, { recursive: true });
   switched = [];
+  switchKinds = [];
   library = (await openTestLibrary(defaultDir)).library;
   // The library of another computer: a set, a replay, a project and a layout preset.
   const other = (await openTestLibrary(otherDir)).library;
@@ -153,6 +158,8 @@ describe('library.use', () => {
     const location = await service().use(otherDir);
     expect(location).toMatchObject({ path: otherDir, isDefault: false });
     expect(switched.map((paths) => paths.root)).toEqual([otherDir]);
+    // Another library that was there already, not the same one in another place.
+    expect(switchKinds).toEqual(['use']);
     expect(await readLibrarySetting(settingsFile)).toBe(otherDir);
     expect(library.dataDir()).toBe(otherDir);
     expect((await library.listBeatmapSets()).length).toBe(1);

@@ -43,11 +43,17 @@ import type { StylePackTarget } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
 import { usesOf } from '../projects/uses.ts';
 import { LayoutPresetStore } from './store.ts';
+import type { DraftStore } from '../style-packs/drafts.ts';
 import type { StylePackService } from '../style-packs/service.ts';
 
 export interface LayoutPresetServiceOptions {
   /** The installed style packs: layout presets carry the packs their elements use. */
   stylePacks: StylePackService;
+  /**
+   * The drafts of folders of styles being edited: a project may name one, so a layout preset
+   * saved from it carries its pack too, from here, exactly like an installed one.
+   */
+  drafts?: Pick<DraftStore, 'archiveFile'>;
   /** The library folder (it can move): layout presets go in `layoutPresets`, their files in `assets`. */
   libraryDir(): string;
   /** The library's skins (a layout preset names its skin). */
@@ -217,11 +223,7 @@ export class LayoutPresetService {
   async #withInstalledPacks(layoutPreset: LayoutPreset): Promise<LayoutPreset> {
     const stylePacks: LayoutPresetStylePack[] = [];
     for (const pack of layoutPreset.stylePacks) {
-      const there = await stat(this.#options.stylePacks.archiveFile(pack.sha256)).then(
-        () => true,
-        () => false,
-      );
-      if (there) stylePacks.push(pack);
+      if ((await this.#archiveOf(pack.sha256)) !== null) stylePacks.push(pack);
       else
         this.#options.warn(
           `The style pack ${shownName(pack.id)} is no longer installed; it is left out.`,
@@ -230,6 +232,18 @@ export class LayoutPresetService {
     return stylePacks.length === layoutPreset.stylePacks.length
       ? layoutPreset
       : { ...layoutPreset, stylePacks };
+  }
+
+  /**
+   * The `.ordstyle` file the pack `sha256` was kept as: among the installed packs' first, else
+   * among the drafts'; null when neither has it.
+   */
+  async #archiveOf(sha256: string): Promise<string | null> {
+    const { stylePacks, drafts } = this.#options;
+    for (const file of [stylePacks.archiveFile(sha256), drafts?.archiveFile(sha256)]) {
+      if (file !== undefined && (await stat(file).then(() => true, () => false))) return file;
+    }
+    return null;
   }
 
   async rename(id: string, name: string): Promise<StoredLayoutPreset> {
@@ -280,11 +294,16 @@ export class LayoutPresetService {
     if (problem !== null) {
       throw new OrdError('BAD_REQUEST', `That layout preset cannot be exported: ${problem}`);
     }
+    const archives = new Map<string, string>();
+    for (const pack of chosen.stylePacks) {
+      const archive = await this.#archiveOf(pack.sha256);
+      if (archive !== null) archives.set(pack.sha256, archive);
+    }
     await writeLayoutPresetArchive(
       file,
       chosen,
       (asset) => this.#assets.files.file(asset),
-      (pack) => this.#options.stylePacks.archiveFile(pack.sha256),
+      (pack) => archives.get(pack.sha256) ?? this.#options.stylePacks.archiveFile(pack.sha256),
       (message, error) => this.#options.warn(message, error),
     );
   }

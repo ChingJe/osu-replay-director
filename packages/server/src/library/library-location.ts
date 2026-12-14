@@ -129,8 +129,11 @@ export interface LibraryLocationOptions {
   cacheDir: string;
   /** The folders read from the local osu! installations, which the library must keep clear of. */
   osuFolders(): Promise<string[]>;
-  /** The library opened the new folder `paths` (a move switched). */
-  onSwitch(paths: DataPaths): void;
+  /**
+   * The library opened the new folder `paths`: `move` when it is the same library in another
+   * place (all its files went with it), `use` when it is another library that already was there.
+   */
+  onSwitch(paths: DataPaths, kind: 'move' | 'use'): void;
   onProgress(progress: MoveProgress): void;
   /** Stops the background work that reads the library's files; resolves to what resumes it. */
   pauseBackground?(): Promise<() => void>;
@@ -358,7 +361,7 @@ export class LibraryLocationService {
           const dir = isDefault ? null : check.target;
           await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
           try {
-            this.#options.onSwitch(await this.#options.library.relocate(check.target));
+            this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
           } catch (error) {
             // The library stays where it was, and so does the setting.
             await writeLibrarySetting(settingsFile, previous).catch((restoreError: unknown) =>
@@ -474,7 +477,7 @@ export class LibraryLocationService {
       await beforeStep?.('switch');
       renamed = await this.#setAside(from, aside);
       await beforeStep?.('reopen');
-      this.#options.onSwitch(await this.#options.library.relocate(to));
+      this.#options.onSwitch(await this.#options.library.relocate(to), 'move');
     } catch (error) {
       if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {
         await this.#removeCopy(to, created);
@@ -537,7 +540,7 @@ export class LibraryLocationService {
     try {
       await beforeStep?.('forward');
       await writeLibrarySetting(settingsFile, next);
-      onSwitch(await library.relocate(to));
+      onSwitch(await library.relocate(to), 'move');
     } catch (error) {
       warn(`The library move could not be completed either; its copy stays in ${to}.`, error);
       // The library's folder is gone (set aside): nothing may change it, or create it anew,
