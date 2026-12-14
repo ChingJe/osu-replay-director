@@ -156,3 +156,10 @@ export type {
   /** @internal The clip-independence tests are its only users. */
   PropertyOwner,
 } from './clip-properties.ts';
+export {
+  familyTarget,
+  swapSceneStyles,
+  swapThumbnailStyle,
+  swapTimelineStyles,
+} from './style-versions.ts';
+export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';

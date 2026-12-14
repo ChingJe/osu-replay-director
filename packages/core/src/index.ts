@@ -242,6 +242,7 @@ export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
+export { carryOptions } from './scenes/carry-options.ts';
 export {
   boardQueriesOf,
   boardQueryOf,
@@ -306,7 +307,7 @@ export {
   referenceScale,
   toFrameRect,
 } from './styles/reference-frame.ts';
-export type { Anchor, BoxOnStyleChange, LayoutRect } from './styles/reference-frame.ts';
+export type { Anchor, BoxOnStyleChange, LayoutRect, StylePlace } from './styles/reference-frame.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
 export type { StyledType } from './styles/element-types.ts';
 export * from './styles/player-overrides.ts';
