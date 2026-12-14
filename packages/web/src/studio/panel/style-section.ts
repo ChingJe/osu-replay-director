@@ -20,6 +20,7 @@ import type {
 } from '@ord/core';
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
+import { offeredStyles, shownDraftIds } from './offered-styles.ts';
 import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import { linksOf } from '../../project/style-links.ts';
@@ -193,16 +194,12 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const links = input.folder === undefined ? null : linksOf(input.state);
   // The folder the style in use is a version of, if it is one of a folder that is watched.
   const folder = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
-  // A draft of a folder is a style to choose from only while it is the one in use or one a folder
-  // shows now; the versions it made before are not on offer, and it is no installed pack.
-  const shown = new Set(
-    (links?.states() ?? []).flatMap((state) =>
-      Object.values(state.versions.find((version) => version.number === state.shown)?.styles ?? {}),
-    ),
+  const styles = offeredStyles(
+    input.styles,
+    input.styleId,
+    shownDraftIds(links?.states() ?? []),
+    isDraftStyle,
   );
-  const offered = (entry: StyleDefinition): boolean =>
-    !isDraftStyle(entry.id) || entry.id === input.styleId || shown.has(entry.id);
-  const styles = input.styles.filter(offered);
   const builtin = styles.filter((entry) => entry.pack === undefined || isDraftStyle(entry.id));
   const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
   const styleKey = styleFoldKey(input.type);

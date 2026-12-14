@@ -70,3 +70,44 @@ describe('the drafts of the style folders', () => {
     );
   });
 });
+
+describe('the follower of the style folders', () => {
+  it('holds the pictures of the versions the folders show and no others', async () => {
+    const { StyleLinks } = await import('../src/project/style-links.ts');
+    const { settle, stateWithClip } = await import('./style-folder-fixtures.ts');
+    const { until } = await import('../../../test-support/timing.ts');
+    const [first, second] = [draftOf(7), draftOf(8)] as [string, string];
+    const link = 'd'.repeat(32);
+    const shown = {
+      link,
+      name: 'my-combo',
+      type: 'combo' as const,
+      revision: 1,
+      versions: [
+        { number: 1, styles: { '': first } },
+        { number: 2, styles: { '': second } },
+      ],
+      shown: 2,
+      families: { '': [first, second] },
+      problems: [],
+      omitted: 0,
+    };
+    const links = new StyleLinks(() => 'p1', {
+      follow: async () => [shown],
+      drafts: async () => [draftPack(first, '7'), draftPack(second, '8')],
+      show: async () => shown,
+      useVersion: async () => ({ status: 'done', state: shown }),
+      stop: async () => {},
+      onChanged: () => () => {},
+    });
+    const { state } = stateWithClip();
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1);
+    await settle();
+    const last = retained.at(-1)!;
+    expect(last.has('8'.repeat(64))).toBe(true);
+    expect(last.has('7'.repeat(64))).toBe(false);
+    links.dispose();
+  });
+});

@@ -10,7 +10,6 @@ import type { InstalledStylePack, StyleFolderState } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
-import { swapProjectStyles } from '../../project/style-swap.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
@@ -18,6 +17,7 @@ import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { button } from '../panel/parts.ts';
 import { announceFolder, keepFocus } from './style-folder-attention.ts';
+import { installedFolder } from './installed-folder.ts';
 import { installFromToken } from './style-packs.ts';
 
 /** The number of the version before or after the one shown in the list the page has; null at an end. */
@@ -65,28 +65,6 @@ function arrow(
     if (to !== null) show(to);
   });
   return node;
-}
-
-/** What the project does with the folder's style once it is installed: the clips drawn in it take the installed style. */
-function installedFor(
-  links: StyleLinks,
-  state: StudioState,
-  folder: StyleFolderState,
-): (pack: InstalledStylePack) => void {
-  return (pack) => {
-    const family = new Set(Object.values(folder.families).flat());
-    const to = pack.manifest.id;
-    const target = (styleId: string): string | null => (family.has(styleId) ? to : null);
-    const next = swapProjectStyles(state.committed, target);
-    if (next !== state.committed) {
-      state.commit(
-        { timeline: next.timeline, scenes: next.scenes, thumbnail: next.thumbnail },
-        `Install ${folder.name}`,
-      );
-    }
-    // What was installed is no longer watched: to change it again, the folder is opened again.
-    void attempt(() => links.stop(folder.link));
-  };
 }
 
 /** The rows of the link `folder`, for the Style section of the project `state`. */
@@ -154,7 +132,10 @@ export function folderRows(
     () =>
       void attempt(async () => {
         const token = await call('styleFolders.offer', { link: folder.link });
-        await installFromToken(token, installedFor(links, state, folder));
+        await installFromToken(
+          token,
+          (pack) => void attempt(() => installedFolder(links, state, folder, pack)),
+        );
       }),
   );
   const stop = button(
