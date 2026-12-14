@@ -709,16 +709,12 @@ describe('the storyboard', () => {
       [
         storyboardLayer({ skin: { skinId: 'imported:b', ignoreBeatmapSkin: true } }) as ClipLayer,
         storyboardLayer({ skin: { skinId: 'imported:c', ignoreBeatmapSkin: false } }) as ClipLayer,
-        // Saved before clips kept a skin: the playfield's look.
+        // Without a skin of its own: the beatmap's files alone, whatever the playfield's.
         storyboardLayer() as ClipLayer,
       ],
       pictures,
     );
-    expect([...pictures]).toEqual([
-      'imported:b!/back@5000',
-      'imported:c/back@5000',
-      `${DEFAULT_PLAYFIELD_SEED.look.skinId}${DEFAULT_PLAYFIELD_SEED.look.ignoreBeatmapSkin ? '!' : ''}/back@5000`,
-    ]);
+    expect([...pictures]).toEqual(['imported:b!/back@5000', 'imported:c/back@5000', 'back@5000']);
   });
 
   it('lets a background on a track above it cover it', () => {

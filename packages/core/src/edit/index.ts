@@ -36,6 +36,7 @@ export {
   skinClipsOf,
   skinEnvironmentsOf,
   withClipSkins,
+  withStoryboardSkins,
 } from './clip-skins.ts';
 export type { SkinClip } from './clip-skins.ts';
 export { withSceneSkinIds, withSceneSkinNames } from './preset-scenes-skins.ts';

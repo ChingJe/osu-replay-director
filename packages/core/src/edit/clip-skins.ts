@@ -169,6 +169,34 @@ export function newElementSkin(
 }
 
 /**
+ * `timeline` with a skin on each storyboard clip that lacks one when the beatmap's storyboard asks
+ * for the skin's pictures (`skinSprites`): the skin and `Ignore beatmap skin` of the playfield clip
+ * that starts first, which a project saved before storyboard clips kept a skin drew them with. Done
+ * once, as a project opens, and written with the next save. `timeline` itself when nothing is
+ * missing or the storyboard does not ask; it is not changed.
+ */
+export function withStoryboardSkins(
+  timeline: Readonly<EditTimeline>,
+  skinSprites: boolean,
+): EditTimeline {
+  const lacks = (clip: Readonly<VideoClip>): boolean =>
+    clip.kind === 'storyboard' && clip.skinId === undefined;
+  if (!skinSprites || !timeline.video.some((track) => track.clips.some(lacks))) {
+    return timeline as EditTimeline;
+  }
+  const { skinId, ignoreBeatmapSkin } = primaryPlayfieldLook(timeline);
+  const result = copyData(timeline) as EditTimeline;
+  for (const track of result.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'storyboard' || clip.skinId !== undefined) continue;
+      clip.skinId = skinId;
+      clip.ignoreBeatmapSkin = ignoreBeatmapSkin;
+    }
+  }
+  return result;
+}
+
+/**
  * `timeline` with the skins the failure effects, game sound clips and skin elements an earlier
  * version stored had: the look, skin and skin choices of the playfield clip that starts first
  * (`primaryPlayfieldLook`), which is what they were drawn and played with. A skin element is one

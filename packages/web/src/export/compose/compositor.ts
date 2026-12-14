@@ -504,15 +504,13 @@ export class Compositor {
   }
 
   /**
-   * The skin a storyboard layer looks its pictures up in first: none unless the storyboard asks for
-   * the skin's pictures (`UseSkinSprites`); then its clip's, or, for a clip saved before clips kept
-   * one, the look of the playfield clip that starts first (a skin the limit already counts).
+   * The skin a storyboard layer looks its pictures up in first: its clip's when the storyboard asks
+   * for the skin's pictures (`UseSkinSprites`); none otherwise, or for a clip without one (the
+   * beatmap's own files alone).
    */
   private storyboardSkinOf(layer: StoryboardLayer): StoryboardSkin | null {
     if (this.input.storyboard?.contents.skinSprites !== true) return null;
-    if (layer.skin !== undefined) return layer.skin;
-    const { skinId, ignoreBeatmapSkin } = this.fallbackLook;
-    return { skinId, ignoreBeatmapSkin };
+    return layer.skin ?? null;
   }
 
   /** The view of the part of the storyboard a layer draws, made when first asked for; null without a storyboard. */

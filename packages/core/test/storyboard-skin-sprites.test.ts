@@ -10,6 +10,7 @@ import {
   clipSkinOf,
   skinClipsOf,
   skinEnvironmentsOf,
+  withStoryboardSkins,
 } from '../src/edit/clip-skins.ts';
 import type { EditTimeline, PlayfieldClip, StoryboardClip } from '../src/edit/edit-timeline.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
@@ -218,5 +219,47 @@ describe('the skin of a storyboard clip', () => {
       expect(property.applies(clip, BUILTIN_STYLES), id).toBe(true);
       expect(property.applies(plain, BUILTIN_STYLES), id).toBe(false);
     }
+  });
+});
+
+describe('opening a project whose storyboard clips have no skin yet', () => {
+  const playfield = () => videoTrack('playfield', [gameplay('g', 0, 1000, 10_000)]);
+  const plain = (id: string) => ({ id, ...storyboardClip(0, 5000, 0, 0.5) }) as StoryboardClip;
+
+  it('gives each the skin and switch of the first playfield clip, once', () => {
+    const stored = timeline({
+      video: [playfield(), videoTrack('s', [plain('p'), skinned('a', 6000, 'builtin:neon', true)])],
+    });
+    const read = withStoryboardSkins(stored, true);
+    const { skinId, ignoreBeatmapSkin } = gameplay('x', 0, 0, 1).look;
+    expect(clipOf(read, 'p')).toMatchObject({ skinId, ignoreBeatmapSkin });
+    // One that keeps a skin keeps its own.
+    expect(clipOf(read, 'a')).toMatchObject({ skinId: 'builtin:neon', ignoreBeatmapSkin: true });
+    expect(clipOf(stored, 'p')).not.toHaveProperty('skinId');
+    // Read again, nothing is missing: the same time line.
+    expect(withStoryboardSkins(read, true)).toBe(read);
+  });
+
+  it('leaves them without one when the storyboard does not ask for the skin', () => {
+    const stored = timeline({ video: [playfield(), videoTrack('s', [plain('p')])] });
+    expect(withStoryboardSkins(stored, false)).toBe(stored);
+  });
+
+  it('then draws them with their own skin, whatever the playfield is changed to', () => {
+    const read = withStoryboardSkins(
+      timeline({ video: [playfield(), videoTrack('s', [plain('p')])] }),
+      true,
+    );
+    const layerOf = (value: EditTimeline) =>
+      ofKind(layersAt(input(value), 1000), 'storyboard').find((layer) => layer.clipId === 'p');
+    const before = layerOf(read);
+    expect(before).toHaveProperty('skin');
+    const changed = ok(read, {
+      op: 'setClipSkin',
+      clips: ['g'],
+      skinId: 'builtin:neon',
+      ignoreBeatmapSkin: true,
+    }).timeline;
+    expect(layerOf(changed)).toEqual(before);
   });
 });
