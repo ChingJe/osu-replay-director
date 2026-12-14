@@ -16,7 +16,15 @@ import {
   recordPlay,
   skipTargetTime,
 } from '@ord/core';
-import type { ExportJob, Game, GameEvent, PlayExtent, Replay, ReplayInfo } from '@ord/core';
+import type {
+  ExportJob,
+  Game,
+  GameEvent,
+  PlayExtent,
+  PlayRecord,
+  Replay,
+  ReplayInfo,
+} from '@ord/core';
 import type { PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playAppearances } from '@ord/core/edit';
 import { call } from '../ipc.ts';
@@ -38,6 +46,8 @@ export interface ExportPlay {
   readonly play: PlayParts & { readonly replay: Replay | null };
   /** Every event of one run of the whole play, in order. */
   readonly events: readonly GameEvent[];
+  /** The record of that run (what the HUD and the storyboard's Pass and Fail layers read). */
+  readonly record: PlayRecord;
   /** The engine of that run, at its end (or at the fail). */
   readonly result: Game;
   /** The play's extent and speed: what the job's time line is cut from. */
@@ -92,7 +102,7 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
 
   // One run of the whole play, as a session makes when it is created.
   const result = createPlayGame(play);
-  const { events } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
+  const { events, record } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
 
   const start = playbackStart(startTime, skipTargetTime(data.beatmap), source.skipIntro);
   const extent = playExtent(
@@ -101,7 +111,7 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
     failTime(events),
     clockRate(rules.mods),
   );
-  return { job, target, replayInfo, play, events, result, extent };
+  return { job, target, replayInfo, play, events, record, result, extent };
 }
 
 /**
@@ -109,7 +119,7 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
  * long as the play (only the music of new cards reads it), and the elements seen only at times
  * have theirs from the beatmap as the player works them out.
  */
-export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play'>): PlayFacts {
+export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play' | 'record'>): PlayFacts {
   const { extent, play } = played;
   return {
     play: extent,
@@ -117,6 +127,6 @@ export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play'>): Pl
     songLength: Math.max(1, extent.end),
     appears: playAppearances(play.data.beatmap, play.startTime, extent.clockRate),
     // As the studio's facts have them: a new project's storyboard clip is offered on them.
-    ...storyboardFactsOf(play.data),
+    ...storyboardFactsOf(play.data, played.record),
   };
 }

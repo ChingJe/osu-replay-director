@@ -23,7 +23,7 @@
  */
 
 import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
-import { referenceScale, sameData } from '@ord/core';
+import { passingAt, referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData, StoryboardPart } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
@@ -538,7 +538,11 @@ export class Compositor {
       const found = this.viewOfStoryboard(layer);
       if (found === null) continue;
       const paths = new Set<string>();
-      found.view.picturesAt(layer.time, paths);
+      found.view.picturesAt(
+        layer.time,
+        paths,
+        passingAt(this.input.facts.storyboardFailing, layer.time),
+      );
       for (const path of paths) into.add(found.pictures.name(path));
     }
   }
@@ -555,7 +559,8 @@ export class Compositor {
     const wide =
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
-    view.update(layer.time, this.input.size, wide ? 'wide' : 'narrow', layer.dim);
+    const passing = passingAt(this.input.facts.storyboardFailing, layer.time);
+    view.update(layer.time, this.input.size, wide ? 'wide' : 'narrow', layer.dim, passing);
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);

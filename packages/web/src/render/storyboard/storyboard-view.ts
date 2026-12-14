@@ -14,6 +14,7 @@ import {
   animationFramePath,
   createSpriteState,
   drawnPartOf,
+  layerShown,
   spriteStateAt,
 } from '@ord/core';
 import type { Storyboard, StoryboardObject, StoryboardPart } from '@ord/core';
@@ -32,6 +33,8 @@ const PLANE_HEIGHT = 480;
 const WIDE_MARGIN = (PLANE_HEIGHT * (16 / 9) - PLANE_WIDTH) / 2;
 
 interface DrawnLayer {
+  /** The storyboard layer's name. */
+  readonly name: string;
   readonly container: Container;
   readonly index: LivingIndex;
   readonly alive: StoryboardObject[];
@@ -62,13 +65,14 @@ export class StoryboardView {
         );
         const container = new Container();
         this.plane.addChild(container);
-        return { container, index: new LivingIndex(objects), alive: [] };
+        return { name: layer.name, container, index: new LivingIndex(objects), alive: [] };
       });
   }
 
-  /** Adds to `into` the pictures of what is drawn at `time` (before the picture's size says whether it is in view). */
-  picturesAt(time: number, into: Set<string>): void {
+  /** Adds to `into` the pictures of what is drawn at `time` in the play's state `passing` (before the picture's size says whether it is in view). */
+  picturesAt(time: number, into: Set<string>, passing = true): void {
     for (const layer of this.layers) {
+      if (!layerShown(layer.name, passing)) continue;
       layer.index.at(time, this.found);
       for (const object of this.found) {
         const state = spriteStateAt(object, time, this.state);
@@ -82,13 +86,15 @@ export class StoryboardView {
 
   /**
    * Draws the storyboard at `time` (ms of the beatmap) in a frame of `width` x `height` pixels.
-   * `dim` (0 to 1) multiplies the colours down to black.
+   * `dim` (0 to 1) multiplies the colours down to black. `passing`: the play's state, which
+   * decides whether the Pass or the Fail layer is shown.
    */
   update(
     time: number,
     frame: { readonly width: number; readonly height: number },
     shown: StoryboardFrame,
     dim: number,
+    passing = true,
   ): void {
     const scale = frame.height / PLANE_HEIGHT;
     this.plane.scale.set(scale);
@@ -100,6 +106,11 @@ export class StoryboardView {
     const brightness = Math.max(0, 1 - dim);
     this.drawn = 0;
     for (const layer of this.layers) {
+      // A layer not shown in the play's state (Pass while failing, Fail while passing) draws nothing.
+      if (!layerShown(layer.name, passing)) {
+        layer.container.removeChildren();
+        continue;
+      }
       layer.index.at(time, layer.alive);
       const sprites: Sprite[] = [];
       for (const object of layer.alive) {
