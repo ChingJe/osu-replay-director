@@ -28,7 +28,7 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
-import { carriesTo } from '../project/style-folder-target.ts';
+import { planFolderUse } from '../project/style-folder-target.ts';
 import type { FolderTarget } from '../project/style-folder-target.ts';
 import { swapContext } from '../project/style-swap.ts';
 import { currentStyles, isDraftStyle } from '../render/pack/installed-packs.ts';
@@ -208,18 +208,18 @@ function thumbnailFolderTarget(host: StyleInputHost): FolderTarget {
       if (styleId === null) host.cancel();
       else host.preview(switchThumbnailStyle(host.committed(), styleId, currentStyles()));
     },
-    use: ({ start, draft }) => {
+    use: (change) => {
       const design = host.committed();
-      const carries = carriesTo(design.styleId, draft, start, isDraftStyle);
-      if (design.styleId === draft) return;
+      const plan = planFolderUse(design.styleId, change, isDraftStyle);
+      if (plan.look === null && !plan.swap) return null;
       // A design that is not in the start is put in it first, with its theme, then in the draft.
       const first =
-        carries || start === null ? design : switchThumbnailStyle(design, start, currentStyles());
-      const made =
-        carries || start !== null
-          ? swapThumbnailStyle(first, draft, swapContext())
-          : switchThumbnailStyle(design, draft, currentStyles());
-      host.commit(made, 'Style of Thumbnail');
+        plan.look === null ? design : switchThumbnailStyle(design, plan.look, currentStyles());
+      host.commit(
+        plan.swap ? swapThumbnailStyle(first, change.draft, swapContext()) : first,
+        'Style of Thumbnail',
+      );
+      return null;
     },
     picture: () => host.picture(),
   };

@@ -58,6 +58,11 @@ describe('a style folder made from the style of the thumbnail', () => {
       page,
       (project) => thumbnailOf(project).styleId === ARC_ID,
     );
+    // An option the person set stays when the folder is made from the style.
+    const field = '[data-thumb="panel"] [data-field="option-modsSize"]';
+    await page.fill(field, '60');
+    await page.press(field, 'Tab');
+    await savedProjectWhen(page, (project) => thumbnailOf(project).options.modsSize === 60);
     await answerSaveDialog(launched.app, folder);
     await chooseStyleMenuItem(page, 'new-style-folder', '[data-thumb="styles"]');
     await page.waitForSelector('dialog[data-dialog="new-style-folder"][open]');
@@ -68,6 +73,7 @@ describe('a style folder made from the style of the thumbnail', () => {
     );
     // The layers of the thumbnail are as they were.
     expect(thumbnailOf(made).layers).toEqual(thumbnailOf(before).layers);
+    expect(thumbnailOf(made).options.modsSize).toBe(60);
     expect(await magentaPixels()).toBe(0);
 
     // Someone else saves the folder: a magenta square in the corner.

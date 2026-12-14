@@ -6,14 +6,14 @@
 // version that is wrong leaving the picture and the project as they were, with the lines of
 // what is wrong; looking at an earlier version and putting it back in the folder; Save as…;
 // Install…; Open style folder…; and a card made from a style the same way.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { onFrameGrid, playStart, previewHash } from './preview-rig.ts';
-import { savedProject } from './saved.ts';
+import { layoutPresetNamed, savedProject } from './saved.ts';
 import {
   openAutoStudio,
   savedClipIdsOfType,
@@ -22,7 +22,10 @@ import {
   selectClip,
 } from './studio-elements.ts';
 import { answerSaveDialog } from './save-dialog.ts';
+import { saveShot } from './shots.ts';
 import { chooseStyleMenuItem } from './style-menu.ts';
+import { selectClipAndShow } from './timeline-parts.ts';
+import { waitForPlayback } from './player.ts';
 import { quietFor, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -35,6 +38,7 @@ const FOLDER = (): string => path.join(launched.tempDir, 'my-combo');
 const DRAFT = /^draft-[0-9a-f]{16}:combo\./;
 /** A style of combo elements with an option of its own, which the folder starts from. */
 const START = 'builtin:combo.small';
+const DRAFT_CARD = /^draft-[0-9a-f]{16}:playerCard\./;
 const ROW = '[data-studio="style-folder"]';
 
 beforeAll(async () => {
@@ -73,6 +77,20 @@ beforeAll(async () => {
 afterAll(async () => {
   await launched?.close();
 });
+
+/** Opens the studio on the play again (the library after a start of the program). */
+async function openStudioAgain(): Promise<void> {
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  await page.click('#beatmap-sets [data-set-id]');
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  await page.waitForSelector('.playback-stage .preview-canvas', { state: 'attached' });
+}
 
 const versionText = (): Promise<string> =>
   page.locator('[data-studio="folder-version"]').innerText({ timeout: 30_000 });
@@ -263,11 +281,21 @@ describe('a style folder made from the style of a combo element', () => {
     const [shown, last] = /(\d+) of (\d+)/.exec(wasText)!.slice(1).map(Number) as [number, number];
     expect(shown).toBe(last);
     const newest = await manifest();
+    const newestPicture = await previewHash(page, at);
     await page.click('[data-studio="folder-previous"]');
     await untilVersion(`Version ${last - 1} of ${last}`);
     const earlier = await styleOf(first);
     expect(earlier).toMatch(DRAFT);
-    expect(await previewHash(page, at)).not.toBe(undefined);
+    // The earlier version draws differently (its element is 300 px to the left), and the newest
+    // one draws as it did when it comes back.
+    const earlierPicture = await previewHash(page, at);
+    expect(earlierPicture).not.toBe(newestPicture);
+    await page.click('[data-studio="folder-next"]');
+    await untilVersion(`Version ${last} of ${last}`);
+    expect(await previewHash(page, at)).toBe(newestPicture);
+    await page.click('[data-studio="folder-previous"]');
+    await untilVersion(`Version ${last - 1} of ${last}`);
+    expect(await previewHash(page, at)).toBe(earlierPicture);
     await page.click('[data-studio="folder-use"]');
     await untilVersion(`Version ${last + 1} of ${last + 1}`);
     // The folder holds what that version held, and goes on holding it: no more versions follow.
@@ -321,5 +349,177 @@ describe('a style folder made from the style of a combo element', () => {
     expect(await styleOf(first)).toMatch(DRAFT);
     // The other clip is still the one it was.
     expect(await styleOf(second)).toBe(START);
+  });
+
+  it('starts a new folder from the version the clips are drawn in, named with the folder’s name', async () => {
+    await selectClip(page, first);
+    await chooseStyleMenuItem(page, 'new-style-folder');
+    await page.waitForSelector('dialog[data-dialog="new-style-folder"][open]');
+    // Preselected, and told from the style it was made from by the folder's name.
+    const shown = await page
+      .locator('dialog[data-dialog="new-style-folder"] [data-select="folder-start"] .val')
+      .innerText();
+    expect(shown).toContain('my-combo');
+    await saveShot(page, 'style-folder-dialog-from-folder');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="new-style-folder"]', { state: 'detached' });
+  });
+
+  it('shows a long folder name in the title of a dialog wrapped, not cut', async () => {
+    const long = 'x'.repeat(100);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate((name) => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'dialog';
+      dialog.innerHTML = `<div class="dialog__head"><h3></h3><button class="icon-btn" type="button">x</button></div>`;
+      dialog.querySelector('h3')!.textContent = name;
+      dialog.dataset.dialog = 'long-title-check';
+      document.body.append(dialog);
+      dialog.showModal();
+    }, `${long} can't be opened`);
+    const box = await page.evaluate(() => {
+      const dialog = document.querySelector<HTMLElement>('[data-dialog="long-title-check"]')!;
+      const head = dialog.querySelector('h3')!.getBoundingClientRect();
+      const frame = dialog.getBoundingClientRect();
+      return { right: head.right, frameRight: frame.right, height: head.height };
+    });
+    // Inside the dialog, and on more than one line.
+    expect(box.right).toBeLessThanOrEqual(box.frameRight);
+    expect(box.height).toBeGreaterThan(30);
+    await saveShot(page, 'style-folder-long-title');
+    await page.evaluate(() => document.querySelector('[data-dialog="long-title-check"]')?.remove());
+    await page.setViewportSize({ width: 1600, height: 900 });
+  });
+
+  it('keeps the keyboard on the control and the announcing place the same element', async () => {
+    const mark = await page.evaluate(() => {
+      const live = document.querySelector('[data-studio="folder-live"]')!;
+      (live as unknown as { __mark: number }).__mark = 7;
+      return live !== null;
+    });
+    expect(mark).toBe(true);
+    const group = page.locator('[data-studio="style-folder"]');
+    expect(await group.getAttribute('role')).toBe('group');
+    expect(await group.getAttribute('aria-label')).toBe('my-combo');
+    // A new version comes while the keyboard is on `‹`.
+    await page.focus('[data-studio="folder-previous"]');
+    const before = await versionText();
+    const [shown, last] = /(\d+) of (\d+)/.exec(before)!.slice(1).map(Number) as [number, number];
+    expect(last).toBeGreaterThan(1);
+    await page.keyboard.press('Enter');
+    await untilVersion(`Version ${shown - 1} of ${last}`);
+    const onPrevious = await page.evaluate(() =>
+      document.activeElement?.getAttribute('data-studio'),
+    );
+    expect(['folder-previous', 'folder-next']).toContain(onPrevious);
+    // The same element announces, and says the version.
+    const live = await page.evaluate(() => {
+      const node = document.querySelector('[data-studio="folder-live"]') as HTMLElement & {
+        __mark?: number;
+      };
+      return { mark: node.__mark, text: node.textContent };
+    });
+    expect(live.mark).toBe(7);
+    expect(live.text).toContain(`Version ${shown - 1} of ${last}`);
+    await page.click('[data-studio="folder-next"]');
+    await untilVersion(`Version ${shown} of ${last}`);
+  });
+
+  it('offers no draft in the grid but the one in use', async () => {
+    const drafts = await page
+      .locator('[data-studio="style-picker"] [data-style^="draft-"]')
+      .count();
+    expect(drafts).toBeLessThanOrEqual(1);
+  });
+
+  it('draws a card in a folder of its own, and a new version reaches that card and no other', async () => {
+    const card = 'player-card';
+    const other = 'beatmap-card';
+    const cardStyle = async (id: string): Promise<string> =>
+      (
+        (await savedProject(page)).project.timeline.video
+          .flatMap((track) => track.clips)
+          .find((clip) => clip.id === id) as unknown as { styleId: string }
+      ).styleId;
+    const otherBefore = await cardStyle(other);
+    await selectClipAndShow(page, `[data-clip="${card}"]`);
+    await page.waitForSelector('[data-studio="style-picker"]');
+    const cardFolder = path.join(launched.tempDir, 'my-card');
+    await answerSaveDialog(launched.app, cardFolder);
+    await chooseStyleMenuItem(page, 'new-style-folder');
+    await page.waitForSelector('dialog[data-dialog="new-style-folder"][open]');
+    await page.click('dialog[data-dialog="new-style-folder"] [data-action="create"]');
+    await page.waitForSelector('[data-studio="style-folder"][aria-label="my-card"]');
+    const first = await untilValue(
+      () => cardStyle(card),
+      (style) => DRAFT_CARD.test(style),
+    );
+    expect(await cardStyle(other)).toBe(otherBefore);
+    // Someone saves the folder: the card takes the new version, the other card does not.
+    const file = path.join(cardFolder, 'style.json');
+    const manifest = JSON.parse(await readFile(file, 'utf8')) as { version: string };
+    manifest.version = '1.0.1';
+    await writeFile(file, JSON.stringify(manifest, null, 2));
+    const next = await untilValue(
+      () => cardStyle(card),
+      (style) => style !== first,
+    );
+    expect(next).toMatch(DRAFT_CARD);
+    expect(await cardStyle(other)).toBe(otherBefore);
+  });
+
+  it('leaves the other project and a stored layout preset as they were when a version comes', async () => {
+    await selectClip(page, first);
+    const stored = async (id: string): Promise<string> =>
+      JSON.stringify(await invoke(page, 'projects.get', { id }));
+    const openId = async (): Promise<string> =>
+      (await page.evaluate(() => window.__ordTestProject?.()))!.id!;
+    await page.evaluate(() => window.__ordTestFlush?.());
+    const projectA = await openId();
+    // A layout preset made from the project as it is, and a copy of the project.
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.fill('[data-field="layout-preset-name"]', 'Folder look');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    const preset = await layoutPresetNamed(page, 'Folder look');
+    const presetBytes = JSON.stringify(preset);
+    await page.keyboard.press('Control+Shift+KeyS');
+    await page.waitForSelector('dialog[data-dialog="version-name"]');
+    await page.fill(
+      'dialog[data-dialog="version-name"] [data-field="version-name"]',
+      'Second copy',
+    );
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('dialog[data-dialog="version-name"]', { state: 'detached' });
+    await untilValue(openId, (id) => id !== projectA);
+    await page.evaluate(() => window.__ordTestFlush?.());
+    const projectAFile = await stored(projectA);
+    // A new version of the folder: the open project (the copy) takes it, the other project and
+    // the preset are as they were, byte for byte.
+    const before = await styleOf(first);
+    const next = await manifest();
+    next.place = { x: next.place.x + 40, y: next.place.y };
+    await writeFile(path.join(FOLDER(), 'style.json'), JSON.stringify(next, null, 2));
+    await untilValue(
+      () => styleOf(first),
+      (style) => style !== before,
+    );
+    await page.evaluate(() => window.__ordTestFlush?.());
+    expect(await stored(projectA)).toBe(projectAFile);
+    expect(JSON.stringify(await layoutPresetNamed(page, 'Folder look'))).toBe(presetBytes);
+  });
+
+  it('keeps drawing the version after the folder was deleted and the program started again', async () => {
+    const before = await styleOf(first);
+    const picture = await previewHash(page, at);
+    await page.evaluate(() => window.__ordTestFlush?.());
+    await rm(FOLDER(), { recursive: true, force: true });
+    launched = await launched.restart();
+    page = launched.page;
+    await openStudioAgain();
+    expect(await styleOf(first)).toBe(before);
+    expect(await previewHash(page, at)).toBe(picture);
   });
 });

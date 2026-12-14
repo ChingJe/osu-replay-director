@@ -8,9 +8,10 @@ import type { StyledType } from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import { isDraftStyle } from '../../render/pack/installed-packs.ts';
-import { carriesTo } from '../../project/style-folder-target.ts';
+import { carriesTo, planFolderUse } from '../../project/style-folder-target.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
-import { swapProjectStyles } from '../../project/style-swap.ts';
+import type { StudioProject } from '../../project/project.ts';
+import { swapClipStyles } from '../../project/style-swap.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { monitorPicture } from './monitor-picture.ts';
 
@@ -27,28 +28,36 @@ export function clipFolderTarget(
       if (styleId === null) void state.cancel();
       else void state.previewEdit({ op: 'setLook', clips: [...ids], styleId });
     },
-    use: ({ start, draft }) => {
+    use: (change) => {
+      const { start, draft } = change;
+      const timeline = state.committed.timeline;
+      const clips = styledClipsOf(timeline).filter((clip) => wanted.has(clip.id));
+      // A clip on a locked track is not changed, and neither is any other (as for any change of look).
+      const locked = new Set(
+        timeline.video
+          .filter((track) => track.locked)
+          .flatMap((track) => track.clips.map((c) => c.id)),
+      );
+      if (clips.some((clip) => locked.has(clip.id))) return 'A track of these clips is locked';
       const carries = (styleId: string): boolean => carriesTo(styleId, draft, start, isDraftStyle);
-      const clips = styledClipsOf(state.committed.timeline).filter((clip) => wanted.has(clip.id));
-      const plain = clips.filter((clip) => clip.styleId !== draft && !carries(clip.styleId));
-      const after = (project: Parameters<typeof swapProjectStyles>[0]) =>
-        swapProjectStyles(
-          project,
-          (clip) => (wanted.has(clip.id) && carries(clip.styleId) ? draft : null),
-          () => null,
+      const after = (project: StudioProject) =>
+        swapClipStyles(project, wanted, (styleId) => (carries(styleId) ? draft : null));
+      // Clips that are to be put in the start first take its theme; every clip in the start or in
+      // an earlier draft of the style then takes the draft keeping its values.
+      const first = clips.filter(
+        (clip) => planFolderUse(clip.styleId, change, isDraftStyle).look !== null,
+      );
+      if (first.length > 0) {
+        const outcome = state.edit(
+          [{ op: 'setLook', clips: first.map((clip) => clip.id), styleId: start ?? draft }],
+          {},
+          after,
         );
-      // Clips that were not in the start are put in it first (with its theme), and every clip that
-      // is in the start or an earlier draft of the style then takes the draft keeping its values.
-      const edits: TimelineEdit[] =
-        plain.length === 0
-          ? []
-          : [{ op: 'setLook', clips: plain.map((clip) => clip.id), styleId: start ?? draft }];
-      if (edits.length > 0) {
-        void state.edit(edits, {}, after);
-        return;
+        return outcome.ok ? null : outcome.reason;
       }
       const next = after(state.committed);
       if (next !== state.committed) state.commit({ timeline: next.timeline }, 'Style of clips');
+      return null;
     },
     picture: () => monitorPicture(),
   };

@@ -20,9 +20,10 @@ export interface FolderTarget {
    * (the style the folder was made from) or in an earlier draft of the same style, what the
    * person set stays (`carryOptions`); where they are not they are drawn in `start` first when
    * there is one, so that they take its theme, and else in `draft` with its defaults. Nothing
-   * happens for a target that is drawn in `draft` already.
+   * happens for a target that is drawn in `draft` already. The reason when it was refused (a clip
+   * on a locked track), else null.
    */
-  use(change: { start: string | null; draft: string }): void;
+  use(change: { start: string | null; draft: string }): string | null;
   /** What the picture of them is copied from now; null when there is none. */
   picture(): HTMLCanvasElement | null;
 }
@@ -43,4 +44,20 @@ export function carriesTo(
   isDraft: (styleId: string) => boolean,
 ): boolean {
   return styleId === start || (isDraft(styleId) && styleName(styleId) === styleName(draft));
+}
+
+/**
+ * What drawing a clip, card or thumbnail in the folder's draft takes (the one rule of
+ * {@link FolderTarget.use}): the style to put it in first, with that style's theme (null: none),
+ * and whether the draft is swapped in after that keeping what the person set. Nothing for one
+ * that is drawn in the draft already.
+ */
+export function planFolderUse(
+  styleId: string,
+  { start, draft }: { start: string | null; draft: string },
+  isDraft: (styleId: string) => boolean,
+): { look: string | null; swap: boolean } {
+  if (styleId === draft) return { look: null, swap: false };
+  if (carriesTo(styleId, draft, start, isDraft)) return { look: null, swap: true };
+  return { look: start ?? draft, swap: start !== null };
 }

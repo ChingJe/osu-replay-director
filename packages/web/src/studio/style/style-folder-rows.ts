@@ -16,7 +16,8 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
-import { button, problem } from '../panel/parts.ts';
+import { button } from '../panel/parts.ts';
+import { announceFolder, keepFocus } from './style-folder-attention.ts';
 import { installFromToken } from './style-packs.ts';
 
 /** The number of the version before or after the one shown in the list the page has; null at an end. */
@@ -76,7 +77,7 @@ function installedFor(
     const family = new Set(Object.values(folder.families).flat());
     const to = pack.manifest.id;
     const target = (styleId: string): string | null => (family.has(styleId) ? to : null);
-    const next = swapProjectStyles(state.committed, (clip) => target(clip.styleId), target);
+    const next = swapProjectStyles(state.committed, target);
     if (next !== state.committed) {
       state.commit(
         { timeline: next.timeline, scenes: next.scenes, thumbnail: next.thumbnail },
@@ -115,13 +116,16 @@ export function folderRows(
     el('span', {
       class: 'studio-folder__number',
       text: versionText(folder),
-      attrs: { 'data-studio': 'folder-version', 'aria-live': 'polite' },
+      attrs: { 'data-studio': 'folder-version' },
     }),
     arrow('next', neighbour(folder, 1), show),
     ...(canUse(folder) ? [button('Use this version', 'folder-use', useVersion)] : []),
   ]);
-  const lines = folder.problems.map((line) => problem(line));
-  if (folder.omitted > 0) lines.push(problem(`and ${folder.omitted} more`));
+  // What is wrong is told by the one place that announces the folder, once (see `announceFolder`).
+  const line = (text: string): HTMLElement =>
+    el('div', { class: 'studio-problem' }, [el('span', { text })]);
+  const lines = folder.problems.map(line);
+  if (folder.omitted > 0) lines.push(line(`and ${folder.omitted} more`));
   const errors = el(
     'div',
     { class: 'studio-folder__problems', attrs: { 'data-studio': 'folder-problems' } },
@@ -150,23 +154,32 @@ export function folderRows(
     'folder-stop',
     () => void attempt(() => links.stop(folder.link)),
   );
-  return [
-    el(
-      'div',
-      {
-        class: 'studio-folder',
-        attrs: { 'data-studio': 'style-folder', 'data-link': folder.link },
+  const group = el(
+    'div',
+    {
+      class: 'studio-folder',
+      attrs: {
+        'data-studio': 'style-folder',
+        'data-link': folder.link,
+        role: 'group',
+        'aria-label': folder.name,
       },
-      [
-        el('div', {
-          class: 'studio-folder__name',
-          text: folder.name,
-          attrs: { title: folder.name },
-        }),
-        versionRow,
-        errors,
-        el('div', { class: 'studio-actions' }, [saveAs, install, stop]),
-      ],
-    ),
-  ];
+    },
+    [
+      el('div', {
+        class: 'studio-folder__name',
+        text: folder.name,
+        attrs: { title: folder.name },
+      }),
+      versionRow,
+      errors,
+      el('div', { class: 'studio-actions' }, [saveAs, install, stop]),
+    ],
+  );
+  announceFolder(folder.link, folder.name, versionText(folder), [
+    ...folder.problems,
+    ...(folder.omitted > 0 ? [`and ${folder.omitted} more`] : []),
+  ]);
+  keepFocus(folder.link, group);
+  return [group];
 }
