@@ -23,7 +23,7 @@
  */
 
 import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
-import { passingAt, referenceScale, sameData } from '@ord/core';
+import { TriggerSchedule, passingAt, referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData, StoryboardPart } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
@@ -117,6 +117,11 @@ export class Compositor {
     string,
     { readonly view: StoryboardView; readonly pictures: StoryboardPictures }
   >();
+  /** When the trigger groups of the storyboard fire in the play; made on the first frame that asks. */
+  private triggers: {
+    readonly of: object | undefined;
+    readonly schedule: TriggerSchedule | null;
+  } | null = null;
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
@@ -531,6 +536,20 @@ export class Compositor {
     return found;
   }
 
+  /** When the trigger groups fire in the play; undefined when the storyboard has none that can. */
+  private triggerSchedule(): TriggerSchedule | undefined {
+    const { facts } = this.input;
+    if (this.triggers === null || this.triggers.of !== facts.storyboardTriggers) {
+      const events = facts.storyboardTriggers;
+      this.triggers = {
+        of: events,
+        schedule:
+          events === undefined ? null : new TriggerSchedule(events, facts.storyboardFailing),
+      };
+    }
+    return this.triggers.schedule ?? undefined;
+  }
+
   /** Adds to `into` the pictures the storyboard layers of `layers` show, by the names the storyboard's textures hold them by. */
   storyboardPictures(layers: readonly ClipLayer[], into: Set<string>): void {
     for (const layer of layers) {
@@ -542,6 +561,7 @@ export class Compositor {
         layer.time,
         paths,
         passingAt(this.input.facts.storyboardFailing, layer.time),
+        this.triggerSchedule(),
       );
       for (const path of paths) into.add(found.pictures.name(path));
     }
@@ -560,7 +580,14 @@ export class Compositor {
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
     const passing = passingAt(this.input.facts.storyboardFailing, layer.time);
-    view.update(layer.time, this.input.size, wide ? 'wide' : 'narrow', layer.dim, passing);
+    view.update(
+      layer.time,
+      this.input.size,
+      wide ? 'wide' : 'narrow',
+      layer.dim,
+      passing,
+      this.triggerSchedule(),
+    );
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
     const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);

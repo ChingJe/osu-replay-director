@@ -194,6 +194,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     ctx.look.skipIntro,
     markers.failTime,
     setup.session.record,
+    setup.session.events,
   );
   // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
   const look = lookOfOptions({

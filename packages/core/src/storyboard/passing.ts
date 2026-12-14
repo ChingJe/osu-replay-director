@@ -67,18 +67,24 @@ export function layerShown(name: string, passing: boolean): boolean {
 }
 
 /**
- * The failing stretches of a play the storyboard's pictures and samples depend on: undefined
- * when the Pass and Fail layers hold nothing or the play never fails, so that such a play reads
- * exactly as one taken to pass.
+ * The failing stretches of a play the storyboard's pictures, samples and triggers depend on:
+ * undefined when the Pass and Fail layers hold nothing, no object has a `Passing` or `Failing`
+ * trigger, or the play never fails, so that such a play reads exactly as one taken to pass.
  */
 export function storyboardFailingSpans(
   storyboard: Storyboard,
   health: readonly HealthSample[],
   initialHealth: number,
 ): readonly FailingSpan[] | undefined {
-  const switches = storyboard.layers.some(
-    (layer) => (layer.name === 'Pass' || layer.name === 'Fail') && layer.elements.length > 0,
-  );
+  const switches =
+    storyboard.layers.some(
+      (layer) => (layer.name === 'Pass' || layer.name === 'Fail') && layer.elements.length > 0,
+    ) ||
+    storyboard.objects.some((object) =>
+      object.triggers.some(
+        (trigger) => trigger.triggerName === 'Passing' || trigger.triggerName === 'Failing',
+      ),
+    );
   if (!switches) return undefined;
   const spans = failingSpans(health, initialHealth);
   return spans.length > 0 ? spans : undefined;

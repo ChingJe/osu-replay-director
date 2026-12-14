@@ -55,17 +55,26 @@ export interface StoryboardContents {
    * its clips keep a skin of their own. Absent otherwise.
    */
   readonly skinSprites?: true;
+  /**
+   * A picture of the storyboard has a trigger group that waits for something in the play (the
+   * clips' facts then carry what the play did). Absent otherwise.
+   */
+  readonly triggers?: true;
 }
 
 /** What `storyboard` holds for the clips. */
 export function storyboardContents(storyboard: Storyboard): StoryboardContents {
   let back = false;
   let front = false;
+  let triggers = false;
   for (const object of storyboard.objects) {
     // `objects` holds only what is drawn; the video is not a picture of a clip.
     if (object.kind === 'video') continue;
     if (object.layer === 'Overlay') front = true;
     else back = true;
+    if (object.triggers.length > 0 && object.triggers.some((group) => group.hasCommands)) {
+      triggers = true;
+    }
   }
   const samples: StoryboardSampleFact[] = [];
   for (const layer of storyboard.layers) {
@@ -82,6 +91,7 @@ export function storyboardContents(storyboard: Storyboard): StoryboardContents {
     front,
     samples,
     ...(storyboard.useSkinSprites && (back || front) ? { skinSprites: true as const } : {}),
+    ...(triggers ? { triggers: true as const } : {}),
   };
 }
 

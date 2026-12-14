@@ -119,7 +119,9 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
  * long as the play (only the music of new cards reads it), and the elements seen only at times
  * have theirs from the beatmap as the player works them out.
  */
-export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play' | 'record'>): PlayFacts {
+export function exportPlayFacts(
+  played: Pick<ExportPlay, 'extent' | 'play' | 'record' | 'events'>,
+): PlayFacts {
   const { extent, play } = played;
   return {
     play: extent,
@@ -127,6 +129,6 @@ export function exportPlayFacts(played: Pick<ExportPlay, 'extent' | 'play' | 're
     songLength: Math.max(1, extent.end),
     appears: playAppearances(play.data.beatmap, play.startTime, extent.clockRate),
     // As the studio's facts have them: a new project's storyboard clip is offered on them.
-    ...storyboardFactsOf(play.data, played.record),
+    ...storyboardFactsOf(play.data, played.record, played.events),
   };
 }

@@ -17,7 +17,7 @@ import {
   layerShown,
   spriteStateAt,
 } from '@ord/core';
-import type { Storyboard, StoryboardObject, StoryboardPart } from '@ord/core';
+import type { Storyboard, StoryboardObject, StoryboardPart, TriggerSchedule } from '@ord/core';
 
 /** Where the pictures come from: null for one that is missing or not loaded yet. */
 export interface StoryboardPictures {
@@ -69,13 +69,17 @@ export class StoryboardView {
       });
   }
 
-  /** Adds to `into` the pictures of what is drawn at `time` in the play's state `passing` (before the picture's size says whether it is in view). */
-  picturesAt(time: number, into: Set<string>, passing = true): void {
+  /**
+   * Adds to `into` the pictures of what is drawn at `time` in the play's state `passing` (before
+   * the picture's size says whether it is in view), with the commands of the trigger groups that
+   * `triggers` says fired.
+   */
+  picturesAt(time: number, into: Set<string>, passing = true, triggers?: TriggerSchedule): void {
     for (const layer of this.layers) {
       if (!layerShown(layer.name, passing)) continue;
       layer.index.at(time, this.found);
       for (const object of this.found) {
-        const state = spriteStateAt(object, time, this.state);
+        const state = spriteStateAt(object, time, this.state, triggers);
         if (!state.present) continue;
         into.add(
           object.kind === 'animation' ? animationFramePath(object.path, state.frame) : object.path,
@@ -87,7 +91,8 @@ export class StoryboardView {
   /**
    * Draws the storyboard at `time` (ms of the beatmap) in a frame of `width` x `height` pixels.
    * `dim` (0 to 1) multiplies the colours down to black. `passing`: the play's state, which
-   * decides whether the Pass or the Fail layer is shown.
+   * decides whether the Pass or the Fail layer is shown. `triggers`: when the trigger groups of
+   * the objects fire in the play.
    */
   update(
     time: number,
@@ -95,6 +100,7 @@ export class StoryboardView {
     shown: StoryboardFrame,
     dim: number,
     passing = true,
+    triggers?: TriggerSchedule,
   ): void {
     const scale = frame.height / PLANE_HEIGHT;
     this.plane.scale.set(scale);
@@ -114,7 +120,7 @@ export class StoryboardView {
       layer.index.at(time, layer.alive);
       const sprites: Sprite[] = [];
       for (const object of layer.alive) {
-        const sprite = this.draw(object, time, brightness, left, right);
+        const sprite = this.draw(object, time, brightness, left, right, triggers);
         if (sprite !== null) sprites.push(sprite);
       }
       layer.container.removeChildren();
@@ -141,8 +147,9 @@ export class StoryboardView {
     brightness: number,
     left: number,
     right: number,
+    triggers: TriggerSchedule | undefined,
   ): Sprite | null {
-    const state = spriteStateAt(object, time, this.state);
+    const state = spriteStateAt(object, time, this.state, triggers);
     if (!state.present) return null;
     const path =
       object.kind === 'animation' ? animationFramePath(object.path, state.frame) : object.path;
