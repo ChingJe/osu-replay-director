@@ -153,7 +153,11 @@ beforeAll(async () => {
   const token = await invoke(page, 'stylePacks.pickFile', {});
   const preview = await invoke(page, 'stylePacks.previewInstall', { token: token! });
   if (!preview.ok) throw new Error(`The pack was refused: ${preview.errors.join('; ')}`);
-  await invoke(page, 'stylePacks.install', { token: token!, sha256: preview.sha256, replace: false });
+  await invoke(page, 'stylePacks.install', {
+    token: token!,
+    sha256: preview.sha256,
+    replace: false,
+  });
   // The project of the replay puts its combo in the pack; the studio opens it again.
   await page.click('[data-tip="Back to the library"]');
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
@@ -206,7 +210,9 @@ describeWithFfmpeg('a command line export of a project that uses an installed pa
     const here = greyFrame(video, slabFrameSeconds);
     const there = greyFrame(interfaceVideo, slabFrameSeconds);
     // The slab: white, in the strip, in both.
-    expect(regionDifference(there, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP)).toBeLessThan(8);
+    expect(regionDifference(there, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP)).toBeLessThan(
+      8,
+    );
     expect(regionDifference(here, there, WIDTH, SLAB_STRIP)).toBeLessThan(4);
     // The whole picture is the interface's too.
     expect(
@@ -232,7 +238,9 @@ describeWithFfmpeg('a command line export of a project that uses an installed pa
     ]);
     expect(result.code).toBe(0);
     const here = greyFrame(await onlyVideo(out), slabFrameSeconds);
-    expect(regionDifference(here, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP)).toBeLessThan(8);
+    expect(regionDifference(here, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP)).toBeLessThan(
+      8,
+    );
   }, 320_000);
 
   it('draws the default style, without failing, when the pack’s files are damaged', async () => {
@@ -241,7 +249,11 @@ describeWithFfmpeg('a command line export of a project that uses an installed pa
       for (const entry of await readdir(folder, { withFileTypes: true })) {
         const full = path.join(folder, entry.name);
         if (entry.isDirectory()) await walk(full);
-        else if (entry.name === 'style.json' && path.basename(path.dirname(path.dirname(full))) === 'styles') found.push(full);
+        else if (
+          entry.name === 'style.json' &&
+          path.basename(path.dirname(path.dirname(full))) === 'styles'
+        )
+          found.push(full);
       }
     };
     await walk(path.join(launched.tempDir, 'user-data'));
@@ -262,6 +274,8 @@ describeWithFfmpeg('a command line export of a project that uses an installed pa
     ]);
     expect(result.code).toBe(0);
     const here = greyFrame(await onlyVideo(out), slabFrameSeconds);
-    expect(regionDifference(here, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP)).toBeGreaterThan(100);
+    expect(
+      regionDifference(here, Buffer.alloc(WIDTH * 720, 255), WIDTH, SLAB_STRIP),
+    ).toBeGreaterThan(100);
   }, 320_000);
 });

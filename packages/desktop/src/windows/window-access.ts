@@ -34,6 +34,9 @@ const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'osuApi.pictures',
   // The names of the pictures a job made in the render window lists.
   'assets.list',
+  // The style packs installed, which a job made in the render window draws its project with
+  // (only the list: installing and removing stay with the main window).
+  'stylePacks.list',
   // The settings and the stored project a job made in the render window starts from (the
   // newest version of the replay's projects).
   'settings.read',

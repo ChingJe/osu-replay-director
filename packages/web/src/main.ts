@@ -59,7 +59,7 @@ import { AudioOutput } from './audio/output.ts';
 import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
-import { refreshStylePacks } from './studio/style/style-packs.ts';
+import { refreshStylePacks } from './project/pack-list.ts';
 import { onInstalledPacksChanged } from './render/pack/installed-packs.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
