@@ -19,7 +19,7 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import type { AppliedLook } from './link-state.ts';
 
 /** The folder of the records, inside the folder of drafts. */
-export const APPLIED_FOLDER = 'applied';
+const APPLIED_FOLDER = 'applied';
 
 /** What a record holds: the version applied, and the drafts (16 hex digits of each id) it was made of. */
 export interface AppliedRecord extends AppliedLook {
@@ -31,7 +31,7 @@ export interface AppliedRecord extends AppliedLook {
 const HASH_DOMAIN = 'osu-replay-director style folder 1\0';
 
 /** The hash of the folder `root` (its real path): what its records are named by. SHA-256, hex. */
-export function folderHash(root: string): string {
+function folderHash(root: string): string {
   return createHash('sha256').update(HASH_DOMAIN).update(root, 'utf-8').digest('hex');
 }
 

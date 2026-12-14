@@ -391,9 +391,7 @@ export { draftHashOf, draftHashesIn, draftStyleId } from './style-packs/draft-id
 export { MAX_DRAFT_EXCEPT, STYLE_FOLDER_LINK } from './api-style-folders.ts';
 export type {
   LookSource,
-  StyleFolderApplied,
   StyleFolderChannels,
-  StyleFolderLookAnswer,
   StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,

@@ -283,6 +283,8 @@ function lookOfPrepared(
  * What applying the saved `tracks` to `timeline` gives each of its clips, one clip at a time (see
  * `PresetLookOf`): the look `applyLayoutPresetTracks` puts on it. A clip of a track that applying
  * removes is told as if its track stayed.
+ *
+ * @internal Only tests call it until the studio merges a new version of a look into its clips.
  */
 export function presetTracksLookOf(
   timeline: Readonly<EditTimeline>,

@@ -48,12 +48,9 @@ export {
 } from './style-folders/new-style-folder.ts';
 export type {
   LookStarterSource,
-  PreparedLook,
   StarterFolder,
-  StarterLookFolder,
   StarterSource,
 } from './style-folders/new-style-folder.ts';
-export { AppliedStore } from './style-folders/applied-store.ts';
 export { DraftStore } from './style-packs/drafts.ts';
 export { folderProblemText } from './style-packs/folder.ts';
 export type { FolderPack, FolderProblem, FolderRead } from './style-packs/folder.ts';

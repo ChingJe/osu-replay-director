@@ -7,15 +7,14 @@
  * applied last is kept beside the drafts.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StyleFolderState } from '@ord/core';
 import { newFolder, newFolderFromPreset } from '@ord/core/style-commands';
 import { BUILTIN_LAYOUT_PRESETS, builtinAsLayoutPreset } from '@ord/core';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import {
-  AppliedStore,
   DraftStore,
   StyleLinkService,
   checkStyleTarget,
@@ -23,6 +22,7 @@ import {
   prepareLookFolder,
   writeStyleFolder,
 } from '../src/index.ts';
+import { AppliedStore } from '../src/style-folders/applied-store.ts';
 import { sweepDrafts, UNUSED_KEPT_MS } from '../src/style-packs/draft-sweep.ts';
 import { readLayoutPresetArchive } from '../src/layout-presets/archive.ts';
 import { FakeLinkClock } from './link-clock.ts';
@@ -313,9 +313,8 @@ describe('putting a version of a look back', () => {
     const state = latest(first.link);
     expect(newest(state).styles).toEqual(state.versions[0]!.styles);
     const count = state.versions.length;
-    await reach(() => clock.now() > 0 && latest(first.link).revision > 0, 'time to pass');
     for (let i = 0; i < 20; i++) clock.advance(700);
-    await new Promise((done) => setTimeout(done, 50));
+    await quietFor(50);
     expect(latest(first.link).versions).toHaveLength(count);
   });
 
@@ -389,7 +388,7 @@ describe('saving the studio changes into layout.json', () => {
     expect(newest(state).styles).toEqual(state.versions[0]!.styles);
     // Read again, the folder is that version: it makes no third.
     for (let i = 0; i < 12; i++) clock.advance(700);
-    await new Promise((done) => setTimeout(done, 50));
+    await quietFor(50);
     expect(latest(first.link).versions).toHaveLength(2);
   });
 
@@ -490,7 +489,6 @@ describe('what the page applied last', () => {
     expect(await exists(path.join(library(), 'applied', name!))).toBe(true);
     await sweepDrafts({ ...options, now: start + UNUSED_KEPT_MS + 1000 });
     expect(await exists(path.join(library(), 'applied', name!))).toBe(false);
-    void utimes;
   });
 
   it('is kept while the project still names a draft of the folder', async () => {
