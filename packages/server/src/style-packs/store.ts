@@ -1,0 +1,145 @@
+/**
+ * Where a style pack's files are kept, by content: a folder of packs holds, for each pack,
+ *
+ *     <sha256>.ordstyle  the file as it was taken in (layout presets pack it as it is)
+ *     <sha256>/          the files unpacked, served to the page as `ord://style/<sha256>/…`
+ *
+ * A store puts a pack in its place, reads it back and checks it again as it reads, and keeps
+ * nothing in memory: the folder is the only state, so two stores on two folders share nothing.
+ * Content addressing means that taking in a new version never changes what an older layout
+ * preset or a queued export names: the older files stay where they are.
+ */
+
+import { randomBytes } from 'node:crypto';
+import { copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { formatStylePackError, validateStylePack } from '@ord/core';
+import type { InstalledStylePack } from '@ord/core';
+import { OrdError } from '../errors.ts';
+import { hashFile } from '../fs/file-hash.ts';
+
+/** What a pack's hash looks like: the name of its folder. */
+export const PACK_HASH = /^[0-9a-f]{64}$/;
+/** The start of the name of a file or folder that is only being made (a crash may leave it). */
+export const SCRATCH_PREFIX = '.tmp-';
+
+export interface PackStoreOptions {
+  /** The folder the packs are kept in; it need not exist yet. */
+  folder(): string;
+  warn(message: string, error?: unknown): void;
+}
+
+export class PackStore {
+  readonly #options: PackStoreOptions;
+
+  constructor(options: PackStoreOptions) {
+    this.#options = options;
+  }
+
+  /** The folder the packs are kept in. */
+  get folder(): string {
+    return this.#options.folder();
+  }
+
+  /** The folder of a pack's unpacked files; BAD_REQUEST for a hash that is not one. */
+  directory(sha256: string): string {
+    if (!PACK_HASH.test(sha256))
+      throw new OrdError('BAD_REQUEST', 'That is not a style pack hash.');
+    return path.join(this.folder, sha256);
+  }
+
+  /** The `.ordstyle` file the pack `sha256` was taken in from (layout presets pack it). */
+  archiveFile(sha256: string): string {
+    if (!PACK_HASH.test(sha256))
+      throw new OrdError('BAD_REQUEST', 'That is not a style pack hash.');
+    return path.join(this.folder, `${sha256}.ordstyle`);
+  }
+
+  /** The files of the pack folder `sha256`, as names the validator takes. */
+  async #fileNames(sha256: string): Promise<string[]> {
+    const root = this.directory(sha256);
+    const names: string[] = [];
+    for (const entry of await readdir(root, { withFileTypes: true })) {
+      if (entry.isFile()) names.push(entry.name);
+      else if (entry.isDirectory() && (entry.name === 'images' || entry.name === 'fonts')) {
+        for (const inner of await readdir(path.join(root, entry.name)))
+          names.push(`${entry.name}/${inner}`);
+      }
+    }
+    return names;
+  }
+
+  /** The pack `sha256`, checked again as it is read; null when it is not usable. */
+  async load(sha256: string): Promise<InstalledStylePack | null> {
+    try {
+      const json = JSON.parse(
+        await readFile(path.join(this.directory(sha256), 'style.json'), 'utf-8'),
+      );
+      const result = validateStylePack(json, await this.#fileNames(sha256));
+      if (result.ok) return { sha256, manifest: result.pack.manifest, needs: result.pack.needs };
+      this.#options.warn(
+        `The style pack ${sha256.slice(0, 12)} is no longer sound (${formatStylePackError(result.errors[0]!)}); it is not used.`,
+      );
+    } catch (error) {
+      this.#options.warn(
+        `The style pack ${sha256.slice(0, 12)} could not be read; it is not used.`,
+        error,
+      );
+    }
+    return null;
+  }
+
+  /**
+   * Moves the staged files and the file itself into place unless the pack is already kept; gives
+   * the function that takes away what this call made again. When the file cannot be kept, what
+   * was made is taken away at once, so that a failed install leaves nothing the index does not
+   * name.
+   */
+  async place(stage: string, file: string, sha256: string): Promise<() => Promise<void>> {
+    const target = this.directory(sha256);
+    const kept = await stat(target).then(
+      (info) => info.isDirectory(),
+      () => false,
+    );
+    if (!kept) await rename(stage, target);
+    const undo = async (): Promise<void> => {
+      if (!kept) await rm(target, { recursive: true, force: true });
+    };
+    try {
+      const archiveMade = await this.#keepArchive(file, sha256);
+      return async () => {
+        await undo();
+        if (archiveMade) await rm(this.archiveFile(sha256), { force: true });
+      };
+    } catch (error) {
+      await undo();
+      throw error;
+    }
+  }
+
+  /** Keeps a copy of the pack's file, which must be the one that was checked; true when it made one. */
+  async #keepArchive(file: string, sha256: string): Promise<boolean> {
+    const archive = this.archiveFile(sha256);
+    const archived = await stat(archive).then(
+      () => true,
+      () => false,
+    );
+    if (archived) return false;
+    const temporary = `${archive}.${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`;
+    try {
+      await copyFile(file, temporary);
+      // The file may have changed since it was read: what is kept must be what was checked.
+      if ((await hashFile(temporary)).sha256 !== sha256) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'That style pack file changed while it was installed; install it again.',
+        );
+      }
+      await rename(temporary, archive);
+      return true;
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
+    }
+  }
+}
