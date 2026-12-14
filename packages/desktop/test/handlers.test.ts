@@ -754,7 +754,7 @@ describe('library files', () => {
       'styleFolders.open': { type: 'combo' },
       'styleFolders.previewLook': { from: { kind: 'builtin', id: 'arc' } },
       'styleFolders.createLook': { from: { kind: 'builtin', id: 'arc' } },
-      'styleFolders.applied': { link: 'a'.repeat(32), number: 1 },
+      'styleFolders.applied': { link: 'a'.repeat(32), number: 1, given: [] },
       'styleFolders.saveLayout': {
         link: 'a'.repeat(32),
         preset: sampleLayoutPreset(),

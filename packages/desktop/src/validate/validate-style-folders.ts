@@ -63,7 +63,14 @@ export const STYLE_FOLDER_VALIDATORS: {
   'styleFolders.previewLook': (value) => hasExactKeys(value, ['from']) && isLookSource(value.from),
   'styleFolders.createLook': (value) => hasExactKeys(value, ['from']) && isLookSource(value.from),
   'styleFolders.applied': (value) =>
-    hasExactKeys(value, ['link', 'number']) && isLink(value.link) && isVersionNumber(value.number),
+    hasExactKeys(value, ['link', 'number', 'given']) &&
+    isLink(value.link) &&
+    isVersionNumber(value.number) &&
+    Array.isArray(value.given) &&
+    value.given.length <= 64 &&
+    value.given.every(
+      (place) => typeof place === 'string' && place.length > 0 && place.length <= 64,
+    ),
   'styleFolders.saveLayout': (value) =>
     hasExactKeys(value, ['link', 'preset', 'replace']) &&
     isLink(value.link) &&

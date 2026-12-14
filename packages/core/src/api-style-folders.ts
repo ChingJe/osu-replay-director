@@ -46,6 +46,13 @@ export interface StyleFolderApplied {
   /** The SHA-256 of `layout`. */
   sha256: string;
   layout: string;
+  /** The draft id of each place that version was made of (the version may not be listed any more). */
+  styles: Record<string, string>;
+  /**
+   * The places the link has given the project a track for: a link gives the track of a place once
+   * only, so a track the person deleted is not given again (see `styleFolders.applied`).
+   */
+  given: string[];
 }
 
 /** What a look folder is made from. */
@@ -157,11 +164,13 @@ export interface StyleFolderChannels {
   /**
    * Says that the page applied the version `number` of a look to the project: from then on the
    * link's `applied` is that version, kept (with the text of its `layout.json`) beside the drafts
-   * so that the same folder opened again in the same project names it again. BAD_REQUEST for a
+   * so that the same folder opened again in the same project names it again. `given` are the
+   * places the page has put a track for in the project (the places already given stay given). The
+   * drafts of that version join the link's `families`, also in a later run. BAD_REQUEST for a
    * number that is not listed, or a link of one style.
    */
   'styleFolders.applied': {
-    request: { link: string; number: number };
+    request: { link: string; number: number; given: string[] };
     response: StyleFolderState;
   };
   /**

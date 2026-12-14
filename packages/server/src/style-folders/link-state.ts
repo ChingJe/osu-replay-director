@@ -314,7 +314,14 @@ export class LinkModel {
       problems: lines,
       omitted,
       shownLayout: shown.layout?.text ?? null,
-      applied: this.#applied === null ? null : { ...this.#applied },
+      applied:
+        this.#applied === null
+          ? null
+          : {
+              ...this.#applied,
+              styles: { ...this.#applied.styles },
+              given: [...this.#applied.given],
+            },
     };
   }
 
@@ -689,21 +696,37 @@ export class LinkModel {
    * against, and is kept (with its `layout.json`) whether or not it is listed later. False when
    * there is no such version listed or the link is one of a style.
    */
-  markApplied(number: number): AppliedLook | null {
+  markApplied(number: number, given: readonly string[]): AppliedLook | null {
     const version = this.#versions.find((entry) => entry.number === number);
     if (version?.layout == null) return null;
-    const applied = { number, sha256: version.layout.sha256, layout: version.layout.text };
+    const applied: AppliedLook = {
+      number,
+      sha256: version.layout.sha256,
+      layout: version.layout.text,
+      styles: { ...version.styles },
+      // The places given only grow: a call that is late or short cannot take one back.
+      given: [...new Set([...(this.#applied?.given ?? []), ...given])],
+    };
     this.#commit(() => {
       this.#applied = applied;
     });
-    return { ...applied };
+    return { ...applied, styles: { ...applied.styles }, given: [...applied.given] };
   }
 
-  /** What a record kept says was applied, for a link made again (a look only). */
+  /**
+   * What a record kept says was applied, for a link made again (a look only). The drafts of that
+   * version belong to the link's family, so that clips drawn in them by an earlier run are
+   * followed.
+   */
   restoreApplied(applied: AppliedLook): void {
     if (this.kind !== 'look') return;
     this.#commit(() => {
-      this.#applied = { ...applied };
+      this.#applied = { ...applied, styles: { ...applied.styles }, given: [...applied.given] };
+      for (const [place, draft] of Object.entries(applied.styles)) {
+        const family = this.#families[place] ?? [];
+        this.#families[place] = family;
+        if (!family.includes(draft)) family.unshift(draft);
+      }
     });
   }
 

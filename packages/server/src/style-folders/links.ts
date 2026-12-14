@@ -324,11 +324,7 @@ export class StyleLinkService {
     const record = await store.read(link.root, link.project);
     if (record === null) return;
     link.applied = record;
-    link.runner.model.restoreApplied({
-      number: record.number,
-      sha256: record.sha256,
-      layout: record.layout,
-    });
+    link.runner.model.restoreApplied(record);
   }
 
   /** The page was told what `link` is now. */
@@ -389,19 +385,19 @@ export class StyleLinkService {
 
   /**
    * The page applied the version `number` of a look to its project: what later versions are
-   * merged against. It is kept beside the drafts for the project the link belongs to.
+   * merged against, with the places the link has given a track for (`given`). It is kept beside
+   * the drafts for the project the link belongs to.
    */
-  async applied(id: string, number: number): Promise<StyleFolderState> {
+  async applied(id: string, number: number, given: readonly string[]): Promise<StyleFolderState> {
     const link = this.#link(id);
     if (link.runner.model.kind !== 'look') {
       throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
     }
-    const styles = link.runner.model.stylesOf(number);
-    const applied = link.runner.markApplied(number);
-    if (applied === null || styles === undefined) {
+    const applied = link.runner.markApplied(number, given);
+    if (applied === null) {
       throw new OrdError('BAD_REQUEST', 'That version is not listed.');
     }
-    const drafts = Object.values(styles).flatMap((draft) => draftHashOf(draft) ?? []);
+    const drafts = Object.values(applied.styles).flatMap((draft) => draftHashOf(draft) ?? []);
     link.applied = { ...applied, drafts };
     link.unkept = true;
     await this.#keepRecord(link);

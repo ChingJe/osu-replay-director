@@ -440,7 +440,7 @@ async function run(seed: number): Promise<void> {
         const list = numbers();
         const number = list[pick(list.length)]!;
         const text = model.snapshot().versions.find((version) => version.number === number)!;
-        const applied = runner.markApplied(number);
+        const applied = runner.markApplied(number, []);
         expect(applied?.sha256).toBe(text.layout);
         appliedText = applied!.layout;
         break;
