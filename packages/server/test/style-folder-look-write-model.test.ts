@@ -13,14 +13,20 @@
  * - The files the writer is not about (the guide, the schemas, a file of the person's in a
  *   folder that is not a place) are as they were.
  * - Saving only `layout.json` changes no other file.
+ * - A write that did not end with `written` (stopped, a change it found, a problem) leaves no
+ *   place that breaks the look: a place of the version that holds a folder holds its `style.json`,
+ *   unless the outside program itself made it so.
+ * - Nothing behind a link that the outside program put where `styles` or `cards` was is changed
+ *   or removed, and a link there is a problem, not something the writer goes through.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { random } from '../../../test-support/random.ts';
 import { framedPack, packPicture } from '../../../test-support/style-packs.ts';
 import {
+  WriteProblem,
   snapshotLookFiles,
   writeLayoutInto,
   writeLookInto,
@@ -77,13 +83,16 @@ function look(n: number, places: readonly string[]): LookFiles {
   };
 }
 
-/** All files below `folder`, by name, with their hashes. */
+/** All files below `folder`, by name, with their hashes (a link to a folder is looked into). */
 async function everything(folder: string): Promise<Map<string, string>> {
   const found = new Map<string, string>();
   const visit = async (directory: string, prefix: string): Promise<void> => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (entry.isDirectory())
-        await visit(path.join(directory, entry.name), `${prefix}${entry.name}/`);
+      const isFolder =
+        entry.isDirectory() ||
+        (entry.isSymbolicLink() &&
+          (await stat(path.join(directory, entry.name)).then((info) => info.isDirectory())));
+      if (isFolder) await visit(path.join(directory, entry.name), `${prefix}${entry.name}/`);
       else
         found.set(`${prefix}${entry.name}`, sha(await readFile(path.join(directory, entry.name))));
     }
@@ -91,6 +100,10 @@ async function everything(folder: string): Promise<Map<string, string>> {
   await visit(folder, '');
   return found;
 }
+
+/** `files` without the temporary files a write may be making. */
+const untemp = (files: Map<string, string>): Map<string, string> =>
+  new Map([...files].filter(([name]) => !name.endsWith('.tmp')));
 
 /** The folders below `folder`, by name. */
 async function folders(folder: string): Promise<string[]> {
@@ -151,14 +164,20 @@ async function run(seed: number, only: boolean): Promise<void> {
   const saved = new Set<string>();
   let counter = 0;
   let touched = false;
+  /** The outside program itself left a place without its `style.json`. */
+  let brokeItself = false;
+  /** What the folder a link was put in front of held when that was done. */
+  let behind: { folder: string; files: Map<string, string> } | null = null;
   const outside = async (): Promise<void> => {
+    // After a link stands where `styles` or `cards` was, the outside program leaves the files alone.
+    if (behind !== null) return;
     const names = [...(await everything(folder)).keys()].filter(
       (name) => !keepers.has(name) && !name.endsWith('.tmp'),
     );
     const name = names[pick(names.length)];
     const unique = `${seed}-${counter++}`;
     const file = (n: string): string => path.join(folder, ...n.split('/'));
-    switch (pick(6)) {
+    switch (pick(8)) {
       case 0: {
         // Saves a file again with new content.
         if (name === undefined || name.startsWith('fonts/') || name.includes('/fonts/')) return;
@@ -183,6 +202,12 @@ async function run(seed: number, only: boolean): Promise<void> {
         // Adds a picture to a place.
         const place = PLACES[pick(PLACES.length)]!;
         const content = Buffer.concat([Buffer.from(packPicture(8)), Buffer.from(unique)]);
+        // A file of its own in a place the write makes is the person's: the place stays with it.
+        if (
+          !held.places.has(place) ||
+          (await stat(file(`${place}/style.json`)).catch(() => null)) === null
+        )
+          brokeItself = true;
         await mkdir(path.join(folder, ...place.split('/'), 'images'), { recursive: true });
         await writeFile(file(`${place}/images/added-${counter}.png`), content);
         saved.add(sha(content));
@@ -195,6 +220,7 @@ async function run(seed: number, only: boolean): Promise<void> {
         if (content === null) return;
         saved.delete(sha(content));
         await rm(file(name));
+        if (name.endsWith('style.json')) brokeItself = true;
         break;
       }
       case 3: {
@@ -216,6 +242,20 @@ async function run(seed: number, only: boolean): Promise<void> {
         saved.add(sha(content));
         break;
       }
+      case 5: {
+        // Puts a link where `styles` or `cards` was: the folder moves elsewhere and a link to it stands in its place.
+        const parent = pick(2) === 0 ? 'styles' : 'cards';
+        const elsewhere = path.join(root, `elsewhere-${seed}-${only ? 'layout' : 'look'}`);
+        const real = path.join(elsewhere, parent);
+        if ((await stat(file(parent)).catch(() => null)) === null) return;
+        await mkdir(elsewhere, { recursive: true });
+        await rename(file(parent), real);
+        await symlink(real, file(parent), 'dir');
+        // What the writer put in a place it made before that is behind the link now: not its to take away.
+        brokeItself = true;
+        behind = { folder: elsewhere, files: untemp(await everything(elsewhere)) };
+        break;
+      }
       default:
         return;
     }
@@ -229,17 +269,23 @@ async function run(seed: number, only: boolean): Promise<void> {
       if (rng() < chance) await outside();
     },
   };
-  const outcome = only
-    ? await writeLayoutInto(folder, target.layout, seen, {
-        caseInsensitive: false,
-        shouldStop: () => stop,
-        hooks,
-      })
-    : await writeLookInto(folder, target, seen, {
-        caseInsensitive: false,
-        shouldStop: () => stop,
-        hooks,
-      });
+  let outcome: { status: 'written' | 'stopped' | 'changed' | 'problem' };
+  try {
+    outcome = only
+      ? await writeLayoutInto(folder, target.layout, seen, {
+          caseInsensitive: false,
+          shouldStop: () => stop,
+          hooks,
+        })
+      : await writeLookInto(folder, target, seen, {
+          caseInsensitive: false,
+          shouldStop: () => stop,
+          hooks,
+        });
+  } catch (error) {
+    if (!(error instanceof WriteProblem)) throw error;
+    outcome = { status: 'problem' };
+  }
 
   const after = await everything(folder);
   // Nothing the outside program saved is lost.
@@ -269,6 +315,24 @@ async function run(seed: number, only: boolean): Promise<void> {
         expect(dirs, `seed ${seed}: ${place}`).not.toContain(place);
       }
     }
+  }
+  // A write that did not end leaves no place of the version without its style.json.
+  if (outcome.status !== 'written' && !brokeItself) {
+    for (const place of target.places.keys()) {
+      const dir = path.join(folder, ...place.split('/'));
+      if ((await stat(dir).catch(() => null)) === null) continue;
+      expect(
+        await stat(path.join(dir, 'style.json')).catch(() => null),
+        `seed ${seed}: ${place} was left without its style.json after ${outcome.status}`,
+      ).not.toBeNull();
+    }
+  }
+  // Nothing behind a link was changed.
+  const link = behind as { folder: string; files: Map<string, string> } | null;
+  if (link !== null) {
+    expect([...untemp(await everything(link.folder))], `seed ${seed}: behind the link`).toEqual([
+      ...link.files,
+    ]);
   }
   if (!touched && outcome.status === 'stopped') {
     for (const [name, data] of heldFiles) expect(after.get(name)).toBe(sha(data));

@@ -149,11 +149,59 @@ export async function snapshotPackFiles(
 /** The folders of a look folder that hold a style: `styles/combo`, `cards/results`, `thumbnail`. */
 const PLACES: readonly string[] = allRoles().map((role) => roleFolder(role));
 
-/** The places of the folder `root` that are plain folders. */
-async function placesOnDisk(root: string): Promise<string[]> {
+/** The words for a part of a path that is a link or a file where a folder has to be. */
+const NOT_PLAIN_FOLDER = 'is not a plain folder (a link or a file is there)';
+
+/**
+ * Looks at each part of the folder `name` (`styles/combo/images`), from the one just below
+ * `root` down, and says where the path ends: `'folder'` when every part is a plain folder,
+ * `'nothing'` when a part is missing (the rest is then missing too), and the name of the first
+ * part that is a link or a file. A junction counts as a link.
+ */
+async function walkFolders(
+  root: string,
+  name: string,
+): Promise<'folder' | 'nothing' | { blocked: string }> {
+  if (name === '') return 'folder';
+  let at = '';
+  for (const part of name.split('/')) {
+    at = at === '' ? part : `${at}/${part}`;
+    const kind = await kindAt(path.join(root, ...at.split('/')));
+    if (kind === 'nothing') return 'nothing';
+    if (kind !== 'folder') return { blocked: at };
+  }
+  return 'folder';
+}
+
+/** Throws a {@link WriteProblem} when a part of the folder `name` is a link or a file (a missing part is fine). */
+async function requirePlainFolders(root: string, name: string): Promise<void> {
+  let walked: Awaited<ReturnType<typeof walkFolders>>;
+  try {
+    walked = await walkFolders(root, name);
+  } catch (error) {
+    throw new WriteProblem(name, reason(error));
+  }
+  if (typeof walked === 'object') throw new WriteProblem(walked.blocked, NOT_PLAIN_FOLDER);
+}
+
+/**
+ * The places of the folder `root` that are plain folders, a place behind a link or a file (of
+ * its own or of `styles` and `cards`) not being one. With `strict` such a place is a problem,
+ * which a write must not go around.
+ */
+async function placesOnDisk(root: string, strict: boolean): Promise<string[]> {
   const found: string[] = [];
   for (const place of PLACES) {
-    if ((await kindAt(path.join(root, ...place.split('/'))).catch(() => 'other')) === 'folder') {
+    let walked: Awaited<ReturnType<typeof walkFolders>>;
+    try {
+      walked = await walkFolders(root, place);
+    } catch (error) {
+      if (strict) throw new WriteProblem(place, reason(error));
+      continue;
+    }
+    if (typeof walked === 'object') {
+      if (strict) throw new WriteProblem(walked.blocked, NOT_PLAIN_FOLDER);
+    } else if (walked === 'folder') {
       found.push(place);
     }
   }
@@ -183,7 +231,7 @@ export async function snapshotLookFiles(
   const layout = path.join(root, LAYOUT_FILE_NAME);
   if ((await kindAt(layout)) === 'file')
     seen.set(LAYOUT_FILE_NAME, sha256Of(await readFile(layout)));
-  for (const place of await placesOnDisk(root)) {
+  for (const place of await placesOnDisk(root, false)) {
     for (const name of await namesInPlace(root, place, insensitive)) {
       seen.set(name, sha256Of(await readFile(path.join(root, ...name.split('/')))));
     }
@@ -279,47 +327,14 @@ interface Tree {
 const joinName = (place: string, name: string): string =>
   place === '' ? name : `${place}/${name}`;
 
-/** Makes sure `images` and `fonts` of `place` are plain folders where `files` needs them (made when missing). */
-async function prepareFolders(
-  root: string,
-  place: string,
-  files: ReadonlyMap<string, Uint8Array>,
-): Promise<void> {
-  if (place !== '') {
-    const made = path.join(root, ...place.split('/'));
-    let kind: Awaited<ReturnType<typeof kindAt>>;
-    try {
-      kind = await kindAt(made);
-    } catch (error) {
-      throw new WriteProblem(place, reason(error));
-    }
-    if (kind === 'file' || kind === 'other') throw new WriteProblem(place, 'is not a folder');
-    if (kind === 'nothing') {
-      try {
-        await mkdir(made, { recursive: true });
-      } catch (error) {
-        throw new WriteProblem(place, reason(error));
-      }
-    }
-  }
-  for (const folder of PACK_FOLDERS) {
-    const name = joinName(place, folder);
-    const made = path.join(root, ...name.split('/'));
-    let kind: Awaited<ReturnType<typeof kindAt>>;
-    try {
-      kind = await kindAt(made);
-    } catch (error) {
-      throw new WriteProblem(name, reason(error));
-    }
-    if (kind === 'file' || kind === 'other') throw new WriteProblem(name, 'is not a folder');
-    if (kind === 'nothing' && [...files.keys()].some((entry) => entry.startsWith(`${name}/`))) {
-      try {
-        await mkdir(made);
-      } catch (error) {
-        throw new WriteProblem(name, reason(error));
-      }
-    }
-  }
+/**
+ * Checks, before anything is changed, that every part of the path to `place` and its `images` and
+ * `fonts` is a plain folder or missing. Nothing is made here: a folder is made when the first file
+ * that goes in it is about to be put.
+ */
+async function checkFolders(root: string, place: string): Promise<void> {
+  await requirePlainFolders(root, place);
+  for (const folder of PACK_FOLDERS) await requirePlainFolders(root, joinName(place, folder));
 }
 
 /**
@@ -399,10 +414,68 @@ async function writeTree(
     await hooks?.at(point);
   };
   const absolute = (name: string): string => path.join(root, ...name.split('/'));
+  /** The folders this call made, in the order it made them, and the files it put in places it made. */
+  const made: string[] = [];
+  const putNew = new Map<string, Uint8Array>();
+  /** The folder that holds `name` (`''` for one at the root). */
+  const folderOf = (name: string): string => name.split('/').slice(0, -1).join('/');
   const styleOf = (place: string): string => joinName(place, STYLE_PACK_JSON_NAME);
   /** The place a file belongs to (the longest of the version's, or of the disk's, that holds it). */
   const placeOf = (name: string): string =>
     [...places, ...PLACES].filter((place) => place !== '' && name.startsWith(`${place}/`))[0] ?? '';
+
+  /**
+   * Makes the folder `name` and the parts above it that are missing, each only when it is wanted:
+   * a part that is a link or a file is a problem, and what was made is noted to be taken away
+   * again when the write does not end.
+   */
+  const ensureFolder = async (name: string): Promise<void> => {
+    let at = '';
+    for (const part of name === '' ? [] : name.split('/')) {
+      at = at === '' ? part : `${at}/${part}`;
+      let kind: Awaited<ReturnType<typeof kindAt>>;
+      try {
+        kind = await kindAt(absolute(at));
+      } catch (error) {
+        throw new WriteProblem(at, reason(error));
+      }
+      if (kind === 'file' || kind === 'other') throw new WriteProblem(at, NOT_PLAIN_FOLDER);
+      if (kind === 'nothing') {
+        try {
+          await mkdir(absolute(at));
+        } catch (error) {
+          throw new WriteProblem(at, reason(error));
+        }
+        made.push(at);
+      }
+    }
+  };
+
+  /**
+   * A write that did not end takes away what it made in places that were not there: the files it
+   * put there that still hold the very bytes it put (compared right before each removal), then
+   * the folders it made, each only when it is empty. Places that were there stay as they are.
+   */
+  const undoMade = async (): Promise<void> => {
+    for (const [name, content] of putNew) {
+      if (!made.some((folder) => name.startsWith(`${folder}/`))) continue;
+      try {
+        await requirePlainFolders(root, folderOf(name));
+        if (sha256Of(await readFile(absolute(name))) === sha256Of(content))
+          await rm(absolute(name));
+      } catch {
+        // What cannot be taken away stays: the person's folder is read like after any change.
+      }
+    }
+    for (const folder of [...made].reverse()) {
+      try {
+        await requirePlainFolders(root, folderOf(folder));
+        if ((await kindAt(absolute(folder))) === 'folder') await rmdir(absolute(folder));
+      } catch {
+        // A folder with something of the person's in it stays.
+      }
+    }
+  };
 
   /** The kind of what is at `name`; a folder or a link there is refused, it is not the pack's file. */
   const plainOrNothing = async (name: string): Promise<'file' | 'nothing'> => {
@@ -428,13 +501,7 @@ async function writeTree(
   };
 
   try {
-    for (const place of places) {
-      await prepareFolders(
-        root,
-        place,
-        new Map([...files].filter(([name]) => place === '' || name.startsWith(`${place}/`))),
-      );
-    }
+    for (const place of places) await checkFolders(root, place);
     await at('start');
     const styleNames = new Set(places.map(styleOf));
     const versionNames = [...files.keys()].sort();
@@ -442,7 +509,7 @@ async function writeTree(
     let diskPlaces: string[] = [];
     if (tree.scan === 'root') diskNames = await packNamesOn(root, insensitive);
     if (tree.scan === 'places') {
-      diskPlaces = await placesOnDisk(root);
+      diskPlaces = await placesOnDisk(root, true);
       for (const place of diskPlaces) {
         diskNames.push(...(await namesInPlace(root, place, insensitive)));
       }
@@ -471,9 +538,14 @@ async function writeTree(
     // Everything that would be touched is compared before anything is changed.
     const renamedTo = new Set(plan.renames.map((move) => move.to));
     for (const step of steps) {
-      if (step.kind === 'rename') await guard(step.from, null);
-      else if (step.kind === 'remove') await guard(step.name, null);
-      else if (step.kind === 'put' && !renamedTo.has(step.name)) {
+      if (step.kind === 'rename') {
+        await requirePlainFolders(root, folderOf(step.from));
+        await guard(step.from, null);
+      } else if (step.kind === 'remove') {
+        await requirePlainFolders(root, folderOf(step.name));
+        await guard(step.name, null);
+      } else if (step.kind === 'put' && !renamedTo.has(step.name)) {
+        await requirePlainFolders(root, folderOf(step.name));
         await plainOrNothing(step.name);
         await guard(step.name, contentOf(step.name));
       }
@@ -483,6 +555,7 @@ async function writeTree(
     for (const step of steps) {
       await at(`before:${stepName(step)}`);
       if (step.kind === 'rename') {
+        await requirePlainFolders(root, folderOf(step.from));
         await guard(step.from, null);
         try {
           await rename(absolute(step.from), absolute(step.to));
@@ -495,6 +568,7 @@ async function writeTree(
         // What is left is removed only while what could name it still stands: the `style.json`
         // just written (one saved since may name the file), or for a place the version does not
         // have, the `layout.json` (one saved since may use the place again).
+        await requirePlainFolders(root, folderOf(step.name));
         const place = placeOf(step.name);
         if (places.includes(place)) await guard(styleOf(place), files.get(styleOf(place))!);
         else if (layout !== null) await guard(LAYOUT_FILE_NAME, layout);
@@ -507,6 +581,7 @@ async function writeTree(
           }
         }
       } else if (step.kind === 'rmdir') {
+        await requirePlainFolders(root, folderOf(step.name));
         try {
           if ((await kindAt(absolute(step.name))) === 'folder') await rmdir(absolute(step.name));
         } catch (error) {
@@ -519,14 +594,17 @@ async function writeTree(
       } else {
         const content = contentOf(step.name);
         const target = absolute(step.name);
+        await requirePlainFolders(root, folderOf(step.name));
         const kind = await plainOrNothing(step.name);
         await guard(step.name, content);
         const same = kind === 'file' && sha256Of(await readFile(target)) === sha256Of(content);
         if (!same) {
+          await ensureFolder(folderOf(step.name));
           try {
             await writeFileAtomic(target, content, {
               beforeRename: async () => {
                 await at(`beforeRename:${step.name}`);
+                await requirePlainFolders(root, folderOf(step.name));
                 await guard(step.name, content);
               },
             });
@@ -534,11 +612,13 @@ async function writeTree(
             if (error instanceof Changed || error instanceof WriteProblem) throw error;
             throw new WriteProblem(step.name, reason(error));
           }
+          if (kind === 'nothing') putNew.set(step.name, content);
         }
       }
       await at(`after:${stepName(step)}`);
     }
   } catch (error) {
+    await undoMade();
     if (error instanceof Changed) return { status: 'changed', file: error.file };
     throw error;
   }
