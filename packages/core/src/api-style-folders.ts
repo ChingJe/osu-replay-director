@@ -2,7 +2,7 @@
  * Folders of styles over IPC: the `styleFolders.*` channels and event of `IpcContract` (see
  * `api.ts`).
  *
- * The person edits a folder of styles with whatever they like (an editor, an agent); the main
+ * The person edits a folder of styles with whatever they like (an editor, a script); the main
  * process watches it, checks it and keeps every usable version of it as a draft: an ordinary
  * style pack whose id carries the content hash (see `style-packs/draft-id.ts`). The page never
  * sees a path. A folder is chosen by the person in a dialog of the main process and is known to
@@ -63,8 +63,14 @@ export type StyleFolderOpenAnswer =
 /** What `styleFolders.useVersion` answers. */
 export type StyleFolderUseAnswer =
   | { status: 'done'; state: StyleFolderState }
-  /** The folder has changes that are in no version; `replace: true` replaces them anyway. */
-  | { status: 'unsaved' };
+  /**
+   * The folder has changes that are in no version, or was saved to while the version was being
+   * written; `replace: true` replaces what the folder holds at that moment. Nothing newer is ever
+   * replaced.
+   */
+  | { status: 'unsaved' }
+  /** The link was paused or stopped before anything was written: the folder is as it was. */
+  | { status: 'notWritten' };
 
 export interface StyleFolderChannels {
   /**

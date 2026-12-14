@@ -39,9 +39,17 @@ export const LINK_TIMING = Object.freeze({
   rereadMs: 3000,
   /** How long a folder that cannot be read is waited for before it is listed as an error. */
   unreadableMs: 5000,
-  /** Between two tries to keep a version that could not be kept. */
+  /** Between two tries to keep a version that could not be kept: the first wait; it doubles up to {@link keepRetryMaxMs}. */
   keepRetryMs: 5000,
+  keepRetryMaxMs: 60_000,
+  /** How long a content must stand unchanged before what is wrong with it is told. */
+  problemsAfterMs: 2000,
+  /** Between two tries to read the folder afresh before a version is put back, when it cannot be read. */
+  rereadRetryMs: 400,
 });
+
+/** How many times the fresh read before a put-back is tried again when the folder cannot be read. */
+const REREAD_TRIES = 4;
 
 /** The versions listed. */
 export const MAX_VERSIONS = 20;
@@ -67,7 +75,10 @@ export type ReadOutcome =
   | { kind: 'unreadable'; message: string };
 
 /** The outcome of keeping a version. */
-export type KeepResult = { ok: true } | { ok: false; message: string };
+export type KeepResult =
+  | { ok: true }
+  /** `permanent`: the same content will fail again, so it is not tried again until the content changes. */
+  | { ok: false; message: string; permanent?: boolean };
 
 /** What to do next. */
 export type Task =
@@ -98,6 +109,18 @@ export interface LinkSnapshot {
 
 type Mode = 'watching' | 'paused' | 'using' | 'stopped';
 
+/** A failure of listing or reading that is told only once it has lasted. */
+interface Failure {
+  since: number;
+  message: string;
+  listed: boolean;
+}
+
+function noted(previous: Failure | null, now: number, message: string): Failure {
+  const since = previous?.since ?? now;
+  return { since, message, listed: now - since >= LINK_TIMING.unreadableMs };
+}
+
 /** What `beginUse` said. */
 export type UseStart =
   | { kind: 'reread'; epoch: number }
@@ -110,6 +133,10 @@ export type UseCheck =
   | { kind: 'write'; epoch: number; number: number; id: string }
   /** The folder has changes that are in no version: ask first. */
   | { kind: 'unsaved' }
+  /** The folder could not be read afresh, and the person had said to replace it: nothing is written. */
+  | { kind: 'failed'; message: string }
+  /** The folder could not be read afresh; the read is tried again after a moment. */
+  | { kind: 'again' }
   /** The machine was stopped or paused meanwhile. */
   | { kind: 'gone' };
 
@@ -134,15 +161,26 @@ export class LinkModel {
   #toRead: { print: string; again: boolean } | null = null;
   #missingCount = 0;
   #gone = false;
-  /** A file that could not be read, since when and why; it is listed as an error once it has stayed so for a while. */
-  #unreadable: { since: number; message: string; listed: boolean } | null = null;
+  /** The listing that failed, since when and why; it is listed as an error once it has stayed so for a while. */
+  #listFailure: { since: number; message: string; listed: boolean } | null = null;
+  /** A file that could not be read: the same, for a read. */
+  #readFailure: { since: number; message: string; listed: boolean } | null = null;
   #folderProblems: { lines: string[]; omitted: number } | null = null;
+  /** When the listing last showed something other than before: how long a content has stood unchanged. */
+  #printSince = 0;
+  /** The problems of the content read last, until it has stood unchanged long enough to be told. */
+  #hidden: { lines: string[]; omitted: number; at: number } | null = null;
   /** The type of the style the folder holds, when it is not this link's. */
   #foreignType: StyledType | null = null;
   /** The id the last read found, which is not kept yet. */
   #pending: string | null = null;
   #keepFailure: string | null = null;
   #keepDue = 0;
+  /** How many tries to keep the pending version failed. */
+  #keepTries = 0;
+  /** When, and how often, the fresh read before a put-back is tried. */
+  #useDue = 0;
+  #useTries = 0;
   /** The version being put back, once the folder was read afresh and may be written. */
   #using: { number: number; id: string } | null = null;
   /** The version a person asked to put back, until it is written or given up. */
@@ -158,8 +196,9 @@ export class LinkModel {
 
   // -- reading ---------------------------------------------------------------------------------
 
-  get mode(): Mode {
-    return this.#mode;
+  /** Whether `epoch` is the one of the put-back that is under way: false once it was paused, stopped or ended. */
+  usingEpoch(epoch: number): boolean {
+    return epoch === this.#epoch && this.#mode === 'using';
   }
 
   /** The draft ids of the versions listed. */
@@ -192,7 +231,8 @@ export class LinkModel {
         `The style changed from ${this.type} to ${this.#foreignType}; this folder is used by ${this.type} clips.`,
       );
     }
-    if (this.#unreadable?.listed) lines.push(this.#unreadable.message);
+    if (this.#listFailure?.listed) lines.push(this.#listFailure.message);
+    if (this.#readFailure?.listed) lines.push(this.#readFailure.message);
     if (this.#keepFailure !== null) lines.push(this.#keepFailure);
     const problems = this.#folderProblems;
     return {
@@ -232,14 +272,23 @@ export class LinkModel {
     if (this.#mode === 'paused' || this.#mode === 'stopped') return { kind: 'halt' };
     if (this.#mode === 'using') {
       // A write is asked for by `checked`; before that, the read it asks for.
-      return this.#using === null
-        ? { kind: 'reread', epoch: this.#epoch }
-        : { kind: 'write', epoch: this.#epoch, ...this.#using };
+      if (this.#using !== null) return { kind: 'write', epoch: this.#epoch, ...this.#using };
+      return now < this.#useDue
+        ? { kind: 'wait', until: this.#useDue }
+        : { kind: 'reread', epoch: this.#epoch };
+    }
+    if (this.#hidden !== null && now >= this.#hidden.at) {
+      const { lines, omitted } = this.#hidden;
+      this.#commit(() => {
+        this.#folderProblems = { lines, omitted };
+        this.#hidden = null;
+      });
     }
     if (this.#pending !== null && now >= this.#keepDue) {
       return { kind: 'keep', epoch: this.#epoch, id: this.#pending };
     }
-    const next = this.#pending !== null ? Math.min(this.#due, this.#keepDue) : this.#due;
+    let next = this.#pending !== null ? Math.min(this.#due, this.#keepDue) : this.#due;
+    if (this.#hidden !== null) next = Math.min(next, this.#hidden.at);
     if (this.#toRead !== null) {
       return { kind: 'read', epoch: this.#epoch, ...this.#toRead };
     }
@@ -270,15 +319,19 @@ export class LinkModel {
     this.#missingCount = 0;
     this.#gone = false;
     if (listing.kind === 'failed') {
-      this.#noteUnreadable(now, listing.message);
+      this.#listFailure = noted(this.#listFailure, now, listing.message);
       this.#previous = null;
       this.#due = now + LINK_TIMING.pollMs;
       return;
     }
+    // A listing that works again is no error any more, whether or not the files changed.
+    this.#listFailure = null;
     this.#due = now + LINK_TIMING.pollMs;
     if (listing.print !== this.#previous) {
       // Still changing, or the first look: not yet.
       this.#previous = listing.print;
+      this.#printSince = now;
+      this.#hidden = null;
       return;
     }
     if (listing.print !== this.#seen) {
@@ -286,12 +339,6 @@ export class LinkModel {
     } else if (this.#again !== null && now >= this.#again) {
       this.#toRead = { print: listing.print, again: true };
     }
-  }
-
-  #noteUnreadable(now: number, message: string): void {
-    this.#unreadable ??= { since: now, message, listed: false };
-    this.#unreadable.message = message;
-    this.#unreadable.listed = now - this.#unreadable.since >= LINK_TIMING.unreadableMs;
   }
 
   /**
@@ -310,7 +357,7 @@ export class LinkModel {
     this.#commit(() => {
       this.#toRead = null;
       if (outcome.kind === 'unreadable') {
-        this.#noteUnreadable(now, outcome.message);
+        this.#readFailure = noted(this.#readFailure, now, outcome.message);
         // Taken as still changing: it is listed and read again, until it is an error.
         this.#previous = null;
         this.#due = now + LINK_TIMING.pollMs;
@@ -321,23 +368,33 @@ export class LinkModel {
         this.#applyListing(now, after);
         return;
       }
-      this.#unreadable = null;
+      this.#readFailure = null;
       this.#seen = before;
       this.#previous = before;
       this.#again = again ? null : now + LINK_TIMING.rereadMs;
       this.#due = now + LINK_TIMING.pollMs;
-      this.#applyOutcome(outcome);
+      this.#applyOutcome(now, outcome);
     });
   }
 
-  #applyOutcome(outcome: Exclude<ReadOutcome, { kind: 'unreadable' }>): void {
+  #applyOutcome(now: number, outcome: Exclude<ReadOutcome, { kind: 'unreadable' }>): void {
     if (outcome.kind === 'problems') {
-      this.#folderProblems = { lines: outcome.lines, omitted: outcome.omitted };
+      // What is wrong is told once the content has stood unchanged for a moment: a picture saved
+      // a second before the `style.json` that names it is no error.
+      const { lines, omitted } = outcome;
+      const at = this.#printSince + LINK_TIMING.problemsAfterMs;
+      if (now >= at) {
+        this.#folderProblems = { lines, omitted };
+        this.#hidden = null;
+      } else {
+        this.#hidden = { lines, omitted, at };
+      }
       // What was read before and is not kept yet is not what the folder holds any more.
       this.#pending = null;
       this.#keepFailure = null;
       return;
     }
+    this.#hidden = null;
     this.#folderProblems = null;
     if (outcome.type !== this.type) {
       this.#foreignType = outcome.type;
@@ -356,6 +413,7 @@ export class LinkModel {
       this.#pending = outcome.id;
       this.#keepFailure = null;
       this.#keepDue = 0;
+      this.#keepTries = 0;
     }
   }
 
@@ -365,11 +423,18 @@ export class LinkModel {
     this.#commit(() => {
       if (!result.ok) {
         this.#keepFailure = result.message;
-        this.#keepDue = now + LINK_TIMING.keepRetryMs;
+        // What cannot get better is not tried again until the content changes; what may (a full
+        // disk, a lock) is tried again after a wait that grows.
+        this.#keepDue = result.permanent
+          ? Number.POSITIVE_INFINITY
+          : now +
+            Math.min(LINK_TIMING.keepRetryMaxMs, LINK_TIMING.keepRetryMs * 2 ** this.#keepTries);
+        this.#keepTries += 1;
         return;
       }
       this.#pending = null;
       this.#keepFailure = null;
+      this.#keepTries = 0;
       this.#addVersion(id);
     });
   }
@@ -404,7 +469,10 @@ export class LinkModel {
       this.#mode = 'using';
       this.#using = null;
       this.#useTarget = { ...version };
+      this.#useTries = 0;
+      this.#useDue = 0;
       this.#toRead = null;
+      this.#hidden = null;
       this.#pending = null;
       this.#keepFailure = null;
     });
@@ -413,24 +481,32 @@ export class LinkModel {
 
   /**
    * The folder, read afresh for `beginUse`. Writing goes on when the folder holds a version (it
-   * loses nothing) or `replace` says to lose what it holds.
+   * loses nothing) or `replace` says to lose what it holds. A folder that cannot be read is read
+   * again a few times (whoever saves it may hold it for a moment) before the person is asked.
    */
   checked(epoch: number, now: number, outcome: ReadOutcome, replace: boolean): UseCheck {
     if (epoch !== this.#epoch || this.#mode !== 'using' || this.#useTarget === null) {
       return { kind: 'gone' };
     }
+    if (outcome.kind === 'unreadable') {
+      this.#useTries += 1;
+      if (this.#useTries < REREAD_TRIES) {
+        this.#useDue = now + LINK_TIMING.rereadRetryMs;
+        return { kind: 'again' };
+      }
+      // Still not readable: what it holds is not known, so nothing may be written over it.
+      this.#commit(() => this.#resume(now));
+      return replace
+        ? { kind: 'failed', message: `${outcome.message} Nothing was written.` }
+        : { kind: 'unsaved' };
+    }
     const holdsAVersion = outcome.kind === 'good' && this.versionIds().includes(outcome.id);
     if (!holdsAVersion && !replace) {
-      this.#resume(now);
+      this.#commit(() => this.#resume(now));
       return { kind: 'unsaved' };
     }
     this.#using = { ...this.#useTarget };
     return { kind: 'write', epoch, ...this.#using };
-  }
-
-  /** The folder could not be read for `checked`: the same as a folder with changes that are in no version. */
-  checkFailed(epoch: number, now: number, replace: boolean): UseCheck {
-    return this.checked(epoch, now, { kind: 'unreadable', message: '' }, replace);
   }
 
   /**
@@ -447,8 +523,10 @@ export class LinkModel {
         else this.#shown = this.latest.number;
         // The errors the folder had are gone with what caused them.
         this.#folderProblems = null;
+        this.#hidden = null;
         this.#foreignType = null;
-        this.#unreadable = null;
+        this.#readFailure = null;
+        this.#listFailure = null;
         this.#keepFailure = null;
       }
       this.#resume(now);
@@ -465,6 +543,7 @@ export class LinkModel {
     this.#previous = null;
     this.#seen = null;
     this.#again = null;
+    this.#hidden = null;
     this.#due = now;
   }
 
@@ -477,6 +556,7 @@ export class LinkModel {
       this.#epoch += 1;
       this.#mode = 'paused';
       this.#toRead = null;
+      this.#hidden = null;
       this.#pending = null;
       this.#keepFailure = null;
       this.#using = null;

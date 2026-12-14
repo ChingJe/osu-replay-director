@@ -14,10 +14,9 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { mkdtemp, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { STYLE_PACK_JSON_NAME } from '@ord/core';
 import type {
   InstalledStylePack,
   StyleFolderState,
@@ -28,13 +27,12 @@ import { OrdError } from '../errors.ts';
 import { removeFailedWrite } from '../fs/zip.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
 import type { FolderPack } from '../style-packs/folder.ts';
-import { listFolder, readFolder, realFolder } from './link-folder.ts';
-import { LinkRunner } from './link-watch.ts';
-import type { FolderRead, LinkEnvironment, WriteResult } from './link-watch.ts';
-import { LinkModel } from './link-state.ts';
-import type { KeepResult } from './link-state.ts';
 import { writeArchiveOf } from '../style-packs/write-archive.ts';
-import { WriteProblem, writeVersionInto } from './write-version.ts';
+import { FolderLink } from './folder-link.ts';
+import { readFolder, realFolder } from './link-folder.ts';
+import { LinkModel } from './link-state.ts';
+import { LinkRunner } from './link-watch.ts';
+import type { Seen } from './write-version.ts';
 
 /** What a clock gives the links: the time, and a wait that can be cut short. */
 export interface LinkClock {
@@ -82,100 +80,6 @@ export type LinkOutcome =
   | { status: 'refused'; name: string; problems: string[]; omitted: number }
   | { status: 'wrongType'; name: string; type: StyledType };
 
-/** What a link keeps of a version, to write it back and to make a file of it. */
-interface KeptVersion {
-  sha256: string;
-  /** The `style.json` as the person wrote it (the draft's has its id changed). */
-  styleJson: Uint8Array;
-}
-
-/** The names of the files of the draft folder `directory`, but `style.json`, with their content. */
-async function draftFiles(directory: string): Promise<Map<string, Uint8Array>> {
-  const files = new Map<string, Uint8Array>();
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name !== STYLE_PACK_JSON_NAME) {
-      files.set(entry.name, await readFile(path.join(directory, entry.name)));
-    } else if (entry.isDirectory() && (entry.name === 'images' || entry.name === 'fonts')) {
-      for (const inner of await readdir(path.join(directory, entry.name))) {
-        files.set(
-          `${entry.name}/${inner}`,
-          await readFile(path.join(directory, entry.name, inner)),
-        );
-      }
-    }
-  }
-  return files;
-}
-
-/** What a link does to its folder. */
-class FolderLink implements LinkEnvironment<FolderPack> {
-  readonly #root: string;
-  readonly #drafts: DraftStore;
-  /** What is kept of each version listed, by draft id. */
-  readonly #kept = new Map<string, KeptVersion>();
-
-  constructor(root: string, drafts: DraftStore) {
-    this.#root = root;
-    this.#drafts = drafts;
-  }
-
-  /** A version that was kept before the link was made (its first). */
-  adopt(id: string, sha256: string, pack: FolderPack): void {
-    this.#kept.set(id, { sha256, styleJson: pack.files.get(STYLE_PACK_JSON_NAME)! });
-  }
-
-  list() {
-    return listFolder(this.#root);
-  }
-
-  read(): Promise<FolderRead<FolderPack>> {
-    return readFolder(this.#root);
-  }
-
-  async keep(pack: FolderPack): Promise<KeepResult> {
-    try {
-      const kept = await this.#drafts.keep(pack, this.#root);
-      this.#kept.set(kept.id, {
-        sha256: kept.sha256,
-        styleJson: pack.files.get(STYLE_PACK_JSON_NAME)!,
-      });
-      return { ok: true };
-    } catch (error) {
-      return {
-        ok: false,
-        message: error instanceof OrdError ? error.message : 'The version could not be kept.',
-      };
-    }
-  }
-
-  /** The files of the version `id` as the person wrote them. */
-  async filesOf(id: string): Promise<Map<string, Uint8Array>> {
-    const kept = this.#kept.get(id);
-    if (kept === undefined) throw new OrdError('NOT_FOUND', 'That version is no longer kept.');
-    const files = await draftFiles(this.#drafts.directory(kept.sha256));
-    files.set(STYLE_PACK_JSON_NAME, kept.styleJson);
-    return files;
-  }
-
-  async writeBack(id: string): Promise<WriteResult> {
-    try {
-      await writeVersionInto(this.#root, await this.filesOf(id));
-      return { ok: true };
-    } catch (error) {
-      if (error instanceof WriteProblem) return { ok: false, message: error.message };
-      return {
-        ok: false,
-        message: error instanceof OrdError ? error.message : 'The folder could not be written.',
-      };
-    }
-  }
-
-  retain(ids: readonly string[]): void {
-    const keep = new Set(ids);
-    for (const id of this.#kept.keys()) if (!keep.has(id)) this.#kept.delete(id);
-  }
-}
-
 /** How long a link that has nothing to do (its project is not open) waits before it looks again, ms. */
 const IDLE_MS = 60_000;
 
@@ -187,7 +91,7 @@ class Link {
   /** The project it belongs to; null while that project has no file. */
   project: string | null;
   readonly folder: FolderLink;
-  readonly runner: LinkRunner<FolderPack>;
+  readonly runner: LinkRunner<FolderPack, Seen>;
   /** The scratch folder of the file made for the install dialog, once there is one. */
   offers: string | null = null;
   #running = false;
@@ -243,6 +147,8 @@ export class StyleLinkService {
   /** The links that are watched now. */
   #active = new Set<string>();
   #resending: { cancel(): void } | null = null;
+  /** The folders being linked now, by project and real path: a folder is linked once however often it is asked for. */
+  readonly #opening = new Map<string, Promise<LinkOutcome>>();
   #closed = false;
 
   constructor(options: StyleLinkServiceOptions) {
@@ -286,9 +192,29 @@ export class StyleLinkService {
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That folder is not there.', error);
     }
+    const project = this.#current;
+    const key = `${project ?? ''}\0${root}`;
+    let linking = this.#opening.get(key);
+    if (linking === undefined) {
+      linking = this.#linkRoot(root, project, type).finally(() => this.#opening.delete(key));
+      this.#opening.set(key, linking);
+    }
+    const outcome = await linking;
+    // Asked at the same time for another type than the first asker wanted.
+    if (outcome.status === 'linked' && type !== null && outcome.state.type !== type) {
+      return { status: 'wrongType', name: outcome.state.name, type: outcome.state.type };
+    }
+    return outcome;
+  }
+
+  async #linkRoot(
+    root: string,
+    project: string | null,
+    type: StyledType | null,
+  ): Promise<LinkOutcome> {
     const name = path.basename(root);
     const same = [...this.#links.values()].find(
-      (link) => link.root === root && link.project === this.#current,
+      (link) => link.root === root && link.project === project,
     );
     if (same !== undefined) {
       if (type !== null && same.runner.model.type !== type) {
@@ -314,14 +240,16 @@ export class StyleLinkService {
     const model = new LinkModel(outcome.type, kept.id);
     const link: Link = new Link(
       root,
-      this.#current,
+      project,
       folder,
       model,
       () => this.#clock.now(),
       () => this.#changed(link),
     );
     this.#links.set(link.id, link);
-    this.#active.add(link.id);
+    // The project may have been left while the folder was read: the link waits for its project.
+    if (project === this.#current) this.#active.add(link.id);
+    else link.runner.pause();
     this.#begin(link);
     return { status: 'linked', state: this.#stateOf(link) };
   }
@@ -380,8 +308,9 @@ export class StyleLinkService {
     const result = await wait;
     switch (result.status) {
       case 'done':
-      case 'gone':
         return { status: 'done', state: this.#stateOf(link) };
+      case 'gone':
+        return { status: 'notWritten' };
       case 'unsaved':
         return { status: 'unsaved' };
       case 'failed':
@@ -403,16 +332,25 @@ export class StyleLinkService {
     await this.#end(link);
   }
 
-  async #end(link: Link): Promise<void> {
+  /** Forgets the link at once. */
+  #detach(link: Link): void {
     link.runner.stop();
     link.wake();
     this.#links.delete(link.id);
     this.#active.delete(link.id);
-    if (link.offers !== null) {
-      await rm(link.offers, { recursive: true, force: true }).catch((error: unknown) =>
-        this.#options.warn('The file made for an install could not be removed.', error),
-      );
-    }
+  }
+
+  /** Removes what the link made for the install dialog. */
+  async #clean(link: Link): Promise<void> {
+    if (link.offers === null) return;
+    await rm(link.offers, { recursive: true, force: true }).catch((error: unknown) =>
+      this.#options.warn('The file made for an install could not be removed.', error),
+    );
+  }
+
+  async #end(link: Link): Promise<void> {
+    this.#detach(link);
+    await this.#clean(link);
   }
 
   /** Writes the version shown, as it was written (its own id), as the `.ordstyle` file `file`. */
@@ -447,8 +385,12 @@ export class StyleLinkService {
 
   /** The library the links were made in is another one now: every link ends. */
   async endAll(): Promise<void> {
-    for (const link of [...this.#links.values()]) await this.#end(link);
+    // Everything that tells which links there are is changed before the first wait: a project the
+    // page follows meanwhile is the page's, and is not undone by what is still being cleaned up.
+    const ended = [...this.#links.values()];
+    for (const link of ended) this.#detach(link);
     this.#current = null;
+    for (const link of ended) await this.#clean(link);
   }
 
   async close(): Promise<void> {

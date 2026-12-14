@@ -76,6 +76,11 @@ interface AtomicWriteOptions {
    * that no reader (or later writer) ever sees the file with another time.
    */
   modifiedAt?: Date;
+  /**
+   * Runs after the temporary file is written and just before the rename. When it throws, the
+   * temporary file is removed, the target is left as it is and the error is thrown.
+   */
+  beforeRename?: () => Promise<void>;
 }
 
 async function writeNow(
@@ -93,6 +98,7 @@ async function writeNow(
     if (options.modifiedAt !== undefined) {
       await utimes(temporary, options.modifiedAt, options.modifiedAt);
     }
+    await options.beforeRename?.();
     await renameWithRetry(temporary, target);
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
