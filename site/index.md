@@ -20,7 +20,8 @@ This manual gives the steps and the names of the buttons, not the looks, because
 
 ## Also
 
-- [Style packs](/guide/style-packs): change how an element looks, and make your own looks.
+- [Style packs](/guide/style-packs): change how an element looks.
+- [Style folders](/guide/style-folders): make your own looks, and see every change in the studio.
 - [Troubleshooting and FAQ](/guide/troubleshooting)
 - [Privacy](/guide/privacy): what the app stores and the connections it can make.
 - [Style pack catalogue](/reference/style-pack-catalogue): the reference for people who write style
