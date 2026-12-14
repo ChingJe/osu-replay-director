@@ -138,6 +138,16 @@ export class LayoutsTab {
     }
   }
 
+  /** The layout preset's parts the project is now in (see `LayoutsLook.nowParts`). */
+  nowParts(): ReturnType<LayoutsLook['nowParts']> {
+    return this.look.nowParts();
+  }
+
+  /** The stored layout preset the project was last put in and what differs from it, or null. */
+  applied(): ReturnType<LayoutsLook['applied']> {
+    return this.look.applied();
+  }
+
   /** The name of the built-in or saved layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; modified: boolean } {
     return this.look.status();
