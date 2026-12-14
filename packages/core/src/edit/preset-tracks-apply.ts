@@ -9,6 +9,9 @@
  * are added; tracks only the project has are removed when they hold nothing but the game's and
  * the application's own elements (the skin's HUD, the widgets), and stay otherwise.
  *
+ * What applying gives one clip is told on its own by `presetTracksLookOf`; applying uses the same
+ * lookup for every clip.
+ *
  * This is in `edit/` beside the code that lays tracks, which it builds on.
  */
 
@@ -20,6 +23,7 @@ import type {
   ClipTransform,
   EditTimeline,
   ElementClip,
+  VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
 import { withoutClips } from './links.ts';
@@ -190,6 +194,104 @@ function onlyHudAndInfo(track: Readonly<VideoTrack>): boolean {
   );
 }
 
+/** What applying a layout preset's tracks gives one clip of the time line. */
+export interface PresetLook {
+  /** The clip as applying leaves it (a copy; the clip given is not changed). */
+  clip: VideoClip;
+  /** Whether a property the user keyed, and that differs from the saved one, stayed theirs. */
+  keptKeyframes: boolean;
+}
+
+/**
+ * The look one clip on the track `trackId` takes when a layout preset's tracks are applied, or
+ * `null` when applying leaves the clip alone: no saved track of its id, no saved clip of its type
+ * there, or a kind of clip that takes no look.
+ */
+export type PresetLookOf = (clip: Readonly<VideoClip>, trackId: string) => PresetLook | null;
+
+/** `given` with the skin fallback of `context` (or that of the time line's first playfield) on it. */
+function withFallback(
+  timeline: Readonly<EditTimeline>,
+  given: Readonly<LayoutPresetTracks>,
+  context: ApplyTracksContext,
+): LayoutPresetTracks {
+  const first = primaryPlayfieldLook(timeline);
+  return withSkinFallback(
+    given,
+    context.skinFallback ?? { skinId: first.skinId, ignoreBeatmapSkin: first.ignoreBeatmapSkin },
+    context.styles,
+  );
+}
+
+/** `presetTracksLookOf` for tracks the skin fallback was already put on. */
+function lookOfPrepared(
+  timeline: Readonly<EditTimeline>,
+  tracks: Readonly<LayoutPresetTracks>,
+): PresetLookOf {
+  const structure = structureTracks(timeline);
+  const where = timelineStructure(timeline);
+  const rate = timeline.clockRate;
+  const isStructure = (id: string): boolean => Object.values(structure).includes(id);
+
+  /** The saved tracks the project has too (same id), saved id → saved track. */
+  const matched = new Map<string, LayoutPresetVideoTrack>();
+  for (const entry of tracks.video) {
+    if ('role' in entry) continue;
+    if (!isStructure(entry.id) && timeline.video.some((track) => track.id === entry.id)) {
+      matched.set(entry.id, entry);
+    }
+  }
+  /** The saved clips of each matched track with where they are on this time line, made once. */
+  const placed = new Map<string, Counterpart[]>();
+  const counterparts = (entry: Readonly<LayoutPresetVideoTrack>): Counterpart[] => {
+    let found = placed.get(entry.id);
+    if (found === undefined) {
+      found = entry.clips.map((saved): Counterpart => {
+        const span = spanOf(where, saved.timing);
+        return { saved, start: span.start, end: span.start + span.length };
+      });
+      placed.set(entry.id, found);
+    }
+    return found;
+  };
+  // Every playfield clip (a cut of the play may sit on a track of its own) takes the saved
+  // playfield's box and animated properties.
+  const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
+  const placeTransform =
+    place !== undefined && 'transform' in place && place.transform !== undefined
+      ? place.transform
+      : null;
+
+  return (clip, trackId) => {
+    if (clip.kind === 'playfield') {
+      if (placeTransform === null) return null;
+      const copy = copyData(clip);
+      return { clip: copy, keptKeyframes: takeTransform(copy.transform, placeTransform) };
+    }
+    if (clip.kind !== 'element') return null;
+    const entry = matched.get(trackId);
+    if (entry === undefined) return null;
+    const same = counterparts(entry).filter((candidate) => candidate.saved.type === clip.type);
+    const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
+    if (taken === null) return null;
+    const copy = copyData(clip) as ElementClip;
+    return { clip: copy, keptKeyframes: takeLook(copy, taken.saved) };
+  };
+}
+
+/**
+ * What applying the saved `tracks` to `timeline` gives each of its clips, one clip at a time (see
+ * `PresetLookOf`): the look `applyLayoutPresetTracks` puts on it. A clip of a track that applying
+ * removes is told as if its track stayed.
+ */
+export function presetTracksLookOf(
+  timeline: Readonly<EditTimeline>,
+  given: Readonly<LayoutPresetTracks>,
+  context: ApplyTracksContext,
+): PresetLookOf {
+  return lookOfPrepared(timeline, withFallback(timeline, given, context));
+}
+
 /**
  * `timeline` with the saved `tracks` applied, as the notes of the module say. The saved clips'
  * anchors are worked out on `timeline`'s own structure. Throws a `RangeError` when the result is
@@ -205,24 +307,16 @@ export function applyLayoutPresetTracks(
   context: ApplyTracksContext,
 ): AppliedTracks {
   const result = copyData(timeline) as EditTimeline;
-  const first = primaryPlayfieldLook(timeline);
-  const tracks = withSkinFallback(
-    given,
-    context.skinFallback ?? { skinId: first.skinId, ignoreBeatmapSkin: first.ignoreBeatmapSkin },
-    context.styles,
-  );
+  const tracks = withFallback(timeline, given, context);
+  const lookOf = lookOfPrepared(timeline, tracks);
   const structure = structureTracks(result);
-  const where = timelineStructure(result);
-  const rate = result.clockRate;
   const isStructure = (id: string): boolean => Object.values(structure).includes(id);
 
-  /** The saved tracks the project has too (same id), saved id → saved track. */
-  const matched = new Map<string, LayoutPresetVideoTrack>();
+  /** The ids of the saved tracks the project has too. */
   const reuse = new Set<string>();
   for (const entry of tracks.video) {
     if ('role' in entry) continue;
     if (!isStructure(entry.id) && result.video.some((track) => track.id === entry.id)) {
-      matched.set(entry.id, entry);
       reuse.add(entry.id);
     }
   }
@@ -247,35 +341,15 @@ export function applyLayoutPresetTracks(
   result.video = result.video.filter((track) => !gone.has(track.id));
   result.links = withoutClips(result.links, gone);
 
-  // The look of the clips of the tracks both have.
+  // The look of the clips of the tracks both have, and of every playfield clip.
   let keptKeyframes = 0;
   for (const track of result.video) {
-    const entry = matched.get(track.id);
-    if (entry === undefined) continue;
-    const found = entry.clips.map((saved): Counterpart => {
-      const span = spanOf(where, saved.timing);
-      return { saved, start: span.start, end: span.start + span.length };
+    track.clips = track.clips.map((clip) => {
+      const look = lookOf(clip, track.id);
+      if (look === null) return clip;
+      if (look.keptKeyframes) keptKeyframes++;
+      return look.clip;
     });
-    for (const clip of track.clips) {
-      if (clip.kind !== 'element') continue;
-      const same = found.filter((candidate) => candidate.saved.type === clip.type);
-      const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
-      if (taken === null) continue;
-      const element = clip as ElementClip;
-      if (takeLook(element, taken.saved)) keptKeyframes++;
-    }
-  }
-  // Every playfield clip (a cut of the play may sit on a track of its own) takes the saved
-  // playfield's look.
-  const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
-  if (place !== undefined && 'transform' in place && place.transform !== undefined) {
-    for (const track of result.video) {
-      for (const clip of track.clips) {
-        if (clip.kind === 'playfield' && takeTransform(clip.transform, place.transform)) {
-          keptKeyframes++;
-        }
-      }
-    }
   }
 
   // Folders the removed tracks emptied go with them.
