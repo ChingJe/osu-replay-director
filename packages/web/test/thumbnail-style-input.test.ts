@@ -35,6 +35,7 @@ function host(styleId: string, theme = newThumbnailDesign().theme) {
       finish: () => undefined,
       cancel: () => undefined,
       replayMods: () => [],
+      picture: () => null,
     }),
   };
 }

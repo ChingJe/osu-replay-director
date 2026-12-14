@@ -20,7 +20,12 @@ import type {
 } from '@ord/core';
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
-import { currentStyles, packSourceOf } from '../../render/pack/installed-packs.ts';
+import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
+import type { FolderTarget } from '../../project/style-folder-target.ts';
+import { linksOf } from '../../project/style-links.ts';
+import type { StyleLinks } from '../../project/style-links.ts';
+import { attachDropdown } from '../../ui/dropdown.ts';
+import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { optionRows } from '../../ui/options-form.ts';
@@ -29,6 +34,8 @@ import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
+import { newFolderItem, openFolderItem } from '../style/style-folder-commands.ts';
+import { folderRows } from '../style/style-folder-rows.ts';
 import { importStylePack, removeStylePack } from '../style/style-packs.ts';
 import { actions, button, problem, section, withFocusTip, withTip } from './parts.ts';
 import { themeSection } from './theme-section.ts';
@@ -55,6 +62,11 @@ export interface StyleSectionInput {
   readonly files: FileChooser;
   /** The picture of a style's tile; without it the picker is a plain list of names. */
   readonly thumb?: (style: StyleDefinition) => HTMLElement;
+  /**
+   * What the folder commands of the "+" menu act on (the clips, cards or thumbnail this section
+   * is of); without it the menu only imports a pack.
+   */
+  readonly folder?: FolderTarget;
   /** A style was picked (not the one in use). */
   readonly onStyle: (styleId: string) => void;
   /** A pack of this type was installed from the "+": use it. */
@@ -112,29 +124,63 @@ function foldHeading(label: string, name: string, open: boolean, sub: boolean): 
   );
 }
 
-/** The "Style" heading with the "+" that installs a style pack for this type. */
-function styleHeading(input: StyleSectionInput, fold: HTMLElement): HTMLElement {
+/** The menu's item that imports a style pack file. */
+function importItem(input: StyleSectionInput): DropdownItem {
+  return {
+    label: 'Import style pack…',
+    icon: null,
+    name: 'import-style-pack',
+    run: () =>
+      void importStylePack((pack) => {
+        if (pack.manifest.type !== input.type) {
+          showToast(
+            `${pack.manifest.name} is a style for ${input.describeType(pack.manifest.type)}.`,
+          );
+          return;
+        }
+        input.onInstalled(pack);
+      }),
+  };
+}
+
+/** The items of the "+" menu: import a pack, and (where the clips are followed) make or open a folder. */
+function plusItems(input: StyleSectionInput, links: StyleLinks | null): DropdownItem[] {
+  const items = [importItem(input)];
+  if (links === null || input.folder === undefined) return items;
+  const commands = {
+    type: input.type,
+    describeType: input.describeType,
+    links,
+    target: input.folder,
+    styleId: input.styleId,
+  };
+  // A video cannot be styled by a pack, so nothing of a folder is offered for it.
+  const usable = input.type !== 'video';
+  const make = newFolderItem(commands);
+  items.push(
+    { ...make, disabled: !usable || make.disabled === true },
+    { ...openFolderItem(commands), disabled: !usable },
+  );
+  return items;
+}
+
+/** The "Style" heading with the "+" whose menu imports a style pack of this type or makes or opens a style folder. */
+function styleHeading(
+  input: StyleSectionInput,
+  fold: HTMLElement,
+  links: StyleLinks | null,
+): HTMLElement {
   const add = el('button', {
     class: 'icon-btn icon-btn--sm',
     attrs: {
       type: 'button',
-      'aria-label': 'Import style pack…',
-      'data-tip': 'Import style pack… (.ordstyle)',
-      'data-studio': 'import-style-pack',
+      'aria-label': 'Add a style',
+      'data-tip': 'Import a style pack, or make or open a style folder',
+      'data-studio': 'style-menu',
     },
   });
   add.append(icon('plus'));
-  add.addEventListener('click', () => {
-    void importStylePack((pack) => {
-      if (pack.manifest.type !== input.type) {
-        showToast(
-          `${pack.manifest.name} is a style for ${input.describeType(pack.manifest.type)}.`,
-        );
-        return;
-      }
-      input.onInstalled(pack);
-    });
-  });
+  attachDropdown(add, plusItems(input, links), 'style-menu');
   return el('div', { class: 'studio-sec studio-sec--tools' }, [fold, add]);
 }
 
@@ -143,18 +189,32 @@ function styleHeading(input: StyleSectionInput, fold: HTMLElement): HTMLElement 
  * packs. The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
  */
 export function stylePicker(input: StyleSectionInput): HTMLElement {
-  const { styles, folds } = input;
-  const builtin = styles.filter((entry) => entry.pack === undefined);
-  const packs = styles.filter((entry) => entry.pack !== undefined);
+  const { folds } = input;
+  const links = input.folder === undefined ? null : linksOf(input.state);
+  // The folder the style in use is a version of, if it is one of a folder that is watched.
+  const folder = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
+  // A draft of a folder is a style to choose from only while it is the one in use or one a folder
+  // shows now; the versions it made before are not on offer, and it is no installed pack.
+  const shown = new Set(
+    (links?.states() ?? []).flatMap((state) =>
+      Object.values(state.versions.find((version) => version.number === state.shown)?.styles ?? {}),
+    ),
+  );
+  const offered = (entry: StyleDefinition): boolean =>
+    !isDraftStyle(entry.id) || entry.id === input.styleId || shown.has(entry.id);
+  const styles = input.styles.filter(offered);
+  const builtin = styles.filter((entry) => entry.pack === undefined || isDraftStyle(entry.id));
+  const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
   const styleKey = styleFoldKey(input.type);
   const packsKey = packsFoldKey(input.type);
   const picker = el('div', { attrs: { 'data-studio': 'style-picker', 'data-prop': 'style' } });
+  const rows = links === null || folder === null ? [] : folderRows(links, input.state, folder);
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.
   if (styles.length === 1) {
     const only = styles[0]!;
     const label = withFocusTip(el('span', { text: 'Style' }), aboutStyle(only), 'About this style');
-    picker.append(styleHeading(input, label));
+    picker.append(styleHeading(input, label, links), ...rows);
     return picker;
   }
   const draw = (): void => {
@@ -167,7 +227,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       styleOpen,
       packsOpen,
     );
-    const tiles = (list: readonly StyleDefinition[], shown: readonly string[], key: string) =>
+    const tiles = (list: readonly StyleDefinition[], shownIds: readonly string[], key: string) =>
       el(
         'div',
         {
@@ -175,7 +235,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
           attrs: { 'data-studio': key },
         },
         list
-          .filter((entry) => shown.includes(entry.id))
+          .filter((entry) => shownIds.includes(entry.id))
           .map((entry) => withTip(styleButton(input, entry), aboutStyle(entry))),
       );
     const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);
@@ -183,7 +243,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       folds.setOpen(styleKey, !styleOpen);
       draw();
     });
-    const parts = [styleHeading(input, styleFold)];
+    const parts = [styleHeading(input, styleFold, links)];
     if (view.builtin.length > 0) parts.push(tiles(builtin, view.builtin, 'styles'));
     if (view.packsHeading) {
       const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
@@ -194,7 +254,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       parts.push(packsFold);
     }
     if (view.packs.length > 0) parts.push(tiles(packs, view.packs, 'pack-styles'));
-    picker.replaceChildren(...parts);
+    picker.replaceChildren(...parts, ...rows);
   };
   draw();
   return picker;
@@ -256,7 +316,7 @@ function aboutStyle(style: StyleDefinition): string {
 
 /** The button that removes an installed pack (the application's own styles cannot be removed). */
 function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[] {
-  if (style.pack === undefined) return [];
+  if (style.pack === undefined || isDraftStyle(style.id)) return [];
   return [
     actions(
       button(

@@ -26,6 +26,7 @@ import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { frameRange, openSyntheticReplayStudio, playerJob, quickJob } from './studio-elements.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -266,7 +267,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     const file = path.join(launched.tempDir, 'gain.ordstyle');
     await writeFile(file, scenePackFile('results', { name: 'gain', gain: true }));
     await answerImportDialog(launched.app, [file]);
-    await page.click('[data-studio="import-style-pack"]');
+    await chooseStyleMenuItem(page, 'import-style-pack');
     await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
     await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);

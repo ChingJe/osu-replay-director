@@ -28,6 +28,7 @@ import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, selectClipAndShow } from './timeline-parts.ts';
 import { stillBox } from './layout.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -78,7 +79,7 @@ async function showCard(id: string): Promise<void> {
 /** Opens the file `file` through the "+" of the style section (the open dialog is answered here). */
 async function importFile(file: string): Promise<void> {
   await answerImportDialog(launched.app, [file]);
-  await page.click('[data-studio="import-style-pack"]');
+  await chooseStyleMenuItem(page, 'import-style-pack');
 }
 
 /** Waits until the monitor has drawn the frame exactly, and returns its picture as RGB at `at` (fractions of the frame). */

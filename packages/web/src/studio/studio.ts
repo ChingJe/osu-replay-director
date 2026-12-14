@@ -392,8 +392,12 @@ export class Studio {
     }
     if (change === 'status') {
       this.timeline.updateStatus();
-      // A refused edit or a drag that ended without a change: the fields show what the project has.
-      if (this.open) this.inspector.update();
+      // A refused edit or a drag that ended without a change, or a folder's state that changed: the
+      // fields show what the project has.
+      if (this.open) {
+        if (this.workspaces.thumbnail) this.workspaces.update();
+        else this.inspector.update();
+      }
       return;
     }
     if (change === 'project' && (this.drawn === null || !sameVideo(this.drawn, state.project))) {

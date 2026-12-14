@@ -36,6 +36,7 @@ function project(start: ThumbnailDesign = newThumbnailDesign()) {
     finish: () => undefined,
     cancel: () => undefined,
     replayMods: () => [],
+    picture: () => null,
   });
   return { input, design: () => design };
 }

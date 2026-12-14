@@ -33,6 +33,7 @@ import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -56,14 +57,14 @@ afterAll(async () => {
 /** Opens the file `file` through the "+" next to Style (the open dialog is answered by the test). */
 async function importFile(file: string): Promise<void> {
   await answerImportDialog(launched.app, [file]);
-  await page.click('[data-studio="import-style-pack"]');
+  await chooseStyleMenuItem(page, 'import-style-pack');
 }
 
 describe('style packs', () => {
   it('changes nothing when the open dialog is cancelled', async () => {
     const before = await savedElementClips(page);
     await answerImportDialog(launched.app, []);
-    await page.click('[data-studio="import-style-pack"]');
+    await chooseStyleMenuItem(page, 'import-style-pack');
     await quietFor(500);
     expect(await page.locator('dialog[open]').count()).toBe(0);
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);

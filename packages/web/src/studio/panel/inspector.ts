@@ -20,6 +20,7 @@ import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
+import { linksOf } from '../../project/style-links.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
@@ -194,6 +195,8 @@ export class Inspector {
       drawn?.height,
       assetsVersion(),
       installedPacks(),
+      // The folders watched for the project: the rows under the picker follow what they hold.
+      linksOf(state)?.version ?? 0,
       // The rows selected in the Rows list.
       this.config.rowSelection.rowsFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
