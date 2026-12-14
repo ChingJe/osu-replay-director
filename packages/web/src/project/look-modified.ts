@@ -8,8 +8,9 @@
  */
 
 import { followLook } from '@ord/core/edit';
-import type { StyleFolderState } from '@ord/core';
-import { installedPacks } from '../render/pack/installed-packs.ts';
+import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
+import type { OptionSpec, StyleFolderState } from '@ord/core';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 import { lookInput, lookPlanOf } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
@@ -19,12 +20,33 @@ export interface LookDifferences {
   readonly items: readonly string[];
   /** How many clips, new-card looks and thumbnails hold one. */
   readonly clips: number;
+  /** What differs, one line for each element, card or the thumbnail, by the studio's names (`Combo: position and size`). */
+  readonly lines: readonly string[];
 }
 
-const NONE: LookDifferences = Object.freeze({ items: [], clips: 0 });
+const NONE: LookDifferences = Object.freeze({ items: [], clips: 0, lines: [] });
+
+/** The name the studio gives the element, card or thumbnail of a place of the folder. */
+function placeName(place: string): string {
+  const role = folderRole(place);
+  if (role === null || role.kind === 'thumbnail') return 'Thumbnail';
+  return role.kind === 'element' ? elementName(role.type) : sceneName(role.scene);
+}
+
+/** What a difference is called to the person: the option's label in the style, `theme accent`, `position and size`. */
+function itemName(item: string, schema: readonly OptionSpec[] | undefined): string {
+  if (item === 'place') return 'position and size';
+  if (item.startsWith('theme.')) return `theme ${item.slice(6).replace(/\./g, ' ')}`;
+  const key = item.replace(/^options\./, '');
+  return schema?.find((option) => option.key === key)?.label.toLowerCase() ?? key;
+}
 
 /** A comparison adds no track, so no place is given. */
 const NO_PLACES: ReadonlySet<string> = new Set();
+
+/** The options of the style `styleId` the page holds; undefined for none. */
+const styleOptions = (styleId: string | undefined): readonly OptionSpec[] | undefined =>
+  styleId === undefined ? undefined : currentStyles().get(styleId)?.options;
 
 export class LookModified {
   private readonly made = new Map<
@@ -51,7 +73,13 @@ export class LookModified {
     let result = NONE;
     if (plan !== null) {
       const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));
-      if (told.modified.length > 0) result = { items: told.modified, clips: told.modifiedClips };
+      if (told.modified.length > 0) {
+        const lines = told.modifiedPlaces.map(({ place, items }) => {
+          const schema = styleOptions(plan.places[place]?.to);
+          return `${placeName(place)}: ${items.map((item) => itemName(item, schema)).join(', ')}`;
+        });
+        result = { items: told.modified, clips: told.modifiedClips, lines };
+      }
     }
     this.made.set(link.link, { from, state: link, packs, result });
     return result;

@@ -152,6 +152,8 @@ export interface LookFollowResult<P extends LookProject> {
   modified: string[];
   /** How many clips, new-card looks and thumbnails hold at least one such item. */
   modifiedClips: number;
+  /** The same items by place of the folder (`styles/combo`, `cards/results`, `thumbnail`), each item once for a place. */
+  modifiedPlaces: { place: string; items: string[] }[];
   /** The ids of the tracks added. */
   added: string[];
   /** The places those tracks are for: to be added to `given`. */
@@ -440,12 +442,23 @@ function withTracks(
 /** Tells what the merge found of the person's changes. */
 class Told {
   readonly items = new Set<string>();
+  readonly places = new Map<string, Set<string>>();
   clips = 0;
 
-  add(modified: readonly string[]): void {
+  add(modified: readonly string[], place: string): void {
     if (modified.length === 0) return;
     this.clips++;
-    for (const item of modified) this.items.add(item);
+    const own = this.places.get(place) ?? new Set<string>();
+    this.places.set(place, own);
+    for (const item of modified) {
+      this.items.add(item);
+      own.add(item);
+    }
+  }
+
+  /** The items by place, in the order the places were first told. */
+  byPlace(): { place: string; items: string[] }[] {
+    return [...this.places].map(([place, items]) => ({ place, items: [...items] }));
   }
 }
 
@@ -524,7 +537,7 @@ function mergedClips(
       // A clip that several steps of a history share (a rewrite of every step) is merged once.
       const known = input.memo?.get(c0);
       if (known !== undefined && known.track === track.id) {
-        told.add(known.modified);
+        told.add(known.modified, place);
         if (known.made !== null) result.set(c1.id, known.made);
         continue;
       }
@@ -550,7 +563,7 @@ function mergedClips(
         input.memo?.set(c0, { track: track.id, made: null, modified: [] });
         continue;
       }
-      told.add(merged.modified);
+      told.add(merged.modified, place);
       let out: ElementClip | SceneClip = { ...c1, options: merged.options, theme: merged.theme };
       if (out.kind === 'element' && c1.kind === 'element') {
         // A place the person kept is the one the swap gave (scaled to the new style); the new
@@ -607,7 +620,7 @@ function mergedLooks<P extends LookProject>(
       mode,
     );
     if (merged === null) return null;
-    told.add(merged.modified);
+    told.add(merged.modified, place);
     return sameData(
       { options: after.options, theme: after.theme },
       { options: merged.options, theme: merged.theme },
@@ -699,19 +712,34 @@ export function followLook<P extends LookProject>(
   }
   const modified = [...told.items];
   if (input.mode === 'compare') {
-    return { project, modified, modifiedClips: told.clips, added, gave };
+    return {
+      project,
+      modified,
+      modifiedClips: told.clips,
+      modifiedPlaces: told.byPlace(),
+      added,
+      gave,
+    };
   }
   if (
     valued === project.timeline &&
     looks.scenes === project.scenes &&
     looks.thumbnail === project.thumbnail
   ) {
-    return { project, modified, modifiedClips: told.clips, added, gave };
+    return {
+      project,
+      modified,
+      modifiedClips: told.clips,
+      modifiedPlaces: told.byPlace(),
+      added,
+      gave,
+    };
   }
   return {
     project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
     modified,
     modifiedClips: told.clips,
+    modifiedPlaces: told.byPlace(),
     added,
     gave,
   };

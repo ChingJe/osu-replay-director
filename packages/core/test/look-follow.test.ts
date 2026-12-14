@@ -328,6 +328,11 @@ describe('what the person changed stays theirs', () => {
     expect(out.project.thumbnail.theme.accent).toBe('#445566');
     expect(out.modified).toEqual(['options.size']);
     expect(out.modifiedClips).toBe(2);
+    // By the place of the folder, so that the studio can name the element.
+    expect([...out.modifiedPlaces].sort((a, b) => a.place.localeCompare(b.place))).toEqual([
+      { place: 'cards/results', items: ['options.size'] },
+      { place: 'thumbnail', items: ['options.size'] },
+    ]);
   });
 
   it('never gives a skin', () => {

@@ -72,6 +72,8 @@ export interface ProjectMark {
   readonly whose: object | null;
 }
 
+const NO_DIFFERENCES: LookDifferences = { items: [], clips: 0, lines: [] };
+
 /** The link that owns the project's styles at the moment; only its page may leave the project. */
 let owner: StyleLinks | null = null;
 
@@ -149,7 +151,7 @@ export class StyleLinks {
    */
   modified(link: string): LookDifferences {
     const held = this.known.get(link);
-    return held === undefined ? { items: [], clips: 0 } : this.differences.of(this.state, held);
+    return held === undefined ? NO_DIFFERENCES : this.differences.of(this.state, held);
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
