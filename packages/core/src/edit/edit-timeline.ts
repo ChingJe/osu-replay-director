@@ -274,6 +274,13 @@ export interface StoryboardClip extends ClipBase {
   /** The part of the plane shown: `beatmap` is 16:9 when the beatmap asks for widescreen, else 4:3. */
   frame: StoryboardFrameChoice;
   transform: ClipTransform;
+  /**
+   * Only on the clips of a storyboard that asks for the skin's pictures (`UseSkinSprites`), and
+   * then both: the skin its pictures are looked up in first, and whether the skin elements in the
+   * beatmap's folder are left out of that lookup. The clip's own.
+   */
+  skinId?: string;
+  ignoreBeatmapSkin?: boolean;
 }
 
 /**

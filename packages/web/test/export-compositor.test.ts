@@ -586,10 +586,15 @@ describe('the storyboard', () => {
       frame: 'beatmap',
       ...extra,
     }) as Layer;
-  const source = (replacesBackground: boolean) =>
+  const source = (replacesBackground: boolean, skinSprites = false) =>
     ({
       storyboard: { widescreen: true },
+      contents: { back: true, front: true, samples: [], ...(skinSprites ? { skinSprites } : {}) },
       textures: {},
+      pictures: (skin: { skinId: string; ignoreBeatmapSkin: boolean } | null) => ({
+        name: (path: string) =>
+          skin === null ? path : `${skin.skinId}${skin.ignoreBeatmapSkin ? '!' : ''}/${path}`,
+      }),
       replacesBackground,
     }) as unknown as CompositorInput['storyboard'];
   const named = (call: Call) =>
@@ -687,6 +692,29 @@ describe('the storyboard', () => {
       pictures,
     );
     expect([...pictures]).toEqual(['back@5000', 'front@7000']);
+  });
+
+  it("looks the pictures up in no skin unless the storyboard asks for the skin's", () => {
+    const rigged = rig({ storyboard: source(false) });
+    const pictures = new Set<string>();
+    const skin = { skinId: 'imported:b', ignoreBeatmapSkin: true };
+    rigged.compositor.storyboardPictures([storyboardLayer({ skin }) as ClipLayer], pictures);
+    expect([...pictures]).toEqual(['back@5000']);
+  });
+
+  it("looks the pictures of a storyboard that asks for them up in each clip's own skin", () => {
+    const rigged = rig({ storyboard: source(false, true) });
+    const pictures = new Set<string>();
+    rigged.compositor.storyboardPictures(
+      [
+        storyboardLayer({ skin: { skinId: 'imported:b', ignoreBeatmapSkin: true } }) as ClipLayer,
+        storyboardLayer({ skin: { skinId: 'imported:c', ignoreBeatmapSkin: false } }) as ClipLayer,
+        // Without a skin of its own: the beatmap's files alone, whatever the playfield's.
+        storyboardLayer() as ClipLayer,
+      ],
+      pictures,
+    );
+    expect([...pictures]).toEqual(['imported:b!/back@5000', 'imported:c/back@5000', 'back@5000']);
   });
 
   it('lets a background on a track above it cover it', () => {

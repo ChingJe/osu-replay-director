@@ -38,8 +38,8 @@ import { beatmapSetFileUrl, skinFileUrl } from '../library/files.ts';
 import { findStoryboardSample } from '../audio/storyboard-samples.ts';
 import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
 
-/** Sample extensions in lookup order. */
-export const SAMPLE_EXTENSIONS: readonly string[] = ['.wav', '.ogg', '.mp3'];
+/** Sample extensions in lookup order, as osu!lazer looks them up. */
+export const SAMPLE_EXTENSIONS: readonly string[] = ['.wav', '.mp3', '.ogg'];
 
 /** One place images are taken from. */
 interface ImageSource {
@@ -80,6 +80,55 @@ function findAnimation(source: ImageSource, name: string, separator: '-' | ''): 
     scale: file.scale,
     source: source.kind,
   }));
+}
+
+/** A picture a storyboard draws from a skin's or the beatmap folder's files: its URL, and 2 for an `@2x` file (drawn at half its pixel size). */
+export interface StoryboardPictureFile {
+  readonly url: string;
+  readonly scale: 1 | 2;
+}
+
+/** `path` with `@2x` before its extension (`sb/a.png` → `sb/a@2x.png`), or at its end. */
+function doubleSizeName(path: string): string {
+  const slash = path.lastIndexOf('/');
+  const dot = path.lastIndexOf('.');
+  return dot > slash ? `${path.slice(0, dot)}@2x${path.slice(dot)}` : `${path}@2x`;
+}
+
+/**
+ * The picture a storyboard that asks for the skin's pictures (`UseSkinSprites: 1`) draws for
+ * `path`, looked up as osu!lazer looks it up in a skin: the skin elements of the beatmap's folder
+ * (`beatmap`; null when the clip ignores the beatmap skin), then each of `skins` in turn (the
+ * clip's skin, then the built-in one); in each the whole path, then its last segment, each first
+ * in its `@2x` form. The exact file name only: unlike a skin element, no other extension is tried.
+ * Null when none has it: the storyboard then draws the beatmap's own file, as any storyboard does.
+ */
+export function findStoryboardPicture(
+  beatmap: BeatmapSetManifest | null,
+  skins: readonly SkinManifest[],
+  path: string,
+): StoryboardPictureFile | null {
+  const key = fileIndexKey(path);
+  const last = key.slice(key.lastIndexOf('/') + 1);
+  const names = last === key ? [key] : [key, last];
+  const sources: { files: FileIndex; url: (actual: string) => string }[] = [
+    ...(beatmap === null
+      ? []
+      : [{ files: beatmap.files, url: (actual: string) => beatmapSetFileUrl(beatmap.id, actual) }]),
+    ...skins.map((skin) => ({
+      files: skin.files,
+      url: (actual: string) => skinFileUrl(skin.id, actual),
+    })),
+  ];
+  for (const source of sources) {
+    for (const name of names) {
+      const double = lookupFile(source.files, doubleSizeName(name));
+      if (double !== null) return { url: source.url(double), scale: 2 };
+      const single = lookupFile(source.files, name);
+      if (single !== null) return { url: source.url(single), scale: 1 };
+    }
+  }
+  return null;
 }
 
 function findSample(source: SkinManifest, name: string): string | null {
