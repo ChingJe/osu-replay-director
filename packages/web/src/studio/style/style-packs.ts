@@ -16,18 +16,13 @@ import type {
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
-import { setInstalledPacks } from '../../render/pack/installed-packs.ts';
+import { refreshStylePacks } from '../../project/pack-list.ts';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { sceneName } from '../timeline/labels.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
-
-/** Reads the installed packs from the main process into the page. */
-export async function refreshStylePacks(): Promise<void> {
-  setInstalledPacks(await call('stylePacks.list', {}));
-}
 
 type ShownPreview = Extract<StylePackInstallPreview, { ok: true }>;
 

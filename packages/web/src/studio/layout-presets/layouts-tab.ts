@@ -34,7 +34,7 @@ import { el } from '../../dom.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { call, dropLayoutPresetFile } from '../../ipc.ts';
-import { refreshStylePacks } from '../style/style-packs.ts';
+import { refreshStylePacks } from '../../project/pack-list.ts';
 import { describeError } from '../../messages.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
