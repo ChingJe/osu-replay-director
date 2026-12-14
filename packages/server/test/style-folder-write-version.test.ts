@@ -6,6 +6,7 @@ import { chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'no
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { framedPack, packPicture } from '../../../test-support/style-packs.ts';
+import { caseInsensitiveAt } from '../src/installs/folder-overlap.ts';
 import { readStyleFolder } from '../src/style-packs/folder.ts';
 import {
   WriteProblem,
@@ -379,8 +380,12 @@ describe('names that differ only in case', () => {
     expect((await readStyleFolder(folder, false)).problems).toEqual([]);
   });
 
-  it('treats the other spelling as another file where case matters: it is surplus, and the version file is written', async () => {
+  it('leaves the other spelling alone where case matters, and writes the version file beside it', async ({
+    skip,
+  }) => {
     await lay(framed(1));
+    // Both spellings can only stand side by side on a disk that tells them apart (not on Windows).
+    if (await caseInsensitiveAt(folder)) skip();
     await rename(
       path.join(folder, 'images', 'frame.png'),
       path.join(folder, 'images', 'frame.PNG'),
