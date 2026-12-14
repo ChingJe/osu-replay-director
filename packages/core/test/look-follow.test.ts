@@ -5,6 +5,7 @@ import { styledClipsOf } from '../src/edit/card-look.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import { followLook } from '../src/edit/look-follow.ts';
+import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
 import {
   PLACES,
@@ -437,5 +438,49 @@ describe('tracks', () => {
     expect(out.project.timeline.video.some((track) => track.id === 'pp')).toBe(false);
     const whole = follow(out.project, [v1, v2], v2, v2, 'replace');
     expect(whole.added).toEqual(['pp']);
+  });
+  it('adds no track when no version was applied before', () => {
+    const lean = withoutPp(2);
+    const bare = projectIn(lean);
+    const v3 = versionOf('a', 3, SPEC);
+    const out = follow(bare, [lean, v3], null, v3);
+    expect(out.added).toEqual([]);
+    expect(elementClipsOf(out.project.timeline).some((clip) => clip.type === 'pp')).toBe(false);
+  });
+});
+
+describe('what a version leaves as it was is not worked out', () => {
+  it('merges only the clips of the places the version changes', () => {
+    const v2 = versionOf(
+      'a',
+      2,
+      spec((s) => (s.layout.sizes = { 'styles/combo': 30 })),
+    );
+    const project = projectIn(v1);
+    const memo = new WeakMap();
+    followLook(project, { ...inputOf([v1, v2], v1, v2, 'merge'), memo });
+    expect(memo.has(combo(project))).toBe(true);
+    expect(memo.has(pp(project))).toBe(false);
+  });
+});
+
+describe('the box a clip keeps for another style', () => {
+  it('stays with a place the person kept, and goes with one the new version gave', () => {
+    // The new version's styles are wider than the old ones were: a clip put where the person
+    // wanted it keeps the box it had, and one the layout places is put at the layout's box.
+    const wider = spec((s) => {
+      s.layout.boxes = { combo: BOX, pp: BOX };
+      for (const place of PLACES) s.places[place].box = 300;
+    });
+    const v2 = versionOf('a', 2, wider);
+    const base = projectIn(v1);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, rect: { x: 5, y: 5, width: 200, height: 100 } },
+    }));
+    const out = follow(mine, [v1, v2], v1, v2);
+    expect(combo(out.project).options[KEPT_BOX_KEY]).toBeDefined();
+    expect(pp(out.project).options[KEPT_BOX_KEY]).toBeUndefined();
+    expect(pp(out.project).transform.rect).toEqual(BOX);
   });
 });
