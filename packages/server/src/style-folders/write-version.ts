@@ -31,10 +31,14 @@ import { lstat, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { STYLE_PACK_JSON_NAME, styleEntryKind } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 
 /** The folders a style may hold files in. */
 const PACK_FOLDERS = ['images', 'fonts'] as const;
+
+/** The waits while another program holds a file open that has to be compared: about two seconds. */
+const LOCK_WAITS_MS = [25, 50, 100, 200, 400, 500, 500];
 
 /** What a folder held when it was read: the SHA-256 (hex) of each file a pack may hold, by name as the disk spells it. */
 export type Seen = ReadonlyMap<string, string>;
@@ -258,7 +262,7 @@ export async function writeVersionInto(
   const guard = async (name: string, content: Uint8Array | null): Promise<void> => {
     let bytes: Buffer;
     try {
-      bytes = await readFile(absolute(name));
+      bytes = await retryWhileLocked(() => readFile(absolute(name)), { delaysMs: LOCK_WAITS_MS });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
       throw new WriteProblem(name, reason(error));
