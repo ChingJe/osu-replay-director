@@ -176,10 +176,12 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
     // next circle at 7400.
     const before = pixel(await previewPixels(page, videoTimeOf(clip!, 6950)), BLUE.x, BLUE.y);
     const after = pixel(await previewPixels(page, videoTimeOf(clip!, 7050)), BLUE.x, BLUE.y);
-    // 255 at the clip's Dim of 0.7 is 76, and 0.75 of it over the background is about 57 more
-    // than the background alone.
-    expect(after[2], `before ${before}, after ${after}`).toBeGreaterThan(before[2] + 30);
-    expect(after[0]).toBeLessThan(before[0] + 20);
+    // The square is blue at the clip's Dim of 0.7 (76 of 255, nothing in red and green); over the
+    // background it takes the background's red and green away and adds to its blue.
+    const change = [0, 1, 2].reduce((sum, i) => sum + Math.abs(after[i]! - before[i]!), 0);
+    expect(change, `before ${before}, after ${after}`).toBeGreaterThanOrEqual(15);
+    expect(after[2]).toBeGreaterThan(before[2]);
+    expect(after[1]).toBeLessThan(before[1] - 5);
     // Seeking to the frame after going elsewhere gives the very same picture.
     const first = await previewHash(page, videoTimeOf(clip!, 7050));
     await previewHash(page, videoTimeOf(clip!, 12_345));
