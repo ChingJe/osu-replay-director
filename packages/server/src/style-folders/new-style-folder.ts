@@ -19,7 +19,10 @@ import {
   defaultStyleId,
   styleEntryKind,
 } from '@ord/core';
-import type { StyledType, StylePackManifest } from '@ord/core';
+import type { LayoutPreset, StyledType, StylePackManifest } from '@ord/core';
+import { BUILTIN_STYLES } from '@ord/core';
+import { styleIdsByRole } from '@ord/core/style-folders';
+import type { FolderStyle } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
 import { packFileNames } from '../style-packs/pack-walk.ts';
 import type { FolderProblem } from '../style-packs/folder.ts';
@@ -35,6 +38,68 @@ export interface StarterSource {
   newFolder(from: string): StarterFolder;
   /** The installed pack or draft with the id `id`, and where its files are; null when there is none. */
   find(id: string): Promise<{ manifest: StylePackManifest; directory: string } | null>;
+}
+
+/** The files of a new look folder made from a layout preset (core's `newFolderFromPreset`), and what it needs of installed styles. */
+export interface StarterLookFolder {
+  files: Map<string, string>;
+  unheld: string[];
+  /** The folders (`styles/combo`) whose style an installed pack or a draft gave: the pack's id by folder. */
+  copied: Map<string, string>;
+}
+
+/** What a look folder can be started from. */
+export interface LookStarterSource {
+  /** Core's `newFolderFromPreset`: `external` gives the style of an installed pack or a draft. */
+  newLook(
+    preset: LayoutPreset,
+    external: (styleId: string) => FolderStyle | undefined,
+  ): StarterLookFolder;
+  /** The installed pack or draft with the id `id`, and where its files are; null when there is none. */
+  find(id: string): Promise<{
+    manifest: StylePackManifest;
+    needs: FolderStyle['needs'];
+    sha256: string;
+    directory: string;
+  } | null>;
+}
+
+/** What a new look folder holds. */
+export interface PreparedLook {
+  files: Map<string, string>;
+  copies: Map<string, string>;
+  /** What of the layout preset the folder cannot hold, one sentence each. */
+  unheld: string[];
+}
+
+/**
+ * What a look folder started from the layout preset `preset` holds: a folder for each style that
+ * is an installed pack or a draft (its pictures and fonts copied from where it is kept), the
+ * built-in packs written out, and what could not be held (see core's `newFolderFromPreset`).
+ */
+export async function prepareLookFolder(
+  preset: LayoutPreset,
+  source: LookStarterSource,
+): Promise<PreparedLook> {
+  const found = new Map<string, Awaited<ReturnType<LookStarterSource['find']>>>();
+  for (const id of new Set(styleIdsByRole(preset).values())) {
+    if (BUILTIN_STYLES.get(id) !== undefined) continue;
+    found.set(id, await source.find(id));
+  }
+  const made = source.newLook(preset, (id) => {
+    const own = found.get(id);
+    return own == null
+      ? undefined
+      : { manifest: own.manifest, needs: own.needs, sha256: own.sha256 };
+  });
+  const copies = new Map<string, string>();
+  for (const [folder, id] of made.copied) {
+    const own = found.get(id);
+    if (own == null) continue;
+    for (const [name, file] of await packFiles(own.directory))
+      copies.set(`${folder}/${name}`, file);
+  }
+  return { files: made.files, copies, unheld: made.unheld };
 }
 
 /** What a new folder holds. */

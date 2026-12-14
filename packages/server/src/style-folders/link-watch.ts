@@ -10,7 +10,14 @@
  */
 
 import type { LinkModel } from './link-state.ts';
-import type { KeepResult, Listing, ReadOutcome } from './link-state.ts';
+import type {
+  AppliedLook,
+  KeepResult,
+  Listing,
+  ReadOutcome,
+  UseStart,
+  VersionContent,
+} from './link-state.ts';
 
 /** What reading the folder gave, with the files it read when they passed every check. */
 export interface FolderRead<Payload> {
@@ -237,7 +244,25 @@ export class LinkRunner<Payload, Proof = unknown> {
     number: number,
     replace: boolean,
   ): Promise<UseResult | { status: 'refused'; reason: string }> {
-    const start = this.#model.beginUse(number);
+    return this.#putBack(this.#model.beginUse(number), replace);
+  }
+
+  /**
+   * Writes a version that is not listed yet, `id` with the `content` it will hold, the way
+   * {@link useVersion} puts one back (the environment has to know the files of `id`).
+   */
+  saveVersion(
+    id: string,
+    content: VersionContent,
+    replace: boolean,
+  ): Promise<UseResult | { status: 'refused'; reason: string }> {
+    return this.#putBack(this.#model.beginSave(id, content), replace);
+  }
+
+  #putBack(
+    start: UseStart,
+    replace: boolean,
+  ): Promise<UseResult | { status: 'refused'; reason: string }> {
     if (start.kind === 'refused')
       return Promise.resolve({ status: 'refused', reason: start.reason });
     this.#good = null;
@@ -246,6 +271,13 @@ export class LinkRunner<Payload, Proof = unknown> {
     return new Promise((resolve) => {
       this.#waiter = { replace, resolve };
     });
+  }
+
+  /** Says the page applied the version `number` of a look; null when there is no such version listed (or the link is of one style). */
+  markApplied(number: number): AppliedLook | null {
+    const applied = this.#model.markApplied(number);
+    this.#announce();
+    return applied;
   }
 
   pause(): void {

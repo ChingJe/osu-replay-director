@@ -42,10 +42,18 @@ export { packStyleFolder } from './style-folders/pack-folder.ts';
 export { StyleLinkService } from './style-folders/links.ts';
 export {
   isFreeFolder,
+  prepareLookFolder,
   prepareStyleFolder,
   writeStyleFolder,
 } from './style-folders/new-style-folder.ts';
-export type { StarterFolder, StarterSource } from './style-folders/new-style-folder.ts';
+export type {
+  LookStarterSource,
+  PreparedLook,
+  StarterFolder,
+  StarterLookFolder,
+  StarterSource,
+} from './style-folders/new-style-folder.ts';
+export { AppliedStore } from './style-folders/applied-store.ts';
 export { DraftStore } from './style-packs/drafts.ts';
 export { folderProblemText } from './style-packs/folder.ts';
 export type { FolderPack, FolderProblem, FolderRead } from './style-packs/folder.ts';

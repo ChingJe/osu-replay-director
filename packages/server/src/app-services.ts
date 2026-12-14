@@ -52,6 +52,7 @@ import { PerformanceService, performanceCacheFile } from './performance/service.
 import { AssetLibrary } from './assets/asset-library.ts';
 import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
+import { AppliedStore } from './style-folders/applied-store.ts';
 import { StyleLinkService } from './style-folders/links.ts';
 import { sweepDrafts } from './style-packs/draft-sweep.ts';
 import { DraftStore } from './style-packs/drafts.ts';
@@ -491,8 +492,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     folder: () => dataPaths(libraryLocation.path).styleDrafts,
     warn: (message, error) => log.warn(message, error),
   });
+  const appliedLooks = new AppliedStore({
+    folder: () => dataPaths(libraryLocation.path).styleDrafts,
+    warn: (message, error) => log.warn(message, error),
+  });
   const styleFolders = new StyleLinkService({
     drafts,
+    applied: appliedLooks,
+    appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     // Nothing is kept in the library while it is being moved.
     suspended: () => libraryLocation.moving,
@@ -585,6 +592,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       const library = dataPaths(libraryLocation.path);
       void sweepDrafts({
         drafts,
+        applied: appliedLooks,
+        projectFile: (id) => path.join(library.projects, `${id}.json`),
         scanFolders: [library.projects, library.layoutPresets],
         scanFiles: [settingsFile('exportQueue')],
         now: Date.now(),

@@ -390,7 +390,11 @@ export type { ValidatedStylePack } from './style-packs/validate.ts';
 export { draftHashOf, draftHashesIn, draftStyleId } from './style-packs/draft-id.ts';
 export { MAX_DRAFT_EXCEPT, STYLE_FOLDER_LINK } from './api-style-folders.ts';
 export type {
+  LookSource,
+  StyleFolderApplied,
   StyleFolderChannels,
+  StyleFolderLookAnswer,
+  StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
 } from './api-style-folders.ts';

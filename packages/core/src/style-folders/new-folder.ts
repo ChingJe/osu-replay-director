@@ -10,6 +10,10 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { defaultStyleId } from '../styles/registry.ts';
+import type { StyledType } from '../styles/element-types.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../layout-presets/builtin-layout-preset.ts';
 import { copiedStyleName } from '../style-packs/copy-name.ts';
@@ -23,9 +27,10 @@ import {
   VALUES_FILE_NAME,
 } from './names.ts';
 import type { FolderRole } from './names.ts';
-import { LOOK_ELEMENT_TYPES, roleFolder } from './names.ts';
+import { LOOK_ELEMENT_TYPES, folderRole, roleFolder, roleType } from './names.ts';
 import { guideText } from './guide.ts';
-import { presetToLookFolder } from './layout-convert.ts';
+import { presetToLookFolder, styleIdsByRole } from './layout-convert.ts';
+import type { FolderStyle } from './layout-convert.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from './schemas.ts';
 import { VALUES_TEXT } from './values-text.ts';
 import type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
@@ -120,15 +125,100 @@ function copyName(name: string): string {
 }
 
 function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number]): NewFolder {
-  const { layout, unheld } = presetToLookFolder(builtinAsLayoutPreset(builtin));
+  const made = newFolderFromPreset(builtinAsLayoutPreset(builtin), () => undefined);
+  return { kind: 'look', from, files: made.files, unheld: made.unheld };
+}
+
+/** `preset` with every style id that `replace` names given another, and the options of those entries emptied. */
+function withStyleIds(
+  preset: Readonly<LayoutPreset>,
+  replace: ReadonlyMap<string, string>,
+): LayoutPreset {
+  const copy = copyData(preset) as LayoutPreset;
+  const change = (entry: { styleId: string; options: Record<string, unknown> }): void => {
+    const other = replace.get(entry.styleId);
+    if (other === undefined) return;
+    entry.styleId = other;
+    entry.options = {};
+  };
+  for (const track of copy.parts.tracks?.video ?? []) {
+    if ('clips' in track) for (const clip of track.clips) change(clip);
+  }
+  for (const kind of SCENE_KINDS) for (const look of copy.parts.scenes?.[kind] ?? []) change(look);
+  if (copy.parts.thumb !== undefined) change(copy.parts.thumb);
+  return copy;
+}
+
+/** What a new folder made from a layout preset holds. */
+export interface NewFolderFromPreset {
+  /** Text files by path, forward slashes. */
+  files: Map<string, string>;
+  /** What of the layout preset the folder could not hold, one sentence each. */
+  unheld: string[];
+  /**
+   * The folders (`styles/combo`) whose style is one the caller gave (an installed pack, by
+   * `external`): the caller adds that style's pictures and fonts to the folder.
+   */
+  copied: Map<string, string>;
+}
+
+/**
+ * The files of a new look folder made from a layout preset: the look it holds, a folder for the
+ * style of each element, card and the thumbnail, and the texts that explain the folder. A style
+ * that is a built-in pack, or that `external` gives (an installed pack or a draft: its manifest,
+ * options' needs and hash), becomes the folder's own under the `mine` namespace; a style that is
+ * not a pack (the skin's own HUD) stays named by its built-in id. A style that is none of these
+ * (not installed any more) is replaced by its type's default, and that is told in `unheld`.
+ */
+export function newFolderFromPreset(
+  given: Readonly<LayoutPreset>,
+  external: (styleId: string) => FolderStyle | undefined,
+): NewFolderFromPreset {
+  const missing: string[] = [];
+  const replace = new Map<string, string>();
+  const known = new Set<string>();
+  const roles = styleIdsByRole(given);
+  for (const [folder, id] of roles) {
+    if (known.has(id) || replace.has(id)) continue;
+    if (BUILTIN_STYLES.get(id) !== undefined || external(id) !== undefined) {
+      known.add(id);
+      continue;
+    }
+    const type = folderRole(folder);
+    const styled = type === null ? null : roleType(type);
+    replace.set(id, defaultStyleId(styled as StyledType));
+    missing.push(id);
+  }
+  const preset = withStyleIds(given, replace);
+  const held = new Map<string, FolderStyle>();
+  for (const id of known) {
+    const own = external(id);
+    if (own !== undefined && BUILTIN_STYLES.get(id) === undefined) held.set(id, own);
+  }
+  const { layout, unheld } = presetToLookFolder(preset, held);
+  for (const id of missing) {
+    unheld.unshift(
+      `The style "${id}" is not installed, so the folder uses the default style of its place.`,
+    );
+  }
   const files = guideFiles('look');
+  const copied = new Map<string, string>();
   const written: LayoutFile = copyData(layout);
   // A style that is a pack becomes the folder's own; one that is not stays what it is named.
   const take = (choice: FolderStyleChoice | undefined, role: FolderRole): void => {
-    if (choice?.style === undefined) return;
+    if (choice === undefined) return;
+    const folder = roleFolder(role);
+    if (choice.style === undefined) {
+      // The entry says the folder's own: the style is one `external` gave.
+      const own = external(roles.get(folder) ?? '');
+      if (own === undefined) return;
+      files.set(`${folder}/style.json`, styleText(own.manifest, folder));
+      copied.set(folder, roles.get(folder)!);
+      return;
+    }
     const manifest = builtinPack(choice.style);
     if (manifest === undefined) return;
-    files.set(`${roleFolder(role)}/style.json`, styleText(manifest, roleFolder(role)));
+    files.set(`${folder}/style.json`, styleText(manifest, folder));
     delete choice.style;
   };
   for (const type of LOOK_ELEMENT_TYPES) take(written.elements[type], { kind: 'element', type });
@@ -136,8 +226,8 @@ function newLook(from: string, builtin: (typeof BUILTIN_LAYOUT_PRESETS)[number])
   take(written.thumbnail, { kind: 'thumbnail' });
   // The look is the person's own from now on: a name of a built-in look would list the preset
   // under the built-in's name once it is installed.
-  written.name = copyName(builtin.name);
+  written.name = copyName(given.manifest.name);
   written.description = '';
   files.set(LAYOUT_FILE_NAME, json({ $schema: SCHEMA_LAYOUT, ...written }));
-  return { kind: 'look', from, files, unheld };
+  return { files, unheld, copied };
 }

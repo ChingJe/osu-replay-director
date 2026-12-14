@@ -17,19 +17,38 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { BUILTIN_STYLES, draftHashOf } from '@ord/core';
 import type {
   InstalledStylePack,
+  LayoutPreset,
+  StyleFolderSaveAnswer,
   StyleFolderState,
   StyleFolderUseAnswer,
   StyledType,
 } from '@ord/core';
+import {
+  checkFolderLayout,
+  lookFolderToPreset,
+  presetToLookFolder,
+  readLayoutFile,
+  styleIdsByRole,
+} from '@ord/core/style-folders';
+import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
 import { removeFailedWrite } from '../fs/zip.ts';
+import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
-import type { FolderPack } from '../style-packs/folder.ts';
 import { writeArchiveOf } from '../style-packs/write-archive.ts';
+import type { AppliedRecord, AppliedStore } from './applied-store.ts';
 import { FolderLink } from './folder-link.ts';
-import { readFolder, realFolder } from './link-folder.ts';
+import {
+  ONE_STYLE_PROBLEM,
+  WHOLE_LOOK_PROBLEM,
+  readFolder,
+  readLook,
+  realFolder,
+} from './link-folder.ts';
+import type { FolderPayload } from './link-folder.ts';
 import { LinkModel } from './link-state.ts';
 import { LinkRunner } from './link-watch.ts';
 import type { Seen } from './write-version.ts';
@@ -71,6 +90,10 @@ export interface StyleLinkServiceOptions {
   clock?: LinkClock;
   /** Whether the library is being moved: nothing is kept meanwhile. */
   suspended?: () => boolean;
+  /** Where what the page applied last of a look is kept; without it that is only remembered while the program runs. */
+  applied?: AppliedStore;
+  /** The application's version: what a layout preset made of a look says it was made by. */
+  appVersion?: string;
   warn(message: string, error?: unknown): void;
 }
 
@@ -91,7 +114,9 @@ class Link {
   /** The project it belongs to; null while that project has no file. */
   project: string | null;
   readonly folder: FolderLink;
-  readonly runner: LinkRunner<FolderPack, Seen>;
+  readonly runner: LinkRunner<FolderPayload, Seen>;
+  /** What the page said it applied last (a look), with what a record of it needs. */
+  applied: AppliedRecord | null = null;
   /** The scratch folder of the file made for the install dialog, once there is one. */
   offers: string | null = null;
   #running = false;
@@ -181,11 +206,11 @@ export class StyleLinkService {
   // -- linking ---------------------------------------------------------------------------------
 
   /**
-   * Links the style folder `chosen`, which the person chose: it must hold one usable style (of
-   * `type` when that is given). The folder is known by its real path from here on. A folder that
-   * is linked to this project already is not linked twice.
+   * Links the folder `chosen`, which the person chose: it must hold one usable style (of `type`
+   * when that is given), or when `type` is `'look'` a whole look. The folder is known by its real
+   * path from here on. A folder that is linked to this project already is not linked twice.
    */
-  async open(chosen: string, type: StyledType | null): Promise<LinkOutcome> {
+  async open(chosen: string, type: StyledType | 'look' | null): Promise<LinkOutcome> {
     // The project the page has open when it asks: not the one it may go to while this is done.
     const project = this.#current;
     let root: string;
@@ -201,9 +226,27 @@ export class StyleLinkService {
       this.#opening.set(key, linking);
     }
     const outcome = await linking;
+    // Asked at the same time for the other kind of folder than the first asker wanted.
+    if (outcome.status === 'linked' && (outcome.state.kind === 'look') !== (type === 'look')) {
+      return {
+        status: 'refused',
+        name: outcome.state.name,
+        problems: [type === 'look' ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
+        omitted: 0,
+      };
+    }
     // Asked at the same time for another type than the first asker wanted.
-    if (outcome.status === 'linked' && type !== null && outcome.state.type !== type) {
-      return { status: 'wrongType', name: outcome.state.name, type: outcome.state.type };
+    if (
+      outcome.status === 'linked' &&
+      type !== null &&
+      type !== 'look' &&
+      outcome.state.type !== type
+    ) {
+      return {
+        status: 'wrongType',
+        name: outcome.state.name,
+        type: outcome.state.type as StyledType,
+      };
     }
     return outcome;
   }
@@ -211,19 +254,28 @@ export class StyleLinkService {
   async #linkRoot(
     root: string,
     project: string | null,
-    type: StyledType | null,
+    type: StyledType | 'look' | null,
   ): Promise<LinkOutcome> {
     const name = path.basename(root);
+    const look = type === 'look';
     const same = [...this.#links.values()].find(
       (link) => link.root === root && link.project === project,
     );
     if (same !== undefined) {
-      if (type !== null && same.runner.model.type !== type) {
-        return { status: 'wrongType', name, type: same.runner.model.type };
+      if (same.runner.model.kind !== (look ? 'look' : 'style')) {
+        return {
+          status: 'refused',
+          name,
+          problems: [look ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
+          omitted: 0,
+        };
+      }
+      if (type !== null && !look && same.runner.model.type !== type) {
+        return { status: 'wrongType', name, type: same.runner.model.type as StyledType };
       }
       return { status: 'linked', state: this.#stateOf(same) };
     }
-    const read = await readFolder(root);
+    const read = look ? await readLook(root) : await readFolder(root);
     const { outcome } = read;
     if (outcome.kind === 'problems') {
       return { status: 'refused', name, problems: outcome.lines, omitted: outcome.omitted };
@@ -231,14 +283,13 @@ export class StyleLinkService {
     if (outcome.kind === 'unreadable') {
       return { status: 'refused', name, problems: [outcome.message], omitted: 0 };
     }
-    if (type !== null && outcome.type !== type) {
-      return { status: 'wrongType', name, type: outcome.type };
+    if (type !== null && !look && outcome.type !== type) {
+      return { status: 'wrongType', name, type: outcome.type as StyledType };
     }
-    const pack = read.payload!;
-    const kept = await this.#options.drafts.keep(pack, root);
-    const folder = new FolderLink(root, this.#options.drafts);
-    folder.adopt(kept.id, kept.sha256, pack);
-    const model = new LinkModel(outcome.type, kept.id);
+    const payload = read.payload!;
+    const folder = new FolderLink(root, this.#options.drafts, look ? 'look' : 'style');
+    const first = await folder.keepNow(payload);
+    const model = new LinkModel(outcome.type, first.id, look ? first.content : undefined);
     const link: Link = new Link(
       root,
       project,
@@ -247,12 +298,27 @@ export class StyleLinkService {
       () => this.#clock.now(),
       () => this.#changed(link),
     );
+    if (look && project !== null) await this.#restoreApplied(link);
     this.#links.set(link.id, link);
     // The project may have been left while the folder was read: the link waits for its project.
     if (project === this.#current) this.#active.add(link.id);
     else link.runner.pause();
     this.#begin(link);
     return { status: 'linked', state: this.#stateOf(link) };
+  }
+
+  /** Takes up what a record says was applied last in this project of this folder. */
+  async #restoreApplied(link: Link): Promise<void> {
+    const store = this.#options.applied;
+    if (store === undefined || link.project === null) return;
+    const record = await store.read(link.root, link.project);
+    if (record === null) return;
+    link.applied = record;
+    link.runner.model.restoreApplied({
+      number: record.number,
+      sha256: record.sha256,
+      layout: record.layout,
+    });
   }
 
   /** The page was told what `link` is now. */
@@ -271,7 +337,14 @@ export class StyleLinkService {
    */
   follow(project: string | null, carry: boolean): StyleFolderState[] {
     if (carry) {
-      for (const id of this.#active) this.#links.get(id)!.project = project;
+      for (const id of this.#active) {
+        const link = this.#links.get(id)!;
+        link.project = project;
+        // What was applied in the project that went on in another is kept for the new one too.
+        if (link.applied !== null && project !== null) {
+          void this.#options.applied?.write(link.root, project, link.applied);
+        }
+      }
       this.#current = project;
       return this.states();
     }
@@ -299,6 +372,28 @@ export class StyleLinkService {
   show(id: string, number: number): StyleFolderState {
     const link = this.#link(id);
     if (!link.runner.show(number)) throw new OrdError('BAD_REQUEST', 'That version is not listed.');
+    return this.#stateOf(link);
+  }
+
+  /**
+   * The page applied the version `number` of a look to its project: what later versions are
+   * merged against. It is kept beside the drafts for the project the link belongs to.
+   */
+  async applied(id: string, number: number): Promise<StyleFolderState> {
+    const link = this.#link(id);
+    if (link.runner.model.kind !== 'look') {
+      throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
+    }
+    const styles = link.runner.model.stylesOf(number);
+    const applied = link.runner.markApplied(number);
+    if (applied === null || styles === undefined) {
+      throw new OrdError('BAD_REQUEST', 'That version is not listed.');
+    }
+    const drafts = Object.values(styles).flatMap((draft) => draftHashOf(draft) ?? []);
+    link.applied = { ...applied, drafts };
+    if (link.project !== null) {
+      await this.#options.applied?.write(link.root, link.project, link.applied);
+    }
     return this.#stateOf(link);
   }
 
@@ -354,13 +449,28 @@ export class StyleLinkService {
     await this.#clean(link);
   }
 
-  /** Writes the version shown, as it was written (its own id), as the `.ordstyle` file `file`. */
+  /**
+   * Writes the version shown as the file `file`: for one style as it was written (its own id) a
+   * `.ordstyle`; for a look a `.ordlayout` whose styles are the drafts.
+   */
   async saveVersion(id: string, file: string): Promise<void> {
     const link = this.#link(id);
-    const files = await link.folder.filesOf(link.runner.model.shown.id);
     const temporary = `${file}.ord-tmp-${randomBytes(6).toString('hex')}`;
     try {
-      await writeArchiveOf(temporary, files);
+      if (link.runner.model.kind === 'look') {
+        const preset = await this.lookPreset(id, 'drafts');
+        await writeLayoutPresetArchive(
+          temporary,
+          preset,
+          () => {
+            throw new OrdError('NOT_FOUND', 'A look folder packs no media files.');
+          },
+          (pack) => this.#options.drafts.archiveFile(pack.sha256),
+          (message, cause) => this.#options.warn(message, cause),
+        );
+      } else {
+        await writeArchiveOf(temporary, await link.folder.filesOf(link.runner.model.shown.id));
+      }
       await rename(temporary, file);
     } catch (error) {
       await removeFailedWrite(temporary, (message, cause) => this.#options.warn(message, cause));
@@ -368,20 +478,223 @@ export class StyleLinkService {
     }
   }
 
-  /** Makes the version shown into a `.ordstyle` file for the install dialog; its path. */
+  /**
+   * Makes the version shown into a file for the install dialog; its path: for one style a
+   * `.ordstyle`, for a look a `.ordlayout` whose styles are named as the person wrote them.
+   */
   async offer(id: string): Promise<string> {
     const link = this.#link(id);
     link.offers ??= await mkdtemp(path.join(os.tmpdir(), 'ord-style-offer-'));
-    const name = `${link.name.replace(/[^A-Za-z0-9._ -]/g, '_') || 'style'}.ordstyle`;
-    const file = path.join(link.offers, name);
+    const base = link.name.replace(/[^A-Za-z0-9._ -]/g, '_') || 'style';
+    if (link.runner.model.kind === 'look') {
+      const file = path.join(link.offers, `${base}.ordlayout`);
+      await rm(file, { force: true });
+      const scratch = await mkdtemp(path.join(link.offers, 'styles-'));
+      try {
+        const preset = await this.lookPreset(id, 'originals', scratch);
+        await writeLayoutPresetArchive(
+          file,
+          preset,
+          () => {
+            throw new OrdError('NOT_FOUND', 'A look folder packs no media files.');
+          },
+          (pack) => path.join(scratch, `${pack.sha256}.ordstyle`),
+          (message, cause) => this.#options.warn(message, cause),
+        );
+      } finally {
+        await rm(scratch, { recursive: true, force: true });
+      }
+      return file;
+    }
+    const file = path.join(link.offers, `${base}.ordstyle`);
     await rm(file, { force: true });
     await writeArchiveOf(file, await link.folder.filesOf(link.runner.model.shown.id));
     return file;
   }
 
-  /** The drafts whose ids are not in `except`. */
-  drafts(except: readonly string[]): Promise<InstalledStylePack[]> {
-    return this.#options.drafts.list(new Set(except));
+  /**
+   * The layout preset the version shown of a look makes: with its styles as the drafts (`drafts`;
+   * a layout preset kept in the library or saved as a file names them), or as the person wrote
+   * them (`originals`: their files are made in the folder `scratch`, named by their hashes, for
+   * a file to install them from).
+   */
+  async lookPreset(
+    id: string,
+    as: 'drafts' | 'originals',
+    scratch?: string,
+  ): Promise<LayoutPreset> {
+    const link = this.#link(id);
+    const { shown } = link.runner.model;
+    const content = link.runner.model.shownContent;
+    if (content.layout === null) {
+      throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
+    }
+    const layout = readLayoutFile(JSON.parse(content.layout.text)).layout;
+    if (layout === null) throw new OrdError('INTERNAL', 'The look kept is not usable.');
+    const originals = as === 'originals' ? (await link.folder.lookFilesOf(shown.id)).places : null;
+    const styles = new Map<string, FolderStyle>();
+    for (const [place, own] of link.folder.placesOf(shown.id)) {
+      if (originals === null) {
+        styles.set(place, {
+          manifest: { ...own.manifest, id: own.id },
+          needs: own.needs,
+          sha256: own.sha256,
+        });
+        continue;
+      }
+      // The style as it was written, in a file of its own: its hash is what the layout preset names.
+      const file = path.join(scratch!, `${place.replaceAll('/', '-')}.ordstyle`);
+      const sha256 = await writeArchiveOf(file, originals.get(place)!);
+      await rename(file, path.join(scratch!, `${sha256}.ordstyle`));
+      styles.set(place, { manifest: own.manifest, needs: own.needs, sha256 });
+    }
+    return lookFolderToPreset(
+      { layout, styles },
+      {
+        appVersion: this.#options.appVersion ?? '0.0.0',
+        createdAt: new Date(this.#clock.now()).toISOString(),
+      },
+    );
+  }
+
+  /**
+   * Writes the `layout.json` that the look of `preset` makes into the folder of a look, and
+   * nothing else (see `styleFolders.saveLayout`).
+   */
+  async saveLayout(
+    id: string,
+    preset: LayoutPreset,
+    replace: boolean,
+  ): Promise<StyleFolderSaveAnswer> {
+    const link = this.#link(id);
+    const { latest } = link.runner.model;
+    const current = link.runner.model.latestContent.layout;
+    if (current === null) {
+      throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
+    }
+    const before = JSON.parse(current.text) as LayoutFile & { $schema?: string };
+    // The drafts of the link the preset uses are the folder's own styles.
+    const held = new Map<string, FolderStyle>();
+    for (const styleId of new Set(styleIdsByRole(preset).values())) {
+      const draft = await this.#options.drafts.find(styleId);
+      if (draft !== null && this.#isInFamily(link, styleId)) {
+        held.set(styleId, {
+          manifest: draft.pack.manifest,
+          needs: draft.pack.needs,
+          sha256: draft.pack.sha256,
+        });
+      }
+    }
+    const made = presetToLookFolder(preset, held);
+    const unheld = [...made.unheld];
+    const layout = this.#layoutKeeping(before, made.layout, unheld);
+    const styles = new Map<string, FolderStyle>(
+      [...link.folder.placesOf(latest.id)].map(([place, own]) => [
+        place,
+        { manifest: own.manifest, needs: own.needs, sha256: own.sha256 },
+      ]),
+    );
+    const problems = [
+      ...readLayoutFile(layout).problems,
+      ...(readLayoutFile(layout).layout === null
+        ? []
+        : checkFolderLayout(readLayoutFile(layout).layout!, styles, new Set())),
+    ];
+    if (problems.length > 0) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        `The look cannot be written as a layout.json: ${problems
+          .slice(0, 3)
+          .map((problem) => `${problem.path}: ${problem.message}`)
+          .join('; ')}.`,
+      );
+    }
+    const bytes = Buffer.from(`${JSON.stringify(layout, null, 2)}\n`, 'utf-8');
+    const next = link.folder.prepareLayout(latest.id, bytes);
+    let result: Awaited<ReturnType<LinkRunner<FolderPayload, Seen>['saveVersion']>>;
+    try {
+      const wait = link.runner.saveVersion(next.id, next.content, replace);
+      link.wake();
+      result = await wait;
+    } finally {
+      link.folder.forget(next.id);
+    }
+    switch (result.status) {
+      case 'done':
+        return { status: 'saved', state: this.#stateOf(link), unheld };
+      case 'gone':
+        return { status: 'notWritten' };
+      case 'unsaved':
+        return { status: 'unsaved' };
+      case 'failed':
+        throw new OrdError('WRITE_FAILED', result.message);
+      case 'refused':
+        throw new OrdError('BAD_REQUEST', 'The folder is busy; try again.');
+    }
+  }
+
+  /** Whether the draft `styleId` is one the link made. */
+  #isInFamily(link: Link, styleId: string): boolean {
+    return Object.values(link.runner.model.snapshot().families).some((ids) =>
+      ids.includes(styleId),
+    );
+  }
+
+  /**
+   * `made` (the `layout.json` a layout preset gives) with what a person keeps in the folder that
+   * the preset does not have: the name, author, description and `$schema`; and for an entry that
+   * names a style that is neither built in nor the folder's (one the folder cannot hold), the
+   * entry of `before`, told in `unheld`. A line is added to `unheld` for each.
+   */
+  #layoutKeeping(
+    before: LayoutFile & { $schema?: string },
+    made: LayoutFile,
+    unheld: string[],
+  ): LayoutFile {
+    const result: LayoutFile = {
+      ...made,
+      name: before.name,
+      author: before.author,
+      description: before.description,
+    };
+    const keep = <K extends string>(
+      entries: Partial<Record<K, { style?: string }>>,
+      old: Partial<Record<K, { style?: string }>>,
+      where: string,
+    ): void => {
+      for (const key of Object.keys(entries) as K[]) {
+        const style = entries[key]?.style;
+        if (style === undefined || BUILTIN_STYLES.get(style) !== undefined) continue;
+        unheld.push(
+          `The style "${style}" of ${where}${key} is neither built in nor of this folder, so layout.json keeps what it had there.`,
+        );
+        if (old[key] === undefined) delete entries[key];
+        else entries[key] = old[key];
+      }
+    };
+    keep(result.elements, before.elements, 'elements.');
+    keep(result.cards, before.cards, 'cards.');
+    if (
+      result.thumbnail?.style !== undefined &&
+      BUILTIN_STYLES.get(result.thumbnail.style) === undefined
+    ) {
+      unheld.push(
+        `The style "${result.thumbnail.style}" of the thumbnail is neither built in nor of this folder, so layout.json keeps what it had there.`,
+      );
+      if (before.thumbnail === undefined) delete result.thumbnail;
+      else result.thumbnail = before.thumbnail;
+    }
+    return before.$schema === undefined
+      ? result
+      : ({ $schema: before.$schema, ...result } as LayoutFile);
+  }
+
+  /** The drafts whose ids are not in `except` (and, when `want` is given, are in it). */
+  drafts(except: readonly string[], want?: readonly string[]): Promise<InstalledStylePack[]> {
+    return this.#options.drafts.list(
+      new Set(except),
+      want === undefined ? undefined : new Set(want),
+    );
   }
 
   /** The library the links were made in is another one now: every link ends. */

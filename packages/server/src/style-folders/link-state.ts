@@ -6,7 +6,9 @@
  *
  * The rules, which the model test checks after any order of events:
  *
- * - A version is the id of the draft kept for a usable folder. Numbers start at 1 and only rise;
+ * - A version is the id of the draft kept for a usable folder (for a whole look, an id made of
+ *   the drafts of its places and the hash of its `layout.json`: it is the same when, and only
+ *   when, none of those changed). Numbers start at 1 and only rise;
  *   a version is made only when the folder's content differs from the newest version's; at most
  *   {@link MAX_VERSIONS} are listed, the oldest dropped first.
  * - What is shown is the newest version, until a person looks at another (`show`); a version
@@ -65,10 +67,32 @@ export type Listing =
   /** The files could not be listed (a lock, a permission). */
   | { kind: 'failed'; message: string };
 
+/** The `layout.json` of a look as written: its SHA-256 and its text. */
+export interface LookLayout {
+  sha256: string;
+  text: string;
+}
+
+/** What a version holds besides its id: the draft id of each place, and for a look its `layout.json`. */
+export interface VersionContent {
+  styles: Record<string, string>;
+  layout: LookLayout | null;
+}
+
 /** What reading the folder gave. */
 export type ReadOutcome =
-  /** The folder holds a style that passed every check: its draft id, and its type. */
-  | { kind: 'good'; id: string; type: StyledType }
+  /**
+   * The folder holds a style that passed every check: its draft id, and its type. A look has no
+   * type; its `id` stands for all of its places, which `styles` names (by place) with the
+   * `layout` it came with.
+   */
+  | {
+      kind: 'good';
+      id: string;
+      type: StyledType | null;
+      styles?: Record<string, string>;
+      layout?: LookLayout;
+    }
   /** The folder has problems, a line each. */
   | { kind: 'problems'; lines: string[]; omitted: number }
   /** A file could not be read: it may be locked by whoever is writing it. */
@@ -96,15 +120,31 @@ export type Task =
   /** Write the version `number`, whose draft is `id`, into the folder. */
   | { kind: 'write'; epoch: number; number: number; id: string };
 
+/** The version of a look that the page applied last, and the text of its `layout.json`. */
+export interface AppliedLook {
+  number: number;
+  sha256: string;
+  layout: string;
+}
+
 /** What the page is told of a link, except which link it is and its folder's name. */
 export interface LinkSnapshot {
   revision: number;
-  type: StyledType;
-  versions: { number: number; styles: Record<string, string> }[];
+  kind: 'style' | 'look';
+  type: StyledType | null;
+  versions: { number: number; styles: Record<string, string>; layout?: string }[];
   shown: number;
   families: Record<string, string[]>;
   problems: string[];
   omitted: number;
+  shownLayout: string | null;
+  applied: AppliedLook | null;
+}
+
+/** A version listed. */
+interface Version extends VersionContent {
+  number: number;
+  id: string;
 }
 
 type Mode = 'watching' | 'paused' | 'using' | 'stopped';
@@ -121,7 +161,7 @@ function noted(previous: Failure | null, now: number, message: string): Failure 
   return { since, message, listed: now - since >= LINK_TIMING.unreadableMs };
 }
 
-/** What `beginUse` said. */
+/** What `beginUse` and `beginSave` said. */
 export type UseStart =
   | { kind: 'reread'; epoch: number }
   /** There is no such version listed, or the machine is not free to put one back (paused, stopped, or at it already). */
@@ -141,12 +181,16 @@ export type UseCheck =
   | { kind: 'gone' };
 
 export class LinkModel {
-  readonly type: StyledType;
+  readonly type: StyledType | null;
+  readonly kind: 'style' | 'look';
   #revision = 0;
-  #versions: { number: number; id: string }[] = [];
+  #versions: Version[] = [];
   #nextNumber = 1;
   #shown = 0;
-  #families: string[] = [];
+  /** Every draft id the link made, by place. */
+  #families: Record<string, string[]> = {};
+  /** The version of a look the page applied last. */
+  #applied: AppliedLook | null = null;
   #epoch = 0;
   #mode: Mode = 'watching';
   /** Not before this time is the next listing made. */
@@ -172,8 +216,9 @@ export class LinkModel {
   #hidden: { lines: string[]; omitted: number; at: number } | null = null;
   /** The type of the style the folder holds, when it is not this link's. */
   #foreignType: StyledType | null = null;
-  /** The id the last read found, which is not kept yet. */
+  /** The id the last read found, which is not kept yet, and what it holds. */
   #pending: string | null = null;
+  #pendingContent: VersionContent | null = null;
   #keepFailure: string | null = null;
   #keepDue = 0;
   /** How many tries to keep the pending version failed. */
@@ -183,15 +228,17 @@ export class LinkModel {
   #useTries = 0;
   /** The version being put back, once the folder was read afresh and may be written. */
   #using: { number: number; id: string } | null = null;
-  /** The version a person asked to put back, until it is written or given up. */
-  #useTarget: { number: number; id: string } | null = null;
+  /** The version a person asked to put back (or to make), until it is written or given up. */
+  #useTarget: { number: number; id: string; content: VersionContent } | null = null;
 
-  /** A link whose first version is the draft `firstId`, kept already. */
-  constructor(type: StyledType, firstId: string) {
+  /**
+   * A link whose first version is the draft `firstId`, kept already. A look (`first` given, with
+   * its `layout`) has no type, and its first version holds the drafts of its places.
+   */
+  constructor(type: StyledType | null, firstId: string, first?: VersionContent) {
     this.type = type;
-    this.#versions.push({ number: this.#nextNumber++, id: firstId });
-    this.#shown = 1;
-    this.#families.push(firstId);
+    this.kind = first?.layout == null ? 'style' : 'look';
+    this.#addVersion(firstId, first ?? { styles: { '': firstId }, layout: null });
   }
 
   // -- reading ---------------------------------------------------------------------------------
@@ -213,13 +260,26 @@ export class LinkModel {
 
   /** What is shown now: the number of the version and its id. */
   get shown(): { number: number; id: string } {
-    const version = this.#versions.find((entry) => entry.number === this.#shown)!;
-    return { ...version };
+    const { number, id } = this.#versions.find((entry) => entry.number === this.#shown)!;
+    return { number, id };
+  }
+
+  /** The content of the version shown. */
+  get shownContent(): VersionContent {
+    const { styles, layout } = this.#versions.find((entry) => entry.number === this.#shown)!;
+    return { styles: { ...styles }, layout };
   }
 
   /** The newest version. */
   get latest(): { number: number; id: string } {
-    return { ...this.#versions[this.#versions.length - 1]! };
+    const { number, id } = this.#versions[this.#versions.length - 1]!;
+    return { number, id };
+  }
+
+  /** What the newest version holds (the page's own copies of it are not changed by this). */
+  get latestContent(): VersionContent {
+    const { styles, layout } = this.#versions[this.#versions.length - 1]!;
+    return { styles: { ...styles }, layout };
   }
 
   /** The lines the page shows for what is wrong now: the notes of this feature first, then the folder's problems. */
@@ -243,25 +303,44 @@ export class LinkModel {
 
   snapshot(): LinkSnapshot {
     const { lines, omitted } = this.#lines();
+    const shown = this.#versions.find((entry) => entry.number === this.#shown)!;
     return {
       revision: this.#revision,
+      kind: this.kind,
       type: this.type,
       versions: this.#versions.map((version) => ({
         number: version.number,
-        styles: { '': version.id },
+        styles: { ...version.styles },
+        ...(version.layout === null ? {} : { layout: version.layout.sha256 }),
       })),
       shown: this.#shown,
-      families: { '': [...this.#families] },
+      families: Object.fromEntries(
+        Object.entries(this.#families).map(([place, ids]) => [place, [...ids]]),
+      ),
       problems: lines,
       omitted,
+      shownLayout: shown.layout?.text ?? null,
+      applied: this.#applied === null ? null : { ...this.#applied },
     };
+  }
+
+  /** What the page is told, without the text of any `layout.json` (their hashes stand for them), as a text to compare. */
+  #told(): string {
+    const { shownLayout, applied, ...rest } = this.snapshot();
+    const shown = this.#versions.find((entry) => entry.number === this.#shown)!;
+    return JSON.stringify({
+      ...rest,
+      revision: 0,
+      shownLayout: shown.layout?.sha256 ?? shownLayout,
+      applied: applied === null ? null : { number: applied.number, sha256: applied.sha256 },
+    });
   }
 
   /** Runs `change` and counts a revision when anything the page is told differs after it. */
   #commit<T>(change: () => T): T {
-    const before = JSON.stringify({ ...this.snapshot(), revision: 0 });
+    const before = this.#told();
     const result = change();
-    if (JSON.stringify({ ...this.snapshot(), revision: 0 }) !== before) this.#revision += 1;
+    if (this.#told() !== before) this.#revision += 1;
     return result;
   }
 
@@ -411,6 +490,10 @@ export class LinkModel {
     }
     if (this.#pending !== outcome.id) {
       this.#pending = outcome.id;
+      this.#pendingContent = {
+        styles: outcome.styles ?? { '': outcome.id },
+        layout: outcome.layout ?? null,
+      };
       this.#keepFailure = null;
       this.#keepDue = 0;
       this.#keepTries = 0;
@@ -432,19 +515,30 @@ export class LinkModel {
         this.#keepTries += 1;
         return;
       }
+      const content = this.#pendingContent!;
       this.#pending = null;
+      this.#pendingContent = null;
       this.#keepFailure = null;
       this.#keepTries = 0;
-      this.#addVersion(id);
+      this.#addVersion(id, content);
     });
   }
 
   /** A new version: it is shown. */
-  #addVersion(id: string): void {
+  #addVersion(id: string, content: VersionContent): void {
     const number = this.#nextNumber++;
-    this.#versions.push({ number, id });
+    this.#versions.push({
+      number,
+      id,
+      styles: { ...content.styles },
+      layout: content.layout === null ? null : { ...content.layout },
+    });
     if (this.#versions.length > MAX_VERSIONS) this.#versions.shift();
-    if (!this.#families.includes(id)) this.#families.push(id);
+    for (const [place, draft] of Object.entries(content.styles)) {
+      const family = this.#families[place] ?? [];
+      this.#families[place] = family;
+      if (!family.includes(draft)) family.push(draft);
+    }
     this.#shown = number;
   }
 
@@ -463,17 +557,35 @@ export class LinkModel {
   beginUse(number: number): UseStart {
     const version = this.#versions.find((entry) => entry.number === number);
     if (version === undefined) return { kind: 'refused', reason: 'no such version' };
+    return this.#beginWrite({
+      number,
+      id: version.id,
+      content: { styles: { ...version.styles }, layout: version.layout },
+    });
+  }
+
+  /**
+   * Starts writing a version that is not listed yet, `id` with the `content` it will hold (a look
+   * whose `layout.json` is written over): the same as {@link beginUse} from there on, and it is
+   * the newest version when it was written.
+   */
+  beginSave(id: string, content: VersionContent): UseStart {
+    return this.#beginWrite({ number: this.#nextNumber, id, content });
+  }
+
+  #beginWrite(target: { number: number; id: string; content: VersionContent }): UseStart {
     if (this.#mode !== 'watching') return { kind: 'refused', reason: 'busy' };
     this.#commit(() => {
       this.#epoch += 1;
       this.#mode = 'using';
       this.#using = null;
-      this.#useTarget = { ...version };
+      this.#useTarget = target;
       this.#useTries = 0;
       this.#useDue = 0;
       this.#toRead = null;
       this.#hidden = null;
       this.#pending = null;
+      this.#pendingContent = null;
       this.#keepFailure = null;
     });
     return { kind: 'reread', epoch: this.#epoch };
@@ -505,7 +617,7 @@ export class LinkModel {
       this.#commit(() => this.#resume(now));
       return { kind: 'unsaved' };
     }
-    this.#using = { ...this.#useTarget };
+    this.#using = { number: this.#useTarget.number, id: this.#useTarget.id };
     return { kind: 'write', epoch, ...this.#using };
   }
 
@@ -516,10 +628,10 @@ export class LinkModel {
    */
   wrote(epoch: number, now: number, ok: boolean): boolean {
     if (epoch !== this.#epoch || this.#mode !== 'using' || this.#using === null) return false;
-    const target = this.#using;
+    const target = this.#useTarget!;
     this.#commit(() => {
       if (ok) {
-        if (target.id !== this.latest.id) this.#addVersion(target.id);
+        if (target.id !== this.latest.id) this.#addVersion(target.id, target.content);
         else this.#shown = this.latest.number;
         // The errors the folder had are gone with what caused them.
         this.#folderProblems = null;
@@ -558,6 +670,7 @@ export class LinkModel {
       this.#toRead = null;
       this.#hidden = null;
       this.#pending = null;
+      this.#pendingContent = null;
       this.#keepFailure = null;
       this.#using = null;
       this.#useTarget = null;
@@ -573,5 +686,36 @@ export class LinkModel {
   stop(): void {
     this.#epoch += 1;
     this.#mode = 'stopped';
+  }
+
+  // -- what the page applied -------------------------------------------------------------------
+
+  /**
+   * The page applied the version `number` of a look: it is what later versions are merged
+   * against, and is kept (with its `layout.json`) whether or not it is listed later. False when
+   * there is no such version listed or the link is one of a style.
+   */
+  markApplied(number: number): AppliedLook | null {
+    const version = this.#versions.find((entry) => entry.number === number);
+    if (version?.layout == null) return null;
+    const applied = { number, sha256: version.layout.sha256, layout: version.layout.text };
+    this.#commit(() => {
+      this.#applied = applied;
+    });
+    return { ...applied };
+  }
+
+  /** What a record kept says was applied, for a link made again (a look only). */
+  restoreApplied(applied: AppliedLook): void {
+    if (this.kind !== 'look') return;
+    this.#commit(() => {
+      this.#applied = { ...applied };
+    });
+  }
+
+  /** The draft ids of the places of the version `number`; undefined when it is not listed. */
+  stylesOf(number: number): Record<string, string> | undefined {
+    const version = this.#versions.find((entry) => entry.number === number);
+    return version === undefined ? undefined : { ...version.styles };
   }
 }

@@ -10,7 +10,8 @@
 export { guideText } from './guide.ts';
 /** @internal The tests go through every look there is. */
 export { builtinLookNames } from './new-folder.ts';
-export { newFolder } from './new-folder.ts';
+export { newFolder, newFolderFromPreset } from './new-folder.ts';
+export type { NewFolderFromPreset } from './new-folder.ts';
 export { momentsOf } from './look-request.ts';
 export type { LookRequest } from './look-request.ts';
 export { checkTextBoxes } from './frame-text-boxes.ts';
