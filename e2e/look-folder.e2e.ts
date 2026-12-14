@@ -98,6 +98,12 @@ interface Layout {
   elements: Record<string, { box?: { x: number } | null }>;
   [key: string]: unknown;
 }
+const saveChip = (): Promise<string | null> =>
+  page.locator('[data-studio="save-status"]').getAttribute('data-state');
+/** What the Undo button says it would take back: the history is as it was when this is. */
+const undoTipOf = (): Promise<string | null> =>
+  page.locator('[data-studio="undo"]').getAttribute('data-tip');
+
 const layoutFile = async (): Promise<Layout> =>
   JSON.parse(await readFile(path.join(FOLDER(), 'layout.json'), 'utf8'));
 const writeLayout = (layout: unknown): Promise<void> =>
@@ -105,7 +111,18 @@ const writeLayout = (layout: unknown): Promise<void> =>
 
 describe('a look folder made from the built-in Arc look', () => {
   it('leaves the project as it was when the dialog is cancelled, by its button or by Escape', async () => {
-    const before = await project();
+    // The project as the studio has it now: reading the saved one has the page write what waits,
+    // which the mark would show.
+    const live = (): Promise<unknown> =>
+      page.evaluate(() => window.__ordTestProject?.()?.project ?? null);
+    // The loudness of the mix is measured in the background: the project changes once.
+    await untilValue(
+      async () => (await live()) as { loudness: unknown } | null,
+      (now) => now?.loudness != null,
+    );
+    const chip = await saveChip();
+    const before = await live();
+    const undoTip = await undoTipOf();
     for (const how of ['button', 'escape'] as const) {
       await page.click('[data-studio="new-style-folder"]');
       await page.waitForSelector(`${DIALOG}[open]`);
@@ -118,7 +135,9 @@ describe('a look folder made from the built-in Arc look', () => {
       if (how === 'button') await page.click(`${DIALOG} [data-action="cancel"]`);
       else await page.keyboard.press('Escape');
       await page.waitForSelector(DIALOG, { state: 'detached' });
-      expect(await project()).toEqual(before);
+      expect(await saveChip()).toBe(chip);
+      expect(await undoTipOf()).toBe(undoTip);
+      expect(await live()).toEqual(before);
     }
     expect(await page.locator(ROW).count()).toBe(0);
   });
