@@ -448,6 +448,20 @@ describe('answers that were asked before something else began', () => {
     expect(m.model.usingEpoch(check.epoch)).toBe(false);
     expect(m.model.wrote(check.epoch, m.now(), true)).toBe(false);
     expect(m.model.snapshot().versions.map((version) => version.number)).toEqual([1, 2]);
+    // A machine that was stopped does not take the answer of a write either.
+    const stopped = machine();
+    stopped.list('a');
+    stopped.wait(500);
+    stopped.list('a');
+    stopped.read('a', good(1));
+    stopped.keep(1);
+    const begun = stopped.model.beginUse(1);
+    if (begun.kind !== 'reread') throw new Error('not started');
+    const toWrite = stopped.model.checked(begun.epoch, stopped.now(), good(1), false);
+    if (toWrite.kind !== 'write') throw new Error('no write');
+    stopped.model.stop();
+    expect(stopped.model.wrote(toWrite.epoch, stopped.now(), true)).toBe(false);
+    expect(stopped.model.snapshot().versions).toHaveLength(2);
     // Nor to a later put-back of the same machine.
     m.model.resume(m.now());
     const again = m.model.beginUse(1);
@@ -467,6 +481,33 @@ describe('answers that were asked before something else began', () => {
     m.model.readDone(read.epoch, m.now(), false, good(5), 'a', { kind: 'found', print: 'a' });
     expect(m.model.snapshot().versions).toHaveLength(1);
     expect(m.task()).toMatchObject({ kind: 'list' });
+  });
+});
+
+describe('the content of the newest version, read again', () => {
+  it('makes no version while an older version is the one shown, and shows the older one still', () => {
+    const m = machine();
+    m.list('a');
+    m.wait(500);
+    m.list('a');
+    m.read('a', good(1));
+    m.keep(1);
+    expect(m.model.show(1)).toBe(true);
+    // The read that follows each change, a few seconds later, finds the newest content again.
+    m.wait(LINK_TIMING.rereadMs);
+    const asked = m.task();
+    if (asked.kind === 'list') m.list('a');
+    m.wait(500);
+    if (m.task().kind === 'read') m.read('a', good(1));
+    for (let i = 0; i < 4; i++) {
+      m.wait(LINK_TIMING.rereadMs);
+      const next = m.task();
+      if (next.kind === 'list') m.list('a');
+      else if (next.kind === 'read') m.read('a', good(1));
+      expect(m.task().kind).not.toBe('keep');
+    }
+    expect(m.model.snapshot().versions.map((version) => version.number)).toEqual([1, 2]);
+    expect(m.model.snapshot().shown).toBe(1);
   });
 });
 

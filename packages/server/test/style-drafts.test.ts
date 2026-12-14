@@ -78,6 +78,13 @@ describe('the hash a draft is named by', () => {
       ['', Buffer.from('y')],
     ]);
     expect(draftContentHash('/r', c)).not.toBe(draftContentHash('/r', d));
+    // The end of a name is told by its length: two names cannot be told apart by moving a name's end.
+    const g = new Map<string, Uint8Array>([
+      ['x', Buffer.alloc(0)],
+      ['y', Buffer.alloc(0)],
+    ]);
+    const h = new Map<string, Uint8Array>([['x\0\0\0\0y', Buffer.alloc(0)]]);
+    expect(draftContentHash('/r', g)).not.toBe(draftContentHash('/r', h));
     // A file's content may hold what looks like the next file's length and name.
     const e = new Map<string, Uint8Array>([
       ['a', Buffer.from('X')],

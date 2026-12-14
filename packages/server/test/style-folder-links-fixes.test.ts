@@ -337,6 +337,41 @@ describe('links made and ended', () => {
     ]);
   });
 
+  it('waits for its project when the page went to another while the folder was being linked', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow('abcdef123456', false);
+    const linking = service.open(folder(), 'combo');
+    // The page leaves the project before the folder has been read.
+    service.follow('fedcba654321', false);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states()).toEqual([]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await pass(20_000);
+    expect(service.stateOf(outcome.state.link).versions).toHaveLength(1);
+    // Back in its project it is watched, and what changed meanwhile is a version.
+    expect(service.follow('abcdef123456', false).map((state) => state.link)).toEqual([
+      outcome.state.link,
+    ]);
+    await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
+  });
+
+  it('gives every link an id of its own that cannot be guessed from the others', async () => {
+    const ids = new Set<string>();
+    for (let n = 0; n < 12; n++) {
+      const place = path.join(root, `folder-${n}`);
+      await writeStyleFiles(place, comboManifest(n));
+      const outcome = await service.open(place, 'combo');
+      if (outcome.status !== 'linked') throw new Error('not linked');
+      expect(outcome.state.link).toMatch(/^[0-9a-f]{32}$/);
+      ids.add(outcome.state.link);
+    }
+    expect(ids.size).toBe(12);
+    // Not made of a few digits: the ids share no long run.
+    const [first, second] = [...ids];
+    expect(first!.slice(0, 16)).not.toBe(second!.slice(0, 16));
+  });
+
   it('says a folder that is not there is not there', async () => {
     await expect(service.open(path.join(root, 'nowhere'), 'combo')).rejects.toMatchObject({
       code: 'NOT_FOUND',

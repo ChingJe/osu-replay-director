@@ -186,13 +186,14 @@ export class StyleLinkService {
    * is linked to this project already is not linked twice.
    */
   async open(chosen: string, type: StyledType | null): Promise<LinkOutcome> {
+    // The project the page has open when it asks: not the one it may go to while this is done.
+    const project = this.#current;
     let root: string;
     try {
       root = await realFolder(chosen);
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That folder is not there.', error);
     }
-    const project = this.#current;
     const key = `${project ?? ''}\0${root}`;
     let linking = this.#opening.get(key);
     if (linking === undefined) {
