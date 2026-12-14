@@ -68,6 +68,8 @@ export interface LayoutSpec {
   boxes: Partial<Record<'combo' | 'pp', { x: number; y: number; width: number; height: number }>>;
   /** The accent an element's own theme changes, over the shared one. */
   accents: Partial<Record<Place, string>>;
+  /** Elements the file leaves out (the folder still has their styles): the version has no track for them. */
+  omit?: readonly ('combo' | 'pp')[];
 }
 
 export interface VersionSpec {
@@ -139,14 +141,22 @@ export function layoutOf(spec: LayoutSpec): LayoutFile {
     description: '',
     theme,
     elements: {
-      combo: {
-        ...choice('styles/combo'),
-        ...(spec.boxes.combo === undefined ? {} : { box: spec.boxes.combo }),
-      },
-      pp: {
-        ...choice('styles/pp'),
-        ...(spec.boxes.pp === undefined ? {} : { box: spec.boxes.pp }),
-      },
+      ...(spec.omit?.includes('combo') === true
+        ? {}
+        : {
+            combo: {
+              ...choice('styles/combo'),
+              ...(spec.boxes.combo === undefined ? {} : { box: spec.boxes.combo }),
+            },
+          }),
+      ...(spec.omit?.includes('pp') === true
+        ? {}
+        : {
+            pp: {
+              ...choice('styles/pp'),
+              ...(spec.boxes.pp === undefined ? {} : { box: spec.boxes.pp }),
+            },
+          }),
     },
     cards: { results: choice('cards/results') },
     thumbnail: choice('thumbnail'),

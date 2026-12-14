@@ -96,8 +96,7 @@ describe('following a look against a model', () => {
       const rng = random(31_000 + seed);
       const folder = new LookFolder();
       const first = folder.save(randomSpec(rng));
-      const text = folder.state;
-      folder.applied = { number: 1, sha256: text.versions[0]!.layout!, layout: text.shownLayout! };
+      folder.applied = folder.appliedAs(1);
       const { port, emit } = lookPort(folder);
       const state = studioState(studioProjectIn(first));
       const links = new StyleLinks(() => 'p1', port);

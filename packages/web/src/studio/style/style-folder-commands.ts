@@ -48,7 +48,7 @@ function startingStyles(commands: FolderCommands): StartStyle[] {
 }
 
 /** Lists why a folder is not opened. */
-function showRefusal(name: string, problems: readonly string[], omitted: number): void {
+export function showRefusal(name: string, problems: readonly string[], omitted: number): void {
   const dialog = openDialog({
     title: `${name} can't be opened`,
     name: 'style-folder-refused',

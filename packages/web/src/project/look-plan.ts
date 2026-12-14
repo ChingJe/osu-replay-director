@@ -6,6 +6,7 @@
  */
 
 import type { InstalledStylePack, LayoutPresetParts, StyleFolderState } from '@ord/core';
+import { holdsLook, placesOfTracks } from '@ord/core/edit';
 import type { LookFollowInput, PlaceVersions, PlacedClip } from '@ord/core/edit';
 import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-folders';
 import type { FolderStyle } from '@ord/core/style-folders';
@@ -67,17 +68,13 @@ function partsOf(
 }
 
 /**
- * The version the base is made of: the listed one that has the layout applied last (the one with
- * the number applied last, when several have it), else the one shown (a version of an earlier run,
- * or one the list dropped: its styles are taken to be the shown version's).
+ * The drafts the base is made of: those of the version the page applied last (the main process
+ * keeps them with it, so also after the program was closed and the version is no longer listed),
+ * else those of the version shown.
  */
 export function appliedStyles(state: StyleFolderState): Record<string, string> {
-  const { applied } = state;
-  const shown = state.versions.find((version) => version.number === state.shown);
-  if (applied === null) return shown?.styles ?? {};
-  const same = state.versions.filter((version) => version.layout === applied.sha256);
-  const named = same.find((version) => version.number === applied.number) ?? same.at(-1);
-  return (named ?? shown)?.styles ?? {};
+  if (state.applied !== null) return state.applied.styles;
+  return state.versions.find((version) => version.number === state.shown)?.styles ?? {};
 }
 
 /**
@@ -103,13 +100,23 @@ export function lookPlanOf(
   return { number: shown.number, next, base, places };
 }
 
-/** What `followLook` is given for `plan` against the project `state` holds. */
+/** The places the tracks of the version `plan` makes are for: what a whole put-in gives the project. */
+export function placesGivenBy(plan: LookPlan): string[] {
+  return placesOfTracks(plan.next, placeOfClip);
+}
+
+/**
+ * What `followLook` is given for `plan` against the project `state` holds; `given` are the places
+ * the link has given a track for already.
+ */
 export function lookInput(
   plan: LookPlan,
   mode: LookFollowInput['mode'],
   state: StudioState,
+  given: ReadonlySet<string>,
 ): LookFollowInput {
   return {
+    given,
     places: plan.places,
     placeOf: placeOfClip,
     thumbnailPlace: THUMBNAIL_PLACE,
@@ -120,4 +127,15 @@ export function lookInput(
     appears: state.editContext().facts.appears,
     backgroundOf: cardBackgroundOf,
   };
+}
+
+/**
+ * Whether `project` holds a clip, a card look or the thumbnail drawn in a style of the link's
+ * family: what a look that is followed has in the project (a look put in meanwhile leaves none).
+ */
+export function holdsLink(project: StudioState['committed'], link: StyleFolderState): boolean {
+  const places = Object.fromEntries(
+    Object.entries(link.families).map(([place, ids]) => [place, { family: new Set(ids), to: '' }]),
+  );
+  return holdsLook(project, { places, placeOf: placeOfClip, thumbnailPlace: THUMBNAIL_PLACE });
 }

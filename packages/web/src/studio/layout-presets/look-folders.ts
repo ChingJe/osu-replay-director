@@ -15,6 +15,7 @@ import { putLookIn } from '../../layout-presets/look-put-in.ts';
 import { installedLook } from '../../layout-presets/look-steps.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
+import { holdsLink } from '../../project/look-plan.ts';
 import { refreshStylePacks } from '../../project/pack-list.ts';
 import { linksOf } from '../../project/style-links.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
@@ -24,6 +25,7 @@ import { showToast } from '../../ui/toast.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { lookRow } from './look-folder-row.ts';
+import { showRefusal } from '../style/style-folder-commands.ts';
 import { openNewLookDialog } from './new-look-dialog.ts';
 
 /** What the section is made from. */
@@ -89,15 +91,11 @@ export class LookFolders {
       const answer = await call('styleFolders.open', { type: 'look' });
       if (answer.status === 'cancelled') return;
       if (answer.status === 'refused') {
-        const total = answer.problems.length + answer.omitted;
-        showToast(
-          `${answer.name} can't be opened: ${answer.problems.slice(0, 3).join(' ')}${total > 3 ? ` and ${total - 3} more` : ''}`,
-          'error',
-        );
+        showRefusal(answer.name, answer.problems, answer.omitted);
         return;
       }
       if (answer.status === 'wrongType') {
-        showToast(`${answer.name} holds one style, not a whole look.`, 'error');
+        showRefusal(answer.name, ['The folder holds one style, not a whole look.'], 0);
         return;
       }
       if (!links.isHere(mark)) {
@@ -108,9 +106,13 @@ export class LookFolders {
       if (!links.states().some((known) => known.link === answer.state.link)) {
         linked = answer.state.link;
       }
+      // Asked before the link is adopted: what the project holds of the folder now.
+      const holds = holdsLink(this.config.state.committed, answer.state);
       links.adopt(answer.state);
-      // A folder the project took a version of before is followed by the usual merge.
-      if (answer.state.applied !== null) return;
+      // A folder the project took a version of before, and still holds something of, is followed
+      // by the usual merge; any other (new to the project, or another look put in meanwhile) is
+      // put in whole.
+      if (answer.state.applied !== null && holds) return;
       await putLookIn({
         links,
         state: this.config.state,

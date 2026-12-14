@@ -35,8 +35,11 @@ export interface StyleLinksPort {
   follow(project: string | null, carry: boolean): Promise<StyleFolderState[]>;
   drafts(except: string[], want?: string[]): Promise<InstalledStylePack[]>;
   show(link: string, number: number): Promise<StyleFolderState>;
-  /** Says that version `number` of the look `link` is in the project; the state with it kept. */
-  applied?(link: string, number: number): Promise<StyleFolderState>;
+  /**
+   * Says that version `number` of the look `link` is in the project, and which places a track was
+   * given for; the state with it kept.
+   */
+  applied?(link: string, number: number, given: string[]): Promise<StyleFolderState>;
   /** `unsaved` when the folder has changes that are in no version and `replace` is false. */
   useVersion(link: string, number: number, replace: boolean): Promise<StyleFolderUseAnswer>;
   stop(link: string): Promise<void>;
@@ -50,7 +53,7 @@ const ipcStyleLinksPort: StyleLinksPort = {
   drafts: (except, want) =>
     call('styleFolders.drafts', want === undefined ? { except } : { except, want }),
   show: (link, number) => call('styleFolders.show', { link, number }),
-  applied: (link, number) => call('styleFolders.applied', { link, number }),
+  applied: (link, number, given) => call('styleFolders.applied', { link, number, given }),
   useVersion: (link, number, replace) => call('styleFolders.useVersion', { link, number, replace }),
   stop: async (link) => {
     await call('styleFolders.stop', { link });
@@ -98,6 +101,11 @@ export class StyleLinks {
   private bound: object | null = null;
   /** How many times in a row the main process did not answer which links the project has. */
   private failures = 0;
+  /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
+  private readonly owed = new Map<
+    string,
+    { number: number; given: readonly string[]; mark: ProjectMark }
+  >();
 
   private readonly projectId: () => string | null;
   private readonly port: StyleLinksPort;
@@ -120,7 +128,7 @@ export class StyleLinks {
       bound: () => this.bound,
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
-      applied: (link, number) => this.markApplied(link, number),
+      applied: (link, number, given) => this.markApplied(link, number, given),
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
   }
@@ -261,11 +269,33 @@ export class StyleLinks {
 
   /**
    * Tells the main process that version `number` of the look `link` is in the project (the person's
-   * step that put the whole look in, or a new version merged); the state that comes back is taken.
+   * step that put the whole look in, or a new version merged), with the places a track was given
+   * for; the state that comes back is taken. It does not fail: what could not be told is told
+   * again when the next state of the link comes (the main process sends it every few seconds),
+   * for as long as the page has the project open.
    */
-  async markApplied(link: string, number: number): Promise<void> {
+  async markApplied(link: string, number: number, given: readonly string[]): Promise<void> {
     if (this.port.applied === undefined) return;
-    this.accept(await this.port.applied(link, number), false);
+    const mark = this.here();
+    this.owed.delete(link);
+    try {
+      this.accept(await this.port.applied(link, number, [...given]), false);
+    } catch {
+      if (this.isHere(mark) && this.known.get(link) !== undefined) {
+        this.owed.set(link, { number, given, mark });
+      }
+    }
+  }
+
+  /** Tells again what could not be told of `link`, when the project it was applied to is still open. */
+  private payOwed(link: string): void {
+    const debt = this.owed.get(link);
+    if (debt === undefined) return;
+    if (!this.isHere(debt.mark)) {
+      this.owed.delete(link);
+      return;
+    }
+    void this.markApplied(link, debt.number, debt.given);
   }
 
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
@@ -304,6 +334,7 @@ export class StyleLinks {
 
   private forget(): void {
     this.away++;
+    this.owed.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -312,6 +343,7 @@ export class StyleLinks {
   }
 
   private drop(link: string): void {
+    this.owed.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);
@@ -326,13 +358,15 @@ export class StyleLinks {
         return;
       case 'again':
         // Sent again: nothing is new, but a change that could not be made (a draft the page
-        // could not get) is tried again.
+        // could not get) is tried again, and so is what could not be told.
         if (!this.applier.isCurrent(state.link)) void this.applier.apply(state.link);
+        this.payOwed(state.link);
         return;
       case 'new':
         this.holdShown();
         this.changed();
         void this.applier.apply(state.link);
+        this.payOwed(state.link);
     }
   }
 

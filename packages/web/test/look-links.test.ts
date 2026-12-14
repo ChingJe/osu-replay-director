@@ -38,8 +38,7 @@ async function open(applied = true) {
   const folder = new LookFolder();
   const v1 = folder.save(SPEC);
   if (applied) {
-    const text = layoutText(v1);
-    folder.applied = { number: 1, sha256: folder.state.versions[0]!.layout!, layout: text };
+    folder.applied = folder.appliedAs(1);
   }
   const link = lookPort(folder);
   const state = studioState(studioProjectIn(v1));
@@ -276,6 +275,101 @@ describe('a look the page follows', () => {
     expect(await installedLook(links, state, links.states()[0]!, new Map())).toBe(false);
     expect(state.committed).toBe(before);
     expect(folder.stopped).toEqual([]);
+    links.dispose();
+  });
+});
+
+describe('the base of a merge and what comes before the version is put in', () => {
+  it('merges against the drafts of the version the main process says was applied, not one with the same layout', async () => {
+    // Versions 1 and 3 have the very same layout text (a size of 80) but not the same styles: the
+    // style of version 3 takes no size above 45, so the project drawn in it has the default, 10.
+    const wide = spec((s) => (s.layout.sizes = { 'styles/combo': 80 }));
+    const narrow = spec((s) => {
+      s.layout.sizes = { 'styles/combo': 80 };
+      for (const place of PLACES) s.places[place].sizeMax = 45;
+    });
+    const folder = new LookFolder();
+    folder.save(wide);
+    folder.save(spec((s) => (s.layout.accent = '#445566')));
+    const third = folder.save(narrow);
+    folder.applied = folder.appliedAs(3);
+    const link = lookPort(folder);
+    const state = studioState(studioProjectIn(third));
+    expect(comboOf(state.committed).options.size).toBe(10);
+    const links = new StyleLinks(() => 'p1', link.port);
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1, { what: 'the link known' });
+    await settle();
+    folder.save(
+      spec((s) => {
+        s.layout.sizes = { 'styles/combo': 30 };
+        for (const place of PLACES) s.places[place].sizeMax = 45;
+      }),
+    );
+    link.emit(folder.state);
+    await until(() => comboOf(state.committed).styleId === folder.draft('styles/combo', 4), {
+      what: 'version 4 drawn',
+    });
+    await settle();
+    // The size was left as version 3 gave it, so version 4's value is taken.
+    expect(comboOf(state.committed).options.size).toBe(30);
+    expect(links.modified(LOOK_LINK).items).toEqual([]);
+    links.dispose();
+  });
+
+  it('works out what was modified once, not again when only the In and Out marks change', async () => {
+    const { state, links, save } = await open();
+    editClip(state, comboOf(state.committed).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    await save((s) => (s.layout.sizes = { 'styles/combo': 30 }));
+    const first = links.modified(LOOK_LINK);
+    expect(first.items).toEqual(['options.size']);
+    expect(links.modified(LOOK_LINK)).toBe(first);
+    // The marks make the project another object, but nothing the comparison reads changes.
+    state.setInOut({ in: 1000, out: 5000 });
+    expect(links.modified(LOOK_LINK)).toBe(first);
+    // A change of a clip does.
+    editClip(state, ppOf(state.committed).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    expect(links.modified(LOOK_LINK)).not.toBe(first);
+    links.dispose();
+  });
+
+  it('puts nothing in a project that became another while the drafts loaded, before the links were told', async () => {
+    const { folder, link, state, links, v1 } = await open();
+    let release!: () => void;
+    link.control.holdDrafts = new Promise<void>((resolve) => (release = resolve));
+    folder.save(spec((s) => (s.layout.accent = '#445566')));
+    link.emit(folder.state);
+    await settle();
+    // Another project is put in the same state, and the page has not been told which one it is.
+    state.reset(studioProjectIn(v1));
+    release();
+    await settle();
+    expect(comboOf(state.committed).styleId).toBe(folder.draft('styles/combo', 1));
+    expect(comboOf(state.committed).theme.accent).toBe('#112233');
+    expect(folder.told).toEqual([]);
+    links.dispose();
+  });
+
+  it('installs the styles on the link as it is when the clips change, not as the row was when clicked', async () => {
+    const { folder, link, state, links, save } = await open();
+    const stale = links.states()[0]!;
+    const draft = folder.packs.get(folder.draft('styles/combo', 1))!;
+    await save((s) => (s.layout.accent = '#445566'));
+    const installed = { ...draft, manifest: { ...draft.manifest, id: 'mine:combo.kept' } };
+    setInstalledPacks([...installedPacks(), installed]);
+    // The clips are drawn in version 2 now; the row clicked held version 1 as the newest.
+    expect(stale.families['styles/combo']).not.toContain(folder.draft('styles/combo', 2));
+    await installedLook(links, state, stale, new Map([['styles/combo', 'mine:combo.kept']]));
+    expect(comboOf(state.committed).styleId).toBe('mine:combo.kept');
+    expect(folder.stopped).toEqual([LOOK_LINK]);
+    expect(link.control.failApplied).toBe(false);
     links.dispose();
   });
 });

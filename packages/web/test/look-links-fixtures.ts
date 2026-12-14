@@ -8,6 +8,7 @@ import type { EditTimeline, ElementClip, VideoClip } from '@ord/core/edit';
 import {
   PLACES,
   draftId,
+  givenBy,
   layoutOf,
   projectIn,
   versionOf,
@@ -40,8 +41,12 @@ export class LookFolder {
   shown = 0;
   revision = 0;
   applied: StyleFolderState['applied'] = null;
+  /** Drafts of an earlier run that the folder still names in its families, by place. */
+  carried: Record<string, string[]> = {};
   /** The numbers `applied` was told, in order. */
   readonly told: number[] = [];
+  /** The places given that came with each of them. */
+  readonly toldGiven: string[][] = [];
 
   /** Makes a new version from `spec` and shows it. */
   save(spec: VersionSpec): Version {
@@ -63,6 +68,22 @@ export class LookFolder {
   show(number: number): void {
     this.shown = number;
     this.revision++;
+  }
+
+  /**
+   * What the main process holds once the page said it applied version `number`: with the places
+   * given (those of the version's tracks when not said) added to those given before.
+   */
+  appliedAs(number: number, given?: readonly string[]): NonNullable<StyleFolderState['applied']> {
+    const version = this.version(number);
+    const text = layoutText(version);
+    return {
+      number,
+      sha256: shaOf(text),
+      layout: text,
+      styles: Object.fromEntries(PLACES.map((place) => [place, draftId(this.tag, place, number)])),
+      given: [...new Set([...(this.applied?.given ?? []), ...(given ?? givenBy(version))])],
+    };
   }
 
   version(number: number): Version {
@@ -93,7 +114,10 @@ export class LookFolder {
       families: Object.fromEntries(
         PLACES.map((place) => [
           place,
-          this.versions.map((version) => draftId(this.tag, place, version.n)),
+          [
+            ...(this.carried[place] ?? []),
+            ...this.versions.map((version) => draftId(this.tag, place, version.n)),
+          ],
         ]),
       ),
       problems: [],
@@ -107,10 +131,15 @@ export class LookFolder {
 /** The port a follower talks to the folder through; `held` makes `drafts` wait until released. */
 export function lookPort(folder: LookFolder) {
   let listener: ((state: StyleFolderState) => void) | null = null;
-  const control = { failApplied: false, holdDrafts: null as Promise<void> | null };
+  const control = {
+    failApplied: false,
+    holdDrafts: null as Promise<void> | null,
+    /** Whether `follow` answers with the folder (a link the project had); not for a folder opened later. */
+    known: true,
+  };
   const port: StyleLinksPort = {
     // The folder belongs to the project `p1`; any other has no link.
-    follow: async (project) => (project === 'p1' ? [folder.state] : []),
+    follow: async (project) => (project === 'p1' && control.known ? [folder.state] : []),
     drafts: async (except, want) => {
       await control.holdDrafts;
       return [...folder.packs.values()].filter(
@@ -123,12 +152,11 @@ export function lookPort(folder: LookFolder) {
       folder.show(number);
       return folder.state;
     },
-    applied: async (_link, number) => {
+    applied: async (_link, number, given) => {
       if (control.failApplied) throw new Error('not kept');
       folder.told.push(number);
-      const version = folder.version(number);
-      const text = layoutText(version);
-      folder.applied = { number, sha256: shaOf(text), layout: text };
+      folder.toldGiven.push(given);
+      folder.applied = folder.appliedAs(number, given);
       folder.revision++;
       return folder.state;
     },

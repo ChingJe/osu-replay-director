@@ -36,8 +36,7 @@ describe('a save of a look folder in a big project', () => {
   it(`merges ${CLIPS} clips in each of ${STEPS} steps of the history without stalling`, async () => {
     const folder = new LookFolder();
     const v1 = folder.save(SPEC);
-    const text = folder.state;
-    folder.applied = { number: 1, sha256: text.versions[0]!.layout!, layout: text.shownLayout! };
+    folder.applied = folder.appliedAs(1);
     const project = studioProjectIn(v1);
     // Many clips on the combo track (cuts of the play), and many more on tracks of their own.
     const base = comboOf(project);
