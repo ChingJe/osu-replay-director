@@ -10,6 +10,7 @@ import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
 import { createOfferedPaths } from '../validate/offered-paths.ts';
+import type { OfferedPaths } from '../validate/offered-paths.ts';
 
 export interface StylePackHandlerContext {
   stylePacks: StylePackService;
@@ -28,14 +29,22 @@ export const STYLE_PACK_OPEN_DIALOG: OpenDialogOptions = {
 /** Most files offered for install whose tokens are kept; older tokens are forgotten. */
 const MAX_OFFERED_FILES = 16;
 
-export function createStylePackHandlers(
-  context: StylePackHandlerContext,
-): Pick<IpcHandlers, keyof StylePackChannels> {
-  const { stylePacks } = context;
-  const offered = createOfferedPaths(
+/**
+ * The files offered for install, by token: the ones the person picked, and the ones made from a
+ * watched folder's version (`styleFolders.offer`), so that both go through the same install.
+ */
+export function createStylePackOffers(): OfferedPaths {
+  return createOfferedPaths(
     MAX_OFFERED_FILES,
     'That style pack file is no longer at hand; choose it again.',
   );
+}
+
+export function createStylePackHandlers(
+  context: StylePackHandlerContext,
+  offered: OfferedPaths = createStylePackOffers(),
+): Pick<IpcHandlers, keyof StylePackChannels> {
+  const { stylePacks } = context;
   return {
     'stylePacks.list': () => stylePacks.list(),
     'stylePacks.pickFile': async () => {

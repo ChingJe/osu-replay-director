@@ -110,7 +110,12 @@ describe('the remembered dialog folders', () => {
 
   it('keeps the other purposes when many are remembered at once', async () => {
     const folders = createDialogFolders(file);
-    const purposes: DialogPurpose[] = ['import-settings', 'export-settings', 'import-style-pack'];
+    const purposes: DialogPurpose[] = [
+      'import-settings',
+      'export-settings',
+      'import-style-pack',
+      'style-folder',
+    ];
     await Promise.all(
       purposes.map((purpose) => folders.remember(purpose, path.join(folderA, 'f'))),
     );
@@ -152,6 +157,15 @@ describe('the dialogs that remember folders', () => {
     // Another purpose does not start there.
     await dialogs.open({ title: 'Media' }, 'add-media');
     expect(open).toHaveBeenLastCalledWith({ title: 'Media' });
+  });
+
+  it('starts the next style folder dialog beside the folder chosen last, apart from the style pack files', async () => {
+    const { dialogs, open } = setup({ open: [path.join(folderA, 'my-combo')] });
+    await dialogs.open({ title: 'Folder' }, 'style-folder');
+    await dialogs.open({ title: 'Folder' }, 'style-folder');
+    expect(open).toHaveBeenLastCalledWith({ title: 'Folder', defaultPath: folderA });
+    await dialogs.open({ title: 'Pack' }, 'import-style-pack');
+    expect(open).toHaveBeenLastCalledWith({ title: 'Pack' });
   });
 
   it('saves under the suggested name in the last folder of the purpose', async () => {

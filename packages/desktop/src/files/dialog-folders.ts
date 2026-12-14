@@ -19,6 +19,7 @@ export type DialogPurpose =
   | 'import-layout-preset'
   | 'export-layout-preset'
   | 'import-style-pack'
+  | 'style-folder'
   | 'export-thumbnail'
   | 'import-settings'
   | 'export-settings'
