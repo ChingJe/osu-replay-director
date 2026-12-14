@@ -49,6 +49,8 @@ import type { MediaChannels, MediaEvents } from './api-media.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { LAYOUT_PRESET_IPC_CHANNELS } from './api-layout-presets.ts';
 import type { LayoutPresetChannels, LayoutPresetEvents } from './api-layout-presets.ts';
+import { STYLE_FOLDER_IPC_CHANNELS } from './api-style-folders.ts';
+import type { StyleFolderChannels, StyleFolderEvents } from './api-style-folders.ts';
 import { STYLE_PACK_IPC_CHANNELS } from './api-style-packs.ts';
 import type { StylePackChannels, StylePackEvents } from './api-style-packs.ts';
 import { PROJECT_IPC_CHANNELS } from './api-projects.ts';
@@ -179,6 +181,7 @@ export interface IpcContract
     WindowChannels,
     LayoutPresetChannels,
     StylePackChannels,
+    StyleFolderChannels,
     ProjectChannels,
     AssetChannels,
     MediaChannels,
@@ -405,6 +408,7 @@ export const IPC_CHANNELS = [
   ...WINDOW_IPC_CHANNELS,
   ...LAYOUT_PRESET_IPC_CHANNELS,
   ...STYLE_PACK_IPC_CHANNELS,
+  ...STYLE_FOLDER_IPC_CHANNELS,
   ...PROJECT_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
   ...MEDIA_IPC_CHANNELS,
@@ -439,6 +443,7 @@ export interface IpcEvents
     WindowEvents,
     LayoutPresetEvents,
     StylePackEvents,
+    StyleFolderEvents,
     MediaEvents,
     ProjectEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
@@ -470,6 +475,7 @@ export const IPC_EVENTS = [
   'osuApi.changed',
   'layoutPresets.changed',
   'stylePacks.changed',
+  'styleFolders.changed',
   'projects.changed',
   ...MEDIA_IPC_EVENTS,
 ] as const satisfies readonly IpcEventName[];
