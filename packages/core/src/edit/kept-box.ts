@@ -8,6 +8,7 @@
  */
 
 import { KEPT_BOX_KEY } from '../styles/kept-options.ts';
+import { MAX_OPTIONS } from '../styles/option-schema.ts';
 import type { OptionValue, OptionValues } from '../styles/option-schema.ts';
 import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 
@@ -53,13 +54,17 @@ export function keptBoxOf(options: OptionValues): KeptBox | undefined {
   }
 }
 
-/** `options` with the box `kept` kept in them, or without one when it is null. */
+/**
+ * `options` with the box `kept` kept in them, or without one when it is null or when a style with
+ * the most options there may be leaves no place for it (the stored form holds no more).
+ */
 export function withKeptBox(
   options: OptionValues,
   kept: KeptBox | null,
 ): Record<string, OptionValue> {
   const rest = Object.fromEntries(Object.entries(options).filter(([key]) => key !== KEPT_BOX_KEY));
-  return kept === null ? rest : { ...rest, [KEPT_BOX_KEY]: JSON.stringify(kept) };
+  if (kept === null || Object.keys(rest).length >= MAX_OPTIONS) return rest;
+  return { ...rest, [KEPT_BOX_KEY]: JSON.stringify(kept) };
 }
 
 /** Whether two boxes are the same (a clip without a box of its own is null). */

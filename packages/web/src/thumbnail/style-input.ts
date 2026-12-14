@@ -10,12 +10,14 @@ import {
   baseThemeOf,
   defaultOptions,
   keepingBoardData,
+  keptOf,
   resolveOptions,
   switchThumbnailStyle,
   themeItemsUsedByThumbnail,
   withBuiltinTheme,
   withThemeItem,
   withThemeItemReset,
+  withOption,
   withThemeReset,
 } from '@ord/core';
 import type {
@@ -189,8 +191,15 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     onInstalled: (pack) => switchStyle(pack.manifest.id),
     onOption: (key, value) => {
       const now = drawn();
-      if (now !== null)
-        withOptions(now.style, { ...now.options, [key]: value }, 'Option of Thumbnail');
+      if (now === null) return;
+      // The options it is drawn with are only the style's own: what the design keeps for other
+      // versions of the style goes along, unless it is drawn in another style altogether.
+      const design = host.committed();
+      const held =
+        now.style.id === design.styleId
+          ? { ...keptOf(design.options), ...now.options }
+          : now.options;
+      withOptions(now.style, withOption(held, key, value), 'Option of Thumbnail');
     },
     onReset: () => {
       const now = drawn();

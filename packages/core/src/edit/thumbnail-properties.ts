@@ -4,6 +4,7 @@
  * so a new style or option is covered without touching this module.
  */
 
+import { withOption } from '../styles/kept-options.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_THEME_IDS } from '../theme/theme.ts';
@@ -110,7 +111,7 @@ export function thumbnailProperties(styles: StyleRegistry): ThumbnailProperty[] 
       },
       edit: (design, value) => ({
         ...design,
-        options: { ...design.options, [key]: value as OptionValue },
+        options: withOption(design.options, key, value as OptionValue),
       }),
     })),
   ];

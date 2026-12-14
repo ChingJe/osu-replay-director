@@ -6,7 +6,7 @@
  */
 
 import { isKeptKey, keptKeyOf, keptValueOf } from '../styles/kept-options.ts';
-import { acceptsValue } from '../styles/option-schema.ts';
+import { MAX_OPTIONS, acceptsValue } from '../styles/option-schema.ts';
 import type {
   OptionSchema,
   OptionSpec,
@@ -14,9 +14,6 @@ import type {
   OptionValues,
 } from '../styles/option-schema.ts';
 import { isBoardDataKey } from '../widgets/board-query.ts';
-
-/** Most option values a clip may keep (the stored form allows no more, see `checkOptionShape`); one place is left for the box kept beside them. */
-const MAX_KEPT_OPTIONS = 32;
 
 /** Whether `a` and `b` are the same option value. */
 function sameValue(a: OptionValue, b: OptionValue): boolean {
@@ -92,7 +89,8 @@ export function carryOptions(
     if (to.some((spec) => spec.key === base)) continue;
     kept[key] = value;
   }
-  let room = MAX_KEPT_OPTIONS - 1 - to.length;
+  // The stored form holds no more than `MAX_OPTIONS`; one place is left for the box kept beside them.
+  let room = MAX_OPTIONS - 1 - to.length;
   for (const [key, value] of Object.entries(kept)) {
     if (room <= 0) break;
     result[key] = value;

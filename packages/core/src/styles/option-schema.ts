@@ -20,7 +20,7 @@ import { isKeptKey } from './kept-options.ts';
 /** An option's key: what values are stored under. */
 export const OPTION_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/;
 /** Most options a style may have, and a stored set of values may hold. */
-const MAX_OPTIONS = 32;
+export const MAX_OPTIONS = 32;
 /** Longest text or template option value, characters (a YouTube description fits). */
 const MAX_OPTION_TEXT = 10_000;
 

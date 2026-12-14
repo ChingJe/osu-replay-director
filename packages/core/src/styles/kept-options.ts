@@ -34,6 +34,26 @@ export function keptValueOf(values: OptionValues, key: string): OptionValue | un
   return at !== null && Object.hasOwn(values, at) ? values[at] : undefined;
 }
 
+/**
+ * `values` with the option `key` set to `value` by the person: what was kept for that option
+ * earlier is not theirs any more. What is kept for the others stays.
+ */
+export function withOption(
+  values: OptionValues,
+  key: string,
+  value: OptionValue,
+): Record<string, OptionValue> {
+  const made = { ...values, [key]: value };
+  const at = keptKeyOf(key);
+  if (at !== null && at !== key) delete made[at];
+  return made;
+}
+
+/** Only what `values` keeps under reserved keys. */
+export function keptOf(values: OptionValues): Record<string, OptionValue> {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => isKeptKey(key)));
+}
+
 /** `values` without the reserved keys (what is compared, saved in a layout preset or shown). */
 export function withoutKept<T>(values: Readonly<Record<string, T>>): Record<string, T> {
   return Object.fromEntries(Object.entries(values).filter(([key]) => !isKeptKey(key)));
