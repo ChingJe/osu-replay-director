@@ -10,7 +10,7 @@
 // while the folder is edited; then, for good: Install…, Open style folder… (also a folder that
 // cannot be opened), Stop watching with the keyboard, and a folder edited while the program was
 // closed that is followed when it is opened again.
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
