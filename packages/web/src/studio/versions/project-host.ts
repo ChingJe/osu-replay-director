@@ -66,6 +66,7 @@ import type {
   TimelineOrigin,
 } from '../../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
+import { EditInProgress } from './edit-in-progress.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StyleLinks } from '../../project/style-links.ts';
@@ -150,12 +151,6 @@ export interface LoadStart {
 
 /** Gives a new project the look of the layout preset it starts from (see `startNewProject`). */
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
-
-/** Whether two projects hold the very same parts (a project made again from the same parts is not another). */
-function sameFields(a: StudioProject, b: StudioProject): boolean {
-  const keys = Object.keys(a) as (keyof StudioProject)[];
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
-}
 
 export class ProjectHost {
   /** The play the project is made for. */
@@ -592,21 +587,19 @@ export class ProjectHost {
         playerBackgroundDim(),
       );
       const state = new StudioState(project, edit);
-      let written = state.committed;
-      let drafted = false;
+      const progress = new EditInProgress(state.committed);
       state.subscribe((change) => {
         this.noteShown(state);
-        if (state.dragging || this.fitting) {
-          drafted ||= state.dragging;
-          return;
-        }
         // Taking back an edit in progress (Esc, a dialog's Cancel) changes no project: nothing is written.
-        const taken = drafted && sameFields(state.committed, written);
-        drafted = false;
-        written = state.committed;
+        const settled = progress.settle(
+          state.committed,
+          state.dragging || this.fitting,
+          state.dragging,
+        );
+        if (settled === 'busy') return;
         // A measure of the loudness is kept with a project that has a file; one that has none (a play
         // nobody edited) gets it with its first write, which takes the project as it is.
-        if (change === 'project' && !taken) this.write(state, false);
+        if (change === 'project' && settled === 'changed') this.write(state, false);
         // A measure is no edit: the file takes it, and keeps the time of the last edit.
         else if (change === 'stored') {
           if (this.ident.hasFile) this.write(state, true);
