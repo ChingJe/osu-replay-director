@@ -154,7 +154,7 @@ export function projectMediaAvailable(item: ProjectMedia, facts: Readonly<PlayFa
     return (
       facts.storyboard?.back === true ||
       facts.storyboard?.front === true ||
-      playedSamples(facts.storyboard).length > 0
+      playedSamples(facts.storyboard, facts.storyboardFailing).length > 0
     );
   }
   return item !== 'failure' || facts.play.failTime !== null;
@@ -394,7 +394,7 @@ export function projectMediaClips(
       if (facts.storyboard?.front === true) video.push(part('front'));
       // The sounds keep time with the pictures.
       const audio: NewClip[] =
-        playedSamples(facts.storyboard).length > 0
+        playedSamples(facts.storyboard, facts.storyboardFailing).length > 0
           ? [storyboardAudioClip(at, duration, inPoint, heardSkin(timeline, at, seed.look.skinId))]
           : [];
       return { video, audio };

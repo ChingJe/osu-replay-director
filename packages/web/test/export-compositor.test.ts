@@ -104,11 +104,16 @@ vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
       this.part = part;
       this.display = { name: part === 'front' ? 'storyboard front' : 'storyboard' };
     }
-    update(time: number) {
-      hoisted.calls.push({ op: 'storyboardUpdate', time, part: this.part });
+    update(time: number, _frame: unknown, _shown: unknown, _dim: unknown, passing: boolean) {
+      hoisted.calls.push({
+        op: 'storyboardUpdate',
+        time,
+        part: this.part,
+        ...(passing ? {} : { failing: true }),
+      });
     }
-    picturesAt(time: number, into: Set<string>) {
-      into.add(`${this.part}@${time}`);
+    picturesAt(time: number, into: Set<string>, passing: boolean) {
+      into.add(`${this.part}@${time}${passing ? '' : ' failing'}`);
     }
     destroy() {}
   },
@@ -682,6 +687,33 @@ describe('the storyboard', () => {
       { op: 'storyboardUpdate', time: 5000, part: 'back' },
       { op: 'storyboardUpdate', time: 6000, part: 'front' },
     ]);
+  });
+
+  it("draws and loads the storyboard in the play's state at the layer's time", () => {
+    const rigged = rig({
+      storyboard: source(false),
+      facts: {
+        play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
+        storyboardFailing: [{ start: 5500, end: 6500 }],
+      } as unknown as CompositorInput['facts'],
+    });
+    frame(
+      rigged,
+      planOf(
+        storyboardLayer({ track: 0 }),
+        storyboardLayer({ clipId: 'front', track: 1, part: 'front', time: 6000 }),
+      ),
+    );
+    expect(callsOf('storyboardUpdate')).toEqual([
+      { op: 'storyboardUpdate', time: 5000, part: 'back' },
+      { op: 'storyboardUpdate', time: 6000, part: 'front', failing: true },
+    ]);
+    const pictures = new Set<string>();
+    rigged.compositor.storyboardPictures(
+      [storyboardLayer() as ClipLayer, storyboardLayer({ part: 'front', time: 6000 }) as ClipLayer],
+      pictures,
+    );
+    expect([...pictures]).toEqual(['back@5000', 'front@6000 failing']);
   });
 
   it('asks each part for the pictures of its own layers', () => {
