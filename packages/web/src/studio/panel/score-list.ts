@@ -155,6 +155,7 @@ export interface ScoreListKind<R, V extends ListView<R>> {
     field: ListField<R>,
     targets: readonly Target<R, V>[],
     change: ListChange,
+    each: ListChangeEach,
     off: boolean,
   ): { control: HTMLElement; below: HTMLElement | null };
   /** The button that selects the scores of one name, when the list has it. */
@@ -174,6 +175,11 @@ export interface Target<R, V extends ListView<R>> {
 
 /** Writes a change to every selected score: what to set, and which fields to put back. */
 export type ListChange = (set: Record<string, unknown> | null, reset: readonly string[]) => void;
+
+/** Writes a value of its own to each score named (by its place among the selected scores): what to set. */
+export type ListChangeEach = (
+  sets: readonly { readonly target: number; readonly set: Record<string, unknown> }[],
+) => void;
 
 /** The scores of the clips `views`, each once, in the order they are first listed. */
 export function unionRows<R, V extends ListView<R>>(views: readonly V[]): UnionRow<R, V>[] {

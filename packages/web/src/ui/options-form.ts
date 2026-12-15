@@ -99,6 +99,8 @@ export function rangeControl(config: {
   readonly scale?: number;
   /** More attributes of the slider (for tests). */
   readonly attrs?: Readonly<Record<string, string>>;
+  /** The values differ across the targets: the number field is empty and says `Mixed`; the slider rests at `value`. */
+  readonly mixed?: boolean;
   live?(value: number): void;
   commit(value: number): void;
 }): HTMLElement {
@@ -127,7 +129,7 @@ export function rangeControl(config: {
   // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
   const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
   const field = numberField({
-    value: config.value * scale,
+    value: config.mixed === true ? null : config.value * scale,
     name: config.name,
     step: step * scale,
     ...(config.unit === undefined ? {} : { unit: config.unit }),
@@ -146,6 +148,7 @@ export function rangeControl(config: {
     },
     onCommit: (next) => config.commit(onStep(next / scale, min, max, step)),
   });
+  if (config.mixed === true) field.querySelector('input')!.placeholder = 'Mixed';
   return el('div', { class: 'studio-slider' }, [slider, field]);
 }
 

@@ -23,7 +23,7 @@ import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import type { NumberKind } from '../../ui/player-numbers.ts';
 import type { BoardView } from './board-rows.ts';
-import type { ListChange, ListField, ScoreListKind, Target } from './score-list.ts';
+import type { ListChange, ListChangeEach, ListField, ScoreListKind, Target } from './score-list.ts';
 import { NO_MODS_TEXT, groupedNumber, parseMods, percentNumber } from './row-field-rules.ts';
 
 /** How a field of a row is typed as text, before it is told whether it is a number. */
@@ -98,17 +98,18 @@ function pictureField(
   _field: ListField<LeaderboardRow>,
   targets: readonly Target<LeaderboardRow, BoardView>[],
   change: ListChange,
+  each: ListChangeEach,
   off: boolean,
 ): { control: HTMLElement; below: HTMLElement | null } {
   // The picture the row shows of its own: the one typed, else the one a row was added with.
-  const shown = targets.map((target) => target.entry.row.typed?.avatar);
-  const mixed = shown.some((value) => JSON.stringify(value) !== JSON.stringify(shown[0]));
-  const own = shown[0] as FramedPicture | undefined;
   const built = pictureControl({
     field: 'avatar',
-    value: mixed ? 'mixed' : own,
+    targets: targets.map((target) => ({
+      picture: target.entry.row.typed?.avatar as FramedPicture | undefined,
+    })),
+    noun: 'rows',
     files: ctx.files,
-    framing: targets.length === 1 && !off,
+    framing: !off,
     // Rows of the user's own and the library's replays have no picture of the website.
     dataLabel: targets.every(
       (target) => target.entry.origin === 'added' || target.entry.origin === 'local',
@@ -118,9 +119,8 @@ function pictureField(
     toast: (message) => ctx.state.say(message),
     choose: (asset) => change({ avatar: { asset, frame: { x: 0, y: 0, scale: 1 } } }, []),
     none: () => change({ avatar: { asset: null, frame: { x: 0, y: 0, scale: 1 } } }, []),
-    frame: (frame) => {
-      if (own?.asset != null) change({ avatar: { asset: own.asset, frame } }, []);
-    },
+    frames: (writes) =>
+      each(writes.map(({ target, picture }) => ({ target, set: { avatar: picture } }))),
   });
   return { control: built.control, below: built.framing };
 }

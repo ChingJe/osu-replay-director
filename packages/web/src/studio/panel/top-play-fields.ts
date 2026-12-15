@@ -32,7 +32,14 @@ import {
   parseMods,
   percentNumber,
 } from './row-field-rules.ts';
-import type { ListChange, ListField, ListView, ScoreListKind, Target } from './score-list.ts';
+import type {
+  ListChange,
+  ListChangeEach,
+  ListField,
+  ListView,
+  ScoreListKind,
+  Target,
+} from './score-list.ts';
 
 /** One results card of the selection and the best scores it lists. */
 export interface TopPlaysView extends ListView<ShownTopPlay> {
@@ -135,28 +142,31 @@ function coverField(
   _field: ListField<ShownTopPlay>,
   targets: readonly Target<ShownTopPlay, TopPlaysView>[],
   change: ListChange,
+  each: ListChangeEach,
   off: boolean,
 ): { control: HTMLElement; below: HTMLElement | null } {
-  const shown = targets.map((target) => target.entry.row.cover);
-  const mixed = shown.some((value) => JSON.stringify(value) !== JSON.stringify(shown[0]));
-  const own = shown[0];
   const built = pictureControl({
     field: 'cover',
-    frameSize:
-      own?.asset == null
-        ? COVER_FRAME
-        : (drawnFrameOf(targets[0]!.view.clip, own.asset.sha256) ?? COVER_FRAME),
-    value: mixed ? 'mixed' : own,
+    targets: targets.map((target) => {
+      const own = target.entry.row.cover;
+      return {
+        picture: own,
+        frameSize:
+          own?.asset == null
+            ? COVER_FRAME
+            : (drawnFrameOf(target.view.clip, own.asset.sha256) ?? COVER_FRAME),
+      };
+    }),
+    noun: 'scores',
     files: ctx.files,
-    framing: targets.length === 1 && !off,
+    framing: !off,
     // A score of the user's own has no cover of the website.
     dataLabel: targets.every((target) => target.entry.origin === 'added') ? 'None' : 'Website',
     toast: (message) => ctx.state.say(message),
     choose: (asset) => change({ cover: { asset, frame: { x: 0, y: 0, scale: 1 } } }, []),
     none: () => change({ cover: { asset: null, frame: { x: 0, y: 0, scale: 1 } } }, []),
-    frame: (frame) => {
-      if (own?.asset != null) change({ cover: { asset: own.asset, frame } }, []);
-    },
+    frames: (writes) =>
+      each(writes.map(({ target, picture }) => ({ target, set: { cover: picture } }))),
   });
   return { control: built.control, below: built.framing };
 }
