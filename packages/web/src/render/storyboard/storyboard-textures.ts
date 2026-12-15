@@ -2,7 +2,7 @@
  * The pictures of a storyboard as textures: loaded when a frame needs them, kept while they may
  * be needed again and let go of, the least recently used first, when they are over their budget
  * (half of the studio's memory limit). The pictures a frame shows are never let go of: when those
- * alone are over the budget the frame cannot be drawn, and that is told, not worked around (a
+ * alone are over the budget the frame cannot be drawn, and that is told, not bypassed (a
  * picture left out would make the video differ from the storyboard). What is held is reported to
  * `mediaMemory`, so that the caches of decoded frames take their budgets from what is left.
  */

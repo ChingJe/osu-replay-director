@@ -166,7 +166,7 @@ describe('stable backgrounds after a scan', () => {
     const result = await scan();
     await refine(result);
     expect(backgrounds(result)['alpha.osu']).toBe('bg.jpg');
-    // Gone: no background for now, and not cached, so that the next scan reads it again.
+    // Gone: no background, and not cached, so that the next scan reads it again.
     expect(backgrounds(result)['beta easy.osu']).toBeNull();
     expect((await readBackgroundCache(cacheDir)).has(install.md5.betaEasy)).toBe(false);
     await rename(path.join(betaFolder, 'moved.osu'), path.join(betaFolder, 'beta easy.osu'));

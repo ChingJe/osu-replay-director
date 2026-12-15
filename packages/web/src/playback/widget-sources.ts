@@ -324,9 +324,9 @@ export class WidgetFeed {
   }
 
   /**
-   * What the website told of the play, once settled, with the pictures as they are kept now:
+   * What the website told of the play, once settled, with the pictures as they are kept at present:
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
-   * made of it names pictures that are there. With `queries` (the boards the layout asks for now)
+   * made of it names pictures that are there. With `queries` (the boards the layout currently asks for)
    * the boards are the ones those queries name: it waits for a load that is running and loads
    * what is missing. The pictures of boards loaded later come after their scores on the screen,
    * but are waited for here: a job names every picture.

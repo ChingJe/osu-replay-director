@@ -498,7 +498,7 @@ export class ProjectHost {
   }
 
   /**
-   * The boards of the website the project's video and thumbnail ask for now: one for each clip that
+   * The boards of the website the project's video and thumbnail currently ask for: one for each clip that
    * shows the play's place (its own Data) and one for the thumbnail, each once.
    */
   get boardQueries(): BoardQuery[] {

@@ -640,7 +640,7 @@ describe('the loudness reading', () => {
     slow.reject(new Error('the file is gone'));
     await expect(refresh).rejects.toThrow('the file is gone');
     expect(status.reading).toEqual({ state: 'none' });
-    // What the worker finds later, and a refresh asked for now, do not touch it either.
+    // What the worker finds later, and a refresh asked after that, do not touch it either.
     heard.report({ integratedLufs: -20, samplePeak: 0.1 });
     await mix.refreshLoudness();
     await mix.analyze();

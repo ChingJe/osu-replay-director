@@ -61,7 +61,7 @@ export function exposePlaybackHook(
   gains: () => { master: number; music: number; effects: number },
   elements: () => readonly DrawnPart[],
   framesDrawn: () => number,
-  /** The boards the video asks for now: the first is the one the hook reports as `leaderboard`. */
+  /** The boards the video currently asks for: the first is the one the hook reports as `leaderboard`. */
   boards: () => readonly Readonly<BoardQuery>[],
   signal: AbortSignal,
 ): void {

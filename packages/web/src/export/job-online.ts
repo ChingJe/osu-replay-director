@@ -199,7 +199,7 @@ export interface PreviewWait {
 
 /**
  * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
- * answers and the pictures) and its boards are the ones the clips ask for now (a load that
+ * answers and the pictures) and its boards are the ones the clips currently ask for (a load that
  * is still running is waited for, and one is made for a board not loaded yet), at most
  * `waitMs`; `'loading'` when it has not by then, so that no
  * job is made of less than the preview shows. Nothing without a feed (a play the website is not

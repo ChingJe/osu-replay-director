@@ -148,7 +148,7 @@ export function fadeFollowers(
  * Whose fades follow a clip's. `partner`: the clip is in a link whose fades are linked, and some
  * other member (see `fadeFollowers`) starts and ends together with it (within half a frame):
  * setting the clip's fade sets that member's (the `clips`). `apart`: the link's fades are linked
- * but no such member covers the same time, so the clip's fades are its own for now. Null: the clip
+ * but no such member covers the same time, so the clip's fades are its own until a member covers the same time. Null: the clip
  * is in no link, or its link's fades are not linked, or no member of the link can follow it.
  */
 export type FadeLink = { kind: 'partner' | 'apart'; clips: string[]; link: string };
