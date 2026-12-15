@@ -246,15 +246,13 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
   });
   return el('div', { class: `player-framing${wide ? ' player-framing--wide' : ''}` }, [
     view,
-    el('div', { class: 'player-framing__ctl' }, [
-      el(
-        'div',
-        { class: 'player-framing__axes' },
-        axes.map(({ cell }) => cell),
-      ),
-      el('label', { class: 'player-framing__scale' }, [el('span', { text: 'Scale' }), scale]),
-      el('div', { class: 'player-framing__foot' }, [reset, of]),
-    ]),
+    el(
+      'div',
+      { class: 'player-framing__axes' },
+      axes.map(({ cell }) => cell),
+    ),
+    el('label', { class: 'player-framing__scale' }, [el('span', { text: 'Scale' }), scale]),
+    el('div', { class: 'player-framing__foot' }, [reset, of]),
   ]);
 }
 

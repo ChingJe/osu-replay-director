@@ -78,20 +78,18 @@
   grid-template-columns: minmax(0, 1fr);
   margin-left: var(--space-1-5);
 }
-.player-framing__ctl {
+/* X over Y beside the preview (side by side when the preview has the row to itself), the Scale slider and Reset under them. */
+.player-framing__axes {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
-/* X and Y side by side: a label and a number field each. */
-.player-framing__axes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
+.player-framing--wide .player-framing__axes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .player-framing__axis {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 12px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-1);
   color: var(--color-text-3);
@@ -104,6 +102,7 @@
   pointer-events: none;
 }
 .player-framing__foot {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -116,6 +115,7 @@
   white-space: nowrap;
 }
 .player-framing__scale {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;

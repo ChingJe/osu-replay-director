@@ -524,6 +524,7 @@ describeWithFfmpeg('the player values of a clip', () => {
       await page.mouse.down();
       // Along the frame only: the picture follows the pointer to the right, so x goes down.
       await page.mouse.move(centre.x + box.width / 4, centre.y, { steps: 6 });
+      await saveShot(page, 'player-framing-monitor-drag');
       await page.mouse.up();
       const moved = await untilValue(
         () => framingOf(first),
