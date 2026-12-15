@@ -21,7 +21,15 @@ import {
   shownTopPlays,
   topPlayEntries,
 } from '@ord/core';
-import type { AddedRow, BoardQuery, OsuScore, RowId } from '@ord/core';
+import type {
+  AddedRow,
+  BoardQuery,
+  FramedPicture,
+  OsuScore,
+  RowEdit,
+  RowId,
+  TopPlayEdit,
+} from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
@@ -44,6 +52,12 @@ vi.mock('../src/ui/toast.ts', async (original) => ({
     shown.push(message);
     return { dismiss: () => {} };
   },
+}));
+
+vi.mock('../src/assets/picture-size.ts', () => ({ pictureSizeOf: () => ({ w: 400, h: 200 }) }));
+vi.mock('../src/ui/options-form.ts', async (original) => ({
+  ...(await original<typeof import('../src/ui/options-form.ts')>()),
+  rangeControl: () => document.createElement('div'),
 }));
 
 const OFF_TIP = 'This clip’s style does not draw it.';
@@ -709,13 +723,13 @@ describe('the fields of a best score of a results card', () => {
     const day = new Date(first.source.endedAt!).toISOString().slice(0, 10);
     expect(date.querySelector('input')!.getAttribute('placeholder')).toBe(day);
     type(date, '2020-02-29');
-    expect(cardOf(state, cards[0]).topPlays?.edits[first.id]).toEqual({
+    expect(cardOf(state, cards[0]).topPlays?.edits[first!.id]).toEqual({
       date: Date.UTC(2020, 1, 29),
     });
     // Not a day of the calendar, or outside what a date may be: nothing is written.
     for (const text of ['2021-02-29', 'yesterday', '1999-01-01', '2100-01-01']) {
       type(fieldOf(topSection(state, [cards[0]], [first.id]).lines, 'date'), text);
-      expect(cardOf(state, cards[0]).topPlays?.edits[first.id]?.date, text).toBe(
+      expect(cardOf(state, cards[0]).topPlays?.edits[first!.id]?.date, text).toBe(
         Date.UTC(2020, 1, 29),
       );
     }
@@ -741,7 +755,7 @@ describe('the fields of a best score of a results card', () => {
     const { lines } = topSection(state, [cards[0]], [first.id]);
     expect(fieldOf(lines, 'cover').querySelector('[data-asset-pick="cover"]')).not.toBeNull();
     pick(fieldOf(lines, 'grade'), 'D');
-    expect(cardOf(state, cards[0]).topPlays?.edits[first.id]).toEqual({ grade: 'D' });
+    expect(cardOf(state, cards[0]).topPlays?.edits[first!.id]).toEqual({ grade: 'D' });
   });
 
   it('adds a score with the values of this play with the plus button, under one id in every card selected', () => {
@@ -811,7 +825,7 @@ describe('the fields of a best score of a results card', () => {
     );
     type(fieldOf(lines, 'combo'), '1,412x');
     type(fieldOf(lines, 'accuracy'), '98.12%');
-    expect(cardOf(state, cards[0]).topPlays?.edits[first.id]).toEqual({
+    expect(cardOf(state, cards[0]).topPlays?.edits[first!.id]).toEqual({
       combo: 1412,
       accuracy: 0.9812,
     });
@@ -824,10 +838,72 @@ describe('the fields of a best score of a results card', () => {
     type(fieldOf(lines, 'title'), 'Typed beatmap');
     type(fieldOf(lines, 'date'), '2015-06-01');
     one(lines, '[data-studio="top-plays-add"]').click();
-    expect(cardOf(state, cards[0]).topPlays?.edits[first.id]).toEqual({
+    expect(cardOf(state, cards[0]).topPlays?.edits[first!.id]).toEqual({
       title: 'Typed beatmap',
       date: Date.UTC(2015, 5, 1),
     });
     expect(JSON.stringify(cardOf(state, cards[1]))).toBe(before);
+  });
+});
+
+describe('the framing of the pictures of several rows selected together', () => {
+  const [first, second] = topPlayEntries(SAMPLE_SCENE_DATA);
+  const picture = (letter: string, scale: number): FramedPicture => ({
+    asset: { sha256: letter.repeat(64), type: 'png', name: `${letter}.png` },
+    frame: { x: 0.5, y: -0.5, scale },
+  });
+  const RESET_FRAME = { x: 0, y: 0, scale: 1 };
+
+  it('writes Reset framing of the avatars to each row, keeping the other values of each, as one step', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.avatar');
+    const set = (row: RowId, values: RowEdit): void => {
+      expect(
+        state.edit({ op: 'setRows', changes: [{ clip: boards[0], row, set: values }] }).ok,
+      ).toBe(true);
+    };
+    set('s:1', { avatar: picture('a', 2), grade: 'B' });
+    set('s:2', { avatar: picture('b', 3), name: 'Typed' });
+    const { lines } = rowsSection(state, [boards[0]], ['s:1', 's:2', 's:3']);
+    const before = structuredClone(boardOf(state, boards[0]).rows);
+    one(lines, '[data-studio="player-reframe-avatar"]').click();
+    const { edits } = boardOf(state, boards[0]).rows!;
+    expect(edits['s:1']).toEqual({
+      avatar: { ...picture('a', 1), frame: RESET_FRAME },
+      grade: 'B',
+    });
+    expect(edits['s:2']).toEqual({
+      avatar: { ...picture('b', 1), frame: RESET_FRAME },
+      name: 'Typed',
+    });
+    // The third row has no picture of its own: it is left as it was.
+    expect(edits['s:3']).toBeUndefined();
+    state.undo();
+    expect(boardOf(state, boards[0]).rows).toEqual(before);
+  });
+
+  it('writes Reset framing of the covers to each score, keeping the other values of each, as one step', () => {
+    const { state, cards } = studio();
+    const edit = (row: RowId, values: TopPlayEdit): void => {
+      expect(
+        state.edit({ op: 'setTopPlays', changes: [{ clip: cards[0], row, set: values }] }).ok,
+      ).toBe(true);
+    };
+    edit(first!.id, { cover: picture('a', 2), grade: 'D' });
+    edit(second!.id, { cover: picture('b', 3), title: 'Typed' });
+    const { lines } = topSection(state, [cards[0]], [first!.id, second!.id]);
+    const before = structuredClone(cardOf(state, cards[0]).topPlays);
+    one(lines, '[data-studio="player-reframe-cover"]').click();
+    const { edits } = cardOf(state, cards[0]).topPlays!;
+    expect(edits[first!.id]).toEqual({
+      cover: { ...picture('a', 1), frame: RESET_FRAME },
+      grade: 'D',
+    });
+    expect(edits[second!.id]).toEqual({
+      cover: { ...picture('b', 1), frame: RESET_FRAME },
+      title: 'Typed',
+    });
+    state.undo();
+    expect(cardOf(state, cards[0]).topPlays).toEqual(before);
   });
 });

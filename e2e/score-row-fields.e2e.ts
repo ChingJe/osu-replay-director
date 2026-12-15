@@ -348,6 +348,55 @@ describe('the fields of a best score of a results card clip', () => {
     await untilValue(monitorHash, (hash) => hash === plain, { timeoutMs: 30_000 });
   });
 
+  it('frames the covers of two scores selected together: one number into both, the other values kept', async () => {
+    const coverOf = async (row: string) => (await topPlaysOf())?.edits[row]?.cover?.frame;
+    const field = (part: 'x' | 'y' | 'scale') =>
+      `${TOP_FIELD('cover')} [data-field="player-${part}-cover"]`;
+    const typeInto = async (selector: string, text: string): Promise<void> => {
+      await page.fill(selector, text);
+      await page.locator(selector).blur();
+    };
+    await page.click(`${TOP} [data-row="s:9000"] .studio-rows__name`);
+    await page
+      .locator(`${TOP} [data-row="s:9001"] .studio-rows__name`)
+      .click({ modifiers: ['Control'] });
+    await waitForInspector(page);
+    await answerImportDialog(launched.app, [picture]);
+    await page.click(`${TOP_FIELD('cover')} [data-asset-pick="cover"]`);
+    for (const row of ['s:9000', 's:9001']) {
+      await untilValue(
+        () => coverOf(row),
+        (frame) => frame !== undefined,
+        { timeoutMs: 30_000 },
+      );
+    }
+    // Zoom one of them alone: the two scores now differ in their scale.
+    await page.click(`${TOP} [data-row="s:9001"] .studio-rows__name`);
+    await waitForInspector(page);
+    await typeInto(field('scale'), '200');
+    await untilValue(
+      () => coverOf('s:9001'),
+      (frame) => frame?.scale === 2,
+    );
+    await page.click(`${TOP} [data-row="s:9000"] .studio-rows__name`);
+    await page
+      .locator(`${TOP} [data-row="s:9001"] .studio-rows__name`)
+      .click({ modifiers: ['Control'] });
+    await waitForInspector(page);
+    await page.waitForSelector(field('y'));
+    expect(await page.getAttribute(field('scale'), 'placeholder')).toBe('Mixed');
+    await typeInto(field('y'), '40');
+    await untilValue(
+      () => coverOf('s:9000'),
+      (frame) => frame?.y === 0.4,
+    );
+    expect(await coverOf('s:9000')).toEqual({ x: 0, y: 0.4, scale: 1 });
+    expect(await coverOf('s:9001')).toEqual({ x: 0, y: 0.4, scale: 2 });
+    await saveShot(page, 'score-row-cover-two-scores');
+    await page.click(`${INSPECTOR} [data-studio="top-plays-reset-cover"]`);
+    await untilValue(topPlaysOf, (own) => own === undefined);
+  });
+
   it('is judged for each card alone: a card whose style draws the difficulty types it, the other’s stays greyed and its picture the same', async () => {
     await page.keyboard.press('Control+KeyK');
     const split = await savedWhen(
