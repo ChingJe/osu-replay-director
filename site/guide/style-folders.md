@@ -72,6 +72,9 @@ counter, for example, it stays where you put it and the line says `Combo: positi
 - **Apply folder changes** takes the folder's values and gives up yours. Ctrl+Z brings yours back.
 - **Save to layout preset** writes your values into the folder's `layout.json`.
 
+A value you set that is exactly what the version applied before gives is taken as not changed, so it
+follows the new version.
+
 When the folder gets a new element, the project gets a track for it. A track you delete does not come
 back unless you choose **Apply folder changes**.
 

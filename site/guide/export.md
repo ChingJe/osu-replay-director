@@ -84,13 +84,13 @@ Then choose **Search again** on the row: it looks once more, so you do not have 
 
 With ffmpeg, each frame is drawn, read back from the graphics card and handed to ffmpeg, which
 answers when it has taken it. **Settings → Performance → Frames in flight to ffmpeg** sets how many
-frames may be on that way at once: 1 to 16, 3 to start with. Each takes about 3 MB at 1080p (12 MB at
+frames may be on that way at once: 1, 2, 3, 4, 6, 8, 12 or 16, with 3 to start with. Each takes about 3 MB at 1080p (12 MB at
 4K). Encoding is usually the slowest part, so more frames in flight rarely make an export faster;
 fewer save a little memory, and more may help a fast hardware encoder that seems to wait for frames.
 ffmpeg gets the same frames in the same order at any number.
 
 **Settings → Performance → ffmpeg threads** sets how many threads ffmpeg encodes with: Automatic (the
-default) or 1 to 16. Most of ffmpeg's own memory comes with its automatic thread count, so fewer threads
+default), 1, 2, 4, 6, 8, 12 or 16. Most of ffmpeg's own memory comes with its automatic thread count, so fewer threads
 use less memory and encode slower (with x264 at 1080p60 on a 20-thread computer, 8 threads took about
 half the memory and a little longer, 2 threads about 40% of the memory and twice as long).
 

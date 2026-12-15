@@ -259,7 +259,7 @@ order you chose. The player's place is its position among them. A new leaderboar
 website gives no PP on beatmaps that are not ranked or approved (loved and qualified ones): a
 leaderboard of such a beatmap is ranked by score whatever you choose, and so is one for a play
 whose own PP cannot be worked out (the PP calculation is unavailable or failed); the footer says
-**Sorted by score** then. A project or a layout preset saved by an earlier version opens with its
+**sorted by score** then (written in capital letters in a look that writes its labels so). A project or a layout preset saved by an earlier version opens with its
 leaderboards, cards and thumbnail ranking the way the project's first leaderboard did, each now
 keeping its own settings. A new text with `{rank}` takes the place by PP, among all scores, from its
 own Data: it is filled in when the text is made, so writing `{rank}` later does not follow a
