@@ -6,6 +6,7 @@ import { EDIT_LIMITS } from '@ord/core/edit';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
 import { until } from '../../../test-support/timing.ts';
+import { DRAFT_RETRY_MS } from '../src/project/style-link-apply.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { settle } from './style-folder-fixtures.ts';
@@ -17,7 +18,7 @@ import {
   studioState,
 } from './look-links-fixtures.ts';
 
-const broken = vi.hoisted(() => ({ registry: false, drafts: false }));
+const broken = vi.hoisted(() => ({ registry: false, drafts: false, missing: false }));
 
 // The registry the merge reads styles from, which can lose a style (a pack uninstalled).
 vi.mock('../src/project/style-swap.ts', async (original) => {
@@ -46,7 +47,11 @@ vi.mock('../src/project/style-link-pictures.ts', async (original) => {
   return {
     ...real,
     prepareDrafts: (...args: Parameters<typeof real.prepareDrafts>) =>
-      broken.drafts ? Promise.reject(new Error('a font failed')) : real.prepareDrafts(...args),
+      broken.drafts
+        ? Promise.reject(new Error('a font failed'))
+        : broken.missing
+          ? Promise.resolve(false)
+          : real.prepareDrafts(...args),
   };
 });
 
@@ -62,8 +67,32 @@ const spec = (change: (copy: VersionSpec) => void = () => {}): VersionSpec => {
   return copy;
 };
 
+/** The tries the follower asks to be made later, to be run by the test. */
+function clock() {
+  const waits: { ms: number; run: () => void; cancelled: boolean; ran: boolean }[] = [];
+  return {
+    waits,
+    after: (ms: number, run: () => void) => {
+      const wait = { ms, run, cancelled: false, ran: false };
+      waits.push(wait);
+      return () => {
+        wait.cancelled = true;
+      };
+    },
+    /** Runs the oldest try still waiting. */
+    async fire(): Promise<void> {
+      const wait = waits.find((candidate) => !candidate.cancelled && !candidate.ran);
+      if (wait !== undefined) {
+        wait.ran = true;
+        wait.run();
+      }
+      await settle();
+    },
+  };
+}
+
 /** A folder with its first version applied, a project drawn in it, and a follower that says what it tells the person. */
-async function open() {
+async function open(after?: (ms: number, run: () => void) => () => void) {
   const folder = new LookFolder();
   const v1 = folder.save(spec());
   folder.applied = folder.appliedAs(1);
@@ -74,6 +103,7 @@ async function open() {
     () => 'p1',
     link.port,
     (message) => told.push(message),
+    after,
   );
   links.attach(state);
   links.sync(false);
@@ -93,11 +123,13 @@ beforeEach(() => {
   setInstalledPacks([]);
   broken.registry = false;
   broken.drafts = false;
+  broken.missing = false;
 });
 afterEach(() => {
   setInstalledPacks([]);
   broken.registry = false;
   broken.drafts = false;
+  broken.missing = false;
 });
 
 describe('a version that cannot be put in', () => {
@@ -163,6 +195,50 @@ describe('a version that cannot be put in', () => {
     broken.drafts = false;
     link.emit({ ...folder.state, revision: folder.state.revision + 2 });
     await until(() => accentOf(state) === '#445566', { what: 'the version retried' });
+    links.dispose();
+  });
+});
+
+describe('the drafts of a version that cannot be had', () => {
+  it('are tried for again after a longer wait each time, then the person is told once', async () => {
+    const later = clock();
+    const { folder, link, state, links, told, save } = await open(later.after);
+    broken.missing = true;
+    save('#445566');
+    await settle();
+    expect(later.waits.map((wait) => wait.ms)).toEqual([DRAFT_RETRY_MS[0]]);
+    expect(told).toEqual([]);
+    for (let round = 1; round < DRAFT_RETRY_MS.length; round++) {
+      await later.fire();
+      expect(later.waits.at(-1)!.ms).toBe(DRAFT_RETRY_MS[round]);
+      expect(told).toEqual([]);
+    }
+    // The last try fails: the person is told, and no more tries are asked for.
+    await later.fire();
+    expect(told).toHaveLength(1);
+    expect(later.waits).toHaveLength(DRAFT_RETRY_MS.length);
+    // The state sent again does not start another round, nor tell again.
+    link.emit({ ...folder.state, revision: folder.state.revision + 1 });
+    await settle();
+    expect(later.waits).toHaveLength(DRAFT_RETRY_MS.length);
+    expect(told).toHaveLength(1);
+    expect(accentOf(state)).toBe('#112233');
+    links.dispose();
+  });
+
+  it('are put in by the try that finds them, and nothing is told', async () => {
+    const later = clock();
+    const { state, links, told, save } = await open(later.after);
+    broken.missing = true;
+    save('#445566');
+    await settle();
+    await later.fire();
+    broken.missing = false;
+    await later.fire();
+    await until(() => accentOf(state) === '#445566', { what: 'the version put in' });
+    expect(told).toEqual([]);
+    // No try is left waiting.
+    expect(later.waits.filter((wait) => !wait.cancelled && !wait.ran)).toEqual([]);
     links.dispose();
   });
 });

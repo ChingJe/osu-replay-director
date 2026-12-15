@@ -72,6 +72,12 @@ const ipcStyleLinksPort: StyleLinksPort = {
     ),
 };
 
+/** Runs `run` after `ms` milliseconds of real time; returns what cancels it. */
+function afterMs(ms: number, run: () => void): () => void {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+}
+
 /** Which project the page had open at a moment (see `StyleLinks.here`). */
 export interface ProjectMark {
   readonly away: number;
@@ -130,12 +136,14 @@ export class StyleLinks {
 
   /**
    * `projectId` tells which project the page has open (null for one without a file yet); `tell`
-   * is given what the person is to be told (a message in English).
+   * is given what the person is to be told (a message in English); `after` runs a call later
+   * (the tries to get a version's drafts).
    */
   constructor(
     projectId: () => string | null,
     port: StyleLinksPort = ipcStyleLinksPort,
     tell: (message: string) => void = () => {},
+    after: (ms: number, run: () => void) => () => void = afterMs,
   ) {
     this.projectId = projectId;
     this.port = port;
@@ -148,6 +156,7 @@ export class StyleLinks {
       applied: (link, number, given, parts) => this.markApplied(link, number, given, parts),
       told: (link) => this.last.get(link) ?? null,
       tell: (message) => this.tell(message),
+      after,
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
   }
@@ -250,6 +259,7 @@ export class StyleLinks {
     this.stopState?.();
     this.stopState = null;
     this.listeners.clear();
+    this.applier.forget();
     if (this.state !== null && FOLLOWERS.get(this.state) === this) FOLLOWERS.delete(this.state);
     if (owner === this) {
       owner = null;

@@ -56,7 +56,15 @@ export interface ApplyHost {
   told(link: string): ToldVersion | null;
   /** Tells the person something (a message in English). */
   tell(message: string): void;
+  /** Runs `run` once after `ms` milliseconds; returns what cancels it. */
+  after(ms: number, run: () => void): () => void;
 }
+
+/**
+ * How long to wait before each new try to get the drafts of a version the page could not get
+ * (the main process also sends the state again every few seconds, which tries once more).
+ */
+export const DRAFT_RETRY_MS: readonly number[] = [2000, 6000, 18_000];
 
 /** The swaps that draw each place of `state` in the version it shows; none when it shows none. */
 function swapsOf(state: StyleFolderState): StyleVersionSwap[] {
@@ -75,6 +83,16 @@ interface Done {
   revision: number;
   whose: object;
 }
+
+/** What the person can be told about a link. */
+type Problem = 'failed' | 'limited' | 'drafts';
+
+const MESSAGES: Record<Problem, (name: string) => string> = {
+  failed: (name) =>
+    `The style folder "${name}" could not be put in the project. It is tried again.`,
+  limited: (name) => `The style folder "${name}" has a track that the project has no room for.`,
+  drafts: (name) => `The styles of the style folder "${name}" could not be loaded.`,
+};
 
 /** What the merges of a rewrite found, by link. */
 interface Rewritten {
@@ -109,7 +127,9 @@ export class LinkApplier {
   private readonly applied = new Map<string, Done>();
   private readonly busy = new Set<string>();
   /** The problem the person was told of for each link, until the link is applied again without it. */
-  private readonly reported = new Map<string, 'failed' | 'limited'>();
+  private readonly reported = new Map<string, Problem>();
+  /** The tries made to get the drafts of each link, and what cancels the next one. */
+  private readonly retries = new Map<string, { tries: number; cancel: () => void }>();
   private readonly states: LinkStates;
   private readonly host: ApplyHost;
 
@@ -126,6 +146,11 @@ export class LinkApplier {
   }
 
   forget(link?: string): void {
+    for (const [own, retry] of this.retries) {
+      if (link !== undefined && own !== link) continue;
+      retry.cancel();
+      this.retries.delete(own);
+    }
     if (link === undefined) {
       this.applied.clear();
       this.reported.clear();
@@ -133,6 +158,30 @@ export class LinkApplier {
       this.applied.delete(link);
       this.reported.delete(link);
     }
+  }
+
+  private stopRetrying(link: string): void {
+    this.retries.get(link)?.cancel();
+    this.retries.delete(link);
+  }
+
+  /**
+   * The drafts of the version of `link` could not be had: tries again after a longer wait each
+   * time; when the last try has failed, the person is told once. The state the main process
+   * sends again still tries after that.
+   */
+  private retryLater(link: string): void {
+    const now = this.retries.get(link);
+    const tries = now?.tries ?? 0;
+    now?.cancel();
+    if (tries >= DRAFT_RETRY_MS.length) {
+      // The tries stay counted, so that the states sent again do not start another round.
+      this.retries.set(link, { tries, cancel: () => {} });
+      this.report(link, 'drafts');
+      return;
+    }
+    const cancel = this.host.after(DRAFT_RETRY_MS[tries]!, () => void this.apply(link));
+    this.retries.set(link, { tries: tries + 1, cancel });
   }
 
   /**
@@ -144,15 +193,11 @@ export class LinkApplier {
     this.report(link, 'failed');
   }
 
-  private report(link: string, problem: 'failed' | 'limited'): void {
+  private report(link: string, problem: Problem): void {
     if (this.reported.get(link) === problem) return;
     this.reported.set(link, problem);
     const name = this.states.get(link)?.name ?? 'a style folder';
-    this.host.tell(
-      problem === 'failed'
-        ? `The style folder "${name}" could not be put in the project. It is tried again.`
-        : `The style folder "${name}" has a track that the project has no room for.`,
-    );
+    this.host.tell(MESSAGES[problem](name));
   }
 
   /**
@@ -177,14 +222,20 @@ export class LinkApplier {
           swaps.map((swap) => swap.to),
           this.host.fetch,
         );
-        if (!ready) return;
+        if (!ready) {
+          this.retryLater(link);
+          return;
+        }
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing), and it is tried
         // again when the state comes again.
         const told = this.host.told(link);
         const pending = told !== null && !isEchoed(state.applied, told);
         if (state.kind === 'look' && state.applied !== null && !pending) {
-          if (!(await prepareDrafts(appliedIds(state), this.host.fetch))) return;
+          if (!(await prepareDrafts(appliedIds(state), this.host.fetch))) {
+            this.retryLater(link);
+            return;
+          }
         }
         // A newer state came, or the link or the project went, while the drafts loaded.
         if (
@@ -203,6 +254,7 @@ export class LinkApplier {
         if (failed.has(link)) return;
         if (limited.has(link)) this.report(link, 'limited');
         else this.reported.delete(link);
+        this.stopRetrying(link);
         if (plan !== null && state.applied !== null && this.stillHere(target, whose)) {
           const now = this.applied.get(link)!.given;
           if (this.toTell(state, plan, now)) {
