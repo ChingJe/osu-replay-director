@@ -1,15 +1,13 @@
 /**
  * Every clip is independent: a setting is stored on the clip it belongs to, so editing it on one
- * clip changes no other clip, no thumbnail and nothing the project shares. For each kind of clip
- * (an owner), each style of its type, each property of the catalogue and each sample value, this
- * builds a time line with two clips of the kind, A and its other half B (A split in two, so that
- * they start identical), edits A, and compares everything else before and after: the stored clips
- * and what each is drawn or heard from (`clipDrawInput`) at the start, the middle and the end of B.
- *
- * The edits that are not made on a clip (the project panel, the track panel, the Mixer, the
- * thumbnail, the top bar, Auto's options, the settings) are applied the same way. What still
- * breaks the rule is in `clip-independence.known.ts`; the test fails for a violation that is not
- * there, and for one there that no longer happens.
+ * clip changes no other clip, no thumbnail and nothing the project shares. For each kind of clip,
+ * each style of its type, each property of the catalogue and each sample value, this builds a time
+ * line with two clips of the kind, A and its other half B, edits A, and compares everything else
+ * before and after: the stored clips and `clipDrawInput` of B at its start, middle and end. That
+ * is a model in this folder, not the renderers: `e2e/clip-independence.e2e.ts` proves the
+ * pictures. The edits that are not made on a clip are applied the same way. What still breaks the
+ * rule is in `clip-independence.known.ts`; the test fails for a violation that is not there, and
+ * for one there that no longer happens.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, defaultOptions, newThumbnailDesign, registryWithPacks } from '@ord/core';
