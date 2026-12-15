@@ -85,9 +85,24 @@ describe('the thumbnail style rows', () => {
   it('give the Theme section the thumbnail’s own theme and what its style draws from', () => {
     const { input } = host('builtin:thumbnail.arc');
     expect(input.themeSection.themes).toHaveLength(1);
-    // The built-in thumbnails read the accent (through the Accent option) of the theme for now.
-    expect([...input.themeSection.used]).toContain('accent');
+    // The four built-in thumbnails read the theme's accent (through the Accent option), text,
+    // surface and three fonts; Hairline reads the muted colour too.
+    const shared = ['accent', 'text', 'surface', 'fonts.display', 'fonts.numbers', 'fonts.body'];
+    expect([...input.themeSection.used].sort()).toEqual([...shared].sort());
     expect(input.themeSection.used.has('card.radius')).toBe(false);
+    for (const [name, muted] of [
+      ['arc', false],
+      ['block', false],
+      ['hairline', true],
+      ['arcade', false],
+    ] as const) {
+      const used = host(`builtin:thumbnail.${name}`).input.themeSection.used;
+      expect(
+        [...shared].every((item) => used.has(item as never)),
+        name,
+      ).toBe(true);
+      expect(used.has('muted'), name).toBe(muted);
+    }
   });
 
   it('commit a change of the theme as one step named after the row and the thumbnail', () => {

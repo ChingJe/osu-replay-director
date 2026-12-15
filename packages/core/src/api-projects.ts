@@ -41,8 +41,8 @@ export interface ProjectMeta {
   /** The version's name; the versions of one play have different names (see `projectNameProblem`). */
   name: string;
   /**
-   * The plays the project was made for: exactly one for now (`checkProjectMeta`). Projects are
-   * grouped by the first.
+   * The plays the project was made for: a project has exactly one play (`checkProjectMeta`
+   * refuses any other count). Projects are grouped by the first.
    */
   plays: ProjectPlay[];
   /** The play's title (`Artist - Title [Difficulty]`). */

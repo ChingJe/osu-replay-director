@@ -181,8 +181,5 @@
     "scripts/smoke-package.mjs": 24,
     "scripts/test-e2e.mjs": 13
   },
-  "words": {
-    "packages/core/src/api-projects.ts": 1,
-    "packages/web/test/thumbnail-style-input.test.ts": 1
-  }
+  "words": {}
 }
