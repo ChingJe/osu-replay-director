@@ -1,15 +1,18 @@
 /**
  * The states a card pack is looked at in, for the frame snapshots and the budget checks: the
- * made-up sample play with and without the osu! API, as Auto, with parts of its data missing,
- * with long names, with the mods that change the difficulty, and with every switch of the card
- * off, each at the moments of the card's own time that matter (the start, in the middle of
- * the entrances, settled, on the way out). Every value is made up: names, ranks and numbers
- * belong to no one. A look added to `CARD_LOOKS` is checked in the same states.
+ * made-up sample play with and without the osu! API, as Auto (with and without values typed for
+ * its player), with parts of its data missing, with long names, with the mods that change the
+ * difficulty, and with every switch of the card off, each at the moments of the card's own time
+ * that matter (the start, in the middle of the entrances, settled, on the way out). Every value
+ * is made up: names, ranks and numbers belong to no one. A look added to `CARD_LOOKS` is checked
+ * in the same states.
  */
 import type { OsuUser } from '../api-osu.ts';
+import { sceneDataForCard } from '../scenes/player-values.ts';
 import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
+import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { extremeFor } from './extreme-data.ts';
 
 /** The sample play with the osu! API. */
@@ -317,11 +320,28 @@ export const FAILED_PLACED: SceneData = {
   online: { ...ONLINE.online!, topPlayIndex: 3 },
 };
 
-/** Auto's play with the website's data, as when the replay's beatmap is on the website. */
-export const AUTO_ONLINE: SceneData = {
-  ...ONLINE,
-  play: { ...ONLINE.play, auto: true },
-};
+/**
+ * Auto's play with what a person can type for it: a chosen picture, a rank and a pp, and a few
+ * best scores of their own. Auto has no website player, so these are all the card knows of one.
+ */
+export const AUTO_TYPED: SceneData = sceneDataForCard(AUTO, {
+  player: {
+    avatar: {
+      asset: { sha256: PICTURES.avatar, type: 'png', name: 'picture.png' },
+      frame: DEFAULT_PICTURE_FRAME,
+    },
+    globalRank: 1234,
+    pp: 8765.4,
+  },
+  topPlays: {
+    edits: {},
+    added: [
+      { id: 'first', title: 'First Typed Score', mods: 'HDDT', accuracy: 0.9871, pp: 612.4 },
+      { id: 'second', title: 'Second Typed Score', mods: 'HR', accuracy: 0.9624, pp: 548.9 },
+      { id: 'third', title: 'Third Typed Score', mods: '', accuracy: 0.9418, pp: 497.2 },
+    ],
+  },
+});
 
 /** A title that has braces in it: drawn as it is, never read as a template. */
 const BRACES: SceneData = {
@@ -367,7 +387,7 @@ function resultsStates(): CardState[] {
     at('the hundredth place, inserting', withBestScores(99), {}, 1925),
     at('the hundredth place, settled', withBestScores(99), {}, 'settle'),
     at('failed with a place among the best, settled', FAILED_PLACED, {}, 'settle'),
-    at('Auto with the website data, settled', AUTO_ONLINE, {}, 'settle'),
+    at('Auto with typed values, settled', AUTO_TYPED, {}, 'settle'),
     at('failed without the osu! API, settled', FAILED_OFFLINE, {}, 'settle'),
     at('no place among the best, settled', NO_PLACE, {}, 'settle'),
     at('no place on the leaderboard, settled', NO_RANK, {}, 'settle'),

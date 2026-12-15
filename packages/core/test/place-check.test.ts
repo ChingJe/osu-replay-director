@@ -15,7 +15,7 @@ import { validateStylePack } from '../src/style-packs/validate.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { AUTO, CHECKED_LOOKS, OFFLINE, ONLINE } from './card-fixtures.ts';
-import { AUTO_ONLINE, FAILED, FAILED_PLACED } from './card-pack-states.ts';
+import { AUTO_TYPED, FAILED, FAILED_PLACED } from './card-pack-states.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type ScenePack = StylePackManifest & { readonly scene: SceneTiming };
@@ -108,9 +108,20 @@ describe('whether a card draws the place', () => {
     };
     for (const pack of RESULTS) {
       expect(check.drawsPlace(inputOf(pack, AUTO)), `${pack.id} Auto`).toBe(false);
-      expect(check.drawsPlace(inputOf(pack, AUTO_ONLINE)), `${pack.id} Auto, online`).toBe(false);
       expect(check.drawsPlace(inputOf(pack, OFFLINE)), `${pack.id} offline`).toBe(false);
       expect(check.drawsPlace(inputOf(pack, noBestScores)), `${pack.id} no scores`).toBe(false);
+    }
+  });
+
+  it('says no for Auto with best scores typed for the card, whether or not a place is typed', () => {
+    const check = new PlaceCheck();
+    const own = { topPlays: AUTO_TYPED.topPlays! };
+    for (const pack of RESULTS) {
+      expect(check.drawsPlace(inputOf(pack, AUTO, { topPlays: true }, own)), pack.id).toBe(false);
+      expect(
+        check.drawsPlace(inputOf(pack, AUTO, { topPlays: true }, { ...own, player: { place: 7 } })),
+        `${pack.id}, a typed place`,
+      ).toBe(false);
     }
   });
 

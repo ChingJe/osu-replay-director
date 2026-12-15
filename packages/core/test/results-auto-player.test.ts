@@ -1,8 +1,9 @@
 /**
  * The results card of an Auto play draws the values typed for the player the way it draws them for
  * a player: a chosen picture instead of Auto's cursor, a typed rank in the line under the name,
- * and `no player data` only while the card has no player data. Without typed values it draws
- * what it draws for Auto.
+ * and `no player data` only while the card has no player data. The best scores typed for it are
+ * listed, with no place and no row for this play. Without typed values it draws what it draws for
+ * Auto.
  */
 import { describe, expect, it } from 'vitest';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
@@ -11,6 +12,7 @@ import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { PlayerOverrides } from '../src/styles/player-overrides.ts';
 import { AUTO, AUTO_ON_WEBSITE, CHECKED_LOOKS, byId, cardFrame, placed } from './card-fixtures.ts';
+import { AUTO_TYPED } from './card-pack-states.ts';
 
 const PICTURE = {
   asset: { sha256: 'a'.repeat(64), name: 'x.png', mediaType: 'image/png' },
@@ -36,6 +38,25 @@ function pictures(frame: FrameNode[]): number {
 
 const typed = (data: SceneData, player: PlayerOverrides): SceneData =>
   sceneDataForCard(data, { player });
+
+/** The best scores typed for the card of `AUTO_TYPED`, which list under these titles. */
+const TYPED_TITLES = ['First Typed Score', 'Second Typed Score', 'Third Typed Score'];
+
+const withScores = (data: SceneData, topPlays = AUTO_TYPED.topPlays!): SceneData =>
+  sceneDataForCard(data, { topPlays });
+
+/** Every id in a frame. */
+const idsOf = (frame: FrameNode[]): Set<string> =>
+  new Set(placed(frame).flatMap((entry) => (entry.node.id === null ? [] : [entry.node.id])));
+
+/** The titles the rows of the best scores in view write. */
+function titlesOf(frame: FrameNode[]): string[] {
+  return placed(frame).flatMap((entry) =>
+    (entry.node.id === 'row-title' || entry.node.id === 'lit-title') && entry.node.type === 'text'
+      ? [entry.node.text]
+      : [],
+  );
+}
 
 describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', (look) => {
   for (const [what, data] of [
@@ -110,6 +131,70 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
         expect(byId(frame, 'player-line')).toBeUndefined();
         expect(textOf(frame, 'figures-auto-1')?.toLowerCase()).toBe('no player data');
+      });
+
+      it('draws the difficulty, not the best scores, when none is typed', () => {
+        for (const player of [{}, { globalRank: 1, pp: 5000 }] as const) {
+          const frame = settled(look, typed(data, player));
+          expect(idsOf(frame).has('left-graph'), JSON.stringify(player)).toBe(true);
+          expect(idsOf(frame).has('best-scores'), JSON.stringify(player)).toBe(false);
+        }
+      });
+
+      it('lists the best scores typed for the card, from the first, with no place and no row for this play', () => {
+        const frame = settled(look, withScores(data));
+        const ids = idsOf(frame);
+        expect(ids.has('best-scores')).toBe(true);
+        expect(ids.has('left-graph')).toBe(false);
+        expect(titlesOf(frame)).toEqual(TYPED_TITLES);
+        expect(ids.has('best-live-row')).toBe(false);
+        expect(ids.has('best-this')).toBe(false);
+        expect(ids.has('rank-block')).toBe(false);
+        // The first typed score is the first row of the list.
+        expect(byId(frame, 'best-rows-row')!.y - byId(frame, 'best-scores')!.y).toBe(42);
+      });
+
+      it('keeps Auto’s own lines and its cursor under the typed best scores', () => {
+        const frame = settled(look, withScores(data));
+        expect(byId(frame, 'cursor')).toBeDefined();
+        expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
+        expect(byId(frame, 'player-line')).toBeUndefined();
+      });
+
+      it('draws no place for Auto, whatever is typed for it', () => {
+        const frame = settled(look, typed(withScores(data), { place: 7, globalRank: 1 }));
+        expect(idsOf(frame).has('best-scores')).toBe(true);
+        expect(idsOf(frame).has('rank-block')).toBe(false);
+        expect(textOf(frame, 'player-line')).toBe('#1');
+      });
+
+      it('draws the difficulty again when the typed scores are all left off or the switch is off', () => {
+        const allOff = withScores(data, {
+          edits: Object.fromEntries(
+            AUTO_TYPED.topPlays!.added.map((added) => [`a:${added.id}`, { shown: false }]),
+          ),
+          added: AUTO_TYPED.topPlays!.added,
+        });
+        expect(idsOf(settled(look, allOff)).has('left-graph')).toBe(true);
+        const manifest = CARD_MANIFESTS.find(
+          (pack) => pack.id === `builtin:results.${look.tokens.id}`,
+        )!;
+        const off = cardFrame(
+          manifest,
+          withScores(data),
+          { topPlays: false },
+          manifest.scene!.settle!,
+          look.theme,
+        );
+        expect(idsOf(off).has('left-graph')).toBe(true);
+        expect(idsOf(off).has('best-scores')).toBe(false);
+      });
+
+      it('does not let the scores typed for one card change another', () => {
+        const other = settled(look, data);
+        settled(look, withScores(data));
+        expect(settled(look, data)).toEqual(other);
+        expect(idsOf(other).has('best-scores')).toBe(false);
       });
 
       it('does not let a rank typed for one card change another', () => {
