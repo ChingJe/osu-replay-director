@@ -4,8 +4,9 @@
  * the folder cannot hold of it, and `Create folder` asks where to make the folder (a save dialog
  * of the system), writes it, watches it and puts the look in the project as one step. The choice
  * of the start is `StartChoice`, what comes of the answer is `NewFolderFlow` and the step is
- * `putLookIn`. What would refuse the step is told before a folder is written; the dialog can be
- * closed at any moment.
+ * `putLookIn`. What would refuse the step is told before a folder is written. Cancel, Escape and
+ * the cross leave the project, its history and its saved mark exactly as they were; the dialog
+ * can be closed at any moment.
  */
 
 import { BUILTIN_LAYOUT_PRESETS, builtinLayoutPresetById } from '@ord/core';

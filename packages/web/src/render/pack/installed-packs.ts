@@ -121,7 +121,7 @@ export function currentStyles(): StyleRegistry {
  * the id is no pack's (a skin style, an unknown id). Callers check the pack's type themselves.
  */
 export function packSourceOf(styleId: string): PackSource | undefined {
-  const known = packs.find((entry) => entry.manifest.id === styleId);
+  const known = installedPack(styleId);
   if (known !== undefined) return { sha256: known.sha256, manifest: known.manifest };
   const builtin = BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
   return builtin === undefined ? undefined : { sha256: null, manifest: builtin.manifest };

@@ -2,9 +2,9 @@
 // the start shown is taken back before the step and shown again when it fails.
 import { describe, expect, it } from 'vitest';
 import type { StyleFolderState } from '@ord/core';
+import type { LookIn } from '../src/layout-presets/look-put-in.ts';
 import type { ProjectMark, StyleLinks } from '../src/project/style-links.ts';
 import { NewFolderFlow } from '../src/studio/style/new-folder-flow.ts';
-import type { FolderStep } from '../src/studio/style/new-folder-flow.ts';
 
 const MARK: ProjectMark = { away: 0, whose: null };
 const STATE = { link: 'folder' } as StyleFolderState;
@@ -25,7 +25,7 @@ function setup(here = true) {
   return { flow, log };
 }
 
-const ended = (log: string[], step: FolderStep) => async (): Promise<FolderStep> => {
+const ended = (log: string[], step: LookIn) => async (): Promise<LookIn> => {
   log.push('step');
   return step;
 };
@@ -60,7 +60,7 @@ describe('NewFolderFlow', () => {
 
   it('stops the link, shows the start again and passes the error on when the step fails', async () => {
     const { flow, log } = setup();
-    const failing = async (): Promise<FolderStep> => {
+    const failing = async (): Promise<LookIn> => {
       throw new Error('no room');
     };
     await expect(flow.finish(STATE, flow.here(), failing)).rejects.toThrow('no room');
@@ -69,7 +69,7 @@ describe('NewFolderFlow', () => {
 
   it('does not show the start again when the dialog was closed while the step ran', async () => {
     const { flow, log } = setup();
-    const failing = async (): Promise<FolderStep> => {
+    const failing = async (): Promise<LookIn> => {
       flow.close();
       throw new Error('no room');
     };

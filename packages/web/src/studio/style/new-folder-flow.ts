@@ -7,10 +7,8 @@
  */
 
 import type { StyleFolderState } from '@ord/core';
+import type { LookIn } from '../../layout-presets/look-put-in.ts';
 import type { ProjectMark, StyleLinks } from '../../project/style-links.ts';
-
-/** How a step that puts a new folder in the project ended: `left` when the page was left before it was made. */
-export type FolderStep = 'done' | 'left';
 
 /** How a dialog shows its start. */
 export interface NewFolderFlowHost {
@@ -52,13 +50,13 @@ export class NewFolderFlow {
    * its link is stopped when the dialog was closed or the page left the project meanwhile; else
    * the start shown is taken back, the link is followed and `step` puts the folder in the project.
    * When `step` throws, the link is stopped and the start is shown again (when the dialog is
-   * still open), and the error goes on. Resolves true when `step` ended `done`: the dialog is to
-   * close.
+   * still open), and the error goes on. Resolves true when `step` ended `done` (not `left`, the page was left
+   * before the step was made): the dialog is to close.
    */
   async finish(
     state: StyleFolderState,
     mark: ProjectMark,
-    step: (state: StyleFolderState) => Promise<FolderStep>,
+    step: (state: StyleFolderState) => Promise<LookIn>,
   ): Promise<boolean> {
     if (this.isClosed || !this.links.isHere(mark)) {
       await this.links.discard(state.link);
