@@ -122,6 +122,8 @@ class Link {
   applied: AppliedRecord | null = null;
   /** The record of `applied` is not in its file yet (the file is written when the library is not moving). */
   unkept = false;
+  /** The writes of records of this link, one after the other: the last one asked for is the last on disk. */
+  writing: Promise<unknown> = Promise.resolve();
   /** The scratch folder of the file made for the install dialog, once there is one. */
   offers: string | null = null;
   #running = false;
@@ -319,7 +321,12 @@ export class StyleLinkService {
     const record = link.applied;
     // Cleared while the write runs, so that a second call does not write the same record too.
     link.unkept = false;
-    const kept = await this.#options.applied?.write(link.root, link.project, record);
+    const { applied: store } = this.#options;
+    const root = link.root;
+    const project = link.project;
+    const write = link.writing.then(() => store?.write(root, project, record));
+    link.writing = write;
+    const kept = await write;
     // A record that could not be written is written again by the next call of `#drive`; a newer
     // record (`unkept` is set again for it) is not this one's to put back.
     if (kept === false && link.applied === record) link.unkept = true;

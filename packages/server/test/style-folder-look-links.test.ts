@@ -468,6 +468,33 @@ describe('what the page applied last', () => {
     expect(JSON.parse(text)).toMatchObject({ number: 1, given: ['styles/combo'] });
   });
 
+  it('is on disk as the last record asked for when an older write is slow', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let release = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      // The first write is held up (a slow disk); the second one is not.
+      if (calls++ === 0) await gate;
+      return real(...args);
+    });
+    const older = service.applied(first.link, 1, ['styles/combo']);
+    await reach(() => calls === 1, 'the first write begun');
+    const newer = service.applied(first.link, 1, ['styles/combo', 'styles/pp']);
+    // Whatever order the disk would finish in, the second record is written after the first.
+    await quietFor(50);
+    release();
+    await Promise.all([older, newer]);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text).given).toEqual(['styles/combo', 'styles/pp']);
+  });
+
   it('is refused for a version that is not listed and for a link of one style', async () => {
     await makeLook();
     service.follow(project, false);
