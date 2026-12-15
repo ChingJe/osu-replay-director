@@ -156,7 +156,6 @@
     "packages/web/src/shell/detail/leaderboard-tab.ts": 16,
     "packages/web/src/shell/library-view.ts": 15,
     "packages/web/src/skin/index.ts": 25,
-    "packages/web/src/studio/layout-presets/new-look-dialog.ts": 18,
     "packages/web/src/studio/panel/place-use.ts": 15,
     "packages/web/src/studio/preview/audio-protocol.ts": 18,
     "packages/web/src/studio/preview/loudness-tracker.ts": 17,
