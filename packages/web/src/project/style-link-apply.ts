@@ -11,7 +11,7 @@ import { followLook } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import type { FetchDrafts } from '../render/pack/draft-packs.ts';
-import { appliedStyles, isEchoed, lookInput, lookPlanOf } from './look-plan.ts';
+import { appliedStyles, isEchoed, lookInput, lookPlanOf, owesTelling } from './look-plan.ts';
 import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { shownStyles } from './style-link-states.ts';
 import type { LinkStates } from './style-link-states.ts';
@@ -101,11 +101,6 @@ const packOf = (id: string) => installedPacks().find((pack) => pack.manifest.id 
 /** The ids of the drafts of the version `state` says was applied last (those that are not the version shown). */
 function appliedIds(state: StyleFolderState): string[] {
   return Object.values(appliedStyles(state));
-}
-
-/** The SHA-256 of the `layout.json` of the version `state` shows. */
-function shownSha(state: StyleFolderState): string | undefined {
-  return state.versions.find((version) => version.number === state.shown)?.layout;
 }
 
 /** The places given a track for that the main process was told of or the page gave since. */
@@ -248,7 +243,7 @@ export class LinkApplier {
         this.stopRetrying(link);
         if (plan !== null && state.applied !== null && this.stillHere(target, whose)) {
           const now = this.applied.get(link)!.given;
-          if (this.toTell(state, plan, now)) {
+          if (owesTelling(state, plan, now)) {
             // The main process keeps the version the next merge is made against.
             void this.host.applied(link, plan.number, [...now], plan.next);
           }
@@ -260,14 +255,6 @@ export class LinkApplier {
     } finally {
       this.busy.delete(link);
     }
-  }
-
-  /** Whether the main process is to be told that the version `plan` makes is in the project, or of places given. */
-  private toTell(state: StyleFolderState, plan: LookPlan, given: ReadonlySet<string>): boolean {
-    const { applied } = state;
-    if (applied === null) return true;
-    if (applied.number !== plan.number || applied.sha256 !== shownSha(state)) return true;
-    return [...given].some((place) => !applied.given.includes(place));
   }
 
   /** Whether the project `whose` names is still the one `target` holds and the links are told for. */

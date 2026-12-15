@@ -6,7 +6,7 @@
 
 import type { StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
-import { lookInput, lookPlanOf, placesGivenBy } from '../project/look-plan.ts';
+import { lookInput, lookPlanOf, owesTelling, placesGivenBy } from '../project/look-plan.ts';
 import type { StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -40,7 +40,7 @@ export function applyFolderChanges(
   }
   // The tracks of this version are in the project now: their places are given.
   const places = placesGivenBy(plan);
-  if (places.some((place) => !given.has(place))) {
+  if (owesTelling(latest, plan, places)) {
     void links.markApplied(latest.link, plan.number, places, plan.next);
   }
   return null;

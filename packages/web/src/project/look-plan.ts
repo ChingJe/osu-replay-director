@@ -46,6 +46,26 @@ export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion
   return applied !== null && applied.number === told.number && applied.sha256 === told.sha256;
 }
 
+/** The SHA-256 of the `layout.json` of the version `state` shows. */
+function shownSha(state: StyleFolderState): string | undefined {
+  return state.versions.find((version) => version.number === state.shown)?.layout;
+}
+
+/**
+ * Whether the main process is to be told that the version `plan` makes is in the project: it holds
+ * another version as applied, or lacks a place of `given`.
+ */
+export function owesTelling(
+  state: StyleFolderState,
+  plan: LookPlan,
+  given: Iterable<string>,
+): boolean {
+  const { applied } = state;
+  if (applied === null) return true;
+  if (applied.number !== plan.number || applied.sha256 !== shownSha(state)) return true;
+  return [...given].some((place) => !applied.given.includes(place));
+}
+
 /** The place a clip of a look belongs to (`styles/combo`, `cards/results`); null when it has none. */
 function placeOfClip(clip: PlacedClip): string | null {
   const place = clip.kind === 'scene' ? `cards/${clip.scene}` : `styles/${clip.type}`;
