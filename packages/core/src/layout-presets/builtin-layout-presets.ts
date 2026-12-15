@@ -124,16 +124,18 @@ const SHOWCASE: BuiltinLayoutPreset = {
         element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
         // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
         // 360 by 96), at the frame's edges and outside the playfield (circles on its edge of CS 5.4
-        // and below can pass under them), and centred on one line, y 448: the strain graph at 7/8,
-        // the keys, whose lanes are drawn the whole width, at 4/5. The leaderboard is 315 by 408
-        // (0.927 of its natural size, rows about 52 px apart); this style is scaled as a whole,
-        // so its box keeps the proportions of the natural 340 by 440.
-        element('strain-graph', 'strainGraph', 'area', box(0, 161, 280, 175)),
+        // and below can pass under them). The strain graph and the leaderboard are 315 wide, with
+        // 14 px between them. The strain graph is 315 by 196.875 (0.984 of its natural size, in
+        // its proportions); the leaderboard is 315 by 408 (0.927 of its natural size, rows about
+        // 52 px apart; this style is scaled as a whole, so its box keeps the proportions of the
+        // natural 340 by 440). The keys, whose lanes are drawn the whole width, are 315 by 84
+        // (0.875), centred on y 448.
+        element('strain-graph', 'strainGraph', 'area', box(0, 139.125, 315, 196.875)),
         element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 315, 408)),
         element('combo', 'combo', 'box', box(580, 996, 220, 64)),
         element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
         element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
-        element('keys', 'keys', 'trail', box(1612, 410, 288, 76.8)),
+        element('keys', 'keys', 'trail', box(1605, 406, 315, 84)),
       ],
       DIRECTOR_THEME,
     ),
