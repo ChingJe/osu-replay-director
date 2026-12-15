@@ -290,9 +290,10 @@ export class LinkApplier {
   }
 
   /**
-   * Puts every link of the project `whose` names in `target` with `StudioState.rewrite`. The links whose version could not be put in are failed. The places a track was added
-   * for, in any step, are given from now on (see `LookFollowInput.given`).
-   * Nothing escapes: a throw of one link's merge leaves the others, and the project, as they are.
+   * Puts every link of the project `whose` names in `target` with `StudioState.rewrite`. The
+   * links whose version could not be put in are failed. The places a track was added for, in any
+   * step, are given from now on (see `LookFollowInput.given`). Nothing escapes: a throw of one
+   * link's merge leaves the others, and the project, as they are.
    */
   private rewrite(target: StudioState, whose: object): Rewritten {
     const outcome: Rewritten = { failed: new Set(), limited: new Set(), gave: new Map() };
