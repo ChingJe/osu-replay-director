@@ -1,17 +1,13 @@
 /**
- * What it takes to draw one clip of the time line at one moment, gathered in one place
- * (`clipDrawInput`): the clip's look as it is resolved, the frame plan's layer for it, the theme,
- * the skin and gameplay look of a playfield (its own), what decides the place the play takes on a
- * leaderboard (the order, the size and the mods filter the clip's own Data ask for), and
- * the clip's own sound with its levels. The picture and the sound a clip gives are a function of
- * this value and of the play's data, so two clips that are independent have draw inputs that do not
- * move when the other is edited.
+ * A model of what it takes to draw one clip at one moment (`clipDrawInput`): the clip's look as it
+ * is resolved, the frame plan's layer for it, the theme, the skin and gameplay look of a
+ * playfield, what decides the place the play takes on a leaderboard, and the clip's own sound with
+ * its levels. It is written for `clip-independence.test.ts`, which edits one of two clips and
+ * compares these values for the other.
  *
- * Today the renderers still read these inputs where they always did (the project, the settings,
- * the time line); this function is what the independence checks compare, and the one place to
- * add a new input to before a renderer reads it. The play itself (the replay's file, or the mods
- * and the cursor Auto plays with, which the project keeps) is the data every clip is drawn from,
- * not a setting of a clip.
+ * What that test proves is therefore the values stored on the clips plus this model. No renderer
+ * calls this module; the renderers read the project, the settings and the time line directly.
+ * `e2e/clip-independence.e2e.ts` proves that the pictures the renderers draw do not move.
  */
 
 import { boardQueryOf, readsBoard, resolveStoredOptions, resolveStyle } from '@ord/core';

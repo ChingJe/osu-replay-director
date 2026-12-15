@@ -22,8 +22,8 @@ import {
   thumbnailProperties,
 } from '@ord/core/edit';
 import type { AnyClip, EditTimeline } from '@ord/core/edit';
-import { clipDrawInput, thumbnailDrawInput } from '../src/project/clip-draw-input.ts';
-import type { DrawSources } from '../src/project/clip-draw-input.ts';
+import { clipDrawInput, thumbnailDrawInput } from './clip-draw-input.ts';
+import type { DrawSources } from './clip-draw-input.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import {
