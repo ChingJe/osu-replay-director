@@ -1,14 +1,26 @@
 /**
  * Which styles a picker offers. A draft of a style folder is a style to choose from only while it
- * is the one in use or one a folder shows now: the versions a folder made before are not on offer.
+ * is the one in use or the one a folder shows now to a clip that is not in that folder: the
+ * versions a folder made before are not on offer, and a clip of a folder is offered no other
+ * version than its own (the folder's row steps through them).
  */
 
 import type { StyleDefinition, StyleFolderState } from '@ord/core';
 
-/** The ids of the versions the folders in `states` show now. */
-export function shownDraftIds(states: readonly StyleFolderState[]): Set<string> {
+/**
+ * The ids of the versions the folders in `states` show now, leaving out the folder that has
+ * `inUse` among its versions: a clip in it has the version it is drawn in, also while the version
+ * the folder shows is still being loaded.
+ */
+export function shownDraftIds(
+  states: readonly StyleFolderState[],
+  inUse: string | null,
+): Set<string> {
+  const others = states.filter(
+    (state) => inUse === null || !Object.values(state.families).some((ids) => ids.includes(inUse)),
+  );
   return new Set(
-    states.flatMap((state) =>
+    others.flatMap((state) =>
       Object.values(state.versions.find((version) => version.number === state.shown)?.styles ?? {}),
     ),
   );
