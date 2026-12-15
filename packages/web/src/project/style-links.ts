@@ -20,9 +20,15 @@
  *   state made before the link) is put right after the change, so a clip never stays behind.
  */
 
-import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
-import { call, onEvent } from '../ipc.ts';
+import type {
+  InstalledStylePack,
+  LayoutPresetParts,
+  StyleFolderState,
+  StyleFolderUseAnswer,
+} from '@ord/core';
+import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
+import type { ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
 import { LinkApplier } from './style-link-apply.ts';
@@ -103,10 +109,19 @@ export class StyleLinks {
   private bound: object | null = null;
   /** How many times in a row the main process did not answer which links the project has. */
   private failures = 0;
+  /** The version each link was told to have in the project last, until the project is left. */
+  private readonly last = new Map<string, ToldVersion>();
+  /** The number of the latest `markApplied` call of each link. */
+  private readonly calls = new Map<string, number>();
   /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
   private readonly owed = new Map<
     string,
-    { number: number; given: readonly string[]; mark: ProjectMark }
+    {
+      number: number;
+      given: readonly string[];
+      parts: LayoutPresetParts | undefined;
+      mark: ProjectMark;
+    }
   >();
 
   private readonly projectId: () => string | null;
@@ -130,7 +145,8 @@ export class StyleLinks {
       bound: () => this.bound,
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
-      applied: (link, number, given) => this.markApplied(link, number, given),
+      applied: (link, number, given, parts) => this.markApplied(link, number, given, parts),
+      told: (link) => this.last.get(link) ?? null,
       tell: (message) => this.tell(message),
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
@@ -275,17 +291,36 @@ export class StyleLinks {
    * step that put the whole look in, or a new version merged), with the places a track was given
    * for; the state that comes back is taken. It does not fail: what could not be told is told
    * again when the next state of the link comes (the main process sends it every few seconds),
-   * for as long as the page has the project open.
+   * for as long as the page has the project open. Calls of a link are numbered: a call that fails
+   * after a newer one began leaves nothing owed, so an older version is never told after a newer
+   * one; a version the main process does not list is not told again.
    */
-  async markApplied(link: string, number: number, given: readonly string[]): Promise<void> {
+  async markApplied(
+    link: string,
+    number: number,
+    given: readonly string[],
+    parts?: LayoutPresetParts,
+  ): Promise<void> {
     if (this.port.applied === undefined) return;
     const mark = this.here();
+    const call = (this.calls.get(link) ?? 0) + 1;
+    this.calls.set(link, call);
     this.owed.delete(link);
+    if (parts !== undefined) {
+      const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
+      this.last.set(link, { number, sha256, parts });
+    }
     try {
       this.accept(await this.port.applied(link, number, [...given]), false);
-    } catch {
-      if (this.isHere(mark) && this.known.get(link) !== undefined) {
-        this.owed.set(link, { number, given, mark });
+    } catch (error) {
+      const gone = error instanceof IpcCallError && error.code === 'BAD_REQUEST';
+      if (
+        call === this.calls.get(link) &&
+        !gone &&
+        this.isHere(mark) &&
+        this.known.get(link) !== undefined
+      ) {
+        this.owed.set(link, { number, given, parts, mark });
       }
     }
   }
@@ -294,11 +329,12 @@ export class StyleLinks {
   private payOwed(link: string): void {
     const debt = this.owed.get(link);
     if (debt === undefined) return;
-    if (!this.isHere(debt.mark)) {
+    const listed = this.known.get(link)?.versions.some((version) => version.number === debt.number);
+    if (!this.isHere(debt.mark) || listed !== true) {
       this.owed.delete(link);
       return;
     }
-    void this.markApplied(link, debt.number, debt.given);
+    void this.markApplied(link, debt.number, debt.given, debt.parts);
   }
 
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
@@ -338,6 +374,8 @@ export class StyleLinks {
   private forget(): void {
     this.away++;
     this.owed.clear();
+    this.calls.clear();
+    this.last.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -347,6 +385,8 @@ export class StyleLinks {
 
   private drop(link: string): void {
     this.owed.delete(link);
+    this.calls.delete(link);
+    this.last.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);

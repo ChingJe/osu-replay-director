@@ -29,6 +29,23 @@ export interface LookPlan {
   readonly places: Readonly<Record<string, PlaceVersions>>;
 }
 
+/**
+ * A version the page told the main process is in the project, with what it gives: the base of the
+ * next merge for as long as the main process does not say it holds that version (the answer is on
+ * its way, or could not be told).
+ */
+export interface ToldVersion {
+  readonly number: number;
+  /** The SHA-256 of the version's `layout.json`; undefined when the link did not list the version. */
+  readonly sha256: string | undefined;
+  readonly parts: LayoutPresetParts;
+}
+
+/** Whether the version the main process holds as applied (`applied` of a state) is `told`. */
+export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion): boolean {
+  return applied !== null && applied.number === told.number && applied.sha256 === told.sha256;
+}
+
 /** The place a clip of a look belongs to (`styles/combo`, `cards/results`); null when it has none. */
 function placeOfClip(clip: PlacedClip): string | null {
   const place = clip.kind === 'scene' ? `cards/${clip.scene}` : `styles/${clip.type}`;
@@ -79,18 +96,25 @@ export function appliedStyles(state: StyleFolderState): Record<string, string> {
 
 /**
  * The plan for the version `state` shows, from the drafts `pack` gives; null for a link that is
- * not a look, shows no version, or whose version cannot be read (a draft the page lacks).
+ * not a look, shows no version, or whose version cannot be read (a draft the page lacks). With
+ * `told` (what the page told last) that the state does not say is applied yet, the base is
+ * that version, not the older one the state still names.
  */
 export function lookPlanOf(
   state: StyleFolderState,
   pack: (id: string) => InstalledStylePack | undefined,
+  told: ToldVersion | null = null,
 ): LookPlan | null {
   const shown = state.versions.find((version) => version.number === state.shown);
   if (state.kind !== 'look' || shown === undefined || state.shownLayout === null) return null;
   const next = partsOf(state.shownLayout, shown.styles, pack);
   if (next === null) return null;
-  const base =
-    state.applied === null ? null : partsOf(state.applied.layout, appliedStyles(state), pack);
+  const pending = told !== null && !isEchoed(state.applied, told);
+  const base = pending
+    ? told.parts
+    : state.applied === null
+      ? null
+      : partsOf(state.applied.layout, appliedStyles(state), pack);
   const places = Object.fromEntries(
     Object.entries(shown.styles).map(([place, to]) => [
       place,

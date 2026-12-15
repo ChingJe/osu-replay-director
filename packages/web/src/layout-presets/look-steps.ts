@@ -42,7 +42,7 @@ export function applyFolderChanges(
   // The tracks of this version are in the project now: none of them is ever given again.
   const places = placesGivenBy(plan);
   if (places.some((place) => !given.has(place))) {
-    void links.markApplied(latest.link, plan.number, places);
+    void links.markApplied(latest.link, plan.number, places, plan.next);
   }
   return null;
 }

@@ -176,6 +176,6 @@ export async function putLookIn(input: {
   const refused = lockedChange(state.committed.timeline, next.timeline);
   if (refused !== null) throw new Error(refused);
   state.commit(changeOf(next), label);
-  await links.markApplied(latest.link, plan.number, placesGivenBy(plan));
+  await links.markApplied(latest.link, plan.number, placesGivenBy(plan), plan.next);
   return 'done';
 }

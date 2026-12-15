@@ -19,13 +19,13 @@
  * it can: the state is sent again every few seconds.
  */
 
-import type { StyleFolderState } from '@ord/core';
+import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import type { FetchDrafts } from '../render/pack/draft-packs.ts';
-import { appliedStyles, lookInput, lookPlanOf } from './look-plan.ts';
-import type { LookPlan } from './look-plan.ts';
+import { appliedStyles, isEchoed, lookInput, lookPlanOf } from './look-plan.ts';
+import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { shownStyles } from './style-link-states.ts';
 import type { LinkStates } from './style-link-states.ts';
 import { prepareDrafts } from './style-link-pictures.ts';
@@ -46,7 +46,14 @@ export interface ApplyHost {
    * open, and which places a track was given for; called only for the project the version was put
    * in. It does not fail: what could not be told is told again at the next chance.
    */
-  applied(link: string, number: number, given: readonly string[]): Promise<void>;
+  applied(
+    link: string,
+    number: number,
+    given: readonly string[],
+    parts: LayoutPresetParts,
+  ): Promise<void>;
+  /** The version of `link` the page told last that the main process may not hold yet; null when none. */
+  told(link: string): ToldVersion | null;
   /** Tells the person something (a message in English). */
   tell(message: string): void;
 }
@@ -164,7 +171,9 @@ export class LinkApplier {
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing), and it is tried
         // again when the state comes again.
-        if (state.kind === 'look' && state.applied !== null) {
+        const told = this.host.told(link);
+        const pending = told !== null && !isEchoed(state.applied, told);
+        if (state.kind === 'look' && state.applied !== null && !pending) {
           if (!(await prepareDrafts(appliedIds(state), this.host.fetch))) return;
         }
         // A newer state came, or the link or the project went, while the drafts loaded.
@@ -177,7 +186,7 @@ export class LinkApplier {
           if (this.states.get(link) !== undefined && !this.host.disposed()) continue;
           return;
         }
-        const plan = lookPlanOf(state, packOf);
+        const plan = lookPlanOf(state, packOf, told);
         const given = givenOf(state, this.applied.get(link)?.given);
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
         // The tracks this merge adds are for places not given yet: the places are given from now on.
@@ -202,7 +211,7 @@ export class LinkApplier {
           const now = this.applied.get(link)!.given;
           if (this.toTell(state, plan, now)) {
             // The main process keeps the version the next merge is made against.
-            void this.host.applied(link, plan.number, [...now]);
+            void this.host.applied(link, plan.number, [...now], plan.next);
           }
         }
         return;
