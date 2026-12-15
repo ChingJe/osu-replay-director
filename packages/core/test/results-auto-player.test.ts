@@ -11,7 +11,15 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { PlayerOverrides } from '../src/styles/player-overrides.ts';
-import { AUTO, AUTO_ON_WEBSITE, CHECKED_LOOKS, byId, cardFrame, placed } from './card-fixtures.ts';
+import {
+  AUTO,
+  AUTO_ON_WEBSITE,
+  CHECKED_LOOKS,
+  ONLINE,
+  byId,
+  cardFrame,
+  placed,
+} from './card-fixtures.ts';
 import { AUTO_TYPED } from './card-pack-states.ts';
 
 const PICTURE = {
@@ -57,6 +65,36 @@ function titlesOf(frame: FrameNode[]): string[] {
       : [],
   );
 }
+
+/**
+ * An Auto play that came with a website player's data, the best scores of it among them and a
+ * place for this play in them, which the application never makes for Auto: the card still
+ * inserts nothing and writes no place.
+ */
+describe.each(CHECKED_LOOKS)(
+  'the results card of Auto given a place among the best scores in the $tokens.id look',
+  (look) => {
+    const data = withScores({ ...AUTO, online: ONLINE.online }, AUTO_TYPED.topPlays);
+
+    it('inserts nothing and writes no place', () => {
+      const frame = settled(look, data);
+      const found = idsOf(frame);
+      expect(found.has('best-scores')).toBe(true);
+      for (const id of ['best-live-row', 'best-this', 'rank-block']) {
+        expect(found.has(id), id).toBe(false);
+      }
+      // The play is not among the rows, and the rows below where it would stand have not moved.
+      const titles = titlesOf(frame);
+      expect(titles.length).toBeGreaterThan(0);
+      expect(titles).not.toContain(ONLINE.beatmap.title);
+      const top = byId(frame, 'best-scores')!.y;
+      const rows = placed(frame)
+        .filter((entry) => entry.node.id === 'best-rows-row')
+        .map((entry) => entry.y - top);
+      expect(rows).toEqual(rows.map((_, at) => 42 + at * 58));
+    });
+  },
+);
 
 describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', (look) => {
   for (const [what, data] of [

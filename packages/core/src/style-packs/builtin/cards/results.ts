@@ -439,7 +439,8 @@ function leftWithScores(context: PartContext): StyleNode {
 function bestScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
   const first = 'online.topPlays.first';
-  const inserted = motions.progress(INSERT, 'in-out-cubic');
+  // Auto has no place among the scores, so for it this play never slides in: the progress is 0.
+  const inserted = `(play.auto ? 0 : ${motions.progress(INSERT, 'in-out-cubic')})`;
   // The row's expressions read the item, so they are written out where they are used. The
   // entrances are counted from the first row in view, not from the top of the list; the last
   // one ends long before the card settles.
@@ -500,6 +501,7 @@ function bestScores(context: PartContext): StyleNode {
         flat: true,
         caption: true,
         fitsSpacing: true,
+        visible: 'not play.auto',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
@@ -511,7 +513,13 @@ function bestScores(context: PartContext): StyleNode {
         9,
         `not item.live and ${place} >= 0 and ${place} < ${LIST.rows}`,
       ),
-      rowsOf('best-live', 'lit', 'slice(online.topPlays, -1)', 1, `item.live and ${inserted} > 0`),
+      rowsOf(
+        'best-live',
+        'lit',
+        'slice(online.topPlays, -1)',
+        1,
+        `not play.auto and item.live and ${inserted} > 0`,
+      ),
     ],
     { visible: tests.use(TOP_PLAYS) },
   );
