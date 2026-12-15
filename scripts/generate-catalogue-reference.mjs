@@ -7,7 +7,7 @@
 //
 // `--file <path>` writes or checks another file than the reference (the test of `--check` uses it).
 //
-// A unit test (packages/core/test/style-pack-catalogue-reference.test.ts) runs the same check.
+// A unit test (scripts/test/style-pack-catalogue-reference.test.ts) runs the same check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
