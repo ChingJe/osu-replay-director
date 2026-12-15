@@ -17,7 +17,7 @@ import { nextSelection } from '../panel/row-selection.ts';
 import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
 import { frameEdit, frameSession } from './monitor-framing.ts';
-import type { FramingHandle } from './monitor-framing.ts';
+import type { FramingHandle, FramingPeer } from './monitor-framing.ts';
 import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
@@ -79,8 +79,10 @@ export class MonitorInput {
     /** What of the selection's own drawing it is on: its handles and shared box take the press. */
     over: 'handle' | 'multi' | null;
   } | null = null;
-  /** The frames of the selected clip's own pictures, as the monitor draws them. */
+  /** The frames of the selected clips' own pictures, as the monitor draws them, back to front. */
   private frames: readonly FramingHandle[] = [];
+  /** The chosen pictures of the selected clips, drawn now or not: what a framing is written to. */
+  private peers: readonly FramingPeer[] = [];
   /** A zoom of a picture by the wheel that is not yet kept as a step of the history. */
   private zoom: {
     handle: FramingHandle;
@@ -132,9 +134,13 @@ export class MonitorInput {
     }
   }
 
-  /** The frames of the pictures a press or the wheel can move and zoom (those of the one clip selected). */
-  setFrames(handles: readonly FramingHandle[]): void {
+  /**
+   * The frames of the pictures a press or the wheel can move and zoom (those of the selected
+   * clips drawn now), and the pictures of the selected clips a change to one of them is written to.
+   */
+  setFrames(handles: readonly FramingHandle[], peers: readonly FramingPeer[]): void {
     this.frames = handles;
+    this.peers = peers;
   }
 
   /** Whether a press is being dragged. */
@@ -195,7 +201,7 @@ export class MonitorInput {
     const framed = this.frameOf(node);
     if (framed !== undefined && handle === undefined && !event.ctrlKey) {
       // A press on the frame of a picture of the clip's own moves the picture, not the clip.
-      this.begin(event, frameSession(framed, from), null);
+      this.begin(event, frameSession(framed, this.peers, from), null);
       return;
     }
     const ctrl = event.ctrlKey;
@@ -227,8 +233,8 @@ export class MonitorInput {
 
   /** The frame of a picture `node` is part of, if it is. */
   private frameOf(node: HTMLElement): FramingHandle | undefined {
-    const field = node.closest<HTMLElement>('[data-framing]')?.dataset.framing;
-    return this.frames.find((handle) => handle.field === field);
+    const { framing, framingClip } = node.closest<HTMLElement>('[data-framing]')?.dataset ?? {};
+    return this.frames.find((handle) => handle.field === framing && handle.clipId === framingClip);
   }
 
   /** The wheel over a frame zooms the picture in it; the step is kept once the wheel is still. */
@@ -239,10 +245,14 @@ export class MonitorInput {
     if (handle === undefined) return;
     event.preventDefault();
     const { state } = this.config;
-    const before = this.zoom?.handle.field === handle.field ? this.zoom.frame : handle.frame;
+    const zooming = this.zoom?.handle;
+    const before =
+      zooming?.field === handle.field && zooming.clipId === handle.clipId
+        ? this.zoom!.frame
+        : handle.frame;
     const frame = zoomedPictureFrame(before, event.deltaY);
     if (this.zoom !== null) clearTimeout(this.zoom.timer);
-    state.previewEdit(frameEdit(handle, frame));
+    state.previewEdit(frameEdit(handle, this.peers, { scale: frame.scale }));
     const timer = setTimeout(() => this.keepZoom(), WHEEL_QUIET_MS);
     this.zoom = { handle, frame, timer };
   }
