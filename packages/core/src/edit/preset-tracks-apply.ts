@@ -4,15 +4,10 @@
  * editor. A new time line takes the tracks whole (`layLayoutPresetTracks`).
  *
  * Tracks are matched by id. On a track both have, the clips, cuts and transitions stay where the
- * user put them; each element clip takes the look (style, options, theme, anchor, box) and the animated
- * properties of the saved clip of its type that fits it best. Tracks only the layout preset has
- * are added; tracks only the project has are removed when they hold nothing but the game's and
- * the application's own elements (the skin's HUD, the widgets), and stay otherwise.
- *
- * What applying gives one clip is told on its own by `presetTracksLookOf`; applying uses the same
- * lookup for every clip.
- *
- * This is in `edit/` beside the code that lays tracks, which it builds on.
+ * user put them; each element clip takes the look (style, options, theme, anchor, box) and the
+ * animated properties of the saved clip of its type that fits it best. Tracks only the layout
+ * preset has are added; tracks only the project has are removed when they hold nothing but the
+ * game's and the application's own elements (the skin's HUD, the widgets), and stay otherwise.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -293,9 +288,10 @@ export function presetTracksLookOf(
 }
 
 /**
- * `timeline` with the saved `tracks` applied, as the notes of the module say. The saved clips'
- * anchors are worked out on `timeline`'s own structure. Throws a `RangeError` when the result is
- * not a valid time line (a limit of tracks, clips or keyframes, say); `timeline` is not changed.
+ * `timeline` with the saved `tracks` applied (what is matched and what changes is in the header
+ * of this file). The saved clips' anchors are worked out on `timeline`'s own structure. Throws a
+ * `RangeError` when the result is not a valid time line (a limit of tracks, clips or keyframes,
+ * say); `timeline` is not changed.
  *
  * The order of the tracks is the layout preset's (the matched and the added ones, against the
  * structure tracks); a track of the project that stays is put above the track that was below it.
