@@ -11,16 +11,23 @@ import { fileURLToPath } from 'node:url';
 import { root } from './lib.mjs';
 import { blanked } from './source-text.mjs';
 
+const CONFIG = 'comment-check.config.json';
+
 /** The longest module header, delimiters included. */
 export const HEADER_LINES = 12;
 
 const EXCUSE_ADVICE =
-  'Fix the root cause, or leave the code as it is without an excuse and raise the problem separately. A workaround for an external bug or constraint is allowed when the same comment links its source (an https:// address).';
+  'Fix the root cause, or leave the code as it is without an excuse and raise the problem separately. A workaround for an external bug or constraint is allowed when the same comment links its source (an https:// address with a host, anywhere in the comment).';
 const HEADER_ADVICE =
   'A header says what the file is responsible for and what it leaves to others; the details of a behaviour belong at the function that enforces it.';
 
-// Between two words of a phrase a comment may break the line, so the line marker is skipped too.
+// Between two words of a phrase a comment may break the line, so the line marker is skipped too;
+// a hyphen joins them as well. A phrase that is only the start or the end of a
+// longer hyphenated word is another word.
 const GAP = String.raw`(?:\s|\/\/|\*)+`;
+const JOINED = String.raw`(?:\s|\/\/|\*|-)+`;
+const PHRASE_START = String.raw`(?<![\w-])`;
+const PHRASE_END = String.raw`(?![\w-])`;
 /** The words that mark a shortcut being excused, as [what the message shows, pattern]. */
 const EXCUSES = [
   ['workaround', String.raw`\bwork-?arounds?\b`],
@@ -30,9 +37,15 @@ const EXCUSES = [
   ['stopgap', String.raw`\bstop-?gaps?\b`],
   ['band-aid', String.raw`\bband[-\s]?aids?\b`],
   ['quick fix', String.raw`\bquick[-\s]fix(?:es)?\b`],
-  ['for now', String.raw`\bfor${GAP}now\b`],
-  ['for the time being', String.raw`\bfor${GAP}the${GAP}time${GAP}being\b`],
+  ['for now', String.raw`${PHRASE_START}for${JOINED}now${PHRASE_END}`],
+  [
+    'for the time being',
+    String.raw`${PHRASE_START}for${JOINED}the${JOINED}time${JOINED}being${PHRASE_END}`,
+  ],
 ].map(([word, pattern]) => ({ word, pattern: new RegExp(pattern, 'gi') }));
+
+/** An external address: a host with a dot, not the bare scheme. */
+const LINK = /https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
 
 /** The extensions of the files that are read. */
 const EXTENSIONS = /\.(?:ts|tsx|mts|cts|js|mjs|cjs)$/;
@@ -67,7 +80,7 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 /**
  * The excusing words in the comments of a file, as `{ line, word }`. A comment that links its
- * source (`https://`) is an external constraint and is left alone.
+ * source (an `https://` address) is an external constraint and is left alone.
  * @param {string} text
  * @returns {{ line: number, word: string }[]}
  */
@@ -75,7 +88,7 @@ export function findExcuses(text) {
   const found = [];
   for (const { start, end } of commentGroups(text)) {
     const comment = text.slice(start, end);
-    if (comment.includes('https://')) continue;
+    if (LINK.test(comment)) continue;
     for (const { word, pattern } of EXCUSES) {
       for (const match of comment.matchAll(pattern)) {
         found.push({ at: start + match.index, line: lineOf(text, start + match.index), word });
@@ -86,15 +99,27 @@ export function findExcuses(text) {
 }
 
 /**
- * The number of lines of the comment block that opens a file (delimiters included), or 0 when the
- * file starts with a statement. A shebang line is not part of it.
+ * The number of lines of the comments before the first statement of a file, delimiters included
+ * (blank lines between them are not counted). A shebang line is not a comment. A doc comment
+ * right above the first statement documents it and is left out, unless that statement is an
+ * import: then it is a header.
  * @param {string} text
  */
 export function headerLength(text) {
-  const open = /^(?:﻿)?(?:#![^\n]*\n)?\s*/.exec(text)?.[0].length ?? 0;
-  const first = commentGroups(text)[0];
-  if (first === undefined || first.start !== open) return 0;
-  return text.slice(first.start, first.end).split('\n').length;
+  const shebang = /^\uFEFF?#![^\n]*/.exec(text)?.[0].length ?? 0;
+  const first = blanked(text).slice(shebang).search(/\S/);
+  const statement = first === -1 ? text.length : shebang + first;
+  const before = commentGroups(text).filter(({ end }) => end <= statement);
+  const last = before.at(-1);
+  if (
+    last !== undefined &&
+    text.startsWith('/**', last.start) &&
+    !text.startsWith('import', statement) &&
+    text.slice(last.end, statement).split('\n').length <= 2
+  ) {
+    before.pop();
+  }
+  return before.reduce((sum, { start, end }) => sum + text.slice(start, end).split('\n').length, 0);
 }
 
 /**
@@ -129,27 +154,32 @@ export function checkComments({ checked, config }) {
   for (const [file, count] of Object.entries(config.words)) {
     const actual = words.get(file);
     if (actual === undefined) {
-      add('config', `${file}: listed under "words" in the config but not checked.`);
+      add('config', `${file}: listed under "words" in ${CONFIG} but not checked.`);
     } else if (actual < count) {
       const fix = actual === 0 ? 'remove it from' : `lower it to ${actual} in`;
       add(
         'config',
-        `${file}: has ${actual} excusing words, not ${count}; ${fix} "words" in the config.`,
+        `${file}: has ${actual} excusing words, not ${count}; ${fix} "words" in ${CONFIG}.`,
       );
     }
   }
   for (const [file, count] of Object.entries(config.headers)) {
     const entry = checked.get(file);
     if (entry === undefined || !entry.header) {
-      add('config', `${file}: listed under "headers" in the config but its header is not checked.`);
+      add('config', `${file}: listed under "headers" in ${CONFIG} but its header is not checked.`);
       continue;
     }
     const lines = headerLength(entry.text);
-    if (lines < count) {
+    if (count <= HEADER_LINES) {
+      add(
+        'config',
+        `${file}: a header of ${HEADER_LINES} lines or fewer is within the limit; remove it from "headers" in ${CONFIG}.`,
+      );
+    } else if (lines < count) {
       const fix = lines <= HEADER_LINES ? 'remove it from' : `lower it to ${lines} in`;
       add(
         'config',
-        `${file}: the header is ${lines} lines, not ${count}; ${fix} "headers" in the config.`,
+        `${file}: the header is ${lines} lines, not ${count}; ${fix} "headers" in ${CONFIG}.`,
       );
     }
   }
@@ -199,7 +229,7 @@ async function main() {
       { text: readFileSync(path.join(root, file), 'utf8'), header },
     ]),
   );
-  const config = JSON.parse(readFileSync(path.join(root, 'comment-check.config.json'), 'utf8'));
+  const config = JSON.parse(readFileSync(path.join(root, CONFIG), 'utf8'));
   const problems = checkComments({ checked, config });
   if (problems.length > 0) {
     console.error(problems.map(({ message }) => message).join('\n'));

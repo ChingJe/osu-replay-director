@@ -40,6 +40,13 @@ describe('the check for comments that excuse a shortcut', () => {
     ]);
     expect(words('// a hacker, shacks, a network, a workaround_kind is not here')).toEqual([]);
     expect(words('// asks for nowhere, for nowadays')).toEqual([]);
+    // A compound that only starts or ends with the phrase is another word.
+    expect(words('// the for now-playing card, a for-the-time-being-less rule')).toEqual([]);
+    expect(words('// the card for being-late')).toEqual([]);
+    expect(words('// a for-now fix, a for-the-time-being fix')).toEqual([
+      '1:for now',
+      '1:for the time being',
+    ]);
   });
 
   it('finds a phrase that a comment breaks over two lines', () => {
@@ -54,11 +61,21 @@ describe('the check for comments that excuse a shortcut', () => {
     ].join('\n');
     expect(words(run)).toEqual([]);
     expect(words('/** a hack for\n * https://example.org/bug */')).toEqual([]);
+    // The link may be anywhere in the comment, before the word too.
+    expect(words('// see https://example.org/bug\n// a workaround')).toEqual([]);
     // The link must be in the same comment: a blank line or code between ends the run.
     expect(words('// see https://example.org\n\n// a workaround')).toEqual(['3:workaround']);
     expect(words('// see https://example.org\nconst a = 1; // a workaround')).toEqual([
       '2:workaround',
     ]);
+  });
+
+  it('needs a real address to leave a comment alone, not the bare text', () => {
+    expect(words('// a workaround, https:// is the scheme')).toEqual(['1:workaround']);
+    expect(words('// a workaround (https://localhost-less https://)')).toEqual(['1:workaround']);
+    expect(words('// a workaround, see http://example.org/bug')).toEqual(['1:workaround']);
+    expect(words('// a workaround, see https://example.org')).toEqual([]);
+    expect(words('// a workaround, see https://github.com/a/b/issues/1.')).toEqual([]);
   });
 
   it('does not read strings, identifiers or code', () => {
@@ -83,13 +100,38 @@ describe('the check for long module headers', () => {
   it('counts the lines of a line-comment header, a block header and a doc header', () => {
     expect(headerLength(`${lines(5).join('\n')}\nimport a from 'a';\n`)).toBe(5);
     expect(headerLength('/*\n * a\n * b\n */\nexport {};\n')).toBe(4);
-    expect(headerLength('/** One line. */\nexport {};\n')).toBe(1);
+    expect(headerLength('/** One line. */\n\nexport {};\n')).toBe(1);
   });
 
-  it('stops the header at a blank line, and does not count a comment after a statement', () => {
-    expect(headerLength(`${lines(3).join('\n')}\n\n${lines(20).join('\n')}\n`)).toBe(3);
-    expect(headerLength(`import a from 'a';\n${lines(20).join('\n')}\n`)).toBe(0);
+  it('counts every comment before the first statement, not only the first block', () => {
+    expect(
+      headerLength(`${lines(12).join('\n')}\n\n${lines(30).join('\n')}\nimport a from 'a';\n`),
+    ).toBe(42);
+    // A short pragma first, a long header after it.
+    expect(headerLength(`// @ts-nocheck\n\n${lines(14).join('\n')}\nexport {};\n`)).toBe(15);
+    expect(headerLength('/* a */\n\n/* b\n * c */\n\nexport {};\n')).toBe(3);
     expect(headerLength('\n\n// after blank lines\n// two\nexport {};')).toBe(2);
+  });
+
+  it('does not count a comment after the first statement', () => {
+    expect(headerLength(`import a from 'a';\n${lines(20).join('\n')}\n`)).toBe(0);
+    expect(
+      headerLength(`${lines(3).join('\n')}\nimport a from 'a';\n${lines(20).join('\n')}\n`),
+    ).toBe(3);
+    expect(headerLength("'use strict';\n// after the statement\n")).toBe(0);
+  });
+
+  it('leaves out a doc comment attached to the first statement', () => {
+    expect(headerLength('/**\n * Doc of f.\n */\nexport function f() {}\n')).toBe(0);
+    expect(
+      headerLength(`${lines(5).join('\n')}\n\n/** Doc of f. */\nexport function f() {}\n`),
+    ).toBe(5);
+    // A blank line between the comment and the statement: it is not the statement's doc.
+    expect(headerLength('/** Not attached. */\n\nexport function f() {}\n')).toBe(1);
+    // A block header right above an import is a header, not a doc comment.
+    expect(headerLength("/**\n * A header.\n */\nimport a from 'a';\n")).toBe(3);
+    // A line-comment run right above the statement is part of the header.
+    expect(headerLength('// a\n// b\nexport {};\n')).toBe(2);
   });
 
   it('skips a shebang line and a byte order mark', () => {
@@ -99,7 +141,8 @@ describe('the check for long module headers', () => {
 
   it('counts a header with Windows line endings the same', () => {
     expect(headerLength(`${lines(13).join('\r\n')}\r\nexport {};\r\n`)).toBe(13);
-    expect(headerLength('/**\r\n * a\r\n */\r\nexport {};')).toBe(3);
+    expect(headerLength('/**\r\n * a\r\n */\r\n\r\nexport {};')).toBe(3);
+    expect(headerLength('/** Doc of f. */\r\nexport function f() {}\r\n')).toBe(0);
   });
 
   it('fails above the limit and passes at it', () => {
@@ -110,6 +153,9 @@ describe('the check for long module headers', () => {
     expect(check(at)).toEqual([]);
     expect(check(over).map(({ kind }) => kind)).toEqual(['header']);
     expect(check(over)[0]?.message).toContain('a.ts: the header is 13 lines');
+    // A split into two comments does not escape the limit.
+    const split = `${lines(HEADER_LINES).join('\n')}\n\n${lines(HEADER_LINES).join('\n')}\n`;
+    expect(check(split).map(({ kind }) => kind)).toEqual(['header']);
     // Files whose headers are not limited (tests) are read for words only.
     expect(check(over, false)).toEqual([]);
   });
@@ -137,29 +183,39 @@ describe('the exceptions in the config', () => {
 
   it('fails when a listed entry is no longer needed', () => {
     expect(check('// fine\n', { words: { 'a.ts': 1 } })).toEqual([
-      'config: a.ts: has 0 excusing words, not 1; remove it from "words" in the config.',
+      'config: a.ts: has 0 excusing words, not 1; remove it from "words" in comment-check.config.json.',
     ]);
     expect(check('// a hack\n', { words: { 'a.ts': 2 } })).toEqual([
-      'config: a.ts: has 1 excusing words, not 2; lower it to 1 in "words" in the config.',
+      'config: a.ts: has 1 excusing words, not 2; lower it to 1 in "words" in comment-check.config.json.',
     ]);
     expect(check('// short\n', { headers: { 'a.ts': 15 } })).toEqual([
-      'config: a.ts: the header is 1 lines, not 15; remove it from "headers" in the config.',
+      'config: a.ts: the header is 1 lines, not 15; remove it from "headers" in comment-check.config.json.',
     ]);
     expect(check(`${lines(14).join('\n')}\n`, { headers: { 'a.ts': 15 } })).toEqual([
-      'config: a.ts: the header is 14 lines, not 15; lower it to 14 in "headers" in the config.',
+      'config: a.ts: the header is 14 lines, not 15; lower it to 14 in "headers" in comment-check.config.json.',
+    ]);
+  });
+
+  it('fails when a listed header is within the limit anyway', () => {
+    const listed = `${lines(HEADER_LINES).join('\n')}\n`;
+    expect(check(listed, { headers: { 'a.ts': HEADER_LINES } })).toEqual([
+      'config: a.ts: a header of 12 lines or fewer is within the limit; remove it from "headers" in comment-check.config.json.',
+    ]);
+    expect(check('// short\n', { headers: { 'a.ts': 3 } })).toEqual([
+      'config: a.ts: a header of 12 lines or fewer is within the limit; remove it from "headers" in comment-check.config.json.',
     ]);
   });
 
   it('fails when a listed file is not checked', () => {
     expect(check('', { words: { 'gone.ts': 1 } }, true)).toEqual([
-      'config: gone.ts: listed under "words" in the config but not checked.',
+      'config: gone.ts: listed under "words" in comment-check.config.json but not checked.',
     ]);
     expect(check('', { headers: { 'gone.ts': 13 } })).toEqual([
-      'config: gone.ts: listed under "headers" in the config but its header is not checked.',
+      'config: gone.ts: listed under "headers" in comment-check.config.json but its header is not checked.',
     ]);
     // A file whose header is not limited cannot be listed for it.
     expect(check(longHeader, { headers: { 'a.ts': 15 } }, false)).toEqual([
-      'config: a.ts: listed under "headers" in the config but its header is not checked.',
+      'config: a.ts: listed under "headers" in comment-check.config.json but its header is not checked.',
     ]);
   });
 });
