@@ -20,8 +20,7 @@
  * applies to them when they play. The new sound of a crossing is kept apart from the old sound for
  * this (it is the other project's), and the gain of the sound that gives way is kept while it does.
  * A project's gain starts at once with its sound (a seek's, a crossing's, a sound that cuts in); a
- * gain that changes while the sound plays ramps, in equal steps of loudness, over the length
- * `StreamGains` sets (`NORM_RAMP_FRAMES`).
+ * gain that changes while the sound plays ramps, in equal steps of loudness (`StreamGains`).
  *
  * Pausing and playing again ramp the sound over the same length. When the stream has nothing to
  * play while it should, it plays silence and does not move on (`starved`).
