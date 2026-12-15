@@ -13,6 +13,7 @@ import {
   clampedFramePart,
   framedPictureRect,
   framingShown,
+  isChosenPicture,
   movedPictureFrame,
   reframed,
   zoomedPictureFrame,
@@ -26,7 +27,7 @@ import type {
 } from '@ord/core';
 import { pictureSizeOf } from '../assets/picture-size.ts';
 import { el } from '../dom.ts';
-import { numberField, rangeControl } from './options-form.ts';
+import { numberField, rangeControl, shownNumber } from './options-form.ts';
 
 /** The pictures a clip can have chosen for itself. */
 export type PictureField = 'avatar' | 'cover';
@@ -72,7 +73,7 @@ export interface FramingEditorConfig {
   /** `avatar` or `cover`: the `data-field` names, and the frame's proportions when a target has none. */
   readonly field: PictureField;
   readonly targets: readonly PictureTarget[];
-  /** What the targets are called, in the plural: `clips`, `rows`, `scores`. */
+  /** The targets and who they are among, in the plural: `selected clips that show it`, `selected rows`. */
   readonly noun: string;
   /** The pictures the framing changes to; `target` is an index into `targets`. */
   frames(writes: readonly PictureWrite[]): void;
@@ -87,25 +88,29 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
     config.targets.map((target) => ({
       picture: target.picture,
       frame: target.frameSize ?? usual,
-      pixels:
-        target.picture?.asset == null
-          ? undefined
-          : pictureSizeOf(target.picture.asset.sha256, refresh),
+      pixels: isChosenPicture(target.picture)
+        ? pictureSizeOf(target.picture.asset.sha256, refresh)
+        : undefined,
     }));
   const shown = framingShown(modelled());
   if (shown === null) return null;
   const lead = config.targets[shown.first]!;
-  const asset = lead.picture!.asset!;
+  const leadPicture = lead.picture;
+  if (!isChosenPicture(leadPicture)) return null;
+  const { asset } = leadPicture;
   const reference = lead.frameSize ?? usual;
   const ratio = reference.w / reference.h;
   const wide = ratio >= WIDE_FRAME_RATIO;
   /** The preview's own framing while it is dragged or zoomed: written when it is let go. */
-  const frame: PictureFrame = { ...lead.picture!.frame };
+  const frame: PictureFrame = { ...leadPicture.frame };
   const image = el('img', {
     attrs: { src: `ord://asset/${asset.sha256}`, alt: '', draggable: 'false' },
   });
   const several = config.targets.length > 1;
-  const count = `In ${shown.count} of the ${config.targets.length} selected ${config.noun}.`;
+  const count =
+    shown.count === config.targets.length
+      ? `Set in all ${shown.count} ${config.noun}.`
+      : `Set in ${shown.count} of the ${config.targets.length} ${config.noun}.`;
   const view = el(
     'div',
     {
@@ -287,7 +292,7 @@ function axisField(
     onCommit: (next) => {
       const clamped = clampedFramePart({ [part]: next / 100 })[part]!;
       // The field says what is kept, though the same value kept again changes nothing.
-      text.value = String(percent(clamped));
+      text.value = shownNumber(percent(clamped));
       keep({ [part]: clamped });
     },
   });
