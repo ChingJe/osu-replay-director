@@ -52,7 +52,11 @@ made.
 ## Rules for the code
 
 - Code, comments, documentation and commit messages are in English. A comment should make sense
-  on its own and say why, not repeat what the code does.
+  on its own and say only what the code cannot: an external constraint with its source (a link to
+  the bug), the contract of an exported type or channel, or a trap that someone could fall into by
+  simplifying the code. Do not explain why a shortcut in our own code is acceptable: fix it, or
+  raise it as a problem of its own. Keep a module header to a few lines. `npm run lint` checks
+  the obvious cases.
 - Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>(<scope>): <subject>`, for example `fix(web): keep the volume after a restart`. Types:
   `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `chore`, `style`, `revert`. Scopes:
