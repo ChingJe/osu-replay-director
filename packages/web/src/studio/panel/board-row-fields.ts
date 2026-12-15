@@ -107,7 +107,7 @@ function pictureField(
     targets: targets.map((target) => ({
       picture: target.entry.row.typed?.avatar as FramedPicture | undefined,
     })),
-    noun: 'rows',
+    noun: 'selected rows',
     files: ctx.files,
     framing: !off,
     // Rows of the user's own and the library's replays have no picture of the website.

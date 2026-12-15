@@ -11,6 +11,7 @@ import {
   PLAYER_FIELDS,
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
+  isChosenPicture,
   isPictureField,
   overriddenFields,
   playerFieldsOf,
@@ -294,7 +295,7 @@ function fieldRow(
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (selected > 1) {
-    tip += `In ${those.length} of the ${selected} selected clips.`;
+    tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
     tip += `Typed in. The ${from}: ${dataValue === '' ? 'none' : dataValue}.`;
   } else {
@@ -314,10 +315,10 @@ function fieldRow(
         const own = pictures[at];
         return {
           picture: own,
-          frameSize: own?.asset == null ? undefined : drawnFrameOf(entry.clip, own.asset.sha256),
+          frameSize: isChosenPicture(own) ? drawnFrameOf(entry.clip, own.asset.sha256) : undefined,
         };
       }),
-      noun: 'clips',
+      noun: 'selected clips that show it',
       files: ctx.files,
       framing: true,
       dataLabel:

@@ -592,7 +592,7 @@ describeWithFfmpeg('the player values of a clip', () => {
       await page.locator('[data-studio="player-frame-avatar"]').hover();
       await saveShot(page, 'player-framing-three-clips');
       expect(await page.getAttribute('[data-studio="player-frame-avatar"]', 'data-tip')).toContain(
-        'In 2 of the 3 selected clips.',
+        'Set in 2 of the 3 selected clips that show it.',
       );
       // Typing a number does not give the clip without a picture one.
       await typeInto(framingField('y'), '10');
