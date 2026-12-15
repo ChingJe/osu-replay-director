@@ -38,6 +38,14 @@ const DANGER = 'theme.judgement.miss';
  */
 const TOP_PLAYS =
   'var(--topPlays) and scene.online and not play.auto and (online.topPlayIndex != null or length(online.topPlays) > 0)';
+/**
+ * The line under the name for a card with player data: each piece that is known is written, so
+ * that a player with no rank (inactive) keeps the pp, and the other way round.
+ */
+const PLAYER_LINE =
+  "(player.globalRank.text ?? '') + (player.globalRank.text != null and player.pp.text != null ? ' · ' : '') + (player.pp.text ?? '')";
+/** Whether the line under the name says something: Auto falls back to `Auto · mods` when it does not. */
+const HAS_PLAYER_LINE = `scene.online and (${PLAYER_LINE}) != ''`;
 /** Auto with no picture chosen: its cursor stands where the player's picture would. */
 const AUTO_CURSOR = 'play.auto and player.avatar == null';
 const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
@@ -312,10 +320,8 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       }),
       cardText(context, {
         id: 'player-line',
-        visible: 'scene.online',
-        // Each piece that is known is written, so that a player with no rank (inactive) keeps the
-        // pp, and the other way round.
-        text: "{(player.globalRank.text ?? '') + (player.globalRank.text != null and player.pp.text != null ? ' · ' : '') + (player.pp.text ?? '')}",
+        visible: `scene.online and (not play.auto or ${HAS_PLAYER_LINE})`,
+        text: `{${PLAYER_LINE}}`,
         x: 190,
         y: 52,
         size: 26,
@@ -334,7 +340,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       }),
       cardText(context, {
         id: 'player-client',
-        visible: 'play.auto and not scene.online',
+        visible: `play.auto and not (${HAS_PLAYER_LINE})`,
         // Auto is not a play of a client: it is named for what it is.
         text: 'Auto · {play.mods.text}',
         x: 190,

@@ -93,9 +93,30 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         expect(byId(frame, 'figures-auto-1')).toBeUndefined();
       });
 
-      it('changes nothing of another card: the data is not changed', () => {
-        typed(data, { avatar: PICTURE, globalRank: 1 });
-        expect(byId(settled(look, data), 'cursor')).toBeDefined();
+      it('keeps Auto’s line when only values with no line of their own are typed', () => {
+        for (const player of [{ country: 'FI' }, { level: 100 }, { playCount: 5 }] as const) {
+          const frame = settled(look, typed(data, player));
+          expect(textOf(frame, 'player-client'), JSON.stringify(player)).toMatch(/^Auto · /);
+          expect(byId(frame, 'player-line'), JSON.stringify(player)).toBeUndefined();
+          // The values are player data all the same: the note is not drawn.
+          expect(byId(frame, 'figures-auto-1'), JSON.stringify(player)).toBeUndefined();
+        }
+      });
+
+      it('keeps the cursor and Auto’s line when only a name is typed', () => {
+        const frame = settled(look, typed(data, { name: 'Typed' }));
+        expect(byId(frame, 'cursor')).toBeDefined();
+        expect(textOf(frame, 'player-name')).toBe('Typed');
+        expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
+        expect(byId(frame, 'player-line')).toBeUndefined();
+        expect(textOf(frame, 'figures-auto-1')?.toLowerCase()).toBe('no player data');
+      });
+
+      it('does not let a rank typed for one card change another', () => {
+        const other = settled(look, data);
+        settled(look, typed(data, { globalRank: 1 }));
+        expect(settled(look, data)).toEqual(other);
+        expect(byId(other, 'player-line')).toBeUndefined();
       });
     });
   }
