@@ -38,6 +38,8 @@ const DANGER = 'theme.judgement.miss';
  */
 const TOP_PLAYS =
   'var(--topPlays) and scene.online and not play.auto and (online.topPlayIndex != null or length(online.topPlays) > 0)';
+/** Auto with no picture chosen: its cursor stands where the player's picture would. */
+const AUTO_CURSOR = 'play.auto and player.avatar == null';
 const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
 
 /** Where the best scores' list stands, how high a row is and how many rows are in view. */
@@ -245,14 +247,18 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
   );
 }
 
-/** The player: the picture (or Auto's cursor), the name and a line under it. */
+/**
+ * The player: the picture (Auto's cursor when Auto has none chosen), the name and a line under
+ * it: the player's rank and pp when the card has player data, else the date played, or for Auto
+ * `Auto` and the mods.
+ */
 function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions, tests } = context;
   const top = tests.use(`(${TOP_PLAYS}) ? 200 : 236`);
   const cursor: StyleNode = {
     type: 'group',
     id: 'cursor',
-    visible: 'play.auto',
+    visible: AUTO_CURSOR,
     width: 84,
     height: 84,
     children: [
@@ -289,7 +295,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         { x: 80, y: 0, width: 84, height: 84 },
         avatar(context, 'result-avatar', 84),
         {
-          visible: 'not play.auto',
+          visible: `not (${AUTO_CURSOR})`,
         },
       ),
       { ...cursor, x: 80, y: 0 },
@@ -306,7 +312,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       }),
       cardText(context, {
         id: 'player-line',
-        visible: 'scene.online and not play.auto',
+        visible: 'scene.online',
         // Each piece that is known is written, so that a player with no rank (inactive) keeps the
         // pp, and the other way round.
         text: "{(player.globalRank.text ?? '') + (player.globalRank.text != null and player.pp.text != null ? ' · ' : '') + (player.pp.text ?? '')}",
@@ -328,7 +334,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       }),
       cardText(context, {
         id: 'player-client',
-        visible: 'play.auto',
+        visible: 'play.auto and not scene.online',
         // Auto is not a play of a client: it is named for what it is.
         text: 'Auto · {play.mods.text}',
         x: 190,
@@ -514,7 +520,13 @@ function leftWithGraph(context: PartContext): StyleNode {
       visible: 'play.auto',
       pieces: [
         { text: 'Auto', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' },
-        { text: 'no player data', size: 19, weight: 700, colour: 'theme.muted' },
+        {
+          text: 'no player data',
+          size: 19,
+          weight: 700,
+          colour: 'theme.muted',
+          visible: 'not scene.online',
+        },
       ],
     },
     {
