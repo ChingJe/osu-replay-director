@@ -76,6 +76,16 @@ interface Done {
   whose: object;
 }
 
+/** What the merges of a rewrite found, by link. */
+interface Rewritten {
+  /** The links whose merge threw. */
+  readonly failed: Set<string>;
+  /** The links with a track the project at its current step has no room for. */
+  readonly limited: Set<string>;
+  /** The places a track was added for, in any step. */
+  readonly gave: Map<string, Set<string>>;
+}
+
 /** The pack of the style `id` the page holds (an installed one or a draft). */
 const packOf = (id: string) => installedPacks().find((pack) => pack.manifest.id === id);
 
@@ -99,7 +109,7 @@ export class LinkApplier {
   private readonly applied = new Map<string, Done>();
   private readonly busy = new Set<string>();
   /** The problem the person was told of for each link, until the link is applied again without it. */
-  private readonly told = new Map<string, 'failed' | 'limited'>();
+  private readonly reported = new Map<string, 'failed' | 'limited'>();
   private readonly states: LinkStates;
   private readonly host: ApplyHost;
 
@@ -118,10 +128,10 @@ export class LinkApplier {
   forget(link?: string): void {
     if (link === undefined) {
       this.applied.clear();
-      this.told.clear();
+      this.reported.clear();
     } else {
       this.applied.delete(link);
-      this.told.delete(link);
+      this.reported.delete(link);
     }
   }
 
@@ -135,8 +145,8 @@ export class LinkApplier {
   }
 
   private report(link: string, problem: 'failed' | 'limited'): void {
-    if (this.told.get(link) === problem) return;
-    this.told.set(link, problem);
+    if (this.reported.get(link) === problem) return;
+    this.reported.set(link, problem);
     const name = this.states.get(link)?.name ?? 'a style folder';
     this.host.tell(
       problem === 'failed'
@@ -189,24 +199,10 @@ export class LinkApplier {
         const plan = lookPlanOf(state, packOf, told);
         const given = givenOf(state, this.applied.get(link)?.given);
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
-        // The tracks this merge adds are for places not given yet: the places are given from now on.
-        const merged =
-          plan === null
-            ? null
-            : followLook(target.committed, lookInput(plan, 'merge', target, given));
-        const gave = merged?.gave ?? [];
-        if (this.rewrite(target, whose).has(link)) return;
-        if (merged?.limited === true) this.report(link, 'limited');
-        else this.told.delete(link);
-        if (plan !== null && gave.length > 0) {
-          this.applied.set(link, {
-            swaps,
-            plan,
-            given: new Set([...given, ...gave]),
-            revision: state.revision,
-            whose,
-          });
-        }
+        const { failed, limited } = this.rewrite(target, whose);
+        if (failed.has(link)) return;
+        if (limited.has(link)) this.report(link, 'limited');
+        else this.reported.delete(link);
         if (plan !== null && state.applied !== null && this.stillHere(target, whose)) {
           const now = this.applied.get(link)!.given;
           if (this.toTell(state, plan, now)) {
@@ -252,14 +248,20 @@ export class LinkApplier {
 
   /**
    * Puts every link of the project `whose` names in `target` as a change that is no step of the
-   * history; the links whose version could not be put in are failed, and returned. Nothing
-   * escapes: a throw of one link's merge leaves the others, and the project, as they are.
+   * history. The links whose version could not be put in are failed. The places a track was added
+   * for, in any step, are given from now on: the track of one of them is never added again.
+   * Nothing escapes: a throw of one link's merge leaves the others, and the project, as they are.
    */
-  private rewrite(target: StudioState, whose: object): Set<string> {
-    const failed = new Set<string>();
-    target.rewrite(this.change(whose, target, failed));
-    for (const link of failed) this.fail(link);
-    return failed;
+  private rewrite(target: StudioState, whose: object): Rewritten {
+    const outcome: Rewritten = { failed: new Set(), limited: new Set(), gave: new Map() };
+    target.rewrite(this.change(whose, target, outcome));
+    for (const link of outcome.failed) this.fail(link);
+    for (const [link, places] of outcome.gave) {
+      const entry = this.applied.get(link);
+      if (entry === undefined || outcome.failed.has(link)) continue;
+      this.applied.set(link, { ...entry, given: new Set([...entry.given, ...places]) });
+    }
+    return outcome;
   }
 
   /** The swaps made for the project `whose` names: what was made for another is never applied. */
@@ -272,14 +274,15 @@ export class LinkApplier {
   /**
    * The change of a project that puts every link of the project `whose` names in the version it
    * shows: the styles of the folders of one style (and of the looks that have no plan), and for a
-   * look the styles with the values of its layout merged. A link whose merge throws is added to
-   * `failed` and left out of the steps after it.
+   * look the styles with the values of its layout merged. What the merges found is added to
+   * `outcome`; a link whose merge throws is left out of the steps after it.
    */
   private change(
     whose: object,
     target: StudioState,
-    failed: Set<string>,
+    outcome: Rewritten,
   ): (project: StudioProject) => StudioProject {
+    const current = target.committed;
     const entries = [...this.applied].filter(([, entry]) => entry.whose === whose);
     const swaps = entries
       .filter(([, entry]) => entry.plan === null)
@@ -302,11 +305,17 @@ export class LinkApplier {
     return (project) => {
       let next = styles(project);
       for (const { link, input } of inputs) {
-        if (failed.has(link)) continue;
+        if (outcome.failed.has(link)) continue;
         try {
-          next = followLook(next, input).project;
+          const followed = followLook(next, input);
+          next = followed.project;
+          const places = outcome.gave.get(link) ?? new Set<string>();
+          for (const place of followed.gave) places.add(place);
+          outcome.gave.set(link, places);
+          // The person is told of the project as it is, not of a step of its history.
+          if (followed.limited && project === current) outcome.limited.add(link);
         } catch {
-          failed.add(link);
+          outcome.failed.add(link);
         }
       }
       return next;
