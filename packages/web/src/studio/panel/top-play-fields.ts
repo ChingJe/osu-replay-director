@@ -11,6 +11,7 @@ import {
   TOP_PLAYS_LIMITS,
   TOP_PLAY_VALUE_FIELDS,
   addedTopPlayOfPlay,
+  isChosenPicture,
   sceneDataForCard,
   shownTopPlays,
   topPlayFieldsOf,
@@ -152,12 +153,11 @@ function coverField(
       return {
         picture: own,
         frameSize:
-          own?.asset == null
-            ? COVER_FRAME
-            : (drawnFrameOf(target.view.clip, own.asset.sha256) ?? COVER_FRAME),
+          (isChosenPicture(own) ? drawnFrameOf(target.view.clip, own.asset.sha256) : undefined) ??
+          COVER_FRAME,
       };
     }),
-    noun: 'scores',
+    noun: 'selected scores',
     files: ctx.files,
     framing: !off,
     // A score of the user's own has no cover of the website.

@@ -13,7 +13,7 @@ import type { FramedPicture } from './player-overrides.ts';
 export type ChosenPicture = FramedPicture & { asset: AssetRef };
 
 /** Whether `picture` is a picture the user chose: the only kind that has a framing to change. */
-function isChosenPicture(picture: FramedPicture | undefined): picture is ChosenPicture {
+export function isChosenPicture(picture: FramedPicture | undefined): picture is ChosenPicture {
   return picture?.asset != null;
 }
 

@@ -7,7 +7,13 @@
  * inspector draw by (`framedPictureRect`).
  */
 
-import { changedFramePart, isPictureField, movedPictureFrame, reframed } from '@ord/core';
+import {
+  changedFramePart,
+  isChosenPicture,
+  isPictureField,
+  movedPictureFrame,
+  reframed,
+} from '@ord/core';
 import type { AssetRef, ChosenPicture, PictureFrame, PlayerOverrides } from '@ord/core';
 import type { ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { styledLookKey } from '@ord/core/edit';
@@ -54,8 +60,8 @@ export function framingHandles(
   const found: FramingHandle[] = [];
   for (const field of ['avatar', 'cover'] as const) {
     const own = player[field];
-    if (own?.asset == null || !isPictureField(field)) continue;
-    const at = sites.findIndex((site) => site.sha256 === own.asset!.sha256);
+    if (!isChosenPicture(own) || !isPictureField(field)) continue;
+    const at = sites.findIndex((site) => site.sha256 === own.asset.sha256);
     const picture = size(own.asset.sha256);
     if (at < 0 || picture === undefined) continue;
     const site = sites.splice(at, 1)[0]!;
@@ -96,9 +102,7 @@ export function framingPeers(clips: readonly (ElementClip | SceneClip)[]): Frami
   return clips.flatMap((clip) =>
     (['avatar', 'cover'] as const).flatMap((field) => {
       const picture = clip.player?.[field];
-      return picture?.asset == null
-        ? []
-        : [{ clipId: clip.id, field, picture: picture as ChosenPicture }];
+      return isChosenPicture(picture) ? [{ clipId: clip.id, field, picture }] : [];
     }),
   );
 }

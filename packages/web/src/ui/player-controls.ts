@@ -5,7 +5,7 @@
  * way of storing what is chosen.
  */
 
-import { PLAYER_PICTURE_TYPES, countryNameOf, shownPicture } from '@ord/core';
+import { PLAYER_PICTURE_TYPES, countryNameOf, isChosenPicture, shownPicture } from '@ord/core';
 import type { AssetRef, PictureWrite } from '@ord/core';
 import { assetName, assetType } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -21,7 +21,7 @@ export interface PictureControlConfig {
   readonly field: PictureField;
   /** The pictures the controls are for: one for a thumbnail, a clip's, every selected clip's or row's. */
   readonly targets: readonly PictureTarget[];
-  /** What the targets are called, in the plural (`clips`, `rows`, `scores`). */
+  /** The targets and who they are among, in the plural (`selected clips that show it`, `selected rows`). */
   readonly noun: string;
   readonly files: FileChooser;
   /** Whether the framing is offered (false while the field is greyed). */
@@ -111,7 +111,7 @@ export function pictureControl(config: PictureControlConfig): {
     },
   });
   none.append(icon('x', 'sm'));
-  none.disabled = value !== 'mixed' && own !== undefined && own.asset === null;
+  none.disabled = value !== 'mixed' && own !== undefined && !isChosenPicture(own);
   const control = el('span', { class: 'player-pic' }, [
     pictureBox(sha256, shown, 'player-pic__thumb'),
     choose,
