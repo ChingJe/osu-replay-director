@@ -204,25 +204,15 @@ export class LinkApplier {
         if (bound !== null && bound !== whose) return;
         const swaps = swapsOf(state);
         if (swaps.length === 0) return;
-        const ready = await prepareDrafts(
-          swaps.map((swap) => swap.to),
-          this.host.fetch,
-        );
-        if (!ready) {
-          this.retryLater(link);
-          return;
-        }
         // The drafts of the version applied last are what a merge is made against: without them
-        // nothing is put in (as when a draft of the version shown is missing), and it is tried
-        // again (`retryLater`, and the state the main process sends again).
+        // nothing is put in (as when a draft of the version shown is missing).
         const told = this.host.told(link);
         const pending = told !== null && !isEchoed(state.applied, told);
+        const ids = swaps.map((swap) => swap.to);
         if (state.kind === 'look' && state.applied !== null && !pending) {
-          if (!(await prepareDrafts(appliedIds(state), this.host.fetch))) {
-            this.retryLater(link);
-            return;
-          }
+          ids.push(...appliedIds(state));
         }
+        const ready = await prepareDrafts(ids, this.host.fetch);
         // A newer state came, or the link or the project went, while the drafts loaded.
         if (
           this.states.get(link) !== state ||
@@ -231,6 +221,11 @@ export class LinkApplier {
           this.host.disposed()
         ) {
           if (this.states.get(link) !== undefined && !this.host.disposed()) continue;
+          return;
+        }
+        if (!ready) {
+          // Tried again later (`retryLater`, and the state the main process sends again).
+          this.retryLater(link);
           return;
         }
         const plan = lookPlanOf(state, packOf, told);
@@ -277,10 +272,11 @@ export class LinkApplier {
   }
 
   /**
-   * Puts every link of the project `whose` names in `target` with `StudioState.rewrite`. The
-   * links whose version could not be put in are failed. The places a track was added for, in any
-   * step, are given from now on (see `LookFollowInput.given`). Nothing escapes: a throw of one
-   * link's merge leaves the others, and the project, as they are.
+   * Puts every link of the project `whose` names in `target` with `StudioState.rewrite`, which
+   * merges the steps of the history one after the other. A link whose merge throws at a step has
+   * the steps before it merged and is left out of the steps after it: it is failed, so the next
+   * state of the link brings every step to the version. The places a track was added for, in any
+   * step, are given from now on (see `LookFollowInput.given`).
    */
   private rewrite(target: StudioState, whose: object): Rewritten {
     const outcome: Rewritten = { failed: new Set(), limited: new Set(), gave: new Map() };

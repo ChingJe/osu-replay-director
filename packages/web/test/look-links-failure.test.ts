@@ -11,6 +11,7 @@ import { StyleLinks } from '../src/project/style-links.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { settle } from './style-folder-fixtures.ts';
 import {
+  LOOK_LINK,
   LookFolder,
   comboOf,
   lookPort,
@@ -18,7 +19,30 @@ import {
   studioState,
 } from './look-links-fixtures.ts';
 
-const broken = vi.hoisted(() => ({ registry: false, drafts: false, missing: false }));
+const broken = vi.hoisted(() => ({
+  registry: false,
+  drafts: false,
+  missing: false,
+  /** Holds back the answer "the drafts are missing" until it is released. */
+  hold: null as Promise<void> | null,
+  /** The call of `followLook` that throws, counted from the next one; null for none. */
+  throwAt: null as number | null,
+  calls: 0,
+}));
+
+// The merge itself, which can throw at one step of the history only.
+vi.mock('@ord/core/edit', async (original) => {
+  const real = await original<typeof import('@ord/core/edit')>();
+  return {
+    ...real,
+    followLook: (...args: Parameters<typeof real.followLook>) => {
+      if (broken.throwAt !== null && ++broken.calls === broken.throwAt) {
+        throw new Error('a step cannot be merged');
+      }
+      return real.followLook(...args);
+    },
+  };
+});
 
 // The registry the merge reads styles from, which can lose a style (a pack uninstalled).
 vi.mock('../src/project/style-swap.ts', async (original) => {
@@ -50,7 +74,7 @@ vi.mock('../src/project/style-link-pictures.ts', async (original) => {
       broken.drafts
         ? Promise.reject(new Error('a font failed'))
         : broken.missing
-          ? Promise.resolve(false)
+          ? Promise.resolve(broken.hold).then(() => false)
           : real.prepareDrafts(...args),
   };
 });
@@ -117,6 +141,25 @@ async function open(after?: (ms: number, run: () => void) => () => void) {
   return { folder, link, state, links, told, save };
 }
 
+/** The project of `version` with so many empty tracks that it has no room for one more. */
+function fullProject(version: Parameters<typeof studioProjectIn>[0]) {
+  const project = studioProjectIn(version);
+  const filler = project.timeline.video[0]!;
+  return {
+    ...project,
+    timeline: {
+      ...project.timeline,
+      video: [
+        ...project.timeline.video,
+        ...Array.from(
+          { length: EDIT_LIMITS.videoTracks - project.timeline.video.length },
+          (_, index) => ({ ...filler, id: `filler-${index}`, name: `Filler ${index}`, clips: [] }),
+        ),
+      ],
+    },
+  };
+}
+
 const accentOf = (state: ReturnType<typeof studioState>) => comboOf(state.committed).theme.accent;
 
 beforeEach(() => {
@@ -124,12 +167,18 @@ beforeEach(() => {
   broken.registry = false;
   broken.drafts = false;
   broken.missing = false;
+  broken.hold = null;
+  broken.throwAt = null;
+  broken.calls = 0;
 });
 afterEach(() => {
   setInstalledPacks([]);
   broken.registry = false;
   broken.drafts = false;
   broken.missing = false;
+  broken.hold = null;
+  broken.throwAt = null;
+  broken.calls = 0;
 });
 
 describe('a version that cannot be put in', () => {
@@ -243,6 +292,44 @@ describe('the drafts of a version that cannot be had', () => {
   });
 });
 
+describe('the drafts of a version when the page lets the link go meanwhile', () => {
+  it('are not tried for again after the follower is disposed', async () => {
+    const later = clock();
+    const { folder, link, links, save } = await open(later.after);
+    let release = (): void => {};
+    broken.hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    broken.missing = true;
+    save('#445566');
+    await settle();
+    links.dispose();
+    release();
+    await settle();
+    expect(later.waits.filter((wait) => !wait.cancelled)).toEqual([]);
+    expect(folder.told).toEqual([]);
+    void link;
+  });
+
+  it('are not tried for again after the link was stopped', async () => {
+    const later = clock();
+    const { link, links, save } = await open(later.after);
+    let release = (): void => {};
+    broken.hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    broken.missing = true;
+    save('#445566');
+    await settle();
+    await links.stop(LOOK_LINK);
+    release();
+    await settle();
+    expect(later.waits.filter((wait) => !wait.cancelled)).toEqual([]);
+    void link;
+    links.dispose();
+  });
+});
+
 describe('a track that does not fit', () => {
   it('is told once', async () => {
     const folder = new LookFolder();
@@ -253,26 +340,7 @@ describe('a track that does not fit', () => {
     );
     folder.applied = folder.appliedAs(1);
     const link = lookPort(folder);
-    const project = studioProjectIn(lean);
-    const filler = project.timeline.video[0]!;
-    const full = {
-      ...project,
-      timeline: {
-        ...project.timeline,
-        video: [
-          ...project.timeline.video,
-          ...Array.from(
-            { length: EDIT_LIMITS.videoTracks - project.timeline.video.length },
-            (_, index) => ({
-              ...filler,
-              id: `filler-${index}`,
-              name: `Filler ${index}`,
-              clips: [],
-            }),
-          ),
-        ],
-      },
-    };
+    const full = fullProject(lean);
     const state = studioState(full);
     const told: string[] = [];
     const links = new StyleLinks(
@@ -294,6 +362,38 @@ describe('a track that does not fit', () => {
     link.emit({ ...folder.state, revision: folder.state.revision + 1 });
     await settle();
     expect(told).toHaveLength(1);
+    links.dispose();
+  });
+});
+
+describe('a merge that throws at one step of the history', () => {
+  it('leaves the other steps merged, and the next state brings every step to the version', async () => {
+    const { folder, link, state, links, told, save } = await open();
+    // The person's own step, so that the history has two states.
+    const { timeline } = state.committed;
+    state.commit(
+      {
+        timeline: {
+          ...timeline,
+          video: timeline.video.map((t, i) => (i === 0 ? { ...t, name: 'Renamed' } : t)),
+        },
+      },
+      'Rename track',
+    );
+    broken.throwAt = 2;
+    save('#445566');
+    await settle();
+    // The link did not count as applied and the person was told once.
+    expect(told).toHaveLength(1);
+    expect(folder.told).toEqual([]);
+    // The next state of the link, when the merge works again, brings every step to the version.
+    broken.throwAt = null;
+    link.emit({ ...folder.state, revision: folder.state.revision + 1 });
+    await until(() => accentOf(state) === '#445566', { what: 'the version put in' });
+    await settle();
+    expect(state.undo()).toBe('Rename track');
+    expect(accentOf(state)).toBe('#445566');
+    expect(folder.told).toEqual([2]);
     links.dispose();
   });
 });
