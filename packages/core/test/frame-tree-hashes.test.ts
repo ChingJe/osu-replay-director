@@ -27,37 +27,9 @@ import { PACK_STATES, appliesTo, frameIn, spacedStandalonePacks } from './set-pa
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 /**
- * The sha256 of the recorded snapshot file (see the test that uses it). Recorded again when the
- * facts row of the beatmap and player cards, the mod chips of the card without website data and
- * the title row of the strain graph became groups that draw themselves smaller when too wide:
- * the trees of those packs gained a hugging group (the nodes inside stand where they stood, which
- * the checks of the texts' places confirm); no other pack changed. Recorded again when the mods
- * element was added: its lines are new and every other line is as it was. Recorded again when the
- * beatmap card's ranked status came to follow the beatmap's own website data: only the card of
- * the extreme set's play without a website player (its beatmap is the website's) changed, by
- * drawing the status and, on its results card, no longer saying `offline`. Recorded again when
- * the row of figures of the results card with the difficulty graph came to draw itself smaller
- * when too wide: only that row of the results cards changed. Recorded again when the names, values
- * and second lines of the Showcase's avatar, card and compact leaderboards ended before the node
- * beside them (`endBefore`; a value of more than nine digits has a width limit): only the frames
- * of those three styles changed, the long ones in the extreme data set above all, and the
- * pessimistic measurer, which draws values wider than the real fonts do, also shrinks some of the
- * ordinary ones. Recorded again when the columns of the charts were put on whole units and the
- * columns of stacked skills came to start where the one under them ends, a column being at least
- * two units wide (the narrow skills chart of the Block results card has fewer columns): only the
- * column charts of the Block and Arcade cards changed. Recorded again when the compact and card
- * leaderboards and the Broadcast bar came to write the mods (`showMods`): each of their cases is
- * hashed with it off under its old key, every one of which is as it was, and with it on under a
- * new key ending in `|mods`; no line changed, lines were only added. Recorded again when the bars
- * of the strain graph were put on whole units, a played bar starting where the reading part on it
- * ends: only the strain graphs of Block, Hairline and Arcade changed. Recorded again when the
- * small combo's line came to draw itself smaller when too wide: only that style changed, its line
- * being a hugging group now. Recorded again when the made-up play of the states came to have the
- * beatmap's highest combo: only the info box combo, which writes it after the combo, changed. Recorded again when that
- * style's numbers came to stand in a line of their own, drawn smaller where it would run into the
- * label: only that style changed. Recorded again when the results card came to draw the picture,
- * the rank and the profile values typed for an Auto play, and to treat the website's player data
- * like a typed value: only the results cards of the state of Auto with the website's data changed.
+ * The sha256 of the recorded snapshot file (the test that uses it says why it is a literal).
+ * Changing it means recording the frames again on purpose: the commit message that does so says
+ * which frames changed and why.
  */
 const PINNED_DIGEST = '7f91bce89ce32cbe6bf2972ad778e7f760519e22881e5b777f5f927973350c9c';
 
