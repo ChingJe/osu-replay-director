@@ -27,7 +27,6 @@
     "packages/core/src/edit/clip-skins.ts": 14,
     "packages/core/src/edit/edit-timeline.ts": 13,
     "packages/core/src/edit/look-follow.ts": 35,
-    "packages/core/src/edit/look-merge.ts": 20,
     "packages/core/src/edit/ops/place-media.ts": 19,
     "packages/core/src/edit/preset-tracks-apply.ts": 16,
     "packages/core/src/edit/preset-tracks-place.ts": 17,

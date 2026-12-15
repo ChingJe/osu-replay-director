@@ -1,22 +1,7 @@
 /**
- * Merging a new version of a look into a clip whose look the user may have changed since the last
- * version was applied (`mergeLook`): a three-way merge of the base (what the last version gave the
- * clip), the clip's look now, and what the new version gives it.
- *
- * Each item of the look is merged on its own. A theme value whose shape differs between the
- * sides (a record on one, a plain value on another) is one item. An item the user left as the
- * base had it takes the new version's value; an item the user changed stays theirs, and is told
- * as changed when the new version wants something else for it. An item is:
- * - one option, by key;
- * - one value of the theme, by its path (`accent`, `colours.text`, `fonts.title`...);
- * - where the clip is and how big: its anchor and its transform (box and animated properties,
- *   keys included) together;
- * - its skin: the skin id and the beatmap-skin switch together.
- *
- * The style itself is not merged here: which style a clip follows is the caller's to decide.
- *
- * This is in `edit/` beside the code that applies a layout preset's look, which gives the base and
- * the new version.
+ * The three-way merge of a look (`mergeLook`): what `followLook` in `look-follow.ts` makes of the
+ * values of one clip, card look or thumbnail when a new version of a watched look comes. It merges
+ * values only; which style a clip follows is the caller's to decide.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -25,28 +10,26 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ElementClip } from './edit-timeline.ts';
 
-/** The part of a clip's look that is merged. */
-export type MergedLook = Pick<
-  ElementClip,
-  'options' | 'theme' | 'anchor' | 'transform' | 'skinId' | 'ignoreBeatmapSkin'
->;
+/**
+ * The part of a clip's look that is merged. A card or a thumbnail has no place on the screen to
+ * give, so `anchor` and `transform` are left out.
+ */
+export interface MergedLook {
+  options: ElementClip['options'];
+  theme: ElementClip['theme'];
+  anchor?: ElementClip['anchor'] | undefined;
+  transform?: ElementClip['transform'] | undefined;
+}
 
 /** The look a merge gave, and the items the user changed that the new version wants otherwise. */
 export interface LookMerge {
   look: MergedLook;
   /**
    * The items kept as the user had them though the new version gives them another value, by
-   * name: `options.<key>`, `theme.<path>`, `place` or `skin`; in the order of the look.
+   * name: `options.<key>`, `theme.<path>` or `place`; in the order of the look.
    */
   modified: string[];
 }
-
-/**
- * How a merge fits the merged options to the new version's style; the default keeps them as they
- * are. It must leave the new version's own options as they are (they already fit its style), or
- * a second merge would take what it changed for the user's.
- */
-export type CarryOptions = (options: OptionValues) => OptionValues;
 
 /** Whether `value` is a plain object that a merge goes into key by key. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -115,15 +98,21 @@ function mergeRecord(
 
 /**
  * `mine` (the clip's look now) with the new version `next` merged in, against `base` (what the
- * version last applied gave the clip), as the notes of the module say. The options the merge
- * gives go through `carry` last, so that they fit the new version's style. Nothing given is
- * changed.
+ * version last applied gave the clip). Each item is merged on its own: an item the user left as
+ * the base had it takes the new version's value; an item the user changed stays theirs, and is
+ * told as changed when the new version wants something else for it. A theme value whose shape
+ * differs between the sides (a record on one, a plain value on another) is one item. An item is:
+ * - one option, by key;
+ * - one value of the theme, by its path (`accent`, `colours.text`, `fonts.title`...);
+ * - where the clip is and how big: its anchor and its transform (box and animated properties,
+ *   keys included) together.
+ *
+ * Nothing given is changed.
  */
 export function mergeLook(
   base: Readonly<MergedLook>,
   mine: Readonly<MergedLook>,
   next: Readonly<MergedLook>,
-  carry: CarryOptions = (options) => options,
 ): LookMerge {
   const modified: string[] = [];
   const options = mergeRecord(base.options, mine.options, next.options, 'options', false, modified);
@@ -139,21 +128,13 @@ export function mergeLook(
     'place',
     modified,
   ) as ReturnType<typeof placeOf>;
-  const skinOf = (look: Readonly<MergedLook>) => ({
-    skinId: look.skinId,
-    ignoreBeatmapSkin: look.ignoreBeatmapSkin,
-  });
-  const skin = mergeItem(skinOf(base), skinOf(mine), skinOf(next), 'skin', modified) as ReturnType<
-    typeof skinOf
-  >;
-
-  const look: MergedLook = {
-    options: carry(options as OptionValues),
-    theme: theme as unknown as ComponentTheme,
-    anchor: place.anchor,
-    transform: place.transform,
+  return {
+    look: {
+      options: options as OptionValues,
+      theme: theme as unknown as ComponentTheme,
+      anchor: place.anchor,
+      transform: place.transform,
+    },
+    modified,
   };
-  if (skin.skinId !== undefined) look.skinId = skin.skinId;
-  if (skin.ignoreBeatmapSkin !== undefined) look.ignoreBeatmapSkin = skin.ignoreBeatmapSkin;
-  return { look, modified };
 }

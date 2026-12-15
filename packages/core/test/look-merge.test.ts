@@ -87,28 +87,6 @@ describe('each kind of item', () => {
     expect(kept.modified).toEqual(['options.showFc']);
   });
 
-  it('fits the merged options to the new style with the function given', () => {
-    const carry = (options: Readonly<Record<string, unknown>>) => {
-      const { showFc: _dropped, ...rest } = options;
-      return rest as never;
-    };
-    expect(mergeLook(BASE, BASE, BASE, carry).look.options).toEqual({ size: 1 });
-  });
-
-  it('merges again to the same look with a carry that keeps the new version’s options', () => {
-    // Drops an option no style has any more, as fitting to the new style does.
-    const carry = (options: Readonly<Record<string, unknown>>) => {
-      const { old: _gone, ...rest } = options;
-      return rest as never;
-    };
-    const base = look((l) => ((l.options as Record<string, unknown>).old = 1));
-    const mine = look((l) => ((l.options as Record<string, unknown>).size = 3));
-    const next = look((l) => ((l.options as Record<string, unknown>).showFc = false));
-    const once = mergeLook(base, mine, next, carry);
-    expect(once.look.options).toEqual({ size: 3, showFc: false });
-    expect(mergeLook(base, once.look, next, carry)).toEqual(once);
-  });
-
   it('leaves out a theme record the new version lacks once nothing of the user’s is in it', () => {
     const base = look((l) => {
       l.theme = { ...l.theme, extra: { glow: 1 } } as never;
@@ -152,7 +130,7 @@ describe('each kind of item', () => {
   it('keeps the anchor and the transform together, keyframes included', () => {
     // The user moved the clip; the folder changed its anchor: the place stays the user's whole.
     const mine = look((l) => {
-      l.transform.position = {
+      l.transform!.position = {
         value: [10, 20],
         keys: [{ id: 'k', at: 0, value: [0, 0], curve: 'hold' }],
       };
@@ -168,19 +146,20 @@ describe('each kind of item', () => {
     expect(mergeLook(BASE, BASE, next).look.anchor).toBe('left');
   });
 
-  it('keeps the skin and the beatmap-skin switch together', () => {
-    const mine = look((l) => {
-      l.ignoreBeatmapSkin = true;
-    });
-    const next = look((l) => {
-      l.skinId = 'skin-b';
-    });
-    const result = mergeLook(BASE, mine, next);
-    expect([result.look.skinId, result.look.ignoreBeatmapSkin]).toEqual([undefined, true]);
-    expect(result.modified).toEqual(['skin']);
-    const followed = mergeLook(BASE, BASE, next).look;
-    expect(followed.skinId).toBe('skin-b');
-    expect(Object.hasOwn(followed, 'ignoreBeatmapSkin')).toBe(false);
+  it('merges a card or a thumbnail, which has no place', () => {
+    const noPlace = (change: (l: MergedLook) => void = () => {}): MergedLook => {
+      const { anchor: _anchor, transform: _transform, ...rest } = look();
+      change(rest);
+      return rest;
+    };
+    const mine = noPlace((l) => ((l.options as Record<string, unknown>).size = 3));
+    const next = noPlace((l) => ((l.options as Record<string, unknown>).showFc = false));
+    const result = mergeLook(noPlace(), mine, next);
+    expect(result.look.options).toEqual({ size: 3, showFc: false });
+    expect(result.look.anchor).toBeUndefined();
+    expect(result.look.transform).toBeUndefined();
+    // The size is the user's and the new version gives another; no place is told.
+    expect(result.modified).toEqual(['options.size']);
   });
 
   it('changes nothing it is given', () => {
@@ -197,7 +176,7 @@ describe('each kind of item', () => {
 describe('random bases, user changes and new versions', () => {
   const pick = <T>(rng: Rng, values: readonly T[]): T => values[Math.floor(rng() * values.length)]!;
 
-  /** A look changed at random: some options, theme values, the place and the skin. */
+  /** A look changed at random: some options, theme values and the place. */
   function changed(rng: Rng, from: Readonly<MergedLook>): MergedLook {
     const result = structuredClone(from) as MergedLook;
     const options = { ...result.options } as Record<string, unknown>;
@@ -215,9 +194,7 @@ describe('random bases, user changes and new versions', () => {
       };
     }
     if (rng() < 0.3) result.anchor = pick(rng, ['left', 'right', 'auto'] as Anchor[]);
-    if (rng() < 0.2) result.transform.rect = { x: pick(rng, [1, 2]), y: 0, width: 10, height: 10 };
-    if (rng() < 0.2) result.skinId = pick(rng, ['s1', 's2']);
-    if (rng() < 0.2) result.ignoreBeatmapSkin = pick(rng, [true, false]);
+    if (rng() < 0.2) result.transform!.rect = { x: pick(rng, [1, 2]), y: 0, width: 10, height: 10 };
     return result;
   }
 
@@ -228,7 +205,6 @@ describe('random bases, user changes and new versions', () => {
     result.set('theme.accent', l.theme.accent);
     result.set('theme.colours.text', l.theme.colours.text);
     result.set('place', JSON.stringify([l.anchor, l.transform]));
-    result.set('skin', JSON.stringify([l.skinId ?? null, l.ignoreBeatmapSkin ?? null]));
     return result;
   }
 

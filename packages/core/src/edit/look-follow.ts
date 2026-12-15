@@ -215,9 +215,6 @@ interface Merged extends Place {
   modified: string[];
 }
 
-/** The place of a card or a thumbnail, which have none: the same on every side, so it is never told apart. */
-const NO_PLACE = { anchor: undefined, transform: undefined } as unknown as Place;
-
 /** One item to merge: the values of the base (null: none), of the clip, and of the new version. */
 interface Sides {
   /** The style the clip is drawn in after the change. */
@@ -233,8 +230,8 @@ function asLook(side: Valued & Partial<Place>, options: OptionValues): MergedLoo
   return {
     options,
     theme: side.theme,
-    anchor: side.anchor ?? NO_PLACE.anchor,
-    transform: side.transform ?? NO_PLACE.transform,
+    anchor: side.anchor,
+    transform: side.transform,
   };
 }
 
@@ -572,7 +569,11 @@ function mergedClips(
         // A place the person kept is the one the swap gave (scaled to the new style); the new
         // version's is as it says.
         out = merged.tookPlace
-          ? { ...out, anchor: merged.anchor, transform: merged.transform }
+          ? {
+              ...out,
+              anchor: merged.anchor ?? c1.anchor,
+              transform: merged.transform ?? c1.transform,
+            }
           : { ...out, anchor: c1.anchor, transform: c1.transform };
       }
       const changed = !sameData(out, c1);
