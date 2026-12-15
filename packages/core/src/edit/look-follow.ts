@@ -97,6 +97,8 @@ export type PlacedClip =
 /** What the merge made of a clip of the link. */
 export interface MergedClip {
   readonly track: string;
+  /** The time line the clip was merged in, as `structureKey` tells it. */
+  readonly where: string;
   /** The clip as merged; null when it is as it was. */
   readonly made: VideoClip | null;
   readonly modified: string[];
@@ -132,8 +134,9 @@ export interface LookFollowInput {
   readonly context: StyleVersionContext;
   readonly appears: Appearances;
   /**
-   * What was made of a clip, to be given again for the very same clip (an object): the steps of a
-   * history share most of their clips. Only for one input; made new for the next.
+   * What was made of a clip, to be given again for the very same clip (an object) on the same
+   * track in a time line of the same structure: the steps of a history share most of their clips.
+   * Only for one input; made new for the next.
    */
   readonly memo?: WeakMap<object, MergedClip> | undefined;
   readonly backgroundOf: (
@@ -439,6 +442,33 @@ function withTracks(
   }
 }
 
+/** The numbers of the objects a structure key is made of. */
+const OBJECT_NUMBERS = new WeakMap<object, number>();
+let objectCount = 0;
+
+/**
+ * What the look a clip is given depends on besides the clip itself: the rate and the tracks of its
+ * time line and the clips that are no elements (the play, the cards and their backgrounds, effects
+ * and media), which tell the n-th card of a kind and where the layout's clips are. Time lines that
+ * share those objects have the same key; one that does not has another, also when it is equal.
+ */
+function structureKey(timeline: Readonly<EditTimeline>): string {
+  const parts = [String(timeline.clockRate)];
+  for (const track of timeline.video) {
+    parts.push(`${track.id}${track.disabled ? '!' : ''}`);
+    for (const clip of track.clips) {
+      if (clip.kind === 'element') continue;
+      let number = OBJECT_NUMBERS.get(clip);
+      if (number === undefined) {
+        number = ++objectCount;
+        OBJECT_NUMBERS.set(clip, number);
+      }
+      parts.push(String(number));
+    }
+  }
+  return parts.join(',');
+}
+
 /** Tells what the merge found of the person's changes. */
 class Told {
   readonly items = new Set<string>();
@@ -514,6 +544,7 @@ function mergedClips(
       : presetScenesLookOf(before, baseParts.scenes, input.backgroundOf),
   );
 
+  const where = once(() => structureKey(before));
   const result = new Map<string, VideoClip>();
   const now = new Map<string, VideoClip>(
     after.video.flatMap((track) => track.clips.map((clip): [string, VideoClip] => [clip.id, clip])),
@@ -536,7 +567,7 @@ function mergedClips(
       if (c1 === undefined || c1.kind !== c0.kind) continue;
       // A clip that several steps of a history share (a rewrite of every step) is merged once.
       const known = input.memo?.get(c0);
-      if (known !== undefined && known.track === track.id) {
+      if (known !== undefined && known.track === track.id && known.where === where()) {
         told.add(known.modified, place);
         if (known.made !== null) result.set(c1.id, known.made);
         continue;
@@ -548,7 +579,7 @@ function mergedClips(
         sides.next.kind !== c0.kind ||
         (sides.next as ElementClip).styleId !== to
       ) {
-        input.memo?.set(c0, { track: track.id, made: null, modified: [] });
+        input.memo?.set(c0, { track: track.id, where: where(), made: null, modified: [] });
         continue;
       }
       const base = sides.base as ElementClip | SceneClip | null;
@@ -560,7 +591,7 @@ function mergedClips(
           : c1;
       const merged = mergeOne(context, { styleId: to, base, mine: asMine, next }, mode);
       if (merged === null) {
-        input.memo?.set(c0, { track: track.id, made: null, modified: [] });
+        input.memo?.set(c0, { track: track.id, where: where(), made: null, modified: [] });
         continue;
       }
       told.add(merged.modified, place);
@@ -579,6 +610,7 @@ function mergedClips(
       const changed = !sameData(out, c1);
       input.memo?.set(c0, {
         track: track.id,
+        where: where(),
         made: changed ? out : null,
         modified: merged.modified,
       });

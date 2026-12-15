@@ -622,6 +622,48 @@ describe('what the merge does with clips that share an object, lists of looks an
     ]);
   });
 
+  it('merges a card again in a step whose time line differs, though a step before shares the clip', () => {
+    // The n-th card of a kind takes the n-th look: a card that is the first in one step and the
+    // second in another (a card was added before it) is told apart by the time line of the step.
+    const looksWith = (version: Version, accents: string[]): Version => {
+      const first = version.parts.scenes!.results[0]!;
+      return {
+        ...version,
+        parts: {
+          ...version.parts,
+          scenes: {
+            ...version.parts.scenes!,
+            results: accents.map(
+              (accent) => ({ ...first, theme: { ...first.theme, accent } }) as SceneChoice,
+            ),
+          },
+        },
+      };
+    };
+    const base = looksWith(v1, ['#112233', '#112233']);
+    const next = looksWith(versionOf('a', 2, SPEC), ['#aa0000', '#00aa00']);
+    const input = { ...inputOf([v1, next], base, next), memo: new WeakMap() };
+    const alone = projectIn(v1);
+    const card = results(alone);
+    const earlier = { ...structuredClone(card), id: 'earlier', start: card.start - 1000 };
+    const after: LookProject = {
+      ...alone,
+      timeline: {
+        ...alone.timeline,
+        video: alone.timeline.video.map((track) =>
+          track.clips.includes(card)
+            ? { ...track, clips: [earlier as VideoClip, ...track.clips] }
+            : track,
+        ),
+      } as EditTimeline,
+    };
+    expect(results(followLook(alone, input).project).theme.accent).toBe('#aa0000');
+    const second = styledClipsOf(followLook(after, input).project.timeline).find(
+      (clip) => clip.id === card.id,
+    );
+    expect(second?.theme.accent).toBe('#00aa00');
+  });
+
   it('drops the box a clip keeps when the new version gives its place, and keeps it for a place the person set', () => {
     const wider = spec((s) => {
       s.layout.boxes = { combo: BOX, pp: BOX };
