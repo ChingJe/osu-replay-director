@@ -135,13 +135,15 @@ export class AppliedStore {
     }
   }
 
-  /** Keeps `record`; never throws (the record only makes a later merge more exact). */
-  async write(root: string, project: string, record: AppliedRecord): Promise<void> {
+  /** Keeps `record`; never throws. False when it could not be kept (the caller writes it again later). */
+  async write(root: string, project: string, record: AppliedRecord): Promise<boolean> {
     try {
       await mkdir(this.folder, { recursive: true });
       await writeFileAtomic(this.#file(root, project), JSON.stringify(record));
+      return true;
     } catch (error) {
       this.#options.warn('What a look applied last could not be kept.', error);
+      return false;
     }
   }
 

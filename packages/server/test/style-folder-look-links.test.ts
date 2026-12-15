@@ -445,6 +445,29 @@ describe('what the page applied last', () => {
     expect((await link('zzzzzzzzzzzz')).applied).toBeNull();
   });
 
+  it('is written again when the store could not keep it', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let failures = 2;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      if (failures > 0) {
+        failures--;
+        return false;
+      }
+      return real(...args);
+    });
+    await service.applied(first.link, 1, ['styles/combo']);
+    // The disk was full: nothing is kept yet, and the page is told what it asked.
+    expect(await applied.names()).toEqual([]);
+    await reach(async () => (await applied.names()).length === 1, 'the record written');
+    expect(failures).toBe(0);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text)).toMatchObject({ number: 1, given: ['styles/combo'] });
+  });
+
   it('is refused for a version that is not listed and for a link of one style', async () => {
     await makeLook();
     service.follow(project, false);
