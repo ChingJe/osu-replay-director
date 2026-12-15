@@ -43,13 +43,13 @@ export class StreamGains {
   /** Whether the gain `chooseGain` last gave was held down by a ceiling. */
   private bound = false;
   /** The loudness normalisation's gain the output is at, and the one it ramps to (1: none). */
-  norm = 1;
+  private normNow = 1;
   private normTarget = 1;
   private normStep = 1;
   /** The gains told for each project's sound, by `mix`, the latest kept. */
   private readonly gains = new Map<number, { gain: number; measured: boolean }>();
   /** The project whose sound is being played (the one whose gain the output is on its way to); null before any. */
-  heardMix: number | null = null;
+  private heard: number | null = null;
   /**
    * How loud the sound of a project is next to the sound it replaced when it was spliced in (the
    * ratio of their RMS over the frames both hold), by project. Chained, they say how loud a mix
@@ -57,7 +57,7 @@ export class StreamGains {
    */
   private readonly levels = new Map<number, { parent: number; ratio: number }>();
   /** Whether the mix is normalised: the limiter's knee depends on it. */
-  normalizing = true;
+  private limiting = true;
 
   private readonly host: GainHost;
 
@@ -91,7 +91,7 @@ export class StreamGains {
   ): void {
     // A gain that is not a positive number would silence the output or poison it.
     if (!Number.isFinite(gain) || gain <= 0) return;
-    this.normalizing = normalizing;
+    this.limiting = normalizing;
     if (mix === null) {
       this.gains.clear();
       this.levels.clear();
@@ -106,9 +106,9 @@ export class StreamGains {
     // The sound of that project is playing, or nothing is: the output goes to it now. (What is
     // heard decides, not the label at the read position: a label there whose project has not
     // joined yet would give its gain to the sound that is still going out.)
-    const now = this.heardMix ?? this.host.mixAtRead();
+    const now = this.heard ?? this.host.mixAtRead();
     if (now === null || now === mix) {
-      const chosen = this.chooseGain(entry, mix, this.heardMix);
+      const chosen = this.chooseGain(entry, mix, this.heard);
       if (!Number.isNaN(chosen)) {
         const quarter = Math.max(1, Math.round(NORM_RAMP_FRAMES / 4));
         this.rampOrSet(chosen, this.bound ? quarter : NORM_RAMP_FRAMES);
@@ -153,7 +153,7 @@ export class StreamGains {
    * ancestors on the level chains of those, and the project a chain ends at with a measured gain.
    */
   private neededMixes(): Set<number | null> {
-    const needed = new Set<number | null>([this.heardMix]);
+    const needed = new Set<number | null>([this.heard]);
     this.host.writtenMixes((mix) => needed.add(mix));
     for (const mix of [...needed]) {
       let at = mix;
@@ -219,7 +219,7 @@ export class StreamGains {
     if (entry.measured) return entry.gain;
     // While nothing is heard the gain is taken as told, but not above the ceiling: an edit made
     // while paused must not start to play at the gain of the sound it replaced.
-    const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
+    const others = audible ? Math.min(entry.gain, this.normNow, this.normTarget) : entry.gain;
     this.bound = ceiling < others;
     return Math.min(others, ceiling);
   }
@@ -227,7 +227,7 @@ export class StreamGains {
   /** The output goes to `gain` over `frames`, or at once while nothing is heard. */
   private rampOrSet(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     if (this.silent) {
-      this.norm = gain;
+      this.normNow = gain;
       this.normTarget = gain;
       this.normStep = 1;
       return;
@@ -240,21 +240,21 @@ export class StreamGains {
    * from this frame on, at once. The sound before it either ended (a seek brought it from
    * silence, or it cut in) or is going out of a crossing, where it keeps the gain it had
    * (`outgoing`). So neither is multiplied by the other's gain, and the new sound is never
-   * played at the old gain while the gain ramps. Returns whether a sound was heard before (the
-   * join is a crossing, or at least a change of project).
+   * played at the old gain while the gain ramps. Returns whether a sound was heard before this
+   * one (also when it is of the same project).
    */
   joinMix(mix: number): boolean {
-    const before = this.heardMix;
+    const before = this.heard;
     this.outgoing.remove(mix);
     this.outgoing.prune(this.host.hasFramesToPlay);
     if (before !== null && before !== mix) {
-      this.outgoing.set(before, this.norm, this.normTarget, this.normStep);
+      this.outgoing.set(before, this.normNow, this.normTarget, this.normStep);
     }
-    this.heardMix = mix;
+    this.heard = mix;
     const crossed = before !== null;
     const gain = this.chooseGain(this.gains.get(mix) ?? null, mix, before);
     if (Number.isNaN(gain)) return crossed;
-    this.norm = gain;
+    this.normNow = gain;
     this.normTarget = gain;
     this.normStep = 1;
     return crossed;
@@ -267,22 +267,34 @@ export class StreamGains {
    * at once than are kept) is played silent: anything else could be louder than it should be.
    */
   mixGain(mix: number | null): number {
-    if (mix === null || mix === this.heardMix) return this.norm;
+    if (mix === null || mix === this.heard) return this.normNow;
     const own = this.outgoing.gainOf(mix);
     return Number.isNaN(own) ? 0 : own;
   }
 
   private rampTo(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     this.normTarget = gain;
-    this.normStep = (gain / this.norm) ** (1 / frames);
+    this.normStep = (gain / this.normNow) ** (1 / frames);
+  }
+
+  get norm(): number {
+    return this.normNow;
+  }
+
+  get heardMix(): number | null {
+    return this.heard;
+  }
+
+  get normalizing(): boolean {
+    return this.limiting;
   }
 
   /** Moves the output's gain and the gains of the sounds on their way out on by a frame. */
   advance(): void {
-    if (this.norm !== this.normTarget) {
-      this.norm *= this.normStep;
-      if (this.normStep > 1 ? this.norm >= this.normTarget : this.norm <= this.normTarget) {
-        this.norm = this.normTarget;
+    if (this.normNow !== this.normTarget) {
+      this.normNow *= this.normStep;
+      if (this.normStep > 1 ? this.normNow >= this.normTarget : this.normNow <= this.normTarget) {
+        this.normNow = this.normTarget;
       }
     }
     this.outgoing.advance();
@@ -291,6 +303,6 @@ export class StreamGains {
   /** The stream forgets its sound: the sound that comes next joins afresh, and the gain told for its project is taken then. */
   reset(): void {
     this.outgoing.clear();
-    this.heardMix = null;
+    this.heard = null;
   }
 }
