@@ -1,22 +1,9 @@
 /**
- * Cleaning the folder of drafts (see `drafts.ts`). A draft is kept for as long as anything could
- * still name it, and a draft is named in places this program does not read the shape of (a
- * project, a layout preset, a queued export, a backup of one, a damaged file), so what names a
- * draft is found the way the files of the library are: by reading those files as text for the
- * ids of drafts. Nothing is deleted on a doubt:
- *
- * - one file that cannot be read ends the round, whatever else was found;
- * - a draft nothing names is only marked at first (`<sha256>.unused`, holding the time); it is
- *   deleted when it is still named by nothing seven days later, and a draft that is named again
- *   loses its mark;
- * - a draft this run kept or served is left alone;
- * - a draft whose `style.json` cannot be read is left as it is.
- *
- * What the page applied last of a look in a project (`style-packs/applied-store.ts`) is cleaned
- * the same way: a record that its project does not use (the project is gone, or names none of the
- * drafts the record was made for) is marked, and deleted when it is still unused seven days later.
- *
- * Nothing is read, and nothing is made, for a library that has no drafts.
+ * Cleaning the folder of drafts (`style-packs/drafts.ts`) and the records of what the page
+ * applied last (`applied-store.ts`). A draft is named in files this program does not read the
+ * shape of (a project, a layout preset, a queued export, a backup of one, a damaged file), so
+ * what names one is found by reading those files as text for the ids of drafts. The rules of
+ * what is marked and what is deleted are at `sweepStyles` and `sweepApplied`.
  */
 
 import type { Dirent } from 'node:fs';
@@ -26,9 +13,9 @@ import { draftHashOf, draftHashesIn } from '@ord/core';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { appliedFileParts, parseAppliedRecord } from './applied-store.ts';
 import type { AppliedStore } from './applied-store.ts';
-import { SCRATCH_PREFIX } from './store.ts';
-import { packIdIn } from './drafts.ts';
-import type { DraftStore } from './drafts.ts';
+import { SCRATCH_PREFIX } from '../style-packs/store.ts';
+import { packIdIn } from '../style-packs/drafts.ts';
+import type { DraftStore } from '../style-packs/drafts.ts';
 
 /** How long a draft that nothing names is kept, ms. */
 export const UNUSED_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -123,7 +110,12 @@ export async function sweepDrafts(options: SweepOptions): Promise<SweepResult> {
   return result;
 }
 
-/** Marks and deletes the records of what was applied last that no project uses. */
+/**
+ * Marks and deletes the records of what was applied last that no project uses, the same way as
+ * the drafts (`sweepStyles`): a record that its project does not use (the project is gone, or
+ * names none of the drafts the record was made for) is marked, and deleted when it is still
+ * unused seven days later.
+ */
 async function sweepApplied(options: SweepOptions, result: SweepResult): Promise<void> {
   const { applied, projectFile, now } = options;
   if (applied === undefined || projectFile === undefined) return;
@@ -163,6 +155,18 @@ async function sweepApplied(options: SweepOptions, result: SweepResult): Promise
   }
 }
 
+/**
+ * One round over the drafts. Nothing is deleted on a doubt:
+ *
+ * - one file that cannot be read ends the round, whatever else was found;
+ * - a draft nothing names is only marked at first (`<sha256>.unused`, holding the time); it is
+ *   deleted when it is still named by nothing seven days later, and a draft that is named again
+ *   loses its mark;
+ * - a draft this run kept or served is left alone;
+ * - a draft whose `style.json` cannot be read is left as it is.
+ *
+ * Nothing is read, and nothing is made, for a library that has no drafts.
+ */
 async function sweepStyles(options: SweepOptions, result: SweepResult): Promise<void> {
   const { drafts, now } = options;
   try {

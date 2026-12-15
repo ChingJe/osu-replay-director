@@ -106,7 +106,6 @@
     "packages/server/src/style-folders/links.ts": 14,
     "packages/server/src/style-folders/write-version.ts": 35,
     "packages/server/src/style-packs/archive.ts": 16,
-    "packages/server/src/style-packs/draft-sweep.ts": 20,
     "packages/server/src/style-packs/drafts.ts": 17,
     "packages/server/src/style-packs/service.ts": 20,
     "packages/web/src/assets/beatmap-video-import.ts": 16,
