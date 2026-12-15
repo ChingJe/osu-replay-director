@@ -13,13 +13,22 @@ type Found = { unheld: string[]; refusal: string | null };
 
 function rig(start = 'now', fallback?: string) {
   const log: string[] = [];
+  /** The starts the project cannot be drawn in. */
+  const cannotDraw = new Set<string>();
+  let current = start;
   const pending = new Map<
     string,
     { resolve: (found: Found) => void; reject: (e: Error) => void }
   >();
   const host: StartChoiceHost = {
-    parts: (value) => (value === 'now' ? null : PARTS),
-    preview: () => log.push('preview'),
+    parts: (value) => {
+      current = value;
+      return value === 'now' ? null : PARTS;
+    },
+    preview: () => {
+      if (cannotDraw.has(current)) throw new Error('cannot be drawn');
+      log.push('preview');
+    },
     cancelPreview: () => log.push('cancel'),
     check: (value) =>
       new Promise((resolve, reject) => {
@@ -37,7 +46,7 @@ function rig(start = 'now', fallback?: string) {
     chosen: (value) => log.push(`chosen ${value}`),
   };
   const held = (...unheld: string[]): Found => ({ unheld, refusal: null });
-  return { log, pending, held, choice: new StartChoice(host, start, fallback) };
+  return { log, pending, held, cannotDraw, choice: new StartChoice(host, start, fallback) };
 }
 
 describe('choosing what a look folder starts from', () => {
@@ -89,6 +98,18 @@ describe('choosing what a look folder starts from', () => {
     const { log, choice } = rig();
     choice.choose('a');
     choice.choose('now');
+    choice.close();
+    expect(log.filter((line) => line === 'cancel')).toHaveLength(1);
+  });
+
+  it('takes back what an earlier start drew when the next one cannot be drawn', () => {
+    const { log, cannotDraw, choice } = rig();
+    cannotDraw.add('bad');
+    choice.choose('a');
+    choice.choose('bad');
+    expect(log).toContain('tell refused cannot be drawn');
+    expect(log.filter((line) => line === 'cancel')).toHaveLength(1);
+    // Nothing is left to take back at the close.
     choice.close();
     expect(log.filter((line) => line === 'cancel')).toHaveLength(1);
   });
