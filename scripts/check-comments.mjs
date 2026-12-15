@@ -100,9 +100,9 @@ export function findExcuses(text) {
 
 /**
  * The number of lines of the comments before the first statement of a file, delimiters included
- * (blank lines between them are not counted). A shebang line is not a comment. A doc comment
- * right above the first statement documents it and is left out, unless that statement is an
- * import: then it is a header.
+ * (blank lines between them are not counted). A shebang line is not a comment. When an earlier
+ * comment is the header, a doc comment right above the first statement documents that statement
+ * and is left out; a lone block comment there is the header, and so is one above an import.
  * @param {string} text
  */
 export function headerLength(text) {
@@ -112,9 +112,9 @@ export function headerLength(text) {
   const before = commentGroups(text).filter(({ end }) => end <= statement);
   const last = before.at(-1);
   if (
-    last !== undefined &&
+    before.length > 1 &&
     text.startsWith('/**', last.start) &&
-    !text.startsWith('import', statement) &&
+    !/^import\b/.test(text.slice(statement)) &&
     text.slice(last.end, statement).split('\n').length <= 2
   ) {
     before.pop();

@@ -121,17 +121,43 @@ describe('the check for long module headers', () => {
     expect(headerLength("'use strict';\n// after the statement\n")).toBe(0);
   });
 
-  it('leaves out a doc comment attached to the first statement', () => {
-    expect(headerLength('/**\n * Doc of f.\n */\nexport function f() {}\n')).toBe(0);
+  it("leaves out the first statement's own doc comment only after an earlier comment", () => {
     expect(
       headerLength(`${lines(5).join('\n')}\n\n/** Doc of f. */\nexport function f() {}\n`),
     ).toBe(5);
+    expect(headerLength('// @ts-nocheck\n\n/**\n * Doc of f.\n */\nexport function f() {}\n')).toBe(
+      1,
+    );
+    expect(
+      headerLength(
+        `${lines(5).join('\r\n')}\r\n\r\n/** Doc of f. */\r\nexport function f() {}\r\n`,
+      ),
+    ).toBe(5);
     // A blank line between the comment and the statement: it is not the statement's doc.
     expect(headerLength('/** Not attached. */\n\nexport function f() {}\n')).toBe(1);
-    // A block header right above an import is a header, not a doc comment.
-    expect(headerLength("/**\n * A header.\n */\nimport a from 'a';\n")).toBe(3);
     // A line-comment run right above the statement is part of the header.
     expect(headerLength('// a\n// b\nexport {};\n')).toBe(2);
+  });
+
+  it('counts a block comment that is the only one above the first statement as the header', () => {
+    const doc = (count: number, eol = '\n') =>
+      `/**${eol}${Array.from({ length: count - 2 }, (_, i) => ` * line ${i + 1}`).join(eol)}${eol} */${eol}`;
+    expect(headerLength(`${doc(30)}export const a = 1;\n`)).toBe(30);
+    expect(headerLength(`${doc(30, '\r\n')}export const a = 1;\r\n`)).toBe(30);
+    for (const statement of [
+      'export {};',
+      'export function f() {}',
+      "export * from 'a';",
+      "'use strict';",
+    ]) {
+      expect(headerLength(`${doc(16)}${statement}\n`)).toBe(16);
+    }
+    expect(headerLength('/** One line. */\nexport function f() {}\n')).toBe(1);
+    expect(headerLength('/** One line. */\r\nexport function f() {}\r\n')).toBe(1);
+    // A block header right above an import is a header as well.
+    expect(headerLength("/**\n * A header.\n */\nimport a from 'a';\n")).toBe(3);
+    // A word that only starts with "import" is not an import.
+    expect(headerLength('// a\n\n/** Doc of important. */\nimportant();\n')).toBe(1);
   });
 
   it('skips a shebang line and a byte order mark', () => {
@@ -142,7 +168,6 @@ describe('the check for long module headers', () => {
   it('counts a header with Windows line endings the same', () => {
     expect(headerLength(`${lines(13).join('\r\n')}\r\nexport {};\r\n`)).toBe(13);
     expect(headerLength('/**\r\n * a\r\n */\r\n\r\nexport {};')).toBe(3);
-    expect(headerLength('/** Doc of f. */\r\nexport function f() {}\r\n')).toBe(0);
   });
 
   it('fails above the limit and passes at it', () => {
