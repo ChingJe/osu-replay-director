@@ -155,10 +155,13 @@ async function typeInto(selector: string, text: string): Promise<void> {
   await page.locator(selector).blur();
 }
 
-/** Selects every clip that shows the player, with the Player section's own button. */
-async function selectAllPlayerClips(expected: readonly string[]): Promise<void> {
-  await page.click('[data-studio="player-select"]');
-  await waitForInspector(page, expected);
+/** Selects the clips `ids` together: the first is clicked, the others added with Ctrl. */
+async function selectClips(ids: readonly string[]): Promise<void> {
+  await selectClip(page, ids[0]!);
+  for (const id of ids.slice(1)) {
+    await page.locator(`.tl-clip[data-clip="${id}"]`).click({ modifiers: ['Control'] });
+  }
+  await waitForInspector(page, ids);
 }
 
 /** The monitor's outline of the avatar's frame of the clip `id`. */
@@ -414,8 +417,7 @@ describeWithFfmpeg('the player values of a clip', () => {
 
     it('show the picture itself in the Picture row and who has one next to Reset framing', async () => {
       // The first clip has a picture of its own, the second none.
-      await selectClip(page, first);
-      await selectAllPlayerClips([first, second]);
+      await selectClips([first, second]);
       await page.waitForSelector('[data-studio="player-frame-avatar"]');
       expect(await page.textContent('[data-prop="player:avatar"] .player-pic__thumb')).toBe('—');
       expect(await page.textContent('.player-framing__of')).toBe('1 of 2');
@@ -454,7 +456,7 @@ describeWithFfmpeg('the player values of a clip', () => {
       );
       expect(await framingOf(first)).toEqual({ x: 0, y: 0, scale: 2 });
       // Together: X and Scale are shared, Y differs.
-      await selectAllPlayerClips([first, second]);
+      await selectClips([first, second]);
       await page.waitForSelector(framingField('y'));
       expect(await page.inputValue(framingField('x'))).toBe('0');
       expect(await page.inputValue(framingField('scale'))).toBe('200');
@@ -582,8 +584,7 @@ describeWithFfmpeg('the player values of a clip', () => {
         third,
       );
       if (moved !== null) throw new Error(`The edit was refused: ${moved}`);
-      await selectClip(page, third);
-      await selectAllPlayerClips([first, second, third]);
+      await selectClips([first, second, third]);
       // The third has none: the framing is written to two of the three.
       await page.waitForSelector(framingField('y'));
       expect(await page.textContent('.player-framing__of')).toBe('2 of 3');
