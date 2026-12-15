@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  NORM_RAMP_FRAMES,
-  PREVIEW_RATE,
-  PreviewStream,
-  SEAM_FRAMES,
-} from '../src/studio/preview/preview-stream.ts';
+import { PREVIEW_RATE, PreviewStream, SEAM_FRAMES } from '../src/studio/preview/preview-stream.ts';
+import { NORM_RAMP_FRAMES } from '../src/studio/preview/preview-stream-gains.ts';
 import { limit } from '../src/studio/preview/preview-stream-parts.ts';
 import type { JoinMode } from '../src/studio/preview/preview-stream.ts';
 import { sine as sineWave } from '../../../test-support/pcm.ts';
@@ -568,7 +564,8 @@ describe('PreviewStream', () => {
       // Until the sound of the project 3 is heard and the project 2's is gone.
       play(stream, 9000);
       for (let mix = 10; mix < 60; mix++) stream.setNormalization(1, true, mix, true);
-      const kept = (stream as unknown as { gains: Map<number, unknown> }).gains;
+      const kept = (stream as unknown as { normalization: { gains: Map<number, unknown> } })
+        .normalization.gains;
       expect(kept.has(1)).toBe(true);
     });
 
