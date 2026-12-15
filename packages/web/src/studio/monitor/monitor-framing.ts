@@ -1,12 +1,20 @@
 /**
  * Framing a picture of the user's on the monitor (a player's own avatar or cover): the frame the
  * style draws it in is outlined over the picture, a drag inside it moves the picture under the
- * frame and the wheel zooms it. Pure, in reference pixels: the geometry is the one the renderer
- * and the inspector draw by (`framedPictureRect`).
+ * frame and the wheel zooms it. With several clips selected every one of them that has a picture
+ * is outlined, and a drag or the wheel on one writes to all of them as the inspector's framing
+ * does (`reframed`). Pure, in reference pixels: the geometry is the one the renderer and the
+ * inspector draw by (`framedPictureRect`).
  */
 
-import { isPictureField, movedPictureFrame } from '@ord/core';
-import type { AssetRef, PictureFrame, PlayerOverrides } from '@ord/core';
+import {
+  changedFramePart,
+  isChosenPicture,
+  isPictureField,
+  movedPictureFrame,
+  reframed,
+} from '@ord/core';
+import type { AssetRef, ChosenPicture, PictureFrame, PlayerOverrides } from '@ord/core';
 import type { ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { styledLookKey } from '@ord/core/edit';
 import { apply } from '../../geometry/affine.ts';
@@ -14,7 +22,7 @@ import { framedSites } from '../../render/pack/framed-sites.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
 import type { DragSession } from './monitor-sessions.ts';
 
-/** A framed picture of the selected clip as the monitor can edit it. */
+/** A framed picture of a selected clip as the monitor can edit it. */
 export interface FramingHandle {
   readonly clipId: string;
   readonly field: 'avatar' | 'cover';
@@ -52,8 +60,8 @@ export function framingHandles(
   const found: FramingHandle[] = [];
   for (const field of ['avatar', 'cover'] as const) {
     const own = player[field];
-    if (own?.asset == null || !isPictureField(field)) continue;
-    const at = sites.findIndex((site) => site.sha256 === own.asset!.sha256);
+    if (!isChosenPicture(own) || !isPictureField(field)) continue;
+    const at = sites.findIndex((site) => site.sha256 === own.asset.sha256);
     const picture = size(own.asset.sha256);
     if (at < 0 || picture === undefined) continue;
     const site = sites.splice(at, 1)[0]!;
@@ -82,21 +90,53 @@ export function framingHandles(
   return found;
 }
 
-/** The edit that keeps `frame` as the framing of the picture `handle` is. */
-export function frameEdit(handle: FramingHandle, frame: Readonly<PictureFrame>): TimelineEdit {
+/** A chosen picture of a selected clip, drawn at the playhead or not: what an edit of one is written to. */
+export interface FramingPeer {
+  readonly clipId: string;
+  readonly field: 'avatar' | 'cover';
+  readonly picture: ChosenPicture;
+}
+
+/** The chosen avatars and covers of `clips`. */
+export function framingPeers(clips: readonly (ElementClip | SceneClip)[]): FramingPeer[] {
+  return clips.flatMap((clip) =>
+    (['avatar', 'cover'] as const).flatMap((field) => {
+      const picture = clip.player?.[field];
+      return isChosenPicture(picture) ? [{ clipId: clip.id, field, picture }] : [];
+    }),
+  );
+}
+
+/**
+ * The edit that sets the parts `part` of the framing in every picture of `peers` of the field
+ * `handle` is, each keeping the parts it is not given.
+ */
+export function frameEdit(
+  handle: FramingHandle,
+  peers: readonly FramingPeer[],
+  part: Readonly<Partial<PictureFrame>>,
+): TimelineEdit {
+  const same = peers.filter((peer) => peer.field === handle.field);
   return {
-    op: 'setPlayer',
-    clips: [handle.clipId],
+    op: 'setPlayerPictures',
     field: handle.field,
-    value: { asset: handle.asset, frame: { ...frame } },
+    pictures: reframed(
+      same.map((peer) => peer.picture),
+      part,
+    ).map((write) => ({ clip: same[write.target]!.clipId, value: write.picture })),
   };
 }
 
 /**
  * Drags the picture of `handle` inside its frame as the pointer moves from `from`: the picture
  * follows the pointer (a side it exactly fits cannot move, as the picture always covers its frame).
+ * The sides it moves along are set in every picture of `peers`.
  */
-export function frameSession(handle: FramingHandle, from: Point): DragSession | null {
+export function frameSession(
+  handle: FramingHandle,
+  peers: readonly FramingPeer[],
+  from: Point,
+): DragSession | null {
   const { inverse, box } = handle.target;
   if (inverse === null) return null;
   const start = handle.frame;
@@ -111,7 +151,7 @@ export function frameSession(handle: FramingHandle, from: Point): DragSession | 
       const dx = (now[0] - origin[0]) * perBoxX;
       const dy = (now[1] - origin[1]) * perBoxY;
       const frame = movedPictureFrame(handle.frameSize, handle.picture, start, dx, dy);
-      return { edit: frameEdit(handle, frame), guides: [] };
+      return { edit: frameEdit(handle, peers, changedFramePart(start, frame)), guides: [] };
     },
   };
 }

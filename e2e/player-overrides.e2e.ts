@@ -3,22 +3,25 @@
 // the open dialog with its framing, a reset), that a second clip of the same style keeps its own
 // values, the timeline menu's "Select Clips That Show the Player", and that the name and the
 // picture reach the frames an export writes (the picture's colour is found in them, and the
-// frames differ from those of the same video without the values).
+// frames differ from those of the same video without the values), and the framing of the pictures
+// of several clips selected together (the Mixed fields, the X and Y numbers, one drag or wheel on
+// the monitor writing to all of them, one undo for all).
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { solidPng } from '../test-support/images.ts';
+import { makePng, solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProjectWhen } from './saved.ts';
+import { saveShot } from './shots.ts';
 import {
   frameRange,
   openAutoStudio,
@@ -134,6 +137,68 @@ afterAll(async () => {
 });
 
 const NAME = '[data-studio="inspector"] [data-prop="player:name"] [data-field="player-name"]';
+
+type Framing = { x: number; y: number; scale: number };
+
+/** The framing of the avatar the saved project has for the clip `id`. */
+async function framingOf(id: string): Promise<Framing> {
+  return ((await playerOf(id)) as { avatar: { frame: Framing } }).avatar.frame;
+}
+
+/** The inspector's input of the framing field `part` (`x`, `y` or `scale`) of the avatar. */
+const framingField = (part: 'x' | 'y' | 'scale'): string =>
+  `[data-studio="inspector"] [data-field="player-${part}-avatar"]`;
+
+/** Types `text` into the inspector's input `selector` and leaves it. */
+async function typeInto(selector: string, text: string): Promise<void> {
+  await page.fill(selector, text);
+  await page.locator(selector).blur();
+}
+
+/** Selects the clips `ids` together: the first is clicked, the others added with Ctrl. */
+async function selectClips(ids: readonly string[]): Promise<void> {
+  await selectClip(page, ids[0]!);
+  for (const id of ids.slice(1)) {
+    await page.locator(`.tl-clip[data-clip="${id}"]`).click({ modifiers: ['Control'] });
+  }
+  await waitForInspector(page, ids);
+}
+
+/** The monitor's outline of the avatar's frame of the clip `id`. */
+const monitorFrame = (id: string) =>
+  page.locator(`[data-studio="monitor-frame-avatar"][data-framing-clip="${id}"]`);
+
+/**
+ * The share of magenta among the magenta and green pixels inside the monitor's frame of the clip
+ * `id`: the picture is magenta on its left half and green on its right half, so how far it is
+ * moved shows in the colours.
+ */
+async function magentaShare(id: string): Promise<number> {
+  const box = (await monitorFrame(id).boundingBox())!;
+  const edge = 4;
+  const png = await page.screenshot({
+    clip: {
+      x: box.x + edge,
+      y: box.y + edge,
+      width: box.width - 2 * edge,
+      height: box.height - 2 * edge,
+    },
+  });
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    let magenta = 0;
+    let green = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      if (data[at]! > 200 && data[at + 1]! < 80 && data[at + 2]! > 200) magenta++;
+      else if (data[at]! < 80 && data[at + 1]! > 200 && data[at + 2]! < 80) green++;
+    }
+    return magenta + green === 0 ? Number.NaN : magenta / (magenta + green);
+  }, png.toString('base64'));
+}
 
 describeWithFfmpeg('the player values of a clip', () => {
   it('are typed in the Player section, belong to that clip, and are given back by a reset', async () => {
@@ -336,5 +401,208 @@ describeWithFfmpeg('the player values of a clip', () => {
     expect(magentaPixels(rgbFrame(at('without', without), middle))).toBe(0);
     expect(magentaPixels(rgbFrame(at('named', named), middle))).toBe(0);
     expect(launched.consoleErrors).toEqual([]);
+  });
+
+  describe('framed with several clips selected', () => {
+    let split: string;
+    let third: string;
+
+    beforeAll(async () => {
+      split = path.join(launched.tempDir, 'pictures', 'Split.png');
+      await writeFile(
+        split,
+        makePng(96, 96, (x) => (x < 48 ? [255, 0, 255, 255] : [0, 255, 0, 255])),
+      );
+    });
+
+    it('show the picture itself in the Picture row and who has one next to Reset framing', async () => {
+      // The first clip has a picture of its own, the second none.
+      await selectClips([first, second]);
+      await page.waitForSelector('[data-studio="player-frame-avatar"]');
+      expect(await page.textContent('[data-prop="player:avatar"] .player-pic__thumb')).toBe('—');
+      expect(await page.textContent('.player-framing__of')).toBe('1 of 2');
+      // The same file in both: the row shows it, and nobody is left out.
+      await answerImportDialog(launched.app, [split]);
+      await page.click('[data-prop="player:avatar"] [data-asset-pick="avatar"]');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => playerOf(id) as Promise<{ avatar?: { asset: { name: string } } } | undefined>,
+          (player) => player?.avatar?.asset.name === 'Split.png',
+          { timeoutMs: 30_000 },
+        );
+      }
+      await waitForInspector(page, [first, second]);
+      expect(await page.locator('.player-framing__of').textContent()).toBe('');
+      expect(await page.locator('[data-prop="player:avatar"] .player-pic__thumb img').count()).toBe(
+        1,
+      );
+    });
+
+    it('are zoomed and moved by typed numbers: one value into every clip, the other fields kept', async () => {
+      await typeInto(framingField('scale'), '200');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.scale === 2,
+        );
+      }
+      // Only the second one moves down; the first keeps its own.
+      await selectClip(page, second);
+      await waitForInspector(page, [second]);
+      await typeInto(framingField('y'), '30');
+      await untilValue(
+        () => framingOf(second),
+        (frame) => frame.y === 0.3,
+      );
+      expect(await framingOf(first)).toEqual({ x: 0, y: 0, scale: 2 });
+      // Together: X and Scale are shared, Y differs.
+      await selectClips([first, second]);
+      await page.waitForSelector(framingField('y'));
+      expect(await page.inputValue(framingField('x'))).toBe('0');
+      expect(await page.inputValue(framingField('scale'))).toBe('200');
+      expect(await page.inputValue(framingField('y'))).toBe('');
+      expect(await page.getAttribute(framingField('y'), 'placeholder')).toBe('Mixed');
+      await typeInto(framingField('x'), '50');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.x === 0.5,
+        );
+      }
+      expect(await framingOf(first)).toEqual({ x: 0.5, y: 0, scale: 2 });
+      expect(await framingOf(second)).toEqual({ x: 0.5, y: 0.3, scale: 2 });
+      // One undo takes both back.
+      await page.keyboard.press('Control+KeyZ');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.x === 0,
+        );
+      }
+      await page.keyboard.press('Control+KeyY');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.x === 0.5,
+        );
+      }
+    });
+
+    it('clamp a number out of range, like the other fields', async () => {
+      await waitForInspector(page, [first, second]);
+      await typeInto(framingField('x'), '250');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.x === 1,
+        );
+      }
+      expect(await page.inputValue(framingField('x'))).toBe('100');
+      await typeInto(framingField('x'), '50');
+      await untilValue(
+        () => framingOf(first),
+        (frame) => frame.x === 0.5,
+      );
+    });
+
+    it('draw an outline for each, and one drag on the monitor moves the picture in all of them', async () => {
+      await waitForInspector(page, [first, second]);
+      await monitorFrame(first).waitFor({ timeout: 30_000 });
+      await monitorFrame(second).waitFor({ timeout: 30_000 });
+      // At x = 0.5 and a scale of 2 the frame shows the right of the picture: mostly green.
+      const before: Record<string, number> = {};
+      for (const id of [first, second]) {
+        before[id] = await untilValue(
+          () => magentaShare(id),
+          (value) => value < 0.4,
+          { timeoutMs: 30_000 },
+        );
+      }
+      const box = (await monitorFrame(first).boundingBox())!;
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.mouse.move(centre.x, centre.y);
+      await page.mouse.down();
+      // Along the frame only: the picture follows the pointer to the right, so x goes down.
+      await page.mouse.move(centre.x + box.width / 4, centre.y, { steps: 6 });
+      await saveShot(page, 'player-framing-monitor-drag');
+      await page.mouse.up();
+      const moved = await untilValue(
+        () => framingOf(first),
+        (frame) => frame.x < 0.5,
+      );
+      // The other clip got the same x and keeps its own y; the first keeps its own y too.
+      expect(await framingOf(second)).toEqual({ x: moved.x, y: 0.3, scale: 2 });
+      expect(moved).toEqual({ x: moved.x, y: 0, scale: 2 });
+      // What the monitor draws moved with it: more of the magenta half is in both frames.
+      const after: number[] = [];
+      for (const id of [first, second]) {
+        after.push(
+          await untilValue(
+            () => magentaShare(id),
+            (value) => value > before[id]! + 0.05,
+            { timeoutMs: 30_000 },
+          ),
+        );
+      }
+      expect(Math.abs(after[0]! - after[1]!)).toBeLessThan(0.05);
+      // One undo, both back.
+      await page.keyboard.press('Control+KeyZ');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.x === 0.5,
+        );
+      }
+    });
+
+    it('are zoomed by the wheel on the monitor in all of them, leaving each place as it is', async () => {
+      const box = (await monitorFrame(second).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -300);
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.scale > 2.2,
+        );
+      }
+      const scales = [(await framingOf(first)).scale, (await framingOf(second)).scale];
+      expect(scales[0]).toBe(scales[1]);
+      expect(await framingOf(first)).toMatchObject({ x: 0.5, y: 0 });
+      expect(await framingOf(second)).toMatchObject({ x: 0.5, y: 0.3 });
+    });
+
+    it('show three clips at once: X shared, Y Mixed, and a picture only some have', async () => {
+      third = await addPlayerInfo();
+      const moved = await page.evaluate(
+        (id) =>
+          window.__ordTestEdit!({
+            op: 'setProperty',
+            clip: id,
+            property: 'position',
+            at: null,
+            value: [0, -400],
+          }),
+        third,
+      );
+      if (moved !== null) throw new Error(`The edit was refused: ${moved}`);
+      await selectClips([first, second, third]);
+      // The third has none: the framing is written to two of the three.
+      await page.waitForSelector(framingField('y'));
+      expect(await page.textContent('.player-framing__of')).toBe('2 of 3');
+      await page.locator('[data-studio="player-frame-avatar"]').hover();
+      await saveShot(page, 'player-framing-three-clips');
+      expect(await page.getAttribute('[data-studio="player-frame-avatar"]', 'data-tip')).toContain(
+        'Set in 2 of the 3 selected clips that show it.',
+      );
+      // Typing a number does not give the clip without a picture one.
+      await typeInto(framingField('y'), '10');
+      for (const id of [first, second]) {
+        await untilValue(
+          () => framingOf(id),
+          (frame) => frame.y === 0.1,
+        );
+      }
+      expect(await playerOf(third)).toBeUndefined();
+    });
   });
 });

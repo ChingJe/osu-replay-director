@@ -12,7 +12,7 @@ import { styledClipsOf } from '@ord/core/edit';
 import type { LayoutRect, SceneKind } from '@ord/core';
 import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { watchFramedSites } from '../../render/pack/framed-sites.ts';
-import { framingHandles } from './monitor-framing.ts';
+import { framingHandles, framingPeers } from './monitor-framing.ts';
 import { MonitorInput } from './monitor-input.ts';
 import type { MonitorInputConfig } from './monitor-input.ts';
 import { boundsOf } from './monitor-pick.ts';
@@ -20,7 +20,7 @@ import type { PickSurface, PickTarget } from './monitor-pick.ts';
 import { MonitorPeek } from './monitor-peek.ts';
 import { MonitorView } from './monitor-view.ts';
 import { peekTarget } from './peek-target.ts';
-import { pictureSizeOf } from './picture-size.ts';
+import { pictureSizeOf } from '../../assets/picture-size.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface MonitorConfig {
@@ -126,14 +126,19 @@ export class Monitor {
       items,
       shared: items.length >= 2 ? boundsOf(items.map((item) => item.quad)) : null,
     });
-    // The pictures of the one clip selected that the user chose can be framed on the picture.
-    const one = items.length === 1 ? items[0] : undefined;
-    const clip =
-      one === undefined
-        ? undefined
-        : styledClipsOf(state.timeline).find((entry) => entry.id === one.clipId);
-    const handles = framingHandles(clip, one, (sha256) => pictureSizeOf(sha256, () => this.draw()));
-    this.input.setFrames(handles);
+    // The pictures the user chose in the selected clips can be framed on the picture: those of
+    // the clips drawn now are outlined, back to front so that the top-most takes the pointer.
+    const picked = state.selected.clips;
+    const clips = new Map(
+      (picked.length === 0 ? [] : styledClipsOf(state.timeline)).map((clip) => [clip.id, clip]),
+    );
+    const selected = new Set(picked);
+    const size = (sha256: string) => pictureSizeOf(sha256, () => this.draw());
+    const handles = [...targets]
+      .reverse()
+      .filter((target) => selected.has(target.clipId))
+      .flatMap((target) => framingHandles(clips.get(target.clipId), target, size));
+    this.input.setFrames(handles, framingPeers(picked.flatMap((id) => clips.get(id) ?? [])));
     this.shown.showFrames(handles);
   }
 

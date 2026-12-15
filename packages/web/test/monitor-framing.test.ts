@@ -6,13 +6,19 @@ import { CLASSIC_THEME } from '@ord/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode } from '@ord/core';
 import { styledLookKey } from '@ord/core/edit';
+import type { FramedPicture } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import {
   framedSites,
   framedSitesOf,
   registerFramedSites,
 } from '../src/render/pack/framed-sites.ts';
-import { frameEdit, frameSession, framingHandles } from '../src/studio/monitor/monitor-framing.ts';
+import {
+  frameEdit,
+  frameSession,
+  framingHandles,
+  framingPeers,
+} from '../src/studio/monitor/monitor-framing.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 
 const SHA = 'a'.repeat(64);
@@ -33,9 +39,9 @@ const IMAGE = {
   src: { kind: 'image', source: 'library', id: SHA, frame: { x: 0, y: 0, scale: 1 } },
 } as unknown as FrameNode;
 
-const clip = (player: ElementClip['player']): ElementClip =>
+const clip = (player: ElementClip['player'], id = 'a'): ElementClip =>
   ({
-    id: 'a',
+    id,
     kind: 'element',
     type: 'playerInfo',
     styleId: 'builtin:x',
@@ -178,11 +184,15 @@ describe('a drag of the picture', () => {
   const dragged = (scale: number, dx: number, dy: number) => {
     show(own, [IMAGE]);
     const [handle] = framingHandles(own, target(scale), size);
-    const session = frameSession(handle!, { x: 300, y: 200 })!;
+    const session = frameSession(handle!, framingPeers([own]), { x: 300, y: 200 })!;
     const { edit } = session.edit({ x: 300 + dx, y: 200 + dy }, true);
-    expect(edit).toMatchObject({ op: 'setPlayer', clips: ['a'], field: 'avatar' });
-    return (edit as unknown as { value: { frame: { x: number; y: number; scale: number } } }).value
-      .frame;
+    expect(edit).toMatchObject({ op: 'setPlayerPictures', field: 'avatar' });
+    const [written, ...others] = (
+      edit as unknown as { pictures: { clip: string; value: FramedPicture }[] }
+    ).pictures;
+    expect(others).toEqual([]);
+    expect(written!.clip).toBe('a');
+    return written!.value.frame;
   };
 
   it('moves the picture with the pointer along the side it overflows', () => {
@@ -201,11 +211,10 @@ describe('a drag of the picture', () => {
     expect(dragged(1, -10_000, 0).x).toBe(1);
     show(own, [IMAGE]);
     const [handle] = framingHandles(own, target(1), size);
-    expect(frameEdit(handle!, { x: 0.1, y: 0.2, scale: 2 })).toEqual({
-      op: 'setPlayer',
-      clips: ['a'],
+    expect(frameEdit(handle!, framingPeers([own]), { x: 0.1, y: 0.2, scale: 2 })).toEqual({
+      op: 'setPlayerPictures',
       field: 'avatar',
-      value: { asset: FILE, frame: { x: 0.1, y: 0.2, scale: 2 } },
+      pictures: [{ clip: 'a', value: { asset: FILE, frame: { x: 0.1, y: 0.2, scale: 2 } } }],
     });
   });
 
@@ -213,5 +222,86 @@ describe('a drag of the picture', () => {
     show(own, [IMAGE]);
     const flat = { ...target(1), inverse: null } as unknown as PickTarget;
     expect(framingHandles(own, flat, size)).toEqual([]);
+  });
+});
+
+describe('framing with several clips selected', () => {
+  const OTHER = { sha256: 'b'.repeat(64), type: 'png' as const, name: 'you.png' };
+  const a = clip({ avatar: { asset: FILE, frame: { x: 0.25, y: 0, scale: 1 } } }, 'a');
+  // Its own picture and framing; both its sides move once it is zoomed.
+  const b = {
+    ...clip({ avatar: { asset: OTHER, frame: { x: -0.5, y: 0.5, scale: 2 } } }, 'b'),
+    styleId: 'builtin:y',
+  } as ElementClip;
+  const bare = clip({ name: 'x' }, 'c');
+  const covered = clip(
+    {
+      avatar: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } },
+      cover: { asset: OTHER, frame: { x: 0.9, y: 0.9, scale: 3 } },
+    },
+    'd',
+  );
+  const peers = framingPeers([a, b, bare]);
+  type Written = { clip: string; value: FramedPicture }[];
+  const written = (edit: unknown): Written => (edit as { pictures: Written }).pictures;
+
+  it('lists the chosen pictures of the selected clips, drawn now or not', () => {
+    expect(peers.map((peer) => [peer.clipId, peer.field])).toEqual([
+      ['a', 'avatar'],
+      ['b', 'avatar'],
+    ]);
+    expect(
+      framingPeers([covered]).map((peer) => [peer.clipId, peer.field, peer.picture.asset.sha256]),
+    ).toEqual([
+      ['d', 'avatar', SHA],
+      ['d', 'cover', OTHER.sha256],
+    ]);
+  });
+
+  it('are outlined for every selected clip that draws one', () => {
+    show(a, [IMAGE]);
+    const { src } = IMAGE as unknown as { src: object };
+    const other = { ...IMAGE, src: { ...src, id: OTHER.sha256 } };
+    show(b, [other as unknown as FrameNode]);
+    const handles = [a, b].flatMap((own) => framingHandles(own, target(1), size));
+    expect(handles.map((handle) => handle.clipId)).toEqual(['a', 'b']);
+  });
+
+  it('write the side a drag moved along to every picture, each keeping its other values', () => {
+    show(a, [IMAGE]);
+    const [handle] = framingHandles(a, target(1), size);
+    const session = frameSession(handle!, peers, { x: 300, y: 200 })!;
+    // 25 pixels right: the dragged picture follows the pointer exactly, to x = -0.25 (0.25 - 0.5).
+    const { edit } = session.edit({ x: 325, y: 240 }, true);
+    expect(written(edit)).toEqual([
+      { clip: 'a', value: { asset: FILE, frame: { x: -0.25, y: 0, scale: 1 } } },
+      // The other picture gets the same x only: its y and scale stay.
+      { clip: 'b', value: { asset: OTHER, frame: { x: -0.25, y: 0.5, scale: 2 } } },
+    ]);
+  });
+
+  it('write nothing of a side the dragged picture fits, and leave clips with no picture alone', () => {
+    show(a, [IMAGE]);
+    const [handle] = framingHandles(a, target(1), size);
+    const session = frameSession(handle!, peers, { x: 300, y: 200 })!;
+    // Only down: the dragged picture fits down, so no y goes to the other.
+    const { edit } = session.edit({ x: 300, y: 260 }, true);
+    expect(written(edit).map((entry) => [entry.clip, entry.value.frame])).toEqual([
+      ['a', { x: 0.25, y: 0, scale: 1 }],
+      ['b', { x: -0.5, y: 0.5, scale: 2 }],
+    ]);
+  });
+
+  it('write only the scale for the wheel, and only into the pictures of the same field', () => {
+    show(covered, [IMAGE]);
+    const [handle] = framingHandles(covered, target(1), size);
+    const edit = frameEdit(handle!, framingPeers([a, b, covered]), { scale: 2.5 });
+    expect(written(edit).map((entry) => [entry.clip, entry.value.frame])).toEqual([
+      ['a', { x: 0.25, y: 0, scale: 2.5 }],
+      ['b', { x: -0.5, y: 0.5, scale: 2.5 }],
+      ['d', { x: 0, y: 0, scale: 2.5 }],
+    ]);
+    // The cover of the clip that has one is another field: not part of this edit.
+    expect(edit).toMatchObject({ field: 'avatar' });
   });
 });

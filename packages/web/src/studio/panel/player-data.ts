@@ -11,6 +11,7 @@ import {
   PLAYER_FIELDS,
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
+  isChosenPicture,
   isPictureField,
   overriddenFields,
   playerFieldsOf,
@@ -57,7 +58,7 @@ const LABELS: Readonly<Record<PlayerField, string>> = {
 /** What a row says on hover beyond its label. */
 const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
   avatar:
-    'The profile picture. A picture of your own sits under the frame the look draws: drag it inside the frame, zoom with the wheel or the Scale slider.',
+    'The profile picture. A picture of your own sits under the frame the look draws: move it with a drag or X and Y, zoom with the wheel or Scale.',
   pp: 'The player’s total pp before this play.',
   accuracy: 'The profile’s ranked accuracy, in percent.',
   playTime: 'Hours played.',
@@ -294,7 +295,7 @@ function fieldRow(
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (selected > 1) {
-    tip += `In ${those.length} of the ${selected} selected clips.`;
+    tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
     tip += `Typed in. The ${from}: ${dataValue === '' ? 'none' : dataValue}.`;
   } else {
@@ -307,23 +308,30 @@ function fieldRow(
   let control: HTMLElement;
   let below: HTMLElement | null = null;
   if (isPictureField(field)) {
-    const value = mixed ? 'mixed' : (typed[0] as FramedPicture | undefined);
-    const own = those.length === 1 ? (typed[0] as FramedPicture | undefined) : undefined;
-    const drawn = own?.asset == null ? undefined : drawnFrameOf(those[0]!.clip, own.asset.sha256);
+    const pictures = typed as (FramedPicture | undefined)[];
     const built = pictureControl({
       field,
-      frameSize: drawn,
-      value,
+      targets: those.map((entry, at) => {
+        const own = pictures[at];
+        return {
+          picture: own,
+          frameSize: isChosenPicture(own) ? drawnFrameOf(entry.clip, own.asset.sha256) : undefined,
+        };
+      }),
+      noun: 'selected clips that show it',
       files: ctx.files,
-      framing: those.length === 1,
+      framing: true,
       dataLabel:
         field === 'avatar' && data !== null ? 'Website' : field === 'cover' ? 'Website' : 'None',
       toast: (message) => state.say(message),
       choose: (asset) => write({ asset, frame: { x: 0, y: 0, scale: 1 } } as FramedPicture),
       none: () => write({ asset: null, frame: { x: 0, y: 0, scale: 1 } } as FramedPicture),
-      frame: (frame) => {
-        const own = typed[0] as FramedPicture | undefined;
-        if (own?.asset != null) write({ asset: own.asset, frame });
+      frames: (writes) => {
+        void state.edit({
+          op: 'setPlayerPictures',
+          field,
+          pictures: writes.map(({ target, picture }) => ({ clip: ids[target]!, value: picture })),
+        });
       },
     });
     control = built.control;

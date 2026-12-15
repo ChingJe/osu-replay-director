@@ -65,6 +65,12 @@ export class FakeElement {
       );
     },
     contains: (name: string): boolean => this.classes().includes(name),
+    toggle: (name: string, force?: boolean): boolean => {
+      const on = force ?? !this.classes().includes(name);
+      if (on) this.classList.add(name);
+      else this.classList.remove(name);
+      return on;
+    },
   };
   text = '';
   hidden = false;

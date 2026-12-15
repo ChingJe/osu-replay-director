@@ -1,5 +1,5 @@
 /**
- * The player values of a clip (`setPlayer`, `resetPlayer`): each clip's own, offered by its style,
+ * The player values of a clip (`setPlayer`, `setPlayerPictures`, `resetPlayer`): each clip's own, offered by its style,
  * kept through a split, not kept by a layout preset, stored in a shape the check accepts, counted
  * as a use of the picture's file, and leaving a clip that has none drawn as it always was.
  */
@@ -115,6 +115,75 @@ describe('setPlayer', () => {
   it('keeps a value of none: a country and a rank of null are values', () => {
     const result = ok(scenario(), { op: 'setPlayer', clips: ['a'], field: 'country', value: null });
     expect(playerOf(result.timeline, 'a')).toEqual({ country: null });
+  });
+});
+
+describe('setPlayerPictures', () => {
+  const OTHER = { sha256: 'c'.repeat(64), type: 'png' as const, name: 'other.png' };
+
+  it('gives each clip the picture and framing named for it, and no other clip anything', () => {
+    const result = ok(scenario(), {
+      op: 'setPlayerPictures',
+      field: 'avatar',
+      pictures: [
+        { clip: 'a', value: { asset: FILE, frame: { x: 0.5, y: 0, scale: 2 } } },
+        { clip: 'card', value: { asset: OTHER, frame: { x: -1, y: 0.25, scale: 1.5 } } },
+      ],
+    });
+    expect(playerOf(result.timeline, 'a')).toEqual({
+      avatar: { asset: FILE, frame: { x: 0.5, y: 0, scale: 2 } },
+    });
+    expect(playerOf(result.timeline, 'card')).toEqual({
+      avatar: { asset: OTHER, frame: { x: -1, y: 0.25, scale: 1.5 } },
+    });
+    expect(playerOf(result.timeline, 'b')).toBeUndefined();
+    expect(result.label).toBe('Player picture of 2 clips');
+    // The names the clips keep are not touched.
+    const named = ok(result.timeline, { op: 'setPlayer', clips: ['a'], field: 'name', value: 'N' });
+    expect(playerOf(named.timeline, 'a')).toMatchObject({ name: 'N', avatar: { asset: FILE } });
+  });
+
+  it('is one edit: every clip changes together, and a refusal changes none', () => {
+    const base = ok(scenario(), {
+      op: 'setPlayer',
+      clips: ['a', 'b'],
+      field: 'avatar',
+      value: OWN,
+    }).timeline;
+    expect(
+      refused(base, {
+        op: 'setPlayerPictures',
+        field: 'avatar',
+        pictures: [
+          { clip: 'a', value: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } } },
+          { clip: 'b', value: { asset: FILE, frame: { x: 0, y: 0, scale: 9 } } },
+        ],
+      }),
+    ).toMatch(/Not a valid value/);
+    expect(playerOf(base, 'a')).toEqual({ avatar: OWN });
+  });
+
+  it('leaves a clip whose style shows no picture as it is, and refuses when none does', () => {
+    const result = ok(scenario(), {
+      op: 'setPlayerPictures',
+      field: 'avatar',
+      pictures: [
+        { clip: 'card', value: OWN },
+        { clip: 'pp', value: OWN },
+      ],
+    });
+    expect(playerOf(result.timeline, 'pp')).toBeUndefined();
+    expect(playerOf(result.timeline, 'card')).toEqual({ avatar: OWN });
+    expect(
+      refused(scenario(), {
+        op: 'setPlayerPictures',
+        field: 'avatar',
+        pictures: [{ clip: 'pp', value: OWN }],
+      }),
+    ).toMatch(/does not show/);
+    expect(
+      refused(scenario(), { op: 'setPlayerPictures', field: 'avatar', pictures: [] }),
+    ).toBeTruthy();
   });
 });
 

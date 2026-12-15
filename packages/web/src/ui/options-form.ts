@@ -33,6 +33,11 @@ export function formRow(label: string, control: HTMLElement, prop?: string): HTM
   );
 }
 
+/** A number as a number field shows it: at most two decimals, none for a whole number. */
+export function shownNumber(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
 /**
  * A number field; `onCommit` gets a finite number when the user leaves it or presses Enter. With
  * `scrub` the field can also be dragged sideways to change its value (see `number-scrub.ts`).
@@ -53,7 +58,7 @@ export function numberField(config: {
     attrs: {
       type: 'number',
       step: String(config.step ?? 1),
-      value: config.value === null ? '' : String(Math.round(config.value * 100) / 100),
+      value: config.value === null ? '' : shownNumber(config.value),
       'aria-label': config.name,
       'data-field': config.name,
     },
@@ -99,6 +104,8 @@ export function rangeControl(config: {
   readonly scale?: number;
   /** More attributes of the slider (for tests). */
   readonly attrs?: Readonly<Record<string, string>>;
+  /** The values differ across the targets: the number field is empty and says `Mixed`; the slider rests at `value`. */
+  readonly mixed?: boolean;
   live?(value: number): void;
   commit(value: number): void;
 }): HTMLElement {
@@ -127,7 +134,7 @@ export function rangeControl(config: {
   // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
   const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
   const field = numberField({
-    value: config.value * scale,
+    value: config.mixed === true ? null : config.value * scale,
     name: config.name,
     step: step * scale,
     ...(config.unit === undefined ? {} : { unit: config.unit }),
@@ -146,6 +153,7 @@ export function rangeControl(config: {
     },
     onCommit: (next) => config.commit(onStep(next / scale, min, max, step)),
   });
+  if (config.mixed === true) field.querySelector('input')!.placeholder = 'Mixed';
   return el('div', { class: 'studio-slider' }, [slider, field]);
 }
 

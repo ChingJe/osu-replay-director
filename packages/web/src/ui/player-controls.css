@@ -62,7 +62,7 @@
   max-width: 100%;
 }
 
-/* The framing of a picture: the picture under the frame the look draws, a Scale slider and Reset. */
+/* The framing of a picture: the picture under the frame the look draws, X and Y, a Scale slider and Reset. */
 .player-framing {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -78,12 +78,44 @@
   grid-template-columns: minmax(0, 1fr);
   margin-left: var(--space-1-5);
 }
-.player-framing__ctl {
+/* X over Y beside the preview (side by side when the preview has the row to itself), the Scale slider and Reset under them. */
+.player-framing__axes {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
+.player-framing--wide .player-framing__axes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.player-framing__axis {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-3);
+}
+/* A side the pictures fit exactly cannot be moved along: its field is greyed, the cell keeps the tip. */
+.player-framing__axis--fits {
+  opacity: 0.45;
+}
+.player-framing__axis--fits input {
+  pointer-events: none;
+}
+.player-framing__foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* How many of the selected targets the framing is written to, when not all. */
+.player-framing__of {
+  color: var(--color-text-3);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
 .player-framing__scale {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;

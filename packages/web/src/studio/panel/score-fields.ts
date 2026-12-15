@@ -16,6 +16,7 @@ import type { PanelContext } from './context.ts';
 import { withTip } from './parts.ts';
 import type {
   ListChange,
+  ListChangeEach,
   ListField,
   ListView,
   ScoreListKind,
@@ -143,6 +144,7 @@ function fieldRow<R, V extends ListView<R>>(
   field: ListField<R>,
   targets: readonly Target<R, V>[],
   change: ListChange,
+  each: ListChangeEach,
 ): HTMLElement {
   const typed = targets.map((target) => kind.typed(target.view, target.entry, field.key));
   const anyTyped = typed.some((value) => value !== undefined);
@@ -192,7 +194,7 @@ function fieldRow<R, V extends ListView<R>>(
       );
     });
   } else {
-    const built = kind.picture(ctx, field, targets, change, off);
+    const built = kind.picture(ctx, field, targets, change, each, off);
     control = built.control;
     below = built.below;
   }
@@ -256,6 +258,17 @@ export function scoreFields<R, V extends ListView<R>>(
           row: target.id,
           ...(set === null ? {} : { set }),
           ...(reset.length === 0 ? {} : { reset }),
+        })),
+      ),
+    );
+  };
+  const each: ListChangeEach = (sets) => {
+    void ctx.state.edit(
+      kind.edit.set(
+        sets.map(({ target, set }) => ({
+          clip: targets[target]!.view.clip.id,
+          row: targets[target]!.id,
+          set,
         })),
       ),
     );
@@ -342,5 +355,8 @@ export function scoreFields<R, V extends ListView<R>>(
     ]),
     clipIds.length > 1 ? kind.tips.fieldsSeveral(targets.length, clipIds.length) : kind.tips.fields,
   );
-  return [heading, ...kind.fields.map((field) => fieldRow(ctx, kind, field, targets, change))];
+  return [
+    heading,
+    ...kind.fields.map((field) => fieldRow(ctx, kind, field, targets, change, each)),
+  ];
 }

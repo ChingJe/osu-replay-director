@@ -5,7 +5,7 @@
  */
 
 import { DEFAULT_PICTURE_FRAME, tokensFor } from '@ord/core';
-import type { FieldSource, FramedPicture, TextToken, ThumbnailDesign, TextValues } from '@ord/core';
+import type { FieldSource, TextToken, ThumbnailDesign, TextValues } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { formRow } from '../ui/options-form.ts';
@@ -187,7 +187,8 @@ function playerSection(config: DataPanelConfig): HTMLElement {
   };
   const avatar = pictureControl({
     field: 'avatar',
-    value: player?.avatar,
+    targets: [{ picture: player?.avatar }],
+    noun: 'thumbnails',
     files: config.files,
     framing: true,
     dataLabel: 'Website',
@@ -202,10 +203,9 @@ function playerSection(config: DataPanelConfig): HTMLElement {
         { ...player, avatar: { asset: null, frame: { ...DEFAULT_PICTURE_FRAME } } },
         'Thumbnail avatar',
       ),
-    frame: (frame) => {
-      const own: FramedPicture | undefined = player?.avatar;
-      if (own?.asset != null)
-        set({ ...player, avatar: { asset: own.asset, frame } }, 'Thumbnail avatar');
+    frames: (writes) => {
+      const [write] = writes;
+      if (write !== undefined) set({ ...player, avatar: write.picture }, 'Thumbnail avatar');
     },
   });
   const avatarRow = formRow('Avatar layer', avatar.control, 'player:avatar');
