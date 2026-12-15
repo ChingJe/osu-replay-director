@@ -315,6 +315,7 @@ export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/eleme
 export type { StyledType } from './styles/element-types.ts';
 export * from './styles/player-overrides.ts';
 export * from './styles/picture-frame.ts';
+export * from './styles/picture-framing.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './style-packs/builtin-styles.ts';

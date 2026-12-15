@@ -1,9 +1,9 @@
 /**
- * Changing the player values of element and card clips (`setPlayer`, `resetPlayer`): what a clip
- * shows of the player in place of the replay's and the osu! website's. Every clip owns its values,
- * so an edit is made to the clips named and to no other; a clip whose style shows no such value is
- * left alone (its style is what offers the field), and one with no value of its own left has no
- * `player` at all.
+ * Changing the player values of element and card clips (`setPlayer`, `setPlayerPictures`,
+ * `resetPlayer`): what a clip shows of the player in place of the replay's and the osu! website's.
+ * Every clip owns its values, so an edit is made to the clips named and to no other; a clip whose
+ * style shows no such value is left alone (its style is what offers the field), and one with no
+ * value of its own left has no `player` at all.
  */
 
 import { copyData, firstProblem } from '../../field-checks.ts';
@@ -21,6 +21,7 @@ import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
 type SetPlayer = Extract<TimelineEdit, { op: 'setPlayer' }>;
+type SetPlayerPictures = Extract<TimelineEdit, { op: 'setPlayerPictures' }>;
 type ResetPlayer = Extract<TimelineEdit, { op: 'resetPlayer' }>;
 
 /** What a field is called in the history's labels. */
@@ -92,6 +93,29 @@ export function setPlayer(draft: Draft, edit: SetPlayer): Outcome {
     store(clip, { ...copyData(clip.player ?? {}), [edit.field]: copyData(edit.value) });
   }
   return { label: `Player ${LABELS[edit.field]} of ${subject(shown)}` };
+}
+
+/**
+ * Sets the picture of each clip listed to the value given for it, on the clips whose style shows
+ * the field; a clip whose style does not is left as it is. Refuses when none of them shows it, or
+ * a value is not one the field takes.
+ */
+export function setPlayerPictures(draft: Draft, edit: SetPlayerPictures): Outcome {
+  const { field } = edit;
+  if (field !== 'avatar' && field !== 'cover') refuse(`There is no picture ${field}`);
+  for (const { value } of edit.pictures) {
+    const problem = firstProblem(() => checkPlayerOverrides({ [field]: value }, field));
+    if (problem !== null) refuse(`Not a valid value: ${problem}`);
+  }
+  const values = new Map(edit.pictures.map(({ clip, value }) => [clip, value]));
+  const clips = listed(draft, [...values.keys()]).map((id) => playerClipOf(draft, id));
+  const shown = clips.filter((clip) => fieldsOf(draft, clip).includes(field));
+  if (shown.length === 0) refuse(`${subject(clips)} does not show a ${LABELS[field]}`);
+  for (const clip of shown) {
+    touch(draft, clip.id);
+    store(clip, { ...copyData(clip.player ?? {}), [field]: copyData(values.get(clip.id)!) });
+  }
+  return { label: `Player ${LABELS[field]} of ${subject(shown)}` };
 }
 
 /**

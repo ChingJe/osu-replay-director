@@ -40,6 +40,22 @@ export function framedPictureRect(
   };
 }
 
+/** How much of a side counts as overflowing: float noise of the cover-fit is not an overflow. */
+const OVERFLOW_EPSILON = 1e-6;
+
+/**
+ * Whether the picture of `picture` pixels overflows a frame of `frame` pixels across (`x`) and down
+ * (`y`) at `framing`: only along an overflowing side can the picture be moved.
+ */
+export function pictureOverflow(
+  frame: Readonly<{ w: number; h: number }>,
+  picture: Readonly<{ w: number; h: number }>,
+  framing: Readonly<PictureFrame>,
+): { x: boolean; y: boolean } {
+  const at = framedPictureRect(frame, picture, framing);
+  return { x: at.w - frame.w > OVERFLOW_EPSILON, y: at.h - frame.h > OVERFLOW_EPSILON };
+}
+
 /** Limits of {@link PictureFrame}. */
 export const PICTURE_FRAME_LIMITS = Object.freeze({
   offset: Object.freeze({ min: -1, max: 1 }),
@@ -51,6 +67,30 @@ const WHEEL_ZOOM = 0.0015;
 
 function clampTo(value: number, limits: Readonly<{ min: number; max: number }>): number {
   return Math.max(limits.min, Math.min(limits.max, value));
+}
+
+/**
+ * The parts of a framing that are set, each within its limits and kept to four decimals; the
+ * parts not given stay absent.
+ */
+export function clampedFramePart(part: Readonly<Partial<PictureFrame>>): Partial<PictureFrame> {
+  const kept: Partial<PictureFrame> = {};
+  if (part.x !== undefined) kept.x = tidy4(clampTo(part.x, PICTURE_FRAME_LIMITS.offset));
+  if (part.y !== undefined) kept.y = tidy4(clampTo(part.y, PICTURE_FRAME_LIMITS.offset));
+  if (part.scale !== undefined) kept.scale = tidy4(clampTo(part.scale, PICTURE_FRAME_LIMITS.scale));
+  return kept;
+}
+
+/** The parts of a framing that `after` has other than `before`. */
+export function changedFramePart(
+  before: Readonly<PictureFrame>,
+  after: Readonly<PictureFrame>,
+): Partial<PictureFrame> {
+  const part: Partial<PictureFrame> = {};
+  if (after.x !== before.x) part.x = after.x;
+  if (after.y !== before.y) part.y = after.y;
+  if (after.scale !== before.scale) part.scale = after.scale;
+  return part;
 }
 
 function tidy4(value: number): number {
@@ -70,11 +110,12 @@ export function movedPictureFrame(
   dy: number,
 ): PictureFrame {
   const at = framedPictureRect(frame, picture, start);
+  const overflow = pictureOverflow(frame, picture, start);
   const next: PictureFrame = { ...start };
-  if (at.w > frame.w) {
+  if (overflow.x) {
     next.x = tidy4(clampTo(start.x + (2 * dx) / (frame.w - at.w), PICTURE_FRAME_LIMITS.offset));
   }
-  if (at.h > frame.h) {
+  if (overflow.y) {
     next.y = tidy4(clampTo(start.y + (2 * dy) / (frame.h - at.h), PICTURE_FRAME_LIMITS.offset));
   }
   return next;

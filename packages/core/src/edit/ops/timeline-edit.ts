@@ -10,7 +10,7 @@
 
 import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
-import type { PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
+import type { FramedPicture, PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { AddedRow, RowEdit, RowId } from '../../widgets/board-rows.ts';
 import type { AddedTopPlay, TopPlayEdit } from '../../scenes/top-plays.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
@@ -246,6 +246,15 @@ export type TimelineEdit =
    * and card clips whose style shows it; the others are left as they are. Each clip's own.
    */
   | { op: 'setPlayer'; clips: string[]; field: PlayerField; value: PlayerOverrides[PlayerField] }
+  /**
+   * Set the chosen picture (`avatar` or `cover`) of each clip named to a value of its own: the
+   * clips' pictures differ, so each has its own file and framing. Otherwise as `setPlayer`.
+   */
+  | {
+      op: 'setPlayerPictures';
+      field: 'avatar' | 'cover';
+      pictures: { clip: string; value: FramedPicture }[];
+    }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
   | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
   /**
