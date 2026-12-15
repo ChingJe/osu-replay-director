@@ -112,6 +112,12 @@ export class LinkApplier {
   /** What was applied of each link, as it was last applied. */
   private readonly applied = new Map<string, Done>();
   private readonly busy = new Set<string>();
+  /**
+   * The places the page gave each link a track for, until the link is let go of: kept when the
+   * link fails, so that a track the person deleted since is not given again, and told to the main
+   * process with the next version put in.
+   */
+  private readonly gave = new Map<string, Set<string>>();
   /** The problem the person was told of for each link, until the link is applied again without it. */
   private readonly reported = new Map<string, Problem>();
   /** The tries made to get the drafts of each link, and what cancels the next one. */
@@ -140,9 +146,11 @@ export class LinkApplier {
     if (link === undefined) {
       this.applied.clear();
       this.reported.clear();
+      this.gave.clear();
     } else {
       this.applied.delete(link);
       this.reported.delete(link);
+      this.gave.delete(link);
     }
   }
 
@@ -229,7 +237,7 @@ export class LinkApplier {
           return;
         }
         const plan = lookPlanOf(state, packOf, told);
-        const given = givenOf(state, this.applied.get(link)?.given);
+        const given = givenOf(state, this.gave.get(link));
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
         const { failed, limited } = this.rewrite(target, whose);
         if (failed.has(link)) return;
@@ -276,7 +284,7 @@ export class LinkApplier {
    * merges the steps of the history one after the other. A link whose merge throws at a step has
    * the steps before it merged and is left out of the steps after it: it is failed, so the next
    * state of the link brings every step to the version. The places a track was added for, in any
-   * step, are given from now on (see `LookFollowInput.given`).
+   * step, are given from now on (see `LookFollowInput.given`); those of a link that failed are not.
    */
   private rewrite(target: StudioState, whose: object): Rewritten {
     const outcome: Rewritten = { failed: new Set(), limited: new Set(), gave: new Map() };
@@ -285,7 +293,9 @@ export class LinkApplier {
     for (const [link, places] of outcome.gave) {
       const entry = this.applied.get(link);
       if (entry === undefined || outcome.failed.has(link)) continue;
-      this.applied.set(link, { ...entry, given: new Set([...entry.given, ...places]) });
+      const kept = new Set([...(this.gave.get(link) ?? []), ...places]);
+      this.gave.set(link, kept);
+      this.applied.set(link, { ...entry, given: new Set([...entry.given, ...kept]) });
     }
     return outcome;
   }

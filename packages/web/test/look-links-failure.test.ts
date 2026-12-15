@@ -397,3 +397,76 @@ describe('a merge that throws at one step of the history', () => {
     links.dispose();
   });
 });
+
+describe('the places a track was given for', () => {
+  it('stay given when the link then fails, and are told with the next version', async () => {
+    const lean = spec((s) => {
+      s.layout.omit = ['pp'];
+    });
+    const folder = new LookFolder();
+    const v1 = folder.save(lean);
+    folder.applied = folder.appliedAs(1);
+    const link = lookPort(folder);
+    const state = studioState(fullProject(v1));
+    const told: string[] = [];
+    const links = new StyleLinks(
+      () => 'p1',
+      link.port,
+      (message) => told.push(message),
+    );
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1, { what: 'the link known' });
+    await settle();
+    // The folder gets an element the project has no room for.
+    folder.save(spec());
+    link.emit(folder.state);
+    await until(() => folder.told.length === 1, { what: 'the version told' });
+    await settle();
+    expect(state.committed.timeline.video.some((track) => track.id === 'pp')).toBe(false);
+    // The person makes room, and gives the clip a style of the first version: the follower puts
+    // the clip right again, and gives the track.
+    const { timeline } = state.committed;
+    state.commit(
+      {
+        timeline: { ...timeline, video: timeline.video.filter((t) => !t.id.startsWith('filler')) },
+      },
+      'Delete tracks',
+    );
+    state.edit({
+      op: 'setLook',
+      clips: [comboOf(state.committed).id],
+      styleId: folder.draft('styles/combo', 1),
+    });
+    await settle();
+    expect(state.committed.timeline.video.some((track) => track.id === 'pp')).toBe(true);
+    // The person deletes that track; then the link fails once.
+    state.commit(
+      {
+        timeline: {
+          ...state.committed.timeline,
+          video: state.committed.timeline.video.filter((t) => t.id !== 'pp'),
+        },
+      },
+      'Delete track',
+    );
+    broken.registry = true;
+    folder.save(spec((s) => (s.layout.accent = '#445566')));
+    link.emit(folder.state);
+    await settle();
+    // The person was told of the track without room, and now of the failure.
+    expect(told).toHaveLength(2);
+    broken.registry = false;
+    link.emit({ ...folder.state, revision: folder.state.revision + 1 });
+    await until(() => comboOf(state.committed).styleId === folder.draft('styles/combo', 3), {
+      what: 'the version put in',
+    });
+    await settle();
+    // The deleted track is not given again, and the main process is told it was given.
+    expect(state.committed.timeline.video.some((track) => track.id === 'pp')).toBe(false);
+    await until(() => folder.toldGiven.at(-1)?.includes('styles/pp') === true, {
+      what: 'the place told',
+    });
+    links.dispose();
+  });
+});
