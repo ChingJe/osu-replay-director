@@ -7,6 +7,7 @@
 import type { StyledType } from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
 import { isDraftStyle } from '../../render/pack/installed-packs.ts';
+import { refuseLockedTrack } from '../../project/locked-track.ts';
 import { carriesTo, planFolderUse } from '../../project/style-folder-target.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import type { StudioProject } from '../../project/project.ts';
@@ -32,12 +33,13 @@ export function clipFolderTarget(
       const timeline = state.committed.timeline;
       const clips = styledClipsOf(timeline).filter((clip) => wanted.has(clip.id));
       // A clip on a locked track is not changed, and neither is any other (as for any change of look).
-      const locked = new Set(
-        timeline.video
-          .filter((track) => track.locked)
-          .flatMap((track) => track.clips.map((c) => c.id)),
+      const styled = new Set(clips.map((clip) => clip.id));
+      const refused = refuseLockedTrack(
+        timeline,
+        (track) => track.clips.some((clip) => styled.has(clip.id)),
+        'A track of these clips is locked',
       );
-      if (clips.some((clip) => locked.has(clip.id))) return 'A track of these clips is locked';
+      if (refused !== null) return refused;
       const carries = (styleId: string): boolean => carriesTo(styleId, draft, start, isDraftStyle);
       const after = (project: StudioProject) =>
         swapClipStyles(project, wanted, (styleId) => (carries(styleId) ? draft : null));

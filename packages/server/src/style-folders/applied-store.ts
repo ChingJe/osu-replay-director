@@ -7,7 +7,7 @@
  * A record is small (a `layout.json` is at most 256 KB, and is a few KB in practice) and holds no
  * path: its file is named by a hash of the folder's real path and the project's id. It moves
  * with the library because it is a file of the library, and it is cleaned with the drafts (see
- * `style-packs/draft-sweep.ts`): when the project is gone, or names none of the drafts the record
+ * `draft-sweep.ts`): when the project is gone, or names none of the drafts the record
  * was made for, for seven days.
  */
 

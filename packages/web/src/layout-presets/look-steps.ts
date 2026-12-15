@@ -10,10 +10,8 @@ import { lookInput, lookPlanOf, owesTelling, placesGivenBy } from '../project/lo
 import type { StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import { installedPacks } from '../render/pack/installed-packs.ts';
+import { installedPack } from '../render/pack/installed-packs.ts';
 import { lockedChange } from './look-put-in.ts';
-
-const packOf = (id: string) => installedPacks().find((pack) => pack.manifest.id === id);
 
 /**
  * `Apply folder changes`: every clip, card and thumbnail of the link takes the values the version
@@ -26,7 +24,7 @@ export function applyFolderChanges(
   folder: StyleFolderState,
 ): string | null {
   const latest = links.states().find((known) => known.link === folder.link) ?? folder;
-  const plan = lookPlanOf(latest, packOf);
+  const plan = lookPlanOf(latest, installedPack);
   if (plan === null) return 'The folder could not be read. Try again.';
   const given = new Set(latest.applied?.given ?? []);
   const { project } = followLook(state.committed, lookInput(plan, 'replace', state, given));

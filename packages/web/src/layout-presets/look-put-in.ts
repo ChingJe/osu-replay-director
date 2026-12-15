@@ -9,40 +9,44 @@ import { CLASSIC_THEME, sameData } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
+import { refuseLockedTrack } from '../project/locked-track.ts';
 import { lookPlanOf, placesGivenBy } from '../project/look-plan.ts';
 import type { StudioProject } from '../project/project.ts';
 import { shownStyles } from '../project/style-link-states.ts';
 import type { ProjectMark, StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import { installedPacks } from '../render/pack/installed-packs.ts';
+import { installedPack } from '../render/pack/installed-packs.ts';
 import { LayoutPresetApplyError, projectFromParts } from './layout-preset-look.ts';
 
-const packOf = (id: string) => installedPacks().find((pack) => pack.manifest.id === id);
+/** What a look that would change a locked track is refused with. */
+const LOCKED_LOOK = 'A track of the look is locked';
 
 /**
  * The reason a change of the time line is refused: a locked track would change (its clips, or
  * the track itself going), else null.
  */
 export function lockedChange(before: EditTimeline, after: EditTimeline): string | null {
-  for (const track of before.video) {
-    if (!track.locked) continue;
-    const now = after.video.find((candidate) => candidate.id === track.id);
-    if (now === undefined || !sameData(now, track)) return 'A track of the look is locked';
-  }
-  return null;
+  return refuseLockedTrack(
+    before,
+    (track) => {
+      const now = after.video.find((candidate) => candidate.id === track.id);
+      return now === undefined || !sameData(now, track);
+    },
+    LOCKED_LOOK,
+  );
 }
 
 /** The reason a change of the styles of clips on a locked track is refused: one of `styles` is drawn there. */
 export function lockedStyles(timeline: EditTimeline, styles: ReadonlySet<string>): string | null {
-  for (const track of timeline.video) {
-    if (!track.locked) continue;
-    const drawn = track.clips.some(
-      (clip) => (clip.kind === 'element' || clip.kind === 'scene') && styles.has(clip.styleId),
-    );
-    if (drawn) return 'A track of the look is locked';
-  }
-  return null;
+  return refuseLockedTrack(
+    timeline,
+    (track) =>
+      track.clips.some(
+        (clip) => (clip.kind === 'element' || clip.kind === 'scene') && styles.has(clip.styleId),
+      ),
+    LOCKED_LOOK,
+  );
 }
 
 /** The project's change a step makes, as `commit` takes it. */
@@ -158,7 +162,7 @@ export async function putLookIn(input: {
   }
   if (!ready) throw new Error('The folder could not be read. Try again.');
   const latest = links.states().find((known) => known.link === input.folder.link) ?? input.folder;
-  const plan = lookPlanOf(latest, packOf);
+  const plan = lookPlanOf(latest, installedPack);
   if (plan === null) throw new Error('The folder could not be read. Try again.');
   let next: StudioProject;
   if (input.keep === undefined) {

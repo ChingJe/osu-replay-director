@@ -165,8 +165,10 @@ function hudCases(
   return cases.filter((entry): entry is PreviewCase => entry !== null);
 }
 
-/** The states of a card picked by their name, and the name they have here. */
-/** @internal A test holds the names to the states there are. */
+/**
+ * The states of a card picked by their name, and the name they have here. A test holds each
+ * pattern to a state there is.
+ */
 export const CARD_PICKED: readonly (readonly [from: RegExp, to: string])[] = [
   [/^without the osu! API, settled$/, 'no-data'],
   [/^extreme, long-latin, settled$/, 'long-names'],

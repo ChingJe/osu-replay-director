@@ -52,9 +52,9 @@ import { PerformanceService, performanceCacheFile } from './performance/service.
 import { AssetLibrary } from './assets/asset-library.ts';
 import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
-import { AppliedStore } from './style-packs/applied-store.ts';
+import { AppliedStore } from './style-folders/applied-store.ts';
 import { StyleLinkService } from './style-folders/links.ts';
-import { sweepDrafts } from './style-packs/draft-sweep.ts';
+import { sweepDrafts } from './style-folders/draft-sweep.ts';
 import { DraftStore } from './style-packs/drafts.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';

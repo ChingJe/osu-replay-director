@@ -10,7 +10,7 @@
  */
 
 import type { LinkModel } from './link-state.ts';
-import type { AppliedLook } from '../style-packs/applied-store.ts';
+import type { AppliedLook } from './applied-store.ts';
 import type { KeepResult, Listing, ReadOutcome, UseStart, VersionContent } from './link-state.ts';
 
 /** What reading the folder gave, with the files it read when they passed every check. */

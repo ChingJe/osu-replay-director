@@ -1,13 +1,16 @@
 /**
  * What the page knows of the links of the open project: the latest state of each, taken by its
  * revision (`LinkStates.take`). This is also the one place that says which version of a state is
- * the one shown.
+ * the one shown, and the versions of each place that follow from it.
  */
 
 import type { StyleFolderState } from '@ord/core';
+import type { PlaceVersions } from '@ord/core/edit';
 
 /** The version of `state` that is shown; undefined for a number the list does not have. */
-function shownVersion(state: StyleFolderState): StyleFolderState['versions'][number] | undefined {
+export function shownVersion(
+  state: StyleFolderState,
+): StyleFolderState['versions'][number] | undefined {
   return state.versions.find((version) => version.number === state.shown);
 }
 
@@ -19,6 +22,19 @@ export function shownStyles(state: StyleFolderState): Record<string, string> {
 /** The draft of the version shown for a folder of one style (the place `''`). */
 export function shownDraft(state: StyleFolderState): string | undefined {
   return shownStyles(state)[''];
+}
+
+/**
+ * Each place of the version shown with the draft it is drawn in and the family of that place:
+ * every id of its versions, the one shown among them.
+ */
+export function shownPlaces(state: StyleFolderState): Record<string, PlaceVersions> {
+  return Object.fromEntries(
+    Object.entries(shownStyles(state)).map(([place, to]) => [
+      place,
+      { family: new Set([...(state.families[place] ?? []), to]), to },
+    ]),
+  );
 }
 
 /** What came of a state offered to {@link LinkStates.take}. */

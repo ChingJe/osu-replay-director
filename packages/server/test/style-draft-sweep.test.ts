@@ -2,7 +2,7 @@ import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'no
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DraftStore } from '../src/index.ts';
-import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-packs/draft-sweep.ts';
+import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-folders/draft-sweep.ts';
 import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
