@@ -199,7 +199,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const styles = offeredStyles(
     input.styles,
     input.styleId,
-    shownDraftIds(links?.states() ?? []),
+    shownDraftIds(links?.states() ?? [], input.styleId),
     isDraftStyle,
   );
   const builtin = styles.filter((entry) => entry.pack === undefined || isDraftStyle(entry.id));

@@ -41,18 +41,26 @@ function folder(shown: number): StyleFolderState {
 
 function port(state: StyleFolderState) {
   const stopped: string[] = [];
+  const control: { gate: Promise<void> | null; show: StyleFolderState } = {
+    gate: null,
+    show: state,
+  };
   const value: StyleLinksPort = {
     follow: async () => [state],
-    drafts: async (except) =>
-      [draftPack(V1, '5'), draftPack(V2, '6')].filter((pack) => !except.includes(pack.manifest.id)),
-    show: async () => state,
+    drafts: async (except) => {
+      await control.gate;
+      return [draftPack(V1, '5'), draftPack(V2, '6')].filter(
+        (pack) => !except.includes(pack.manifest.id),
+      );
+    },
+    show: async () => control.show,
     useVersion: async () => ({ status: 'done', state }),
     stop: async (link) => {
       stopped.push(link);
     },
     onChanged: () => () => {},
   };
-  return { value, stopped };
+  return { value, stopped, control };
 }
 
 beforeEach(() => setInstalledPacks([]));
@@ -70,12 +78,50 @@ describe('the styles a picker offers while a folder is watched', () => {
     expect(isDraftStyle(V1)).toBe(true);
     const all = currentStyles().stylesOf('combo');
     const ids = (inUse: string | null): string[] =>
-      offeredStyles(all, inUse, shownDraftIds(links.states()), isDraftStyle)
+      offeredStyles(all, inUse, shownDraftIds(links.states(), inUse), isDraftStyle)
         .map((entry) => entry.id)
         .filter((id) => id.startsWith('draft-'));
     // The version shown is offered; the older one only while it is the one in use.
     expect(ids(null)).toEqual([V2]);
-    expect(ids(V1).sort()).toEqual([V1, V2]);
+    expect(ids(V1)).toEqual([V1]);
+    links.dispose();
+  });
+
+  it('offer only the version in use to a clip of the folder while the version just shown is being loaded', async () => {
+    const { state, id } = stateWithClip();
+    const answered = port(folder(1));
+    const links = new StyleLinks(() => 'p1', answered.value);
+    links.attach(state);
+    links.sync(false);
+    await until(() => links.states().length === 1);
+    await settle();
+    state.edit({ op: 'setLook', clips: [id], styleId: V1 });
+    await settle();
+    expect(styleOf(state, id)).toBe(V1);
+    const ids = (): string[] =>
+      offeredStyles(
+        currentStyles().stylesOf('combo'),
+        styleOf(state, id),
+        shownDraftIds(links.states(), styleOf(state, id)),
+        isDraftStyle,
+      )
+        .map((entry) => entry.id)
+        .filter((entry) => entry.startsWith('draft-'));
+    // The folder shows version 2 while its drafts are still on the way: the clip is in version 1.
+    let release: () => void = () => {};
+    answered.control.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answered.control.show = { ...folder(2), revision: 2 };
+    await links.show(LINK, 2);
+    expect(links.states()[0]!.shown).toBe(2);
+    expect(styleOf(state, id)).toBe(V1);
+    expect(ids()).toEqual([V1]);
+    // Loaded: the clip is in version 2, and that is the one offered.
+    release();
+    await settle();
+    expect(styleOf(state, id)).toBe(V2);
+    expect(ids()).toEqual([V2]);
     links.dispose();
   });
 });
