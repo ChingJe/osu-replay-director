@@ -148,7 +148,7 @@ describe('the frame trees of the built-in styles in the themes of the built-in l
     }
   });
 
-  it('are the ones recorded before the spacing of labels was made to fit', async () => {
+  it('are the recorded ones', async () => {
     const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
     const text = `${JSON.stringify(sorted, null, 2)}\n`;
     // `vitest -u` rewrites a file snapshot without a word, which would turn "the frames did not
