@@ -10,7 +10,7 @@
 import { followLook } from '@ord/core/edit';
 import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
-import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
 import { lookInput, lookPlanOf } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
@@ -69,7 +69,7 @@ export class LookModified {
     ) {
       return had.result;
     }
-    const plan = lookPlanOf(link, (id) => packs.find((pack) => pack.manifest.id === id));
+    const plan = lookPlanOf(link, installedPack);
     let result = NONE;
     if (plan !== null) {
       const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));

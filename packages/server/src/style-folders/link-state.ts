@@ -30,7 +30,7 @@
  */
 
 import type { StyledType } from '@ord/core';
-import type { AppliedLook } from '../style-packs/applied-store.ts';
+import type { AppliedLook } from './applied-store.ts';
 
 /** The times the machine works to, ms. */
 export const LINK_TIMING = Object.freeze({

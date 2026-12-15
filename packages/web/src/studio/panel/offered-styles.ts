@@ -6,6 +6,7 @@
  */
 
 import type { StyleDefinition, StyleFolderState } from '@ord/core';
+import { shownStyles } from '../../project/style-link-states.ts';
 
 /**
  * The ids of the versions the folders in `states` show now, leaving out the folder that has
@@ -19,11 +20,7 @@ export function shownDraftIds(
   const others = states.filter(
     (state) => inUse === null || !Object.values(state.families).some((ids) => ids.includes(inUse)),
   );
-  return new Set(
-    others.flatMap((state) =>
-      Object.values(state.versions.find((version) => version.number === state.shown)?.styles ?? {}),
-    ),
-  );
+  return new Set(others.flatMap((state) => Object.values(shownStyles(state))));
 }
 
 /** `styles` without the drafts that are neither in use (`inUse`) nor shown by a folder (`shown`). */

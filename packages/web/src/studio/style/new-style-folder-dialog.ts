@@ -17,6 +17,7 @@ import { openDialog } from '../../ui/dialog.ts';
 import { Select } from '../../ui/select.ts';
 import { showToast } from '../../ui/toast.ts';
 import { monitorPicture } from './monitor-picture.ts';
+import { NewFolderFlow } from './new-folder-flow.ts';
 
 /** A style a folder can start from, as the dialog lists it. */
 export interface StartStyle {
@@ -65,18 +66,18 @@ export function openNewStyleFolderDialog(input: NewStyleFolderInput): Promise<vo
   const { target, starts } = input;
   return new Promise((resolve) => {
     let from = starts.find((entry) => entry.id === input.current)?.id ?? starts[0]!.id;
-    let closed = false;
-    let previewing = true;
+    const flow = new NewFolderFlow(input.links, {
+      show: () => target.preview(from),
+      takeBack: () => target.preview(null),
+    });
     const stopPicture: { run: () => void } = { run: () => {} };
     const dialog = openDialog({
       title: 'New style folder',
       name: 'new-style-folder',
       size: 'lg',
       onClose: () => {
-        closed = true;
+        flow.close();
         stopPicture.run();
-        // Whatever is shown of a start that was not made into a folder is taken back.
-        if (previewing) target.preview(null);
         resolve();
       },
     });
@@ -108,35 +109,17 @@ export function openNewStyleFolderDialog(input: NewStyleFolderInput): Promise<vo
     });
     cancel.addEventListener('click', dialog.close);
     create.addEventListener('click', () => {
-      // The project is the one the dialog was opened in: an answer that comes after it was left
-      // (or after the dialog was closed) is not used, and its link is stopped.
-      const mark = input.links.here();
+      const mark = flow.here();
       create.disabled = true;
       call('styleFolders.create', { from })
         .then(async (answer) => {
           if (answer.status === 'cancelled') return;
-          const link = answer.state.link;
-          if (closed || !input.links.isHere(mark)) {
-            await input.links.discard(link);
-            return;
-          }
-          const draft = shownDraft(answer.state);
-          // The preview is taken back before the step that makes the folder's style the clips'.
-          previewing = false;
-          target.preview(null);
-          input.links.adopt(answer.state);
-          try {
+          const done = await flow.finish(answer.state, mark, async (state) => {
+            const draft = shownDraft(state);
             if (draft !== undefined) await input.made(draft, from, mark);
-          } catch (error) {
-            // As it was before: the clips shown in the style chosen, and no link.
-            await input.links.discard(link);
-            if (!closed) {
-              previewing = true;
-              target.preview(from);
-            }
-            throw error;
-          }
-          dialog.close();
+            return 'done';
+          });
+          if (done) dialog.close();
         })
         .catch((error: unknown) => showToast(describeError(error), 'error'))
         .finally(() => {

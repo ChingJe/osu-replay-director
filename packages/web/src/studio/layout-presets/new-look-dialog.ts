@@ -2,19 +2,11 @@
  * The dialog that makes a new look folder: choose what it starts from (a built-in layout preset,
  * one of the person's own, or the project as it looks now), see the project drawn in it and what
  * the folder cannot hold of it, and `Create folder` asks where to make the folder (a save dialog
- * of the system), writes it, watches it and puts the look in the project as one step. It opens
- * on the built-in layout preset the project is in when a folder holds all of it, otherwise on
- * Arc. While the dialog is open a start that is not the project is shown as an edit in progress:
- * `Cancel`, Escape and the cross take that back and leave the project, its history and its saved
- * mark exactly as they were; closing at any moment before the step means no step and no link. A
- * locked track, or anything else that would refuse the step, is told before a folder is written.
- * `Create folder` is off from the click until it ended or failed. An answer that comes after the
- * dialog was closed or the project was left is not used; its link is stopped. The dialog can
- * always be closed.
- *
- * Starting from the project as it looks now takes nothing away: the folder's styles replace
- * those the project's clips, cards and thumbnail are drawn in, and tracks and clips the folder
- * cannot hold stay as they are. Any other start puts its look in as applying a layout preset does.
+ * of the system), writes it, watches it and puts the look in the project as one step. The choice
+ * of the start is `StartChoice`, what comes of the answer is `NewFolderFlow` and the step is
+ * `putLookIn`. What would refuse the step is told before a folder is written. Cancel, Escape and
+ * the cross leave the project, its history and its saved mark exactly as they were; the dialog
+ * can be closed at any moment.
  */
 
 import { BUILTIN_LAYOUT_PRESETS, builtinLayoutPresetById } from '@ord/core';
@@ -41,6 +33,7 @@ import { StartChoice } from './look-start-choice.ts';
 import type { Told } from './look-start-choice.ts';
 import { showPicture } from '../style/new-style-folder-dialog.ts';
 import { monitorPicture } from '../style/monitor-picture.ts';
+import { NewFolderFlow } from '../style/new-folder-flow.ts';
 
 /** What the dialog is made from. */
 export interface NewLookDialogInput {
@@ -53,7 +46,7 @@ export interface NewLookDialogInput {
   readonly saved: readonly StoredLayoutPreset[];
 }
 
-/** The value of the option for the project as it is. */
+/** The value of the option for the project as it is: nothing of it is taken away (`keep` of `putLookIn`). */
 const NOW = 'now';
 /** The built-in layout preset the dialog opens on when the project is in none that a folder holds whole. */
 const ARC = 'built-in:builtin:arc';
@@ -67,19 +60,22 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
   const inBuiltin = builtinLayoutPresetById(state.project.layoutPresetId);
   const start = inBuiltin === undefined ? ARC : `${BUILT_IN}${inBuiltin.id}`;
   return new Promise((resolve) => {
-    let closed = false;
+    let choice: StartChoice | null = null;
+    const flow = new NewFolderFlow(links, {
+      show: () => choice?.choose(choice.current),
+      takeBack: () => choice?.takeBack(),
+    });
     /** Whether the answer for the choice shown has come and nothing refuses it: only then can the folder be made. */
     let ready = false;
     /** Whether the folder is being made: from the click until it ended or failed. */
     let creating = false;
     let stopPicture = (): void => {};
-    let choice: StartChoice | null = null;
     const dialog = openDialog({
       title: 'New style folder',
       name: 'new-look-folder',
       size: 'lg',
       onClose: () => {
-        closed = true;
+        flow.close();
         stopPicture();
         choice?.close();
         resolve();
@@ -198,12 +194,11 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
       onChange: (value) => choice?.choose(value),
     });
     create.addEventListener('click', () => {
-      if (creating || closed) return;
+      if (creating || flow.closed) return;
       creating = true;
       create.disabled = true;
       select.disable('');
-      // The project is the one the dialog was opened in.
-      const mark = links.here();
+      const mark = flow.here();
       void (async () => {
         try {
           const value = choice!.current;
@@ -217,38 +212,24 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
           }
           const answer = await call('styleFolders.createLook', { from: source });
           if (answer.status === 'cancelled') return;
-          const link = answer.state.link;
-          if (closed || !links.isHere(mark)) {
-            await links.discard(link);
-            return;
-          }
-          // The preview is taken back before the step that puts the look in.
-          choice?.takeBack();
-          links.adopt(answer.state);
-          try {
-            const done = await putLookIn({
+          const done = await flow.finish(answer.state, mark, (folder) =>
+            putLookIn({
               links,
               state,
-              folder: answer.state,
+              folder,
               label: 'New style folder',
               mark,
               prefs: input.prefs(),
-              cancelled: () => closed,
+              cancelled: () => flow.closed,
               ...(source.kind === 'preset' ? { keep: styleIdsByRole(source.preset) } : {}),
-            });
-            if (done === 'left') return;
-          } catch (error) {
-            // As it was before: the project shown in the start chosen, and no link.
-            await links.discard(link);
-            if (!closed) choice?.choose(choice.current);
-            throw error;
-          }
-          dialog.close();
+            }),
+          );
+          if (done) dialog.close();
         } catch (error) {
           showToast(describeError(error), 'error');
         } finally {
           creating = false;
-          if (!closed) {
+          if (!flow.closed) {
             select.disable(null);
             create.disabled = !ready;
           }
