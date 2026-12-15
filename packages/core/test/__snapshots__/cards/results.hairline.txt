@@ -3994,11 +3994,11 @@ group#card 0,0 1920x1080
     rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
-    group#cursor 80,0 84x84
-      rect#cursor-plate 0,0 84x84 fill #000000
-      polygon#cursor-arrow 0,0 0x0 7 points 30,18..64,48 #893c70e059 closed fill #ff4f1f
+    group#player-picture 80,0 84x84
+      rect#result-avatar-base 0,0 84x84 fill #000000
+      image#result-avatar-picture 0,0 84x84 avatar:4242 cover
     text#player-name 190,2 0x0 "nightwhisk" display 44 w400 italic left/top #f2efe8
-    text#player-client 190,52 0x0 "Auto · HD DT" body 26 w700 left/top #a8a59f
+    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #a8a59f
   group#left-graph 0,0 0x0
     group#graph-difficulty 0,0 0x0
       text#graph-title 80,380 0x0 "DIFFICULTY" body 20 w700 left/top #a8a59f
@@ -4030,10 +4030,9 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #a8a59f@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 246.2x26
-          group#figures-auto 0,0 246.2x26
+        group#figures 0,5.2 52x26
+          group#figures-auto 0,0 52x26
             text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w300 left/baseline #f2efe8
-            text#figures-auto-1 60,20.8 0x0 "NO PLAYER DATA" body 19 w700 left/baseline #a8a59f
   group#grade-circle 846,296 608x608
     ellipse#grade-outer 0,0 608x608 fill #000000@0 stroke 1 #a8a59f@0.24
     group#grade-inside 18,18 572x572 clip

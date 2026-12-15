@@ -140,12 +140,13 @@ describe.each(CHECKED_LOOKS)('the cards in the $tokens.id look', (look) => {
       // Without them the card is the title bar, whatever a clip beside it has typed.
       expect(byId(settled('playerCard', look, data), 'banner-offline'), name).toBeDefined();
     }
-    // The results card writes the typed figures for an unknown player; Auto keeps its own line.
+    // The results card writes the typed figures for an unknown player and for Auto.
     const line = settled('results', look, sceneDataForCard(UNKNOWN_PLAYER, { player: typed }));
     expect(textOf(line, 'player-line')).toContain('1,234');
     expect(byId(line, 'player-played')).toBeUndefined();
     const auto = settled('results', look, sceneDataForCard(AUTO_ON_WEBSITE, { player: typed }));
-    expect(byId(auto, 'player-line')).toBeUndefined();
+    expect(textOf(auto, 'player-line')).toContain('1,234');
+    expect(byId(auto, 'player-client')).toBeUndefined();
   });
 
   it('says offline only when the website gave neither the player nor the beatmap', () => {

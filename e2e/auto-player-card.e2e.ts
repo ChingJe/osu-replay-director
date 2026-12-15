@@ -14,12 +14,12 @@ import { saveShotBytes } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 
-type Kind = 'playerCard' | 'beatmapCard';
+type Kind = 'playerCard' | 'beatmapCard' | 'results';
 
 /**
  * The picture of the `kind` card on the monitor (cropped to where the card stands, as a PNG), once
  * the monitor has drawn it exactly, with the made-up website's answers or none, and with the
- * values `typed` on the player card. The run with the answers must have asked for the
+ * values `typed` on the `kind` card. The run with the answers must have asked for the
  * beatmap's page and a leaderboard, so that it is not the same as one without them by accident.
  */
 async function cardPicture(
@@ -55,7 +55,7 @@ async function pictureIn(
       () => undefined,
       (project) => {
         for (const card of cardClipsOf(project.timeline)) {
-          if (card.scene === 'playerCard') card.player = typed;
+          if (card.scene === kind) card.player = typed;
         }
       },
     );
@@ -124,5 +124,15 @@ describe('the cards of an Auto project with the API connected', () => {
     const without = await cardPicture(false, 'playerCard', 'auto-player-card-typed-no-api', typed);
     expect(connected.equals(title)).toBe(false);
     expect(connected.equals(without)).toBe(true);
+  }, 480_000);
+
+  it('draw a rank typed on the results card, with the API or without it', async () => {
+    const typed = { globalRank: 1234, pp: 5678 };
+    for (const withApi of [false, true]) {
+      const where = withApi ? 'api' : 'no-api';
+      const plain = await cardPicture(withApi, 'results', `auto-results-card-plain-${where}`);
+      const own = await cardPicture(withApi, 'results', `auto-results-card-typed-${where}`, typed);
+      expect(own.equals(plain), where).toBe(false);
+    }
   }, 480_000);
 });

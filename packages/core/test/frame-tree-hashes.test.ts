@@ -55,9 +55,11 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * being a hugging group now. Recorded again when the made-up play of the states came to have the
  * beatmap's highest combo: only the info box combo, which writes it after the combo, changed. Recorded again when that
  * style's numbers came to stand in a line of their own, drawn smaller where it would run into the
- * label: only that style changed.
+ * label: only that style changed. Recorded again when the results card came to draw the picture,
+ * the rank and the profile values typed for an Auto play, and to treat the website's player data
+ * like a typed value: only the results cards of the state of Auto with the website's data changed.
  */
-const PINNED_DIGEST = 'e302f373b4329e4efe865e9d521f50670819738968c853100a3d1336b6fac2d1';
+const PINNED_DIGEST = '7f91bce89ce32cbe6bf2972ad778e7f760519e22881e5b777f5f927973350c9c';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
