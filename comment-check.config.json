@@ -145,7 +145,6 @@
     "packages/web/src/render/media/source-frames.ts": 19,
     "packages/web/src/render/media/track-decoder.ts": 31,
     "packages/web/src/render/media/video-clip.ts": 17,
-    "packages/web/src/render/pack/installed-packs.ts": 16,
     "packages/web/src/render/pack/mask-layer.ts": 25,
     "packages/web/src/render/pack/pack-renderer.ts": 13,
     "packages/web/src/render/pack/smooth-cut.ts": 17,

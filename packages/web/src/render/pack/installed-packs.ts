@@ -1,18 +1,13 @@
 /**
  * The style packs installed on this computer, as the page knows them: the list the main process
  * gave (`stylePacks.list`) and the registry of styles made of it, the application's own styles
- * first and the packs after them. Everything that resolves an element's style (loading a
- * project, the inspector, the HUD) reads {@link currentStyles}, so a pack installed or removed
- * takes effect at once; the parts that keep a result of it compare the list (it is a new array
- * each time).
+ * first and the packs after them. Everything that resolves an element's style reads
+ * {@link currentStyles}, so a pack installed or removed takes effect at once.
  *
- * The page also knows the drafts of the style folders it follows: ordinary packs made of the
- * versions of a watched folder (`styleFolders.drafts`). They are drawn, exported and carried by
- * layout presets like an installed pack, so {@link installedPacks} and the registry hold both
- * (an installed pack wins where an id is in both); {@link isDraftStyle} tells them apart, for the
- * picker and the removal of packs, which are for installed ones only. A draft never changes, so
- * the page keeps one for as long as it runs, and lets go of its pictures and fonts when nothing
- * draws from it (`retainPackResources`).
+ * The drafts of the style folders the page follows (`styleFolders.drafts`) are ordinary packs
+ * too: {@link installedPacks} and the registry hold both (an installed pack wins where an id is
+ * in both). A draft never changes, so the page keeps one for as long as it runs, and lets go of
+ * its pictures and fonts when nothing draws from it (`retainPackResources`).
  */
 
 import { BUILTIN_PACKS, BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
@@ -75,7 +70,10 @@ export function draftIds(): string[] {
   return drafts.map((pack) => pack.manifest.id);
 }
 
-/** Whether `styleId` is a draft of a style folder: one the page has, and no installed pack's. */
+/**
+ * Whether `styleId` is a draft of a style folder: one the page has, and no installed pack's. It
+ * tells the installed packs, which the picker and the removal of packs are for, from drafts.
+ */
 export function isDraftStyle(styleId: string): boolean {
   return (
     !installed.some((pack) => pack.manifest.id === styleId) &&
@@ -99,9 +97,17 @@ export function onInstalledPacksChanged(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** The installed packs and the drafts of the style folders, by name. */
+/**
+ * The installed packs and the drafts of the style folders, by name; a new array each time they
+ * change, so what keeps a result made of the list compares it by identity.
+ */
 export function installedPacks(): readonly InstalledStylePack[] {
   return packs;
+}
+
+/** The installed pack or draft of the style `id`; undefined for none. */
+export function installedPack(id: string): InstalledStylePack | undefined {
+  return packs.find((pack) => pack.manifest.id === id);
 }
 
 /** Every style an element can have now: the application's own and those of the installed packs. */

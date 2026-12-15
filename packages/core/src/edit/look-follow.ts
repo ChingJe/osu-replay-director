@@ -472,6 +472,19 @@ class Told {
   }
 }
 
+/**
+ * The mode `mergeOne` runs in for `input.mode`, and the parts the values are merged against:
+ * `compare` merges against the new version's own parts, so that what it reports is where the
+ * person's values differ from that version.
+ */
+function mergeSetup(input: LookFollowInput): {
+  mode: 'merge' | 'replace';
+  baseParts: LookParts | null;
+} {
+  if (input.mode === 'compare') return { mode: 'merge', baseParts: input.next };
+  return { mode: input.mode, baseParts: input.base };
+}
+
 /** What the values of a clip of the link are merged with: the base's and the new version's clips, from `lookOf`. */
 interface ClipSides {
   base: VideoClip | null;
@@ -491,9 +504,7 @@ function mergedClips(
   told: Told,
 ): Map<string, VideoClip> {
   const { context, places, placeOf } = input;
-  const compare = input.mode === 'compare';
-  const mode = compare ? 'merge' : (input.mode as 'merge' | 'replace');
-  const baseParts = compare ? input.next : input.base;
+  const { mode, baseParts } = mergeSetup(input);
   const tracksContext = { appears: input.appears, styles: context.styles };
   /** The lookups are costly (each looks at the whole time line), so each is made when a clip needs it. */
   const once = <T>(make: () => T): (() => T) => {
@@ -609,9 +620,7 @@ function mergedLooks<P extends LookProject>(
   told: Told,
 ): Pick<LookProject, 'scenes' | 'thumbnail'> {
   const { context, places } = input;
-  const compare = input.mode === 'compare';
-  const baseParts = compare ? input.next : input.base;
-  const mode = compare ? 'merge' : (input.mode as 'merge' | 'replace');
+  const { mode, baseParts } = mergeSetup(input);
   const merge = (
     place: string | null,
     before: Valued,
@@ -748,16 +757,15 @@ export function followLook<P extends LookProject>(
     gave,
     limited,
   };
-  if (
+  const unchanged =
     input.mode === 'compare' ||
     (valued === project.timeline &&
       looks.scenes === project.scenes &&
-      looks.thumbnail === project.thumbnail)
-  ) {
-    return { project, ...summary };
-  }
+      looks.thumbnail === project.thumbnail);
   return {
-    project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
+    project: unchanged
+      ? project
+      : { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
     ...summary,
   };
 }

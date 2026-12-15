@@ -9,11 +9,11 @@
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
-import { installedPacks } from '../render/pack/installed-packs.ts';
+import { installedPack } from '../render/pack/installed-packs.ts';
 import type { FetchDrafts } from '../render/pack/draft-packs.ts';
 import { appliedStyles, isEchoed, lookInput, lookPlanOf, owesTelling } from './look-plan.ts';
 import type { LookPlan, ToldVersion } from './look-plan.ts';
-import { shownStyles } from './style-link-states.ts';
+import { shownPlaces } from './style-link-states.ts';
 import type { LinkStates } from './style-link-states.ts';
 import { prepareDrafts } from './style-link-pictures.ts';
 import { staysBehind, swapFamilies } from './style-swap.ts';
@@ -55,10 +55,7 @@ export const DRAFT_RETRY_MS: readonly number[] = [2000, 6000, 18_000];
 
 /** The swaps that draw each place of `state` in the version it shows; none when it shows none. */
 function swapsOf(state: StyleFolderState): StyleVersionSwap[] {
-  return Object.entries(shownStyles(state)).map(([place, to]) => ({
-    family: new Set([...(state.families[place] ?? []), to]),
-    to,
-  }));
+  return Object.values(shownPlaces(state));
 }
 
 /**
@@ -94,9 +91,6 @@ interface Rewritten {
   /** The places a track was added for, in any step. */
   readonly gave: Map<string, Set<string>>;
 }
-
-/** The pack of the style `id` the page holds (an installed one or a draft). */
-const packOf = (id: string) => installedPacks().find((pack) => pack.manifest.id === id);
 
 /** The ids of the drafts of the version `state` says was applied last (those that are not the version shown). */
 function appliedIds(state: StyleFolderState): string[] {
@@ -236,7 +230,7 @@ export class LinkApplier {
           this.retryLater(link);
           return;
         }
-        const plan = lookPlanOf(state, packOf, told);
+        const plan = lookPlanOf(state, installedPack, told);
         const given = givenOf(state, this.gave.get(link));
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
         const { failed, limited } = this.rewrite(target, whose);

@@ -12,6 +12,7 @@ import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-
 import type { FolderStyle } from '@ord/core/style-folders';
 import type { StudioState } from './studio-state.ts';
 import { cardBackgroundOf } from './project.ts';
+import { shownPlaces, shownStyles, shownVersion } from './style-link-states.ts';
 import { swapContext } from './style-swap.ts';
 
 /** The place of the thumbnail in a look folder. */
@@ -48,7 +49,7 @@ export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion
 
 /** The SHA-256 of the `layout.json` of the version `state` shows. */
 function shownSha(state: StyleFolderState): string | undefined {
-  return state.versions.find((version) => version.number === state.shown)?.layout;
+  return shownVersion(state)?.layout;
 }
 
 /**
@@ -111,7 +112,7 @@ function partsOf(
  */
 export function appliedStyles(state: StyleFolderState): Record<string, string> {
   if (state.applied !== null) return state.applied.styles;
-  return state.versions.find((version) => version.number === state.shown)?.styles ?? {};
+  return shownStyles(state);
 }
 
 /**
@@ -125,7 +126,7 @@ export function lookPlanOf(
   pack: (id: string) => InstalledStylePack | undefined,
   told: ToldVersion | null = null,
 ): LookPlan | null {
-  const shown = state.versions.find((version) => version.number === state.shown);
+  const shown = shownVersion(state);
   if (state.kind !== 'look' || shown === undefined || state.shownLayout === null) return null;
   const next = partsOf(state.shownLayout, shown.styles, pack);
   if (next === null) return null;
@@ -135,13 +136,7 @@ export function lookPlanOf(
     : state.applied === null
       ? null
       : partsOf(state.applied.layout, appliedStyles(state), pack);
-  const places = Object.fromEntries(
-    Object.entries(shown.styles).map(([place, to]) => [
-      place,
-      { family: new Set([...(state.families[place] ?? []), to]), to },
-    ]),
-  );
-  return { number: shown.number, next, base, places };
+  return { number: shown.number, next, base, places: shownPlaces(state) };
 }
 
 /** The places the tracks of the version `plan` makes are for: what a whole put-in gives the project. */
