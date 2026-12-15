@@ -601,11 +601,11 @@ export class OsuApiClient implements OsuApiService {
 
   /**
    * The cached answer of `key`, else the one `load` fetches (then cached, unless `load` called
-   * `dontStore` for an answer that is only good at the time it is given; a cache that cannot be written only
-   * costs a request later). API_NOT_CONFIGURED without credentials, cached or not. A question
-   * asked again while it is being answered waits for that answer, from the reading of the cache
-   * on: one that read the cache before the first answer was written, and looked for it being
-   * fetched only after it was, would fetch it again.
+   * `dontStore` for an answer that a later request may improve, such as a failed lookup; a cache
+   * that cannot be written only costs a request later). API_NOT_CONFIGURED without credentials,
+   * cached or not. A question asked again while it is being answered waits for that answer, from
+   * the reading of the cache on: one that read the cache before the first answer was written, and
+   * looked for it being fetched only after it was, would fetch it again.
    */
   private async cached<T>(
     kind: CacheKind,

@@ -26,8 +26,8 @@ export const FORMAT_VERSION_2 = 2;
 export const FORMAT_VERSION_3 = 3;
 
 /**
- * The newest version of the format this program reads; a newer file is refused. The current version
- * is 3, which is why the two share a value.
+ * The newest version of the format this program reads; a newer file is refused. It is the version
+ * `FORMAT_VERSION_3` names, which is why the two share a value.
  *
  * @alias
  */

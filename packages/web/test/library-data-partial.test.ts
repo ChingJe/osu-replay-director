@@ -68,8 +68,8 @@ describe('LibraryData while a source is read for the first time', () => {
   it('keeps the remembered selection and shows nothing as the first show until the full list', async () => {
     const data = makeData();
     await data.refresh();
-    // The partial list has only Alpha: that is what is selected until the full list arrives, and it is not the
-    // first show (which restores scroll and reveals the selection).
+    // The partial list has only Alpha: that is what is selected until the full list arrives, and
+    // it is not the first show (which restores scroll and reveals the selection).
     expect(state.selection?.setId).toBe('stable:a');
     expect(listed).toEqual([false]);
     expect(state.scroll.beatmaps).toBe(300);
