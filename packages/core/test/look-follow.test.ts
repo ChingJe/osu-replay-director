@@ -5,6 +5,7 @@ import { styledClipsOf } from '../src/edit/card-look.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import { followLook } from '../src/edit/look-follow.ts';
+import { EDIT_LIMITS } from '../src/edit/limits.ts';
 import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
 import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
@@ -447,6 +448,38 @@ describe('tracks', () => {
     const whole = follow(out.project, [v1, v2], v2, v2, 'replace');
     expect(whole.added).toEqual(['pp']);
   });
+  it('adds nothing and says so when the project has no room for the track', () => {
+    const lean = withoutPp(2);
+    const bare = projectIn(lean);
+    const filler = bare.timeline.video[0]!;
+    // Fills the time line with tracks up to the limit.
+    const full: LookProject = {
+      ...bare,
+      timeline: {
+        ...bare.timeline,
+        video: [
+          ...bare.timeline.video,
+          ...Array.from(
+            { length: EDIT_LIMITS.videoTracks - bare.timeline.video.length },
+            (_, i) => ({
+              ...filler,
+              id: `filler-${i}`,
+              name: `Filler ${i}`,
+              clips: [],
+            }),
+          ),
+        ],
+      },
+    };
+    const v3 = versionOf('a', 3, SPEC);
+    const out = follow(full, [lean, v3], lean, v3);
+    expect(out.added).toEqual([]);
+    expect(out.limited).toBe(true);
+    expect(out.project.timeline.video.some((track) => track.id === 'pp')).toBe(false);
+    // With room, nothing is said.
+    expect(follow(bare, [lean, v3], lean, v3).limited).toBe(false);
+  });
+
   it('adds no track when no version was applied before', () => {
     const lean = withoutPp(2);
     const bare = projectIn(lean);

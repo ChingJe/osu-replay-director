@@ -47,6 +47,8 @@ export interface ApplyHost {
    * in. It does not fail: what could not be told is told again at the next chance.
    */
   applied(link: string, number: number, given: readonly string[]): Promise<void>;
+  /** Tells the person something (a message in English). */
+  tell(message: string): void;
 }
 
 /** The swaps that draw each place of `state` in the version it shows; none when it shows none. */
@@ -89,6 +91,8 @@ export class LinkApplier {
   /** What was applied of each link, as it was last applied. */
   private readonly applied = new Map<string, Done>();
   private readonly busy = new Set<string>();
+  /** The problem the person was told of for each link, until the link is applied again without it. */
+  private readonly told = new Map<string, 'failed' | 'limited'>();
   private readonly states: LinkStates;
   private readonly host: ApplyHost;
 
@@ -105,13 +109,38 @@ export class LinkApplier {
   }
 
   forget(link?: string): void {
-    if (link === undefined) this.applied.clear();
-    else this.applied.delete(link);
+    if (link === undefined) {
+      this.applied.clear();
+      this.told.clear();
+    } else {
+      this.applied.delete(link);
+      this.told.delete(link);
+    }
+  }
+
+  /**
+   * A version of `link` that could not be put in: nothing counts as applied for the link, so the
+   * state that comes next tries again; the person is told once until the link is put in.
+   */
+  private fail(link: string): void {
+    this.applied.delete(link);
+    this.report(link, 'failed');
+  }
+
+  private report(link: string, problem: 'failed' | 'limited'): void {
+    if (this.told.get(link) === problem) return;
+    this.told.set(link, problem);
+    const name = this.states.get(link)?.name ?? 'a style folder';
+    this.host.tell(
+      problem === 'failed'
+        ? `The style folder "${name}" could not be put in the project. It is tried again.`
+        : `The style folder "${name}" has a track that the project has no room for.`,
+    );
   }
 
   /**
    * Puts the version `link` shows in the project; a run that is going on takes the newest state
-   * when it comes round again.
+   * when it comes round again. A failure is contained: see {@link LinkApplier.fail}.
    */
   async apply(link: string): Promise<void> {
     if (this.busy.has(link)) return;
@@ -152,11 +181,14 @@ export class LinkApplier {
         const given = givenOf(state, this.applied.get(link)?.given);
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
         // The tracks this merge adds are for places not given yet: the places are given from now on.
-        const gave =
+        const merged =
           plan === null
-            ? []
-            : followLook(target.committed, { ...lookInput(plan, 'merge', target, given) }).gave;
-        target.rewrite(this.change(whose, target));
+            ? null
+            : followLook(target.committed, lookInput(plan, 'merge', target, given));
+        const gave = merged?.gave ?? [];
+        if (this.rewrite(target, whose).has(link)) return;
+        if (merged?.limited === true) this.report(link, 'limited');
+        else this.told.delete(link);
         if (plan !== null && gave.length > 0) {
           this.applied.set(link, {
             swaps,
@@ -175,6 +207,8 @@ export class LinkApplier {
         }
         return;
       }
+    } catch {
+      this.fail(link);
     } finally {
       this.busy.delete(link);
     }
@@ -204,7 +238,19 @@ export class LinkApplier {
     const state = this.host.state();
     if (state === null || this.applied.size === 0) return;
     const swaps = this.swapsFor(state.lineage);
-    if (staysBehind(state.project, swaps)) state.rewrite(this.change(state.lineage, state));
+    if (staysBehind(state.project, swaps)) this.rewrite(state, state.lineage);
+  }
+
+  /**
+   * Puts every link of the project `whose` names in `target` as a change that is no step of the
+   * history; the links whose version could not be put in are failed, and returned. Nothing
+   * escapes: a throw of one link's merge leaves the others, and the project, as they are.
+   */
+  private rewrite(target: StudioState, whose: object): Set<string> {
+    const failed = new Set<string>();
+    target.rewrite(this.change(whose, target, failed));
+    for (const link of failed) this.fail(link);
+    return failed;
   }
 
   /** The swaps made for the project `whose` names: what was made for another is never applied. */
@@ -217,21 +263,43 @@ export class LinkApplier {
   /**
    * The change of a project that puts every link of the project `whose` names in the version it
    * shows: the styles of the folders of one style (and of the looks that have no plan), and for a
-   * look the styles with the values of its layout merged.
+   * look the styles with the values of its layout merged. A link whose merge throws is added to
+   * `failed` and left out of the steps after it.
    */
-  private change(whose: object, target: StudioState): (project: StudioProject) => StudioProject {
-    const entries = [...this.applied.values()].filter((entry) => entry.whose === whose);
-    const swaps = entries.filter((entry) => entry.plan === null).flatMap((entry) => entry.swaps);
+  private change(
+    whose: object,
+    target: StudioState,
+    failed: Set<string>,
+  ): (project: StudioProject) => StudioProject {
+    const entries = [...this.applied].filter(([, entry]) => entry.whose === whose);
+    const swaps = entries
+      .filter(([, entry]) => entry.plan === null)
+      .flatMap(([, entry]) => entry.swaps);
     const styles = swapFamilies(swaps);
     // One input for every step of the history: the clips the steps share are merged once.
-    const inputs = entries.flatMap((entry) =>
+    const inputs = entries.flatMap(([link, entry]) =>
       entry.plan === null
         ? []
-        : [{ ...lookInput(entry.plan, 'merge', target, entry.given), memo: new WeakMap() }],
+        : [
+            {
+              link,
+              input: {
+                ...lookInput(entry.plan, 'merge', target, entry.given),
+                memo: new WeakMap(),
+              },
+            },
+          ],
     );
     return (project) => {
       let next = styles(project);
-      for (const input of inputs) next = followLook(next, input).project;
+      for (const { link, input } of inputs) {
+        if (failed.has(link)) continue;
+        try {
+          next = followLook(next, input).project;
+        } catch {
+          failed.add(link);
+        }
+      }
       return next;
     };
   }

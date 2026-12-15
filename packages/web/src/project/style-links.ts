@@ -131,6 +131,7 @@ export class StyleLinks {
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
       applied: (link, number, given) => this.markApplied(link, number, given),
+      tell: (message) => this.tell(message),
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
   }

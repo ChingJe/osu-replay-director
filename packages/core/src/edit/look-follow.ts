@@ -158,6 +158,8 @@ export interface LookFollowResult<P extends LookProject> {
   added: string[];
   /** The places those tracks are for: to be added to `given`. */
   gave: string[];
+  /** Whether a track of the version was left out because the project is at its limit of tracks or clips. */
+  limited: boolean;
 }
 
 /** The part of a clip's look that sits where it is and how big. */
@@ -413,8 +415,8 @@ function withTracks(
   fresh: readonly LayoutPresetVideoTrack[],
   next: LookParts,
   appears: Appearances,
-): { timeline: EditTimeline; added: string[] } {
-  if (fresh.length === 0) return { timeline, added: [] };
+): { timeline: EditTimeline; added: string[]; limited: boolean } {
+  if (fresh.length === 0) return { timeline, added: [], limited: false };
   const given: LayoutPresetTracks = {
     video: [...fresh],
     audio: [],
@@ -431,10 +433,11 @@ function withTracks(
     return {
       timeline: laid.timeline,
       added: laid.timeline.video.map((track) => track.id).filter((id) => !had.has(id)),
+      limited: false,
     };
   } catch (error) {
-    // A limit of tracks or clips: nothing is added.
-    if (error instanceof RangeError) return { timeline, added: [] };
+    // `layLayoutPresetTracks` throws a `RangeError` for a limit of tracks or clips.
+    if (error instanceof RangeError) return { timeline, added: [], limited: true };
     throw error;
   }
 }
@@ -685,6 +688,7 @@ export function followLook<P extends LookProject>(
   let looks = swapped;
   let added: string[] = [];
   let gave: string[] = [];
+  let limited = false;
   if (!skip && (differing === null || differing.size > 0)) {
     const merged = mergedClips(project.timeline, timeline, input, differing, told);
     if (merged.size > 0 && input.mode !== 'compare') {
@@ -703,6 +707,7 @@ export function followLook<P extends LookProject>(
     const laid = withTracks(valued, fresh, input.next, input.appears);
     valued = laid.timeline;
     added = laid.added;
+    limited = laid.limited;
     gave = placesOfTracks(
       {
         tracks: { video: fresh.filter((entry) => added.includes(entry.id)) } as LayoutPresetTracks,
@@ -710,37 +715,24 @@ export function followLook<P extends LookProject>(
       input.placeOf,
     );
   }
-  const modified = [...told.items];
-  if (input.mode === 'compare') {
-    return {
-      project,
-      modified,
-      modifiedClips: told.clips,
-      modifiedPlaces: told.byPlace(),
-      added,
-      gave,
-    };
-  }
-  if (
-    valued === project.timeline &&
-    looks.scenes === project.scenes &&
-    looks.thumbnail === project.thumbnail
-  ) {
-    return {
-      project,
-      modified,
-      modifiedClips: told.clips,
-      modifiedPlaces: told.byPlace(),
-      added,
-      gave,
-    };
-  }
-  return {
-    project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
-    modified,
+  const summary = {
+    modified: [...told.items],
     modifiedClips: told.clips,
     modifiedPlaces: told.byPlace(),
     added,
     gave,
+    limited,
+  };
+  if (
+    input.mode === 'compare' ||
+    (valued === project.timeline &&
+      looks.scenes === project.scenes &&
+      looks.thumbnail === project.thumbnail)
+  ) {
+    return { project, ...summary };
+  }
+  return {
+    project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
+    ...summary,
   };
 }
