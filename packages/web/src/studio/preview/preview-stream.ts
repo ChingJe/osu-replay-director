@@ -26,14 +26,8 @@
  * play while it should, it plays silence and does not move on (`starved`).
  */
 
-import {
-  CrossingLayers,
-  OutgoingGains,
-  dropOlder,
-  limit,
-  weightIn,
-  weightOut,
-} from './preview-stream-parts.ts';
+import { StreamGains } from './preview-stream-gains.ts';
+import { CrossingLayers, dropOlder, limit, weightIn, weightOut } from './preview-stream-parts.ts';
 import type { Label, Layer, Owner } from './preview-stream-parts.ts';
 
 /** The mix's sample rate (the audio schedule and `MixRenderer` work at it). */
@@ -42,19 +36,6 @@ export const PREVIEW_RATE = 48_000;
 export const SEAM_FRAMES = 480;
 
 /**
- * The length of the ramp to a new normalisation gain, in frames: 100 ms. Every change of the gain
- * (a new target, the measure of an edited mix, the measure replacing a guess) takes this long, so
- * that none is heard as a step, yet a gain that follows an edit of the mix is not still on its
- * way long after the edit's sound has come (a ramp of 300 ms left a louder mix at the old gain
- * for that long).
- */
-export const NORM_RAMP_FRAMES = 4800;
-
-/** How many projects' gains the stream keeps. */
-const GAINS_KEPT = 16;
-/** How many projects' levels relative to the one before are kept. */
-const LEVELS_KEPT = 64;
-/**
  * The frames of an edit's sound and of the sound it replaces that are compared for their level
  * (at most 200 ms), and the fewest that are (40 ms): a shorter stretch says too little.
  */
@@ -62,8 +43,6 @@ const LEVEL_FRAMES = 9600;
 const LEVEL_MIN_FRAMES = 1920;
 /** The mean square under which a stretch is taken for silence (-80 dBFS): its level says nothing. */
 const LEVEL_FLOOR = 1e-8;
-/** The most a level ratio lowers a gain by, 40 dB: a ratio is an estimate, and a silent preview until a measure is worse. */
-const LEVEL_MAX_RATIO = 100;
 
 /** How a chunk joins the sound already in the stream. */
 export type JoinMode = 'append' | 'seek' | 'splice' | 'loop';
@@ -96,12 +75,19 @@ export class PreviewStream {
   private owners: Owner[] = [];
   /** The crossings written and not played yet: the new sound of each, apart from the ring's. */
   private readonly layers = new CrossingLayers(SEAM_FRAMES);
-  /** The gains of the sounds that gave way to the next one and have frames left to play. */
-  private readonly outgoing = new OutgoingGains();
   /** Whether the last `read` played a crossing or began the sound of another project. */
   private crossedNow = false;
-  /** Whether the gain `chooseGain` last gave was held down by a ceiling. */
-  private bound = false;
+  /** The normalisation gains of the projects' sounds and the gain the output is at. */
+  private readonly normalization = new StreamGains({
+    isPlaying: () => this.playing,
+    loudness: () => this.gain,
+    mixAtRead: () => this.labelAt(this.readIndex)?.mix ?? null,
+    writtenMixes: (visit) => {
+      for (const label of this.labels) visit(label.mix);
+      for (let i = 0; i < this.layers.count; i++) visit(this.layers.get(i).mix);
+    },
+    hasFramesToPlay: (mix) => this.hasFramesToPlay(mix),
+  });
   /** The loudness the output is at (0–1), moving toward 1 while playing and 0 while paused. */
   private gain = 0;
   private playing = false;
@@ -110,22 +96,6 @@ export class PreviewStream {
   private finished = false;
   /** How long the sound takes from the stream to the speakers, in frames. */
   private latency = 0;
-  /** The loudness normalisation's gain the output is at, and the one it ramps to (1: none). */
-  private norm = 1;
-  private normTarget = 1;
-  private normStep = 1;
-  /** The gains told for each project's sound, by `mix`, the latest kept. */
-  private readonly gains = new Map<number, { gain: number; measured: boolean }>();
-  /** The project whose sound is being played (the one whose gain the output is on its way to); null before any. */
-  private heardMix: number | null = null;
-  /**
-   * How loud the sound of a project is next to the sound it replaced when it was spliced in (the
-   * ratio of their RMS over the frames both hold), by project. Chained, they say how loud a mix
-   * is next to one whose gain is known, before its own is.
-   */
-  private readonly levels = new Map<number, { parent: number; ratio: number }>();
-  /** Whether the mix is normalised: the limiter's knee depends on it. */
-  private normalizing = true;
   /** Frames of the stream's data that were dropped for want of room. */
   overflow = 0;
 
@@ -141,22 +111,8 @@ export class PreviewStream {
   }
 
   /**
-   * Multiplies the sound of the project `mix` by `gain`: the loudness normalisation the export
-   * applies to its mix, known once the whole mix is measured. The sound of another project is not
-   * multiplied by it, whenever that is heard: an edit changes the mix, and a gain measured for one
-   * mix would turn the next one too loud or too quiet. So a gain for a project whose sound is not
-   * being played waits for its join (the output takes it at once with the sound, as the join
-   * finds it, whatever is told in between); while it is, or while nothing is heard (paused and
-   * ramped out), the output ramps to it (at once while nothing is heard, so that playing starts
-   * at the right level).
-   *
-   * A gain that was not `measured` for that project (a guess made of the song, the measure of an
-   * earlier project) is taken only up to the gain the output is at while sound is heard: it may be
-   * too high for this mix, and a burst is worse than a mix a little too quiet for a moment.
-   *
-   * `mix` null: the gain is for all sound, now (the normalisation is off, or no project is known
-   * yet). `normalizing` is whether the mix is normalised at all: it sets where the output limiter
-   * starts.
+   * Multiplies the sound of the project `mix` by `gain`, the loudness normalisation the export
+   * applies to its mix (see `StreamGains.setNormalization`; `mix` null: all sound, now).
    */
   setNormalization(
     gain: number,
@@ -164,161 +120,7 @@ export class PreviewStream {
     mix: number | null = null,
     measured = true,
   ): void {
-    // A gain that is not a positive number would silence the output or poison it.
-    if (!Number.isFinite(gain) || gain <= 0) return;
-    this.normalizing = normalizing;
-    if (mix === null) {
-      this.gains.clear();
-      this.levels.clear();
-      this.rampOrSet(gain);
-      this.outgoing.retarget(gain, this.silent ? 1 : NORM_RAMP_FRAMES);
-      return;
-    }
-    const entry = { gain, measured };
-    this.gains.delete(mix);
-    this.gains.set(mix, entry);
-    this.evict(this.gains, GAINS_KEPT, mix);
-    // The sound of that project is playing, or nothing is: the output goes to it now. (What is
-    // heard decides, not the label at the read position: a label there whose project has not
-    // joined yet would give its gain to the sound that is still going out.)
-    const now = this.heardMix ?? this.labelAt(this.readIndex)?.mix ?? null;
-    if (now === null || now === mix) {
-      const chosen = this.chooseGain(entry, mix, this.heardMix);
-      if (!Number.isNaN(chosen)) {
-        const quarter = Math.max(1, Math.round(NORM_RAMP_FRAMES / 4));
-        this.rampOrSet(chosen, this.bound ? quarter : NORM_RAMP_FRAMES);
-      }
-    }
-  }
-
-  /** Whether nothing is heard: paused and ramped out. */
-  private get silent(): boolean {
-    return !this.playing && this.gain <= 0;
-  }
-
-  /**
-   * Drops the oldest entries of `map` beyond `limit`, but not those of a project whose sound is
-   * written and not played yet or is being played (its join must find its entry), nor `keep`, the
-   * entry just set (its sound is not written yet).
-   */
-  private evict(map: Map<number, unknown>, limit: number, keep: number | null = null): void {
-    if (map.size <= limit) return;
-    const needed = this.neededMixes();
-    for (const key of map.keys()) {
-      if (map.size <= limit) return;
-      if (!needed.has(key) && key !== keep) map.delete(key);
-    }
-  }
-
-  /**
-   * The projects whose entries must stay: the one heard, those written and not played, the
-   * ancestors on the level chains of those, and the project a chain ends at with a measured gain.
-   */
-  private neededMixes(): Set<number | null> {
-    const needed = new Set<number | null>([this.heardMix]);
-    for (const label of this.labels) needed.add(label.mix);
-    for (let i = 0; i < this.layers.count; i++) needed.add(this.layers.get(i).mix);
-    for (const mix of [...needed]) {
-      let at = mix;
-      for (let step = 0; step < LEVELS_KEPT && at !== null; step++) {
-        const link = this.levels.get(at);
-        if (link === undefined) break;
-        at = link.parent;
-        needed.add(at);
-        if (this.gains.get(at)?.measured === true) break;
-      }
-    }
-    return needed;
-  }
-
-  /**
-   * The gain the sound of `mix` can be at, judged by how loud it is next to a sound whose gain is
-   * known: the chain of level ratios (`levels`) up to a project with a measured gain, or to the
-   * one heard before (`before`, at the gain the output is going to). Infinity when the chain
-   * leads to neither. It is a ceiling: a ratio that is too low lowers the gain too little, one that
-   * is too high lowers it more, and the sound is never made louder by it.
-   */
-  private levelCeiling(mix: number, before: number | null): number {
-    let ratio = 1;
-    let at = mix;
-    for (let step = 0; step < LEVELS_KEPT; step++) {
-      const link = this.levels.get(at);
-      if (link === undefined) return Number.POSITIVE_INFINITY;
-      ratio *= link.ratio;
-      at = link.parent;
-      const known = this.gains.get(at);
-      if (known?.measured === true) return known.gain / Math.min(ratio, LEVEL_MAX_RATIO);
-      if (at === before) return this.normTarget / Math.min(ratio, LEVEL_MAX_RATIO);
-    }
-    return Number.POSITIVE_INFINITY;
-  }
-
-  /**
-   * The gain the sound of `mix` is given when it starts to play (`entry`: what was told for it;
-   * `before`: the project heard until then); NaN when the output stays where it is. A gain that
-   * was not measured for its project, while sound is heard, is taken only if it is no higher than
-   * the gain the output is at and is going to (during a ramp up the second is the higher, and the
-   * first is what is heard), and no higher than the ceiling the level of the sound next to the one
-   * it replaces sets: an edit that makes the sound 20 dB louder must not be heard at the gain of
-   * the quieter sound until its own measure comes. It never raises the level, so a measure that
-   * then fails leaves the sound quieter than it should be until the next gain is told. It changes
-   * nothing but `bound`, which says whether a ceiling held the gain down.
-   */
-  private chooseGain(
-    entry: { gain: number; measured: boolean } | null,
-    mix: number,
-    before: number | null,
-  ): number {
-    const audible = this.playing || this.gain > 0;
-    const ceiling = this.levelCeiling(mix, before);
-    this.bound = false;
-    if (entry === null) {
-      // No gain was told for this sound: the output stays where it is, or lower for its level.
-      const gain = Math.min(this.normTarget, ceiling);
-      if (gain >= this.normTarget) return Number.NaN;
-      this.bound = true;
-      return gain;
-    }
-    if (entry.measured) return entry.gain;
-    // While nothing is heard the gain is taken as told, but not above the ceiling: an edit made
-    // while paused must not start to play at the gain of the sound it replaced.
-    const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
-    this.bound = ceiling < others;
-    return Math.min(others, ceiling);
-  }
-
-  /** The output goes to `gain` over `frames`, or at once while nothing is heard. */
-  private rampOrSet(gain: number, frames: number = NORM_RAMP_FRAMES): void {
-    if (this.silent) {
-      this.norm = gain;
-      this.normTarget = gain;
-      this.normStep = 1;
-      return;
-    }
-    this.rampTo(gain, frames);
-  }
-
-  /**
-   * The sound of the project `mix` starts to play: its gain, if one was told, is the output's
-   * from this frame on, at once. The sound before it either ended (a seek brought it from
-   * silence, or it cut in) or is going out of a crossing, where it keeps the gain it had
-   * (`outgoing`). So neither is multiplied by the other's gain, and the new sound is never
-   * played at the old gain while the gain ramps.
-   */
-  private joinMix(mix: number): void {
-    const before = this.heardMix;
-    this.outgoing.remove(mix);
-    this.outgoing.prune(this.hasFramesToPlay);
-    if (before !== null && before !== mix) {
-      this.outgoing.set(before, this.norm, this.normTarget, this.normStep);
-    }
-    this.heardMix = mix;
-    if (before !== null) this.crossedNow = true;
-    const gain = this.chooseGain(this.gains.get(mix) ?? null, mix, before);
-    if (Number.isNaN(gain)) return;
-    this.norm = gain;
-    this.normTarget = gain;
-    this.normStep = 1;
+    this.normalization.setNormalization(gain, normalizing, mix, measured);
   }
 
   /** Whether the ring or a crossing still holds frames of the project `mix` that are not played. */
@@ -333,29 +135,12 @@ export class PreviewStream {
     return false;
   };
 
-  /**
-   * The gain a frame of the sound of the project `mix` is played at: the output's while that
-   * project is heard, its own while it is on its way out. A project that was never heard has no
-   * ring frame that plays, and a project whose gain was forgotten (more sounds on their way out
-   * at once than are kept) is played silent: anything else could be louder than it should be.
-   */
-  private mixGain(mix: number | null): number {
-    if (mix === null || mix === this.heardMix) return this.norm;
-    const own = this.outgoing.gainOf(mix);
-    return Number.isNaN(own) ? 0 : own;
-  }
-
   /** The first label after `index` whose sound is of another project than `mix`. */
   private nextJoin(index: number, mix: number | null): Label | null {
     for (const label of this.labels) {
       if (label.stream > index && label.mix !== mix) return label;
     }
     return null;
-  }
-
-  private rampTo(gain: number, frames: number = NORM_RAMP_FRAMES): void {
-    this.normTarget = gain;
-    this.normStep = (gain / this.norm) ** (1 / frames);
   }
 
   /** Whether the last `read` played a crossing (two sounds, each at its own gain) or began the sound of another project. */
@@ -365,7 +150,7 @@ export class PreviewStream {
 
   /** The normalisation gain the output is at now. */
   get normGain(): number {
-    return this.norm;
+    return this.normalization.norm;
   }
 
   get isPlaying(): boolean {
@@ -607,12 +392,7 @@ export class PreviewStream {
     if (!(was / (2 * count) >= LEVEL_FLOOR) || !(now / (2 * count) >= LEVEL_FLOOR)) return;
     const ratio = Math.sqrt(now / was);
     if (!Number.isFinite(ratio)) return;
-    this.levels.delete(chunk.mix);
-    this.levels.set(chunk.mix, {
-      parent: old.mix,
-      ratio: Math.min(LEVEL_MAX_RATIO, Math.max(1 / LEVEL_MAX_RATIO, ratio)),
-    });
-    this.evict(this.levels, LEVELS_KEPT);
+    this.normalization.noteLevel(chunk.mix, old.mix, ratio);
   }
 
   /** Hands the stream a chunk of sound, joined as its `mode` says. */
@@ -710,8 +490,14 @@ export class PreviewStream {
     const step = 1 / SEAM_FRAMES;
     this.crossedNow = false;
     const here = this.labelAt(this.readIndex);
-    if (here !== null && here.mix !== this.heardMix) this.joinMix(here.mix);
-    let join = this.nextJoin(this.readIndex, here?.mix ?? this.heardMix);
+    if (
+      here !== null &&
+      here.mix !== this.normalization.heardMix &&
+      this.normalization.joinMix(here.mix)
+    ) {
+      this.crossedNow = true;
+    }
+    let join = this.nextJoin(this.readIndex, here?.mix ?? this.normalization.heardMix);
     let owner = -1;
     for (let i = 0; i < this.owners.length && this.owners[i]!.stream <= this.readIndex; i++)
       owner = i;
@@ -738,25 +524,19 @@ export class PreviewStream {
       }
       // The sound of another project starts here: the gain told for it is the output's from now.
       if (join !== null && this.readIndex >= join.stream) {
-        this.joinMix(join.mix);
+        if (this.normalization.joinMix(join.mix)) this.crossedNow = true;
         join = this.nextJoin(this.readIndex, join.mix);
       }
-      if (this.norm !== this.normTarget) {
-        this.norm *= this.normStep;
-        if (this.normStep > 1 ? this.norm >= this.normTarget : this.norm <= this.normTarget) {
-          this.norm = this.normTarget;
-        }
-      }
-      this.outgoing.advance();
+      this.normalization.advance();
       const at = this.readIndex++;
       const slot = this.slot(at);
       while (owner + 1 < this.owners.length && this.owners[owner + 1]!.stream <= at) owner++;
-      const gain = this.mixGain(owner >= 0 ? this.owners[owner]!.mix : null);
+      const gain = this.normalization.mixGain(owner >= 0 ? this.owners[owner]!.mix : null);
       let l: number;
       let r: number;
       if (this.layers.count === 0) {
-        l = limit(this.left[slot]! * this.gain * gain, this.normalizing);
-        r = limit(this.right[slot]! * this.gain * gain, this.normalizing);
+        l = limit(this.left[slot]! * this.gain * gain, this.normalization.normalizing);
+        r = limit(this.right[slot]! * this.gain * gain, this.normalization.normalizing);
       } else {
         // The ring's sound and the new sound of every crossing that holds the frame, each at the
         // gain of its own project.
@@ -765,13 +545,13 @@ export class PreviewStream {
         for (let j = 0; j < this.layers.count; j++) {
           const layer = this.layers.get(j);
           if (at < layer.start || at >= layer.start + layer.length) continue;
-          const into = this.mixGain(layer.mix);
+          const into = this.normalization.mixGain(layer.mix);
           sumLeft += layer.left[at - layer.start]! * into;
           sumRight += layer.right[at - layer.start]! * into;
           this.crossedNow = true;
         }
-        l = limit(sumLeft * this.gain, this.normalizing);
-        r = limit(sumRight * this.gain, this.normalizing);
+        l = limit(sumLeft * this.gain, this.normalization.normalizing);
+        r = limit(sumRight * this.gain, this.normalization.normalizing);
       }
       // A sound that is not a number is never played.
       left[i] = Number.isNaN(l) ? 0 : l;
@@ -790,11 +570,9 @@ export class PreviewStream {
     this.labels = [];
     this.owners = [];
     this.layers.clear();
-    this.outgoing.clear();
     this.gain = 0;
     this.starving = false;
     this.finished = false;
-    // The sound that comes next joins afresh: the gain told for its project is taken then.
-    this.heardMix = null;
+    this.normalization.reset();
   }
 }
