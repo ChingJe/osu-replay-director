@@ -22,8 +22,8 @@ const APPLIED_FOLDER = 'applied';
 
 /**
  * The version of a look that the page applied last: the text of its `layout.json`, the draft id
- * of each place it was made of, and the places the link has given the project a track for (a
- * link gives the track of a place once only, also after the program was closed).
+ * of each place it was made of, and the places the link has given the project a track for (it is
+ * kept so that they stay given after the program was closed).
  */
 export interface AppliedLook {
   number: number;

@@ -1,23 +1,9 @@
 /**
- * The page's side of the style folders the person watches: it holds the state the main process
- * sends of each link of the open project, and keeps the project drawn in the version each link
- * shows. A folder is edited by someone else (an editor, a program); the main process reads it,
- * keeps every usable version as a draft (an ordinary style pack) and says which one to show.
- * All the page does is replace, in the project it has open, the styles of a link's earlier
- * versions with the one shown (see `swapFamilies`), as a change that is no step of the history
- * (`StudioState.rewrite`): an undo goes back to what the person did, drawn in the style shown now.
- *
- * What it relies on, and what it does not:
- * - A state is the whole of the link and carries a `revision`; the main process sends it at every
- *   change and again every few seconds, so the page takes any state whose revision is higher
- *   than the one it has and loses nothing by missing, repeating or reordering events.
- * - A state of a link this project does not have is ignored (the project was left, or it is
- *   another project's).
- * - The drafts a version names are fetched and their pictures and fonts loaded before the project
- *   changes, so no element is blank for a moment; a state that comes while that waits replaces
- *   the one waited on.
- * - Whatever else puts an old version in the project (a layout preset saved earlier, an undo to a
- *   state made before the link) is put right after the change, so a clip never stays behind.
+ * The page's side of the style folders the person watches (`StyleLinks`): it holds the latest
+ * state the main process sends of each link of the open project (`LinkStates`), keeps the project
+ * drawn in the version each link shows (`LinkApplier`), and tells the main process which version
+ * was applied (`markApplied`). A folder is edited by someone else (an editor, a program); the
+ * main process reads it and keeps every usable version as a draft, an ordinary style pack.
  */
 
 import type {

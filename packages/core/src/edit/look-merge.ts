@@ -38,7 +38,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * One item merged: `undefined` stands for an item a side does not have. Pushes `name` to
- * `modified` when the user's value stays though the new version wants another.
+ * `modified` when the user's value stays though the new version wants another. An item equal to
+ * the base's counts as left alone, also when the user set it to that value: a clip stores no mark
+ * of who set a value, so it follows the new version.
  */
 function mergeItem(
   base: unknown,

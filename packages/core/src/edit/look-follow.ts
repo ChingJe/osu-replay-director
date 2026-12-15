@@ -1,37 +1,9 @@
 /**
  * Putting a version of a look (what a watched look folder holds: one style for each element, card
  * and the thumbnail, and the values of `layout.json`) in a project that follows it
- * (`followLook`), as a change of the project that is no edit of the person's.
- *
- * Two things are told apart:
- * - **The style.** A clip, card, new-card look or thumbnail drawn in a style of the folder's
- *   family for its place is drawn in the version the folder shows now, wherever it is (a track
- *   the layout does not name, a locked or disabled clip, a folded group), keeping what the
- *   person set (`swapTimelineStyles`).
- * - **The values** of `layout.json`: the options, the theme, where the clip is and how big. They
- *   are merged (`mergeLook`) only into the clips of the link that the layout has a place for
- *   (`presetTracksLookOf`, `presetScenesLookOf`): an item the person left as the version applied
- *   last gave it takes the new version's value, an item they changed stays theirs. The skin is
- *   never touched: a folder cannot say one.
- *
- * The options are compared in the space of the style the clip is drawn in after the change: the
- * clip's own come from the swap (`carryOptions`), the base's are carried from the style of the
- * version it was made for, the new version's already are. What a style cannot take stays under
- * its reserved keys (`kept-options.ts`), so that going to other versions and back gives the
- * values there were. The one thing nothing can tell is a value the person set that is exactly
- * what an older version gives: it counts as left alone, since nothing records who set it.
- *
- * A clip that is not of the link is never touched, nor is a clip of the link that the layout
- * has no place for (its style is swapped, its values stay). A kind of element the new version
- * lacks keeps its clips.
- *
- * **Tracks.** A link adds the track of a place once only: the places it has given the project
- * (`given`) are kept with what was applied, and the track of one of them is never added again,
- * whether the person deleted it, or the folder dropped the element and brought it back later. A
- * track the version has for places not given yet is added when the project lacks it, and only
- * while the project still holds something of the link (a look the person replaced adds nothing).
- * Only a whole put-in (`mode: 'replace'`, what `Apply folder changes` does) brings a deleted
- * track back.
+ * (`followLook`). A look is told apart as the style, which `swapTimelineStyles` and its kin
+ * change, and the values, which `mergeLook` merges. The rules are at the functions that enforce
+ * them: `followLook`, `mergeOne`, `newTracks` and `LookFollowInput.given`.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -120,15 +92,18 @@ export interface LookFollowInput {
   /** What the version to show gives. */
   readonly next: LookParts;
   /**
-   * `merge`: as the notes of the module say. `replace`: every item of the clips of the link takes
+   * `merge`: as `followLook` says. `replace`: every item of the clips of the link takes
    * the new version's value and every track it has is there (the person's changes are given
    * up). `compare`: nothing is changed; the result tells what the person's values are that the
    * new version gives otherwise.
    */
   readonly mode: 'merge' | 'replace' | 'compare';
   /**
-   * The places the link has given the project a track for already (see the notes of the module);
-   * `placesOfTracks` of what a whole put-in gave, then every place a merge added.
+   * The places the link has given the project a track for already: `placesOfTracks` of what a
+   * whole put-in gave, then every place a merge added. A link adds the track of a place once
+   * only: that of a place in `given` is never added again, whether the person deleted it or the
+   * folder dropped the element and brought it back later. Only a whole put-in (`replace`, what
+   * `Apply folder changes` does) brings a deleted track back.
    */
   readonly given: ReadonlySet<string>;
   readonly context: StyleVersionContext;
@@ -187,7 +162,9 @@ function wholeOptions(schema: OptionSchema, options: OptionValues): OptionValues
 
 /**
  * The base's options in the space of the style `to` a clip is drawn in: made for `from` (the
- * style of the version the base is), carried as a clip's are when its style is replaced.
+ * style of the version the base is), carried as a clip's are when its style is replaced. The
+ * options are compared in that space: the clip's own come from the swap (`carryOptions`), the new
+ * version's already are.
  */
 function baseOptions(
   styles: StyleRegistry,
@@ -241,6 +218,8 @@ function asLook(side: Valued & Partial<Place>, options: OptionValues): MergedLoo
 /**
  * `mine` merged with the new version against the base, or given the new version's values whole
  * (`replace`). Null when the merge changes nothing (a style the registry lacks, or no base).
+ * What a style cannot take stays in the clip under its reserved keys (`kept-options.ts`), so that
+ * going to other versions and back gives the values there were.
  */
 function mergeOne(
   context: StyleVersionContext,
@@ -385,8 +364,9 @@ export function holdsLook(
 
 /**
  * The tracks the new version has that the project lacks and that are to be added: for places the
- * link has not given yet, with the styles of the family (and, unless the version is put in whole,
- * only while the project holds something of the link and a version was applied before).
+ * link has not given yet (see `LookFollowInput.given`), with the styles of the family (and,
+ * unless the version is put in whole, only while the project holds something of the link and a
+ * version was applied before: a look the person replaced adds nothing).
  */
 function newTracks(before: LookProject, input: LookFollowInput): LayoutPresetVideoTrack[] {
   const { base, next, mode, given } = input;
@@ -698,8 +678,20 @@ function swapsOf(places: LookFollowInput['places']): StyleVersionSwap[] {
 }
 
 /**
- * `project` with the version of the look `input` describes put in it, as the notes of the module
- * say. The project itself is returned when nothing changes (and always for `compare`).
+ * `project` with the version of the look `input` describes put in it.
+ *
+ * The style: a clip, card, new-card look or thumbnail drawn in a style of the folder's family for
+ * its place is drawn in the version the folder shows now, wherever it is (a track the layout
+ * does not name, a locked or disabled clip, a folded group), keeping what the person set.
+ *
+ * The values of `layout.json` (options, theme, where the clip is and how big) are merged
+ * (`mergeLook`) only into the clips of the link that the layout has a place for
+ * (`presetTracksLookOf`, `presetScenesLookOf`): an item the person left as the version applied
+ * last gave it takes the new version's value, an item they changed stays theirs. A clip that is
+ * not of the link is never touched, nor are the values of a clip of the link the layout has no
+ * place for. A kind of element the new version lacks keeps its clips.
+ *
+ * The project itself is returned when nothing changes (and always for `compare`).
  */
 export function followLook<P extends LookProject>(
   project: P,

@@ -1,22 +1,9 @@
 /**
- * Putting the version each link shows in the project the studio holds: the drafts it names are
- * fetched and their pictures loaded first, then every clip, card, new-card look and thumbnail of
- * the link's family is drawn in it as a change that is no step of the history
- * (`StudioState.rewrite`). One run at a time for a link; a state that comes while the drafts load
- * takes the place of the one waited for.
- *
- * What was applied belongs to the project it was applied to (`StudioState.lineage`): it is never
- * applied to another project that is put in the same state, and it is put right again at once when
- * something puts an older version back (an undo to a state made before the link, a layout preset
- * saved earlier).
- *
- * A look (a folder with a `layout.json`) is put in the project with `followLook`: the styles as
- * for a folder of one style, and the values of the layout merged against the version applied
- * last. Once a version is in the project the main process is told (`ApplyHost.applied`), which is
- * what the next merge is made against, also after the program was closed; the places the link
- * has given a track for are told with it, and the track of one of them is never added again. A
- * version whose base (the drafts of the version applied last) cannot be read is not put in until
- * it can: the state is sent again every few seconds.
+ * Putting the version each link shows in the project the studio holds (`LinkApplier`): the drafts
+ * it names are fetched and their pictures loaded, then every clip, card, new-card look and
+ * thumbnail of the link's family is drawn in it with `followLook`, in the way
+ * `StudioState.rewrite` changes a project. It also tells the main process which version it put in
+ * (`ApplyHost.applied`), which is what the next merge is made against.
  */
 
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
@@ -74,7 +61,11 @@ function swapsOf(state: StyleFolderState): StyleVersionSwap[] {
   }));
 }
 
-/** What was applied of a link: its swaps, for a look the plan and the places given, the revision they were made from, the project. */
+/**
+ * What was applied of a link: its swaps, for a look the plan and the places given, the revision
+ * they were made from, and the project (`StudioState.lineage`) they were applied to: they are
+ * never applied to another project that is put in the same state.
+ */
 interface Done {
   swaps: StyleVersionSwap[];
   plan: LookPlan | null;
@@ -228,7 +219,7 @@ export class LinkApplier {
         }
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing), and it is tried
-        // again when the state comes again.
+        // again (`retryLater`, and the state the main process sends again).
         const told = this.host.told(link);
         const pending = told !== null && !isEchoed(state.applied, told);
         if (state.kind === 'look' && state.applied !== null && !pending) {
@@ -299,9 +290,8 @@ export class LinkApplier {
   }
 
   /**
-   * Puts every link of the project `whose` names in `target` as a change that is no step of the
-   * history. The links whose version could not be put in are failed. The places a track was added
-   * for, in any step, are given from now on: the track of one of them is never added again.
+   * Puts every link of the project `whose` names in `target` with `StudioState.rewrite`. The links whose version could not be put in are failed. The places a track was added
+   * for, in any step, are given from now on (see `LookFollowInput.given`).
    * Nothing escapes: a throw of one link's merge leaves the others, and the project, as they are.
    */
   private rewrite(target: StudioState, whose: object): Rewritten {

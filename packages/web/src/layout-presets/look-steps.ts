@@ -1,8 +1,7 @@
 /**
  * The steps the person takes on a look folder that change the project as steps of its history:
  * `Apply folder changes` and `Install…`: the person's own steps, so `Undo` takes each back in one
- * go, and the first refuses a locked track. (A new version of a folder that arrives by itself is
- * no step; see `project/style-link-apply.ts`.)
+ * go, and the first refuses a locked track.
  */
 
 import type { StyleFolderState } from '@ord/core';
@@ -39,7 +38,7 @@ export function applyFolderChanges(
       'Apply folder changes',
     );
   }
-  // The tracks of this version are in the project now: none of them is ever given again.
+  // The tracks of this version are in the project now: their places are given.
   const places = placesGivenBy(plan);
   if (places.some((place) => !given.has(place))) {
     void links.markApplied(latest.link, plan.number, places, plan.next);
