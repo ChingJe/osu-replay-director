@@ -20,7 +20,7 @@ const LEADERBOARD_RELOAD_DELAY_MS = 400;
 const FEED_WAIT_TRIES = 50;
 
 export interface LeaderboardFollowParts {
-  /** The boards the project and its thumbnail ask for now (`projectBoardQueries`). */
+  /** The boards the project and its thumbnail currently ask for (`projectBoardQueries`). */
   boards(drawsPlace?: CardPlaceJudge): readonly Readonly<BoardQuery>[];
   /** The feed of the playback that is shown now; null when there is none. */
   feed(): Pick<WidgetFeed, 'ensure' | 'leaderboardAsked'> | null;

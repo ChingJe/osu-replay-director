@@ -369,7 +369,7 @@ export class OsuApiClient implements OsuApiService {
         // The set that comes with a score is the website's compact one, without `ranked_date`.
         // The lookup by MD5 has it, and shares its cache with `beatmap()`, which the scenes and
         // the leaderboard ask for anyway. Without it, the score still shows; a lookup that failed
-        // for now (offline, too many requests) is not remembered for the score's whole lifetime.
+        // (offline, too many requests) is not remembered for the score's whole lifetime.
         try {
           const full = await this.beatmap(embedded.md5);
           return { score, beatmap: full ?? embedded };
@@ -601,11 +601,11 @@ export class OsuApiClient implements OsuApiService {
 
   /**
    * The cached answer of `key`, else the one `load` fetches (then cached, unless `load` called
-   * `dontStore` for an answer that is only good for now; a cache that cannot be written only
-   * costs a request later). API_NOT_CONFIGURED without credentials, cached or not. A question
-   * asked again while it is being answered waits for that answer, from the reading of the cache
-   * on: one that read the cache before the first answer was written, and looked for it being
-   * fetched only after it was, would fetch it again.
+   * `dontStore` for an answer that a later request may improve, such as a failed lookup; a cache
+   * that cannot be written only costs a request later). API_NOT_CONFIGURED without credentials,
+   * cached or not. A question asked again while it is being answered waits for that answer, from
+   * the reading of the cache on: one that read the cache before the first answer was written, and
+   * looked for it being fetched only after it was, would fetch it again.
    */
   private async cached<T>(
     kind: CacheKind,
