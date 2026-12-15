@@ -1,10 +1,9 @@
 import { beforeAll, expect, it } from 'vitest';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { generateAutoInputs, generateAutoInputsFrom } from '../src/auto/auto.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
 import { sameRhythm } from '../src/auto/natural/keys.ts';
 import { sliderLastPoint } from '../src/game/playback.ts';
-import type { AutoOptions } from '../src/auto/auto.ts';
 import type { CursorMoveInput, GameInput } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
@@ -163,37 +162,6 @@ function naturalOnRealMaps(
           const inputs = generateAutoInputs(beatmap, { cursor, mods });
           expectPerfect(beatmap, inputs, { mods }, maxCombo);
           expectWithinBounds(beatmap, inputs, cursor);
-        }
-      }
-    },
-  );
-
-  it.each(maxCombos)(
-    '%s: generateAutoInputsFrom gives exactly the inputs after the time',
-    (version) => {
-      const beatmap = byVersion.get(version)!;
-      const end = beatmap.hitObjects[beatmap.hitObjects.length - 1]!.endTime;
-      const settings: AutoOptions[] = [
-        { cursor: { style: 'natural' } },
-        { cursor: { style: 'lazer' } },
-        { cursor: { style: 'dancer' } },
-        { cursor: { style: 'natural', keys: 'single', seed: 4 } },
-        { cursor: { style: 'natural' }, mods: applied('DT') },
-      ];
-      for (const options of settings) {
-        const full = generateAutoInputs(beatmap, options);
-        for (const from of [
-          -1,
-          end * 0.2,
-          end * 0.31,
-          end * 0.5,
-          end * 0.61,
-          end * 0.95,
-          end + 5000,
-        ]) {
-          expect(generateAutoInputsFrom(beatmap, options, from)).toEqual(
-            full.filter((input) => input.time > from),
-          );
         }
       }
     },

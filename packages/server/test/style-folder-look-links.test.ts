@@ -445,6 +445,73 @@ describe('what the page applied last', () => {
     expect((await link('zzzzzzzzzzzz')).applied).toBeNull();
   });
 
+  it('is written again when the store could not keep it', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let failures = 2;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      if (failures > 0) {
+        failures--;
+        return false;
+      }
+      return real(...args);
+    });
+    await service.applied(first.link, 1, ['styles/combo']);
+    // The disk was full: nothing is kept yet, and the page is told what it asked.
+    expect(await applied.names()).toEqual([]);
+    await reach(async () => (await applied.names()).length === 1, 'the record written');
+    expect(failures).toBe(0);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text)).toMatchObject({ number: 1, given: ['styles/combo'] });
+  });
+
+  it('is on disk as the last record asked for when an older write is slow', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let release = (): void => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      // The first write is held up (a slow disk); the second one is not.
+      if (calls++ === 0) await gate;
+      return real(...args);
+    });
+    const older = service.applied(first.link, 1, ['styles/combo']);
+    await reach(() => calls === 1, 'the first write begun');
+    const newer = service.applied(first.link, 1, ['styles/combo', 'styles/pp']);
+    // Whatever order the disk would finish in, the second record is written after the first.
+    await quietFor(50);
+    release();
+    await Promise.all([older, newer]);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text).given).toEqual(['styles/combo', 'styles/pp']);
+  });
+
+  it('is written after a write that rejected', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let calls = 0;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      if (calls++ === 0) throw new Error('the store broke');
+      return real(...args);
+    });
+    await expect(service.applied(first.link, 1, ['styles/combo'])).rejects.toThrow('broke');
+    await service.applied(first.link, 1, ['styles/combo', 'styles/pp']);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text).given).toEqual(['styles/combo', 'styles/pp']);
+  });
+
   it('is refused for a version that is not listed and for a link of one style', async () => {
     await makeLook();
     service.follow(project, false);

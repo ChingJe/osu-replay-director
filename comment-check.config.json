@@ -26,8 +26,6 @@
     "packages/core/src/edit/clip-properties.ts": 14,
     "packages/core/src/edit/clip-skins.ts": 14,
     "packages/core/src/edit/edit-timeline.ts": 13,
-    "packages/core/src/edit/look-follow.ts": 35,
-    "packages/core/src/edit/look-merge.ts": 20,
     "packages/core/src/edit/ops/place-media.ts": 19,
     "packages/core/src/edit/preset-tracks-apply.ts": 16,
     "packages/core/src/edit/preset-tracks-place.ts": 17,
@@ -134,11 +132,8 @@
     "packages/web/src/playback/session.ts": 22,
     "packages/web/src/playback/widget-sources.ts": 13,
     "packages/web/src/prefs/prefs-split.ts": 23,
-    "packages/web/src/project/clip-draw-input.ts": 15,
     "packages/web/src/project/project-files.ts": 14,
     "packages/web/src/project/project.ts": 14,
-    "packages/web/src/project/style-link-apply.ts": 20,
-    "packages/web/src/project/style-links.ts": 21,
     "packages/web/src/render/anim/rolling-counter.ts": 19,
     "packages/web/src/render/cursor.ts": 14,
     "packages/web/src/render/hud/hud.ts": 16,
@@ -183,8 +178,5 @@
     "scripts/smoke-package.mjs": 24,
     "scripts/test-e2e.mjs": 13
   },
-  "words": {
-    "packages/core/src/api-projects.ts": 1,
-    "packages/web/test/thumbnail-style-input.test.ts": 1
-  }
+  "words": {}
 }

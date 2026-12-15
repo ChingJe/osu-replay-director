@@ -1,28 +1,20 @@
 /**
- * The page's side of the style folders the person watches: it holds the state the main process
- * sends of each link of the open project, and keeps the project drawn in the version each link
- * shows. A folder is edited by someone else (an editor, a program); the main process reads it,
- * keeps every usable version as a draft (an ordinary style pack) and says which one to show.
- * All the page does is replace, in the project it has open, the styles of a link's earlier
- * versions with the one shown (see `swapFamilies`), as a change that is no step of the history
- * (`StudioState.rewrite`): an undo goes back to what the person did, drawn in the style shown now.
- *
- * What it relies on, and what it does not:
- * - A state is the whole of the link and carries a `revision`; the main process sends it at every
- *   change and again every few seconds, so the page takes any state whose revision is higher
- *   than the one it has and loses nothing by missing, repeating or reordering events.
- * - A state of a link this project does not have is ignored (the project was left, or it is
- *   another project's).
- * - The drafts a version names are fetched and their pictures and fonts loaded before the project
- *   changes, so no element is blank for a moment; a state that comes while that waits replaces
- *   the one waited on.
- * - Whatever else puts an old version in the project (a layout preset saved earlier, an undo to a
- *   state made before the link) is put right after the change, so a clip never stays behind.
+ * The page's side of the style folders the person watches (`StyleLinks`): it holds the latest
+ * state the main process sends of each link of the open project (`LinkStates`), keeps the project
+ * drawn in the version each link shows (`LinkApplier`), and tells the main process which version
+ * was applied (`markApplied`). A folder is edited by someone else (an editor, a program); the
+ * main process reads it and keeps every usable version as a draft, an ordinary style pack.
  */
 
-import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
-import { call, onEvent } from '../ipc.ts';
+import type {
+  InstalledStylePack,
+  LayoutPresetParts,
+  StyleFolderState,
+  StyleFolderUseAnswer,
+} from '@ord/core';
+import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
+import type { ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
 import { LinkApplier } from './style-link-apply.ts';
@@ -66,6 +58,12 @@ const ipcStyleLinksPort: StyleLinksPort = {
     ),
 };
 
+/** Runs `run` after `ms` milliseconds of real time; returns what cancels it. */
+function afterMs(ms: number, run: () => void): () => void {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+}
+
 /** Which project the page had open at a moment (see `StyleLinks.here`). */
 export interface ProjectMark {
   readonly away: number;
@@ -103,10 +101,19 @@ export class StyleLinks {
   private bound: object | null = null;
   /** How many times in a row the main process did not answer which links the project has. */
   private failures = 0;
+  /** The version each link was told to have in the project last, until the project is left. */
+  private readonly last = new Map<string, ToldVersion>();
+  /** The number of the latest `markApplied` call of each link. */
+  private readonly calls = new Map<string, number>();
   /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
   private readonly owed = new Map<
     string,
-    { number: number; given: readonly string[]; mark: ProjectMark }
+    {
+      number: number;
+      given: readonly string[];
+      parts: LayoutPresetParts | undefined;
+      mark: ProjectMark;
+    }
   >();
 
   private readonly projectId: () => string | null;
@@ -115,12 +122,14 @@ export class StyleLinks {
 
   /**
    * `projectId` tells which project the page has open (null for one without a file yet); `tell`
-   * is given what the person is to be told (a message in English).
+   * is given what the person is to be told (a message in English); `after` runs a call later
+   * (the tries to get a version's drafts).
    */
   constructor(
     projectId: () => string | null,
     port: StyleLinksPort = ipcStyleLinksPort,
     tell: (message: string) => void = () => {},
+    after: (ms: number, run: () => void) => () => void = afterMs,
   ) {
     this.projectId = projectId;
     this.port = port;
@@ -130,7 +139,10 @@ export class StyleLinks {
       bound: () => this.bound,
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
-      applied: (link, number, given) => this.markApplied(link, number, given),
+      applied: (link, number, given, parts) => this.markApplied(link, number, given, parts),
+      told: (link) => this.last.get(link) ?? null,
+      tell: (message) => this.tell(message),
+      after,
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
   }
@@ -233,6 +245,7 @@ export class StyleLinks {
     this.stopState?.();
     this.stopState = null;
     this.listeners.clear();
+    this.applier.forget();
     if (this.state !== null && FOLLOWERS.get(this.state) === this) FOLLOWERS.delete(this.state);
     if (owner === this) {
       owner = null;
@@ -274,17 +287,36 @@ export class StyleLinks {
    * step that put the whole look in, or a new version merged), with the places a track was given
    * for; the state that comes back is taken. It does not fail: what could not be told is told
    * again when the next state of the link comes (the main process sends it every few seconds),
-   * for as long as the page has the project open.
+   * for as long as the page has the project open. Calls of a link are numbered: a call that fails
+   * after a newer one began leaves nothing owed, so an older version is never told after a newer
+   * one; a version the main process does not list is not told again.
    */
-  async markApplied(link: string, number: number, given: readonly string[]): Promise<void> {
+  async markApplied(
+    link: string,
+    number: number,
+    given: readonly string[],
+    parts?: LayoutPresetParts,
+  ): Promise<void> {
     if (this.port.applied === undefined) return;
     const mark = this.here();
+    const call = (this.calls.get(link) ?? 0) + 1;
+    this.calls.set(link, call);
     this.owed.delete(link);
+    if (parts !== undefined) {
+      const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
+      this.last.set(link, { number, sha256, parts });
+    }
     try {
       this.accept(await this.port.applied(link, number, [...given]), false);
-    } catch {
-      if (this.isHere(mark) && this.known.get(link) !== undefined) {
-        this.owed.set(link, { number, given, mark });
+    } catch (error) {
+      const gone = error instanceof IpcCallError && error.code === 'BAD_REQUEST';
+      if (
+        call === this.calls.get(link) &&
+        !gone &&
+        this.isHere(mark) &&
+        this.known.get(link) !== undefined
+      ) {
+        this.owed.set(link, { number, given, parts, mark });
       }
     }
   }
@@ -293,11 +325,12 @@ export class StyleLinks {
   private payOwed(link: string): void {
     const debt = this.owed.get(link);
     if (debt === undefined) return;
-    if (!this.isHere(debt.mark)) {
+    const listed = this.known.get(link)?.versions.some((version) => version.number === debt.number);
+    if (!this.isHere(debt.mark) || listed !== true) {
       this.owed.delete(link);
       return;
     }
-    void this.markApplied(link, debt.number, debt.given);
+    void this.markApplied(link, debt.number, debt.given, debt.parts);
   }
 
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
@@ -337,6 +370,8 @@ export class StyleLinks {
   private forget(): void {
     this.away++;
     this.owed.clear();
+    this.calls.clear();
+    this.last.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -346,6 +381,8 @@ export class StyleLinks {
 
   private drop(link: string): void {
     this.owed.delete(link);
+    this.calls.delete(link);
+    this.last.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);

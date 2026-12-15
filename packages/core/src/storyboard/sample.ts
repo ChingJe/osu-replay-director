@@ -30,12 +30,3 @@ export function createSampler(
       state: spriteStateAt(object, time, createSpriteState(), triggers),
     }));
 }
-
-/** The objects of `storyboard` alive at `time` with their state (see {@link createSampler}). */
-export function sampleStoryboard(
-  storyboard: Storyboard,
-  time: number,
-  triggers?: TriggerSchedule,
-): SampledObject[] {
-  return createSampler(storyboard, triggers)(time);
-}

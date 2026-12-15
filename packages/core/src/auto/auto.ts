@@ -88,33 +88,10 @@ export function generateAutoInputs(
   beatmap: ProcessedBeatmap,
   options: AutoOptions = {},
 ): GameInput[] {
-  return generate(beatmap, options, Number.NEGATIVE_INFINITY);
+  return generate(beatmap, options);
 }
 
-/**
- * The inputs of `generateAutoInputs(beatmap, options)` with a time after
- * `fromTime`, exactly (the same inputs in the same order), for regenerating
- * Auto from a point on.
- *
- * The cost: the natural style computes every run of objects it plays that
- * can have inputs after `fromTime` from the run's start (a run ends at an
- * object played without the style, i.e. objects that overlap in time).
- * Without such objects the whole map is one run, which costs as much as
- * `generateAutoInputs`.
- *
- * @internal Only its tests call it so far: the application regenerates the
- * whole map. It stays because it pins down that a run of the natural style
- * can be computed from its start alone.
- */
-export function generateAutoInputsFrom(
-  beatmap: ProcessedBeatmap,
-  options: AutoOptions,
-  fromTime: number,
-): GameInput[] {
-  return generate(beatmap, options, fromTime).filter((input) => input.time > fromTime);
-}
-
-function generate(beatmap: ProcessedBeatmap, options: AutoOptions, fromTime: number): GameInput[] {
+function generate(beatmap: ProcessedBeatmap, options: AutoOptions): GameInput[] {
   const interval = options.interval !== undefined && options.interval > 0 ? options.interval : 8;
   const travel = options.travel ?? true;
   const cursor = normalizeAutoCursor(options.cursor);
@@ -126,7 +103,7 @@ function generate(beatmap: ProcessedBeatmap, options: AutoOptions, fromTime: num
     output,
     clockRate: clockRate(options.mods ?? []),
   };
-  if (cursor.style === 'natural') playNatural(context, cursor, fromTime);
+  if (cursor.style === 'natural') playNatural(context, cursor);
   else playDirect(context, cursor.style);
   clearBeforeLateHeads(output.entries, beatmap.hitObjects);
   return thinSpinnerMoves(

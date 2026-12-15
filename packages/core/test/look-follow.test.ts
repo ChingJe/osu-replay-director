@@ -5,6 +5,7 @@ import { styledClipsOf } from '../src/edit/card-look.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import { followLook } from '../src/edit/look-follow.ts';
+import { EDIT_LIMITS } from '../src/edit/limits.ts';
 import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
 import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
@@ -447,6 +448,38 @@ describe('tracks', () => {
     const whole = follow(out.project, [v1, v2], v2, v2, 'replace');
     expect(whole.added).toEqual(['pp']);
   });
+  it('adds nothing and says so when the project has no room for the track', () => {
+    const lean = withoutPp(2);
+    const bare = projectIn(lean);
+    const filler = bare.timeline.video[0]!;
+    // Fills the time line with tracks up to the limit.
+    const full: LookProject = {
+      ...bare,
+      timeline: {
+        ...bare.timeline,
+        video: [
+          ...bare.timeline.video,
+          ...Array.from(
+            { length: EDIT_LIMITS.videoTracks - bare.timeline.video.length },
+            (_, i) => ({
+              ...filler,
+              id: `filler-${i}`,
+              name: `Filler ${i}`,
+              clips: [],
+            }),
+          ),
+        ],
+      },
+    };
+    const v3 = versionOf('a', 3, SPEC);
+    const out = follow(full, [lean, v3], lean, v3);
+    expect(out.added).toEqual([]);
+    expect(out.limited).toBe(true);
+    expect(out.project.timeline.video.some((track) => track.id === 'pp')).toBe(false);
+    // With room, nothing is said.
+    expect(follow(bare, [lean, v3], lean, v3).limited).toBe(false);
+  });
+
   it('adds no track when no version was applied before', () => {
     const lean = withoutPp(2);
     const bare = projectIn(lean);
@@ -587,6 +620,48 @@ describe('what the merge does with clips that share an object, lists of looks an
       '#00aa00',
       '#00aa00',
     ]);
+  });
+
+  it('merges a card again in a step whose time line differs, though a step before shares the clip', () => {
+    // The n-th card of a kind takes the n-th look: a card that is the first in one step and the
+    // second in another (a card was added before it) is told apart by the time line of the step.
+    const looksWith = (version: Version, accents: string[]): Version => {
+      const first = version.parts.scenes!.results[0]!;
+      return {
+        ...version,
+        parts: {
+          ...version.parts,
+          scenes: {
+            ...version.parts.scenes!,
+            results: accents.map(
+              (accent) => ({ ...first, theme: { ...first.theme, accent } }) as SceneChoice,
+            ),
+          },
+        },
+      };
+    };
+    const base = looksWith(v1, ['#112233', '#112233']);
+    const next = looksWith(versionOf('a', 2, SPEC), ['#aa0000', '#00aa00']);
+    const input = { ...inputOf([v1, next], base, next), memo: new WeakMap() };
+    const alone = projectIn(v1);
+    const card = results(alone);
+    const earlier = { ...structuredClone(card), id: 'earlier', start: card.start - 1000 };
+    const after: LookProject = {
+      ...alone,
+      timeline: {
+        ...alone.timeline,
+        video: alone.timeline.video.map((track) =>
+          track.clips.includes(card)
+            ? { ...track, clips: [earlier as VideoClip, ...track.clips] }
+            : track,
+        ),
+      } as EditTimeline,
+    };
+    expect(results(followLook(alone, input).project).theme.accent).toBe('#aa0000');
+    const second = styledClipsOf(followLook(after, input).project.timeline).find(
+      (clip) => clip.id === card.id,
+    );
+    expect(second?.theme.accent).toBe('#00aa00');
   });
 
   it('drops the box a clip keeps when the new version gives its place, and keeps it for a place the person set', () => {

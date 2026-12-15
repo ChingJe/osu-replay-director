@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { generateAutoInputs, generateAutoInputsFrom } from '../src/auto/auto.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
 import { clearBeforeLateHeads } from '../src/auto/frame-fixups.ts';
 import { NATURAL_TUNING_RANGES } from '../src/auto/natural/tuning.ts';
 import type { NaturalTuning } from '../src/auto/natural/tuning.ts';
@@ -195,12 +195,6 @@ describe('Auto on random maps', () => {
         }
         if (JSON.stringify(generateAutoInputs(beatmap, options)) !== JSON.stringify(inputs)) {
           failures.push(`not the same twice: ${label}`);
-        }
-        const objects = beatmap.hitObjects;
-        const from = objects[Math.floor(rnd() * objects.length)]!.time - 50;
-        const part = generateAutoInputsFrom(beatmap, options, from);
-        if (JSON.stringify(part) !== JSON.stringify(inputs.filter((input) => input.time > from))) {
-          failures.push(`part differs from the whole: ${label}`);
         }
       }
     }

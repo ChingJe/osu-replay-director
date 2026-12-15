@@ -49,8 +49,8 @@ export interface StyleFolderApplied {
   /** The draft id of each place that version was made of (the version may not be listed any more). */
   styles: Record<string, string>;
   /**
-   * The places the link has given the project a track for: a link gives the track of a place once
-   * only, so a track the person deleted is not given again (see `styleFolders.applied`).
+   * The places the link has given the project a track for (the rule is at `LookFollowInput.given`
+   * in the core's edit module).
    */
   given: string[];
 }

@@ -163,6 +163,19 @@ describe('a look the page follows', () => {
     links.dispose();
   });
 
+  it('tells the main process the version Apply folder changes put in when it did not hold it yet', async () => {
+    const { folder, link, state, links, save } = await open();
+    link.control.failApplied = true;
+    await save((s) => (s.layout.accent = '#445566'));
+    expect(folder.told).toEqual([]);
+    // No place is new: the version is the only thing the main process does not know.
+    link.control.failApplied = false;
+    expect(applyFolderChanges(links, state, links.states()[0]!)).toBeNull();
+    await until(() => folder.told.length === 1, { what: 'the version told' });
+    expect(folder.told).toEqual([2]);
+    links.dispose();
+  });
+
   it('puts the version shown in clips on a locked track, and refuses Apply folder changes there', async () => {
     const { folder, state, links, save } = await open();
     const id = comboOf(state.committed).id;

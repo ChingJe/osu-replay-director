@@ -1,3 +1,34 @@
-// The module lives with the code that uses it besides the tests (the command that draws a folder of
-// styles); tests keep importing it from here.
-export * from '../packages/core/src/style-folders/frame-node-boxes.ts';
+/**
+ * Where the nodes of a frame with given ids are drawn: each one's box in the frame's own pixels
+ * (its place, turn and scale composed down the tree). For the checks of things that are not text,
+ * such as the plates of a row, which the text box checker does not look at.
+ */
+import { IDENTITY, compose, corners, own } from './frame-affine.ts';
+import type { Map2 } from './frame-affine.ts';
+import type { FrameNode } from '../packages/core/src/style-packs/run/frame-types.ts';
+
+/** A box, `[x0, y0, x1, y1]`, in the frame's pixels. */
+export type NodeBox = readonly [number, number, number, number];
+
+/** The box of every group and rectangle of `nodes` (and under them) whose id is in `ids`. */
+export function boxesOfIds(
+  nodes: readonly FrameNode[],
+  ids: ReadonlySet<string>,
+  map: Map2 = IDENTITY,
+): NodeBox[] {
+  return nodes.flatMap((node) => {
+    const here = compose(map, own(node));
+    const found: NodeBox[] =
+      node.id !== null && ids.has(node.id) && (node.type === 'group' || node.type === 'rect')
+        ? [
+            corners(here, [
+              [0, 0],
+              [node.width, 0],
+              [node.width, node.height],
+              [0, node.height],
+            ]),
+          ]
+        : [];
+    return node.type === 'group' ? [...found, ...boxesOfIds(node.children, ids, here)] : found;
+  });
+}

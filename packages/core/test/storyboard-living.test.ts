@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeStoryboard } from '../src/storyboard/decode.ts';
 import { LivingIndex } from '../src/storyboard/living.ts';
-import { createSampler, sampleStoryboard } from '../src/storyboard/sample.ts';
+import { createSampler } from '../src/storyboard/sample.ts';
 
 /** A small deterministic random sequence, so that a failure can be repeated. */
 function random(seed: number): () => number {
@@ -73,7 +73,7 @@ describe('the objects alive at a time', () => {
     expect(results[0]).toBe(results[2]);
     expect(results[1]).toBe(results[4]);
     expect(
-      JSON.stringify(sampleStoryboard(storyboard, 5000).map((s) => [s.object.order, s.state])),
+      JSON.stringify(createSampler(storyboard)(5000).map((s) => [s.object.order, s.state])),
     ).toBe(results[0]);
   });
 });

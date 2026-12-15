@@ -1,37 +1,9 @@
 /**
  * Putting a version of a look (what a watched look folder holds: one style for each element, card
  * and the thumbnail, and the values of `layout.json`) in a project that follows it
- * (`followLook`), as a change of the project that is no edit of the person's.
- *
- * Two things are told apart:
- * - **The style.** A clip, card, new-card look or thumbnail drawn in a style of the folder's
- *   family for its place is drawn in the version the folder shows now, wherever it is (a track
- *   the layout does not name, a locked or disabled clip, a folded group), keeping what the
- *   person set (`swapTimelineStyles`).
- * - **The values** of `layout.json`: the options, the theme, where the clip is and how big. They
- *   are merged (`mergeLook`) only into the clips of the link that the layout has a place for
- *   (`presetTracksLookOf`, `presetScenesLookOf`): an item the person left as the version applied
- *   last gave it takes the new version's value, an item they changed stays theirs. The skin is
- *   never touched: a folder cannot say one.
- *
- * The options are compared in the space of the style the clip is drawn in after the change: the
- * clip's own come from the swap (`carryOptions`), the base's are carried from the style of the
- * version it was made for, the new version's already are. What a style cannot take stays under
- * its reserved keys (`kept-options.ts`), so that going to other versions and back gives the
- * values there were. The one thing nothing can tell is a value the person set that is exactly
- * what an older version gives: it counts as left alone, since nothing records who set it.
- *
- * A clip that is not of the link is never touched, nor is a clip of the link that the layout
- * has no place for (its style is swapped, its values stay). A kind of element the new version
- * lacks keeps its clips.
- *
- * **Tracks.** A link adds the track of a place once only: the places it has given the project
- * (`given`) are kept with what was applied, and the track of one of them is never added again,
- * whether the person deleted it, or the folder dropped the element and brought it back later. A
- * track the version has for places not given yet is added when the project lacks it, and only
- * while the project still holds something of the link (a look the person replaced adds nothing).
- * Only a whole put-in (`mode: 'replace'`, what `Apply folder changes` does) brings a deleted
- * track back.
+ * (`followLook`). A look is told apart as the style, which `swapTimelineStyles` and its kin
+ * change, and the values, which `mergeLook` merges. The rules are at the functions that enforce
+ * them: `followLook`, `mergeOne`, `newTracks` and `LookFollowInput.given`.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -97,6 +69,8 @@ export type PlacedClip =
 /** What the merge made of a clip of the link. */
 export interface MergedClip {
   readonly track: string;
+  /** The time line the clip was merged in, as `structureKey` tells it. */
+  readonly where: string;
   /** The clip as merged; null when it is as it was. */
   readonly made: VideoClip | null;
   readonly modified: string[];
@@ -118,22 +92,26 @@ export interface LookFollowInput {
   /** What the version to show gives. */
   readonly next: LookParts;
   /**
-   * `merge`: as the notes of the module say. `replace`: every item of the clips of the link takes
+   * `merge`: as `followLook` says. `replace`: every item of the clips of the link takes
    * the new version's value and every track it has is there (the person's changes are given
    * up). `compare`: nothing is changed; the result tells what the person's values are that the
    * new version gives otherwise.
    */
   readonly mode: 'merge' | 'replace' | 'compare';
   /**
-   * The places the link has given the project a track for already (see the notes of the module);
-   * `placesOfTracks` of what a whole put-in gave, then every place a merge added.
+   * The places the link has given the project a track for already: `placesOfTracks` of what a
+   * whole put-in gave, then every place a merge added. A link adds the track of a place once
+   * only: that of a place in `given` is never added again, whether the person deleted it or the
+   * folder dropped the element and brought it back later. Only a whole put-in (`replace`, what
+   * `Apply folder changes` does) brings a deleted track back.
    */
   readonly given: ReadonlySet<string>;
   readonly context: StyleVersionContext;
   readonly appears: Appearances;
   /**
-   * What was made of a clip, to be given again for the very same clip (an object): the steps of a
-   * history share most of their clips. Only for one input; made new for the next.
+   * What was made of a clip, to be given again for the very same clip (an object) on the same
+   * track in a time line of the same structure: the steps of a history share most of their clips.
+   * Only for one input; made new for the next.
    */
   readonly memo?: WeakMap<object, MergedClip> | undefined;
   readonly backgroundOf: (
@@ -158,6 +136,8 @@ export interface LookFollowResult<P extends LookProject> {
   added: string[];
   /** The places those tracks are for: to be added to `given`. */
   gave: string[];
+  /** Whether a track of the version was left out because the project is at its limit of tracks or clips. */
+  limited: boolean;
 }
 
 /** The part of a clip's look that sits where it is and how big. */
@@ -182,7 +162,9 @@ function wholeOptions(schema: OptionSchema, options: OptionValues): OptionValues
 
 /**
  * The base's options in the space of the style `to` a clip is drawn in: made for `from` (the
- * style of the version the base is), carried as a clip's are when its style is replaced.
+ * style of the version the base is), carried as a clip's are when its style is replaced. The
+ * options are compared in that space: the clip's own come from the swap (`carryOptions`), the new
+ * version's already are.
  */
 function baseOptions(
   styles: StyleRegistry,
@@ -213,9 +195,6 @@ interface Merged extends Place {
   modified: string[];
 }
 
-/** The place of a card or a thumbnail, which have none: the same on every side, so it is never told apart. */
-const NO_PLACE = { anchor: undefined, transform: undefined } as unknown as Place;
-
 /** One item to merge: the values of the base (null: none), of the clip, and of the new version. */
 interface Sides {
   /** The style the clip is drawn in after the change. */
@@ -231,14 +210,16 @@ function asLook(side: Valued & Partial<Place>, options: OptionValues): MergedLoo
   return {
     options,
     theme: side.theme,
-    anchor: side.anchor ?? NO_PLACE.anchor,
-    transform: side.transform ?? NO_PLACE.transform,
+    anchor: side.anchor,
+    transform: side.transform,
   };
 }
 
 /**
  * `mine` merged with the new version against the base, or given the new version's values whole
  * (`replace`). Null when the merge changes nothing (a style the registry lacks, or no base).
+ * What a style cannot take stays in the clip under its reserved keys (`kept-options.ts`), so that
+ * going to other versions and back gives the values there were.
  */
 function mergeOne(
   context: StyleVersionContext,
@@ -383,8 +364,9 @@ export function holdsLook(
 
 /**
  * The tracks the new version has that the project lacks and that are to be added: for places the
- * link has not given yet, with the styles of the family (and, unless the version is put in whole,
- * only while the project holds something of the link and a version was applied before).
+ * link has not given yet (see `LookFollowInput.given`), with the styles of the family (and,
+ * unless the version is put in whole, only while the project holds something of the link and a
+ * version was applied before: a look the person replaced adds nothing).
  */
 function newTracks(before: LookProject, input: LookFollowInput): LayoutPresetVideoTrack[] {
   const { base, next, mode, given } = input;
@@ -413,8 +395,8 @@ function withTracks(
   fresh: readonly LayoutPresetVideoTrack[],
   next: LookParts,
   appears: Appearances,
-): { timeline: EditTimeline; added: string[] } {
-  if (fresh.length === 0) return { timeline, added: [] };
+): { timeline: EditTimeline; added: string[]; limited: boolean } {
+  if (fresh.length === 0) return { timeline, added: [], limited: false };
   const given: LayoutPresetTracks = {
     video: [...fresh],
     audio: [],
@@ -431,12 +413,40 @@ function withTracks(
     return {
       timeline: laid.timeline,
       added: laid.timeline.video.map((track) => track.id).filter((id) => !had.has(id)),
+      limited: false,
     };
   } catch (error) {
-    // A limit of tracks or clips: nothing is added.
-    if (error instanceof RangeError) return { timeline, added: [] };
+    // `layLayoutPresetTracks` throws a `RangeError` for a limit of tracks or clips.
+    if (error instanceof RangeError) return { timeline, added: [], limited: true };
     throw error;
   }
+}
+
+/** The numbers of the objects a structure key is made of. */
+const OBJECT_NUMBERS = new WeakMap<object, number>();
+let objectCount = 0;
+
+/**
+ * What the look a clip is given depends on besides the clip itself: the rate and the tracks of its
+ * time line and the clips that are no elements (the play, the cards and their backgrounds, effects
+ * and media), which tell the n-th card of a kind and where the layout's clips are. Time lines that
+ * share those objects have the same key; one that does not has another, also when it is equal.
+ */
+function structureKey(timeline: Readonly<EditTimeline>): string {
+  const parts = [String(timeline.clockRate)];
+  for (const track of timeline.video) {
+    parts.push(`${track.id}${track.disabled ? '!' : ''}`);
+    for (const clip of track.clips) {
+      if (clip.kind === 'element') continue;
+      let number = OBJECT_NUMBERS.get(clip);
+      if (number === undefined) {
+        number = ++objectCount;
+        OBJECT_NUMBERS.set(clip, number);
+      }
+      parts.push(String(number));
+    }
+  }
+  return parts.join(',');
 }
 
 /** Tells what the merge found of the person's changes. */
@@ -514,6 +524,7 @@ function mergedClips(
       : presetScenesLookOf(before, baseParts.scenes, input.backgroundOf),
   );
 
+  const where = once(() => structureKey(before));
   const result = new Map<string, VideoClip>();
   const now = new Map<string, VideoClip>(
     after.video.flatMap((track) => track.clips.map((clip): [string, VideoClip] => [clip.id, clip])),
@@ -536,7 +547,7 @@ function mergedClips(
       if (c1 === undefined || c1.kind !== c0.kind) continue;
       // A clip that several steps of a history share (a rewrite of every step) is merged once.
       const known = input.memo?.get(c0);
-      if (known !== undefined && known.track === track.id) {
+      if (known !== undefined && known.track === track.id && known.where === where()) {
         told.add(known.modified, place);
         if (known.made !== null) result.set(c1.id, known.made);
         continue;
@@ -548,7 +559,7 @@ function mergedClips(
         sides.next.kind !== c0.kind ||
         (sides.next as ElementClip).styleId !== to
       ) {
-        input.memo?.set(c0, { track: track.id, made: null, modified: [] });
+        input.memo?.set(c0, { track: track.id, where: where(), made: null, modified: [] });
         continue;
       }
       const base = sides.base as ElementClip | SceneClip | null;
@@ -560,7 +571,7 @@ function mergedClips(
           : c1;
       const merged = mergeOne(context, { styleId: to, base, mine: asMine, next }, mode);
       if (merged === null) {
-        input.memo?.set(c0, { track: track.id, made: null, modified: [] });
+        input.memo?.set(c0, { track: track.id, where: where(), made: null, modified: [] });
         continue;
       }
       told.add(merged.modified, place);
@@ -569,12 +580,17 @@ function mergedClips(
         // A place the person kept is the one the swap gave (scaled to the new style); the new
         // version's is as it says.
         out = merged.tookPlace
-          ? { ...out, anchor: merged.anchor, transform: merged.transform }
+          ? {
+              ...out,
+              anchor: merged.anchor ?? c1.anchor,
+              transform: merged.transform ?? c1.transform,
+            }
           : { ...out, anchor: c1.anchor, transform: c1.transform };
       }
       const changed = !sameData(out, c1);
       input.memo?.set(c0, {
         track: track.id,
+        where: where(),
         made: changed ? out : null,
         modified: merged.modified,
       });
@@ -662,8 +678,20 @@ function swapsOf(places: LookFollowInput['places']): StyleVersionSwap[] {
 }
 
 /**
- * `project` with the version of the look `input` describes put in it, as the notes of the module
- * say. The project itself is returned when nothing changes (and always for `compare`).
+ * `project` with the version of the look `input` describes put in it.
+ *
+ * The style: a clip, card, new-card look or thumbnail drawn in a style of the folder's family for
+ * its place is drawn in the version the folder shows now, wherever it is (a track the layout
+ * does not name, a locked or disabled clip, a folded group), keeping what the person set.
+ *
+ * The values of `layout.json` (options, theme, where the clip is and how big) are merged
+ * (`mergeLook`) only into the clips of the link that the layout has a place for
+ * (`presetTracksLookOf`, `presetScenesLookOf`): an item the person left as the version applied
+ * last gave it takes the new version's value, an item they changed stays theirs. A clip that is
+ * not of the link is never touched, nor are the values of a clip of the link the layout has no
+ * place for. A kind of element the new version lacks keeps its clips.
+ *
+ * The project itself is returned when nothing changes (and always for `compare`).
  */
 export function followLook<P extends LookProject>(
   project: P,
@@ -685,6 +713,7 @@ export function followLook<P extends LookProject>(
   let looks = swapped;
   let added: string[] = [];
   let gave: string[] = [];
+  let limited = false;
   if (!skip && (differing === null || differing.size > 0)) {
     const merged = mergedClips(project.timeline, timeline, input, differing, told);
     if (merged.size > 0 && input.mode !== 'compare') {
@@ -703,6 +732,7 @@ export function followLook<P extends LookProject>(
     const laid = withTracks(valued, fresh, input.next, input.appears);
     valued = laid.timeline;
     added = laid.added;
+    limited = laid.limited;
     gave = placesOfTracks(
       {
         tracks: { video: fresh.filter((entry) => added.includes(entry.id)) } as LayoutPresetTracks,
@@ -710,37 +740,24 @@ export function followLook<P extends LookProject>(
       input.placeOf,
     );
   }
-  const modified = [...told.items];
-  if (input.mode === 'compare') {
-    return {
-      project,
-      modified,
-      modifiedClips: told.clips,
-      modifiedPlaces: told.byPlace(),
-      added,
-      gave,
-    };
-  }
-  if (
-    valued === project.timeline &&
-    looks.scenes === project.scenes &&
-    looks.thumbnail === project.thumbnail
-  ) {
-    return {
-      project,
-      modified,
-      modifiedClips: told.clips,
-      modifiedPlaces: told.byPlace(),
-      added,
-      gave,
-    };
-  }
-  return {
-    project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
-    modified,
+  const summary = {
+    modified: [...told.items],
     modifiedClips: told.clips,
     modifiedPlaces: told.byPlace(),
     added,
     gave,
+    limited,
+  };
+  if (
+    input.mode === 'compare' ||
+    (valued === project.timeline &&
+      looks.scenes === project.scenes &&
+      looks.thumbnail === project.thumbnail)
+  ) {
+    return { project, ...summary };
+  }
+  return {
+    project: { ...project, timeline: valued, scenes: looks.scenes, thumbnail: looks.thumbnail },
+    ...summary,
   };
 }

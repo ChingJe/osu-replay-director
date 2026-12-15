@@ -1,9 +1,7 @@
 /**
  * What the page knows of the links of the open project: the latest state of each, taken by its
- * revision. The main process sends a state whole at every change and again every few seconds, so
- * what arrives may be late, repeated, reordered or missing; only a state of a link the project
- * has, with a higher revision than the one held, is taken. This is also the one place that says
- * which version of a state is the one shown.
+ * revision (`LinkStates.take`). This is also the one place that says which version of a state is
+ * the one shown.
  */
 
 import type { StyleFolderState } from '@ord/core';
@@ -47,7 +45,10 @@ export class LinkStates {
   /**
    * Takes `state` when it is of a link held, or when `adding` says it is one the project has
    * (what the main process answers `follow` with, or a link the person just made), and newer
-   * than the one held.
+   * than the one held. The main process sends a state whole at every change and again every few
+   * seconds, so what arrives may be late, repeated, reordered or missing: only a state with a
+   * higher revision than the one held is taken, and a state of a link the project does not have
+   * (it was left, or it is another project's) is ignored.
    */
   take(state: StyleFolderState, adding: boolean): Taken {
     const had = this.held.get(state.link);

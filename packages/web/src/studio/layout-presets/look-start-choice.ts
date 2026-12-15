@@ -87,6 +87,8 @@ export class StartChoice {
         this.previewing = true;
       }
     } catch (error) {
+      // What an earlier start drew is not the start shown now.
+      this.takeBack();
       this.host.tell({
         kind: 'refused',
         text: error instanceof Error ? error.message : String(error),

@@ -2,8 +2,7 @@
  * Putting a whole look in the project as one step of its history: what creating a look folder
  * from the project (or from a layout preset) and opening a folder this project has not applied
  * before do. The look's styles are the folder's drafts; the project's own look is replaced as
- * applying a layout preset does. A new version of the folder that comes later is no step (see
- * `project/style-link-apply.ts`).
+ * applying a layout preset does.
  */
 
 import { CLASSIC_THEME, sameData } from '@ord/core';
@@ -176,6 +175,6 @@ export async function putLookIn(input: {
   const refused = lockedChange(state.committed.timeline, next.timeline);
   if (refused !== null) throw new Error(refused);
   state.commit(changeOf(next), label);
-  await links.markApplied(latest.link, plan.number, placesGivenBy(plan));
+  await links.markApplied(latest.link, plan.number, placesGivenBy(plan), plan.next);
   return 'done';
 }

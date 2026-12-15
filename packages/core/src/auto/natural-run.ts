@@ -34,14 +34,9 @@ import type { StyleContext } from './style-context.ts';
  * the click, the follow of a slider until the style leaves it, and the
  * spinning.
  */
-export function playNatural(
-  context: StyleContext,
-  options: NormalizedAutoCursor,
-  fromTime = Number.NEGATIVE_INFINITY,
-): void {
+export function playNatural(context: StyleContext, options: NormalizedAutoCursor): void {
   const { beatmap, interval, travel, output } = context;
   const objects = beatmap.hitObjects;
-  const rate = context.clockRate > 0 ? context.clockRate : 1;
   // Only objects that overlap in time are not played by the style.
   const plain = objects.map(() => false);
   /** The object that ends last so far. */
@@ -90,14 +85,6 @@ export function playNatural(
     while (last + 1 < objects.length && !plain[last + 1]) last++;
     const members = objects.slice(first, last + 1);
     const after = objects[last + 1];
-    // A run with nothing after `fromTime` (nor in the straight travel to the
-    // object after it, which starts from where the run ends) is skipped.
-    const runEnd = objects[last]!.endTime + 1500 * rate;
-    if (runEnd <= fromTime && (!after || after.time <= fromTime)) {
-      leftAt = { time: runEnd, position: point(0, 0) };
-      first = last + 1;
-      continue;
-    }
     const ballAt = (k: number, time: number): [number, number] => {
       const ball = sliderBallPositionAt(members[k] as Slider, time);
       return [ball.x, ball.y];

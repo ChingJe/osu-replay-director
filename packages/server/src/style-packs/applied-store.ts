@@ -22,8 +22,8 @@ const APPLIED_FOLDER = 'applied';
 
 /**
  * The version of a look that the page applied last: the text of its `layout.json`, the draft id
- * of each place it was made of, and the places the link has given the project a track for (a
- * link gives the track of a place once only, also after the program was closed).
+ * of each place it was made of, and the places the link has given the project a track for (it is
+ * kept so that they stay given after the program was closed).
  */
 export interface AppliedLook {
   number: number;
@@ -135,13 +135,15 @@ export class AppliedStore {
     }
   }
 
-  /** Keeps `record`; never throws (the record only makes a later merge more exact). */
-  async write(root: string, project: string, record: AppliedRecord): Promise<void> {
+  /** Keeps `record`; never throws. False when it could not be kept (the caller writes it again later). */
+  async write(root: string, project: string, record: AppliedRecord): Promise<boolean> {
     try {
       await mkdir(this.folder, { recursive: true });
       await writeFileAtomic(this.#file(root, project), JSON.stringify(record));
+      return true;
     } catch (error) {
       this.#options.warn('What a look applied last could not be kept.', error);
+      return false;
     }
   }
 
