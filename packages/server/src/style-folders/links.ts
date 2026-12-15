@@ -324,7 +324,9 @@ export class StyleLinkService {
     const { applied: store } = this.#options;
     const root = link.root;
     const project = link.project;
-    const write = link.writing.then(() => store?.write(root, project, record));
+    // Each write runs after the one before whether that one resolved or rejected.
+    const run = (): Promise<boolean | undefined> | undefined => store?.write(root, project, record);
+    const write = link.writing.then(run, run);
     link.writing = write;
     const kept = await write;
     // A record that could not be written is written again by the next call of `#drive`; a newer

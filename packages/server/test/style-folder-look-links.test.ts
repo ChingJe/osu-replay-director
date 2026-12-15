@@ -495,6 +495,23 @@ describe('what the page applied last', () => {
     expect(JSON.parse(text).given).toEqual(['styles/combo', 'styles/pp']);
   });
 
+  it('is written after a write that rejected', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const real = applied.write.bind(applied);
+    let calls = 0;
+    vi.spyOn(applied, 'write').mockImplementation(async (...args) => {
+      if (calls++ === 0) throw new Error('the store broke');
+      return real(...args);
+    });
+    await expect(service.applied(first.link, 1, ['styles/combo'])).rejects.toThrow('broke');
+    await service.applied(first.link, 1, ['styles/combo', 'styles/pp']);
+    const [name] = await applied.names();
+    const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
+    expect(JSON.parse(text).given).toEqual(['styles/combo', 'styles/pp']);
+  });
+
   it('is refused for a version that is not listed and for a link of one style', async () => {
     await makeLook();
     service.follow(project, false);
