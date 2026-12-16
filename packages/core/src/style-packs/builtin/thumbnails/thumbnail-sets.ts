@@ -10,6 +10,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
 import { titleY } from './font-lifts.ts';
 import { avatar } from './thumbnail-parts.ts';
+import { STARS_END, stars } from './thumbnail-stars.ts';
 import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
@@ -19,7 +20,6 @@ import {
   avatarFrame,
   gradeOnPaper,
   namePlateOnPaper,
-  paperTab,
   ppOnPaper,
   ruleInk,
 } from './thumbnail-paper.ts';
@@ -32,12 +32,10 @@ const SUB_SHARE = 0.42;
 const FC_PP_SHARE = 0.46;
 
 /**
- * Where the star rating's number ends at the most (the tab, then a rating of two digits, in the
- * built-in fonts), and where the right-hand texts end (the pp and the bpm); the pp has the room
- * between the stars and that edge. A pp with more digits than a ranked play has is shrunk to fit
- * it and never runs into the stars.
+ * Where the right-hand texts end (the pp and the bpm); the pp has the room between the stars
+ * (`STARS_END`) and that edge. A pp with more digits than a ranked play has is shrunk to fit it
+ * and never runs into the stars.
  */
-const STARS_END = 812;
 const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
@@ -123,108 +121,6 @@ function result(look: SetLook): StyleNode {
         weight: look.weight.big,
         colour: look.sliderBreak.ink,
         shadow: look.shadow,
-      }),
-    ],
-  };
-}
-
-/** The star rating's left edge, the gap between its mark and its number, and the least it is shrunk to. */
-const STARS_X = 470;
-const STARS_GAP = 16;
-const STARS_MIN_SHRINK = 0.5;
-/** How wide the mark of the rating is: the tab's size, or the word STARS at its widest in the shipped body fonts (93.8 in Inter, with its spacing). */
-const STARS_TAB_WIDTH = 92;
-const STARS_WORD_WIDTH = 96;
-
-/**
- * The mark and the number of the star rating across the top. The number has the room up to
- * `STARS_END`, where the pp's room begins, and is shrunk to fit it: a rating of two digits in a wide
- * numbers font would otherwise run into the pp.
- */
-function stars(look: SetLook): StyleNode {
-  const { tab } = look;
-  const markWidth = tab.kind === 'word' ? STARS_WORD_WIDTH : STARS_TAB_WIDTH;
-  const mark: StyleNode =
-    tab.kind === 'paper'
-      ? paperTab(tab, STARS_TAB_WIDTH)
-      : tab.kind === 'word'
-        ? setText({
-            id: 'stars-word',
-            role: 'body',
-            text: 'STARS',
-            x: 0,
-            y: 46.5,
-            size: 22,
-            weight: look.weight.pill,
-            colour: tab.ink,
-            spacing: 0.2,
-          })
-        : {
-            type: 'group',
-            id: 'stars-tab',
-            width: STARS_TAB_WIDTH,
-            height: 64,
-            children: [
-              tab.kind === 'block'
-                ? { type: 'rect', id: 'stars-plate', width: 92, height: 64, fill: tab.fill }
-                : {
-                    type: 'polygon',
-                    id: 'stars-plate',
-                    points:
-                      tab.kind === 'arrow'
-                        ? [
-                            [0, 0],
-                            [92, 0],
-                            [92, 39.7],
-                            [46, 64],
-                            [0, 39.7],
-                          ]
-                        : [
-                            [0, 0],
-                            [92, 0],
-                            [75.4, 64],
-                            [16.6, 64],
-                          ],
-                    fill: tab.fill,
-                  },
-              ...[19.5, 28.5].map((foot, index): StyleNode => ({
-                type: 'polygon',
-                id: `stars-chevron-${index + 1}`,
-                x: 28,
-                y: 11,
-                points: [
-                  [9, foot],
-                  [18, foot - 9],
-                  [27, foot],
-                ],
-                stroke: { width: 3.9, colour: tab.ink, cap: 'round', join: 'round' },
-              })),
-            ],
-          };
-  return {
-    type: 'group',
-    id: 'stars',
-    visible: 'token.stars != null',
-    x: STARS_X,
-    y: 0,
-    layout: { direction: 'row', gap: STARS_GAP },
-    children: [
-      mark,
-      setText({
-        id: 'stars-value',
-        role: 'numbers',
-        text: '{token.stars}',
-        x: 0,
-        y: 50,
-        size: 84,
-        weight: look.weight.mid,
-        colour: look.stars,
-        shadow: look.numberShadow,
-        extra: {
-          maxWidth: STARS_END - STARS_X - markWidth - STARS_GAP,
-          shrink: 'both',
-          minShrink: STARS_MIN_SHRINK,
-        },
       }),
     ],
   };

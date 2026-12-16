@@ -23,7 +23,7 @@ import {
   strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -483,7 +483,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               align: 'right',
               size: STARS_SIZE,
               weight: 900,
-              colour: 'alpha(#000000, 0)',
+              colour: CLEAR,
               font: 'numbers',
               flat: true,
               extra: {

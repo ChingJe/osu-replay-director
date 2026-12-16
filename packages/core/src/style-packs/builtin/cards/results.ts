@@ -8,7 +8,6 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { CLEAR } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
@@ -24,7 +23,7 @@ import {
 import type { PartContext } from './parts/index.ts';
 import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
-import { ACCENT_PARAM } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 /**

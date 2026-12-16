@@ -4,6 +4,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { CLEAR } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { unhandled } from './common.ts';
@@ -53,7 +54,7 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
         before: [['first.x', num(height)]],
         after: [['last.x', num(height)]],
         strokePoints: true,
-        fill: spec.fill === null ? 'alpha(#000000, 0)' : `alpha(${spec.colour}, ${num(spec.fill)})`,
+        fill: spec.fill === null ? CLEAR : `alpha(${spec.colour}, ${num(spec.fill)})`,
         stroke: { width: style.lineWidth, colour: spec.colour, cap: 'round', join: 'round' },
       };
     case 'line':

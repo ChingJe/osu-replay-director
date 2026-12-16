@@ -7,6 +7,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { CLEAR } from '../../shared.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -96,7 +97,7 @@ function sizerNodes(context: PartContext, spec: LabelSpec, height: number): Styl
     ? []
     : [
         labelText(context, spec, height, {
-          colour: 'alpha(#000000, 0)',
+          colour: CLEAR,
           id: `${spec.id}-sizer`,
           value: spec.sizer,
         }),
@@ -156,7 +157,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
                     valign: 'middle',
                     size,
                     weight: spec.weight,
-                    colour: 'alpha(#000000, 0)',
+                    colour: CLEAR,
                     font: spec.font ?? 'body',
                     flat: true,
                     extra: {
@@ -172,7 +173,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
             ? []
             : [
                 labelText(context, spec, height, {
-                  colour: 'alpha(#000000, 0)',
+                  colour: CLEAR,
                   plate: true,
                   slant,
                   id: `${spec.id}-sizer`,

@@ -16,6 +16,7 @@ import {
 import { modIconsGroup } from './mod-icons.ts';
 import { paperLabel, paperNumber, paperPalette } from './paper.ts';
 import { rect } from '../paper-draw.ts';
+import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { setManifest } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -287,7 +288,7 @@ function footer(tokens: SetTokens, shape: LeaderboardPaper): StyleNode[] {
   const plate = { padding: [chip.padX, 0], height: chip.height - chip.off, radius: 0 };
   return [
     label('footer-ink', {
-      colour: 'alpha(#000000, 0)',
+      colour: CLEAR,
       x: `${FIT_WIDTH} / 2 + ${chip.off}`,
       y: `var(--listRows) * var(--rowHeight) + ${tokens.leaderboard.footer / 2 + chip.off}`,
       plate: { ...plate, fill: paperPalette(tokens).secondInk },

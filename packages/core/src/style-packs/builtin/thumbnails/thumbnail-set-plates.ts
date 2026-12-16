@@ -104,7 +104,7 @@ export function setText(spec: SetText): StyleNode {
 }
 
 /** Where a plate's text and rule sit: a plate `height` high holds its text in the middle. */
-export interface PlateSpec {
+export interface ThumbnailPlateSpec {
   id: string;
   visible?: string;
   plate: LookPlate;
@@ -172,7 +172,7 @@ function leanPad(padX: number | string, lean: number): number | string {
  * since a polygon cannot take the width of what is on it. The group's origin is where the
  * children start, so a plate that is placed (not laid out) is placed by its text.
  */
-export function plateOf(spec: PlateSpec): StyleNode {
+export function plateOf(spec: ThumbnailPlateSpec): StyleNode {
   const { plate } = spec;
   const fill = spec.fill ?? plate.fill;
   const spacer: StyleNode = {

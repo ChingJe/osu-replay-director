@@ -6,6 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { movedExpression } from '../../paper-draw.ts';
+import { CLEAR } from '../../shared.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
@@ -156,7 +157,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
           id: `${id}-outer`,
           width: outer * 2,
           height: outer * 2,
-          fill: 'alpha(#000000, 0)',
+          fill: CLEAR,
           stroke: { width: 1, colour: RULE_COLOUR, align: 'inside' },
         },
         inside(style.ring, true),
@@ -167,7 +168,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
           y: style.ring,
           width: radius * 2,
           height: radius * 2,
-          fill: 'alpha(#000000, 0)',
+          fill: CLEAR,
           stroke: { width: 1, colour: 'theme.text', align: 'inside' },
         },
       ];

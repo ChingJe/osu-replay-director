@@ -5,8 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { CLEAR } from '../../paper-draw.ts';
-import { fitSpacingIn, oneLine } from '../../shared.ts';
+import { CLEAR, fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';

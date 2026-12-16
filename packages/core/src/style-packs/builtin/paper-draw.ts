@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../types.ts';
+import { CLEAR } from './shared.ts';
 
 /** A rectangle node. */
 export function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNode {
@@ -67,9 +68,6 @@ export function plate(ink: string, id: string, spec: PlateSpec): StyleNode {
 export function rounded(points: readonly (readonly [number, number])[]): [number, number][] {
   return points.map(([x, y]) => [Number(x.toFixed(3)), Number(y.toFixed(3))]);
 }
-
-/** A node that draws nothing: the colour of the second ink's copy of a text whose plate is the ink. */
-export const CLEAR = 'alpha(#000000, 0)';
 
 /** `value` (a number or an expression) moved by `off` as an expression; a number stays a number. */
 export function movedBy(value: number | string, off: number): number | string {
