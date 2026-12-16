@@ -303,6 +303,7 @@ function difficultyOnPaper(
   title.size = 12;
   title.weight = 800;
   title.colour = 'theme.text';
+  title.letterSpacing = 'theme.letterSpacing * 12';
   title.fitSpacing = fit;
   title.y = parts.titleY;
   find(tree, parts.key).y = parts.keyY;
