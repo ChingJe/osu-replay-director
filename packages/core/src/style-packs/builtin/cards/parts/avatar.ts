@@ -10,8 +10,21 @@ import { ACCENT, cornerRadius, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
+/** The frame of paper round a picture (see `avatar`). */
+export interface PaperFrame {
+  readonly frame: number;
+  readonly off: number;
+  readonly ink: string;
+}
+
 /** The nodes of the picture, `size` px square, at the origin of their group. */
-export function avatar(context: PartContext, id: string, size: number): StyleNode[] {
+export function avatar(
+  context: PartContext,
+  id: string,
+  size: number,
+  /** A frame of paper: how far it reaches past the picture, how far the second ink is in from it, and its colour. */
+  paper?: PaperFrame,
+): StyleNode[] {
   const { tokens } = context;
   const style = tokens.avatar;
   const radius = cornerRadius(tokens, style.radiusCap);
@@ -68,6 +81,7 @@ export function avatar(context: PartContext, id: string, size: number): StyleNod
         initial(),
       ];
     case 'framed': {
+      if (paper !== undefined) return paperFramedAvatar(id, size, paper, tone, initial());
       const frame = 6;
       const bar = 10;
       return [
@@ -167,4 +181,53 @@ export function avatar(context: PartContext, id: string, size: number): StyleNod
     default:
       return unhandled('avatar', style.kind);
   }
+}
+
+/** The picture on a frame of paper with the second ink beside it, in place of the black frame and the accent bar. */
+function paperFramedAvatar(
+  id: string,
+  size: number,
+  paper: PaperFrame,
+  tone: string,
+  initial: StyleNode,
+): StyleNode[] {
+  const { frame, off } = paper;
+  const outer = size + 2 * frame;
+  return [
+    {
+      type: 'rect',
+      id: `${id}-ink`,
+      x: off - frame,
+      y: off - frame,
+      width: outer,
+      height: outer,
+      fill: paper.ink,
+    },
+    {
+      type: 'rect',
+      id: `${id}-frame`,
+      x: -frame,
+      y: -frame,
+      width: outer,
+      height: outer,
+      fill: 'theme.surfaceSolid',
+    },
+    {
+      type: 'image',
+      id: `${id}-picture`,
+      src: 'player.avatar',
+      fit: 'cover',
+      width: size,
+      height: size,
+    },
+    {
+      type: 'rect',
+      id: `${id}-standin`,
+      visible: 'player.avatar == null',
+      width: size,
+      height: size,
+      fill: tone,
+    },
+    initial,
+  ];
 }

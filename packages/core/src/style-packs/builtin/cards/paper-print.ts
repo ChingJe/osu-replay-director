@@ -20,7 +20,8 @@ import {
 } from '../paper-tree.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { modColour } from './parts/mods.ts';
-import type { CardPaper, CardTokens } from './tokens.ts';
+import type { CardPaper } from './card-paper-tokens.ts';
+import type { CardTokens } from './tokens.ts';
 
 type Tree = StyleNode[];
 
@@ -71,147 +72,6 @@ function inkColumns(paper: CardPaper, roots: Tree, repeatId: string, off = 3): v
   bar.y = `(${bar.y as string}) + ${off}`;
   before(roots, repeatId, twin);
   (repeat.item as StyleNode).fill = 'var(--accent)';
-}
-
-/** The player card on paper. */
-function playerCard(paper: CardPaper, tree: Tree): void {
-  const ink = paper.secondInk;
-  find(tree, 'banner-tint').fill = 'alpha(#0f2236, 0.74)';
-  before(tree, 'banner', {
-    type: 'group',
-    id: 'banner-frame',
-    children: [
-      rect('banner-frame-ink', { x: 306, y: 224, width: 1340, height: 232, fill: ink }),
-      rect('banner-frame-paper', {
-        x: 290,
-        y: 218,
-        width: 1340,
-        height: 232,
-        fill: 'theme.surfaceSolid',
-      }),
-    ],
-  });
-  Object.assign(find(tree, 'avatar-frame'), {
-    x: -8,
-    y: -8,
-    width: 180,
-    height: 180,
-    fill: 'theme.surfaceSolid',
-  });
-  before(
-    tree,
-    'avatar-frame',
-    inkUnder(ink, 'avatar-ink', { x: 0, y: 0, width: 180, height: 180 }),
-  );
-  remove(tree, 'avatar-bar');
-  find(tree, 'country-plate').fill = ink;
-  onVideo(
-    paper,
-    tree,
-    ['name', 'global-rank', 'total-pp', 'country-rank', 'country-text'],
-    ['country-name'],
-  );
-  delete find(tree, 'country-text').shadow;
-  const clip = find(tree, 'panel-clip');
-  before(tree, 'panel-clip', {
-    type: 'group',
-    id: 'panel-shadow',
-    x: 308,
-    y: 448,
-    width: 1320,
-    height: clip.height,
-    visible: clip.visible,
-    children: [rect('panel-shadow-ink', { x: 0, y: 0, width: 1320, height: '100%', fill: ink })],
-  });
-  inkColumns(paper, tree, 'plays-area');
-}
-
-/** The beatmap card on paper. */
-function beatmapCard(paper: CardPaper, tree: Tree): void {
-  const ink = paper.secondInk;
-  find(tree, 'banner-tint').fill = 'alpha(#0f2236, 0.74)';
-  // The banner is as high as its header, so the frame is as high as the banner: each of the two
-  // rectangles is drawn in two pieces, one as high as the banner and a tail under it.
-  const frame = (id: string, offset: number, fill: string): StyleNode[] => [
-    rect(id, { x: offset, y: offset, width: 1340, height: '100%', fill }),
-    {
-      type: 'group',
-      id: `${id}-tail`,
-      x: 0,
-      y: '100%',
-      width: 0,
-      height: 0,
-      children: [rect(`${id}-tail-rect`, { x: offset, y: offset, width: 1340, height: 20, fill })],
-    },
-  ];
-  (find(tree, 'banner-box').children as StyleNode[]).unshift({
-    type: 'group',
-    id: 'banner-frame',
-    x: 0,
-    y: 0,
-    width: '100%',
-    height: '100%',
-    children: [
-      ...frame('banner-frame-ink', -4, ink),
-      ...frame('banner-frame-paper', -10, 'theme.surfaceSolid'),
-    ],
-  });
-  // The frame reaches above the banner's box, and the card is centred with it.
-  const stack = find(tree, 'stack');
-  listOf(tree, 'stack').push(
-    rect('banner-frame-reach', { x: stack.x, y: (stack.y as number) - 10, width: 1, height: 10 }),
-  );
-  const thumbBase = find(tree, 'thumb-base');
-  delete thumbBase.shadow;
-  Object.assign(thumbBase, { x: -6, y: -6, width: 262, height: 164, fill: 'theme.surfaceSolid' });
-  before(tree, 'thumb-base', inkUnder(ink, 'thumb-ink', { x: 0, y: 0, width: 262, height: 164 }));
-  onVideo(paper, tree, ['title', 'artist', 'creator'], ['mapped-by', 'ranked-text']);
-  for (const key of ['ar', 'od', 'cs', 'hp']) {
-    const id = (part: string): string => `bar-${key}-${part}`;
-    find(tree, id('label')).fill = ink;
-    find(tree, id('name')).colour = 'theme.surfaceSolid';
-    const track = find(tree, id('track'));
-    track.fill = 'theme.surfaceSolid';
-    before(
-      tree,
-      id('track'),
-      inkUnder(ink, id('ink'), {
-        x: (track.x as number) + 4,
-        y: ((track.y as number | undefined) ?? 0) + 4,
-        width: track.width,
-        height: track.height,
-      }),
-    );
-    find(tree, id('fill')).fill = 'var(--accent)';
-    const base = findOptional(tree, id('base'));
-    if (base !== undefined) base.fill = 'theme.text';
-    const detail = findOptional(tree, id('detail'));
-    if (detail !== undefined) detail.colour = 'theme.text';
-    find(tree, id('figure-block')).fill = ink;
-    find(tree, id('figure')).colour = 'theme.surfaceSolid';
-  }
-  const panel = find(tree, 'panel');
-  const clip = find(tree, 'panel-clip');
-  const clipHeight = clip.height as string;
-  if (!clipHeight.includes('max(0, 46 +')) {
-    throw new Error(`The beatmap card's panel clip is not "max(0, 46 + …": ${clipHeight}`);
-  }
-  clip.height = clipHeight.replace('max(0, 46 +', 'max(0, 54 +');
-  find(tree, 'panel-plate').width = 1312;
-  panel.padding = [34, 0, 0, 0];
-  (panel.children as StyleNode[]).unshift(
-    rect('panel-ink', { x: 1312, y: 8, width: 8, height: '100%', fill: ink }),
-  );
-  (panel.children as StyleNode[]).push({
-    type: 'group',
-    id: 'panel-ink-bottom',
-    width: 1320,
-    height: 20,
-    children: [rect('panel-ink-bottom-line', { x: 0, y: 12, width: 1320, height: 8, fill: ink })],
-  });
-  (find(tree, 'stars-plate').plate as StyleNode).fill = 'theme.accent';
-  find(tree, 'stars-text').colour = 'theme.text';
-  inkColumns(paper, tree, 'strain-layer0');
 }
 
 /** Gives the texts drawn straight on the picture the video inks; the subtrees of `skip` stay as they are. */
@@ -495,15 +355,13 @@ function resultsCard(paper: CardPaper, fit: string, tree: Tree): void {
 /** The nodes of the card `kind`, printed on paper when the look is one of paper. */
 export function onPaperIfAsked(
   tokens: CardTokens,
-  kind: 'playerCard' | 'beatmapCard' | 'results',
+  kind: 'results',
   nodes: StyleNode[],
 ): StyleNode[] {
   const { paper } = tokens;
   if (paper === undefined) return nodes;
   printing(`the ${kind} card`, () => {
-    if (kind === 'playerCard') playerCard(paper, nodes);
-    else if (kind === 'beatmapCard') beatmapCard(paper, nodes);
-    else resultsCard(paper, fitSpacingIn(tokens.fitSpacing), nodes);
+    resultsCard(paper, fitSpacingIn(tokens.fitSpacing), nodes);
   });
   return nodes;
 }

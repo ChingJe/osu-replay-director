@@ -1,10 +1,10 @@
 /** The parts the cards are drawn with. */
 
 export { avatar } from './avatar.ts';
-export { banner } from './banner.ts';
+export { banner, beatmapBannerFrame, playerBannerFrame } from './banner.ts';
 export { attributeBar } from './bars.ts';
 export { playCountChart, strainChart } from './charts.ts';
-export { baselineAt, cardText, linesHeight, placed, strut } from './common.ts';
+export { baselineAt, cardText, linesHeight, onPlate, placed, strut, unprinted } from './common.ts';
 export type { PartContext } from './common.ts';
 export { facts } from './facts.ts';
 export type { Fact } from './facts.ts';
@@ -14,7 +14,7 @@ export { label, labelSide } from './label.ts';
 export { legend } from './legend.ts';
 export { mapperRow } from './mapper-row.ts';
 export { modChips, modChipsWidth } from './mods.ts';
-export { panel } from './panel.ts';
-export type { PanelRow } from './panel.ts';
+export { panel, panelShadow } from './panel.ts';
+export type { PanelRow, PanelSpec } from './panel.ts';
 export { plainStars } from './stars.ts';
 export { topPlayRow } from './top-play.ts';

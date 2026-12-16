@@ -19,6 +19,23 @@ export interface PartContext {
   readonly tokens: CardTokens;
   readonly motions: Motions;
   readonly tests: Tests;
+  /**
+   * The texts of the card stand straight on the picture: a look on paper writes the text colour
+   * and the muted one in the inks of text on video (`CardPaper.onVideo`). A part drawn on a plate
+   * of paper is given the context with this off (`onPlate`).
+   */
+  readonly onVideo?: boolean;
+}
+
+/** `context` for what is drawn on a plate: its texts keep the theme's colours. */
+export function onPlate(context: PartContext): PartContext {
+  return { ...context, onVideo: false };
+}
+
+/** `context` for what a look on paper leaves as the plain look draws it (the card is not printed). */
+export function unprinted(context: PartContext): PartContext {
+  const { paper: _paper, ...plain } = context.tokens;
+  return { ...context, tokens: plain };
 }
 
 /** A text of a card. Sizes are px of the 1920 × 1080 frame. */
@@ -65,6 +82,11 @@ export interface CardTextSpec {
    * name, which is only ever made smaller.
    */
   readonly evenFit?: number | string;
+  /**
+   * Text on the picture of a look on paper, in its ink (`ink`) or its quieter one (`muted`), with
+   * the second ink's shadow; other looks ignore it.
+   */
+  readonly onPicture?: 'ink' | 'muted';
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
   /** A hard shadow of this text's own, in place of the look's. */
@@ -114,9 +136,25 @@ function wrappedTitle(wrapped: {
   };
 }
 
+/** The colour of a text in a card whose texts stand on the picture: only the theme's two text colours change. */
+function onVideoColour(context: PartContext, colour: string): string {
+  const { paper } = context.tokens;
+  if (paper === undefined || context.onVideo !== true) return colour;
+  if (colour === 'theme.text') return paper.onVideo;
+  return colour === 'theme.muted' ? paper.onVideoMuted : colour;
+}
+
 /** The text of a card. */
 export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
+  const { paper } = context.tokens;
+  const picture =
+    paper === undefined || spec.onPicture === undefined
+      ? null
+      : {
+          colour: spec.onPicture === 'ink' ? paper.onVideo : paper.onVideoMuted,
+          shadow: paper.shadow,
+        };
   if (spec.fitsSpacing === true && spec.caption !== true) {
     throw new RangeError(`The text ${spec.id} fits its letter spacing but is not a caption`);
   }
@@ -133,7 +171,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     font: `theme.${spec.font ?? 'body'}`,
     size: spec.size,
     weight: heavyWeight(context, spec),
-    colour: spec.colour,
+    colour: picture === null ? onVideoColour(context, spec.colour) : picture.colour,
     ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
       ? { italic: true }
       : {}),
@@ -161,6 +199,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     };
     node.bleed = 4;
   }
+  if (picture !== null) node.shadow = { ...picture.shadow };
   return node;
 }
 

@@ -29,11 +29,17 @@ export interface PanelSpec {
   readonly gap: number;
   readonly rows: readonly PanelRow[];
   readonly unfold: Timing;
+  /**
+   * A plate of paper with the second ink along its right edge and under it, `off` px thick, in
+   * `ink`: the plate is that much narrower and the panel that much higher.
+   */
+  readonly edge?: { readonly off: number; readonly ink: string };
 }
 
 /** The height of the panel: the padding, the rows that are shown and the gaps between them. */
 function heightOf(context: PartContext, spec: PanelSpec): string {
-  const { top, bottom } = spec.padding;
+  const { top } = spec.padding;
+  const bottom = spec.padding.bottom + (spec.edge?.off ?? 0);
   const shown = spec.rows.map((row) => {
     const rowTest = row.visible === null ? null : context.tests.use(row.visible);
     const size = num(row.height + spec.gap);
@@ -120,7 +126,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
             {
               type: 'rect',
               id: `${spec.id}-plate`,
-              width: '100%',
+              width: spec.edge === undefined ? '100%' : spec.width - spec.edge.off,
               height: '100%',
               radius: [0, 0, radius, radius],
               fill: 'theme.surfaceSolid',
@@ -144,10 +150,88 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
         // The group's box starts at its padding's edge, above where the rows are.
         y: spec.padding.top,
         hug: true,
-        padding: [spec.padding.top, 0, spec.padding.bottom, 0],
+        padding: [spec.padding.top, 0, spec.edge === undefined ? spec.padding.bottom : 0, 0],
         minWidth: spec.width,
         layout: { direction: 'column', gap: spec.gap },
-        children: [...backdrop, ...spec.rows.map((row) => shownRow(context, spec, row))],
+        children: [
+          ...(spec.edge === undefined ? [] : [edgeInk(spec, spec.edge)]),
+          ...backdrop,
+          ...spec.rows.map((row) => shownRow(context, spec, row)),
+          ...(spec.edge === undefined ? [] : [edgeInkBelow(spec, spec.edge)]),
+        ],
+      },
+    ],
+  };
+}
+
+/** The second ink along the right edge of a plate of paper. */
+function edgeInk(spec: PanelSpec, edge: { readonly off: number; readonly ink: string }): StyleNode {
+  return {
+    type: 'rect',
+    id: `${spec.id}-ink`,
+    x: spec.width - edge.off,
+    y: edge.off,
+    width: edge.off,
+    height: '100%',
+    fill: edge.ink,
+  };
+}
+
+/** The second ink under the rows of a plate of paper, in a box that takes the room the padding leaves. */
+function edgeInkBelow(
+  spec: PanelSpec,
+  edge: { readonly off: number; readonly ink: string },
+): StyleNode {
+  const { bottom } = spec.padding;
+  return {
+    type: 'group',
+    id: `${spec.id}-ink-bottom`,
+    width: spec.width,
+    height: bottom + edge.off,
+    children: [
+      {
+        type: 'rect',
+        id: `${spec.id}-ink-bottom-line`,
+        x: 0,
+        y: bottom,
+        width: spec.width,
+        height: edge.off,
+        fill: edge.ink,
+      },
+    ],
+  };
+}
+
+/**
+ * The second ink's copy of a panel of the plate kind, `off` px right and down of it: a group as
+ * high as the panel's clip (it unfolds with it) and as wide as the panel, drawn before it.
+ */
+export function panelShadow(
+  context: PartContext,
+  spec: PanelSpec,
+  shadow: { readonly off: number; readonly ink: string },
+): StyleNode {
+  const { motions } = context;
+  const shown = spec.rows.some((row) => row.visible === null)
+    ? {}
+    : { visible: context.tests.use(anyOf(spec.rows.map((row) => row.visible!))) };
+  return {
+    type: 'group',
+    id: `${spec.id}-shadow`,
+    x: spec.x + shadow.off,
+    y: spec.y + shadow.off,
+    width: spec.width,
+    ...motions.unfold(heightOf(context, spec), spec.unfold),
+    ...shown,
+    children: [
+      {
+        type: 'rect',
+        id: `${spec.id}-shadow-ink`,
+        x: 0,
+        y: 0,
+        width: spec.width,
+        height: '100%',
+        fill: shadow.ink,
       },
     ],
   };
