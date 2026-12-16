@@ -10,24 +10,15 @@ import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer
 import { ONE_LINE_FLOOR } from '../src/style-packs/builtin/shared.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import type { TextBox } from '../../../test-support/frame-text-boxes.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
 
-const SETS: readonly StylePackManifest[] = [
-  THUMBNAIL_ARC,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-  THUMBNAIL_ARCADE,
-];
+const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 const MEASURERS: readonly (readonly [string, TextMeasurer])[] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],

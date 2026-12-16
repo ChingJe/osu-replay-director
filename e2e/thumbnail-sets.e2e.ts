@@ -1,9 +1,10 @@
-// End-to-end check of the four thumbnail styles of the sets (Arc, Block, Hairline, Arcade), on a
+// End-to-end check of the thumbnail styles of the looks, on a
 // synthetic map played by Auto: each is chosen in the thumbnail workspace and draws a picture of
 // its own; a caption typed in the Data tab reaches the canvas (and takes the generated one away
 // when it is empty); a result typed in (misses, slider breaks) changes the picture; and each
 // style exports as a PNG of the size chosen, the same bytes every time. Screenshots go to
 // test-results/e2e.
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -13,7 +14,6 @@ import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import {
   SET_ACCENTS,
-  SET_STYLES,
   chooseSet,
   exportThumbnail,
   openThumbnailWorkspace,
@@ -69,15 +69,15 @@ describe('the thumbnail styles of the sets', () => {
     const tiles = await page
       .locator('[data-thumb="styles"] [data-style^="builtin:"]')
       .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style));
-    expect(tiles).toEqual(SET_STYLES.map((style) => `builtin:thumbnail.${style}`));
-    for (const style of SET_STYLES) {
+    expect(tiles).toEqual(LOOK_IDS.map((style) => `builtin:thumbnail.${style}`));
+    for (const style of LOOK_IDS) {
       expect(await page.locator(`${setTile(style)} canvas`).count()).toBe(1);
     }
   });
 
   it('each draws a picture of its own on the canvas', async () => {
     const pictures = new Set<string>();
-    for (const style of SET_STYLES) {
+    for (const style of LOOK_IDS) {
       await chooseSet(page, style);
       await setAccent(page, SET_ACCENTS[style]);
       const picture = await canvasPicture();
@@ -124,7 +124,7 @@ describe('the thumbnail styles of the sets', () => {
 
   it('exports every one as a PNG at 1280 x 720, the same bytes each time, one of its own', async () => {
     const exported = new Set<string>();
-    for (const style of SET_STYLES) {
+    for (const style of LOOK_IDS) {
       await chooseSet(page, style);
       const first = await exportThumbnail(launched, path.join(folder, `${style}-a.png`));
       const second = await exportThumbnail(launched, path.join(folder, `${style}-b.png`));

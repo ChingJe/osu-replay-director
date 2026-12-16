@@ -14,11 +14,12 @@ import { BUILTIN_THEMES, FONT_IDS, FONT_ROLES } from '../src/theme/theme.ts';
 import type { FontId, FontRole } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
 import { KNOWN, OWN_KNOWN } from './thumbnail-font-matrix-known.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 type Fonts = Record<FontRole, FontId>;
 
 /** The fonts of each set's own theme. */
-const SETS = ['arc', 'block', 'hairline', 'arcade'] as const;
+const SETS = LOOK_IDS;
 const OWN = new Map<string, Fonts>(SETS.map((set) => [set, { ...BUILTIN_THEMES[set].fonts }]));
 
 /** Every combination of fonts looked at, named. */

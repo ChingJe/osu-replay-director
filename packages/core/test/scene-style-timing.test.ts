@@ -5,6 +5,7 @@ import { sceneSettleAt, sceneStyleTiming } from '../src/style-packs/scene-style-
 import { SCENE_DEFAULTS, sceneClock } from '../src/style-packs/scene-timing.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 /** The checked pack for scene `kind`. */
 function pack(kind: (typeof SCENE_KINDS)[number], options = {}): { manifest: StylePackManifest } {
@@ -40,7 +41,7 @@ describe('sceneStyleTiming', () => {
   it('says what a built-in pack says: every look of a card has the length of its kind', () => {
     const natural = { playerCard: 4500, beatmapCard: 4500, results: 7000 };
     for (const kind of SCENE_KINDS) {
-      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+      for (const look of LOOK_IDS) {
         const id = `builtin:${kind}.${look}`;
         const timing = sceneStyleTiming(id, [])!;
         expect(timing.natural, id).toBe(natural[kind]);

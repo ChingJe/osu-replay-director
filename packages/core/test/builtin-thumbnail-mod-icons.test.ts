@@ -6,12 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -21,12 +17,7 @@ import { IDENTITY, compose, corners, own } from '../../../test-support/frame-aff
 import { find, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
 
-const SETS: readonly StylePackManifest[] = [
-  THUMBNAIL_ARC,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-  THUMBNAIL_ARCADE,
-];
+const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
 /** The width of an icon over its height. */
 const WIDE = 1.3;

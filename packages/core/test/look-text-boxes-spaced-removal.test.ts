@@ -10,6 +10,8 @@ import type { TextRule } from '../../../test-support/frame-text-boxes.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { THEMES, extraAtWidest, fittingNodes } from './look-spacing.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
 interface Place {
   readonly name: string;
@@ -46,7 +48,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the two labels of the top plays header of the results card',
     ids: /^best-(title|this)$/,
-    expect: eachLook('results', ['arc', 'block', 'hairline', 'arcade'], {
+    expect: eachLook('results', LOOK_IDS, {
       rule: 'same-row',
       a: 'best-title',
       b: 'best-this',
@@ -65,7 +67,7 @@ const PLACES: readonly Place[] = [
     name: 'the labels of the facts of the beatmap card',
     ids: /^facts-[a-z]+-[1-9]$/,
     rows: /^facts$/,
-    expect: eachLook('beatmapCard', ['arc', 'block', 'hairline', 'arcade'], {
+    expect: eachLook('beatmapCard', LOOK_IDS, {
       rule: 'clipped',
       a: 'facts-ranked-1',
     }),
@@ -80,7 +82,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the now playing label of the player card',
     ids: /^now-playing$/,
-    expect: eachLook('playerCard', ['arc', 'block', 'hairline', 'arcade'], {
+    expect: eachLook('playerCard', LOOK_IDS, {
       rule: 'clipped',
       a: 'np-artist',
     }),
@@ -195,7 +197,7 @@ describe('where the built-in styles say fitSpacing', () => {
   for (const place of PLACES) {
     it(`keeps ${place.name} from running into something (the problem is back without it)`, () => {
       for (const pack of new Set(place.expect.map((entry) => entry.pack))) {
-        const ownTheme = /\.(arc|block|hairline|arcade)$/.test(pack);
+        const ownTheme = lookOfPack(pack) !== null;
         const found = extraAtWidest(
           {
             filter: (one) => one.pack === pack,

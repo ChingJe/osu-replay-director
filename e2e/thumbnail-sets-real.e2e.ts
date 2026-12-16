@@ -3,6 +3,7 @@
 // the misses and slider breaks into the Data tab, and the thumbnail is exported as a PNG at
 // 1280 x 720. With ORD_THUMB_EVIDENCE set to a folder the PNGs are kept there to be looked at;
 // otherwise they are only checked.
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -12,7 +13,6 @@ import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import {
   SET_ACCENTS,
-  SET_STYLES,
   chooseSet,
   exportThumbnail,
   openThumbnailWorkspace,
@@ -52,7 +52,7 @@ describeWithLocalData(
           process.env.ORD_THUMB_EVIDENCE ?? path.join(real.launched.tempDir, 'set-thumbs');
         await mkdir(folder, { recursive: true });
         const bytes = new Map<string, Buffer>();
-        for (const style of SET_STYLES) {
+        for (const style of LOOK_IDS) {
           await chooseSet(real.page, style);
           await setAccent(real.page, SET_ACCENTS[style]);
           for (const result of RESULTS) {

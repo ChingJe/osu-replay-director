@@ -26,6 +26,9 @@ import {
 } from './look-spacing.ts';
 import { readsThemeSpacing, spacedStandalonePacks } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
+import { BUILTIN_THEME_IDS } from '../src/theme/theme.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
 const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => fittingNodes(manifest.root).length > 0,
@@ -65,15 +68,8 @@ describe('the letter spacing the built-in styles were made for', () => {
     expect(checked).toBeGreaterThan(20);
   });
 
-  it('reads the six built-in themes, which are all there are', () => {
-    expect([...THEMES.keys()].sort()).toEqual([
-      'arc',
-      'arcade',
-      'block',
-      'classic',
-      'director',
-      'hairline',
-    ]);
+  it('reads the built-in themes, which are all there are', () => {
+    expect([...THEMES.keys()].sort()).toEqual([...BUILTIN_THEME_IDS].sort());
   });
 });
 
@@ -97,12 +93,10 @@ describe('the styles looked at with the letters spaced wide', () => {
       'builtin:strainGraph.area',
     ]);
     expect(ids.filter((id) => /^builtin:(playerCard|beatmapCard|results)\./.test(id))).toHaveLength(
-      12,
+      3 * LOOK_IDS.length,
     );
     const sets = ids.filter(
-      (id) =>
-        /\.(arc|block|hairline|arcade)$/.test(id) &&
-        !/^builtin:(playerCard|beatmapCard|results)\./.test(id),
+      (id) => lookOfPack(id) !== null && !/^builtin:(playerCard|beatmapCard|results)\./.test(id),
     );
     expect(sets).toHaveLength(23);
   });
@@ -129,7 +123,7 @@ describe('the badges label of the player card with the letters spaced wide', () 
   for (const [name, measuring] of measurers) {
     it(`ends before the first badge picture (${name})`, () => {
       let looked = 0;
-      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+      for (const look of LOOK_IDS) {
         const cases = lookCases((theme) => spacedTheme(theme, theme.fonts, 0.5)).filter(
           (one) => one.pack === `builtin:playerCard.${look}`,
         );

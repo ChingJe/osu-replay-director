@@ -22,15 +22,12 @@ import { lookCases } from './look-cases.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import type { LookCase } from './look-cases.ts';
 import { readsThemeSpacing, spacedStandalonePacks } from './set-pack-states.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
 /** The theme with the letters spaced as far as a theme can and the labels in capitals. */
 export function widest(theme: ComponentTheme): ComponentTheme {
   return { ...theme, text: { ...theme.text, letterSpacing: 0.5, uppercaseLabels: true } };
 }
-
-/** The look a pack's id ends with (`builtin:playerCard.arc` is `arc`), or null. */
-const lookOf = (pack: string): string | null =>
-  /\.(arc|block|hairline|arcade)$/.exec(pack)?.[1] ?? null;
 
 /** The ids of the built-in styles that read the theme's letter spacing, found by what they read. */
 export const SPACING_READERS: ReadonlySet<string> = new Set(
@@ -46,7 +43,7 @@ const STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifes
  */
 export function designSpacingOf(pack: string): number | null {
   if (STANDALONE.has(pack)) return STANDALONE_FIT_SPACING;
-  const look = lookOf(pack);
+  const look = lookOfPack(pack);
   if (look === null || pack.startsWith('builtin:thumbnail.')) return null;
   const kind = pack.slice('builtin:'.length, pack.lastIndexOf('.'));
   const cards = ['playerCard', 'beatmapCard', 'results'];

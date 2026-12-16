@@ -5,18 +5,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { corners, compose, IDENTITY, own } from '../../../test-support/frame-affine.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
 import { find, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
 
-const SETS = [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE];
+const SETS = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
 /** `set` with its mods row always in the plain form. */
 function plain(set: StylePackManifest): StylePackManifest {

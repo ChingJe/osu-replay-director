@@ -1,13 +1,11 @@
-// What the end-to-end checks of the four set thumbnails (Arc, Block, Hairline, Arcade) share:
+// What the end-to-end checks of the thumbnails of the looks share:
 // choosing a style, typing a value into the Data tab, and exporting the thumbnail as a PNG.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames } from './layout.ts';
-
-export const SET_STYLES = ['arc', 'block', 'hairline', 'arcade'] as const;
-export type SetStyle = (typeof SET_STYLES)[number];
+import type { LookId as SetStyle } from '../packages/core/src/theme/looks.ts';
 
 /** The tile of a built-in thumbnail style in the style picker. */
 export const setTile = (style: SetStyle): string =>

@@ -7,6 +7,7 @@ import { BUILTIN_STYLES, DEFAULT_BOARD_QUERY, defaultOptions } from '@ord/core';
 import type { OsuScore } from '@ord/core';
 import { leaderboardSource } from '../src/playback/board-pool.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
+import { LOOK_IDS } from '../../core/src/theme/looks.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -78,7 +79,7 @@ describe('the board of a play whose own pp is unknown', () => {
 });
 
 describe('a leaderboard element as the renderer draws it', () => {
-  const styles = ['arc', 'block', 'hairline', 'arcade', 'classic', 'avatar', 'compact', 'card'];
+  const styles = [...LOOK_IDS, 'classic', 'avatar', 'compact', 'card'];
 
   it.each(styles)('ranks by pp when new, and as stored: %s', (name) => {
     const styleId = `builtin:leaderboard.${name}`;

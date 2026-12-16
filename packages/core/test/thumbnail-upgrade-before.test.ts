@@ -29,6 +29,7 @@ import type { ComponentTheme } from '../src/theme/theme.ts';
 import { outline } from './set-pack-outline.ts';
 import { designFrame } from './thumbnail-design-frame.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
+import { LEGACY_THUMBNAIL_LOOKS } from '../src/thumbnail/set-values.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed JSON of the sample files.
 type Json = Record<string, any>;
@@ -38,7 +39,7 @@ const read = (name: string): Json =>
     readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), 'utf-8'),
   ) as Json;
 
-const SETS = ['arc', 'block', 'hairline', 'arcade'] as const;
+const SETS = LEGACY_THUMBNAIL_LOOKS;
 /** Every choice of the `Accent` option: the four roles and a colour of its own. */
 const ACCENTS = ['accent', 'text', 'muted', 'surface', '#c0ffee'] as const;
 

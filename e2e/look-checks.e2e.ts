@@ -41,6 +41,7 @@ import {
 } from './label-ink-checks.ts';
 import type { Measured } from './label-ink-checks.ts';
 import { REAL_FONT_ALLOWED } from './look-text-boxes-allowed.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 const shotsDir = process.env.ORD_LOOK_SHOTS_DIR;
 
@@ -332,7 +333,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const wanted = { beatmapCard: 3, results: 2 } as const;
     const wrong: string[] = [];
     for (const [kind, lines] of Object.entries(wanted)) {
-      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+      for (const look of LOOK_IDS) {
         const frame = frames.find(
           (entry) =>
             entry.found.pack === `builtin:${kind}.${look}` &&
@@ -378,7 +379,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     // The chips' plates reach 0.4 of the size (40 px) past their text on each side.
     const plate = 16;
     const near: string[] = [];
-    for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+    for (const look of LOOK_IDS) {
       const frame = frames.find(
         (entry) =>
           entry.found.pack === `builtin:playerCard.${look}` &&
@@ -534,7 +535,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
   describe('the labels of the cards', () => {
     it('are found in every look: a country code and the Score tag in each, and the large ones', () => {
       expect(harness.errors).toEqual([]);
-      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+      for (const look of LOOK_IDS) {
         const mine = measured.filter((label) => label.pack.endsWith(`.${look}`));
         for (const id of ['country', 'score-tag']) {
           expect(

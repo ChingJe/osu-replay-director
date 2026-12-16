@@ -41,6 +41,7 @@ import { clickClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -200,7 +201,7 @@ describe('the mods element', () => {
   it('draws each of the four looks differently, and Speed and Align change the picture', async () => {
     await clearSelection();
     const pictures = new Map<string, string>();
-    for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+    for (const look of LOOK_IDS) {
       await edit({ op: 'setLook', clips: [clipId], styleId: `builtin:mods.${look}` });
       await settle();
       pictures.set(look, await previewHash(page, at()));

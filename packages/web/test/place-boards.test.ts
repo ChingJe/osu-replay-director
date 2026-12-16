@@ -21,6 +21,7 @@ import { cardPlaceJudge } from '../src/scenes/card-places.ts';
 import { boardBadgeText } from '../src/studio/timeline/board-badge.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import { LOOK_IDS } from '../../core/src/theme/looks.ts';
 
 const ONLINE: SceneData = SAMPLE_SCENE_DATA;
 const AUTO: SceneData = { ...ONLINE, play: { ...ONLINE.play, auto: true } };
@@ -90,20 +91,17 @@ describe('the boards of a project with a card that draws no place', () => {
     expect(projectBoardQueries(bothOff, null, BUILTIN_STYLES, judge)).toEqual([]);
   });
 
-  it.each(['arc', 'block', 'hairline', 'arcade'])(
-    'leaves out the board of a card in the %s look that draws no place',
-    (look) => {
-      const { timeline, a, b } = twoCards(look);
-      const judge = cardPlaceJudge(ONLINE);
-      expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
-        'pp',
-        'score',
-      ]);
-      const off = withBestScores(timeline, b, false);
-      expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
-      expect(cardOf(off, a).styleId).toBe(`builtin:results.${look}`);
-    },
-  );
+  it.each(LOOK_IDS)('leaves out the board of a card in the %s look that draws no place', (look) => {
+    const { timeline, a, b } = twoCards(look);
+    const judge = cardPlaceJudge(ONLINE);
+    expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+      'score',
+    ]);
+    const off = withBestScores(timeline, b, false);
+    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    expect(cardOf(off, a).styleId).toBe(`builtin:results.${look}`);
+  });
 
   it('asks for the board again when the card draws its place again', () => {
     const { timeline, b } = twoCards();

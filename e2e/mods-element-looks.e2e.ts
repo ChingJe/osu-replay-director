@@ -19,9 +19,9 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 const SHOTS = path.join(screenshotDir, 'mods-element');
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 /**
  * How far before the box's right end the last pixel may be, px. A text is measured with its
  * shadow's length added (Arc's is 2, Arcade's 4), so a text with no plate ends that far early, and
@@ -134,7 +134,7 @@ describe('the mods element in its four looks', () => {
       await page.dblclick('[data-studio="library"] [data-add="mods"]');
       const [clip] = modsOf(await savedWhen(page, (timeline) => modsOf(timeline).length === 1));
       const id = clip!.id;
-      for (const look of LOOKS) {
+      for (const look of LOOK_IDS) {
         await edit(page, { op: 'setLook', clips: [id], styleId: `builtin:mods.${look}` });
         await edit(page, { op: 'setThemeBase', clips: [id], base: look });
         if (one.spaced === true) {

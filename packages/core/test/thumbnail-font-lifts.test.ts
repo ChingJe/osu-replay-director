@@ -6,24 +6,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GLYPH_DROP, TITLE_LIFT } from '../src/style-packs/builtin/thumbnails/font-lifts.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { BUILTIN_THEMES, FONT_IDS } from '../src/theme/theme.ts';
 import type { FontId } from '../src/theme/theme.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 
-const MANIFESTS = {
-  arc: THUMBNAIL_ARC,
-  block: THUMBNAIL_BLOCK,
-  hairline: THUMBNAIL_HAIRLINE,
-  arcade: THUMBNAIL_ARCADE,
-} as const;
+const MANIFESTS = THUMBNAIL_BY_LOOK;
 type SetName = keyof typeof MANIFESTS;
 
 const STATE = thumbnailStates().find((state) => state.name.startsWith('project, '))!;

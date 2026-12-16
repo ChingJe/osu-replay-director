@@ -11,24 +11,15 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { modPlates } from '../../../test-support/thumbnail-mod-plates.ts';
 import { BUILTIN_THEMES, FONT_IDS, FONT_ROLES } from '../src/theme/theme.ts';
 import type { FontId, FontRole } from '../src/theme/theme.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
 
 const LEFT = 718;
 const RIGHT = LEFT + 520;
-const SETS = [
-  ['arc', THUMBNAIL_ARC],
-  ['block', THUMBNAIL_BLOCK],
-  ['hairline', THUMBNAIL_HAIRLINE],
-  ['arcade', THUMBNAIL_ARCADE],
-] as const;
+const SETS = LOOK_IDS.map((id) => [id, THUMBNAIL_BY_LOOK[id]] as const);
 
 type Fonts = Record<FontRole, FontId>;
 
