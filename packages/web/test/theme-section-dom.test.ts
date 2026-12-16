@@ -217,7 +217,7 @@ describe('the rows of the open Theme section', () => {
     ).toEqual(['Great (300) colour', 'Ok (100) colour', 'Meh (50) colour', 'Miss colour']);
   });
 
-  it('offer the six built-in themes in Based on, and take the one chosen but not the one it is based on', () => {
+  it('offer the seven built-in themes in Based on, and take the one chosen but not the one it is based on', () => {
     const { root, handlers } = build([ARC], { open: true });
     const select = selects.find((entry) => entry.name === 'theme-base')!;
     expect(select.options.map((option) => option.label)).toEqual([
@@ -227,6 +227,7 @@ describe('the rows of the open Theme section', () => {
       'Block',
       'Hairline',
       'Arcade',
+      'Riso',
     ]);
     expect(select.value).toBe('arc');
     select.onChange('arc');
