@@ -6,6 +6,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
+import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
@@ -555,6 +556,6 @@ export function beatmapCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 4500,
     centred: true,
-    nodes: (context) => nodes(context, tokens),
+    nodes: (context) => onPaperIfAsked(tokens, 'beatmapCard', nodes(context, tokens)),
   });
 }
