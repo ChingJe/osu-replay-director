@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { movedExpression } from '../../paper-draw.ts';
+import { inkCopy, rectInk } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
@@ -104,8 +104,15 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
         inside(style.ring, true),
       ];
       break;
-    case 'square':
+    case 'square': {
       outer = radius + style.ring;
+      const paperFrame: StyleNode = {
+        type: 'rect',
+        id: `${id}-frame`,
+        width: outer * 2,
+        height: outer * 2,
+        fill: 'theme.surfaceSolid',
+      };
       frame =
         paper === undefined
           ? [
@@ -129,25 +136,18 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
             ]
           : [
               // A frame of paper with the second ink beside it.
-              {
-                type: 'rect',
-                id: `${id}-ink`,
-                x: paper.results.grade.off,
-                y: paper.results.grade.off,
-                width: outer * 2,
-                height: outer * 2,
-                fill: paper.secondInk,
-              },
-              {
-                type: 'rect',
-                id: `${id}-frame`,
-                width: outer * 2,
-                height: outer * 2,
-                fill: 'theme.surfaceSolid',
-              },
+              rectInk(
+                paperFrame,
+                paper.secondInk,
+                paper.results.grade.off,
+                'position',
+                `${id}-ink`,
+              ),
+              paperFrame,
               inside(style.ring, false),
             ];
       break;
+    }
     case 'thin':
       // A thin line round the picture, and a fainter one a little way out.
       outer = radius + style.ring;
@@ -222,16 +222,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
   const printed =
     paper === undefined || style.kind !== 'square'
       ? [letter]
-      : [
-          {
-            ...letter,
-            id: `${id}-letter-ink`,
-            colour: paper.secondInk,
-            x: movedExpression(cx, paper.results.grade.off),
-            y: movedExpression(cy, paper.results.grade.off),
-          },
-          letter,
-        ];
+      : [inkCopy(letter, paper.results.grade.off, 'position', { colour: paper.secondInk }), letter];
   return [
     {
       type: 'group',

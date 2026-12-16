@@ -8,6 +8,7 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { inkRect, textInk } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
@@ -24,7 +25,7 @@ import {
 import type { PartContext } from './parts/index.ts';
 import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
-import { ACCENT_PARAM, CLEAR } from '../shared.ts';
+import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 /**
@@ -166,13 +167,7 @@ function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
   });
   if (paper === undefined) return [plate];
   return [
-    {
-      ...plate,
-      id: 'stars-ink',
-      colour: CLEAR,
-      plate: { ...(plate.plate as StyleNode), fill: paper.secondInk },
-      translate: [paper.results.stars.off, paper.results.stars.off],
-    },
+    textInk(plate, paper.secondInk, paper.results.stars.off, 'translate', 'stars-ink'),
     plate,
   ];
 }
@@ -219,17 +214,14 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
       ...(paper === undefined
         ? []
         : [
-            {
-              type: 'rect',
-              id: `diff-${field}-ink`,
-              x,
-              y: 92,
-              width: 146,
-              height: 10,
-              radius: 5,
-              fill: paper.secondInk,
-              translate: [paper.results.meters.off, paper.results.meters.off],
-            } satisfies StyleNode,
+            inkRect(
+              `diff-${field}-ink`,
+              { x, y: 92, width: 146, height: 10 },
+              paper.secondInk,
+              paper.results.meters.off,
+              { radius: 5 },
+              'translate',
+            ),
           ]),
       {
         type: 'rect',
@@ -238,8 +230,8 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: 146,
         height: 10,
-        radius: paper === undefined ? 5 : 0,
-        fill: paper === undefined ? `alpha(${bar.colour}, 0.22)` : 'theme.surfaceSolid',
+        radius: paper?.results.meters.radius ?? 5,
+        fill: paper?.results.meters.track ?? `alpha(${bar.colour}, 0.22)`,
       } satisfies StyleNode,
       {
         type: 'rect',
@@ -248,7 +240,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
         height: 10,
-        radius: paper === undefined ? 5 : 0,
+        radius: paper?.results.meters.radius ?? 5,
         fill: bar.colour,
       } satisfies StyleNode,
     ];

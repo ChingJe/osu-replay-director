@@ -4,6 +4,23 @@
  * piece a number belongs to; a look without these tokens draws as its plain tokens say.
  */
 
+/**
+ * The colours of a block bar (`BarTokens.kind` `block`): the label's block and its name, the track,
+ * the fill, the tick of the base value, the detail written on the track, and the figure's block and
+ * the figure. A colour is an expression; `null` is the bar's own colour (the name) or the ink that
+ * reads on the accent (the figure).
+ */
+export interface BlockBarInks {
+  readonly label: string;
+  readonly name: string | null;
+  readonly track: string;
+  readonly fill: string;
+  readonly base: string;
+  readonly detail: string;
+  readonly figureBlock: string;
+  readonly figure: string | null;
+}
+
 /** A shadow of the second ink: where it falls, how soft it is and its colour (an expression). */
 export interface PaperShadow {
   readonly x: number;
@@ -32,8 +49,8 @@ export interface BeatmapCardPaper {
   readonly frame: BannerFrame;
   /** The picture's frame is `frame` px wider than the picture each side. */
   readonly thumb: { readonly frame: number };
-  /** The bars' track has the second ink `off` px right and down of it. */
-  readonly bars: { readonly off: number };
+  /** The bars' track has the second ink `off` px right and down of it; the bars are in `inks`. */
+  readonly bars: { readonly off: number; readonly inks: BlockBarInks };
   /** The panel's second ink runs `off` px along its right edge and under it. */
   readonly panel: { readonly off: number };
   /** The stars' plate and the text on it. */
@@ -59,8 +76,8 @@ export interface ChartPlate {
 export interface ResultsCardPaper {
   /** The second ink's copy of the star rating's plate, `off` px right and down of it. */
   readonly stars: { readonly off: number };
-  /** The second ink's copy of the track of each difficulty meter. */
-  readonly meters: { readonly off: number };
+  /** The track of each difficulty meter: its corner radius and colour, and the second ink's copy of it, `off` px right and down. */
+  readonly meters: { readonly off: number; readonly radius: number; readonly track: string };
   readonly avatar: { readonly frame: number; readonly off: number };
   /** The caption tags: `side` px of plate either side of the text, `height` high, the second ink `off` px beside them. */
   readonly tag: { readonly side: number; readonly height: number; readonly off: number };
@@ -73,8 +90,18 @@ export interface ResultsCardPaper {
     readonly title: { readonly size: number; readonly weight: number };
     readonly key: {
       readonly gap: number;
-      readonly swatch: { readonly width: number; readonly height: number; readonly y: number };
-      readonly name: { readonly size: number; readonly weight: number; readonly y: number };
+      readonly swatch: {
+        readonly width: number;
+        readonly height: number;
+        readonly y: number;
+        readonly radius: number;
+      };
+      readonly name: {
+        readonly size: number;
+        readonly weight: number;
+        readonly y: number;
+        readonly colour: string;
+      };
     };
   };
   /** The plate under the list of best scores: its left and top edges, its size and the second ink's offset. */
@@ -85,8 +112,16 @@ export interface ResultsCardPaper {
     readonly height: number;
     readonly off: number;
   };
-  /** The play's own row: the second ink's offset from its plate. */
-  readonly row: { readonly off: number };
+  /**
+   * The play's own row in the list of best scores: a plate of `fill` with the second ink `off` px
+   * right and down of it; the text of the lit row is in `live`, the grade of the others in `grade`.
+   */
+  readonly row: {
+    readonly off: number;
+    readonly fill: string;
+    readonly live: string;
+    readonly grade: string;
+  };
   /** The mods of a row: the gap between them and the plate each is written on. */
   readonly rowMods: {
     readonly gap: number;

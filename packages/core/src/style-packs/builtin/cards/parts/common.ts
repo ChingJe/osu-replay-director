@@ -5,7 +5,8 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { CLEAR, fitSpacingIn, oneLine } from '../../shared.ts';
+import { textInk } from '../../paper-draw.ts';
+import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
@@ -219,16 +220,7 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
     colour: 'theme.text',
     extra: { ...spec.extra, textEdge: 'cap', plate },
   });
-  return [
-    {
-      ...text,
-      id: `${spec.id}-ink`,
-      colour: CLEAR,
-      plate: { ...plate, fill: paper.secondInk },
-      translate: [off, off],
-    },
-    text,
-  ];
+  return [textInk(text, paper.secondInk, off, 'translate'), text];
 }
 
 /**

@@ -102,7 +102,7 @@ function divider(tokens: SetTokens, index: number, width: number, visible?: stri
     ...(visible === undefined ? {} : { visible }),
     x: `var(--x0) + ${index} * var(--cellWidth) - ${width / 2}`,
     y: rule === null ? countY - 7 : rule.y,
-    width: rule === null ? width : 1,
+    width: rule === null ? width : rule.width,
     height: rule === null ? 14 : rule.height,
     fill: rule === null ? tokens.palette.divider : rule.colour,
   };
@@ -323,7 +323,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             y: 'var(--barY) - 2',
             width: 2,
             height: 'var(--barHeight) + 4',
-            fill: paper === null ? tokens.palette.mark : 'theme.text',
+            fill: paper === null ? tokens.palette.mark : paper.mark,
             opacity: '1 - item.fade',
           },
         },

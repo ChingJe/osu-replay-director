@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { inkRect } from '../paper-draw.ts';
 import { ACCENT } from './expr.ts';
 import {
   captionTag,
@@ -238,15 +239,7 @@ export function bestScores(context: PartContext): StyleNode {
       ...(paper === undefined
         ? []
         : [
-            {
-              type: 'rect',
-              id: 'best-ink',
-              x: paper.results.list.x + paper.results.list.off,
-              y: paper.results.list.y + paper.results.list.off,
-              width: paper.results.list.width,
-              height: paper.results.list.height,
-              fill: paper.secondInk,
-            } satisfies StyleNode,
+            inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
             {
               type: 'rect',
               id: 'best-paper',

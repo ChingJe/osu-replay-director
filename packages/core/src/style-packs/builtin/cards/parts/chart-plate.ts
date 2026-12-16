@@ -1,6 +1,7 @@
 /** The plate of paper the difficulty chart of the results card stands on (a look on paper only). */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import type { ChartPlate } from '../card-paper-tokens.ts';
 import type { PartContext } from './common.ts';
 
@@ -14,14 +15,7 @@ export function chartPlate(context: PartContext, plate: ChartPlate, keyId: strin
   if (paper === undefined) return [];
   const place = { x: plate.x, y: plate.y, width: plate.width, height: plate.height };
   return [
-    {
-      type: 'rect',
-      id: `${keyId}-ink`,
-      ...place,
-      x: place.x + paper.results.chart.off,
-      y: place.y + paper.results.chart.off,
-      fill: paper.secondInk,
-    },
+    inkRect(`${keyId}-ink`, place, paper.secondInk, paper.results.chart.off),
     { type: 'rect', id: `${keyId}-paper`, ...place, fill: 'theme.surfaceSolid' },
   ];
 }

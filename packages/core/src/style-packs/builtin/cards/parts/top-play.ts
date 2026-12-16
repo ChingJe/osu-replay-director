@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -182,16 +183,8 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
       return spec.live !== true
         ? []
         : [
-            {
-              type: 'rect',
-              id: `${id}-ink`,
-              x: plate.x + paper.results.row.off,
-              y: paper.results.row.off,
-              width: plate.width,
-              height: plate.height,
-              fill: paper.secondInk,
-            },
-            { ...plate, fill: 'theme.accent' },
+            inkRect(`${id}-ink`, plate, paper.secondInk, paper.results.row.off),
+            { ...plate, fill: paper.results.row.fill },
           ];
     }
     case 'dash':
@@ -241,7 +234,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   // What the lit row's text is written in, and whether the row is a plate it is written on.
   const live = {
     tint: 'theme.text',
-    block: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
+    block: paper?.results.row.live ?? 'theme.surfaceSolid',
     dash: ACCENT,
     slanted: inkOn(ACCENT),
   }[style.kind];
@@ -250,9 +243,9 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const background = rowBackground(context, spec);
   const gradeColour = !onPlate
     ? 'item.grade.colour'
-    : paper === undefined || style.kind !== 'block'
+    : paper === undefined
       ? text('item.grade.colour')
-      : `item.live ? ${live} : ${paper.secondInk}`;
+      : `item.live ? ${live} : ${paper.results.row.grade}`;
   return {
     type: 'group',
     id,

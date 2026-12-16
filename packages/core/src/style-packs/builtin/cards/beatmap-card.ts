@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { inkRect } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
@@ -419,15 +420,12 @@ function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
   }
   const { frame } = paper.beatmap.thumb;
   return [
-    {
-      type: 'rect',
-      id: 'thumb-ink',
-      x: 0,
-      y: 0,
-      width: 250 + 2 * frame,
-      height: 152 + 2 * frame,
-      fill: paper.secondInk,
-    },
+    inkRect(
+      'thumb-ink',
+      { x: -frame, y: -frame, width: 250 + 2 * frame, height: 152 + 2 * frame },
+      paper.secondInk,
+      frame,
+    ),
     {
       type: 'rect',
       id: 'thumb-base',

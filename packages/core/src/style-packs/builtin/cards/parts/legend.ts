@@ -50,7 +50,7 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
           y: key?.swatch.y ?? 5,
           width: key?.swatch.width ?? 18,
           height: key?.swatch.height ?? 10,
-          radius: key === undefined ? 2 : 0,
+          radius: key?.swatch.radius ?? 2,
           fill: entry.colour,
         },
         cardText(context, {
@@ -58,7 +58,7 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
           text: entry.name,
           size: key?.name.size ?? 17,
           weight: key?.name.weight ?? 700,
-          colour: key === undefined ? 'theme.muted' : 'theme.text',
+          colour: key?.name.colour ?? 'theme.muted',
           flat: true,
           // The key of a plate of paper is written in small capitals.
           ...(key === undefined ? {} : { y: key.name.y, caption: true, fitsSpacing: true }),

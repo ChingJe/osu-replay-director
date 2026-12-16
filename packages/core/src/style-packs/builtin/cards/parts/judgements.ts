@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
@@ -121,15 +122,12 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
         ...(paper === undefined
           ? []
           : [
-              {
-                type: 'rect',
-                id: `${spec.id}-ink`,
-                x: paper.results.counts.off,
-                y: paper.results.counts.off,
-                width: cell,
-                height,
-                fill: paper.secondInk,
-              } satisfies StyleNode,
+              inkRect(
+                `${spec.id}-ink`,
+                { width: cell, height },
+                paper.secondInk,
+                paper.results.counts.off,
+              ),
             ]),
         { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
         paper === undefined
