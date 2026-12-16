@@ -6,6 +6,7 @@
 
 import type { FontRole } from '../../../theme/theme.ts';
 import type { StyleNode } from '../../types.ts';
+import { rect } from '../paper-draw.ts';
 import { glyphY } from './font-lifts.ts';
 import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
@@ -115,6 +116,8 @@ export interface PlateSpec {
   padBottom?: number;
   /** A fill that replaces the plate's own (an expression). */
   fill?: string;
+  /** The second ink of a plate of paper: a rectangle of `fill` `off` px right and down of the plate, drawn under it. */
+  ink?: { id: string; off: number; fill: string };
   /** What is on the plate; its texts start at x 0 and are centred on `height / 2`. */
   children: StyleNode[];
 }
@@ -182,13 +185,29 @@ export function plateOf(spec: PlateSpec): StyleNode {
   };
   if (plate.lean === 0) {
     const behind = backdrop(spec.id, plate, fill);
+    const ink = spec.ink;
     return {
       type: 'group',
       id: spec.id,
       ...(spec.visible === undefined ? {} : { visible: spec.visible }),
       hug: true,
       padding: [spec.padTop ?? 0, spec.padX, spec.padBottom ?? 0, spec.padX],
-      children: [...(behind === null ? [] : [behind]), spacer, ...spec.children],
+      children: [
+        ...(ink === undefined
+          ? []
+          : [
+              rect(ink.id, {
+                x: ink.off,
+                y: ink.off,
+                width: '100%',
+                height: '100%',
+                fill: ink.fill,
+              }),
+            ]),
+        ...(behind === null ? [] : [behind]),
+        spacer,
+        ...spec.children,
+      ],
     };
   }
   // A leaning plate has the fill of a plate; its height is a number or an expression of the

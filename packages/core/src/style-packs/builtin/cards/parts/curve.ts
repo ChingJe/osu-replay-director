@@ -28,6 +28,11 @@ export interface SeriesSpec {
   readonly fill: number | null;
   /** An expression that is true while the series is drawn. */
   readonly visible?: string;
+  /**
+   * Draws the second ink's copy of a series of columns instead of the series: the columns in
+   * `fill`, `off` px right and down of where they stand, named `<id>-ink` and `<id>-bar-ink`.
+   */
+  readonly ink?: { readonly fill: string; readonly off: number };
 }
 
 /** The area and line of a series (or its columns, or its line alone, by the look). */
@@ -85,17 +90,19 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
         spec.base === undefined
           ? num(height)
           : `round(${num(height)} - (${spec.base}) * ${num(height)})`;
+      const { ink } = spec;
       const bar = {
         type: 'rect',
-        id: `${spec.id}-bar`,
-        y: top,
+        id: ink === undefined ? `${spec.id}-bar` : `${spec.id}-bar-ink`,
+        y: ink === undefined ? top : `(${top}) + ${ink.off}`,
         width: columnWidth,
         height: `${bottom} - ${top}`,
-        fill: spec.colour,
+        fill: ink === undefined ? spec.colour : ink.fill,
       } satisfies StyleNode;
+      const barLeft = ink === undefined ? left : `(${left}) + ${ink.off}`;
       return {
         type: 'repeat',
-        id: spec.id,
+        id: ink === undefined ? spec.id : `${spec.id}-ink`,
         ...visible,
         each: `bins(${spec.list}, ${bins})`,
         max: bins,
@@ -126,7 +133,7 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
                   bar,
                 ],
               }
-            : { ...bar, x: left },
+            : { ...bar, x: barLeft },
       };
     }
     default:

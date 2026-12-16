@@ -6,12 +6,12 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
   banner,
+  beatmapBannerFrame,
   cardText,
   facts,
   linesHeight,
@@ -297,6 +297,7 @@ function rankedStatus(context: PartContext): StyleNode {
             size: 22,
             weight: 700,
             colour: 'theme.muted',
+            onPicture: 'muted',
             ...(context.tokens.captions ? { caption: true, fitsSpacing: true } : {}),
           }),
         ],
@@ -336,6 +337,7 @@ function header(context: PartContext): StyleNode {
             size: 64,
             weight: 900,
             colour: 'theme.text',
+            onPicture: 'ink',
             font: 'display',
             wrapped: { floor: TITLE_FLOOR, maxHeight: linesHeight(64, TITLE_LINES, TITLE_FLOOR) },
           }),
@@ -350,12 +352,18 @@ function header(context: PartContext): StyleNode {
           size: 30,
           weight: 700,
           colour: 'theme.muted',
+          onPicture: 'ink',
           cut: titleRoom(context),
         }),
       ]),
       placed('mapper-slot', { x: 0, y: 0, height: MAPPER_ROW }, [
         strut('mapper-slot-strut', 1, MAPPER_ROW),
-        mapperRow(context, { size: 28, width: MAPPER_WIDTH, nameMost: NAME_MOST }),
+        mapperRow(context, {
+          size: 28,
+          width: MAPPER_WIDTH,
+          nameMost: NAME_MOST,
+          onPicture: true,
+        }),
       ]),
     ],
     {
@@ -392,6 +400,46 @@ function inTheMiddle(
   };
 }
 
+/** What stands under the beatmap's picture: a shadow, or on paper a frame with the second ink beside it. */
+function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
+  const { paper } = tokens;
+  if (paper === undefined) {
+    return [
+      {
+        type: 'rect',
+        id: 'thumb-base',
+        width: 250,
+        height: 152,
+        radius,
+        fill: 'theme.surfaceSolid',
+        shadow: { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.45)' },
+      },
+    ];
+  }
+  const { frame } = paper.beatmap.thumb;
+  return [
+    {
+      type: 'rect',
+      id: 'thumb-ink',
+      x: 0,
+      y: 0,
+      width: 250 + 2 * frame,
+      height: 152 + 2 * frame,
+      fill: paper.secondInk,
+    },
+    {
+      type: 'rect',
+      id: 'thumb-base',
+      x: -frame,
+      y: -frame,
+      width: 250 + 2 * frame,
+      height: 152 + 2 * frame,
+      radius,
+      fill: 'theme.surfaceSolid',
+    },
+  ];
+}
+
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
   const plain = tokens.label.kind === 'outline';
@@ -405,15 +453,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     'thumb',
     { x: 328 - X0, y: 27, width: 250, height: 152 },
     [
-      {
-        type: 'rect',
-        id: 'thumb-base',
-        width: 250,
-        height: 152,
-        radius,
-        fill: 'theme.surfaceSolid',
-        shadow: { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.45)' },
-      },
+      ...thumbBase(tokens, radius),
       {
         type: 'image',
         id: 'thumb-picture',
@@ -448,7 +488,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               flat: true,
               extra: {
                 plate: {
-                  fill: 'beatmap.stars.colour',
+                  fill: tokens.paper?.beatmap.stars.fill ?? 'beatmap.stars.colour',
                   radius: cornerRadius(tokens, 10),
                   padding: [STARS_PADDING, 4],
                 },
@@ -471,7 +511,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             align: 'right',
             size: STARS_SIZE,
             weight: 900,
-            colour: 'beatmap.stars.textColour',
+            colour: tokens.paper?.beatmap.stars.ink ?? 'beatmap.stars.textColour',
             font: 'numbers',
             flat: true,
           }),
@@ -480,10 +520,12 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   );
   // The banner is as high as the header it holds, at least 206 px. What stands on it apart from
   // the header stays in the middle of it, where it was at 206 px.
+  const bannerFrame = beatmapBannerFrame(context, WIDTH);
   const bannerBox = placed(
     'banner-box',
     { x: 0, y: 0, width: WIDTH },
     [
+      ...(bannerFrame === null ? [] : [bannerFrame]),
       strut('banner-box-strut', WIDTH, BANNER_HEIGHT),
       banner(context, {
         id: 'banner',
@@ -517,10 +559,26 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           gap: 0,
           rows: [barsRow(context), chartRow(context), factsRow(context)],
           unfold: { delay: 500, duration: 520 },
+          ...(tokens.paper === undefined
+            ? {}
+            : { edge: { off: tokens.paper.beatmap.panel.off, ink: tokens.paper.secondInk } }),
         }),
       ],
       { extra: { layout: { direction: 'column', gap: 0 } } },
     ),
+    // The frame of paper reaches above the banner's box, and the card is centred with it.
+    ...(tokens.paper === undefined
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: 'banner-frame-reach',
+            x: X0,
+            y: BANNER_Y - tokens.paper.beatmap.frame.reach,
+            width: 1,
+            height: tokens.paper.beatmap.frame.reach,
+          } satisfies StyleNode,
+        ]),
     // The line over the banner of a look without a plate is part of what the card is centred on,
     // though it is drawn outside the banner's box.
     ...(tokens.banner.kind === 'lines'
@@ -556,6 +614,6 @@ export function beatmapCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 4500,
     centred: true,
-    nodes: (context) => onPaperIfAsked(tokens, 'beatmapCard', nodes(context, tokens)),
+    nodes: (context) => nodes(context, tokens),
   });
 }

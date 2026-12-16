@@ -197,17 +197,30 @@ function blockBar({
   differs,
   height,
 }: BarParts): StyleNode[] {
-  const { motions } = context;
+  const { motions, tokens } = context;
+  const { paper } = tokens;
   const figure = 96;
   const track = spec.width - style.labelWidth - figure;
   const inner = track - 8;
+  // A bar on paper has the label and the figure on blocks of the second ink, the track a plate of
+  // paper with the second ink beside it, and the fill and the base tick in the accent and the text.
+  const ink = {
+    label: paper === undefined ? 'mix(theme.surfaceSolid, theme.text, 0.1)' : paper.secondInk,
+    name: paper === undefined ? spec.colour : 'theme.surfaceSolid',
+    track: paper === undefined ? '#000000' : 'theme.surfaceSolid',
+    fill: paper === undefined ? 'theme.text' : ACCENT,
+    base: paper === undefined ? ACCENT : 'theme.text',
+    detail: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
+    figureBlock: paper === undefined ? ACCENT : paper.secondInk,
+    figure: paper === undefined ? inkOn(ACCENT) : 'theme.surfaceSolid',
+  };
   return [
     {
       type: 'rect',
       id: `${spec.id}-label`,
       width: style.labelWidth - 4,
       height,
-      fill: 'mix(theme.surfaceSolid, theme.text, 0.1)',
+      fill: ink.label,
     },
     cardText(context, {
       id: `${spec.id}-name`,
@@ -218,17 +231,30 @@ function blockBar({
       valign: 'middle',
       size: 22,
       weight: 800,
-      colour: spec.colour,
+      colour: ink.name,
       flat: true,
       caption: true,
     }),
+    ...(paper === undefined
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: `${spec.id}-ink`,
+            x: style.labelWidth + paper.beatmap.bars.off,
+            y: paper.beatmap.bars.off,
+            width: track,
+            height,
+            fill: paper.secondInk,
+          } satisfies StyleNode,
+        ]),
     {
       type: 'rect',
       id: `${spec.id}-track`,
       x: style.labelWidth,
       width: track,
       height,
-      fill: '#000000',
+      fill: ink.track,
     },
     {
       type: 'rect',
@@ -237,7 +263,7 @@ function blockBar({
       y: 4,
       width: `${num(inner)} * ${share(spec.value)} * ${progress}`,
       height: height - 8,
-      fill: 'theme.text',
+      fill: ink.fill,
     },
     {
       type: 'rect',
@@ -246,7 +272,7 @@ function blockBar({
       x: `${num(style.labelWidth + 4)} + ${num(inner)} * ${share(spec.base)} - 2`,
       width: 4,
       height,
-      fill: ACCENT,
+      fill: ink.base,
       opacity: progress,
     },
     ...(spec.detail === undefined
@@ -260,7 +286,7 @@ function blockBar({
             valign: 'middle',
             size: 22,
             weight: 800,
-            colour: 'theme.surfaceSolid',
+            colour: ink.detail,
             flat: true,
             extra: { opacity: progress },
           }),
@@ -271,7 +297,7 @@ function blockBar({
       x: style.labelWidth + track,
       width: figure,
       height,
-      fill: ACCENT,
+      fill: ink.figureBlock,
     },
     cardText(context, {
       id: `${spec.id}-figure`,
@@ -282,7 +308,7 @@ function blockBar({
       valign: 'middle',
       size: 26,
       weight: 800,
-      colour: inkOn(ACCENT),
+      colour: ink.figure,
       font: 'numbers',
       flat: true,
     }),

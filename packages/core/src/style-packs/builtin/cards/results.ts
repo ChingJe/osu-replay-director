@@ -8,37 +8,25 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { CLEAR } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
-import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
   cardText,
-  facts,
-  legend,
   linesHeight,
   mapperRow,
   placed,
   plainStars,
-  strainChart,
   strut,
-  topPlayRow,
 } from './parts/index.ts';
-import type { Fact, PartContext } from './parts/index.ts';
+import type { PartContext } from './parts/index.ts';
+import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
 import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
-const DANGER = 'theme.judgement.miss';
-/**
- * The test of the layout with the best scores, and of there being a difficulty to draw: the
- * best scores are listed whenever the card has some, the website's or typed for it, whether or
- * not this play enters them (`topPlayIndex` is then null and the list is drawn from the first
- * place without it). Auto has no website player, so for it `topPlayIndex` is always null.
- */
-const TOP_PLAYS =
-  'var(--topPlays) and scene.online and (online.topPlayIndex != null or length(online.topPlays) > 0)';
 /**
  * The line under the name for a card with player data: each piece that is known is written, so
  * that a player with no rank (inactive) keeps the pp, and the other way round.
@@ -49,17 +37,6 @@ const PLAYER_LINE =
 const HAS_PLAYER_LINE = `scene.online and (${PLAYER_LINE}) != ''`;
 /** Auto with no picture chosen: its cursor stands where the player's picture would. */
 const AUTO_CURSOR = 'play.auto and player.avatar == null';
-const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
-
-/** Where the best scores' list stands, how high a row is and how many rows are in view. */
-const LIST = { x: 446, y: 330, width: 368, rowHeight: 58, top: 42, rows: 8 } as const;
-/** The most scores the website lists among a player's best. */
-const TOP_PLAYS_LIMIT = 100;
-/** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
-const INSERT = { delay: 1700, duration: 450 } as const;
-
-/** The names of the facts the left column's row of figures can hold. */
-const CLIENT = "match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)";
 
 /** Where the stars' plate ends, and the room kept between it and the title. */
 const STARS_RIGHT = 1134;
@@ -162,9 +139,45 @@ function title(context: PartContext): StyleNode {
   );
 }
 
+/** The star rating on a plate in its colour; a look on paper draws the second ink's copy of the plate first. */
+function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
+  const { paper } = tokens;
+  const plate = cardText(context, {
+    id: 'stars-plate',
+    text: '★ {beatmap.stars.text}',
+    x: 1150 - 16,
+    y: 62,
+    align: 'right',
+    size: 38,
+    weight: 900,
+    colour: 'beatmap.stars.textColour',
+    font: 'numbers',
+    flat: true,
+    extra: {
+      plate: {
+        fill: 'beatmap.stars.colour',
+        radius: cornerRadius(tokens, 8),
+        padding: [16, 2],
+      },
+    },
+  });
+  if (paper === undefined) return [plate];
+  return [
+    {
+      ...plate,
+      id: 'stars-ink',
+      colour: CLEAR,
+      plate: { ...(plate.plate as StyleNode), fill: paper.secondInk },
+      translate: [paper.results.stars.off, paper.results.stars.off],
+    },
+    plate,
+  ];
+}
+
 /** The stars on their plate, and the four small bars of the difficulty, at the top right. */
 function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
+  const { paper } = tokens;
   // The bars are listed CS, AR, OD, HP here.
   const order = ['cs', 'ar', 'od', 'hp'] as const;
   const bars = order.flatMap((field, at) => {
@@ -197,6 +210,22 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
           }),
         ],
       } satisfies StyleNode,
+      // On paper the meter's track is a plate of paper with the second ink beside it.
+      ...(paper === undefined
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: `diff-${field}-ink`,
+              x,
+              y: 92,
+              width: 146,
+              height: 10,
+              radius: 5,
+              fill: paper.secondInk,
+              translate: [paper.results.meters.off, paper.results.meters.off],
+            } satisfies StyleNode,
+          ]),
       {
         type: 'rect',
         id: `diff-${field}-track`,
@@ -204,8 +233,8 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: 146,
         height: 10,
-        radius: 5,
-        fill: `alpha(${bar.colour}, 0.22)`,
+        radius: paper === undefined ? 5 : 0,
+        fill: paper === undefined ? `alpha(${bar.colour}, 0.22)` : 'theme.surfaceSolid',
       } satisfies StyleNode,
       {
         type: 'rect',
@@ -214,7 +243,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
         height: 10,
-        radius: 5,
+        radius: paper === undefined ? 5 : 0,
         fill: bar.colour,
       } satisfies StyleNode,
     ];
@@ -223,33 +252,17 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
     'difficulty',
     { x: 0, y: 0 },
     [
-      tokens.label.kind === 'outline'
-        ? plainStars(context, {
-            id: 'rating',
-            right: 1134,
-            y: 62,
-            size: 38,
-            counting: '★ {beatmap.stars.text}',
-          })
-        : cardText(context, {
-            id: 'stars-plate',
-            text: '★ {beatmap.stars.text}',
-            x: 1150 - 16,
-            y: 62,
-            align: 'right',
-            size: 38,
-            weight: 900,
-            colour: 'beatmap.stars.textColour',
-            font: 'numbers',
-            flat: true,
-            extra: {
-              plate: {
-                fill: 'beatmap.stars.colour',
-                radius: cornerRadius(tokens, 8),
-                padding: [16, 2],
-              },
-            },
-          }),
+      ...(tokens.label.kind === 'outline'
+        ? [
+            plainStars(context, {
+              id: 'rating',
+              right: 1134,
+              y: 62,
+              size: 38,
+              counting: '★ {beatmap.stars.text}',
+            }),
+          ]
+        : starsPlate(context, tokens)),
       ...bars,
     ],
     { motion: motions.from(0, -24, { delay: 0, duration: 520 }) },
@@ -302,7 +315,14 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       placed(
         'player-picture',
         { x: 80, y: 0, width: 84, height: 84 },
-        avatar(context, 'result-avatar', 84),
+        avatar(
+          context,
+          'result-avatar',
+          84,
+          tokens.paper === undefined
+            ? undefined
+            : { ...tokens.paper.results.avatar, ink: tokens.paper.secondInk },
+        ),
         {
           visible: `not (${AUTO_CURSOR})`,
         },
@@ -354,328 +374,6 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
     { motion: motions.from(-40, 0, { delay: 300, duration: 500 }) },
   );
 }
-
-/** The left column of the layout with the best scores: the difficulty, this map's rank. */
-function leftWithScores(context: PartContext): StyleNode {
-  const { motions, tests } = context;
-  const caption = (id: string, text: string, y: number, fit?: number): StyleNode =>
-    cardText(context, {
-      id,
-      text,
-      x: 80,
-      y,
-      size: 20,
-      weight: 700,
-      colour: 'theme.muted',
-      flat: true,
-      caption: true,
-      ...(fit === undefined ? {} : { fit }),
-    });
-  const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
-  return placed(
-    'left-scores',
-    { x: 0, y: 0 },
-    [
-      placed(
-        'left-difficulty',
-        { x: 0, y: 0 },
-        [
-          caption('difficulty-title', 'Difficulty', 330),
-          placed(
-            'difficulty-chart',
-            { x: 80, y: 372 },
-            strainChart(context, {
-              id: 'skills',
-              width: 320,
-              height: 150,
-              reveal: { delay: 600, duration: 1000 },
-              stacked: true,
-              axis: false,
-            }),
-          ),
-          placed('difficulty-legend', { x: 80, y: 536 }, [
-            legend(context, { id: 'legend', width: 320 }),
-          ]),
-        ],
-        { visible: tests.use(HAS_STRAIN), motion: fade },
-      ),
-      placed(
-        'rank-block',
-        { x: 0, y: 0 },
-        [
-          // A place among the scores of some mods only says so: it is not a place on the map.
-          caption(
-            'rank-title',
-            "{'This map' + (online.leaderboardFilter != null ? ' · ' + online.leaderboardFilter : '')}",
-            600,
-            320,
-          ),
-          cardText(context, {
-            id: 'rank',
-            text: '{online.leaderboardRank.text}',
-            x: 80,
-            y: 626,
-            size: 96,
-            weight: 900,
-            colour: 'theme.text',
-            font: 'numbers',
-          }),
-        ],
-        {
-          // Auto has no place on the map, so none is written, whatever is typed for it.
-          visible: 'online.leaderboardRank != null and not play.auto',
-          motion: motions.from(0, 16, { delay: 1500, duration: 400 }),
-        },
-      ),
-    ],
-    { visible: tests.use(TOP_PLAYS) },
-  );
-}
-
-/**
- * The player's best scores, eight rows in view with this play slid in among them at 1,700 ms:
- * the rows below it move down a row, the one pushed out of the eighth place fades, this one
- * slides in lit.
- */
-function bestScores(context: PartContext): StyleNode {
-  const { motions, tests } = context;
-  const first = 'online.topPlays.first';
-  // Auto has no place among the scores, so for it this play never slides in: the progress is 0.
-  const inserted = `(play.auto ? 0 : ${motions.progress(INSERT, 'in-out-cubic')})`;
-  // The row's expressions read the item, so they are written out where they are used. The
-  // entrances are counted from the first row in view, not from the top of the list; the last
-  // one ends long before the card settles.
-  const place = `(item.at - ${first})`;
-  const slot = `(${place} + (item.live ? 0 : (item.at >= online.topPlayIndex ? ${inserted} : 0)))`;
-  const entered = `ease((scene.time - 480 - ${place} * 55) / 380, out-cubic)`;
-  // The player's best scores stop at the hundredth: the one this play pushes to 101 goes out.
-  const pushedOut = `clamp(1 - (${slot} - ${LIST.rows - 1}) * 2.5, 0, 1) * (item.rank > ${TOP_PLAYS_LIMIT} and not item.live ? 1 - ${inserted} : 1)`;
-  const rowsOf = (
-    id: string,
-    rowId: string,
-    each: string,
-    max: number,
-    visible: string,
-  ): StyleNode => ({
-    type: 'repeat',
-    id,
-    each,
-    max,
-    x: 0,
-    y: 0,
-    item: {
-      type: 'group',
-      id: `${id}-row`,
-      visible,
-      x: 0,
-      y: `${LIST.top} + ${slot} * ${LIST.rowHeight}`,
-      width: LIST.width,
-      height: LIST.rowHeight,
-      opacity: `item.live ? ${inserted} : ${entered} * ${pushedOut}`,
-      translate: [`item.live ? (1 - ${inserted}) * 70 : (1 - ${entered}) * (-40)`, 0],
-      children: [topPlayRow(context, { id: rowId, width: LIST.width, height: LIST.rowHeight })],
-    },
-  });
-  return placed(
-    'best-scores',
-    { x: LIST.x, y: LIST.y },
-    [
-      cardText(context, {
-        id: 'best-title',
-        text: 'Top plays',
-        size: 20,
-        weight: 700,
-        colour: 'theme.muted',
-        flat: true,
-        caption: true,
-        fitsSpacing: true,
-        extra: { opacity: motions.progress({ delay: 420, duration: 400 }) },
-      }),
-      cardText(context, {
-        id: 'best-this',
-        text: 'this play #{online.topPlayIndex + 1}',
-        x: LIST.width,
-        align: 'right',
-        size: 20,
-        weight: 700,
-        colour: ACCENT,
-        flat: true,
-        caption: true,
-        fitsSpacing: true,
-        visible: 'not play.auto',
-        extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
-      }),
-      // The scores in view (the window is nine places: the eighth and the one pushed out of
-      // it), and this play, which is the last of the list.
-      rowsOf(
-        'best-rows',
-        'row',
-        'slice(online.topPlays, online.topPlays.first, online.topPlays.first + 9)',
-        9,
-        `not item.live and ${place} >= 0 and ${place} < ${LIST.rows}`,
-      ),
-      rowsOf(
-        'best-live',
-        'lit',
-        'slice(online.topPlays, -1)',
-        1,
-        `not play.auto and item.live and ${inserted} > 0`,
-      ),
-    ],
-    { visible: tests.use(TOP_PLAYS) },
-  );
-}
-
-/** The left column of the other layout: the difficulty (where a failed play stopped) and a row of figures. */
-function leftWithGraph(context: PartContext): StyleNode {
-  const { motions, tests } = context;
-  const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
-  const figures: Fact[] = [
-    {
-      id: 'auto',
-      visible: 'play.auto',
-      pieces: [
-        { text: 'Auto', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' },
-        {
-          text: 'no player data',
-          size: 19,
-          weight: 700,
-          colour: 'theme.muted',
-          visible: 'not scene.online',
-        },
-      ],
-    },
-    {
-      id: 'date',
-      visible: 'not play.auto and player.playedAt.text != null',
-      pieces: [
-        {
-          text: '{player.playedAt.text}',
-          size: 26,
-          weight: 900,
-          colour: 'theme.text',
-          font: 'numbers',
-        },
-      ],
-    },
-    {
-      id: 'client',
-      visible: 'not play.auto',
-      pieces: [
-        { text: `{${CLIENT}}`, size: 26, weight: 900, colour: 'theme.text', font: 'numbers' },
-      ],
-    },
-    {
-      id: 'offline',
-      // Only when the website gave neither the player nor the beatmap.
-      visible: 'not scene.online and beatmap.status.text == null and not play.auto',
-      pieces: [{ text: 'offline', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' }],
-    },
-    {
-      id: 'combo',
-      visible: 'play.failedAt != null',
-      pieces: [
-        {
-          text: '{play.maxCombo.text}',
-          size: 26,
-          weight: 900,
-          colour: 'theme.text',
-          font: 'numbers',
-        },
-        { text: 'max combo', size: 19, weight: 700, colour: 'theme.muted' },
-      ],
-    },
-  ];
-  return placed(
-    'left-graph',
-    { x: 0, y: 0 },
-    [
-      placed(
-        'graph-difficulty',
-        { x: 0, y: 0 },
-        [
-          cardText(context, {
-            id: 'graph-title',
-            visible: 'play.failedAt == null',
-            text: 'Difficulty',
-            x: 80,
-            y: 380,
-            size: 20,
-            weight: 700,
-            colour: 'theme.muted',
-            flat: true,
-            caption: true,
-          }),
-          cardText(context, {
-            id: 'failed-title',
-            visible: 'play.failedAt != null',
-            text: 'Failed at {play.failedAt.text}',
-            x: 80,
-            y: 380,
-            size: 40,
-            weight: 900,
-            colour: DANGER,
-            font: 'display',
-          }),
-          cardText(context, {
-            id: 'failed-share',
-            visible: 'play.failedAt != null',
-            text: '{play.failedFraction.text} of the map',
-            x: 760,
-            y: 396,
-            align: 'right',
-            size: 24,
-            weight: 700,
-            colour: 'theme.muted',
-          }),
-          placed(
-            'graph-legend',
-            { x: 440, y: 384 },
-            [legend(context, { id: 'graph-key', width: 320 })],
-            { visible: 'play.failedAt == null' },
-          ),
-          placed(
-            'graph-chart',
-            { x: 80, y: 446 },
-            strainChart(context, {
-              id: 'graph',
-              width: 680,
-              height: 230,
-              reveal: { delay: 600, duration: 1000 },
-              stacked: true,
-              failed: true,
-            }),
-          ),
-        ],
-        { visible: tests.use(HAS_STRAIN), motion: fade },
-      ),
-      placed('graph-figures', { x: 0, y: 0 }, [
-        {
-          type: 'rect',
-          id: 'graph-line',
-          x: 80,
-          y: 728,
-          width: 680,
-          height: 1,
-          fill: 'alpha(theme.muted, 0.24)',
-          opacity: motions.progress({ delay: 1600, duration: 600 }),
-        },
-        placed('figures-at', { x: 80, y: 742 }, [
-          facts(context, {
-            id: 'figures',
-            width: 680,
-            size: 26,
-            fitsWidth: true,
-            enter: { delay: 1600, duration: 600 },
-            facts: figures,
-          }),
-        ]),
-      ]),
-    ],
-    { visible: `not (${tests.use(TOP_PLAYS)})` },
-  );
-}
-
 /** The results card in the look of `tokens`. */
 export function resultsCard(tokens: CardTokens): StylePackManifest {
   return cardPack({
@@ -710,8 +408,10 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 7000,
     centred: false,
-    nodes: (context) =>
-      onPaperIfAsked(tokens, 'results', [
+    nodes: (base) => {
+      // A look on paper writes the texts that stand on the picture in its inks for text on video.
+      const context = { ...base, onVideo: true };
+      return [
         title(context),
         difficulty(context, tokens),
         playerRow(context, tokens),
@@ -720,6 +420,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
         leftWithGraph(context),
         ...gradeBlock(context),
         rightColumn(context),
-      ]),
+      ];
+    },
   });
 }

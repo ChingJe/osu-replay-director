@@ -37,6 +37,8 @@ export interface LabelSpec {
   readonly big?: boolean;
   /** The "Score" tag: in the looks that have no plates it is a plain muted caption. */
   readonly scoreTag?: boolean;
+  /** A plate of paper's second ink: `fill`, `off` px right and down of the plate (a block plate only). */
+  readonly printedInk?: { readonly fill: string; readonly off: number };
 }
 
 /**
@@ -192,6 +194,18 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       return group(
         [
           strut(`${spec.id}-strut`, 0, height),
+          ...(spec.printedInk === undefined
+            ? []
+            : [
+                {
+                  type: 'rect',
+                  id: `${spec.id}-ink`,
+                  width: '100%',
+                  height: '100%',
+                  fill: spec.printedInk.fill,
+                  translate: [spec.printedInk.off, spec.printedInk.off],
+                } satisfies StyleNode,
+              ]),
           { type: 'rect', id: `${spec.id}-plate`, width: '100%', height: '100%', fill: spec.fill },
           ...sizerNodes(context, spec, height),
           labelText(context, spec, height, { colour: spec.ink }),

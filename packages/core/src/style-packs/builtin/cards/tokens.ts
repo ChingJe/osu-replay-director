@@ -10,6 +10,7 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
+import type { CardPaper } from './card-paper-tokens.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -168,26 +169,6 @@ export interface SkillTokens {
   readonly flashlight: string;
 }
 
-/**
- * A look of paper: the Block cards' trees printed with a second ink slipped beside the plates
- * (`paper-print.ts`). `onVideo` and `onVideoMuted` are the inks of text drawn straight on the
- * picture, which is dark whatever the theme's text colour is; `shadow` is the second ink beside
- * the largest of those.
- */
-export interface CardPaper {
-  /** The size of the texts after the pp label in the results card and the gap before them. */
-  readonly ppTrail: { readonly size: number; readonly gap: number };
-  readonly secondInk: string;
-  readonly onVideo: string;
-  readonly onVideoMuted: string;
-  readonly shadow: {
-    readonly x: number;
-    readonly y: number;
-    readonly blur: number;
-    readonly colour: string;
-  };
-}
-
 export interface CardTokens {
   /** The look's id: the last part of the ids of its packs (`builtin:playerCard.arc`). */
   readonly id: LookId;
@@ -259,7 +240,7 @@ export interface CardTokens {
    * 64 px); the renderer rounds the rise to whole pixels, so another size is good to about 1 px.
    */
   readonly ascents: { readonly display: number; readonly body: number };
-  /** The look prints on paper; the other looks leave this out. */
+  /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
 }
 
@@ -434,9 +415,64 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   ascents: { display: 1.02, body: 1 },
 };
 
+const RISO_CARD_PAPER: CardPaper = {
+  ppTrail: { size: 26, gap: 14 },
+  secondInk: RISO_INKS.secondInk,
+  onVideo: RISO_INKS.onVideo,
+  onVideoMuted: RISO_INKS.onVideoMuted,
+  shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  bannerTint: 'alpha(#0f2236, 0.74)',
+  columns: { off: 3 },
+  player: {
+    frame: { reach: 10, ink: { x: 6, y: -4 } },
+    avatar: { frame: 8, off: 8 },
+    panelShadow: { off: 8 },
+  },
+  beatmap: {
+    frame: { reach: 10, ink: { x: -4, y: -4 } },
+    thumb: { frame: 6 },
+    bars: { off: 4 },
+    panel: { off: 8 },
+    stars: { fill: 'theme.accent', ink: 'theme.text' },
+  },
+  results: {
+    stars: { off: 4 },
+    meters: { off: 3 },
+    avatar: { frame: 8, off: 6 },
+    tag: { side: 10, height: 30, off: 3 },
+    chart: {
+      off: 4,
+      scores: { x: 70, y: 320, width: 344, height: 202, titleY: 332, keyY: 330, chartY: 358 },
+      graph: {
+        x: 70,
+        y: 366,
+        width: 700,
+        height: 'play.failedAt != null ? 356 : 316',
+        titleY: 380,
+        keyY: 378,
+        chartY: 'play.failedAt != null ? 446 : 406',
+      },
+      title: { size: 12, weight: 800 },
+      key: {
+        gap: 10,
+        swatch: { width: 10, height: 8, y: 6 },
+        name: { size: 11, weight: 800, y: 3 },
+      },
+    },
+    list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
+    row: { off: 3 },
+    rowMods: { gap: 8, padding: [3, 0], height: 20 },
+    counts: { off: 4, namePadding: 5 },
+    grade: { off: 10 },
+    chips: { off: 3 },
+    scoreTag: { off: 3 },
+    ppLabel: { off: 4 },
+  },
+};
+
 /**
  * Riso: paper plates with a second ink slipped beside them, over a blurred picture. The shapes
- * are Block's (square, columns, tiles) and are printed on paper by `paper-print.ts`.
+ * are Block's (square, columns, tiles), drawn on paper where the look has paper tokens.
  */
 const RISO_CARD_TOKENS: CardTokens = {
   ...BLOCK_CARD_TOKENS,
@@ -450,13 +486,14 @@ const RISO_CARD_TOKENS: CardTokens = {
   figures: { digit: 0.6, average: 0.6, comma: 0.27 },
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
-  paper: {
-    ppTrail: { size: 26, gap: 14 },
-    secondInk: RISO_INKS.secondInk,
-    onVideo: RISO_INKS.onVideo,
-    onVideoMuted: RISO_INKS.onVideoMuted,
-    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent' },
+  skills: {
+    aim: 'accent',
+    speed: RISO_INKS.secondInk,
+    reading: 'text',
+    flashlight: BLOCK_CARD_TOKENS.skills.flashlight,
   },
+  paper: RISO_CARD_PAPER,
 };
 
 /** The looks of the cards, in the order their packs are listed. */

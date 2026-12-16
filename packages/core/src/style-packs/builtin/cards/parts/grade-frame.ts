@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { movedExpression } from '../../paper-draw.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
@@ -61,6 +62,7 @@ function picture(id: string, size: number, round: boolean): StyleNode[] {
 export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNode[] {
   const { tokens, motions } = context;
   const style = tokens.grade;
+  const { paper } = tokens;
   const { id, cx, cy } = spec;
   const radius = style.kind === 'square' ? SQUARE_RADIUS : spec.radius;
   const letterFade = motions.progress(spec.letter);
@@ -102,13 +104,48 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       ];
       break;
     case 'square':
-      // A black frame all round the picture and a bar of the accent colour under it.
       outer = radius + style.ring;
-      frame = [
-        { type: 'rect', id: `${id}-frame`, width: outer * 2, height: outer * 2, fill: '#0b0b0c' },
-        inside(style.ring, false),
-        { type: 'rect', id: `${id}-bar`, y: outer * 2, width: outer * 2, height: 12, fill: ACCENT },
-      ];
+      frame =
+        paper === undefined
+          ? [
+              // A black frame all round the picture and a bar of the accent colour under it.
+              {
+                type: 'rect',
+                id: `${id}-frame`,
+                width: outer * 2,
+                height: outer * 2,
+                fill: '#0b0b0c',
+              },
+              inside(style.ring, false),
+              {
+                type: 'rect',
+                id: `${id}-bar`,
+                y: outer * 2,
+                width: outer * 2,
+                height: 12,
+                fill: ACCENT,
+              },
+            ]
+          : [
+              // A frame of paper with the second ink beside it.
+              {
+                type: 'rect',
+                id: `${id}-ink`,
+                x: paper.results.grade.off,
+                y: paper.results.grade.off,
+                width: outer * 2,
+                height: outer * 2,
+                fill: paper.secondInk,
+              },
+              {
+                type: 'rect',
+                id: `${id}-frame`,
+                width: outer * 2,
+                height: outer * 2,
+                fill: 'theme.surfaceSolid',
+              },
+              inside(style.ring, false),
+            ];
       break;
     case 'thin':
       // A thin line round the picture, and a fainter one a little way out.
@@ -161,6 +198,39 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       return unhandled('grade', style.kind);
   }
   const thick = style.kind === 'thick';
+  const letter = cardText(context, {
+    id: `${id}-letter`,
+    text: '{play.grade}',
+    x: cx,
+    y: cy,
+    align: 'center',
+    valign: 'middle',
+    size: `${num(radius)} * (${LETTER_SIZE})`,
+    weight: 900,
+    colour: paper === undefined ? 'play.grade.colour' : 'theme.accent',
+    font: 'display',
+    // The letter of the thick frame leans and stands on a heavier hard shadow.
+    ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),
+    extra: {
+      opacity: `min(1, ${letterFade} * 3)`,
+      scale: `0.6 + 0.4 * ${letterGrow}`,
+      ...(thick ? { rotate: -6 } : {}),
+    },
+  });
+  // On paper the letter has the second ink's copy of it before it.
+  const printed =
+    paper === undefined || style.kind !== 'square'
+      ? [letter]
+      : [
+          {
+            ...letter,
+            id: `${id}-letter-ink`,
+            colour: paper.secondInk,
+            x: movedExpression(cx, paper.results.grade.off),
+            y: movedExpression(cy, paper.results.grade.off),
+          },
+          letter,
+        ];
   return [
     {
       type: 'group',
@@ -172,24 +242,6 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       ...motions.pop(1.2, spec.circle),
       children: frame,
     },
-    cardText(context, {
-      id: `${id}-letter`,
-      text: '{play.grade}',
-      x: cx,
-      y: cy,
-      align: 'center',
-      valign: 'middle',
-      size: `${num(radius)} * (${LETTER_SIZE})`,
-      weight: 900,
-      colour: 'play.grade.colour',
-      font: 'display',
-      // The letter of the thick frame leans and stands on a heavier hard shadow.
-      ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),
-      extra: {
-        opacity: `min(1, ${letterFade} * 3)`,
-        scale: `0.6 + 0.4 * ${letterGrow}`,
-        ...(thick ? { rotate: -6 } : {}),
-      },
-    }),
+    ...printed,
   ];
 }

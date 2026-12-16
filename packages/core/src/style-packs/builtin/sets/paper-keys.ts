@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { paperLabel, paperNumber, paperPalette } from './paper.ts';
-import { rect } from '../paper-tree.ts';
+import { rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { KeysPaper } from './paper-token-types.ts';
 

@@ -81,7 +81,14 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       height,
       radius: upper,
     },
-    { type: 'rect', id: `${id}-tint`, width, height, radius: upper, fill: style.tint },
+    {
+      type: 'rect',
+      id: `${id}-tint`,
+      width,
+      height,
+      radius: upper,
+      fill: tokens.paper?.bannerTint ?? style.tint,
+    },
   ];
   // What holds the banner and what is drawn over it: a group as large as the box a banner that
   // fills is a backdrop of, else a group with no box of its own.
@@ -190,4 +197,87 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
     default:
       return unhandled('banner', style.kind);
   }
+}
+
+/**
+ * The frame of paper round the banner of the player card at `place`: the paper reaching past the
+ * banner all round and the second ink beside it. A group with no box of its own, drawn before the
+ * banner.
+ */
+export function playerBannerFrame(
+  context: PartContext,
+  place: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+): StyleNode | null {
+  const { paper } = context.tokens;
+  if (paper === undefined) return null;
+  const { reach, ink } = paper.player.frame;
+  const wide = place.width + 2 * reach;
+  const high = place.height + 2 * reach;
+  return {
+    type: 'group',
+    id: 'banner-frame',
+    children: [
+      {
+        type: 'rect',
+        id: 'banner-frame-ink',
+        x: place.x + ink.x,
+        y: place.y + ink.y,
+        width: wide,
+        height: high,
+        fill: paper.secondInk,
+      },
+      {
+        type: 'rect',
+        id: 'banner-frame-paper',
+        x: place.x - reach,
+        y: place.y - reach,
+        width: wide,
+        height: high,
+        fill: 'theme.surfaceSolid',
+      },
+    ],
+  };
+}
+
+/**
+ * The frame of paper round the banner of the beatmap card, as high as the banner box it is drawn
+ * in and `reach` px past it all round: each rectangle is drawn in two pieces, one as high as the
+ * box and a tail under it (the box grows with the title, and the rectangles with it).
+ */
+export function beatmapBannerFrame(context: PartContext, width: number): StyleNode | null {
+  const { paper } = context.tokens;
+  if (paper === undefined) return null;
+  const { reach, ink } = paper.beatmap.frame;
+  const wide = width + 2 * reach;
+  const piece = (id: string, at: number, fill: string): StyleNode[] => [
+    { type: 'rect', id, x: at, y: at, width: wide, height: '100%', fill },
+    {
+      type: 'group',
+      id: `${id}-tail`,
+      x: 0,
+      y: '100%',
+      width: 0,
+      height: 0,
+      children: [
+        { type: 'rect', id: `${id}-tail-rect`, x: at, y: at, width: wide, height: 2 * reach, fill },
+      ],
+    },
+  ];
+  return {
+    type: 'group',
+    id: 'banner-frame',
+    x: 0,
+    y: 0,
+    width: '100%',
+    height: '100%',
+    children: [
+      ...piece('banner-frame-ink', ink.x, paper.secondInk),
+      ...piece('banner-frame-paper', -reach, 'theme.surfaceSolid'),
+    ],
+  };
 }

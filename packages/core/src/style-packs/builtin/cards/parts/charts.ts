@@ -8,8 +8,28 @@ import type { StyleNode } from '../../../types.ts';
 import { ACCENT, RULE_COLOUR, num, tokenColour } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { areaSeries, revealed } from './curve.ts';
+import type { SeriesSpec } from './curve.ts';
 import { cardText, placed } from './common.ts';
 import type { PartContext } from './common.ts';
+
+/** A series, with the second ink's copy before it in a look on paper. */
+function inkedSeries(context: PartContext, spec: SeriesSpec): StyleNode[] {
+  const { paper } = context.tokens;
+  return paper === undefined
+    ? [areaSeries(context, spec)]
+    : [
+        areaSeries(context, {
+          ...spec,
+          ink: { fill: paper.secondInk, off: paper.columns.off },
+        }),
+        areaSeries(context, spec),
+      ];
+}
+
+/** A series alone. */
+function plainSeries(context: PartContext, spec: SeriesSpec): StyleNode[] {
+  return [areaSeries(context, spec)];
+}
 
 const TICK_SIZE = 20;
 /** The distance between the dashes of a dashed line. */
@@ -105,7 +125,7 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
           width,
           height,
           children: [
-            areaSeries(context, {
+            ...inkedSeries(context, {
               id: `${id}-area`,
               list: 'player.monthlyPlays',
               value: 'item.y',
@@ -322,8 +342,8 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
           height,
           children: [
             ...(spec.failed === true ? failedSeries(context, spec) : []),
-            ...layers.map((layer, at) =>
-              areaSeries(context, {
+            ...layers.flatMap((layer, at) =>
+              (spec.stacked === true ? plainSeries : inkedSeries)(context, {
                 id: `${id}-layer${at}`,
                 ...layerVisible(spec.failed === true, layer.visible),
                 list: 'beatmap.strainCurve',

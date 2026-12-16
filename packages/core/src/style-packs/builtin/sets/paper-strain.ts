@@ -5,7 +5,7 @@ import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { paperLabel, paperPlate } from './paper.ts';
-import { rect } from '../paper-tree.ts';
+import { rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainPaper } from './paper-token-types.ts';
 

@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { standInPicture } from '../shared.ts';
 import { paperChip, paperLabel, paperNumber, paperPalette } from './paper.ts';
-import { rect } from '../paper-tree.ts';
+import { rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PlayerPaper } from './paper-token-types.ts';
 

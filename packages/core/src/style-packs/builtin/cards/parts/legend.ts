@@ -16,7 +16,8 @@ export interface LegendSpec {
 
 /** The key of the skills of the difficulty chart, right-aligned in a row of `spec.width`. */
 export function legend(context: PartContext, spec: LegendSpec): StyleNode {
-  const { skills } = context.tokens;
+  const { skills, paper } = context.tokens;
+  const key = paper?.results.chart.key;
   const colour = tokenColour;
   const entries = [
     { name: 'aim', colour: colour(skills.aim), visible: null },
@@ -35,7 +36,7 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
     y: 0,
     width: spec.width,
     height: 20,
-    layout: { direction: 'row', gap: 14, align: 'end' },
+    layout: { direction: 'row', gap: key?.gap ?? 14, align: 'end' },
     children: entries.map((entry): StyleNode => ({
       type: 'group',
       id: `${spec.id}-${entry.name}`,
@@ -46,19 +47,21 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
         {
           type: 'rect',
           id: `${spec.id}-${entry.name}-swatch`,
-          y: 5,
-          width: 18,
-          height: 10,
-          radius: 2,
+          y: key?.swatch.y ?? 5,
+          width: key?.swatch.width ?? 18,
+          height: key?.swatch.height ?? 10,
+          radius: key === undefined ? 2 : 0,
           fill: entry.colour,
         },
         cardText(context, {
           id: `${spec.id}-${entry.name}-name`,
           text: entry.name,
-          size: 17,
-          weight: 700,
-          colour: 'theme.muted',
+          size: key?.name.size ?? 17,
+          weight: key?.name.weight ?? 700,
+          colour: key === undefined ? 'theme.muted' : 'theme.text',
           flat: true,
+          // The key of a plate of paper is written in small capitals.
+          ...(key === undefined ? {} : { y: key.name.y, caption: true, fitsSpacing: true }),
         }),
       ],
     })),

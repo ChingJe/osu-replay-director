@@ -9,7 +9,6 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
@@ -22,10 +21,13 @@ import {
   modChips,
   modChipsWidth,
   panel,
+  panelShadow,
   placed,
   playCountChart,
+  playerBannerFrame,
+  unprinted,
 } from './parts/index.ts';
-import type { PanelRow, PartContext } from './parts/index.ts';
+import type { PanelRow, PanelSpec, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
@@ -143,6 +145,7 @@ function nameBlock(
       size,
       weight: 900,
       colour: 'theme.text',
+      onPicture: 'ink',
       font: 'display',
       evenFit: online ? nameRoom(context, tokens) : offlineNameRoom(context),
     }),
@@ -154,9 +157,13 @@ function nameBlock(
         value: 'player.country.text',
         size: 24,
         weight: 800,
-        // Block writes the code on the text colour; the others on the surface.
-        fill: tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)',
-        ink: tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text',
+        // Block writes the code on the text colour; the others on the surface; paper on its second ink.
+        fill:
+          tokens.paper?.secondInk ??
+          (tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)'),
+        ink:
+          tokens.paper?.onVideo ??
+          (tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text'),
       }),
       y: Math.round(size * 0.37),
     });
@@ -169,6 +176,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.text',
+          onPicture: 'ink',
         }),
         cardText(context, {
           id: `${k}country-name`,
@@ -176,6 +184,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.muted',
+          onPicture: 'muted',
         }),
       ]
     : [
@@ -240,6 +249,7 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         size: `${tokens.sizes.rank} * ${rankShare(context, tokens)}`,
         weight: 900,
         colour: 'theme.text',
+        onPicture: 'ink',
         font: 'numbers',
         // The name was left the room of the rank's estimate; digits much wider than it says (a
         // wider font than the look was made for) make the rank smaller instead of running into
@@ -255,6 +265,7 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         size: 42,
         weight: 900,
         colour: 'theme.text',
+        onPicture: 'ink',
         font: 'numbers',
       }),
     ],
@@ -442,41 +453,56 @@ function factsRow(context: PartContext): PanelRow {
 /** The card with the osu! API: the player's cover, and the badges, plays and facts under it. */
 function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
+  const { paper } = tokens;
   const y = 228;
   const height = 212;
+  const frame = playerBannerFrame(context, { x: X0, y, width: WIDTH, height });
+  const head = [
+    ...(frame === null ? [] : [frame]),
+    banner(context, {
+      id: 'banner',
+      x: X0,
+      y,
+      width: WIDTH,
+      height,
+      image: COVER,
+      wipe: { delay: 0, duration: 560 },
+    }),
+    placed(
+      'avatar',
+      { x: 328, y: y + 24, width: AVATAR, height: AVATAR },
+      avatar(
+        context,
+        'avatar',
+        AVATAR,
+        paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk },
+      ),
+      {
+        motion: motions.from(-24, 0, { delay: 160, duration: 480 }),
+      },
+    ),
+    nameBlock(context, tokens, y + 34, true),
+    standing(context, tokens, y),
+  ];
+  const panelSpec: PanelSpec = {
+    id: 'panel',
+    x: X0,
+    y: y + height,
+    width: WIDTH,
+    padding: { top: 22, bottom: 14 },
+    gap: 0,
+    rows: [badgesRow(context), chartRow(context), factsRow(context)],
+    unfold: { delay: 520, duration: 520 },
+  };
   return placed(
     'online',
     { x: 0, y: 0, width: 1920, height: 1080 },
     [
-      banner(context, {
-        id: 'banner',
-        x: X0,
-        y,
-        width: WIDTH,
-        height,
-        image: COVER,
-        wipe: { delay: 0, duration: 560 },
-      }),
-      placed(
-        'avatar',
-        { x: 328, y: y + 24, width: AVATAR, height: AVATAR },
-        avatar(context, 'avatar', AVATAR),
-        {
-          motion: motions.from(-24, 0, { delay: 160, duration: 480 }),
-        },
-      ),
-      nameBlock(context, tokens, y + 34, true),
-      standing(context, tokens, y),
-      panel(context, {
-        id: 'panel',
-        x: X0,
-        y: y + height,
-        width: WIDTH,
-        padding: { top: 22, bottom: 14 },
-        gap: 0,
-        rows: [badgesRow(context), chartRow(context), factsRow(context)],
-        unfold: { delay: 520, duration: 520 },
-      }),
+      ...head,
+      ...(paper === undefined
+        ? []
+        : [panelShadow(context, panelSpec, { ...paper.player.panelShadow, ink: paper.secondInk })]),
+      panel(context, panelSpec),
     ],
     { visible: 'scene.online' },
   );
@@ -667,10 +693,10 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 4500,
     centred: true,
-    nodes: (context) =>
-      onPaperIfAsked(tokens, 'playerCard', [
-        onlineNodes(context, tokens),
-        offlineNodes(context, tokens),
-      ]),
+    nodes: (context) => {
+      // The card without the API is not printed on paper.
+      const plain = unprinted(context);
+      return [onlineNodes(context, tokens), offlineNodes(plain, plain.tokens)];
+    },
   });
 }

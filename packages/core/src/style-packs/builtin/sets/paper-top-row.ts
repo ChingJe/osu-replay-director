@@ -2,7 +2,8 @@
 
 import type { StyleNode } from '../../types.ts';
 import { starPoints } from '../shared.ts';
-import { paperLabel, paperNumber, paperPalette, paperPlate, rounded } from './paper.ts';
+import { rounded } from '../paper-draw.ts';
+import { paperLabel, paperNumber, paperPalette, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { TopRowPaper } from './paper-token-types.ts';
 

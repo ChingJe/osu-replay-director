@@ -1,7 +1,13 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { paperHitError } from './paper-hit-error.ts';
+import {
+  paperCountParts,
+  paperHitErrorPlate,
+  paperMean,
+  paperMeanTick,
+  paperUrParts,
+} from './paper-hit-error.ts';
 import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -21,12 +27,15 @@ function labelColour(tokens: SetTokens, colour: string): string {
 /** The gap between the name and the number of a count, px. */
 const COUNT_GAP = 6;
 
+/** The cells of the count row, by the id of their node. */
+type CountId = 'ok' | 'meh' | 'miss' | 'break';
+
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
   tokens: SetTokens,
   index: number,
   spec: {
-    readonly id: string;
+    readonly id: CountId;
     readonly label: string;
     readonly value: string;
     readonly colour: string;
@@ -39,13 +48,23 @@ function countCell(
   // The name keeps what it needs and the number the rest of the cell, so that each is shrunk by
   // about the same share when a count has more digits than the cell has room for.
   const labelRoom = Math.ceil(label * spec.labelEm);
-  return {
+  const cell: StyleNode = {
     type: 'group',
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     x: `var(--x0) + ${index} * var(--cellWidth)`,
     width: 'var(--cellWidth)',
     layout: { direction: 'row', gap: COUNT_GAP, align: 'center' },
+  };
+  const { bar } = tokens.hitError;
+  if (bar.kind === 'paper') {
+    return {
+      ...cell,
+      children: paperCountParts(tokens, bar, spec),
+    };
+  }
+  return {
+    ...cell,
     children: [
       // The name and the number share the cell (with the gap between them); both shrink evenly
       // when a count has more digits than the cell has room for, so that it does not cross
@@ -75,15 +94,17 @@ function countCell(
 
 /** A thin line between two cells of the count row; `width` is 2 before the neutral count. */
 function divider(tokens: SetTokens, index: number, width: number, visible?: string): StyleNode {
+  const { bar, countY } = tokens.hitError;
+  const rule = bar.kind === 'paper' ? bar.count.rule : null;
   return {
     type: 'rect',
     id: `divider-${index}`,
     ...(visible === undefined ? {} : { visible }),
     x: `var(--x0) + ${index} * var(--cellWidth) - ${width / 2}`,
-    y: tokens.hitError.countY - 7,
-    width,
-    height: 14,
-    fill: tokens.palette.divider,
+    y: rule === null ? countY - 7 : rule.y,
+    width: rule === null ? width : 1,
+    height: rule === null ? 14 : rule.height,
+    fill: rule === null ? tokens.palette.divider : rule.colour,
   };
 }
 
@@ -99,6 +120,25 @@ function unstableRateRow(
   align: 'start' | 'center',
 ): StyleNode {
   const { label, secondary } = tokens.ramp;
+  const { bar } = tokens.hitError;
+  const children =
+    bar.kind === 'paper'
+      ? paperUrParts(tokens, bar, id, align === 'center' ? bar.ur.free : bar.ur.panel)
+      : [
+          setLabel(tokens, {
+            id: `${id}-label`,
+            text: 'UR',
+            y: y + baselineDrop(secondary, label),
+          }),
+          setText(tokens, {
+            id: `${id}-value`,
+            text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",
+            y,
+            size: secondary,
+            weight: tokens.numberWeight,
+            tabular: true,
+          }),
+        ];
   return {
     type: 'group',
     id,
@@ -106,17 +146,7 @@ function unstableRateRow(
     x,
     width: align === 'center' ? 'var(--bw)' : 'box.width',
     layout: { direction: 'row', gap: 8, align },
-    children: [
-      setLabel(tokens, { id: `${id}-label`, text: 'UR', y: y + baselineDrop(secondary, label) }),
-      setText(tokens, {
-        id: `${id}-value`,
-        text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",
-        y,
-        size: secondary,
-        weight: tokens.numberWeight,
-        tabular: true,
-      }),
-    ],
+    children,
   };
 }
 
@@ -244,9 +274,10 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
   const half = 'var(--half)';
   const barX = (share: string): string => `var(--x0) + ${half} * (1 + ${share})`;
   const paper = tokens.hitError.bar.kind === 'paper' ? tokens.hitError.bar : null;
+  const meanAt = barX(windowShare('(hitError.average ?? 0)'));
   const off = paper === null ? 0 : paper.off;
   function knownNode(): StyleNode {
-    const node: StyleNode = {
+    return {
       type: 'group',
       id: 'known',
       visible: READY,
@@ -260,16 +291,20 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
           width: 'box.width',
           height: 'box.height',
           children: [
-            ...panelBacking(tokens, width, height),
+            ...(paper === null
+              ? panelBacking(tokens, width, height)
+              : [paperHitErrorPlate(tokens, paper)]),
             unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
-            setLabel(tokens, {
-              id: 'mean',
-              visible: 'var(--average) and hitError.average != null',
-              text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-              x: width - padding,
-              y: headerY + 1.5,
-              align: 'right',
-            }),
+            paper === null
+              ? setLabel(tokens, {
+                  id: 'mean',
+                  visible: 'var(--average) and hitError.average != null',
+                  text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
+                  x: width - padding,
+                  y: headerY + 1.5,
+                  align: 'right',
+                })
+              : paperMean(tokens, paper),
           ],
         },
         {
@@ -288,20 +323,25 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             y: 'var(--barY) - 2',
             width: 2,
             height: 'var(--barHeight) + 4',
-            fill: tokens.palette.mark,
+            fill: paper === null ? tokens.palette.mark : 'theme.text',
             opacity: '1 - item.fade',
           },
         },
-        {
-          type: 'rect',
-          id: 'mean-tick',
-          visible: 'var(--average) and hitError.average != null',
-          x: `${barX(windowShare('(hitError.average ?? 0)'))} - 1.5`,
-          y: 'var(--barY) - 4',
-          width: 3,
-          height: 'var(--barHeight) + 8',
-          fill: tokens.palette.mean,
-        },
+        paper === null
+          ? {
+              type: 'rect',
+              id: 'mean-tick',
+              visible: 'var(--average) and hitError.average != null',
+              x: `${meanAt} - 1.5`,
+              y: 'var(--barY) - 4',
+              width: 3,
+              height: 'var(--barHeight) + 8',
+              fill: tokens.palette.mean,
+            }
+          : paperMeanTick(paper, {
+              visible: 'var(--average) and hitError.average != null',
+              at: meanAt,
+            }),
         {
           type: 'group',
           id: 'counts',
@@ -343,8 +383,6 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
         },
       ],
     };
-    if (paper !== null) paperHitError(tokens, paper, node);
-    return node;
   }
 
   return setManifest(tokens, 'hitError', {

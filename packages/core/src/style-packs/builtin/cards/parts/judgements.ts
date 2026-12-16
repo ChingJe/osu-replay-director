@@ -114,13 +114,38 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
         count(cell - 20, 32, 36, inkOn(KIND_COLOUR), cell - 20 - 6),
       ];
       break;
-    case 'tile':
+    case 'tile': {
+      const { paper } = context.tokens;
+      // On paper the tile has the second ink beside it and the name on a plate of its colour.
       children = [
+        ...(paper === undefined
+          ? []
+          : [
+              {
+                type: 'rect',
+                id: `${spec.id}-ink`,
+                x: paper.results.counts.off,
+                y: paper.results.counts.off,
+                width: cell,
+                height,
+                fill: paper.secondInk,
+              } satisfies StyleNode,
+            ]),
         { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
-        name(12, 6, 18, KIND_COLOUR),
+        paper === undefined
+          ? name(12, 6, 18, KIND_COLOUR)
+          : {
+              ...name(12, 6, 18, 'theme.text'),
+              plate: {
+                fill: KIND_COLOUR,
+                radius: 0,
+                padding: [paper.results.counts.namePadding, 0],
+              },
+            },
         count(cell - 12, 32, 36, 'theme.text', cell - 12 - 6),
       ];
       break;
+    }
     case 'rules':
       children = [
         {

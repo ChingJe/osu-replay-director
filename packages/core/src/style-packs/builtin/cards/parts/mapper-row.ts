@@ -25,6 +25,8 @@ export interface MapperRowSpec {
   readonly width: number;
   /** The widest the mapper's name is given, px. */
   readonly nameMost: number;
+  /** The row stands on the picture: a look on paper writes "mapped by" and the name in its inks for text on video. */
+  readonly onPicture?: boolean;
 }
 
 /** The width given to the name: its characters at their widest, up to the most. */
@@ -76,6 +78,7 @@ export function mapperRow(context: PartContext, spec: MapperRowSpec): StyleNode 
         visible: present('beatmap.creator.text'),
         text: 'mapped by',
         colour: 'theme.muted',
+        ...(spec.onPicture === true ? { onPicture: 'muted' as const } : {}),
       }),
       cardText(context, {
         ...text,
@@ -83,6 +86,7 @@ export function mapperRow(context: PartContext, spec: MapperRowSpec): StyleNode 
         visible: present('beatmap.creator.text'),
         text: '{beatmap.creator.text}',
         colour: 'theme.text',
+        ...(spec.onPicture === true ? { onPicture: 'ink' as const } : {}),
         evenFit: nameRoom(context, spec),
       }),
     ],
