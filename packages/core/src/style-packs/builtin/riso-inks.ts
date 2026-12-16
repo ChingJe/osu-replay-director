@@ -13,6 +13,8 @@ export const RISO_INKS = Object.freeze({
   /** Text drawn straight on the picture, and its quieter form. */
   onVideo: '#f1e9da',
   onVideoMuted: '#cdbfaa',
+  /** The flat paper of the plates that carry no second ink, and of the bars that are spent. */
+  flat: '#d3c8b2',
   /** A miss printed on the picture. */
   miss: '#ff5a4f',
 });
