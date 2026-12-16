@@ -117,18 +117,30 @@ function playerCard(paper: CardPaper, tree: Tree): void {
 function beatmapCard(paper: CardPaper, tree: Tree): void {
   const ink = paper.secondInk;
   find(tree, 'banner-tint').fill = 'alpha(#0f2236, 0.74)';
-  before(tree, 'banner-box', {
+  // The banner is as high as its header, so the frame is as high as the banner: each of the two
+  // rectangles is drawn in two pieces, one as high as the banner and a tail under it.
+  const frame = (id: string, offset: number, fill: string): StyleNode[] => [
+    rect(id, { x: offset, y: offset, width: 1340, height: '100%', fill }),
+    {
+      type: 'group',
+      id: `${id}-tail`,
+      x: 0,
+      y: '100%',
+      width: 0,
+      height: 0,
+      children: [rect(`${id}-tail-rect`, { x: offset, y: offset, width: 1340, height: 20, fill })],
+    },
+  ];
+  (find(tree, 'banner-box').children as StyleNode[]).unshift({
     type: 'group',
     id: 'banner-frame',
+    x: 0,
+    y: 0,
+    width: '100%',
+    height: '100%',
     children: [
-      rect('banner-frame-ink', { x: -4, y: -4, width: 1340, height: 226, fill: ink }),
-      rect('banner-frame-paper', {
-        x: -10,
-        y: -10,
-        width: 1340,
-        height: 226,
-        fill: 'theme.surfaceSolid',
-      }),
+      ...frame('banner-frame-ink', -4, ink),
+      ...frame('banner-frame-paper', -10, 'theme.surfaceSolid'),
     ],
   });
   const thumbBase = find(tree, 'thumb-base');
