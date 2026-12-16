@@ -328,9 +328,9 @@ describe('the picture --style-preview writes', () => {
       'ordinary',
       'long-names',
     ]);
-    // 13 elements, 3 cards and the thumbnail.
-    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(13);
-    expect(compared.size).toBeGreaterThanOrEqual(13 + 3 + 1);
+    // The 12 elements of the layout preset, 3 cards and the thumbnail.
+    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(12);
+    expect(compared.size).toBeGreaterThanOrEqual(12 + 3 + 1);
     await wholeLikeTheStudio(check, pictures);
   }, 900_000);
 });
