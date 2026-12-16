@@ -693,12 +693,45 @@ describe('choosing a style of a built-in look', () => {
 });
 
 describe('two elements in the Riso look', () => {
+  const hitErrors = async (): Promise<{ id: string; options: unknown }[]> =>
+    (await savedTimeline(page)).video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'element' && clip.type === 'hitError') as never;
+  const trackIds = async (): Promise<string[]> =>
+    (await savedTimeline(page)).video.map((track) => track.id);
+  let known = new Set<string>();
+  let knownTracks = new Set<string>();
+
+  beforeAll(async () => {
+    known = new Set((await hitErrors()).map((clip) => clip.id));
+    knownTracks = new Set(await trackIds());
+  });
+
+  // Puts the project back by value, so that a test that fails half way leaves nothing behind: the
+  // hit error elements it added are removed (with their tracks when the tracks are new) and the
+  // fold is closed.
+  afterAll(async () => {
+    const timeline = await savedTimeline(page);
+    const added = timeline.video.flatMap((track) =>
+      track.clips
+        .filter(
+          (clip) => clip.kind === 'element' && clip.type === 'hitError' && !known.has(clip.id),
+        )
+        .map((clip) => ({
+          clip: clip.id,
+          track: track.id,
+        })),
+    );
+    for (const track of new Set(added.map((one) => one.track))) {
+      if (!knownTracks.has(track)) await applyToStudio({ op: 'removeTrack', track });
+    }
+    const left = added.filter((one) => knownTracks.has(one.track)).map((one) => one.clip);
+    if (left.length > 0) await applyToStudio({ op: 'delete', clips: left, alone: false });
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
   it('stay apart: a style option set on one in the inspector is not set on the other', async () => {
-    const hitErrors = async (): Promise<{ id: string; options: unknown }[]> =>
-      (await savedTimeline(page)).video
-        .flatMap((track) => track.clips)
-        .filter((clip) => clip.kind === 'element' && clip.type === 'hitError') as never;
-    const known = new Set((await hitErrors()).map((clip) => clip.id));
     await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
     await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
     const [first, second] = (await hitErrors()).filter((clip) => !known.has(clip.id));
@@ -709,9 +742,9 @@ describe('two elements in the Riso look', () => {
       styleId: 'builtin:hitError.riso',
     });
     const before = (await hitErrors()).find((clip) => clip.id === second!.id);
-    // The element's track may be in a collapsed group: clicking the clip opens it first.
+    // The new element's track may be in a collapsed group; clickClip expands the groups until the
+    // clip is on the timeline, then selects it and waits for its inspector.
     await clickClip(page, first!.id);
-    await selectClipAndShow(page, `[data-clip="${first!.id}"]`);
     const panel = `${INSPECTOR} [data-prop="option:panel"] [role="switch"]`;
     await page.waitForSelector(panel);
     expect(await page.getAttribute(panel, 'aria-checked')).toBe('true');
@@ -721,13 +754,30 @@ describe('two elements in the Riso look', () => {
     expect(after.find((clip) => clip.id === first!.id)!.options).toMatchObject({ panel: false });
     expect(after.find((clip) => clip.id === second!.id)).toEqual(before);
     expect(after.find((clip) => clip.id === second!.id)!.options).toMatchObject({ panel: true });
-    // The elements are left as they were found.
-    for (let step = 0; step < 4; step += 1) await undo(page);
-    expect((await hitErrors()).map((clip) => clip.id)).toEqual([...known]);
   });
 });
 
 describe('two cards in the Riso look', () => {
+  const cards = ['player-card', 'beatmap-card'];
+  const found: Record<string, string> = {};
+
+  beforeAll(async () => {
+    for (const clip of (await savedTimeline(page)).video.flatMap((track) => track.clips)) {
+      if (cards.includes(clip.id) && clip.kind === 'scene') found[clip.id] = clip.styleId;
+    }
+  });
+
+  // Puts the cards back by value (the style they had and the Classic theme) and folds the section,
+  // so that a test that fails half way leaves nothing behind.
+  afterAll(async () => {
+    for (const id of cards) {
+      await applyToStudio({ op: 'setLook', clips: [id], styleId: found[id]! });
+    }
+    await applyToStudio({ op: 'setThemeBase', clips: cards, base: 'classic' });
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
   it('stay apart: the style and the colours of one are not those of the other', async () => {
     const clipOf = async (id: string): Promise<unknown> =>
       (await savedTimeline(page)).video
@@ -742,8 +792,7 @@ describe('two cards in the Riso look', () => {
       );
       await waitForInspector(page);
     };
-    const before = await savedThemes(page);
-    // Earlier tests may have left an accent on the cards: start from unedited themes.
+    // The test starts from unedited themes.
     await applyToStudio({
       op: 'setThemeBase',
       clips: ['player-card', 'beatmap-card'],
@@ -765,14 +814,6 @@ describe('two cards in the Riso look', () => {
     expect(await clipOf('beatmap-card')).toEqual(beatmap);
     expect(await clipOf('results')).toEqual(results);
     expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
-    // The cards are left as they were found.
-    await undo(page);
-    await undo(page);
-    await undo(page);
-    await undo(page);
-    expect(await savedThemes(page)).toEqual(before);
-    // The fold is left as it was found: folded.
-    await setThemeOpen(page, false);
   });
 });
 
@@ -791,7 +832,7 @@ describe('the section in an inspector 248 and 320 px wide', () => {
   afterAll(async () => {
     await applyToStudio({
       op: 'setThemeBase',
-      clips: ['results', 'beatmap-card'],
+      clips: ['results', 'player-card', 'beatmap-card'],
       base: 'classic',
     });
     await selectClipAndShow(page, '[data-clip="results"]');
