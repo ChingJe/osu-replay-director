@@ -1,5 +1,5 @@
 /**
- * The text boxes of the four thumbnails with every font of the theme in each of its three roles,
+ * The text boxes of the five thumbnails with every font of the theme in each of its three roles,
  * measured with the real widths of the shipped fonts (`test-support/font-measurer.ts`): for each
  * set, each role (`display`, `body`, `numbers`) in each of the five fonts with the other roles as
  * the set's own theme has them, and the three roles in one font. The thumbnails read the fonts of

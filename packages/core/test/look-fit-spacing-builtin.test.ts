@@ -27,6 +27,7 @@ import {
 import { readsThemeSpacing, spacedStandalonePacks } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEME_IDS } from '../src/theme/theme.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
@@ -34,9 +35,36 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => fittingNodes(manifest.root).length > 0,
 );
 
+/** How many packs of each look (and standalone ones) write a fitSpacing, and how many packs of the sets read the theme's letter spacing. */
+const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
+  arc: 3,
+  block: 5,
+  hairline: 6,
+  arcade: 4,
+  riso: 5,
+  standalone: 7,
+};
+const SETS_BY_LOOK: Record<LookId, number> = {
+  arc: 4,
+  block: 6,
+  hairline: 10,
+  arcade: 3,
+  riso: 7,
+};
+
+/** `counts` of the packs `ids`, by the look each belongs to (`standalone` for none). */
+function perLook(ids: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const id of ids) {
+    const look = lookOfPack(id) ?? 'standalone';
+    counts[look] = (counts[look] ?? 0) + 1;
+  }
+  return counts;
+}
+
 describe('the letter spacing the built-in styles were made for', () => {
-  it('is written by 25 styles, all of which read the theme and have a spacing to be made for', () => {
-    expect(FITTING).toHaveLength(25);
+  it('is written by the styles of each look, all of which read the theme and have a spacing to be made for', () => {
+    expect(perLook(FITTING.map((manifest) => manifest.id))).toEqual(FITTING_BY_LOOK);
     for (const manifest of FITTING) {
       expect(readsThemeSpacing(manifest), manifest.id).toBe(true);
       expect(designSpacingOf(manifest.id), manifest.id).not.toBeNull();
@@ -74,7 +102,7 @@ describe('the letter spacing the built-in styles were made for', () => {
 });
 
 describe('the styles looked at with the letters spaced wide', () => {
-  it('are the ones that read the theme letter spacing: the cards, 21 packs of the sets and 13 standalone styles', () => {
+  it('are the ones that read the theme letter spacing: the cards, the packs of the sets and 13 standalone styles', () => {
     const ids = [...SPACING_READERS];
     const standalone = spacedStandalonePacks().map(({ manifest }) => manifest.id);
     expect(standalone.sort()).toEqual([
@@ -98,7 +126,7 @@ describe('the styles looked at with the letters spaced wide', () => {
     const sets = ids.filter(
       (id) => lookOfPack(id) !== null && !/^builtin:(playerCard|beatmapCard|results)\./.test(id),
     );
-    expect(sets).toHaveLength(23);
+    expect(perLook(sets)).toEqual(SETS_BY_LOOK);
   });
 
   it('include a style that reads it, whoever writes it', () => {

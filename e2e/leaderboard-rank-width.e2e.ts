@@ -148,10 +148,10 @@ afterAll(async () => {
 describe('the rank of a built-in leaderboard', () => {
   it('has a node for each style in each list, with values this check can read', () => {
     const texts = rankTexts();
-    // Seven styles have a text for the rank (the cards write it in the line under the name), one
+    // Eight styles have a text for the rank (the cards write it in the line under the name), one
     // in the fixed rows and one in the window of each.
-    expect(new Set(texts.map((text) => text.style)).size).toBe(7);
-    expect(texts).toHaveLength(14);
+    expect(new Set(texts.map((text) => text.style)).size).toBe(8);
+    expect(texts).toHaveLength(16);
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
       expect(Number.isFinite(text.maxWidth), `${text.style} ${text.node}`).toBe(true);
@@ -248,6 +248,6 @@ describe('the rank of a built-in leaderboard', () => {
       lines.push(`${text.style} (room ${text.maxWidth}): ${row.join(', ')}`);
     }
     console.info(`widest two-digit ranks\n${lines.join('\n')}`);
-    expect(lines).toHaveLength(7);
+    expect(lines).toHaveLength(8);
   });
 });

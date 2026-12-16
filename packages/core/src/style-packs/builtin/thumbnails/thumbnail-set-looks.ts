@@ -8,6 +8,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import { RISO_INKS } from '../riso-inks.ts';
 
 /** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
 const TEXT = 'theme.text';
@@ -107,12 +108,14 @@ export interface SetLook {
   readonly pill: LookPlate & { readonly ink: string };
   /**
    * The grade's colour, its block (Block) and, for a grade of two letters written on the picture,
-   * the size it is drawn at (null: the size of one letter, shrunk to the room the pair has).
+   * the size it is drawn at (null: the size of one letter, shrunk to the room the pair has) and
+   * the room it has (left out: the column beside the accuracy).
    */
   readonly grade: {
     readonly colour: string;
     readonly block: GradeBlock | null;
     readonly pairSize: number | null;
+    readonly pairWidth?: number;
   };
   /** Corner of the player's picture (a half of its size is a circle) and its ring. */
   readonly avatar: { readonly radius: number; readonly ring: LookBorder | null };
@@ -136,6 +139,21 @@ export interface SetLook {
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
   readonly captionAccentPlain: boolean;
+  /** The look prints on paper (`paper-print.ts`); the other looks leave this out. */
+  readonly paper?: ThumbnailPaper;
+}
+
+/**
+ * The inks of a thumbnail on paper: the second ink slipped beside every plate and under the grade,
+ * and the ink of text drawn straight on the picture (`onVideo`, and `muted` for the quieter
+ * result words) with the second ink's shadow beside it.
+ */
+export interface ThumbnailPaper {
+  readonly secondInk: string;
+  readonly onVideo: string;
+  readonly muted: string;
+  readonly miss: string;
+  readonly shadow: LookShadow;
 }
 
 const PLATE_NONE: LookPlate = { fill: null, border: null, radius: 0, lean: 0 };
@@ -318,10 +336,29 @@ const ARCADE_LOOK: SetLook = {
   captionAccentPlain: false,
 };
 
+/** Riso: Arc's layout printed on paper, with the second ink beside the plates (`paper-print.ts`). */
+const RISO_LOOK: SetLook = {
+  ...ARC_LOOK,
+  id: 'riso',
+  name: 'Riso',
+  description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
+  // The second ink of the grade is 12 px right of it, so the pair is held 12 px short of the
+  // accuracy's column and drawn from a smaller size, which keeps it from being squeezed.
+  grade: { ...ARC_LOOK.grade, pairSize: 280, pairWidth: 214 },
+  paper: {
+    secondInk: RISO_INKS.secondInk,
+    onVideo: RISO_INKS.onVideo,
+    muted: RISO_INKS.onVideoMuted,
+    miss: RISO_INKS.miss,
+    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  },
+};
+
 /** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */
 export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   arc: ARC_LOOK,
   block: BLOCK_LOOK,
   hairline: HAIRLINE_LOOK,
   arcade: ARCADE_LOOK,
+  riso: RISO_LOOK,
 };

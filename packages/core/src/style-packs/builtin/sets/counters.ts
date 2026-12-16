@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { paperPlate } from './paper.ts';
 import {
   PP_GLIDE,
   baselineDrop,
@@ -10,7 +11,8 @@ import {
   setText,
   slantedPlate,
 } from './tokens.ts';
-import type { Backing, BreakBurst, SetTokens } from './token-types.ts';
+import type { Backing } from './backing-token-types.ts';
+import type { BreakBurst, SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {
@@ -43,33 +45,40 @@ function counterRoot(
   },
 ): StyleNode[] {
   const { slant, backing } = tokens;
-  const rule = backing.kind === 'plate' ? backing.rule : backing.thickness;
-  const middle = rule + (spec.height - rule) / 2;
+  // A plate of paper leaves room for the second ink beside it; the numbers stand on the plate.
+  const off = backing.kind === 'paper' ? backing.off : 0;
+  const width = spec.width - off;
+  const height = spec.height - off;
+  const rule =
+    backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
+  const middle = rule + (height - rule) / 2;
   // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
   // whole backing and runs the width of the box.
   const under: StyleNode[] =
-    backing.kind === 'plate'
-      ? [
-          {
-            ...slantedPlate(tokens, {
-              id: 'plate',
-              side: spec.side,
-              width: spec.width,
-              height: spec.height,
-              fill: 'theme.surface',
-            }),
-            ...spec.plate,
-          },
-          {
-            type: 'rect',
-            id: 'rule',
-            x: spec.side === 'left' ? slant : 0,
-            width: spec.width - slant,
-            height: rule,
-            fill: 'theme.accent',
-          },
-        ]
-      : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+    backing.kind === 'paper'
+      ? [{ ...paperPlate(tokens, 'plate', { width, height, off }), ...spec.plate }]
+      : backing.kind === 'plate'
+        ? [
+            {
+              ...slantedPlate(tokens, {
+                id: 'plate',
+                side: spec.side,
+                width: spec.width,
+                height: spec.height,
+                fill: 'theme.surface',
+              }),
+              ...spec.plate,
+            },
+            {
+              type: 'rect',
+              id: 'rule',
+              x: spec.side === 'left' ? slant : 0,
+              width: spec.width - slant,
+              height: rule,
+              fill: 'theme.accent',
+            },
+          ]
+        : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
   return [
     {
       type: 'group',
@@ -82,7 +91,7 @@ function counterRoot(
         {
           type: 'group',
           id: 'numbers',
-          width: spec.width,
+          width,
           layout: { direction: 'row', align: 'center' },
           ...spec.numbers,
           children: [
@@ -100,12 +109,12 @@ function counterRoot(
 
 /** Where a module stands, as a description says it: on its plate, or under its rule. */
 function placed(backing: Backing): string {
-  return backing.kind === 'plate' ? `on ${backing.noun}` : `under ${backing.noun}`;
+  return backing.kind === 'rule' ? `under ${backing.noun}` : `on ${backing.noun}`;
 }
 
 /** The same, after "from here". */
 function placedFromHere(backing: Backing): string {
-  return backing.kind === 'plate' ? `on ${backing.noun}` : `on, under ${backing.noun}`;
+  return backing.kind === 'rule' ? `on, under ${backing.noun}` : `on ${backing.noun}`;
 }
 
 /** What the combo says after its number: the highest combo and the unit, or the unit alone. */
@@ -114,6 +123,13 @@ function comboRest(tokens: SetTokens): string {
   // The mark that is in the accent after the highest combo is a text of its own after this one.
   if (markPlace === 'accent-end') return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
   return `{var(--max) ? ' / ' + thousands(combo.max ?? 0) + '${comboMark}' : '${comboMark}'}`;
+}
+
+/** What the pp says after its number: the full combo pp and the unit, or the unit alone (the unit is a text of its own when it is in the accent). */
+function ppRest(tokens: SetTokens): string {
+  const { pp } = tokens.units;
+  const unit = tokens.counters.ppUnit === 'accent' ? '' : pp;
+  return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
 /** How a combo break flashes: the number goes red, or the plate does; both settle back. */
@@ -296,13 +312,27 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
       }),
       secondary: setText(tokens, {
         id: 'rest',
-        text: `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${tokens.units.pp}' : '${tokens.units.pp}'}`,
+        text: ppRest(tokens),
         y: 0,
         size: tokens.ramp.secondary,
         weight: tokens.numberWeight,
         colour: inkMuted(tokens),
         tabular: true,
       }),
+      ...(tokens.counters.ppUnit === 'accent'
+        ? {
+            after: [
+              setText(tokens, {
+                id: 'mark',
+                text: tokens.units.pp,
+                y: 0,
+                size: tokens.ramp.secondary,
+                weight: tokens.numberWeight,
+                colour: 'theme.accent',
+              }),
+            ],
+          }
+        : {}),
     }),
   });
 }

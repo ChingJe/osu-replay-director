@@ -1,9 +1,12 @@
 /**
- * The text box problems of the four thumbnails the font matrix (`thumbnail-font-matrix.test.ts`)
+ * The text box problems of the five thumbnails the font matrix (`thumbnail-font-matrix.test.ts`)
  * finds, as `set | tier | rule | text | other text`, measured with the real widths of the shipped
  * fonts. They are listed, not fixed: a person can put any of the five fonts on any role, and the
  * layouts of the sets are drawn for their own fonts. Fixing one deletes its line, and a line that
  * is not found any more fails the check.
+ *
+ * Riso prints the grade twice, the second ink a few pixels below and right of the letter, so the
+ * `grade-ink` rows are the copy of the letter that overlaps the letter and what the letter touches.
  *
  * `KNOWN`: in at least one combination of fonts (any role in any font). `OWN_KNOWN`: with the
  * fonts of the set's own theme, which the measurers with no fonts of the other look checks also see
@@ -40,6 +43,21 @@ export const KNOWN: readonly string[] = [
   'hairline | extreme | same-row | grade | caption-plain',
   'hairline | extreme | squashed | title | ',
   'hairline | ordinary | same-row | combo-text | grade',
+  'riso | extreme | same-row | combo-text | grade',
+  'riso | extreme | same-row | combo-text | grade-ink',
+  'riso | extreme | same-row | grade | acc',
+  'riso | extreme | same-row | grade | caption-accent',
+  'riso | extreme | same-row | grade | caption-plain',
+  'riso | extreme | same-row | grade-ink | acc',
+  'riso | extreme | same-row | grade-ink | caption-accent',
+  'riso | extreme | same-row | grade-ink | caption-plain',
+  'riso | extreme | same-row | grade-ink | grade',
+  'riso | extreme | squashed | title | ',
+  'riso | extreme | stacked | grade-ink | caption-accent',
+  'riso | extreme | stacked | grade-ink | caption-plain',
+  'riso | ordinary | same-row | combo-text | grade',
+  'riso | ordinary | same-row | combo-text | grade-ink',
+  'riso | ordinary | same-row | grade-ink | grade',
 ];
 
 /** See `KNOWN`. */
@@ -49,4 +67,7 @@ export const OWN_KNOWN: readonly string[] = [
   'block | extreme | squashed | title | ',
   'block | ordinary | squashed | title | ',
   'hairline | extreme | squashed | title | ',
+  'riso | extreme | same-row | grade-ink | grade',
+  'riso | extreme | squashed | title | ',
+  'riso | ordinary | same-row | grade-ink | grade',
 ];

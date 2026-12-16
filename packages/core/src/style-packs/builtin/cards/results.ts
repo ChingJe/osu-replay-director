@@ -9,6 +9,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
+import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
@@ -709,15 +710,16 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 7000,
     centred: false,
-    nodes: (context) => [
-      title(context),
-      difficulty(context, tokens),
-      playerRow(context, tokens),
-      leftWithScores(context),
-      bestScores(context),
-      leftWithGraph(context),
-      ...gradeBlock(context),
-      rightColumn(context),
-    ],
+    nodes: (context) =>
+      onPaperIfAsked(tokens, 'results', [
+        title(context),
+        difficulty(context, tokens),
+        playerRow(context, tokens),
+        leftWithScores(context),
+        bestScores(context),
+        leftWithGraph(context),
+        ...gradeBlock(context),
+        rightColumn(context),
+      ]),
   });
 }

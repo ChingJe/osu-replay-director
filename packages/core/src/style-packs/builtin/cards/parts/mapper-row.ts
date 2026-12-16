@@ -13,7 +13,7 @@ import type { PartContext } from './common.ts';
 
 /** The width of a glyph of a name as a share of its size, at most. */
 const NAME_GLYPH = 0.62;
-/** "mapped by" is nine characters of that width, and the text's shadow adds a few px. */
+/** "mapped by" is nine characters of that width, and the text's shadow adds a few px (at least this many). */
 const MAPPED_BY_CHARS = 9;
 const SHADOW_ROOM = 3;
 const GAP = 10;
@@ -35,7 +35,12 @@ function nameRoom(context: PartContext, spec: MapperRowSpec): string {
 
 /** The width given to the version: what is left of the row after "mapped by" and the name. */
 function versionRoom(context: PartContext, spec: MapperRowSpec): string {
-  const mappedBy = Math.ceil(MAPPED_BY_CHARS * NAME_GLYPH * spec.size) + SHADOW_ROOM;
+  const offset = context.tokens.paper?.shadow;
+  const shadow = Math.max(
+    SHADOW_ROOM,
+    offset === undefined ? 0 : Math.ceil(Math.hypot(offset.x, offset.y)),
+  );
+  const mappedBy = Math.ceil(MAPPED_BY_CHARS * NAME_GLYPH * spec.size) + shadow;
   return context.tests.use(`${spec.width - mappedBy - 2 * GAP} - ${nameRoom(context, spec)}`);
 }
 

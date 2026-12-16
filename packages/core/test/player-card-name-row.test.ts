@@ -47,7 +47,10 @@ const left = (frame: FrameNode[], id: string): number => {
 const right = (frame: FrameNode[], id: string): number =>
   left(frame, id) + text(frame, id).textWidth;
 
-/** What the player card drew before the name and the rank shared a share, by look and rank, for the name Mochimochi. */
+/**
+ * What the player card drew before the name and the rank shared a share, by look and rank, for
+ * the name Mochimochi; a look made after that has no entry.
+ */
 const BEFORE: Record<
   string,
   Record<number, { shrink: number; countryX: number; nameY: number; rankY: number }>
@@ -113,7 +116,7 @@ describe('the name and the rank of the player card', () => {
       // The same frames as the player card had before the name and the rank shared a share
       // (drawn with the fixed-width measurer; the values are those of that version).
       if (measurerName === 'fixed-width') {
-        for (const [rank, before] of Object.entries(BEFORE[tokens.id]!)) {
+        for (const [rank, before] of Object.entries(BEFORE[tokens.id] ?? {})) {
           it(`${where}: a rank of ${rank} and the name Mochimochi are where and as large as before`, () => {
             const frame = draw(index, playerData(ONLINE, 'Mochimochi', Number(rank)), measurer);
             const name = text(frame, 'name');

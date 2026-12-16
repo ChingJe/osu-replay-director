@@ -263,6 +263,30 @@ export const ARCADE_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Riso set of styles: paper plates in solid cream, black ink, a pink accent
+ * with a second ink (blue) slipped beside it, Outfit for labels and names and Nunito for the
+ * numbers, labels in spaced capitals, no rounding and no theme shadows.
+ */
+export const RISO_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'riso',
+  accent: '#ff3d8b',
+  colours: Object.freeze({
+    text: '#1d1b18',
+    muted: '#6f685e',
+    surface: '#eee5d3',
+    surfaceAlpha: 1,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: SET_JUDGEMENT,
+  }),
+  fonts: Object.freeze({ display: 'nunito', body: 'outfit', numbers: 'nunito' }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.14, uppercaseLabels: true }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The ids of the built-in themes, in the order a list of them is shown. */
 export const BUILTIN_THEME_IDS = ['classic', 'director', ...LOOK_IDS] as const;
 export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
@@ -281,6 +305,7 @@ export const BUILTIN_THEMES: Readonly<Record<BuiltinThemeId, Readonly<ComponentT
     block: BLOCK_THEME,
     hairline: HAIRLINE_THEME,
     arcade: ARCADE_THEME,
+    riso: RISO_THEME,
   });
 
 /** What the built-in themes are called, English, as a list of them shows. */
@@ -291,6 +316,7 @@ export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Obj
   block: 'Block',
   hairline: 'Hairline',
   arcade: 'Arcade',
+  riso: 'Riso',
 });
 
 /** Whether `id` is the id of a built-in theme. */

@@ -47,7 +47,7 @@ const eachLook = (
 const PLACES: readonly Place[] = [
   {
     name: 'the two labels of the top plays header of the results card',
-    ids: /^best-(title|this)$/,
+    ids: /^best-(title|this)(-ink)?$/,
     expect: eachLook('results', LOOK_IDS, {
       rule: 'same-row',
       a: 'best-title',
@@ -97,6 +97,30 @@ const PLACES: readonly Place[] = [
     }),
   },
   {
+    name: 'the title and the key of the difficulty chart of the results card on paper',
+    ids: /^(difficulty-title|graph-title|(legend|graph-key)-(aim|speed|reading|flashlight)-name)$/,
+    expect: [
+      {
+        pack: 'builtin:results.riso',
+        rule: 'same-row',
+        a: 'difficulty-title',
+        b: 'legend-aim-name',
+      },
+    ],
+  },
+  {
+    name: 'the title and the legend of the strain graph on paper',
+    ids: /^(title|aim-name|speed-name|reading-name)$/,
+    // Held to a room (`maxWidth`), so nothing runs into anything without `fitSpacing` either.
+    expect: [],
+  },
+  {
+    name: 'the labels of the judgements of the hit error on paper',
+    ids: /^(ok|meh|miss|break)-label$/,
+    // Short labels with room beside them: nothing runs into anything without `fitSpacing` either.
+    expect: [],
+  },
+  {
     name: 'the score, combo, misses, accuracy and mods of a row of the lines leaderboard',
     ids: /^(score|combo|misses|accuracy|mods)(-follow)?$/,
     expect: [
@@ -109,9 +133,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the unit of the speed of a key',
     ids: /^speed-unit-\d$/,
-    // The unit ends before the count (`endBefore`), so nothing runs into anything without its
-    // `fitSpacing` either; the property stays because it keeps the unit drawn as it was at a wide
-    // letter spacing, smaller rather than squeezed in width.
+    // Ends before the count (`endBefore`), so nothing runs into anything without `fitSpacing`.
     expect: [],
   },
   {
@@ -156,9 +178,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the detail of a row of the Showcase cards (with the icons of its mods or without)',
     ids: /^detail(-line)?(-follow)?$/,
-    // The detail ends before the value (`endBefore`), so nothing runs into anything without its
-    // `fitSpacing` either; the property stays because it keeps the detail drawn as it was at a wide
-    // letter spacing (the frame comparison of the Showcase leaderboards holds that).
+    // Ends before the value (`endBefore`), so nothing runs into anything without `fitSpacing`.
     expect: [],
   },
 ];

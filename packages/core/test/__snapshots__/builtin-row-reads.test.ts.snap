@@ -133,6 +133,26 @@ builtin:hitError.arcade
 builtin:pp.arcade
 builtin:mods.arcade
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:health.riso
+builtin:playerInfo.riso
+builtin:stars.riso
+builtin:bpm.riso
+builtin:score.riso
+builtin:accuracy.riso
+builtin:strainGraph.riso
+  strains: item.aim item.reading item.speed
+builtin:leaderboard.riso
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:keys.riso
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:combo.riso
+builtin:hitError.riso
+  hitError.marks: item.fade item.offset
+builtin:pp.riso
+builtin:mods.riso
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
@@ -157,6 +177,12 @@ builtin:playerCard.arcade
   player.monthlyPlays: item.count item.month item.y
   player.monthlyPlays.ticks: item.label item.y
   player.monthlyPlays.years: item.label item.x
+builtin:playerCard.riso
+  play.modBadges: item.acronym item.icon item.icon.aspect
+  player.badgeImages: item.image
+  player.monthlyPlays: item.count item.month item.y
+  player.monthlyPlays.ticks: item.label item.y
+  player.monthlyPlays.years: item.label item.x
 builtin:beatmapCard.arc
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
@@ -167,6 +193,9 @@ builtin:beatmapCard.hairline
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
 builtin:beatmapCard.arcade
+  beatmap.strainCurve: item.value
+  beatmap.strainCurve.ticks: item.label item.x
+builtin:beatmapCard.riso
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
 builtin:results.arc (reads online.topPlays.mods)
@@ -197,6 +226,13 @@ builtin:results.arcade (reads online.topPlays.mods)
   online.topPlays.mods: item.acronym item.icon item.icon.aspect
   play.judgements: item.kind item.name item.text
   play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.riso (reads online.topPlays.mods)
+  beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value
+  beatmap.strainCurve.ticks: item.label item.x
+  online.topPlays: item.ago item.at item.cover item.grade item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym item.icon item.icon.aspect
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect
@@ -207,6 +243,9 @@ builtin:thumbnail.hairline
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arcade
+  caption.parts: item.accent item.space item.text
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:thumbnail.riso
   caption.parts: item.accent item.space item.text
   play.modList: item.acronym item.icon item.icon.aspect"
 `;

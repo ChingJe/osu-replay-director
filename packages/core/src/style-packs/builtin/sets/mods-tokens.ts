@@ -19,12 +19,16 @@ export interface ModsTokens {
   readonly icons: ModsIcons;
 }
 
-/** A mark on a plate: a colour, rounded corners, or leaning sides (`lean` px each end of a slanted plate). */
+/**
+ * A mark on a plate: a colour, rounded corners, or leaning sides (`lean` px each end of a slanted
+ * plate), and a frame round it when `stroke` is given.
+ */
 export interface ModsPlate {
   readonly kind: 'plate';
   readonly fill: string;
   readonly radius: number;
   readonly lean: number;
+  readonly stroke?: { readonly width: number; readonly colour: string };
 }
 
 /** A mark that is the acronym alone, with a thin rule between two of them. */

@@ -8,7 +8,7 @@
  * fails: fixing a problem deletes its entry, and the list only ever gets shorter. Each has the
  * reason it is let pass. (A few are limits of the checker, and say so.)
  */
-import { allow } from '../../../test-support/look-allowlist.ts';
+import { OVERPRINT, allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
 /** For a long text that is squeezed to fit its box. */
@@ -26,6 +26,22 @@ const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
 
 export const ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:results', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-letter-ink',
+    b: 'grade-letter',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'grade',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
   ...['avatar', 'card'].map((look): Allowed => ({
     pack: `builtin:leaderboard.${look}`,
     rule: 'squashed',
@@ -105,7 +121,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block'], {
+  ...allow('builtin:results', ['arc', 'arcade', 'block', 'riso'], {
     rule: 'outside-pack',
     a: 'score',
     measurers: ['pessimistic'],
@@ -155,7 +171,7 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],
@@ -176,7 +192,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],

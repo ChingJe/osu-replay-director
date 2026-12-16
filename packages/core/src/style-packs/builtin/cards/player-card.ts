@@ -9,6 +9,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
+import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
@@ -666,6 +667,10 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 4500,
     centred: true,
-    nodes: (context) => [onlineNodes(context, tokens), offlineNodes(context, tokens)],
+    nodes: (context) =>
+      onPaperIfAsked(tokens, 'playerCard', [
+        onlineNodes(context, tokens),
+        offlineNodes(context, tokens),
+      ]),
   });
 }

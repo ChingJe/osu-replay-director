@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { paperHitError } from './paper-hit-error.ts';
 import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -224,6 +225,7 @@ function panelBacking(tokens: SetTokens, width: number, height: number): StyleNo
   if (backing.kind === 'rule') {
     return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
   }
+  if (backing.kind === 'paper') return [];
   return [
     { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
     { type: 'rect', id: 'rule', width, height: backing.rule, fill: 'theme.accent' },
@@ -241,6 +243,110 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
   const { padding, headerY, panelBar, freeBar } = tokens.hitError;
   const half = 'var(--half)';
   const barX = (share: string): string => `var(--x0) + ${half} * (1 + ${share})`;
+  const paper = tokens.hitError.bar.kind === 'paper' ? tokens.hitError.bar : null;
+  const off = paper === null ? 0 : paper.off;
+  function knownNode(): StyleNode {
+    const node: StyleNode = {
+      type: 'group',
+      id: 'known',
+      visible: READY,
+      width: 'box.width',
+      height: 'box.height',
+      children: [
+        {
+          type: 'group',
+          id: 'panel',
+          visible: 'var(--panel)',
+          width: 'box.width',
+          height: 'box.height',
+          children: [
+            ...panelBacking(tokens, width, height),
+            unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
+            setLabel(tokens, {
+              id: 'mean',
+              visible: 'var(--average) and hitError.average != null',
+              text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
+              x: width - padding,
+              y: headerY + 1.5,
+              align: 'right',
+            }),
+          ],
+        },
+        {
+          ...unstableRateRow(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
+          visible: 'var(--ur) and not var(--panel)',
+        },
+        ...windowBar(tokens),
+        {
+          type: 'repeat',
+          id: 'marks',
+          each: 'hitError.marks',
+          max: 50,
+          item: {
+            type: 'rect',
+            x: `${barX(windowShare('item.offset'))} - 1`,
+            y: 'var(--barY) - 2',
+            width: 2,
+            height: 'var(--barHeight) + 4',
+            fill: tokens.palette.mark,
+            opacity: '1 - item.fade',
+          },
+        },
+        {
+          type: 'rect',
+          id: 'mean-tick',
+          visible: 'var(--average) and hitError.average != null',
+          x: `${barX(windowShare('(hitError.average ?? 0)'))} - 1.5`,
+          y: 'var(--barY) - 4',
+          width: 3,
+          height: 'var(--barHeight) + 8',
+          fill: tokens.palette.mean,
+        },
+        {
+          type: 'group',
+          id: 'counts',
+          visible: 'var(--counts)',
+          children: [
+            divider(tokens, 1, 1),
+            divider(tokens, 2, 1),
+            divider(tokens, 3, 2, 'var(--sliderBreaks)'),
+            countCell(tokens, 0, {
+              id: 'ok',
+              label: '100',
+              labelEm: 2.1,
+              value: 'count.ok',
+              colour: labelColour(tokens, 'theme.judgement.ok'),
+            }),
+            countCell(tokens, 1, {
+              id: 'meh',
+              label: '50',
+              labelEm: 1.5,
+              value: 'count.meh',
+              colour: labelColour(tokens, 'theme.judgement.meh'),
+            }),
+            countCell(tokens, 2, {
+              id: 'miss',
+              label: 'Miss',
+              labelEm: 2.8,
+              value: 'count.miss',
+              colour: labelColour(tokens, 'theme.judgement.miss'),
+            }),
+            countCell(tokens, 3, {
+              id: 'break',
+              label: 'SB',
+              labelEm: 1.7,
+              value: 'count.sliderBreak',
+              colour: tokens.palette.neutral,
+              visible: 'var(--sliderBreaks)',
+            }),
+          ],
+        },
+      ],
+    };
+    if (paper !== null) paperHitError(tokens, paper, node);
+    return node;
+  }
+
   return setManifest(tokens, 'hitError', {
     description: 'The unstable rate, the hit error bar and the counts of 100s, 50s and misses.',
     ...boxAndPlace('hitError'),
@@ -260,7 +366,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
     vars: {
       // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
       x0: `var(--panel) ? ${padding} : 0`,
-      bw: `var(--panel) ? ${width - 2 * padding} : ${width}`,
+      bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
       half: 'var(--bw) / 2',
       barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
       barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
@@ -268,104 +374,6 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
       cellWidth: 'var(--bw) / var(--cells)',
       ...hitWindowVars('var(--half)'),
     },
-    root: [
-      {
-        type: 'group',
-        id: 'known',
-        visible: READY,
-        width: 'box.width',
-        height: 'box.height',
-        children: [
-          {
-            type: 'group',
-            id: 'panel',
-            visible: 'var(--panel)',
-            width: 'box.width',
-            height: 'box.height',
-            children: [
-              ...panelBacking(tokens, width, height),
-              unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
-              setLabel(tokens, {
-                id: 'mean',
-                visible: 'var(--average) and hitError.average != null',
-                text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-                x: width - padding,
-                y: headerY + 1.5,
-                align: 'right',
-              }),
-            ],
-          },
-          {
-            ...unstableRateRow(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
-            visible: 'var(--ur) and not var(--panel)',
-          },
-          ...windowBar(tokens),
-          {
-            type: 'repeat',
-            id: 'marks',
-            each: 'hitError.marks',
-            max: 50,
-            item: {
-              type: 'rect',
-              x: `${barX(windowShare('item.offset'))} - 1`,
-              y: 'var(--barY) - 2',
-              width: 2,
-              height: 'var(--barHeight) + 4',
-              fill: tokens.palette.mark,
-              opacity: '1 - item.fade',
-            },
-          },
-          {
-            type: 'rect',
-            id: 'mean-tick',
-            visible: 'var(--average) and hitError.average != null',
-            x: `${barX(windowShare('(hitError.average ?? 0)'))} - 1.5`,
-            y: 'var(--barY) - 4',
-            width: 3,
-            height: 'var(--barHeight) + 8',
-            fill: tokens.palette.mean,
-          },
-          {
-            type: 'group',
-            id: 'counts',
-            visible: 'var(--counts)',
-            children: [
-              divider(tokens, 1, 1),
-              divider(tokens, 2, 1),
-              divider(tokens, 3, 2, 'var(--sliderBreaks)'),
-              countCell(tokens, 0, {
-                id: 'ok',
-                label: '100',
-                labelEm: 2.1,
-                value: 'count.ok',
-                colour: labelColour(tokens, 'theme.judgement.ok'),
-              }),
-              countCell(tokens, 1, {
-                id: 'meh',
-                label: '50',
-                labelEm: 1.5,
-                value: 'count.meh',
-                colour: labelColour(tokens, 'theme.judgement.meh'),
-              }),
-              countCell(tokens, 2, {
-                id: 'miss',
-                label: 'Miss',
-                labelEm: 2.8,
-                value: 'count.miss',
-                colour: labelColour(tokens, 'theme.judgement.miss'),
-              }),
-              countCell(tokens, 3, {
-                id: 'break',
-                label: 'SB',
-                labelEm: 1.7,
-                value: 'count.sliderBreak',
-                colour: tokens.palette.neutral,
-                visible: 'var(--sliderBreaks)',
-              }),
-            ],
-          },
-        ],
-      },
-    ],
+    root: [knownNode()],
   });
 }

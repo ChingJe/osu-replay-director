@@ -88,7 +88,7 @@ describe('the items the built-in styles are drawn from', () => {
     expect(used('builtin:results.arc')).toEqual(results);
     // A look with square corners writes 0 and does not read the corners of the theme.
     const square = (list: string[]) => list.filter((item) => item !== 'card.radius');
-    for (const set of ['block', 'hairline', 'arcade']) {
+    for (const set of ['block', 'hairline', 'arcade', 'riso']) {
       expect(used(`builtin:results.${set}`), set).toEqual(square(results));
       expect(used(`builtin:playerCard.${set}`), set).toEqual(square(ARC_CARD));
       expect(used(`builtin:beatmapCard.${set}`), set).toEqual(square(ARC_CARD));
@@ -117,7 +117,7 @@ describe('the items the built-in styles are drawn from', () => {
 
   it('are the accent, the text and surface colours and the three fonts for each built-in thumbnail, and the muted colour for Hairline alone', () => {
     const own = ['accent', 'fonts.body', 'fonts.display', 'fonts.numbers', 'surface', 'text'];
-    for (const set of ['arc', 'block', 'arcade']) {
+    for (const set of ['arc', 'block', 'arcade', 'riso']) {
       expect(used(`builtin:thumbnail.${set}`), set).toEqual(own);
     }
     expect(used('builtin:thumbnail.hairline')).toEqual([...own, 'muted'].sort());

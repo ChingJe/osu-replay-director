@@ -9,6 +9,7 @@ import { ARC_TOKENS } from './arc.ts';
 import { ARCADE_TOKENS } from './arcade.ts';
 import { BLOCK_TOKENS } from './block.ts';
 import { HAIRLINE_TOKENS } from './hairline.ts';
+import { RISO_TOKENS } from './riso.ts';
 import { accuracySet, bpmSet, scoreSet, starsSet } from './top-row.ts';
 import { comboSet, ppSet } from './counters.ts';
 import { healthSet } from './health.ts';
@@ -28,6 +29,7 @@ export const SETS: readonly SetTokens[] = [
   BLOCK_TOKENS,
   HAIRLINE_TOKENS,
   ARCADE_TOKENS,
+  RISO_TOKENS,
 ];
 
 /** The generator of each of the elements of a set. */

@@ -1,6 +1,6 @@
 // End-to-end check of the layout preset new projects start from, on a synthetic map played by
 // Auto (one difficulty for each project made). Settings › Playback lists it in its first row
-// (Default, the seven built-in layout presets and the user's that have tracks) and has the switch
+// (Default, the eight built-in layout presets and the user's that have tracks) and has the switch
 // that follows an applied layout preset in its second, on; a choice made there with no project
 // open starts the next play never opened; with the switch on a click on a layout preset's row in
 // the Layouts tab changes the choice, with it off it does not; saving a layout preset and Revert

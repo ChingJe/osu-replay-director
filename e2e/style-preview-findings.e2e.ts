@@ -29,6 +29,9 @@ import { appEnvironment, appLaunch } from './launch.ts';
 const withoutNumbers = (findings: readonly string[]): string[] =>
   findings.map((finding) => finding.replace(/-?\d+\.\d+/g, '#'));
 
+/** The grade of the play each state draws. */
+const grade = (state: string): string => (state === 'failed' ? 'F' : 'S');
+
 /**
  * What the rule finds in the built-in styles as they are today, kept here as data so that a new
  * one shows and a fixed one is taken off the list. The command lists them all. These stay: a name
@@ -47,7 +50,16 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:playerCard.arc, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1129.3, 304.2] is shrunk to 0.47',
   'builtin:playerCard.hairline, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
+  'builtin:playerCard.riso, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:results.arcade, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
+  ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+    (state) =>
+      `builtin:results.riso, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
+  ),
+  ...['ordinary', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+    (state) =>
+      `builtin:thumbnail.riso, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
+  ),
 ];
 
 /** The same for the built-in looks, by name. */
@@ -65,6 +77,18 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
   ],
   'no-hud': [
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 261.5] to [1129.3, 309.8] is shrunk to 0.53',
+  ],
+  riso: [
+    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
+    ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].flatMap(
+      (state) => [
+        `cards/results, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
+      ],
+    ),
+    ...['ordinary', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+      (state) =>
+        `thumbnail, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
+    ),
   ],
   showcase: [],
   'stable-plus': [

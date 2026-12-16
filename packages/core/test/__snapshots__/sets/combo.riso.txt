@@ -1,0 +1,59 @@
+## normal
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 62,26 0x0 "412" numbers 28 w900 left/middle #1d1b18
+    text#rest 104,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 164,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+
+## low-health
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 62,26 0x0 "412" numbers 28 w900 left/middle #1d1b18
+    text#rest 104,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 164,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+
+## after-break
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 76,26 0x0 "0" numbers 28 w900 left/middle #c45655
+    text#rest 90,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 150,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+
+## kiai-beat
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 62,26 0x0 "412" numbers 28 w900 left/middle #1d1b18
+    text#rest 104,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 164,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+
+## no-api
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 62,26 0x0 "412" numbers 28 w900 left/middle #1d1b18
+    text#rest 104,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 164,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+
+## no-performance
+group#known 0,0 240x56
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-paper 0,0 236x52 fill #eee5d3
+  group#numbers 0,0 236x0
+    text#value 62,26 0x0 "412" numbers 28 w900 left/middle #1d1b18
+    text#rest 104,27.76 0x0 " / 520" numbers 20 w900 left/middle #6f685e
+    text#mark 164,27.76 0x0 "x" numbers 20 w900 left/middle #ff3d8b

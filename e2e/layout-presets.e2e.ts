@@ -226,13 +226,13 @@ describe('layout presets', () => {
     await page.click('[data-layout-preset="builtin:stable-plus"]');
     await page.waitForSelector('[data-layout-preset="builtin:stable-plus"][aria-pressed="true"]');
     // The saved project follows Stable+ (so the check below can fail), and its thumbnail is the
-    // arcade one still.
+    // one of the last set's preset still.
     const afterStablePlus = await savedProjectWhen(
       page,
       (saved) => saved.project.layoutPresetId === 'builtin:stable-plus',
     );
     expect((afterStablePlus.project.thumbnail as { styleId: string }).styleId).toBe(
-      'builtin:thumbnail.arcade',
+      `builtin:thumbnail.${LOOK_IDS[LOOK_IDS.length - 1]}`,
     );
   });
 

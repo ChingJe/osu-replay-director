@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { paperAvatarChildren, paperPlayerNodes } from './paper-player-info.ts';
 import {
   baselineDrop,
   displayFace,
@@ -391,6 +392,8 @@ function ranks(tokens: SetTokens, frame: Frame, centre: number): StyleNode[] {
       return ringRanks(tokens, shape, boxAndPlace('playerInfo').box.width);
     case 'blocks':
       return blockRanks(tokens, shape, frame);
+    case 'paper':
+      return paperPlayerNodes(tokens, shape, boxAndPlace('playerInfo').box.width);
   }
 }
 
@@ -419,7 +422,10 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
     ...displayFace(tokens),
   });
   return setManifest(tokens, 'playerInfo', {
-    description: 'A square profile picture with the name under it and the ranks either side.',
+    description:
+      shape.kind === 'paper'
+        ? 'A profile picture on paper with the name on a paper chip under it and the ranks on chips either side.'
+        : 'A square profile picture with the name under it and the ranks either side.',
     ...boxAndPlace('playerInfo'),
     params: [
       { key: 'avatar', kind: 'boolean', label: 'Profile picture', default: true },
@@ -463,86 +469,91 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             origin: ['50%', '50%'],
             ...(shape.kind === 'ring' ? { scale: pulseScale(shape) } : {}),
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
-            children: [
-              ...(shape.kind !== 'blocks'
-                ? []
+            children:
+              shape.kind === 'paper'
+                ? paperAvatarChildren(tokens, shape)
                 : [
-                    {
-                      type: 'rect',
-                      id: 'frame',
-                      x: -pad,
-                      y: -pad,
-                      width: avatar.side + 2 * pad,
-                      height: avatar.side + 2 * pad,
-                      fill: 'theme.surface',
-                    } satisfies StyleNode,
-                  ]),
-              ...standInPicture({
-                avatar: 'player.avatar',
-                side: avatar.side,
-                radius: avatar.radius,
-                fill: tokens.palette.standIn,
-                pictureId: 'picture',
-                initial: setText(tokens, {
-                  id: 'initial',
-                  text: "{initial(player.name) ?? '?'}",
-                  visible: 'player.avatar == null',
-                  x: avatar.side / 2,
-                  y: avatar.side / 2,
-                  align: 'center',
-                  size: initialSize,
-                  weight: initialWeight,
-                  colour: tokens.palette.standInInk,
-                }),
-              }),
-              ...(shape.kind === 'ring'
-                ? [
-                    {
-                      type: 'ellipse',
-                      id: 'ring',
-                      // The ring is drawn inside its box: the box is its outer edge, around the picture.
-                      x: -shape.ring,
-                      y: -shape.ring,
-                      width: avatar.side + 2 * shape.ring,
-                      height: avatar.side + 2 * shape.ring,
-                      stroke: { width: shape.ring, colour: 'theme.accent' },
-                    } satisfies StyleNode,
-                  ]
-                : []),
-            ],
+                    ...(shape.kind !== 'blocks'
+                      ? []
+                      : [
+                          {
+                            type: 'rect',
+                            id: 'frame',
+                            x: -pad,
+                            y: -pad,
+                            width: avatar.side + 2 * pad,
+                            height: avatar.side + 2 * pad,
+                            fill: 'theme.surface',
+                          } satisfies StyleNode,
+                        ]),
+                    ...standInPicture({
+                      avatar: 'player.avatar',
+                      side: avatar.side,
+                      radius: avatar.radius,
+                      fill: tokens.palette.standIn,
+                      pictureId: 'picture',
+                      initial: setText(tokens, {
+                        id: 'initial',
+                        text: "{initial(player.name) ?? '?'}",
+                        visible: 'player.avatar == null',
+                        x: avatar.side / 2,
+                        y: avatar.side / 2,
+                        align: 'center',
+                        size: initialSize,
+                        weight: initialWeight,
+                        colour: tokens.palette.standInInk,
+                      }),
+                    }),
+                    ...(shape.kind === 'ring'
+                      ? [
+                          {
+                            type: 'ellipse',
+                            id: 'ring',
+                            // The ring is drawn inside its box: the box is its outer edge, around the picture.
+                            x: -shape.ring,
+                            y: -shape.ring,
+                            width: avatar.side + 2 * shape.ring,
+                            height: avatar.side + 2 * shape.ring,
+                            stroke: { width: shape.ring, colour: 'theme.accent' },
+                          } satisfies StyleNode,
+                        ]
+                      : []),
+                  ],
           },
           ...(shape.kind === 'ring' ? [kiaiRing(avatar, shape)] : []),
-          ...(shape.kind !== 'blocks'
-            ? [name]
-            : [
-                {
-                  type: 'rect',
-                  id: 'bar',
-                  visible: 'var(--avatar)',
-                  x: frame.left,
-                  y: avatar.y + avatar.side + pad,
-                  width: frame.right - frame.left,
-                  height: shape.bar,
-                  fill: 'theme.accent',
-                } satisfies StyleNode,
-                {
-                  type: 'group',
-                  id: 'name-block',
-                  visible: 'var(--name) and player.name != null',
-                  children: [
-                    {
-                      type: 'rect',
-                      id: 'name-plate',
-                      x: centre - shape.name.width / 2,
-                      y: nameY - shape.name.height / 2,
-                      width: shape.name.width,
-                      height: shape.name.height,
-                      fill: 'theme.surface',
-                    } satisfies StyleNode,
-                    { ...name, maxWidth: shape.name.width - 16 },
-                  ],
-                },
-              ]),
+          ...(shape.kind === 'paper'
+            ? []
+            : shape.kind !== 'blocks'
+              ? [name]
+              : [
+                  {
+                    type: 'rect',
+                    id: 'bar',
+                    visible: 'var(--avatar)',
+                    x: frame.left,
+                    y: avatar.y + avatar.side + pad,
+                    width: frame.right - frame.left,
+                    height: shape.bar,
+                    fill: 'theme.accent',
+                  } satisfies StyleNode,
+                  {
+                    type: 'group',
+                    id: 'name-block',
+                    visible: 'var(--name) and player.name != null',
+                    children: [
+                      {
+                        type: 'rect',
+                        id: 'name-plate',
+                        x: centre - shape.name.width / 2,
+                        y: nameY - shape.name.height / 2,
+                        width: shape.name.width,
+                        height: shape.name.height,
+                        fill: 'theme.surface',
+                      } satisfies StyleNode,
+                      { ...name, maxWidth: shape.name.width - 16 },
+                    ],
+                  },
+                ]),
           ...ranks(tokens, frame, centre),
         ],
       },

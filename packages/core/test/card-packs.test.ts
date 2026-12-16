@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { contentBox } from '../src/style-packs/run/frame-fit.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
@@ -41,7 +42,22 @@ const look = (manifest: StylePackManifest): LookId =>
  * The px between the right edge of a cell's counts and the edge of the cell that its figures may
  * not pass, by look (the room each look's cell leaves for its counts).
  */
-const ROOM_INSET: Record<LookId, number> = { arc: 26, block: 18, hairline: 22, arcade: 24 };
+const ROOM_INSET: Record<LookId, number> = {
+  arc: 26,
+  block: 18,
+  hairline: 22,
+  arcade: 24,
+  riso: 18,
+};
+
+/** The nodes of a frame without the plates of the second ink (the ids of a paper look end in `-ink`). */
+function withoutInk(nodes: readonly FrameNode[]): FrameNode[] {
+  return nodes
+    .filter((node) => !/-ink(-bottom)?$/.test(node.id ?? ''))
+    .map((node) =>
+      node.type === 'group' ? { ...node, children: withoutInk(node.children) } : node,
+    );
+}
 
 const themeOf = (manifest: StylePackManifest) =>
   CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
@@ -78,6 +94,12 @@ function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; lo
   for (const node of manifest.root) walk(node, 1);
   for (const expression of Object.values(manifest.vars ?? {})) measure(expression);
   return { nodes, depth, longest };
+}
+
+/** Whether the card pack `id` (`builtin:<kind>.<look>`) is of a look printed on paper. */
+function paperLook(id: string): boolean {
+  const look = id.slice(id.lastIndexOf('.') + 1);
+  return CARD_LOOKS.find((tokens) => tokens.id === look)?.paper !== undefined;
 }
 
 describe('the new cards as packs', () => {
@@ -128,7 +150,9 @@ describe('the new cards as packs', () => {
         // A frame has as many nodes as the pack draws (the columns of the charts are many); the
         // pack's own limit on the shapes of a frame (2,000) is checked when it is installed.
         // Per look, so that a regression in the lighter ones is still seen.
-        const limit = { arc: 400, hairline: 400, block: 700, arcade: 1100 }[look(manifest)];
+        const limit = { arc: 400, hairline: 400, block: 700, arcade: 1100, riso: 1100 }[
+          look(manifest)
+        ];
         expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(limit);
         // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
         for (const { node, x, y } of nodes) {
@@ -152,7 +176,12 @@ describe('the new cards as packs', () => {
         const inside = contentBox(root?.type === 'group' ? root.children : []);
         expect(inside, `${manifest.id} ${state.name}`).not.toBeNull();
         expect(inside!.y + inside!.height / 2, `${manifest.id} ${state.name}`).toBeCloseTo(540, 0);
-        expect(inside!.x + inside!.width / 2, `${manifest.id} ${state.name}`).toBeCloseTo(960, 0);
+        // The second ink of a paper look is slipped beside its plates, to the right and below:
+        // it counts for the vertical centring (the pack's own), and the paper is what is
+        // centred across.
+        const all = root?.type === 'group' ? root.children : [];
+        const paper = contentBox(paperLook(manifest.id) ? withoutInk(all) : all)!;
+        expect(paper.x + paper.width / 2, `${manifest.id} ${state.name}`).toBeCloseTo(960, 0);
       }
     }
   });
@@ -552,6 +581,7 @@ describe('the results card', () => {
         arcade: { digit: 0.6, comma: 0.27 },
         block: { digit: 0.59, comma: 0.29 },
         hairline: { digit: 0.66, comma: 0.27 },
+        riso: { digit: 0.6, comma: 0.27 },
       }[look(manifest)];
       const { digit, comma } = measured;
       /** The worst case of the look's number font: every digit the widest, in ems. */

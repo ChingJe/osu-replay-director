@@ -135,11 +135,35 @@ const RELEASED = {
   },
 } as const;
 
+/** The themes of the looks added since, spelled out in full. */
+const ADDED = {
+  riso: {
+    baseId: 'riso',
+    accent: '#ff3d8b',
+    colours: {
+      text: '#1d1b18',
+      muted: '#6f685e',
+      surface: '#eee5d3',
+      surfaceAlpha: 1,
+      border: '#2f2f35',
+      borderAlpha: 1,
+      judgement: SET_JUDGEMENT,
+    },
+    fonts: { display: 'nunito', body: 'outfit', numbers: 'nunito' },
+    plate: 'solid',
+    card: { radius: 0, plate: 'solid', shadow: 0 },
+    text: { shadow: 0, letterSpacing: 0.14, uppercaseLabels: true },
+    motion: MOTION,
+  },
+} as const;
+
+const ALL = { ...RELEASED, ...ADDED };
+
 describe('the built-in themes', () => {
-  it('are the six that came with the first release, each by its id, with exactly these values', () => {
-    expect([...BUILTIN_THEME_IDS]).toEqual(Object.keys(RELEASED));
+  it('are the six that came with the first release and the looks added since, each by its id, with exactly these values', () => {
+    expect([...BUILTIN_THEME_IDS]).toEqual(Object.keys(ALL));
     for (const id of BUILTIN_THEME_IDS as readonly BuiltinThemeId[]) {
-      expect(JSON.parse(JSON.stringify(BUILTIN_THEMES[id])), id).toEqual(RELEASED[id]);
+      expect(JSON.parse(JSON.stringify(BUILTIN_THEMES[id])), id).toEqual(ALL[id]);
     }
   });
 
@@ -157,6 +181,7 @@ describe('the built-in themes', () => {
       block: 'Block',
       hairline: 'Hairline',
       arcade: 'Arcade',
+      riso: 'Riso',
     });
     expect(isBuiltinThemeId('arc')).toBe(true);
     expect(isBuiltinThemeId('toString')).toBe(false);

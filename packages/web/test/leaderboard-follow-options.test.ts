@@ -1,5 +1,5 @@
 /**
- * The inspector's rows for how a leaderboard of the built-in styles (the four sets, and Classic,
+ * The inspector's rows for how a leaderboard of the built-in styles (the five sets, and Classic,
  * Avatar + grade, Compact rows and Showcase cards) follows the play: the list is always there, the position and the scroll time are greyed while the list
  * stays at the top, and an element stored by v0.1.0, which has none of them, follows.
  */

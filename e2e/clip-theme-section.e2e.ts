@@ -816,3 +816,83 @@ describe('the section in an inspector 248 and 320 px wide', () => {
     await setInspectorWidth(page, 300);
   });
 });
+
+describe('two elements in the Riso look', () => {
+  it('stay apart: a style option set on one in the inspector is not set on the other', async () => {
+    const hitErrors = async (): Promise<{ id: string; options: unknown }[]> =>
+      (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .filter((clip) => clip.kind === 'element' && clip.type === 'hitError') as never;
+    const known = new Set((await hitErrors()).map((clip) => clip.id));
+    await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
+    await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
+    const [first, second] = (await hitErrors()).filter((clip) => !known.has(clip.id));
+    expect(first && second).toBeTruthy();
+    await applyToStudio({
+      op: 'setLook',
+      clips: [first!.id, second!.id],
+      styleId: 'builtin:hitError.riso',
+    });
+    const before = (await hitErrors()).find((clip) => clip.id === second!.id);
+    await selectClipAndShow(page, `[data-clip="${first!.id}"]`);
+    const panel = `${INSPECTOR} [data-prop="option:panel"] [role="switch"]`;
+    await page.waitForSelector(panel);
+    expect(await page.getAttribute(panel, 'aria-checked')).toBe('true');
+    await page.click(panel);
+    await undoNames(page, 'Option of Hit error');
+    const after = await hitErrors();
+    expect(after.find((clip) => clip.id === first!.id)!.options).toMatchObject({ panel: false });
+    expect(after.find((clip) => clip.id === second!.id)).toEqual(before);
+    expect(after.find((clip) => clip.id === second!.id)!.options).toMatchObject({ panel: true });
+    // The elements are left as they were found.
+    for (let step = 0; step < 4; step += 1) await undo(page);
+    expect((await hitErrors()).map((clip) => clip.id)).toEqual([...known]);
+  });
+});
+
+describe('two cards in the Riso look', () => {
+  it('stay apart: the style and the colours of one are not those of the other', async () => {
+    const clipOf = async (id: string): Promise<unknown> =>
+      (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.id === id);
+    const pick = async (id: string, style: string): Promise<void> => {
+      await selectClipAndShow(page, `[data-clip="${id}"]`);
+      await page.click(`${INSPECTOR} [data-style="${style}"]`);
+      await undoNames(
+        page,
+        id === 'player-card' ? 'Style of Player card' : 'Style of Beatmap card',
+      );
+      await waitForInspector(page);
+    };
+    const before = await savedThemes(page);
+    // Earlier tests may have left an accent on the cards: start from unedited themes.
+    await applyToStudio({
+      op: 'setThemeBase',
+      clips: ['player-card', 'beatmap-card'],
+      base: 'classic',
+    });
+    await pick('player-card', 'builtin:playerCard.riso');
+    await pick('beatmap-card', 'builtin:beatmapCard.riso');
+    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES.riso);
+    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    const beatmap = await clipOf('beatmap-card');
+    const results = await clipOf('results');
+    // The player card's text colour is changed in the Theme section.
+    await selectClipAndShow(page, '[data-clip="player-card"]');
+    await setThemeOpen(page, true);
+    await typeColour(page, 'text', YELLOW);
+    await undoNames(page, 'Theme text of Player card');
+    const themes = await savedThemes(page);
+    expect(themes['player-card']!.colours.text).toBe(YELLOW);
+    expect(await clipOf('beatmap-card')).toEqual(beatmap);
+    expect(await clipOf('results')).toEqual(results);
+    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    // The cards are left as they were found.
+    await undo(page);
+    await undo(page);
+    await undo(page);
+    await undo(page);
+    expect(await savedThemes(page)).toEqual(before);
+  });
+});

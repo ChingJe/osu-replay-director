@@ -16,6 +16,7 @@ const DEFAULTS = {
   block: 60,
   hairline: 60,
   arcade: 65,
+  riso: 100,
 } as const;
 
 describe('the Other rows option', () => {

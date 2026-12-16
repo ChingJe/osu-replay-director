@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READABLE_SHRINK } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
+import { paperRow } from './paper-keys.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
 
@@ -149,28 +150,31 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const middle = size.height / 2;
   // A slanted block narrower than its lean would cross itself: it is gone before that.
   const shortest = shape.kind === 'chips' ? shape.lean : 0;
+  const blocks: StyleNode = {
+    type: 'repeat',
+    id: `blocks-${index}`,
+    visible: 'var(--trail)',
+    each: 'var(--shown)',
+    max: 200,
+    item: trailBlock(tokens, {
+      id: `block-${index}`,
+      visible: `item.key == ${index} and ${right} > ${shortest}`,
+      x: left,
+      width: `${right} - ${left}`,
+      fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
+      opacity: `clamp(${fade}, 0, 1)`,
+    }),
+  };
+  const y = (index - 1) * (size.height + size.gap);
+  if (shape.kind === 'paper') return paperRow(tokens, shape, index, blocks, y, size.height);
   return {
     type: 'group',
     id: `row-${index}`,
-    y: (index - 1) * (size.height + size.gap),
+    y,
     width: FIT_WIDTH,
     height: size.height,
     children: [
-      {
-        type: 'repeat',
-        id: `blocks-${index}`,
-        visible: 'var(--trail)',
-        each: 'var(--shown)',
-        max: 200,
-        item: trailBlock(tokens, {
-          id: `block-${index}`,
-          visible: `item.key == ${index} and ${right} > ${shortest}`,
-          x: left,
-          width: `${right} - ${left}`,
-          fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
-          opacity: `clamp(${fade}, 0, 1)`,
-        }),
-      },
+      blocks,
       ...(shape.kind === 'blocks' ? plate(`speed-block-${index}`, shape.speed) : []),
       ...(shape.kind === 'chips' ? [speedPlate(tokens, shape, index)] : []),
       setText(tokens, {
@@ -260,7 +264,10 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
 export function keysSet(tokens: SetTokens): StylePackManifest {
   const { trail } = tokens.keys;
   return setManifest(tokens, 'keys', {
-    description: 'A row for each key: a trail of its presses, its speed and its count.',
+    description:
+      tokens.keys.shape.kind === 'paper'
+        ? 'A row for each key: a trail of its presses and its speed on paper, its count on a second plate.'
+        : 'A row for each key: a trail of its presses, its speed and its count.',
     ...boxAndPlace('keys'),
     params: [
       { key: 'trail', kind: 'boolean', label: 'Trail', default: true },

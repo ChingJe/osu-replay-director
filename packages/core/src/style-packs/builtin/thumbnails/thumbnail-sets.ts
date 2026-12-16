@@ -14,6 +14,7 @@ import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
+import { printThumbnailOnPaper } from './paper-print.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import { MODS_SIZE_PARAM, modsRows } from './thumbnail-set-mods.ts';
 
@@ -441,7 +442,7 @@ function grade(look: SetLook): StyleNode[] {
         shadow: look.shadow,
         // A grade of two letters is shrunk to the column left of the accuracy, never under it.
         extra: {
-          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${GRADE_COLUMN_PAIR})`,
+          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${look.grade.pairWidth ?? GRADE_COLUMN_PAIR})`,
           shrink: 'both',
         },
       }),
@@ -687,6 +688,19 @@ function caption(look: SetLook): StyleNode {
 function setThumbnail(look: SetLook): StylePackManifest {
   const big = look.fcPlate === null ? 152 : 132;
   const top = look.fcPlate === null ? 8 : 14;
+  const root = [
+    ...halves(look),
+    result(look),
+    stars(look),
+    pp(look),
+    ...pills(look),
+    title(look),
+    ...grade(look),
+    ...accuracy(look),
+    ...player(look),
+    caption(look),
+  ];
+  if (look.paper !== undefined) printThumbnailOnPaper(look.paper, root);
   return builtinManifest({
     styleId: `thumbnail.${look.id}`,
     type: 'thumbnail',
@@ -699,18 +713,7 @@ function setThumbnail(look: SetLook): StylePackManifest {
       resSize: `result.kind == 'sb' ? 110 : ${big}`,
       resTop: `result.kind == 'sb' ? 30 : ${top}`,
     },
-    root: [
-      ...halves(look),
-      result(look),
-      stars(look),
-      pp(look),
-      ...pills(look),
-      title(look),
-      ...grade(look),
-      ...accuracy(look),
-      ...player(look),
-      caption(look),
-    ],
+    root,
   });
 }
 

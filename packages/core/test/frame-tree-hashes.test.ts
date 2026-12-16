@@ -31,7 +31,7 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * Changing it means recording the frames again on purpose: the commit message that does so says
  * which frames changed and why.
  */
-const PINNED_DIGEST = '636d60237379b5cc53d81dba4102ec7f107a99845229c8c284c2d3c2747c1c52';
+const PINNED_DIGEST = 'f48367ed3e7da87b93ef99a9522d6b639a121f1330c50174e3f3215234820af5';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));

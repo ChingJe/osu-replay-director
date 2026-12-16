@@ -6,7 +6,17 @@
 
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { LookId } from '../../../theme/looks.ts';
+import type { Backing } from './backing-token-types.ts';
 import type { ModsTokens } from './mods-tokens.ts';
+import type {
+  HitErrorPaper,
+  KeysPaper,
+  LeaderboardPaper,
+  PaperPalette,
+  PlayerPaper,
+  StrainPaper,
+  TopRowPaper,
+} from './paper-token-types.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
 export interface TypeRamp {
@@ -37,6 +47,8 @@ export interface SetPalette {
   readonly rest: string;
   /** The colours of the set's small plates; null for a set that draws none. */
   readonly plates: PlatePalette | null;
+  /** What a set of paper plates draws with besides the theme's colours; left out by the other sets. */
+  readonly paper?: PaperPalette;
 }
 
 /** The greys of a set's small plates (the country tag, the mods tag, a rank's block) and what is written on them. */
@@ -54,7 +66,7 @@ export interface TopRowTokens {
   /** The size of the numbers, and the middle line they are centred on. */
   readonly size: number;
   readonly middle: number;
-  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked;
+  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked | TopRowPaper;
 }
 
 /** The star before the star rating: the centre's x and the radius; then where the number starts. */
@@ -150,7 +162,7 @@ export interface HitErrorTokens {
    */
   readonly labelInk: number;
   /** How the bar shows the hit windows. */
-  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks;
+  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks | HitErrorPaper;
 }
 
 /** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */
@@ -199,7 +211,7 @@ export interface KeysTokens {
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
   };
-  readonly shape: KeysPlain | KeysBlocks | KeysChips;
+  readonly shape: KeysPlain | KeysBlocks | KeysChips | KeysPaper;
 }
 
 /** A row whose speed and count stand on nothing. */
@@ -269,7 +281,7 @@ export interface PlayerInfoTokens {
   readonly nameY: number;
   readonly nameSize: number;
   readonly nameWeight: number;
-  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing;
+  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing | PlayerPaper;
 }
 
 /**
@@ -369,7 +381,8 @@ export interface LeaderboardTokens {
   /** The middle lines of a row's two text lines. */
   readonly upper: number;
   readonly lower: number;
-  readonly shape: LeaderboardPlain | LeaderboardBlocks | LeaderboardLines | LeaderboardSlabs;
+  readonly shape:
+    LeaderboardPlain | LeaderboardBlocks | LeaderboardLines | LeaderboardSlabs | LeaderboardPaper;
 }
 
 /** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
@@ -545,6 +558,8 @@ export interface CounterTokens {
    * with the plain mark again after the highest combo (`accent-number`).
    */
   readonly markPlace: 'text' | 'accent-end' | 'accent-number';
+  /** `accent`: the pp's unit is a text of its own in the accent colour; left out: it ends the secondary text. */
+  readonly ppUnit?: 'accent';
   /** The size the number starts at when the combo rises (it settles back to 1), and how long that takes. */
   readonly pop: { readonly scale: number; readonly duration: number; readonly easing: string };
   /** The colour a combo break flashes: a colour expression, `theme.judgement.miss` for red. */
@@ -619,6 +634,8 @@ export interface HealthFrame {
   readonly inset: { readonly x: number; readonly y: number };
   /** The default gap in the middle. */
   readonly gap: number;
+  /** A paper frame: the second ink stands this many px beside each frame, which is that much narrower. */
+  readonly off?: number;
 }
 
 /**
@@ -641,7 +658,7 @@ export interface HealthChips {
 
 /** The strain graph: drawn as areas or as bars, as `shape` says. */
 export interface StrainGraphTokens {
-  readonly shape: StrainAreas | StrainBars;
+  readonly shape: StrainAreas | StrainBars | StrainPaper;
 }
 
 /** Aim, speed and reading as filled areas, the part not played yet dimmed, with a legend under them. */
@@ -709,27 +726,6 @@ export interface StrainBars {
 export interface SetInk {
   /** How much of the ink the secondary text shows, from 0 to 1. */
   readonly muted: number;
-}
-
-/** What stands under a module of the bottom row (a counter, the hit error panel). */
-export type Backing = BackingPlate | BackingRule;
-
-/**
- * A plate in the surface colour that leans with the set's slant, with a rule in the accent along
- * its top edge, `rule` px thick. `noun` names it in the packs' descriptions.
- */
-export interface BackingPlate {
-  readonly kind: 'plate';
-  readonly noun: string;
-  readonly rule: number;
-}
-
-/** No plate: a thin rule of `thickness` px in `colour` along the module's top edge, and nothing else. */
-export interface BackingRule {
-  readonly kind: 'rule';
-  readonly noun: string;
-  readonly thickness: number;
-  readonly colour: string;
 }
 
 export interface SetTokens {

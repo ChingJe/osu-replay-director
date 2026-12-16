@@ -197,6 +197,7 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
         padding: [room, 0],
         height: HEIGHT,
         ...(shape.lean > 0 ? { slant: shape.lean } : {}),
+        ...(shape.stroke === undefined ? {} : { stroke: shape.stroke }),
       }),
     ],
   };
@@ -333,6 +334,7 @@ function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
             height,
             radius: shape.radius,
             fill: shape.fill,
+            ...(shape.stroke === undefined ? {} : { stroke: shape.stroke }),
           };
     return {
       plate: ({ id, width }) => ({ ...plateWidth(width), id }),

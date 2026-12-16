@@ -1,5 +1,5 @@
 /**
- * The mods row of the four thumbnail styles: its height is the option `Mods size` (52 before the
+ * The mods row of the five thumbnail styles: its height is the option `Mods size` (52 before the
  * option existed, 72 for a new thumbnail), the badges and the icons of the thumbnail's skin are
  * as high as the row, a row wider than its room is drawn smaller as a whole, and a mod written
  * with its rate stays a badge.

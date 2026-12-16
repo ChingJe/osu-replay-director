@@ -1,6 +1,8 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { paperPalette } from './paper.ts';
+import { rect } from '../paper-tree.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
@@ -50,17 +52,27 @@ function curveBars(shape: HealthCurve, track: string): StyleNode[] {
  * The bars of the framed shape: a frame (the track's colour) on either side of the gap in the
  * middle, and in each a fill that stands at the inner end and shortens from the outer one.
  */
-function frameBars(shape: HealthFrame, track: string): StyleNode[] {
-  const { y, height, edge, inset } = shape;
-  const frame = (id: string, x: string): StyleNode => ({
-    type: 'rect',
-    id,
-    x,
-    y,
-    width: 'var(--frameWidth)',
-    height,
-    fill: track,
-  });
+function frameBars(tokens: SetTokens, shape: HealthFrame, track: string): StyleNode[] {
+  const { y, height, edge, inset, off } = shape;
+  const frame = (id: string, x: string): StyleNode =>
+    off === undefined
+      ? { type: 'rect', id, x, y, width: 'var(--frameWidth)', height, fill: track }
+      : {
+          type: 'group',
+          id,
+          x,
+          y,
+          children: [
+            rect(`${id}-ink`, {
+              x: off,
+              y: off,
+              width: 'var(--paperWidth)',
+              height,
+              fill: paperPalette(tokens).secondInk,
+            }),
+            rect(`${id}-paper`, { width: 'var(--paperWidth)', height, fill: track }),
+          ],
+        };
   const fill = (id: string, x: string): StyleNode => ({
     type: 'rect',
     id,
@@ -188,7 +200,9 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
       shape.kind === 'curve'
         ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
         : shape.kind === 'frame'
-          ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+          ? shape.off === undefined
+            ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+            : 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
           : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
@@ -225,7 +239,12 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             level: 'clamp(var(--shown), 0, 1)',
             // Each frame runs from the box's edge to the gap, the fill inside it.
             frameWidth: `box.width / 2 - var(--gap) / 2 - ${shape.edge}`,
-            fillWidth: `var(--frameWidth) - ${2 * shape.inset.x}`,
+            ...(shape.off === undefined
+              ? { fillWidth: `var(--frameWidth) - ${2 * shape.inset.x}` }
+              : {
+                  paperWidth: `var(--frameWidth) - ${shape.off}`,
+                  fillWidth: `var(--paperWidth) - ${2 * shape.inset.x}`,
+                }),
           }
         : {}),
     },
@@ -240,7 +259,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
           shape.kind === 'curve'
             ? curveBars(shape, track)
             : shape.kind === 'frame'
-              ? frameBars(shape, track)
+              ? frameBars(tokens, shape, track)
               : chipBars(shape, track),
       },
     ],

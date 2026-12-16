@@ -9,7 +9,14 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
-import { ARC_THEME, ARCADE_THEME, BLOCK_THEME, HAIRLINE_THEME } from '../../../theme/theme.ts';
+import { RISO_INKS } from '../riso-inks.ts';
+import {
+  ARC_THEME,
+  ARCADE_THEME,
+  BLOCK_THEME,
+  HAIRLINE_THEME,
+  RISO_THEME,
+} from '../../../theme/theme.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
@@ -161,6 +168,26 @@ export interface SkillTokens {
   readonly flashlight: string;
 }
 
+/**
+ * A look of paper: the Block cards' trees printed with a second ink slipped beside the plates
+ * (`paper-print.ts`). `onVideo` and `onVideoMuted` are the inks of text drawn straight on the
+ * picture, which is dark whatever the theme's text colour is; `shadow` is the second ink beside
+ * the largest of those.
+ */
+export interface CardPaper {
+  /** The size of the texts after the pp label in the results card and the gap before them. */
+  readonly ppTrail: { readonly size: number; readonly gap: number };
+  readonly secondInk: string;
+  readonly onVideo: string;
+  readonly onVideoMuted: string;
+  readonly shadow: {
+    readonly x: number;
+    readonly y: number;
+    readonly blur: number;
+    readonly colour: string;
+  };
+}
+
 export interface CardTokens {
   /** The look's id: the last part of the ids of its packs (`builtin:playerCard.arc`). */
   readonly id: LookId;
@@ -232,6 +259,8 @@ export interface CardTokens {
    * 64 px); the renderer rounds the rise to whole pixels, so another size is good to about 1 px.
    */
   readonly ascents: { readonly display: number; readonly body: number };
+  /** The look prints on paper; the other looks leave this out. */
+  readonly paper?: CardPaper;
 }
 
 /** The advance widths a figure is estimated from; see `CardTokens.figures`. */
@@ -405,10 +434,36 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   ascents: { display: 1.02, body: 1 },
 };
 
+/**
+ * Riso: paper plates with a second ink slipped beside them, over a blurred picture. The shapes
+ * are Block's (square, columns, tiles) and are printed on paper by `paper-print.ts`.
+ */
+const RISO_CARD_TOKENS: CardTokens = {
+  ...BLOCK_CARD_TOKENS,
+  id: 'riso',
+  name: 'Riso',
+  description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
+  theme: RISO_THEME,
+  fitSpacing: 0.14,
+  background: { blur: 28, dim: 0.72, colour: '#0c0a16' },
+  // The figures are Nunito (as Arc's are), the names too.
+  figures: { digit: 0.6, average: 0.6, comma: 0.27 },
+  nameGlyph: 0.55,
+  ascents: { display: 1.02, body: 1 },
+  paper: {
+    ppTrail: { size: 26, gap: 14 },
+    secondInk: RISO_INKS.secondInk,
+    onVideo: RISO_INKS.onVideo,
+    onVideoMuted: RISO_INKS.onVideoMuted,
+    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  },
+};
+
 /** The looks of the cards, in the order their packs are listed. */
 export const CARD_LOOKS: readonly CardTokens[] = [
   ARC_CARD_TOKENS,
   BLOCK_CARD_TOKENS,
   HAIRLINE_CARD_TOKENS,
   ARCADE_CARD_TOKENS,
+  RISO_CARD_TOKENS,
 ];

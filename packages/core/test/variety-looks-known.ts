@@ -7,6 +7,24 @@
  * `-follow` are those of a leaderboard that follows the play, in the case of the same name
  * followed by `, follow`.
  */
+import { OVERPRINT, allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
-export const VARIETY_KNOWN: readonly Allowed[] = [];
+export const VARIETY_KNOWN: readonly Allowed[] = [
+  ...allow('builtin:results', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-letter-ink',
+    b: 'grade-letter',
+    measurers: ['font-widths'],
+    tiers: ['extreme'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'grade',
+    measurers: ['font-widths'],
+    tiers: ['extreme'],
+    reason: OVERPRINT,
+  }),
+];

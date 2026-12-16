@@ -274,8 +274,9 @@ describe('the total score of a leaderboard row', () => {
       const score = at('score');
       expect(score.text.toLowerCase()).toBe('2.15b');
       // The score starts at the left and the combo ends at the right, so the combo's left edge is
-      // wherever its text starts; the lines set lays them out in a row, so it has its own room.
-      if (tokens.leaderboard.shape.kind !== 'lines') {
+      // wherever its text starts; the lines and paper sets lay them out in a row, so they have
+      // their own room.
+      if (tokens.leaderboard.shape.kind !== 'lines' && tokens.leaderboard.shape.kind !== 'paper') {
         expect(edges(score)[1]).toBeLessThan(edges(at('combo'))[0]);
       }
     });
@@ -286,7 +287,7 @@ describe('the total score of a leaderboard row', () => {
  * The least room, in px, a name has in each set before its pp: the Arcade's names are not
  * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
  */
-const ROOM: Record<LookId, number> = { arc: 112, block: 96, hairline: 120, arcade: 140 };
+const ROOM: Record<LookId, number> = { arc: 112, block: 96, hairline: 120, arcade: 140, riso: 114 };
 
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
