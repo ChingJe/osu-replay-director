@@ -223,8 +223,13 @@ describe('the picture --style-preview writes', () => {
     pictures: string,
     wanted: readonly (readonly [key: string, states: readonly string[] | null])[] | 'every style',
     states: readonly string[] | null = null,
-  ): Promise<Awaited<ReturnType<typeof checkStyleTarget>>> {
+  ): Promise<{
+    check: Awaited<ReturnType<typeof checkStyleTarget>>;
+    /** The styles of which at least one picture was compared. */
+    compared: ReadonlySet<string>;
+  }> {
     const check = await checkStyleTarget(look, true);
+    const compared = new Set<string>();
     const folder = check.folder!;
     const styles = new Map<string, FolderStyle>(
       [...folder.packs].map(([name, { pack }]) => [
@@ -266,9 +271,10 @@ describe('the picture --style-preview writes', () => {
           (moment) => moment.name === 'still' || moment.name === entry.state,
         )!;
         expect(picture.equals(bytes(studio.png!)), `${key} ${entry.state}`).toBe(true);
+        compared.add(key);
       }
     }
-    return check;
+    return { check, compared };
   }
 
   /** The whole picture of `look`, placed as the studio places the elements. */
@@ -294,7 +300,7 @@ describe('the picture --style-preview writes', () => {
     expect(drawn.code).toBe(0);
     // One element, one card and the thumbnail: the same data drawn by the harness of the look
     // checks with the built-in pack the folder's file was made from.
-    const check = await sameAsStudio(look, all, [
+    const { check } = await sameAsStudio(look, all, [
       ['styles/combo', ['ordinary']],
       ['styles/leaderboard', ['ordinary']],
       ['cards/playerCard', ['ordinary']],
@@ -318,8 +324,13 @@ describe('the picture --style-preview writes', () => {
     expect(drawn.code).toBe(0);
     // Every style the folder draws (its elements, the three cards and the thumbnail), in the
     // state with ordinary data and in the one with long names, where the style has them.
-    const check = await sameAsStudio(riso, pictures, 'every style', ['ordinary', 'long-names']);
-    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(12);
+    const { check, compared } = await sameAsStudio(riso, pictures, 'every style', [
+      'ordinary',
+      'long-names',
+    ]);
+    // 13 elements, 3 cards and the thumbnail.
+    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(13);
+    expect(compared.size).toBeGreaterThanOrEqual(13 + 3 + 1);
     await wholeLikeTheStudio(check, pictures);
   }, 900_000);
 });
