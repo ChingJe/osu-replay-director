@@ -158,8 +158,13 @@ export interface GradeTokens {
 
 /** The row of the player's best scores that stands for this play. */
 export interface TopPlayTokens {
-  /** `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block, this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted blocks, this one in the accent. */
-  readonly kind: 'tint' | 'block' | 'dash' | 'slanted';
+  /**
+   * `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block,
+   * this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted
+   * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
+   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens).
+   */
+  readonly kind: 'tint' | 'block' | 'dash' | 'slanted' | 'paper';
   readonly bar: number;
 }
 
@@ -516,6 +521,7 @@ const RISO_CARD_TOKENS: CardTokens = {
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
   curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent' },
+  topPlay: { kind: 'paper', bar: 0 },
   skills: {
     aim: 'accent',
     speed: RISO_INKS.secondInk,

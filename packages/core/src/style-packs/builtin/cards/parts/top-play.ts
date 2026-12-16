@@ -11,6 +11,8 @@ import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import { modColour } from './mods.ts';
+import type { CardPaper } from '../card-paper-tokens.ts';
+import type { TopPlayTokens } from '../tokens.ts';
 
 export interface TopPlayRowSpec {
   readonly id: string;
@@ -139,6 +141,33 @@ function modBox(
   };
 }
 
+/** The paper tokens of a look whose top plays are printed on paper (`TopPlayTokens.kind` `paper`). */
+function paperTokens(context: PartContext): CardPaper {
+  const { paper } = context.tokens;
+  if (paper === undefined) {
+    throw new RangeError('The top plays are printed on paper, but the look has no paper tokens');
+  }
+  return paper;
+}
+
+/** What the text of the lit row is written in. */
+function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
+  switch (kind) {
+    case 'tint':
+      return 'theme.text';
+    case 'block':
+      return 'theme.surfaceSolid';
+    case 'dash':
+      return ACCENT;
+    case 'slanted':
+      return inkOn(ACCENT);
+    case 'paper':
+      return paperTokens(context).results.row.live;
+    default:
+      return unhandled('top plays', kind);
+  }
+}
+
 /** What stands behind a row: the lit row's tint and bar, or a plate for every row, by the look. */
 function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] {
   const style = context.tokens.topPlay;
@@ -167,8 +196,21 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
           fill: ACCENT,
         },
       ];
-    case 'block': {
-      const { paper } = context.tokens;
+    case 'block':
+      return [
+        {
+          type: 'rect',
+          id: `${id}-plate`,
+          x: -6,
+          width: width + 12,
+          height: height - 6,
+          fill: 'item.live ? theme.text : theme.surfaceSolid',
+        },
+      ];
+    case 'paper': {
+      // Only the row of this play has a plate, in the accent with the second ink beside it.
+      if (spec.live !== true) return [];
+      const { secondInk, results } = paperTokens(context);
       const plate = {
         type: 'rect',
         id: `${id}-plate`,
@@ -176,16 +218,10 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
         width: width + 12,
         height: height - 6,
       } satisfies StyleNode;
-      if (paper === undefined) {
-        return [{ ...plate, fill: 'item.live ? theme.text : theme.surfaceSolid' }];
-      }
-      // On paper only the row of this play has a plate, in the accent with the second ink beside it.
-      return spec.live !== true
-        ? []
-        : [
-            inkRect(`${id}-ink`, plate, paper.secondInk, paper.results.row.off),
-            { ...plate, fill: paper.results.row.fill },
-          ];
+      return [
+        inkRect(`${id}-ink`, plate, secondInk, results.row.off),
+        { ...plate, fill: results.row.fill },
+      ];
     }
     case 'dash':
       return [
@@ -224,7 +260,6 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
 export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNode {
   const { tokens } = context;
   const style = tokens.topPlay;
-  const { paper } = tokens;
   const { id, width, height } = spec;
   const thumbX = GRADE_WIDTH + 6;
   const textX = thumbX + THUMB.width + 12;
@@ -232,20 +267,15 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const thumbY = (height - THUMB.height) / 2;
   const small = cornerRadius(tokens, 5);
   // What the lit row's text is written in, and whether the row is a plate it is written on.
-  const live = {
-    tint: 'theme.text',
-    block: paper?.results.row.live ?? 'theme.surfaceSolid',
-    dash: ACCENT,
-    slanted: inkOn(ACCENT),
-  }[style.kind];
-  const onPlate = style.kind === 'block' || style.kind === 'slanted';
+  const live = litInk(context, style.kind);
+  const onPlate = style.kind === 'block' || style.kind === 'slanted' || style.kind === 'paper';
   const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
   const background = rowBackground(context, spec);
   const gradeColour = !onPlate
     ? 'item.grade.colour'
-    : paper === undefined
-      ? text('item.grade.colour')
-      : `item.live ? ${live} : ${paper.results.row.grade}`;
+    : style.kind === 'paper'
+      ? text(paperTokens(context).results.row.grade)
+      : text('item.grade.colour');
   return {
     type: 'group',
     id,
