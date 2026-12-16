@@ -327,7 +327,13 @@ describe('a pack of a thumbnail', () => {
       await page
         .locator('[data-thumb="styles"] [data-style^="builtin:"]')
         .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style)),
-    ).toEqual([ARC_ID, BLOCK_ID, 'builtin:thumbnail.hairline', 'builtin:thumbnail.arcade']);
+    ).toEqual([
+      ARC_ID,
+      BLOCK_ID,
+      'builtin:thumbnail.hairline',
+      'builtin:thumbnail.arcade',
+      'builtin:thumbnail.riso',
+    ]);
     // Block: its options at their defaults, the layer and the fields still there.
     await page.click(STYLE_TILE(BLOCK_ID));
     const block = thumbnailOf(

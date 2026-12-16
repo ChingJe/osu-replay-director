@@ -24,7 +24,54 @@ const SQUEEZED_TO_FIT =
 const NAME_SHRUNK_TO_FIT =
   'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
 
+/** For the second ink's copy of a letter, which is drawn under the letter on purpose. */
+const OVERPRINT =
+  'The grade is printed twice, the second ink under the accent, a few pixels right and below it, so that the two letters overlap by design: the overprint is the look.';
+
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:results', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-letter-ink',
+    b: 'grade-letter',
+    measurers: ['real-font'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'grade',
+    measurers: ['real-font'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'acc',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason:
+      'With the real fonts the second ink of the grade, a few pixels right of it, reaches the accuracy beside it; the letter itself does not.',
+  }),
+  ...['grade', 'grade-ink'].flatMap((a) =>
+    allow('builtin:thumbnail', ['riso'], {
+      rule: 'squashed',
+      a,
+      measurers: ['real-font'],
+      tiers: ['extreme'],
+      reason:
+        'The two letters of a perfect play (SS) are drawn at 0.53 of the size of one letter in Nunito, a hair under the least squeeze; the grade of one letter is not shrunk.',
+    }),
+  ),
+  ...allow('builtin:results', ['riso'], {
+    rule: 'squashed',
+    a: 'pp-fc',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason:
+      'A five-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
+  }),
   {
     pack: 'builtin:leaderboard.avatar',
     rule: 'squashed',
@@ -42,7 +89,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters is shrunk to half its size to end before the pp; names that fit are not shrunk.',
   }),
-  ...allow('builtin:leaderboard', ['arcade', 'block', 'hairline'], {
+  ...allow('builtin:leaderboard', ['arcade', 'block', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
@@ -59,14 +106,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters on a row with mods is shrunk to about half its size to end before the column of the mods, above the least a name is shrunk to; names that fit are not shrunk, and a row without mods gives the name that room.',
   },
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'off-name',
     measurers: ['real-font'],
@@ -88,7 +135,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],

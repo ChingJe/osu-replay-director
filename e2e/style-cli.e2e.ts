@@ -212,12 +212,18 @@ describe('the picture --style-preview writes', () => {
   /** The bytes of a PNG data URL. */
   const bytes = (url: string): Buffer => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 
-  it('is the picture the studio renderer draws from the same data, bit for bit', async () => {
-    const look = path.join(work, 'look');
-    const all = path.join(work, 'all');
-    const drawn = await run(['--style-preview', look, '--out', all]);
-    expect(drawn.code).toBe(0);
-
+  /**
+   * Draws each of `wanted` (a style key and a state) of the folder `look` in the harness of the
+   * look checks, with the built-in pack the folder's file was made from, and compares it with the
+   * picture `--style-preview` wrote under `pictures`. Returns the folder's check, for the whole
+   * picture.
+   */
+  async function sameAsStudio(
+    look: string,
+    pictures: string,
+    wanted: readonly (readonly [key: string, states: readonly string[] | null])[] | 'every style',
+    states: readonly string[] | null = null,
+  ): Promise<Awaited<ReturnType<typeof checkStyleTarget>>> {
     const check = await checkStyleTarget(look, true);
     const folder = check.folder!;
     const styles = new Map<string, FolderStyle>(
@@ -230,16 +236,9 @@ describe('the picture --style-preview writes', () => {
       JSON.parse(await readFile(path.join(look, 'layout.json'), 'utf8')),
     );
     const inputs = lookPreviewStyles(parsed.layout!, styles);
-
-    // One element, one card and the thumbnail: the same data drawn by the harness of the look
-    // checks with the built-in pack the folder's file was made from.
-    for (const [key, state] of [
-      ['styles/combo', 'ordinary'],
-      ['styles/leaderboard', 'ordinary'],
-      ['cards/playerCard', 'ordinary'],
-      ['cards/results', 'long-names'],
-      ['thumbnail', 'ordinary'],
-    ] as const) {
+    const list =
+      wanted === 'every style' ? inputs.map((style) => [style.key, states] as const) : wanted;
+    for (const [key, only] of list) {
       const input = inputs.find((style) => style.key === key)!;
       // The folder's file is the built-in pack under another id (and a `$schema` line).
       const { $schema: _schema, ...held } = input.manifest as typeof input.manifest & {
@@ -252,22 +251,32 @@ describe('the picture --style-preview writes', () => {
         ),
       );
       expect(builtin, `the folder holds the built-in style of ${key}`).toBeDefined();
-      const wanted = previewCases(input.manifest, input.theme, input.options).find(
-        (entry) => entry.state === state,
-      )!;
-      const request = { ...wanted.request, pack: builtin!.manifest.id };
-      const moments = await harness.page.evaluate(
-        ([asked, options]) => window.__lookChecks!.run(asked, options),
-        [request, { pictures: true }] as const,
-      );
-      const picture = await readFile(path.join(all, key.replace('/', '-'), `${state}.png`));
-      // A card is written once for each of its moments; the one named like the state is the picture.
-      const studio = moments.find((moment) => moment.name === 'still' || moment.name === state)!;
-      expect(picture.equals(bytes(studio.png!)), `${key} ${state}`).toBe(true);
+      const cases = previewCases(input.manifest, input.theme, input.options);
+      for (const entry of cases.filter((one) => only === null || only.includes(one.state))) {
+        const request = { ...entry.request, pack: builtin!.manifest.id };
+        const moments = await harness.page.evaluate(
+          ([asked, options]) => window.__lookChecks!.run(asked, options),
+          [request, { pictures: true }] as const,
+        );
+        const picture = await readFile(
+          path.join(pictures, key.replace('/', '-'), `${entry.state}.png`),
+        );
+        // A card is written once for each of its moments; the one named like the state is the picture.
+        const studio = moments.find(
+          (moment) => moment.name === 'still' || moment.name === entry.state,
+        )!;
+        expect(picture.equals(bytes(studio.png!)), `${key} ${entry.state}`).toBe(true);
+      }
     }
+    return check;
+  }
 
-    // The whole picture, placed as the studio places the elements.
-    const plan = previewPlan(folder, null);
+  /** The whole picture of `look`, placed as the studio places the elements. */
+  async function wholeLikeTheStudio(
+    check: Awaited<ReturnType<typeof checkStyleTarget>>,
+    pictures: string,
+  ): Promise<void> {
+    const plan = previewPlan(check.folder!, null);
     const whole = await harness.page.evaluate(
       ({ drawn: styles, placed }) => window.__lookChecks!.whole(styles, placed),
       {
@@ -275,8 +284,44 @@ describe('the picture --style-preview writes', () => {
         placed: plan.job.whole,
       } as never,
     );
-    expect((await readFile(path.join(all, 'whole.png'))).equals(bytes(whole))).toBe(true);
+    expect((await readFile(path.join(pictures, 'whole.png'))).equals(bytes(whole))).toBe(true);
+  }
+
+  it('is the picture the studio renderer draws from the same data, bit for bit', async () => {
+    const look = path.join(work, 'look');
+    const all = path.join(work, 'all');
+    const drawn = await run(['--style-preview', look, '--out', all]);
+    expect(drawn.code).toBe(0);
+    // One element, one card and the thumbnail: the same data drawn by the harness of the look
+    // checks with the built-in pack the folder's file was made from.
+    const check = await sameAsStudio(look, all, [
+      ['styles/combo', ['ordinary']],
+      ['styles/leaderboard', ['ordinary']],
+      ['cards/playerCard', ['ordinary']],
+      ['cards/results', ['long-names']],
+      ['thumbnail', ['ordinary']],
+    ]);
+    await wholeLikeTheStudio(check, all);
   }, 600_000);
+
+  it('is the built-in picture for every style of a folder made from the Riso look', async () => {
+    const riso = path.join(work, 'riso');
+    const made = await run(['--style-new', riso, '--from', 'riso']);
+    expect(ownLines(made.err)).toEqual([]);
+    expect(made.code).toBe(0);
+    const sound = await run(['--style-check', riso]);
+    expect(sound.code).toBe(0);
+    expect(sound.out).toContain('is sound');
+
+    const pictures = path.join(work, 'riso-pictures');
+    const drawn = await run(['--style-preview', riso, '--out', pictures]);
+    expect(drawn.code).toBe(0);
+    // Every style the folder draws (its elements, the three cards and the thumbnail), in the
+    // state with ordinary data and in the one with long names, where the style has them.
+    const check = await sameAsStudio(riso, pictures, 'every style', ['ordinary', 'long-names']);
+    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(12);
+    await wholeLikeTheStudio(check, pictures);
+  }, 900_000);
 });
 
 describe('packing and the display', () => {
