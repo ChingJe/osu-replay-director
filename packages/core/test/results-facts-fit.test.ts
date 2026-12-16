@@ -9,8 +9,8 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { FONT_IDS } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 /** Where the row starts and the room it has, in the card's pixels. */
 const LEFT = 80;
 const ROOM = 680;
@@ -18,7 +18,7 @@ const ROOM = 680;
 const SLACK = 1;
 
 describe('the row of figures of the results card with the difficulty graph', () => {
-  for (const look of LOOKS) {
+  for (const look of LOOK_IDS) {
     it(`stays within its room in the ${look} look, in every shipped font`, () => {
       let rows = 0;
       let squeezed = 0;

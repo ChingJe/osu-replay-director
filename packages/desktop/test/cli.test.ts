@@ -20,6 +20,12 @@ describe('parseCliArgs', () => {
   it('shows the help', () => {
     expect(parse('--help')).toEqual({ kind: 'help' });
     expect(parse('--export', '--help')).toEqual({ kind: 'help' });
+    expect(CLI_USAGE).toContain(
+      [
+        '      writes a folder to start from: a built-in look (arc, block, hairline, arcade, stable-plus,',
+        '      showcase, no-hud) or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/',
+      ].join('\n'),
+    );
     expect(CLI_USAGE).toContain('--motion-blur <frames|off>');
     expect(CLI_USAGE).toContain('--layout-preset <file|name>');
     expect(CLI_USAGE).toContain('or a built-in one');

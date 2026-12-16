@@ -9,7 +9,7 @@
 /** @internal The test of the command line holds the guide to the commands. */
 export { guideText } from './guide.ts';
 /** @internal The tests go through every look there is. */
-export { builtinLookNames } from './new-folder.ts';
+export { builtinLookNames } from '../layout-presets/builtin-layout-presets.ts';
 export { newFolder, newFolderFromPreset } from './new-folder.ts';
 export { momentsOf } from './look-request.ts';
 export type { LookRequest } from './look-request.ts';

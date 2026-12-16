@@ -13,6 +13,7 @@ import {
   topPlayFieldsRead,
 } from '../src/style-packs/row-reads.ts';
 import type { BoardRowField } from '../src/style-packs/row-reads.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 const readsOf = (id: string) => BUILTIN_STYLES.get(id)!.reads!;
 const board = (name: string, order: 'pp' | 'score' = 'pp') =>
@@ -54,7 +55,7 @@ describe('the values of a row the built-in leaderboards read, ranked by pp', () 
   });
 
   it('read the score too once ranked by score, and the same values besides', () => {
-    const names = ['classic', 'compact', 'avatar', 'card', 'arc', 'block', 'hairline', 'arcade'];
+    const names = ['classic', 'compact', 'avatar', 'card', ...LOOK_IDS];
     for (const name of names) {
       const ranked = board(name, 'pp');
       expect(board(name, 'score'), name).toEqual(
@@ -65,7 +66,7 @@ describe('the values of a row the built-in leaderboards read, ranked by pp', () 
 });
 
 describe('the values of a best score the built-in results cards read', () => {
-  it.each(['arc', 'block', 'hairline', 'arcade'])(
+  it.each(LOOK_IDS)(
     '%s: the beatmap, the cover, the grade, the mods, the pp and the date',
     (look) => {
       expect(topPlayFieldsRead(readsOf(`builtin:results.${look}`))).toEqual([

@@ -23,10 +23,10 @@ import {
   upgradeStoredProject,
 } from '../src/index.ts';
 import { themeItemValue } from '../src/theme/theme-items.ts';
-import { classicThemeForThumbnail } from '../src/thumbnail/set-values.ts';
+import { LEGACY_THUMBNAIL_LOOKS, classicThemeForThumbnail } from '../src/thumbnail/set-values.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 
-const SETS = ['arc', 'block', 'hairline', 'arcade'] as const;
+const SETS = LEGACY_THUMBNAIL_LOOKS;
 const SETS_OF_PRESETS = SETS;
 
 const thumbnail = (set: string, theme: ComponentTheme, accent = 'accent') => ({

@@ -4,6 +4,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
 import { ARC_THEME, BLOCK_THEME, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 /** Every built-in style that is in no set, from the style table as it is written today. */
 const IN_NO_SET = [
@@ -76,7 +77,7 @@ describe('themeOfStyle', () => {
   it('gives each of the sixty-eight styles of the four sets the theme of its set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = KINDS.flatMap((kind) =>
-      ['arc', 'block', 'hairline', 'arcade'].map((set) => [`builtin:${kind}.${set}`, set] as const),
+      LOOK_IDS.map((set) => [`builtin:${kind}.${set}`, set] as const),
     );
     expect(expected).toHaveLength(68);
     for (const [id, set] of expected) {

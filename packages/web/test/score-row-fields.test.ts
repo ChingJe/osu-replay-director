@@ -43,6 +43,7 @@ import { clipTopPlayRows } from '../src/studio/panel/top-plays-list.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
+import { LOOK_IDS } from '../../core/src/theme/looks.ts';
 
 /** The notices shown, in order (the toasts are caught here). */
 const shown = vi.hoisted(() => [] as string[]);
@@ -692,7 +693,7 @@ describe('the fields of a best score of a results card', () => {
 
   it('greys the difficulty, the accuracy and the combo on the cards of the application', () => {
     const { state, cards } = studio();
-    for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+    for (const look of LOOK_IDS) {
       restyle(state, cards[0], `builtin:results.${look}`);
       const { lines } = topSection(state, [cards[0]], [first.id]);
       expect(greyed(lines), look).toEqual(['version', 'accuracy', 'combo']);

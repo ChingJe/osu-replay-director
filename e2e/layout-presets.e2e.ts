@@ -33,6 +33,7 @@ import { saveShot } from './shots.ts';
 import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { settledBox, stillBox } from './layout.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -214,7 +215,7 @@ describe('layout presets', () => {
           (saved) => (saved.project.thumbnail as { styleId: string }).styleId === id,
         )
       ).project.thumbnail as { styleId: string; options: unknown; layers: unknown[] };
-    for (const set of ['arc', 'block', 'hairline', 'arcade']) {
+    for (const set of LOOK_IDS) {
       await page.click(`[data-layout-preset="builtin:${set}"]`);
       await page.waitForSelector(`[data-layout-preset="builtin:${set}"][aria-pressed="true"]`);
       const thumbnail = await thumbnailStyle(`builtin:thumbnail.${set}`);

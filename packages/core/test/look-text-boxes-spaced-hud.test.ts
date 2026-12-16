@@ -10,12 +10,12 @@
 import { describe, expect, it } from 'vitest';
 import { SPACED_EXCEPTIONS } from './look-text-boxes-spaced-allowed.ts';
 import { SPACING_READERS, extraAtWidest, unexcused } from './look-spacing.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 const SURFACE = 'hud';
 
 describe('the packs of the sets at the widest letter spacing in every combination of fonts', () => {
-  for (const look of LOOKS) {
+  for (const look of LOOK_IDS) {
     it(`have no problem the ${look} look does not have at the spacing it was made for`, () => {
       const found = extraAtWidest({
         filter: (one) =>

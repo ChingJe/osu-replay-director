@@ -67,7 +67,7 @@
     "packages/core/src/style-packs/theme-reads.ts": 21,
     "packages/core/src/style-packs/validate.ts": 13,
     "packages/core/src/text-template.ts": 14,
-    "packages/core/src/thumbnail/set-values.ts": 14,
+    "packages/core/src/thumbnail/set-values.ts": 13,
     "packages/core/src/widgets/key-bpm.ts": 19,
     "packages/core/src/widgets/snapshots.ts": 13,
     "packages/desktop/src/app/app-log.ts": 13,

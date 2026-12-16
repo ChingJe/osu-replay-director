@@ -21,6 +21,7 @@ import { packWith } from './style-pack-run-fixtures.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 import { withThemeItem } from '../src/index.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 const used = (id: string, options: OptionValues = {}): string[] =>
   [...themeItemsUsed(BUILTIN_STYLES.get(id)!, options)].sort();
@@ -93,7 +94,7 @@ describe('the items the built-in styles are drawn from', () => {
       expect(used(`builtin:beatmapCard.${set}`), set).toEqual(square(ARC_CARD));
     }
     for (const kind of ['playerCard', 'beatmapCard', 'results']) {
-      for (const set of ['arc', 'block', 'hairline', 'arcade']) {
+      for (const set of LOOK_IDS) {
         expect(used(`builtin:${kind}.${set}`), `${kind} ${set}`).not.toContain('surfaceAlpha');
       }
     }

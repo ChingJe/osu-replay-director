@@ -9,12 +9,8 @@ import { momentsOf } from '../../../test-support/look-request.ts';
 import type { LookRequest, Surface } from '../../../test-support/look-request.ts';
 import type { Tier } from '../../../test-support/look-allowlist.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -41,6 +37,7 @@ import {
 } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 import type { ThumbnailState } from './thumbnail-states.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
 /** HUD states that are a moment of an animation (rows pass each other, part of a row is out of view). */
 const MOVING = new Set(['follow-swap']);
@@ -49,7 +46,7 @@ export interface LookCase {
   readonly surface: Surface;
   /** The pack's id. */
   readonly pack: string;
-  /** The look of the pack's set (`arc`, `block`, `hairline`, `arcade`), or `other` for a pack of none. */
+  /** The look of the pack's set (a look id), or `other` for a pack of none. */
   readonly look: string;
   /** The kind of the pack (`playerCard`, `leaderboard`, `thumbnail`…): what its states are compared by. */
   readonly kind: string;
@@ -68,8 +65,8 @@ export interface LookCase {
 const tierOf = (state: { readonly extreme?: true }): Tier =>
   state.extreme === true ? 'extreme' : 'ordinary';
 
-/** The look a pack's id ends with (`arc`, `block`, `hairline`, `arcade`), or `other`. */
-const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)?.[1] ?? 'other';
+/** The look a pack's id ends with (a look id), or `other`. */
+const lookOf = (id: string): string => lookOfPack(id) ?? 'other';
 
 /** The states the cases are made in: those of the card packs, the HUD packs and the thumbnail styles. */
 export interface LookStates {
@@ -174,7 +171,7 @@ export function lookCases(
       );
     }
   }
-  for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
+  for (const set of LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id])) {
     // A set's thumbnail is drawn in its own set's theme, as the layout preset of the set has it.
     const theme = adapt(ownThemeOf(set.id)!, set.id);
     const dressed = dress(set);

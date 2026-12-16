@@ -27,9 +27,10 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
 import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
-import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
+import type { LookId } from '../theme/looks.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
+import { LOOK_IDS } from '../theme/looks.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
@@ -74,9 +75,9 @@ function deepFreeze<T>(value: T): T {
 }
 
 /**
- * The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`) drawn with
- * `theme`, with every option at its default: an option left out would be read as one a stored card lacks, which for
- * some options means the value the card had before it existed.
+ * The three cards of a look of the cards (`LOOK_IDS`) drawn with `theme`, with every option at
+ * its default: an option left out would be read as one a stored card lacks, which for some
+ * options means the value the card had before it existed.
  */
 function cardScenes(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['scenes'] {
   const card = (kind: SceneKind): SceneChoice => {
@@ -251,6 +252,18 @@ export function defaultPresetTracks(theme: Readonly<ComponentTheme>): LayoutPres
     ],
     theme,
   );
+}
+
+/** The names of the built-in looks, as `--style-new --from` takes them: the ids without `builtin:`. */
+export function builtinLookNames(): string[] {
+  return BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id.slice('builtin:'.length));
+}
+
+/** The names of the built-in looks as a list for people reads them: the looks (`LOOK_IDS`) first, then the other built-in presets in their order. */
+export function builtinLookNamesForText(): string[] {
+  const names = builtinLookNames();
+  const looks = names.filter((name) => (LOOK_IDS as readonly string[]).includes(name));
+  return [...looks, ...names.filter((name) => !looks.includes(name))];
 }
 
 /** The built-in preset with the id `id` (`builtin:<name>`); undefined when there is none. */

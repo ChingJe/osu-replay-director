@@ -1,17 +1,18 @@
 /**
  * Which styles come with a theme, and what happens to a clip's theme when its style changes.
  *
- * The four sets of styles (Arc, Block, Hairline and Arcade) each have a built-in theme of their
- * own, and a style of a set is a built-in style whose id ends in the set's name. When a clip is
- * changed to a style of a set and its theme has not been edited, the theme becomes the set's, as a
- * one-time copy: the clip does not follow the style afterwards.
+ * The sets of styles (`LOOK_IDS`) each have a built-in theme of their own, and a style of a set
+ * is a built-in style whose id ends in the set's name. When a clip is changed to a style of a
+ * set and its theme has not been edited, the theme becomes the set's, as a one-time copy: the
+ * clip does not follow the style afterwards.
  */
 
+import { LOOK_IDS } from './looks.ts';
 import { isThemeUnedited, withBuiltinTheme } from './theme-items.ts';
 import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
 
 /** The set a built-in style belongs to is the last part of its id: `builtin:pp.arc`. */
-const SET_STYLE = /^builtin:[A-Za-z][A-Za-z0-9]*\.(arc|block|hairline|arcade)$/;
+const SET_STYLE = new RegExp(`^builtin:[A-Za-z][A-Za-z0-9]*\\.(${LOOK_IDS.join('|')})$`);
 
 /**
  * The id of the built-in theme that comes with the style `styleId`; null for a style that comes

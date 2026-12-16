@@ -14,7 +14,10 @@ import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultStyleId } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  builtinLookNames,
+} from '../layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../layout-presets/builtin-layout-preset.ts';
 import { copiedStyleName } from '../style-packs/copy-name.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
@@ -62,11 +65,6 @@ function schemaFrom(folder: string, schema: string): string {
 }
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
-
-/** The names of the built-in looks, as `--style-new --from` takes them. */
-export function builtinLookNames(): string[] {
-  return BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id.slice('builtin:'.length));
-}
 
 /** `manifest` as a style of the new folder: the same style under an id of the `mine` namespace. */
 function ownManifest(manifest: StylePackManifest): StylePackManifest {

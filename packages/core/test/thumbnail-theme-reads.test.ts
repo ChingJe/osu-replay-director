@@ -8,22 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import type { ComponentTheme, FontRole } from '../src/theme/theme.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import { outline } from './set-pack-outline.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 
-const MANIFESTS = {
-  arc: THUMBNAIL_ARC,
-  block: THUMBNAIL_BLOCK,
-  hairline: THUMBNAIL_HAIRLINE,
-  arcade: THUMBNAIL_ARCADE,
-} as const;
+const MANIFESTS = THUMBNAIL_BY_LOOK;
 type SetName = keyof typeof MANIFESTS;
 type ThemeItem = 'text' | 'muted' | 'surface' | 'display' | 'body' | 'numbers';
 

@@ -9,33 +9,22 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_DATA_KEYS } from '../src/widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
+import { BUILTIN_THEME_NAMES } from '../src/theme/theme.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
 import { BEATMAP_VALUES, WEBSITE_VALUES, played, thumbnailStates } from './thumbnail-states.ts';
 
-const SETS: readonly StylePackManifest[] = [
-  THUMBNAIL_ARC,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-  THUMBNAIL_ARCADE,
-];
+const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
 describe('the thumbnail styles of the sets', () => {
-  it('are built-in thumbnail styles, Arc, Block, Hairline and Arcade, with the accent to choose and the board data', () => {
-    expect(SETS.map((set) => [set.id, set.name])).toEqual([
-      ['builtin:thumbnail.arc', 'Arc'],
-      ['builtin:thumbnail.block', 'Block'],
-      ['builtin:thumbnail.hairline', 'Hairline'],
-      ['builtin:thumbnail.arcade', 'Arcade'],
-    ]);
+  it('are built-in thumbnail styles named after their looks, with the accent to choose and the board data', () => {
+    expect(SETS.map((set) => [set.id, set.name])).toEqual(
+      LOOK_IDS.map((id) => [`builtin:thumbnail.${id}`, BUILTIN_THEME_NAMES[id]]),
+    );
     for (const set of SETS) {
       expect(set).toMatchObject({ type: 'thumbnail', box: { width: 1280, height: 720 } });
       expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual([
@@ -134,7 +123,7 @@ describe('the big grade of the sets', () => {
     return [left, left + width];
   };
 
-  for (const set of [THUMBNAIL_ARC, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
+  for (const set of [THUMBNAIL_BY_LOOK.arc, THUMBNAIL_BY_LOOK.hairline, THUMBNAIL_BY_LOOK.arcade]) {
     it(`${set.id}: no grade runs into the accuracy, and a single letter is drawn as before`, () => {
       for (const grade of ['SS', 'S', 'A', 'B', 'C', 'D', 'F']) {
         // 100.00 is the widest accuracy there is.
@@ -162,7 +151,7 @@ describe('the big grade of the sets', () => {
   it('Block: every grade stays inside its plate', () => {
     for (const grade of ['SS', 'S', 'A', 'B', 'C', 'D', 'F']) {
       const frame = thumbnailFrame(
-        THUMBNAIL_BLOCK,
+        THUMBNAIL_BY_LOOK.block,
         {},
         played(0, 0, { ...WEBSITE_VALUES, grade, acc: '100.00' }),
       );
@@ -185,7 +174,7 @@ describe('the country code of the sets', () => {
       const country = find(frame, 'country') ?? find(frame, 'country-lean');
       expect(country).toBeDefined();
       const top = (country as { y: number }).y;
-      if (set === THUMBNAIL_HAIRLINE) expect(top).toBeGreaterThanOrEqual(picture.y + 150);
+      if (set === THUMBNAIL_BY_LOOK.hairline) expect(top).toBeGreaterThanOrEqual(picture.y + 150);
       else expect(top).toBeLessThan(picture.y + 150);
     }
   });

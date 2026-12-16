@@ -12,6 +12,7 @@ import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { PACK_STATES, checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 
 const WIDE = 22 / 17;
 
@@ -43,8 +44,9 @@ function boardOf(
   return { rows, rowMods: flat };
 }
 
-const PACKS = checkedPacks().filter(({ manifest }) =>
-  /^builtin:leaderboard\.(arc|block|hairline|arcade)$/.test(manifest.id),
+const PACKS = checkedPacks().filter(
+  ({ manifest }) =>
+    lookOfPack(manifest.id) !== null && manifest.id.startsWith('builtin:leaderboard.'),
 );
 
 /** Every node under `nodes` with the id `id`, depth first. */

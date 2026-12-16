@@ -1,18 +1,19 @@
 /**
- * The thumbnail styles of the four sets of styles (Arc, Block, Hairline, Arcade): one layout and
- * four looks. The picture runs in two halves, a result in the upper left corner, the star
- * rating and the pp across the top, a rule with the combo, the difficulty and the BPM on it, the
- * title, a big grade, the accuracy and the place, the player's picture, name and mods, and a
- * caption at the foot whose words in `{…}` are in the accent. What a set changes is in
- * `thumbnail-set-looks.ts`.
+ * The thumbnail styles of the looks (`LOOK_IDS`): one layout and a thumbnail look for each. The
+ * picture runs in two halves, a result in the upper left corner, the star rating and the pp
+ * across the top, a rule with the combo, the difficulty and the BPM on it, the title, a big
+ * grade, the accuracy and the place, the player's picture, name and mods, and a caption at the
+ * foot whose words in `{…}` are in the accent. What a set changes is in `thumbnail-set-looks.ts`.
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
 import { titleY } from './font-lifts.ts';
 import { avatar } from './thumbnail-parts.ts';
+import type { LookId } from '../../../theme/looks.ts';
+import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
-import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
+import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import { MODS_SIZE_PARAM, modsRows } from './thumbnail-set-mods.ts';
 
@@ -713,7 +714,7 @@ function setThumbnail(look: SetLook): StylePackManifest {
   });
 }
 
-export const THUMBNAIL_ARC = setThumbnail(ARC_LOOK);
-export const THUMBNAIL_BLOCK = setThumbnail(BLOCK_LOOK);
-export const THUMBNAIL_HAIRLINE = setThumbnail(HAIRLINE_LOOK);
-export const THUMBNAIL_ARCADE = setThumbnail(ARCADE_LOOK);
+/** The thumbnail pack of each look, by look id. */
+export const THUMBNAIL_BY_LOOK: Readonly<Record<LookId, StylePackManifest>> = Object.fromEntries(
+  LOOK_IDS.map((id) => [id, setThumbnail(THUMBNAIL_LOOKS[id])]),
+) as Record<LookId, StylePackManifest>;

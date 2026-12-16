@@ -6,8 +6,9 @@
 import { BUILTIN_STYLES } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { rowEnabled } from '../src/ui/options-form.ts';
+import { LOOK_IDS } from '../../core/src/theme/looks.ts';
 
-describe.each(['arc', 'block', 'hairline', 'arcade', 'classic', 'avatar', 'compact', 'card'])(
+describe.each([...LOOK_IDS, 'classic', 'avatar', 'compact', 'card'])(
   'the %s leaderboard’s options',
   (set) => {
     const schema = BUILTIN_STYLES.get(`builtin:leaderboard.${set}`)!.options;

@@ -27,6 +27,7 @@ import type { AddedRow, RowEdit } from '../src/widgets/board-rows.ts';
 import { rankingOrder } from '../src/widgets/leaderboard-merge.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { SCORES } from './leaderboard-fixtures.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
 /** A leaderboard style of a pack that reads `names` in the rows of `leaderboard.rows`. */
 function boardStyle(id: string, names: readonly string[]): StyleDefinition {
@@ -196,7 +197,7 @@ describe('the values of a leaderboard’s rows a clip can type', () => {
 
 describe('the values of a card’s best scores a clip can type', () => {
   it('are those its style shows: the built-in cards write no difficulty, accuracy or combo', () => {
-    for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+    for (const look of LOOK_IDS) {
       expect(card(`builtin:results.${look}`)).toEqual(
         TOP_PLAY_FIELDS.filter(
           (field) => field !== 'version' && field !== 'accuracy' && field !== 'combo',

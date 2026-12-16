@@ -19,7 +19,7 @@
  *    stays with the project;
  * 7. the mods and the cursor Auto played with, which the settings gave, are written into the
  *    project of an Auto play (`auto-step.ts`); the project of a replay gets null;
- * 8. the thumbnail of one of the four sets of styles gets in its theme what the style drew with
+ * 8. the thumbnail of one of the `LEGACY_THUMBNAIL_LOOKS` gets in its theme what the style drew with
  *    before it read the theme for its text and plate colours and fonts (`theme-step.ts`).
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is

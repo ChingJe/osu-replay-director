@@ -46,7 +46,7 @@ export const SET_BOXES = {
 export type SetElementType = keyof typeof SET_BOXES;
 
 /**
- * The boxes of the built-in layout presets of the four sets (and of the elements a user adds to
+ * The boxes of the built-in layout presets of the looks (and of the elements a user adds to
  * one: `mods` has a box here though no preset places it): the natural ones, but the left column
  * (the strain graph and the leaderboard) is 316 wide, the leaderboard 424 high (1.06 times its
  * natural height, so that its rows are about 50 px apart) and the keys start at x 1604, so that

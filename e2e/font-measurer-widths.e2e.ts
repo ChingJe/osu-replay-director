@@ -8,12 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import { thumbnailFrame, thumbnailInputs } from '../packages/core/test/thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from '../packages/core/test/thumbnail-states.ts';
-import {
-  THUMBNAIL_ARC,
-  THUMBNAIL_ARCADE,
-  THUMBNAIL_BLOCK,
-  THUMBNAIL_HAIRLINE,
-} from '../packages/core/src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { THUMBNAIL_BY_LOOK } from '../packages/core/src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { FONT_IDS } from '../packages/core/src/theme/theme.ts';
 import type { FontId } from '../packages/core/src/theme/theme.ts';
 import { fontMeasurer } from '../test-support/font-measurer.ts';
@@ -68,7 +64,7 @@ const SHORT_MARGIN = 0.015;
 const LONG_BOUND = 0.03;
 
 const THREE_MODS = ['DT(1.37x)HRHD', 'HT(0.75x)DT(1.37x)HR', 'DT(1.37x)NCSO'];
-const SETS = [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE];
+const SETS = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
 describe('the widths of the measurer that knows the fonts', () => {
   let harness: HarnessPage;

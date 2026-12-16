@@ -14,6 +14,7 @@ import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { newThumbnailDesign } from '../src/edit/thumbnail-edit.ts';
+import { LEGACY_THUMBNAIL_LOOKS } from '../src/thumbnail/set-values.ts';
 
 const PINK = '#ff5fa2';
 
@@ -91,7 +92,7 @@ describe('withFollowedAccent and the thumbnails of the sets of styles', () => {
       styleId: `builtin:thumbnail.${style}`,
     });
 
-  for (const style of ['arc', 'block', 'hairline', 'arcade']) {
+  for (const style of LEGACY_THUMBNAIL_LOOKS) {
     it(`follows the accent of the settings in the ${style} thumbnail that has what its style drew with written in`, () => {
       for (const written of [CLASSIC_THEME.accent, PINK]) {
         const parts = { thumb: thumbnailOf(style, written) };

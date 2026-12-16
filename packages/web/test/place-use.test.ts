@@ -17,6 +17,7 @@ import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/cor
 import { dataOffTip, fieldsToReset, placeOffTip } from '../src/studio/panel/place-use.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import { LOOK_IDS } from '../../core/src/theme/looks.ts';
 
 const ONLINE: SceneData = SAMPLE_SCENE_DATA;
 const AUTO: SceneData = { ...ONLINE, play: { ...ONLINE.play, auto: true } };
@@ -42,10 +43,9 @@ const NO_PLACE_TIP =
 const FAILED_TIP = 'A failed play has no place on the map.';
 
 const CTX: EditContext = contextFor(BUILTIN_STYLES, FACTS);
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 
 /** The results card of the new time line, drawn in `look`, and the time line. */
-function results(look: (typeof LOOKS)[number] = 'arc'): {
+function results(look: (typeof LOOK_IDS)[number] = 'arc'): {
   timeline: EditTimeline;
   card: SceneClip;
 } {
@@ -79,12 +79,15 @@ function dataKeysOf(clip: SceneClip): Record<string, unknown> {
 }
 
 describe('the Data section of a results card', () => {
-  it.each(LOOKS)('is off in %s when the best scores are off, and on when they are on', (look) => {
-    const { timeline, card } = results(look);
-    expect(dataOffTip([card], ONLINE)).toBeNull();
-    const off = cardOf(withOption(timeline, card.id, 'topPlays', false), card.id);
-    expect(dataOffTip([off], ONLINE)).toBe(NO_PLACE_TIP);
-  });
+  it.each(LOOK_IDS)(
+    'is off in %s when the best scores are off, and on when they are on',
+    (look) => {
+      const { timeline, card } = results(look);
+      expect(dataOffTip([card], ONLINE)).toBeNull();
+      const off = cardOf(withOption(timeline, card.id, 'topPlays', false), card.id);
+      expect(dataOffTip([off], ONLINE)).toBe(NO_PLACE_TIP);
+    },
+  );
 
   it('is off for Auto, without the website’s data and without any best score', () => {
     const { card } = results();

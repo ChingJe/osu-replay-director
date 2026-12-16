@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import type { CardShot, ShotPictures } from '../packages/web/test/card-shot-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 const outDir = process.env.ORD_CARD_SHOTS_DIR;
 
@@ -27,7 +28,6 @@ const MADE_UP: ShotPictures = {
 };
 
 /** The looks of the cards, in the order of their packs. */
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 
 /** The moments and plays that are drawn, named like the files: `<look>-<card>-<play>-<ms>`. */
 const SHOTS: readonly {
@@ -73,7 +73,7 @@ describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', (
       const data = url.slice(url.indexOf(',') + 1);
       await writeFile(path.join(outDir!, name), Buffer.from(data, 'base64'));
     };
-    for (const look of LOOKS) {
+    for (const look of LOOK_IDS) {
       for (const { card, variant, times } of SHOTS) {
         for (const sceneTime of times) {
           await draw(

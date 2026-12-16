@@ -10,6 +10,7 @@ import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { contentBox } from '../src/style-packs/run/frame-fit.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   AUTO,
@@ -33,14 +34,14 @@ import {
 import type { SceneData } from '../src/scenes/scene-data.ts';
 
 /** The look of a pack: the last part of its id. */
-const look = (manifest: StylePackManifest): 'arc' | 'block' | 'hairline' | 'arcade' =>
-  manifest.id.slice(manifest.id.lastIndexOf('.') + 1) as 'arc';
+const look = (manifest: StylePackManifest): LookId =>
+  manifest.id.slice(manifest.id.lastIndexOf('.') + 1) as LookId;
 
 /**
  * The px between the right edge of a cell's counts and the edge of the cell that its figures may
  * not pass, by look (the room each look's cell leaves for its counts).
  */
-const ROOM_INSET = { arc: 26, block: 18, hairline: 22, arcade: 24 } as const;
+const ROOM_INSET: Record<LookId, number> = { arc: 26, block: 18, hairline: 22, arcade: 24 };
 
 const themeOf = (manifest: StylePackManifest) =>
   CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;

@@ -17,12 +17,12 @@ import { OFFLINE, cardFrame } from './card-fixtures.ts';
 import { lookCases } from './look-cases.ts';
 import { SPACED_EXCEPTIONS } from './look-text-boxes-spaced-allowed.ts';
 import { SPACING_READERS, designSpacingOf, extraAtWidest, unexcused } from './look-spacing.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
 const SURFACE = 'card';
 
 describe('the cards at the widest letter spacing in every combination of fonts', () => {
-  for (const look of LOOKS) {
+  for (const look of LOOK_IDS) {
     it(`have no problem the ${look} look does not have at the spacing it was made for`, () => {
       const found = extraAtWidest({
         filter: (one) =>

@@ -27,18 +27,12 @@ import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
 import { ok, scenario } from './edit-ops-fixtures.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 
-const LEADERBOARDS = [
-  'arc',
-  'block',
-  'hairline',
-  'arcade',
-  'classic',
-  'avatar',
-  'compact',
-  'card',
-].map((name) => `builtin:leaderboard.${name}`);
-const RESULTS = ['arc', 'block', 'hairline', 'arcade'].map((name) => `builtin:results.${name}`);
+const LEADERBOARDS = [...LOOK_IDS, 'classic', 'avatar', 'compact', 'card'].map(
+  (name) => `builtin:leaderboard.${name}`,
+);
+const RESULTS = LOOK_IDS.map((name) => `builtin:results.${name}`);
 
 const hasAll = (style: StyleDefinition): boolean =>
   BOARD_DATA_KEYS.every((key) => style.options.some((spec) => spec.key === key));
