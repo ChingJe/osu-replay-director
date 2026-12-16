@@ -37,7 +37,14 @@ function key(tokens: SetTokens, shape: StrainPaper, skill: Skill): StyleNode {
           }),
         ],
       },
-      paperLabel(tokens, size, { id: `${skill}-name`, text: skill, y: 9.5 }),
+      paperLabel(tokens, size, {
+        id: `${skill}-name`,
+        text: skill,
+        y: 9.5,
+        maxWidth: shape.legend.room[skill],
+        shrink: 'both',
+        fitsSpacing: true,
+      }),
     ],
   };
 }
@@ -89,6 +96,9 @@ export function paperStrain(
             x: shape.title.x,
             y: shape.title.y,
             colour: 'theme.text',
+            maxWidth: shape.title.maxWidth,
+            shrink: 'both',
+            fitsSpacing: true,
           }),
           {
             type: 'group',

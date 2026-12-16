@@ -888,14 +888,24 @@ export interface StrainPaper {
   readonly cover: number;
   /** The speed area's strength (0–1): the aim shows through it. */
   readonly speedStrength: number;
-  readonly title: { readonly x: number; readonly y: number; readonly size: number };
-  /** The legend: where it starts, its row of entries' gap, the swatch's size and the name's size. */
+  /** The title; `maxWidth` is the room before the legend (a wider title is drawn smaller). */
+  readonly title: {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+    readonly maxWidth: number;
+  };
+  /**
+   * The legend: where it starts, its row of entries' gap, the swatch's size, the name's size and
+   * the room of each name (a wider one is drawn smaller, so the row never reaches the title).
+   */
   readonly legend: {
     readonly x: number;
     readonly y: number;
     readonly gap: number;
     readonly size: number;
     readonly swatch: { readonly width: number; readonly height: number; readonly y: number };
+    readonly room: { readonly aim: number; readonly speed: number; readonly reading: number };
   };
 }
 
