@@ -6,7 +6,17 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { before, copy, find, findOptional, inside, rect, remove, walk } from '../paper-tree.ts';
+import {
+  before,
+  copy,
+  find,
+  findOptional,
+  inside,
+  listOf,
+  rect,
+  remove,
+  walk,
+} from '../paper-tree.ts';
 import type { CardPaper, CardTokens } from './tokens.ts';
 
 type Tree = StyleNode[];
@@ -143,6 +153,11 @@ function beatmapCard(paper: CardPaper, tree: Tree): void {
       ...frame('banner-frame-paper', -10, 'theme.surfaceSolid'),
     ],
   });
+  // The frame reaches above the banner's box, and the card is centred with it.
+  const stack = find(tree, 'stack');
+  listOf(tree, 'stack').push(
+    rect('banner-frame-reach', { x: stack.x, y: (stack.y as number) - 10, width: 1, height: 10 }),
+  );
   const thumbBase = find(tree, 'thumb-base');
   delete thumbBase.shadow;
   Object.assign(thumbBase, { x: -6, y: -6, width: 262, height: 164, fill: 'theme.surfaceSolid' });
