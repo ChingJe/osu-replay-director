@@ -42,12 +42,6 @@ export const PLAIN = {
   muted: { ink: 'muted', printing: 'plain' },
 } as const satisfies Record<string, PictureText>;
 
-/** `context` for what a look on paper leaves as the plain look draws it (the card is not printed). */
-export function unprinted(context: PartContext): PartContext {
-  const { paper: _paper, ...plain } = context.tokens;
-  return { ...context, tokens: plain };
-}
-
 /** A text of a card. Sizes are px of the 1920 × 1080 frame. */
 export interface CardTextSpec {
   readonly id: string;

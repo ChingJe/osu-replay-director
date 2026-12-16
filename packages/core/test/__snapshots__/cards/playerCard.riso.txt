@@ -2006,34 +2006,41 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, entering (400 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,8 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1289.21x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164 opacity 0.88
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0 opacity 0.67
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
-        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #6f685e
-        text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #1d1b18
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+        text#off-played-at 113.66,0 0x0 "2026-10-12" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#play-info 0,380 0x0 opacity 0.67
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #ffd36e
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
             group#mods-chip 528,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #c79cff
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x0
+      rect#panel-offline-shadow-ink 0,0 1320x0 fill #2f5bea
     group#panel-offline-clip 300,616 1320x0 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
@@ -2047,34 +2054,41 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,4 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1320x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
-        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #6f685e
-        text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #1d1b18
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+        text#off-played-at 113.66,0 0x0 "2026-10-12" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #ffd36e
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
             group#mods-chip 528,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #c79cff
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x78
+      rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
@@ -2088,34 +2102,41 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, on the way out (4300 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,4 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1320x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
-        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #6f685e
-        text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #1d1b18
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+        text#off-played-at 113.66,0 0x0 "2026-10-12" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #ffd36e
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
             group#mods-chip 528,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #c79cff
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x78
+      rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
@@ -2129,32 +2150,39 @@ group#card 0,0 1920x1080
 
 ## Auto, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,4 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1320x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #8a845a
       text#avatar-offline-initial 82,82 0x0 "A" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "Auto" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "Auto" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #ffd36e
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
             group#mods-chip 528,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #c79cff
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "Auto" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "Auto" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x78
+      rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
@@ -2168,78 +2196,96 @@ group#card 0,0 1920x1080
 
 ## 32 mods, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,4 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1320x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
-        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #6f685e
-        text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #1d1b18
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+        text#off-played-at 113.66,0 0x0 "2026-10-12" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
         group#mods-fit 130.2,16.1 469.8x23.8
           group#mods -130.2,-16.1 600x56
             group#mods-chip 130.2,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MA" body 17 w900 left/middle #141414
             group#mods-chip 166.8,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MB" body 17 w900 left/middle #141414
             group#mods-chip 203.4,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MC" body 17 w900 left/middle #141414
             group#mods-chip 240,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MD" body 17 w900 left/middle #141414
             group#mods-chip 276.6,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "ME" body 17 w900 left/middle #141414
             group#mods-chip 313.2,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MF" body 17 w900 left/middle #141414
             group#mods-chip 349.8,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MG" body 17 w900 left/middle #141414
             group#mods-chip 386.4,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MH" body 17 w900 left/middle #141414
             group#mods-chip 423,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MI" body 17 w900 left/middle #141414
             group#mods-chip 459.6,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MJ" body 17 w900 left/middle #141414
             group#mods-chip 496.2,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MK" body 17 w900 left/middle #141414
             group#mods-chip 532.8,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "ML" body 17 w900 left/middle #141414
             group#mods-chip 569.4,16.1 30.6x23.8
+              rect#mods-ink 0,0 30.6x23.8 fill #2f5bea
               rect#mods-plate 0,0 30.6x23.8 fill #b4bccb
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x78
+      rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
@@ -3215,34 +3261,41 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, a long title and artist (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,3 1920x1080
+  group#offline 0,4 1920x1080
+    group#banner-offline-frame 0,0 0x0
+      rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
+      rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
     group#banner-offline 300,380 1320x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #eee5d3
-      rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
+      rect#banner-offline-tint 0,0 1320x236 fill #0f2236@0.74
     group#avatar-offline 328,416 164x164
-      rect#avatar-offline-frame -6,-6 176x176 fill #0b0b0c
+      rect#avatar-offline-ink 0,0 180x180 fill #2f5bea
+      rect#avatar-offline-frame -8,-8 180x180 fill #eee5d3
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
-      rect#avatar-offline-bar -6,170 176x10 fill #ff3d8b
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #1d1b18
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
       group#off-second-row 0,102 0x0
-        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #6f685e
-        text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #1d1b18
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+        text#off-played-at 113.66,0 0x0 "2026-10-12" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #ffd36e
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
             group#mods-chip 528,0 72x56
+              rect#mods-ink 0,0 72x56 fill #2f5bea
               rect#mods-plate 0,0 72x56 fill #c79cff
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #6f685e
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
+    group#panel-offline-shadow 308,624 1320x78
+      rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
