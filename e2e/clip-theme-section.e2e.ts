@@ -669,46 +669,6 @@ describe('choosing a style of one of the four sets', () => {
   });
 });
 
-describe('two cards in the Riso look', () => {
-  it('stay apart: the style and the colours of one are not those of the other', async () => {
-    const clipOf = async (id: string): Promise<unknown> =>
-      (await savedTimeline(page)).video
-        .flatMap((track) => track.clips)
-        .find((clip) => clip.id === id);
-    const pick = async (id: string, style: string): Promise<void> => {
-      await selectClipAndShow(page, `[data-clip="${id}"]`);
-      await page.click(`${INSPECTOR} [data-style="${style}"]`);
-      await undoNames(
-        page,
-        id === 'player-card' ? 'Style of Player card' : 'Style of Beatmap card',
-      );
-      await waitForInspector(page);
-    };
-    const before = await savedThemes(page);
-    await pick('player-card', 'builtin:playerCard.riso');
-    await pick('beatmap-card', 'builtin:beatmapCard.riso');
-    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES.riso);
-    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
-    const beatmap = await clipOf('beatmap-card');
-    const results = await clipOf('results');
-    // The player card's text colour is changed in the Theme section.
-    await selectClipAndShow(page, '[data-clip="player-card"]');
-    await setThemeOpen(page, true);
-    await typeColour(page, 'text', YELLOW);
-    await undoNames(page, 'Theme text of Player card');
-    const themes = await savedThemes(page);
-    expect(themes['player-card']!.colours.text).toBe(YELLOW);
-    expect(await clipOf('beatmap-card')).toEqual(beatmap);
-    expect(await clipOf('results')).toEqual(results);
-    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
-    // The cards are left as they were found.
-    await undo(page);
-    await undo(page);
-    await undo(page);
-    expect(await savedThemes(page)).toEqual(before);
-  });
-});
-
 /** A picture of the inspector alone, a little wider so that a tip beside it shows; its width is checked. */
 async function inspectorShot(name: string, width: number): Promise<void> {
   const box = (await page.locator(INSPECTOR).boundingBox())!;
@@ -854,5 +814,52 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       await inspectorShot(`theme-panel-greyed-${width}`, width);
     }
     await setInspectorWidth(page, 300);
+  });
+});
+
+describe('two cards in the Riso look', () => {
+  it('stay apart: the style and the colours of one are not those of the other', async () => {
+    const clipOf = async (id: string): Promise<unknown> =>
+      (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .find((clip) => clip.id === id);
+    const pick = async (id: string, style: string): Promise<void> => {
+      await selectClipAndShow(page, `[data-clip="${id}"]`);
+      await page.click(`${INSPECTOR} [data-style="${style}"]`);
+      await undoNames(
+        page,
+        id === 'player-card' ? 'Style of Player card' : 'Style of Beatmap card',
+      );
+      await waitForInspector(page);
+    };
+    const before = await savedThemes(page);
+    // Earlier tests may have left an accent on the cards: start from unedited themes.
+    await applyToStudio({
+      op: 'setThemeBase',
+      clips: ['player-card', 'beatmap-card'],
+      base: 'classic',
+    });
+    await pick('player-card', 'builtin:playerCard.riso');
+    await pick('beatmap-card', 'builtin:beatmapCard.riso');
+    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES.riso);
+    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    const beatmap = await clipOf('beatmap-card');
+    const results = await clipOf('results');
+    // The player card's text colour is changed in the Theme section.
+    await selectClipAndShow(page, '[data-clip="player-card"]');
+    await setThemeOpen(page, true);
+    await typeColour(page, 'text', YELLOW);
+    await undoNames(page, 'Theme text of Player card');
+    const themes = await savedThemes(page);
+    expect(themes['player-card']!.colours.text).toBe(YELLOW);
+    expect(await clipOf('beatmap-card')).toEqual(beatmap);
+    expect(await clipOf('results')).toEqual(results);
+    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    // The cards are left as they were found.
+    await undo(page);
+    await undo(page);
+    await undo(page);
+    await undo(page);
+    expect(await savedThemes(page)).toEqual(before);
   });
 });
