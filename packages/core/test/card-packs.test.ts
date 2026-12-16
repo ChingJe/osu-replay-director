@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { contentBox } from '../src/style-packs/run/frame-fit.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
@@ -95,6 +96,12 @@ function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; lo
   return { nodes, depth, longest };
 }
 
+/** Whether the card pack `id` (`builtin:<kind>.<look>`) is of a look printed on paper. */
+function paperLook(id: string): boolean {
+  const look = id.slice(id.lastIndexOf('.') + 1);
+  return CARD_LOOKS.find((tokens) => tokens.id === look)?.paper !== undefined;
+}
+
 describe('the new cards as packs', () => {
   it('are built-in packs and styles of their scene, the Arc ones listed first', () => {
     for (const manifest of CARD_MANIFESTS) {
@@ -173,7 +180,7 @@ describe('the new cards as packs', () => {
         // it counts for the vertical centring (the pack's own), and the paper is what is
         // centred across.
         const all = root?.type === 'group' ? root.children : [];
-        const paper = contentBox(manifest.id.endsWith('.riso') ? withoutInk(all) : all)!;
+        const paper = contentBox(paperLook(manifest.id) ? withoutInk(all) : all)!;
         expect(paper.x + paper.width / 2, `${manifest.id} ${state.name}`).toBeCloseTo(960, 0);
       }
     }
