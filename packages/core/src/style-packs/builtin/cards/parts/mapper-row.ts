@@ -9,7 +9,7 @@
 import { ACCENT, num, present } from '../expr.ts';
 import type { StyleNode } from '../../../types.ts';
 import { baselineAt, cardText } from './common.ts';
-import type { PartContext } from './common.ts';
+import type { PartContext, PictureText } from './common.ts';
 
 /** The width of a glyph of a name as a share of its size, at most. */
 const NAME_GLYPH = 0.62;
@@ -25,8 +25,8 @@ export interface MapperRowSpec {
   readonly width: number;
   /** The widest the mapper's name is given, px. */
   readonly nameMost: number;
-  /** The row stands on the picture: a look on paper writes "mapped by" and the name in its inks for text on video. */
-  readonly onPicture?: boolean;
+  /** The row stands on the picture: "mapped by" and the name are printed so by a look on paper. */
+  readonly onPicture?: PictureText['printing'];
 }
 
 /** The width given to the name: its characters at their widest, up to the most. */
@@ -78,7 +78,9 @@ export function mapperRow(context: PartContext, spec: MapperRowSpec): StyleNode 
         visible: present('beatmap.creator.text'),
         text: 'mapped by',
         colour: 'theme.muted',
-        ...(spec.onPicture === true ? { onPicture: 'muted' as const } : {}),
+        ...(spec.onPicture === undefined
+          ? {}
+          : { onPicture: { ink: 'muted', printing: spec.onPicture } }),
       }),
       cardText(context, {
         ...text,
@@ -86,7 +88,9 @@ export function mapperRow(context: PartContext, spec: MapperRowSpec): StyleNode 
         visible: present('beatmap.creator.text'),
         text: '{beatmap.creator.text}',
         colour: 'theme.text',
-        ...(spec.onPicture === true ? { onPicture: 'ink' as const } : {}),
+        ...(spec.onPicture === undefined
+          ? {}
+          : { onPicture: { ink: 'ink', printing: spec.onPicture } }),
         evenFit: nameRoom(context, spec),
       }),
     ],

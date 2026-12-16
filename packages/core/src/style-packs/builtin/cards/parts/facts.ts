@@ -8,7 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { ACCENT, RULE_COLOUR, anyOf, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
-import type { PartContext } from './common.ts';
+import type { PartContext, PictureText } from './common.ts';
 
 /** One piece of a fact: a text with its own size and colour, shown while `visible` holds. */
 export interface FactPiece {
@@ -17,6 +17,7 @@ export interface FactPiece {
   readonly size: number;
   readonly weight: number;
   readonly colour: string;
+  readonly onPicture?: PictureText;
   readonly font?: 'display' | 'body' | 'numbers';
   readonly opacity?: number;
   readonly visible?: string;
@@ -128,6 +129,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           size: piece.size,
           weight: piece.weight,
           colour: piece.colour,
+          ...(piece.onPicture === undefined ? {} : { onPicture: piece.onPicture }),
           font: piece.font ?? 'body',
           // The figure has the look's shadow; what stands beside it has none.
           flat: index > 0,

@@ -19,18 +19,27 @@ export interface PartContext {
   readonly tokens: CardTokens;
   readonly motions: Motions;
   readonly tests: Tests;
-  /**
-   * The texts of the card stand straight on the picture: a look on paper writes the text colour
-   * and the muted one in the inks of text on video (`CardPaper.onVideo`). A part drawn on a plate
-   * of paper is given the context with this off (`onPlate`).
-   */
-  readonly onVideo?: boolean;
 }
 
-/** `context` for what is drawn on a plate: its texts keep the theme's colours. */
-export function onPlate(context: PartContext): PartContext {
-  return { ...context, onVideo: false };
+/**
+ * How a text that stands straight on the picture is printed by a look on paper: in `ink` (the
+ * inks of text on the picture, `CardPaper.picture`), and either `printed` with the second ink's
+ * shadow beside it (`CardPaper.shadow`) or `plain`, in the ink alone. Other looks ignore it.
+ */
+export interface PictureText {
+  readonly ink: 'ink' | 'muted';
+  readonly printing: 'printed' | 'plain';
 }
+
+/** The inks a card's texts on the picture are printed in. */
+export const PRINTED = {
+  ink: { ink: 'ink', printing: 'printed' },
+  muted: { ink: 'muted', printing: 'printed' },
+} as const satisfies Record<string, PictureText>;
+export const PLAIN = {
+  ink: { ink: 'ink', printing: 'plain' },
+  muted: { ink: 'muted', printing: 'plain' },
+} as const satisfies Record<string, PictureText>;
 
 /** `context` for what a look on paper leaves as the plain look draws it (the card is not printed). */
 export function unprinted(context: PartContext): PartContext {
@@ -82,11 +91,8 @@ export interface CardTextSpec {
    * name, which is only ever made smaller.
    */
   readonly evenFit?: number | string;
-  /**
-   * Text on the picture of a look on paper, in its ink (`ink`) or its quieter one (`muted`), with
-   * the second ink's shadow; other looks ignore it.
-   */
-  readonly onPicture?: 'ink' | 'muted';
+  /** The text stands straight on the picture, not on a plate. */
+  readonly onPicture?: PictureText;
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
   /** A hard shadow of this text's own, in place of the look's. */
@@ -136,14 +142,6 @@ function wrappedTitle(wrapped: {
   };
 }
 
-/** The colour of a text in a card whose texts stand on the picture: only the theme's two text colours change. */
-function onVideoColour(context: PartContext, colour: string): string {
-  const { paper } = context.tokens;
-  if (paper === undefined || context.onVideo !== true) return colour;
-  if (colour === 'theme.text') return paper.onVideo;
-  return colour === 'theme.muted' ? paper.onVideoMuted : colour;
-}
-
 /** The text of a card. */
 export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
@@ -152,8 +150,8 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     paper === undefined || spec.onPicture === undefined
       ? null
       : {
-          colour: spec.onPicture === 'ink' ? paper.onVideo : paper.onVideoMuted,
-          shadow: paper.shadow,
+          colour: paper.picture[spec.onPicture.ink],
+          shadow: spec.onPicture.printing === 'printed' ? paper.shadow : null,
         };
   if (spec.fitsSpacing === true && spec.caption !== true) {
     throw new RangeError(`The text ${spec.id} fits its letter spacing but is not a caption`);
@@ -171,7 +169,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     font: `theme.${spec.font ?? 'body'}`,
     size: spec.size,
     weight: heavyWeight(context, spec),
-    colour: picture === null ? onVideoColour(context, spec.colour) : picture.colour,
+    colour: picture === null ? spec.colour : picture.colour,
     ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
       ? { italic: true }
       : {}),
@@ -199,7 +197,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     };
     node.bleed = 4;
   }
-  if (picture !== null) node.shadow = { ...picture.shadow };
+  if (picture?.shadow != null) node.shadow = { ...picture.shadow };
   return node;
 }
 
@@ -213,7 +211,7 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
   if (paper === undefined) return [cardText(context, spec)];
   const { side, height, off } = paper.results.tag;
   const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
-  const text = cardText(onPlate(context), {
+  const text = cardText(context, {
     ...spec,
     x: ((spec.x as number | undefined) ?? 0) + side,
     y: ((spec.y as number | undefined) ?? 0) + height / 2,

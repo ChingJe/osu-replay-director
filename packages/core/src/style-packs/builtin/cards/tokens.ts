@@ -418,8 +418,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
 const RISO_CARD_PAPER: CardPaper = {
   ppTrail: { size: 26, gap: 14 },
   secondInk: RISO_INKS.secondInk,
-  onVideo: RISO_INKS.onVideo,
-  onVideoMuted: RISO_INKS.onVideoMuted,
+  picture: { ink: RISO_INKS.onVideo, muted: RISO_INKS.onVideoMuted },
   shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
   bannerTint: 'alpha(#0f2236, 0.74)',
   columns: { off: 3 },

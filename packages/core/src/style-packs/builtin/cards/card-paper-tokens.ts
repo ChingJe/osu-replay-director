@@ -109,9 +109,8 @@ export interface CardPaper {
   readonly ppTrail: { readonly size: number; readonly gap: number };
   readonly secondInk: string;
   /** The inks of text drawn straight on the picture, which is dark whatever the theme's text colour is. */
-  readonly onVideo: string;
-  readonly onVideoMuted: string;
-  /** The second ink's shadow beside text drawn on the picture. */
+  readonly picture: { readonly ink: string; readonly muted: string };
+  /** The second ink's shadow beside text drawn on the picture and printed with it (`PictureText`). */
   readonly shadow: PaperShadow;
   /** The tint of the banners' picture. */
   readonly bannerTint: string;

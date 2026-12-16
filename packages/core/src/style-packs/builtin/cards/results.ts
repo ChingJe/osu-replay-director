@@ -16,6 +16,7 @@ import {
   cardText,
   linesHeight,
   mapperRow,
+  PLAIN,
   placed,
   plainStars,
   strut,
@@ -97,6 +98,7 @@ function title(context: PartContext): StyleNode {
             size: TITLE_SIZE,
             weight: 900,
             colour: 'theme.text',
+            onPicture: PLAIN.ink,
             font: 'display',
             wrapped: { floor: TITLE_FLOOR, maxHeight: TITLE_MAX_HEIGHT },
           }),
@@ -116,6 +118,7 @@ function title(context: PartContext): StyleNode {
               size: 26,
               weight: 700,
               colour: 'theme.muted',
+              onPicture: PLAIN.muted,
               cut: HEAD_ROW_WIDTH,
             }),
           ]),
@@ -125,6 +128,7 @@ function title(context: PartContext): StyleNode {
               size: 26,
               width: HEAD_ROW_WIDTH,
               nameMost: MAPPER_NAME_MOST,
+              onPicture: 'plain',
             }),
           ]),
         ],
@@ -199,6 +203,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
             size: 26,
             weight: 700,
             colour: 'theme.muted',
+            onPicture: PLAIN.muted,
           }),
           cardText(context, {
             id: `diff-${field}-value`,
@@ -206,6 +211,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
             size: 26,
             weight: 700,
             colour: 'theme.text',
+            onPicture: PLAIN.ink,
           }),
         ],
       } satisfies StyleNode,
@@ -335,6 +341,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         size: 44,
         weight: 900,
         colour: 'theme.text',
+        onPicture: PLAIN.ink,
         font: 'display',
         evenFit: 560,
       }),
@@ -347,6 +354,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         size: 26,
         weight: 700,
         colour: 'theme.muted',
+        onPicture: PLAIN.muted,
       }),
       cardText(context, {
         id: 'player-played',
@@ -357,6 +365,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         size: 26,
         weight: 700,
         colour: 'theme.muted',
+        onPicture: PLAIN.muted,
       }),
       cardText(context, {
         id: 'player-client',
@@ -368,6 +377,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         size: 26,
         weight: 700,
         colour: 'theme.muted',
+        onPicture: PLAIN.muted,
       }),
     ],
     { motion: motions.from(-40, 0, { delay: 300, duration: 500 }) },
@@ -407,19 +417,15 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 7000,
     centred: false,
-    nodes: (base) => {
-      // A look on paper writes the texts that stand on the picture in its inks for text on video.
-      const context = { ...base, onVideo: true };
-      return [
-        title(context),
-        difficulty(context, tokens),
-        playerRow(context, tokens),
-        leftWithScores(context),
-        bestScores(context),
-        leftWithGraph(context),
-        ...gradeBlock(context),
-        rightColumn(context),
-      ];
-    },
+    nodes: (context) => [
+      title(context),
+      difficulty(context, tokens),
+      playerRow(context, tokens),
+      leftWithScores(context),
+      bestScores(context),
+      leftWithGraph(context),
+      ...gradeBlock(context),
+      rightColumn(context),
+    ],
   });
 }
