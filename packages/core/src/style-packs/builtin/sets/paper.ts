@@ -39,11 +39,6 @@ export function paperLabel(
   return setLabel(tokens, { ...spec, size });
 }
 
-/** A point list with each coordinate to 3 decimals, as the stars of the paper sets are written. */
-export function rounded(points: readonly (readonly [number, number])[]): [number, number][] {
-  return points.map(([x, y]) => [Number(x.toFixed(3)), Number(y.toFixed(3))]);
-}
-
 /**
  * A chip of paper that fits what is written on it: a group that hugs its `children`, with the
  * second ink's rectangle `off` px right and below the paper's (both as large as the group) and a

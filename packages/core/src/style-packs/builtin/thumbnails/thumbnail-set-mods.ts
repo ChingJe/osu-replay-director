@@ -62,6 +62,9 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
     plate: look.mod,
     padX: scaled(14),
     height: MODS_SIZE,
+    ...(look.paper === undefined
+      ? {}
+      : { ink: { id: `${id}-ink`, off: look.paper.mod.off, fill: look.paper.secondInk } }),
     children: [
       setText({
         id: `${id}-text`,
@@ -70,7 +73,7 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
         x: 0,
         y: `${MODS_SIZE} / 2`,
         size: scaled(30),
-        weight: 800,
+        weight: look.mod.weight ?? 800,
         colour: look.mod.ink,
       }),
     ],

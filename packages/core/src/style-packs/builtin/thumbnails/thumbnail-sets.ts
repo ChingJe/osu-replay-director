@@ -14,8 +14,15 @@ import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
-import { printThumbnailOnPaper } from './paper-print.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
+import {
+  avatarFrame,
+  gradeOnPaper,
+  namePlateOnPaper,
+  paperTab,
+  ppOnPaper,
+  ruleInk,
+} from './thumbnail-paper.ts';
 import { MODS_SIZE_PARAM, modsRows } from './thumbnail-set-mods.ts';
 
 const PARAMS: StyleParam[] = [ACCENT_PARAM, MODS_SIZE_PARAM];
@@ -138,60 +145,62 @@ function stars(look: SetLook): StyleNode {
   const { tab } = look;
   const markWidth = tab.kind === 'word' ? STARS_WORD_WIDTH : STARS_TAB_WIDTH;
   const mark: StyleNode =
-    tab.kind === 'word'
-      ? setText({
-          id: 'stars-word',
-          role: 'body',
-          text: 'STARS',
-          x: 0,
-          y: 46.5,
-          size: 22,
-          weight: look.weight.pill,
-          colour: tab.ink,
-          spacing: 0.2,
-        })
-      : {
-          type: 'group',
-          id: 'stars-tab',
-          width: STARS_TAB_WIDTH,
-          height: 64,
-          children: [
-            tab.kind === 'block'
-              ? { type: 'rect', id: 'stars-plate', width: 92, height: 64, fill: tab.fill }
-              : {
-                  type: 'polygon',
-                  id: 'stars-plate',
-                  points:
-                    tab.kind === 'arrow'
-                      ? [
-                          [0, 0],
-                          [92, 0],
-                          [92, 39.7],
-                          [46, 64],
-                          [0, 39.7],
-                        ]
-                      : [
-                          [0, 0],
-                          [92, 0],
-                          [75.4, 64],
-                          [16.6, 64],
-                        ],
-                  fill: tab.fill,
-                },
-            ...[19.5, 28.5].map((foot, index): StyleNode => ({
-              type: 'polygon',
-              id: `stars-chevron-${index + 1}`,
-              x: 28,
-              y: 11,
-              points: [
-                [9, foot],
-                [18, foot - 9],
-                [27, foot],
-              ],
-              stroke: { width: 3.9, colour: tab.ink, cap: 'round', join: 'round' },
-            })),
-          ],
-        };
+    tab.kind === 'paper'
+      ? paperTab(tab, STARS_TAB_WIDTH)
+      : tab.kind === 'word'
+        ? setText({
+            id: 'stars-word',
+            role: 'body',
+            text: 'STARS',
+            x: 0,
+            y: 46.5,
+            size: 22,
+            weight: look.weight.pill,
+            colour: tab.ink,
+            spacing: 0.2,
+          })
+        : {
+            type: 'group',
+            id: 'stars-tab',
+            width: STARS_TAB_WIDTH,
+            height: 64,
+            children: [
+              tab.kind === 'block'
+                ? { type: 'rect', id: 'stars-plate', width: 92, height: 64, fill: tab.fill }
+                : {
+                    type: 'polygon',
+                    id: 'stars-plate',
+                    points:
+                      tab.kind === 'arrow'
+                        ? [
+                            [0, 0],
+                            [92, 0],
+                            [92, 39.7],
+                            [46, 64],
+                            [0, 39.7],
+                          ]
+                        : [
+                            [0, 0],
+                            [92, 0],
+                            [75.4, 64],
+                            [16.6, 64],
+                          ],
+                    fill: tab.fill,
+                  },
+              ...[19.5, 28.5].map((foot, index): StyleNode => ({
+                type: 'polygon',
+                id: `stars-chevron-${index + 1}`,
+                x: 28,
+                y: 11,
+                points: [
+                  [9, foot],
+                  [18, foot - 9],
+                  [27, foot],
+                ],
+                stroke: { width: 3.9, colour: tab.ink, cap: 'round', join: 'round' },
+              })),
+            ],
+          };
   return {
     type: 'group',
     id: 'stars',
@@ -230,6 +239,36 @@ function pp(look: SetLook): StyleNode {
   const fcSize = Math.round(110 * FC_PP_SHARE * 10) / 10;
   const room = PP_RIGHT - padX - STARS_END - PP_GAP - padX;
   const fit = { maxWidth: room, shrink: 'both', minShrink: PP_MIN_SHRINK };
+  const text = setText({
+    id: 'pp-text',
+    role: 'numbers',
+    text: `{token.pp}${look.ppUnit}`,
+    x: 0,
+    y: 55,
+    size: 110,
+    weight: look.weight.mid,
+    colour: look.ink,
+    align: 'right',
+    spacing: look.bigSpacing,
+    shadow: look.numberShadow,
+    extra: fit,
+  });
+  const fcText = setText({
+    id: 'pp-fc',
+    role: 'numbers',
+    visible: showFc,
+    text: `{token.fcpp}${look.ppUnit}`,
+    x: 0,
+    y: 110 + (fcSize * 1.15) / 2,
+    size: fcSize,
+    weight: look.weight.mid,
+    colour: look.fc,
+    align: 'right',
+    spacing: look.bigSpacing,
+    shadow: look.numberShadow,
+    extra: fit,
+  });
+  const { paper } = look;
   return {
     type: 'group',
     id: 'pp',
@@ -258,43 +297,17 @@ function pp(look: SetLook): StyleNode {
         width: 0,
         height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
       },
-      setText({
-        id: 'pp-text',
-        role: 'numbers',
-        text: `{token.pp}${look.ppUnit}`,
-        x: 0,
-        y: 55,
-        size: 110,
-        weight: look.weight.mid,
-        colour: look.ink,
-        align: 'right',
-        spacing: look.bigSpacing,
-        shadow: look.numberShadow,
-        extra: fit,
-      }),
-      setText({
-        id: 'pp-fc',
-        role: 'numbers',
-        visible: showFc,
-        text: `{token.fcpp}${look.ppUnit}`,
-        x: 0,
-        y: 110 + (fcSize * 1.15) / 2,
-        size: fcSize,
-        weight: look.weight.mid,
-        colour: look.fc,
-        align: 'right',
-        spacing: look.bigSpacing,
-        shadow: look.numberShadow,
-        extra: fit,
-      }),
+      ...(paper === undefined
+        ? [text, fcText]
+        : [...ppOnPaper(paper, text, 'pp'), ...ppOnPaper(paper, fcText, 'fc')]),
     ],
   };
 }
 
 /** The three labels on the rule: the combo, the difficulty and the BPM. */
 function pills(look: SetLook): StyleNode[] {
-  const { pill } = look;
-  const padX = 20 + (pill.border?.width ?? 0);
+  const { pill, paper } = look;
+  const padX = paper === undefined ? 20 + (pill.border?.width ?? 0) : paper.pill.padX;
   const label = (
     id: string,
     expression: string,
@@ -307,6 +320,9 @@ function pills(look: SetLook): StyleNode[] {
       plate: pill,
       padX,
       height: 52,
+      ...(paper === undefined
+        ? {}
+        : { ink: { id: `${id}-plate-ink`, off: paper.pill.off, fill: paper.secondInk } }),
       children: [
         setText({
           id: `${id}-text`,
@@ -330,16 +346,18 @@ function pills(look: SetLook): StyleNode[] {
     align: 'start' | 'center' | 'end',
     child: StyleNode,
   ) => inRow({ id, x, y: 240, width, height: 52, align, child });
+  const rule: StyleNode = {
+    type: 'rect',
+    id: 'rule',
+    x: 18,
+    y: 264,
+    width: 1244,
+    height: look.rule.height,
+    fill: look.rule.colour,
+  };
   return [
-    {
-      type: 'rect',
-      id: 'rule',
-      x: 18,
-      y: 264,
-      width: 1244,
-      height: look.rule.height,
-      fill: look.rule.colour,
-    },
+    ...(paper === undefined ? [] : [ruleInk(paper, rule)]),
+    rule,
     row(
       'combo-row',
       42,
@@ -424,29 +442,28 @@ function grade(look: SetLook): StyleNode[] {
   const { block } = look.grade;
   const visible = 'token.grade != null';
   if (block === null) {
-    return [
-      setText({
-        id: 'grade',
-        role: 'numbers',
-        visible,
-        text: '{token.grade}',
-        x: 60,
-        y: 465,
-        // Two letters may have a size of their own, the one that fills their column (see the look).
-        size:
-          look.grade.pairSize === null
-            ? 330
-            : `match(length(token.grade), 1, 330, ${look.grade.pairSize})`,
-        weight: look.weight.big,
-        colour: look.grade.colour,
-        shadow: look.shadow,
-        // A grade of two letters is shrunk to the column left of the accuracy, never under it.
-        extra: {
-          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${look.grade.pairWidth ?? GRADE_COLUMN_PAIR})`,
-          shrink: 'both',
-        },
-      }),
-    ];
+    const letters = setText({
+      id: 'grade',
+      role: 'numbers',
+      visible,
+      text: '{token.grade}',
+      x: 60,
+      y: 465,
+      // Two letters may have a size of their own, the one that fills their column (see the look).
+      size:
+        look.grade.pairSize === null
+          ? 330
+          : `match(length(token.grade), 1, 330, ${look.grade.pairSize})`,
+      weight: look.weight.big,
+      colour: look.grade.colour,
+      shadow: look.shadow,
+      // A grade of two letters is shrunk to the column left of the accuracy, never under it.
+      extra: {
+        maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${look.grade.pairWidth ?? GRADE_COLUMN_PAIR})`,
+        shrink: 'both',
+      },
+    });
+    return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
   }
   return [
     {
@@ -518,10 +535,55 @@ function accuracy(look: SetLook): StyleNode[] {
   ].map((node, index) => (index === 1 ? { ...node, x: 520 - padX, y: 476.6 } : node));
 }
 
+/** The plate behind the player's name, with the bar at its left; the plate of paper has the second ink beside it. */
+function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
+  const place = { x: 718, y: 398, width: 470, height: 72 };
+  if (look.paper !== undefined) return namePlateOnPaper(look.paper, place);
+  const visible = 'token.player != null';
+  const plate: StyleNode[] =
+    name.lean > 0
+      ? [
+          {
+            type: 'polygon',
+            id: 'name-plate',
+            visible,
+            x: 718,
+            y: 398,
+            points: [
+              [name.lean, 0],
+              [470, 0],
+              [470 - name.lean, 72],
+              [0, 72],
+            ],
+            fill: name.fill ?? '#111111',
+          },
+        ]
+      : name.fill === null
+        ? []
+        : [{ type: 'rect', id: 'name-plate', visible, ...place, fill: name.fill }];
+  const bar: StyleNode[] =
+    name.bar === null
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: 'name-bar',
+            visible,
+            x: 718,
+            y: 398,
+            width: name.bar.width,
+            height: 72,
+            fill: name.bar.colour,
+          },
+        ];
+  return [...plate, ...bar];
+}
+
 /** The player: the picture with the country under it, and the name and the mods beside it. */
 function player(look: SetLook): StyleNode[] {
   const { nameBox: name, avatar: face, country } = look;
-  const barWidth = name.bar?.width ?? 0;
+  const barWidth = name.bar?.width ?? name.reserve ?? 0;
+  const { paper } = look;
   const textX = 718 + barWidth + 22;
   return [
     avatar({
@@ -532,12 +594,13 @@ function player(look: SetLook): StyleNode[] {
       radius: face.radius,
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
+      ...(paper === undefined ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
     }),
     {
       ...plateOf({
         id: 'country',
         visible: 'token.country != null',
-        plate: { fill: country.fill, border: null, radius: 4, lean: 0 },
+        plate: { fill: country.fill, border: null, radius: country.radius ?? 4, lean: 0 },
         padX: COUNTRY_PAD_X,
         height: 34,
         children: [
@@ -558,51 +621,7 @@ function player(look: SetLook): StyleNode[] {
       // under the picture, where it is not drawn on a picture that may be light.
       ...(country.fill === null ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 } : { x: 594, y: 528 }),
     },
-    ...(name.lean > 0
-      ? [
-          {
-            type: 'polygon',
-            id: 'name-plate',
-            visible: 'token.player != null',
-            x: 718,
-            y: 398,
-            points: [
-              [name.lean, 0],
-              [470, 0],
-              [470 - name.lean, 72],
-              [0, 72],
-            ],
-            fill: name.fill ?? '#111111',
-          } as StyleNode,
-        ]
-      : name.fill === null
-        ? []
-        : [
-            {
-              type: 'rect',
-              id: 'name-plate',
-              visible: 'token.player != null',
-              x: 718,
-              y: 398,
-              width: 470,
-              height: 72,
-              fill: name.fill,
-            } as StyleNode,
-          ]),
-    ...(name.bar === null
-      ? []
-      : [
-          {
-            type: 'rect',
-            id: 'name-bar',
-            visible: 'token.player != null',
-            x: 718,
-            y: 398,
-            width: name.bar.width,
-            height: 72,
-            fill: name.bar.colour,
-          } as StyleNode,
-        ]),
+    ...namePlate(look, name),
     setText({
       id: 'name',
       visible: 'token.player != null',
@@ -611,11 +630,16 @@ function player(look: SetLook): StyleNode[] {
       y: 434,
       size: 46,
       weight: look.weight.name,
-      colour: look.ink,
+      colour: paper === undefined ? look.ink : 'theme.text',
       role: 'display',
       italic: look.displayItalic,
-      shadow: look.shadow,
-      extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
+      shadow: paper === undefined ? look.shadow : null,
+      extra: {
+        maxWidth: 470 - barWidth - 22 - 14,
+        shrink: 'both',
+        minShrink: 0.4,
+        ...(paper === undefined ? {} : { font: 'theme.body' }),
+      },
     }),
     ...modsRows(look),
   ];
@@ -700,7 +724,6 @@ function setThumbnail(look: SetLook): StylePackManifest {
     ...player(look),
     caption(look),
   ];
-  if (look.paper !== undefined) printThumbnailOnPaper(look.paper, root);
   return builtinManifest({
     styleId: `thumbnail.${look.id}`,
     type: 'thumbnail',

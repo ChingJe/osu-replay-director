@@ -26,6 +26,8 @@ export function avatar(spec: {
   /** The ring's colour (the accent when left out) and where its line falls (centred when left out). */
   ringColour?: string;
   ringAlign?: 'center' | 'inside';
+  /** Nodes drawn first, under the picture's own (a frame). */
+  under?: readonly StyleNode[];
 }): StyleNode {
   const { size, radius } = spec;
   const standIn = 'player.avatar == null';
@@ -40,6 +42,7 @@ export function avatar(spec: {
     width: size,
     height: size,
     children: [
+      ...(spec.under ?? []),
       {
         type: round ? 'ellipse' : 'rect',
         id: 'avatar-disc',

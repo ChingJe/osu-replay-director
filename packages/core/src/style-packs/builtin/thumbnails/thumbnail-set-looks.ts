@@ -47,7 +47,22 @@ export type StarTab =
   | { readonly kind: 'block'; readonly fill: string; readonly ink: string }
   | { readonly kind: 'trapezoid'; readonly fill: string; readonly ink: string }
   /** The word STARS in small spaced capitals, on nothing. */
-  | { readonly kind: 'word'; readonly ink: string };
+  | { readonly kind: 'word'; readonly ink: string }
+  | PaperStarTab;
+
+/**
+ * The tab of a look on paper: a block `height` px high in `fill` with the second ink `second` `off`
+ * px right and down of it, and a star of `star.radius` px in `ink` at (`star.x`, `star.y`) on it.
+ */
+export interface PaperStarTab {
+  readonly kind: 'paper';
+  readonly fill: string;
+  readonly second: string;
+  readonly ink: string;
+  readonly off: number;
+  readonly height: number;
+  readonly star: { readonly x: number; readonly y: number; readonly radius: number };
+}
 
 /** A big grade on a block of its own (Block); the other sets write the grade on the picture. */
 export interface GradeBlock {
@@ -119,13 +134,24 @@ export interface SetLook {
   };
   /** Corner of the player's picture (a half of its size is a circle) and its ring. */
   readonly avatar: { readonly radius: number; readonly ring: LookBorder | null };
-  readonly country: { readonly fill: string | null; readonly ink: string };
+  /** The country code's plate (its fill: none for a code on the picture) and its corner radius. */
+  readonly country: {
+    readonly fill: string | null;
+    readonly ink: string;
+    readonly radius?: number;
+  };
+  /**
+   * The name's plate: its fill, the bar at its left (its width is kept clear of the name), how far
+   * it leans, and the width kept clear at the left when it has no bar (`reserve`).
+   */
   readonly nameBox: {
     readonly fill: string | null;
     readonly bar: LookBorder | null;
     readonly lean: number;
+    readonly reserve?: number;
   };
-  readonly mod: LookPlate & { readonly ink: string };
+  /** A mod's plate; `weight` is the badge text's (800 when left out). */
+  readonly mod: LookPlate & { readonly ink: string; readonly weight?: number };
   readonly miss: ResultLook;
   readonly sliderBreak: ResultLook;
   /** The block behind the place on the leaderboard (Block); null for none. */
@@ -139,21 +165,33 @@ export interface SetLook {
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
   readonly captionAccentPlain: boolean;
-  /** The look prints on paper (`paper-print.ts`); the other looks leave this out. */
+  /** The look is printed on paper (`thumbnail-paper.ts`); the other looks leave this out. */
   readonly paper?: ThumbnailPaper;
 }
 
 /**
- * The inks of a thumbnail on paper: the second ink slipped beside every plate and under the grade,
- * and the ink of text drawn straight on the picture (`onVideo`, and `muted` for the quieter
- * result words) with the second ink's shadow beside it.
+ * What a thumbnail printed on paper adds to the plain layout: the second ink slipped beside every
+ * plate (`off` px right and down of the plate it goes with), the plates the pp, the labels and
+ * the mods are written on, and the frame of the player's picture. The colours of text and the
+ * shadow of the second ink are the look's own fields.
  */
 export interface ThumbnailPaper {
   readonly secondInk: string;
-  readonly onVideo: string;
-  readonly muted: string;
-  readonly miss: string;
-  readonly shadow: LookShadow;
+  /** The pp and the pp of a full combo: their plates' padding and the second ink's offset. */
+  readonly pp: { readonly off: number; readonly padding: readonly [number, number] };
+  readonly fc: { readonly off: number; readonly padding: readonly [number, number] };
+  /** The line across. */
+  readonly rule: { readonly off: number };
+  /** The combo, difficulty and BPM labels: the offset and the room at each side of the text. */
+  readonly pill: { readonly off: number; readonly padX: number };
+  /** The grade's second ink. */
+  readonly grade: { readonly off: number };
+  /** The player's picture: the frame's width on each side and the second ink's offset from it. */
+  readonly avatar: { readonly frame: number; readonly off: number };
+  /** The name's plate's second ink. */
+  readonly name: { readonly off: number };
+  /** The mods' plates' second ink. */
+  readonly mod: { readonly off: number };
 }
 
 const PLATE_NONE: LookPlate = { fill: null, border: null, radius: 0, lean: 0 };
@@ -336,21 +374,50 @@ const ARCADE_LOOK: SetLook = {
   captionAccentPlain: false,
 };
 
-/** Riso: Arc's layout printed on paper, with the second ink beside the plates (`paper-print.ts`). */
+/** Riso: Arc's layout printed on paper, with the second ink beside the plates (`thumbnail-paper.ts`). */
 const RISO_LOOK: SetLook = {
   ...ARC_LOOK,
   id: 'riso',
   name: 'Riso',
   description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
+  ink: RISO_INKS.onVideo,
+  figure: RISO_INKS.onVideo,
+  fc: 'theme.accent',
+  rank: 'theme.accent',
+  weight: { big: 900, mid: 900, title: 900, name: 700, pill: 700, caption: 900 },
+  shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  numberShadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+  tab: {
+    kind: 'paper',
+    fill: 'theme.accent',
+    second: RISO_INKS.secondInk,
+    ink: 'theme.text',
+    off: 6,
+    height: 68,
+    star: { x: 46, y: 34, radius: 22 },
+  },
+  stars: RISO_INKS.onVideo,
+  rule: { height: 5, colour: 'theme.accent' },
+  pill: { fill: SURFACE, border: null, radius: 0, lean: 0, ink: TEXT },
   // The second ink of the grade is 12 px right of it, so the pair is held 12 px short of the
   // accuracy's column and drawn from a smaller size, which keeps it from being squeezed.
-  grade: { ...ARC_LOOK.grade, pairSize: 280, pairWidth: 214 },
+  grade: { colour: 'theme.accent', block: null, pairSize: 280, pairWidth: 214 },
+  avatar: { radius: 0, ring: null },
+  country: { fill: RISO_INKS.secondInk, ink: SURFACE, radius: 0 },
+  nameBox: { fill: SURFACE, bar: null, lean: 0, reserve: 6 },
+  mod: { fill: 'theme.accent', border: null, radius: 0, lean: 0, ink: TEXT, weight: 900 },
+  miss: { ink: RISO_INKS.miss, plate: null },
+  sliderBreak: { ink: RISO_INKS.onVideoMuted, plate: null },
   paper: {
     secondInk: RISO_INKS.secondInk,
-    onVideo: RISO_INKS.onVideo,
-    muted: RISO_INKS.onVideoMuted,
-    miss: RISO_INKS.miss,
-    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
+    pp: { off: 8, padding: [26, 10] },
+    fc: { off: 5, padding: [12, 4] },
+    rule: { off: 4 },
+    pill: { off: 5, padX: 23 },
+    grade: { off: 12 },
+    avatar: { frame: 8, off: 10 },
+    name: { off: 6 },
+    mod: { off: 5 },
   },
 };
 
