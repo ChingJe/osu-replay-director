@@ -1,5 +1,5 @@
 /**
- * What the four sets' thumbnails read of their theme: the text, muted and surface colours and the
+ * What the five sets' thumbnails read of their theme: the text, muted and surface colours and the
  * display, body and numbers fonts, each node of the frame by the item it is drawn from. The
  * table is what changes in the frame (by the id of its node) when one item of the set's own
  * theme is changed, in a state with a picture and a result; the muted colour is read by Hairline
@@ -256,6 +256,57 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'group#pp',
       'rect#pp-rule',
       'text#pp-text',
+      'text#grade',
+      'text#acc',
+      'group#rank',
+      'rect#rank-rule',
+      'text#rank-text',
+    ],
+  },
+  riso: {
+    text: [
+      'polygon#stars-star',
+      'text#pp-text',
+      'text#combo-text',
+      'text#diff-text',
+      'text#bpm-text',
+      'text#name',
+      'text#mod-text',
+    ],
+    muted: [],
+    surface: [
+      'rect#combo-plate',
+      'rect#diff-plate',
+      'rect#bpm-plate',
+      'rect#avatar-frame',
+      'text#country-text',
+      'rect#name-plate',
+    ],
+    display: ['text#title', 'text#name'],
+    body: [
+      'text#combo-text',
+      'text#diff-text',
+      'text#bpm-text',
+      'text#country-text',
+      'text#name',
+      'text#mod-text',
+      'group#caption',
+      'group#caption-parts',
+      'group#caption-part',
+      'rect#caption-space',
+      'text#caption-plain',
+      'text#caption-accent',
+    ],
+    numbers: [
+      'group#result',
+      'rect#result-rule',
+      'text#result-text',
+      'text#stars-value',
+      'group#pp',
+      'rect#pp-rule',
+      'text#pp-text-ink',
+      'text#pp-text',
+      'text#grade-ink',
       'text#grade',
       'text#acc',
       'group#rank',

@@ -3,7 +3,8 @@
 import type { StyleNode } from '../../types.ts';
 import { starPoints } from '../shared.ts';
 import { paperLabel, paperNumber, paperPalette, paperPlate, rounded } from './paper.ts';
-import type { SetTokens, TopRowPaper } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { TopRowPaper } from './paper-token-types.ts';
 
 /** The middle line of the numbers: the plate's, which is the box less the second ink's offset. */
 function middle(shape: TopRowPaper): string {

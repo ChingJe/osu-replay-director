@@ -6,7 +6,8 @@
 import type { StyleNode } from '../../types.ts';
 import { find as requireNode } from '../paper-tree.ts';
 import { paperLabel, paperNumber, paperPlate } from './paper.ts';
-import type { HitErrorPaper, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { HitErrorPaper } from './paper-token-types.ts';
 
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 

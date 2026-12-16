@@ -3,7 +3,8 @@
 import type { StyleNode } from '../../types.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { paperLabel, paperNumber, paperPalette, rect } from './paper.ts';
-import type { KeysPaper, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { KeysPaper } from './paper-token-types.ts';
 
 /** A place `x` px from the box's left edge in the natural box, as it is in the box that is drawn. */
 function fromLeft(x: number): string {
@@ -38,7 +39,7 @@ function plate(
 }
 
 /** Where the speed's plate ends, in the natural box. */
-export function paperSpeedEnd(shape: KeysPaper): number {
+function paperSpeedEnd(shape: KeysPaper): number {
   return shape.natural - shape.key.width - shape.key.gap;
 }
 

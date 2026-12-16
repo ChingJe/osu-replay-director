@@ -3,7 +3,8 @@
 import type { StyleNode } from '../../types.ts';
 import { standInPicture } from '../shared.ts';
 import { paperChip, paperLabel, paperNumber, paperPalette, rect } from './paper.ts';
-import type { PlayerPaper, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { PlayerPaper } from './paper-token-types.ts';
 
 /** The picture's group, as the other shapes draw it, with the frame, and the second ink under it. */
 export function paperAvatarChildren(tokens: SetTokens, shape: PlayerPaper): StyleNode[] {

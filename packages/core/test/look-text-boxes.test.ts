@@ -17,7 +17,7 @@ const CHECKED = checkAll();
 describe('the text boxes of the built-in styles', () => {
   it('are checked in every state of every card, set and thumbnail style', () => {
     const packs = new Set(CHECKED.map((entry) => entry.pack));
-    // Twelve cards (three kinds, four looks), the sets' packs, the four thumbnail styles.
+    // Twelve cards (three kinds, five looks), the sets' packs, the five thumbnail styles.
     expect(packs.size).toBeGreaterThan(60);
     for (const measurer of ['fixed-width', 'pessimistic'] as const) {
       for (const tier of ['ordinary', 'extreme'] as const) {

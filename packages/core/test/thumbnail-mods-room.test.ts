@@ -1,5 +1,5 @@
 /**
- * The shape of the mods row of the four thumbnails: with any mods and fonts the plates stay in the
+ * The shape of the mods row of the five thumbnails: with any mods and fonts the plates stay in the
  * row's room (the 520 px from the player block's left edge) as the unit measurer sees them, there
  * is a text for each plate, and rows of four or more badges use the form that shrinks to its room.
  * The measurer has no kerning and measures narrow, so it does not see the overflow the plain row

@@ -1,5 +1,5 @@
 /**
- * The mods of a leaderboard row in the four built-in looks when the clip chose a skin: an icon
+ * The mods of a leaderboard row in the five built-in looks when the clip chose a skin: an icon
  * for each mod the skin has one for, a small badge for each it has none for, the icons laid over
  * each other when they do not fit the column, and the plate with the acronyms written together
  * (as before) when none of the row's mods has an icon.

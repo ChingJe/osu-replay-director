@@ -17,7 +17,8 @@ import { modIconsGroup } from './mod-icons.ts';
 import { paperLabel, paperNumber, paperPalette, rect } from './paper.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { setManifest } from './tokens.ts';
-import type { LeaderboardPaper, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { LeaderboardPaper } from './paper-token-types.ts';
 
 /** A text of a row in the body face. */
 function body(tokens: SetTokens, spec: Omit<Parameters<typeof paperNumber>[1], 'font'>): StyleNode {

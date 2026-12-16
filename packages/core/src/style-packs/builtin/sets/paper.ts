@@ -6,7 +6,8 @@
 
 import type { StyleNode } from '../../types.ts';
 import { setLabel, setText } from './tokens.ts';
-import type { PaperPalette, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { PaperPalette } from './paper-token-types.ts';
 
 /** The paper palette of the set; a set that has none cannot draw a paper plate. */
 export function paperPalette(tokens: SetTokens): PaperPalette {

@@ -5,7 +5,8 @@ import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { paperLabel, paperPlate, rect } from './paper.ts';
-import type { SetTokens, StrainPaper } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { StrainPaper } from './paper-token-types.ts';
 
 const HEIGHT = SET_BOXES.strainGraph.height;
 

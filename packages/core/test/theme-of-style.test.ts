@@ -52,7 +52,7 @@ const IN_NO_SET = [
   'builtin:health.avatar',
 ];
 
-/** The seventeen kinds that have a style in each of the four sets: thirteen HUD elements, the cards and the thumbnail. */
+/** The seventeen kinds that have a style in each of the five sets: thirteen HUD elements, the cards and the thumbnail. */
 const KINDS = [
   'health',
   'playerInfo',

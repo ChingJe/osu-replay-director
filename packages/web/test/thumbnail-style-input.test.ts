@@ -85,7 +85,7 @@ describe('the thumbnail style rows', () => {
   it('give the Theme section the thumbnail’s own theme and what its style draws from', () => {
     const { input } = host('builtin:thumbnail.arc');
     expect(input.themeSection.themes).toHaveLength(1);
-    // The four built-in thumbnails read the theme's accent (through the Accent option), text,
+    // The built-in thumbnails read the theme's accent (through the Accent option), text,
     // surface and three fonts; Hairline reads the muted colour too.
     const shared = ['accent', 'text', 'surface', 'fonts.display', 'fonts.numbers', 'fonts.body'];
     expect([...input.themeSection.used].sort()).toEqual([...shared].sort());
@@ -95,6 +95,7 @@ describe('the thumbnail style rows', () => {
       ['block', false],
       ['hairline', true],
       ['arcade', false],
+      ['riso', false],
     ] as const) {
       const used = host(`builtin:thumbnail.${name}`).input.themeSection.used;
       expect(
