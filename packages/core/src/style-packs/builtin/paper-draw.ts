@@ -1,10 +1,11 @@
 /**
  * What the paper looks draw with, for the HUD sets, the cards and the thumbnail alike: a plate of
- * paper with the second ink slipped `off` px beside it, and the rectangle the pieces are made of.
- * A look that has no second ink never calls these.
+ * paper with the second ink slipped `off` px beside it, and the second ink's copy of a rectangle,
+ * a node or a text on a plate. A look that has no second ink never calls these.
  */
 
 import type { StyleNode } from '../types.ts';
+import { CLEAR } from './shared.ts';
 
 /** A rectangle node. */
 export function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNode {
@@ -12,7 +13,7 @@ export function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNo
 }
 
 /** What a plate of paper is drawn from. */
-export interface PlateSpec {
+export interface PaperPlateSpec {
   readonly x?: number | string;
   readonly y?: number | string;
   readonly width: number | string;
@@ -33,17 +34,16 @@ export interface PlateSpec {
  * on top. The two rectangles are named `<id>-ink` and `<id>-paper` (a node's id is unique in a
  * pack).
  */
-export function plate(ink: string, id: string, spec: PlateSpec): StyleNode {
+export function plate(ink: string, id: string, spec: PaperPlateSpec): StyleNode {
   const children: StyleNode[] = [];
   if (spec.flat !== true) {
     children.push(
-      rect(`${id}-ink`, {
-        x: spec.off,
-        y: spec.off,
-        width: spec.width,
-        height: spec.height,
-        fill: spec.shadowFill ?? ink,
-      }),
+      inkRect(
+        `${id}-ink`,
+        { width: spec.width, height: spec.height },
+        spec.shadowFill ?? ink,
+        spec.off,
+      ),
     );
   }
   children.push(
@@ -68,48 +68,99 @@ export function rounded(points: readonly (readonly [number, number])[]): [number
   return points.map(([x, y]) => [Number(x.toFixed(3)), Number(y.toFixed(3))]);
 }
 
-/** A node that draws nothing: the colour of the second ink's copy of a text whose plate is the ink. */
-export const CLEAR = 'alpha(#000000, 0)';
-
-/** `value` (a number or an expression) moved by `off` as an expression; a number stays a number. */
-export function movedBy(value: number | string, off: number): number | string {
-  return typeof value === 'number' ? value + off : `(${value}) + ${off}`;
+/** `value` (a number or an expression) moved by `off`; a number stays a number. */
+function shifted(value: unknown, off: number): number | string {
+  if (value === undefined) return off;
+  return typeof value === 'number' ? value + off : `(${String(value)}) + ${off}`;
 }
 
-/** `value` moved by `off` as an expression, even when it is a number. */
-export function movedExpression(value: number | string, off: number): string {
-  return `(${value}) + ${off}`;
+/** How the second ink's copy is moved from the node it copies. */
+export type InkMove =
+  /** By `translate`: the copy takes up no room in a layout. */
+  | 'translate'
+  /** By `x` and `y`: a group that hugs its children grows to hold the copy. */
+  | 'position';
+
+/**
+ * The second ink's copy of `node`: the same node `off` px right and down of it, named `<id>-ink`
+ * (or `id`), painted as `paint` says. Draw it before the node.
+ */
+export function inkCopy(
+  node: StyleNode,
+  off: number,
+  move: InkMove,
+  paint: Partial<StyleNode>,
+  id = `${String(node.id)}-ink`,
+): StyleNode {
+  const moved =
+    move === 'translate'
+      ? { translate: [off, off] as [number, number] }
+      : { x: shifted(node.x, off), y: shifted(node.y, off) };
+  return { ...node, id, ...paint, ...moved };
+}
+
+/** Where a rectangle is and how large: numbers in px, or expressions. */
+export interface Box {
+  readonly x?: number | string;
+  readonly y?: number | string;
+  readonly width: number | string;
+  readonly height: number | string;
 }
 
 /**
- * A text on a plate of paper, with the second ink's copy of the plate slipped `off` px right and
- * down of it: the copy is the same text in no colour on a plate of `ink`, placed before it. The
- * text itself has no shadow (the plate stands in its place); the copy keeps the text's own.
+ * The second ink's rectangle for the paper rectangle at `box`: the same size, `off` px right and
+ * down of it (`off` is one distance or a pair, right then down), in `ink`. It is moved by `x` and
+ * `y`, so a group that hugs its children grows to hold it; with `move` `translate` the rectangle
+ * stays at `box` and is drawn `off` away, taking up no room. `extra` adds properties such as
+ * `visible` or `radius`.
  */
-export function textOnPaper(
+export function inkRect(
+  id: string,
+  box: Box,
+  ink: string,
+  off: number | readonly [number, number],
+  extra: Omit<Partial<StyleNode>, 'type' | 'id'> = {},
+  move: InkMove = 'position',
+): StyleNode {
+  const [right, down] = typeof off === 'number' ? [off, off] : off;
+  const placed =
+    move === 'translate'
+      ? {
+          ...(box.x === undefined ? {} : { x: box.x }),
+          ...(box.y === undefined ? {} : { y: box.y }),
+          translate: [right, down],
+        }
+      : { x: shifted(box.x, right), y: shifted(box.y, down) };
+  return rect(id, { ...placed, width: box.width, height: box.height, fill: ink, ...extra });
+}
+
+/** The second ink's copy of a rectangle (or any filled node): filled with `ink`. */
+export function rectInk(
+  node: StyleNode,
+  ink: string,
+  off: number,
+  move: InkMove,
+  id?: string,
+): StyleNode {
+  return inkCopy(node, off, move, { fill: ink }, id);
+}
+
+/**
+ * The second ink's copy of a text on a plate: the text in no colour on a plate of `ink`. Draw it
+ * before the text, whose own plate stays in its colour.
+ */
+export function textInk(
   text: StyleNode,
-  spec: {
-    readonly ink: string;
-    readonly off: number;
-    /** The plate under the text: its fill, padding and corner. */
-    readonly plate: Readonly<Record<string, unknown>>;
-    /** The text's colour when it is not the one it was built with. */
-    readonly colour?: string;
-  },
-): StyleNode[] {
-  const plated: StyleNode = {
-    ...text,
-    ...(spec.colour === undefined ? {} : { colour: spec.colour }),
-    plate: spec.plate,
-  };
-  const twin: StyleNode = {
-    ...plated,
-    id: `${String(text.id)}-ink`,
-    colour: CLEAR,
-    plate: { ...spec.plate, fill: spec.ink },
-    x: movedBy(text.x as number | string, spec.off),
-    y: movedExpression(text.y as number | string, spec.off),
-  };
-  const { shadow: _shadow, ...plain } = plated;
-  return [twin, plain];
+  ink: string,
+  off: number,
+  move: InkMove,
+  id?: string,
+): StyleNode {
+  return inkCopy(
+    text,
+    off,
+    move,
+    { colour: CLEAR, plate: { ...(text.plate as Record<string, unknown>), fill: ink } },
+    id,
+  );
 }

@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
@@ -194,15 +195,7 @@ function paperFramedAvatar(
   const { frame, off } = paper;
   const outer = size + 2 * frame;
   return [
-    {
-      type: 'rect',
-      id: `${id}-ink`,
-      x: off - frame,
-      y: off - frame,
-      width: outer,
-      height: outer,
-      fill: paper.ink,
-    },
+    inkRect(`${id}-ink`, { x: -frame, y: -frame, width: outer, height: outer }, paper.ink, off),
     {
       type: 'rect',
       id: `${id}-frame`,

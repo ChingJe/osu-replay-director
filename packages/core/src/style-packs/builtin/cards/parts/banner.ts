@@ -7,6 +7,7 @@
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import { unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
@@ -222,15 +223,12 @@ export function playerBannerFrame(
     type: 'group',
     id: 'banner-frame',
     children: [
-      {
-        type: 'rect',
-        id: 'banner-frame-ink',
-        x: place.x + ink.x,
-        y: place.y + ink.y,
-        width: wide,
-        height: high,
-        fill: paper.secondInk,
-      },
+      inkRect(
+        'banner-frame-ink',
+        { x: place.x - reach, y: place.y - reach, width: wide, height: high },
+        paper.secondInk,
+        [ink.x + reach, ink.y + reach],
+      ),
       {
         type: 'rect',
         id: 'banner-frame-paper',

@@ -7,6 +7,8 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
+import { CLEAR } from '../../shared.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -96,7 +98,7 @@ function sizerNodes(context: PartContext, spec: LabelSpec, height: number): Styl
     ? []
     : [
         labelText(context, spec, height, {
-          colour: 'alpha(#000000, 0)',
+          colour: CLEAR,
           id: `${spec.id}-sizer`,
           value: spec.sizer,
         }),
@@ -156,7 +158,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
                     valign: 'middle',
                     size,
                     weight: spec.weight,
-                    colour: 'alpha(#000000, 0)',
+                    colour: CLEAR,
                     font: spec.font ?? 'body',
                     flat: true,
                     extra: {
@@ -172,7 +174,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
             ? []
             : [
                 labelText(context, spec, height, {
-                  colour: 'alpha(#000000, 0)',
+                  colour: CLEAR,
                   plate: true,
                   slant,
                   id: `${spec.id}-sizer`,
@@ -197,14 +199,14 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
           ...(spec.printedInk === undefined
             ? []
             : [
-                {
-                  type: 'rect',
-                  id: `${spec.id}-ink`,
-                  width: '100%',
-                  height: '100%',
-                  fill: spec.printedInk.fill,
-                  translate: [spec.printedInk.off, spec.printedInk.off],
-                } satisfies StyleNode,
+                inkRect(
+                  `${spec.id}-ink`,
+                  { width: '100%', height: '100%' },
+                  spec.printedInk.fill,
+                  spec.printedInk.off,
+                  {},
+                  'translate',
+                ),
               ]),
           { type: 'rect', id: `${spec.id}-plate`, width: '100%', height: '100%', fill: spec.fill },
           ...sizerNodes(context, spec, height),

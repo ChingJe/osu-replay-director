@@ -5,6 +5,7 @@
 
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import { cornerRadius, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -132,14 +133,14 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
           ...(paper === undefined
             ? []
             : [
-                {
-                  type: 'rect',
-                  id: `${id}-ink`,
-                  width: '100%',
-                  height: '100%',
-                  fill: paper.secondInk,
-                  translate: [paper.results.chips.off, paper.results.chips.off],
-                } satisfies StyleNode,
+                inkRect(
+                  `${id}-ink`,
+                  { width: '100%', height: '100%' },
+                  paper.secondInk,
+                  paper.results.chips.off,
+                  {},
+                  'translate',
+                ),
               ]),
           {
             type: 'rect',

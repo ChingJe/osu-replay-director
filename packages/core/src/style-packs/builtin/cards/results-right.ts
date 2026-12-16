@@ -13,7 +13,7 @@ import {
   label,
   labelSide,
   modChips,
-  onPlate,
+  PLAIN,
   placed,
 } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
@@ -29,8 +29,7 @@ const TRAIL_SIZE = 30;
 const PP_SIZE = 48;
 
 /** The grade in its frame, and the mods on the lower edge of it. */
-export function gradeBlock(video: PartContext): StyleNode[] {
-  const context = onPlate(video);
+export function gradeBlock(context: PartContext): StyleNode[] {
   const { motions } = context;
   const radius = 286;
   return [
@@ -59,9 +58,7 @@ export function gradeBlock(video: PartContext): StyleNode[] {
 }
 
 /** The right column: the score, the combo, the pp, the accuracy and the judgements. */
-export function rightColumn(video: PartContext): StyleNode {
-  const context = video;
-  const plated = onPlate(video);
+export function rightColumn(context: PartContext): StyleNode {
   const { paper } = context.tokens;
   const { motions } = context;
   const count = (expression: string, delay: number): string =>
@@ -75,7 +72,7 @@ export function rightColumn(video: PartContext): StyleNode {
     visible: string,
     sizer?: string,
   ): StyleNode => ({
-    ...label(plated, {
+    ...label(context, {
       id,
       value,
       size: PP_SIZE,
@@ -111,7 +108,7 @@ export function rightColumn(video: PartContext): StyleNode {
       'score-block',
       { x: RIGHT_X, y: 312 },
       [
-        label(plated, {
+        label(context, {
           id: 'score-tag',
           value: "'Score'",
           size: 22,
@@ -135,6 +132,7 @@ export function rightColumn(video: PartContext): StyleNode {
           }),
           weight: 900,
           colour: 'theme.text',
+          onPicture: PLAIN.ink,
           font: 'numbers',
         }),
       ],
@@ -159,6 +157,7 @@ export function rightColumn(video: PartContext): StyleNode {
               size: comboSize,
               weight: 900,
               colour: 'theme.text',
+              onPicture: PLAIN.ink,
               font: 'numbers',
             }),
             cardText(context, {
@@ -167,6 +166,7 @@ export function rightColumn(video: PartContext): StyleNode {
               size: comboSize,
               weight: 900,
               colour: 'theme.muted',
+              onPicture: PLAIN.muted,
               font: 'numbers',
             }),
           ],
@@ -203,6 +203,7 @@ export function rightColumn(video: PartContext): StyleNode {
               size: trail.size,
               weight: 700,
               colour: 'theme.muted',
+              onPicture: PLAIN.muted,
               extra: { maxWidth: fcRoom, shrink: 'both' },
             }),
             cardText(context, {
@@ -213,6 +214,7 @@ export function rightColumn(video: PartContext): StyleNode {
               size: trail.size,
               weight: 700,
               colour: 'theme.muted',
+              onPicture: PLAIN.muted,
             }),
             cardText(context, {
               id: 'failed-at',
@@ -222,6 +224,7 @@ export function rightColumn(video: PartContext): StyleNode {
               size: trail.size,
               weight: 700,
               colour: 'theme.muted',
+              onPicture: PLAIN.muted,
             }),
           ],
         },
@@ -238,13 +241,14 @@ export function rightColumn(video: PartContext): StyleNode {
           size: 58,
           weight: 900,
           colour: 'theme.text',
+          onPicture: PLAIN.ink,
           font: 'numbers',
         }),
       ],
       { motion: enter(720) },
     ),
     placed('counts-at', { x: RIGHT_X, y: 708 }, [
-      judgementCells(plated, {
+      judgementCells(context, {
         id: 'counts',
         width: 400,
         height: 84,
@@ -262,6 +266,7 @@ export function rightColumn(video: PartContext): StyleNode {
       size: 18,
       weight: 700,
       colour: 'theme.muted',
+      onPicture: PLAIN.muted,
       flat: true,
       caption: true,
       extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },
@@ -277,6 +282,7 @@ export function rightColumn(video: PartContext): StyleNode {
       size: 18,
       weight: 700,
       colour: 'theme.muted',
+      onPicture: PLAIN.muted,
       flat: true,
       caption: true,
       extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },

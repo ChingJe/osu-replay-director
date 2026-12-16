@@ -7,6 +7,9 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../types.ts';
  */
 export const WIDGET_TEXT_SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' } as const;
 
+/** A colour that draws nothing: black at no opacity. */
+export const CLEAR = 'alpha(#000000, 0)';
+
 /**
  * The distance of the info packs' text shadow. PixiJS adds a shadow's distance to the width and
  * height of a text and places the text by its anchor times that size, while the pack format

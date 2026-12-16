@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { inkRect } from '../paper-draw.ts';
 import { ACCENT } from './expr.ts';
 import {
   captionTag,
@@ -13,7 +14,7 @@ import {
   chartPlate,
   facts,
   legend,
-  onPlate,
+  PLAIN,
   placed,
   strainChart,
   topPlayRow,
@@ -71,7 +72,6 @@ function chartTitle(
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
 export function leftWithScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const plated = onPlate(context);
   const { paper } = context.tokens;
   const plate = paper?.results.chart.scores;
   const caption = (id: string, text: string, y: number, fit?: number): StyleNode[] =>
@@ -97,7 +97,7 @@ export function leftWithScores(context: PartContext): StyleNode {
         { x: 0, y: 0 },
         [
           ...(plate === undefined ? [] : chartPlate(context, plate, 'legend')),
-          chartTitle(plated, {
+          chartTitle(context, {
             id: 'difficulty-title',
             text: 'Difficulty',
             y: plate?.titleY ?? 330,
@@ -105,7 +105,7 @@ export function leftWithScores(context: PartContext): StyleNode {
           placed(
             'difficulty-chart',
             { x: 80, y: plate?.chartY ?? 372 },
-            strainChart(plated, {
+            strainChart(context, {
               id: 'skills',
               width: 320,
               height: 150,
@@ -115,7 +115,7 @@ export function leftWithScores(context: PartContext): StyleNode {
             }),
           ),
           placed('difficulty-legend', { x: 80, y: plate?.keyY ?? 536 }, [
-            legend(plated, { id: 'legend', width: 320 }),
+            legend(context, { id: 'legend', width: 320 }),
           ]),
         ],
         { visible: tests.use(HAS_STRAIN), motion: fade },
@@ -139,6 +139,7 @@ export function leftWithScores(context: PartContext): StyleNode {
             size: 96,
             weight: 900,
             colour: 'theme.text',
+            onPicture: PLAIN.ink,
             font: 'numbers',
           }),
         ],
@@ -158,8 +159,7 @@ export function leftWithScores(context: PartContext): StyleNode {
  * the rows below it move down a row, the one pushed out of the eighth place fades, this one
  * slides in lit.
  */
-export function bestScores(video: PartContext): StyleNode {
-  const context = onPlate(video);
+export function bestScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
   const { paper } = context.tokens;
   const first = 'online.topPlays.first';
@@ -239,15 +239,7 @@ export function bestScores(video: PartContext): StyleNode {
       ...(paper === undefined
         ? []
         : [
-            {
-              type: 'rect',
-              id: 'best-ink',
-              x: paper.results.list.x + paper.results.list.off,
-              y: paper.results.list.y + paper.results.list.off,
-              width: paper.results.list.width,
-              height: paper.results.list.height,
-              fill: paper.secondInk,
-            } satisfies StyleNode,
+            inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),
             {
               type: 'rect',
               id: 'best-paper',
@@ -280,23 +272,29 @@ export function bestScores(video: PartContext): StyleNode {
 }
 
 /** The left column of the other layout: the difficulty (where a failed play stopped) and a row of figures. */
-export function leftWithGraph(video: PartContext): StyleNode {
-  const { motions, tests } = video;
-  const context = video;
-  const plated = onPlate(video);
-  const plate = video.tokens.paper?.results.chart.graph;
+export function leftWithGraph(context: PartContext): StyleNode {
+  const { motions, tests } = context;
+  const plate = context.tokens.paper?.results.chart.graph;
   const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
   const figures: Fact[] = [
     {
       id: 'auto',
       visible: 'play.auto',
       pieces: [
-        { text: 'Auto', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' },
+        {
+          text: 'Auto',
+          size: 26,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+          onPicture: PLAIN.ink,
+        },
         {
           text: 'no player data',
           size: 19,
           weight: 700,
           colour: 'theme.muted',
+          onPicture: PLAIN.muted,
           visible: 'not scene.online',
         },
       ],
@@ -311,6 +309,7 @@ export function leftWithGraph(video: PartContext): StyleNode {
           weight: 900,
           colour: 'theme.text',
           font: 'numbers',
+          onPicture: PLAIN.ink,
         },
       ],
     },
@@ -318,14 +317,30 @@ export function leftWithGraph(video: PartContext): StyleNode {
       id: 'client',
       visible: 'not play.auto',
       pieces: [
-        { text: `{${CLIENT}}`, size: 26, weight: 900, colour: 'theme.text', font: 'numbers' },
+        {
+          text: `{${CLIENT}}`,
+          size: 26,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+          onPicture: PLAIN.ink,
+        },
       ],
     },
     {
       id: 'offline',
       // Only when the website gave neither the player nor the beatmap.
       visible: 'not scene.online and beatmap.status.text == null and not play.auto',
-      pieces: [{ text: 'offline', size: 26, weight: 900, colour: 'theme.text', font: 'numbers' }],
+      pieces: [
+        {
+          text: 'offline',
+          size: 26,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+          onPicture: PLAIN.ink,
+        },
+      ],
     },
     {
       id: 'combo',
@@ -337,8 +352,9 @@ export function leftWithGraph(video: PartContext): StyleNode {
           weight: 900,
           colour: 'theme.text',
           font: 'numbers',
+          onPicture: PLAIN.ink,
         },
-        { text: 'max combo', size: 19, weight: 700, colour: 'theme.muted' },
+        { text: 'max combo', size: 19, weight: 700, colour: 'theme.muted', onPicture: PLAIN.muted },
       ],
     },
   ];
@@ -351,13 +367,13 @@ export function leftWithGraph(video: PartContext): StyleNode {
         { x: 0, y: 0 },
         [
           ...(plate === undefined ? [] : chartPlate(context, plate, 'graph-key')),
-          chartTitle(plated, {
+          chartTitle(context, {
             id: 'graph-title',
             visible: 'play.failedAt == null',
             text: 'Difficulty',
             y: plate?.titleY ?? 380,
           }),
-          cardText(plated, {
+          cardText(context, {
             id: 'failed-title',
             visible: 'play.failedAt != null',
             text: 'Failed at {play.failedAt.text}',
@@ -368,7 +384,7 @@ export function leftWithGraph(video: PartContext): StyleNode {
             colour: DANGER,
             font: 'display',
           }),
-          cardText(plated, {
+          cardText(context, {
             id: 'failed-share',
             visible: 'play.failedAt != null',
             text: '{play.failedFraction.text} of the map',
@@ -382,13 +398,13 @@ export function leftWithGraph(video: PartContext): StyleNode {
           placed(
             'graph-legend',
             { x: 440, y: plate?.keyY ?? 384 },
-            [legend(plated, { id: 'graph-key', width: 320 })],
+            [legend(context, { id: 'graph-key', width: 320 })],
             { visible: 'play.failedAt == null' },
           ),
           placed(
             'graph-chart',
             { x: 80, y: plate?.chartY ?? 446 },
-            strainChart(plated, {
+            strainChart(context, {
               id: 'graph',
               width: 680,
               height: 230,

@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { movedBy, movedExpression, rect, rounded, textOnPaper } from '../paper-draw.ts';
+import { inkCopy, inkRect, rect, rectInk, rounded, textInk } from '../paper-draw.ts';
 import { starPoints } from '../shared.ts';
 import type { PaperStarTab, ThumbnailPaper } from './thumbnail-set-looks.ts';
 
@@ -47,51 +47,36 @@ export function paperTab(tab: PaperStarTab, width: number): StyleNode {
  */
 export function ppOnPaper(paper: ThumbnailPaper, text: StyleNode, kind: 'pp' | 'fc'): StyleNode[] {
   const { off, padding } = paper[kind];
-  return textOnPaper(text, {
-    ink: paper.secondInk,
-    off,
-    plate: { fill: SURFACE, padding, radius: 0 },
+  const plated: StyleNode = {
+    ...text,
     ...(kind === 'pp' ? { colour: 'theme.text' } : {}),
-  });
+    plate: { fill: SURFACE, padding, radius: 0 },
+  };
+  const { shadow: _shadow, ...plain } = plated;
+  return [textInk(plated, paper.secondInk, off, 'position'), plain];
 }
 
 /** The second ink of the line across, `off` px right and down of it, `rule` being the line. */
 export function ruleInk(paper: ThumbnailPaper, rule: StyleNode): StyleNode {
-  return rect('rule-ink', {
-    x: movedBy(rule.x as number | string, paper.rule.off),
-    y: movedBy(rule.y as number | string, paper.rule.off),
-    width: rule.width,
-    height: rule.height,
-    fill: paper.secondInk,
-  });
+  return rectInk(rule, paper.secondInk, paper.rule.off, 'position');
 }
 
 /** The grade and the second ink's copy of it, `paper.grade.off` px right and down, drawn before it. */
 export function gradeOnPaper(paper: ThumbnailPaper, grade: StyleNode): StyleNode[] {
   const { shadow: _shadow, ...plain } = grade;
-  return [
-    {
-      ...plain,
-      id: 'grade-ink',
-      colour: paper.secondInk,
-      x: movedBy(grade.x as number | string, paper.grade.off),
-      y: movedExpression(grade.y as number | string, paper.grade.off),
-    },
-    plain,
-  ];
+  return [inkCopy(plain, paper.grade.off, 'position', { colour: paper.secondInk }), plain];
 }
 
 /** The frame of the player's picture: the second ink and the paper, drawn under the picture. */
 export function avatarFrame(paper: ThumbnailPaper, size: number): StyleNode[] {
   const { frame, off } = paper.avatar;
   return [
-    rect('avatar-ink', {
-      x: off - frame,
-      y: off - frame,
-      width: size + 2 * frame,
-      height: size + 2 * frame,
-      fill: paper.secondInk,
-    }),
+    inkRect(
+      'avatar-ink',
+      { x: -frame, y: -frame, width: size + 2 * frame, height: size + 2 * frame },
+      paper.secondInk,
+      off,
+    ),
     rect('avatar-frame', {
       x: -frame,
       y: -frame,
@@ -114,14 +99,7 @@ export function namePlateOnPaper(
 ): StyleNode[] {
   const visible = 'token.player != null';
   return [
-    rect('name-plate-ink', {
-      x: plate.x + paper.name.off,
-      y: plate.y + paper.name.off,
-      width: plate.width,
-      height: plate.height,
-      fill: paper.secondInk,
-      visible,
-    }),
+    inkRect('name-plate-ink', plate, paper.secondInk, paper.name.off, { visible }),
     rect('name-plate', { ...plate, fill: SURFACE, visible }),
   ];
 }

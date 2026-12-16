@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { inkRect } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
@@ -16,6 +17,7 @@ import {
   facts,
   linesHeight,
   mapperRow,
+  PRINTED,
   panel,
   placed,
   plainStars,
@@ -23,7 +25,7 @@ import {
   strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -297,7 +299,7 @@ function rankedStatus(context: PartContext): StyleNode {
             size: 22,
             weight: 700,
             colour: 'theme.muted',
-            onPicture: 'muted',
+            onPicture: PRINTED.muted,
             ...(context.tokens.captions ? { caption: true, fitsSpacing: true } : {}),
           }),
         ],
@@ -337,7 +339,7 @@ function header(context: PartContext): StyleNode {
             size: 64,
             weight: 900,
             colour: 'theme.text',
-            onPicture: 'ink',
+            onPicture: PRINTED.ink,
             font: 'display',
             wrapped: { floor: TITLE_FLOOR, maxHeight: linesHeight(64, TITLE_LINES, TITLE_FLOOR) },
           }),
@@ -352,7 +354,7 @@ function header(context: PartContext): StyleNode {
           size: 30,
           weight: 700,
           colour: 'theme.muted',
-          onPicture: 'ink',
+          onPicture: PRINTED.ink,
           cut: titleRoom(context),
         }),
       ]),
@@ -362,7 +364,7 @@ function header(context: PartContext): StyleNode {
           size: 28,
           width: MAPPER_WIDTH,
           nameMost: NAME_MOST,
-          onPicture: true,
+          onPicture: 'printed',
         }),
       ]),
     ],
@@ -418,15 +420,12 @@ function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
   }
   const { frame } = paper.beatmap.thumb;
   return [
-    {
-      type: 'rect',
-      id: 'thumb-ink',
-      x: 0,
-      y: 0,
-      width: 250 + 2 * frame,
-      height: 152 + 2 * frame,
-      fill: paper.secondInk,
-    },
+    inkRect(
+      'thumb-ink',
+      { x: -frame, y: -frame, width: 250 + 2 * frame, height: 152 + 2 * frame },
+      paper.secondInk,
+      frame,
+    ),
     {
       type: 'rect',
       id: 'thumb-base',
@@ -483,7 +482,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               align: 'right',
               size: STARS_SIZE,
               weight: 900,
-              colour: 'alpha(#000000, 0)',
+              colour: CLEAR,
               font: 'numbers',
               flat: true,
               extra: {

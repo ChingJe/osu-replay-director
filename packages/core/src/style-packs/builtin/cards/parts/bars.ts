@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { inkRect } from '../../paper-draw.ts';
 import type { BarTokens } from '../tokens.ts';
 import { RULE_COLOUR, ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
@@ -202,17 +203,12 @@ function blockBar({
   const figure = 96;
   const track = spec.width - style.labelWidth - figure;
   const inner = track - 8;
-  // A bar on paper has the label and the figure on blocks of the second ink, the track a plate of
-  // paper with the second ink beside it, and the fill and the base tick in the accent and the text.
+  const inks = paper?.beatmap.bars.inks ?? style.inks;
+  if (inks === null) throw new RangeError("A block bar needs its inks in the look's tokens");
   const ink = {
-    label: paper === undefined ? 'mix(theme.surfaceSolid, theme.text, 0.1)' : paper.secondInk,
-    name: paper === undefined ? spec.colour : 'theme.surfaceSolid',
-    track: paper === undefined ? '#000000' : 'theme.surfaceSolid',
-    fill: paper === undefined ? 'theme.text' : ACCENT,
-    base: paper === undefined ? ACCENT : 'theme.text',
-    detail: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
-    figureBlock: paper === undefined ? ACCENT : paper.secondInk,
-    figure: paper === undefined ? inkOn(ACCENT) : 'theme.surfaceSolid',
+    ...inks,
+    name: inks.name ?? spec.colour,
+    figure: inks.figure ?? inkOn(ACCENT),
   };
   return [
     {
@@ -238,15 +234,12 @@ function blockBar({
     ...(paper === undefined
       ? []
       : [
-          {
-            type: 'rect',
-            id: `${spec.id}-ink`,
-            x: style.labelWidth + paper.beatmap.bars.off,
-            y: paper.beatmap.bars.off,
-            width: track,
-            height,
-            fill: paper.secondInk,
-          } satisfies StyleNode,
+          inkRect(
+            `${spec.id}-ink`,
+            { x: style.labelWidth, width: track, height },
+            paper.secondInk,
+            paper.beatmap.bars.off,
+          ),
         ]),
     {
       type: 'rect',

@@ -30,8 +30,7 @@ export interface TopRowPaper {
 }
 
 /**
- * The bar of the bands on a plate of paper: the marks are in the text colour and the mean is a
- * triangle in the accent above the bar, the counts are labels on plates in their judgement's
+ * The bar of the bands on a plate of paper: the mean is a triangle in the accent above the bar, the counts are labels on plates in their judgement's
  * colour with thin rules between, and the unstable rate and the mean error stand in the plate's
  * header. `off` is the second ink's offset (the plate is that much smaller than the box); the
  * numbers are px of the module's box.
@@ -49,6 +48,8 @@ export interface HitErrorPaper {
   readonly urValueSize: number;
   readonly urLabelSize: number;
   readonly meanSize: number;
+  /** The colour of the mark of each recent hit. */
+  readonly mark: string;
   /** The mean's triangle: its width and height, and how far above the bar it stands. */
   readonly meanTick: { readonly width: number; readonly height: number; readonly lift: number };
   /** The count row: the label's size, the number's size, the room each label keeps. */
@@ -57,7 +58,12 @@ export interface HitErrorPaper {
     readonly valueSize: number;
     readonly labelRoom: Readonly<Record<'ok' | 'meh' | 'miss' | 'break', number>>;
     readonly labelDrop: number;
-    readonly rule: { readonly y: number; readonly height: number; readonly colour: string };
+    readonly rule: {
+      readonly y: number;
+      readonly height: number;
+      readonly width: number;
+      readonly colour: string;
+    };
   };
   /** The neutral count's label plate (the slider break). */
   readonly neutral: string;

@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { CLEAR } from '../../shared.ts';
 import { cardText } from './common.ts';
 import type { PartContext } from './common.ts';
 
@@ -46,7 +47,7 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
         id: spec.id,
         hug: true,
         children: [
-          text('sizer', '★ {beatmap.stars.text}', 'alpha(#000000, 0)'),
+          text('sizer', '★ {beatmap.stars.text}', CLEAR),
           text('number', spec.counting, 'theme.text'),
           {
             type: 'rect',

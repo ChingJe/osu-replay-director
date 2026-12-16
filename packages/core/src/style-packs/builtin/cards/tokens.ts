@@ -10,7 +10,8 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
-import type { CardPaper } from './card-paper-tokens.ts';
+import { ACCENT } from './expr.ts';
+import type { BlockBarInks, CardPaper } from './card-paper-tokens.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -112,6 +113,8 @@ export interface BarTokens {
   readonly height: number;
   readonly radiusCap: number;
   readonly labelWidth: number;
+  /** The colours of the `block` kind; null for the others. */
+  readonly inks: BlockBarInks | null;
 }
 
 /** The line charts (plays per month, difficulty over time). */
@@ -271,7 +274,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   label: { kind: 'slanted', slant: 0.35, bigShadow: 0, country: 'surface' },
   mod: { kind: 'chip', radiusCap: 6 },
   facts: { kind: 'rules', extra: 0 },
-  bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64 },
+  bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64, inks: null },
   curve: {
     kind: 'area',
     lineWidth: 3,
@@ -311,7 +314,22 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   label: { kind: 'square', slant: 0, bigShadow: 0, country: 'paper' },
   mod: { kind: 'chip', radiusCap: 0 },
   facts: { kind: 'square', extra: 0 },
-  bars: { kind: 'block', height: 44, radiusCap: 0, labelWidth: 60 },
+  bars: {
+    kind: 'block',
+    height: 44,
+    radiusCap: 0,
+    labelWidth: 60,
+    inks: {
+      label: 'mix(theme.surfaceSolid, theme.text, 0.1)',
+      name: null,
+      track: '#000000',
+      fill: 'theme.text',
+      base: ACCENT,
+      detail: 'theme.surfaceSolid',
+      figureBlock: ACCENT,
+      figure: null,
+    },
+  },
   curve: {
     kind: 'columns',
     lineWidth: 0,
@@ -351,7 +369,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   label: { kind: 'outline', slant: 0, bigShadow: 0, country: 'surface' },
   mod: { kind: 'outline', radiusCap: 0 },
   facts: { kind: 'rules', extra: 6 },
-  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0 },
+  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
   curve: {
     kind: 'line',
     lineWidth: 1.5,
@@ -391,7 +409,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   label: { kind: 'slanted', slant: 0.4, bigShadow: 5, country: 'surface' },
   mod: { kind: 'slanted', radiusCap: 0 },
   facts: { kind: 'slash', extra: 0 },
-  bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64 },
+  bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64, inks: null },
   curve: {
     kind: 'columns',
     lineWidth: 0,
@@ -418,8 +436,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
 const RISO_CARD_PAPER: CardPaper = {
   ppTrail: { size: 26, gap: 14 },
   secondInk: RISO_INKS.secondInk,
-  onVideo: RISO_INKS.onVideo,
-  onVideoMuted: RISO_INKS.onVideoMuted,
+  picture: { ink: RISO_INKS.onVideo, muted: RISO_INKS.onVideoMuted },
   shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
   bannerTint: 'alpha(#0f2236, 0.74)',
   columns: { off: 3 },
@@ -431,13 +448,25 @@ const RISO_CARD_PAPER: CardPaper = {
   beatmap: {
     frame: { reach: 10, ink: { x: -4, y: -4 } },
     thumb: { frame: 6 },
-    bars: { off: 4 },
+    bars: {
+      off: 4,
+      inks: {
+        label: RISO_INKS.secondInk,
+        name: 'theme.surfaceSolid',
+        track: 'theme.surfaceSolid',
+        fill: ACCENT,
+        base: 'theme.text',
+        detail: 'theme.text',
+        figureBlock: RISO_INKS.secondInk,
+        figure: 'theme.surfaceSolid',
+      },
+    },
     panel: { off: 8 },
     stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
   results: {
     stars: { off: 4 },
-    meters: { off: 3 },
+    meters: { off: 3, radius: 0, track: 'theme.surfaceSolid' },
     avatar: { frame: 8, off: 6 },
     tag: { side: 10, height: 30, off: 3 },
     chart: {
@@ -455,12 +484,12 @@ const RISO_CARD_PAPER: CardPaper = {
       title: { size: 12, weight: 800 },
       key: {
         gap: 10,
-        swatch: { width: 10, height: 8, y: 6 },
-        name: { size: 11, weight: 800, y: 3 },
+        swatch: { width: 10, height: 8, y: 6, radius: 0 },
+        name: { size: 11, weight: 800, y: 3, colour: 'theme.text' },
       },
     },
     list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
-    row: { off: 3 },
+    row: { off: 3, fill: 'theme.accent', live: 'theme.text', grade: RISO_INKS.secondInk },
     rowMods: { gap: 8, padding: [3, 0], height: 20 },
     counts: { off: 4, namePadding: 5 },
     grade: { off: 10 },

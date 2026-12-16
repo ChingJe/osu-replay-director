@@ -25,6 +25,7 @@ import {
   placed,
   playCountChart,
   playerBannerFrame,
+  PRINTED,
   unprinted,
 } from './parts/index.ts';
 import type { PanelRow, PanelSpec, PartContext } from './parts/index.ts';
@@ -145,7 +146,7 @@ function nameBlock(
       size,
       weight: 900,
       colour: 'theme.text',
-      onPicture: 'ink',
+      onPicture: PRINTED.ink,
       font: 'display',
       evenFit: online ? nameRoom(context, tokens) : offlineNameRoom(context),
     }),
@@ -162,7 +163,7 @@ function nameBlock(
           tokens.paper?.secondInk ??
           (tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)'),
         ink:
-          tokens.paper?.onVideo ??
+          tokens.paper?.picture.ink ??
           (tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text'),
       }),
       y: Math.round(size * 0.37),
@@ -176,7 +177,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.text',
-          onPicture: 'ink',
+          onPicture: PRINTED.ink,
         }),
         cardText(context, {
           id: `${k}country-name`,
@@ -184,7 +185,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.muted',
-          onPicture: 'muted',
+          onPicture: PRINTED.muted,
         }),
       ]
     : [
@@ -249,7 +250,7 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         size: `${tokens.sizes.rank} * ${rankShare(context, tokens)}`,
         weight: 900,
         colour: 'theme.text',
-        onPicture: 'ink',
+        onPicture: PRINTED.ink,
         font: 'numbers',
         // The name was left the room of the rank's estimate; digits much wider than it says (a
         // wider font than the look was made for) make the rank smaller instead of running into
@@ -265,7 +266,7 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         size: 42,
         weight: 900,
         colour: 'theme.text',
-        onPicture: 'ink',
+        onPicture: PRINTED.ink,
         font: 'numbers',
       }),
     ],
