@@ -116,7 +116,7 @@ export const RISO_TOKENS: SetTokens = {
         globalX: 236,
         size: 20,
         countryRoom: 110,
-        globalRoom: 113,
+        globalRoom: 99,
       },
       tag: { height: 16, padX: 4, y: 6, size: 11, spacingShare: 0.3 },
       globe: { slot: 18, ringY: 5, dotX: 6, dotY: 11 },
