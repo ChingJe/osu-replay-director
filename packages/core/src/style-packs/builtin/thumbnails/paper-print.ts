@@ -5,13 +5,9 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { before, copy, find, remove, walk } from '../paper-tree.ts';
+import { before, copy, find, printing, rect, remove, walk } from '../paper-tree.ts';
 import { starPoints } from '../shared.ts';
 import type { ThumbnailPaper } from './thumbnail-set-looks.ts';
-
-function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNode {
-  return { type: 'rect', id, ...props };
-}
 
 /** A copy of `source` that is only a plate of the second ink: no text of its own, `plate` in the ink. */
 function inkPlate(
@@ -32,6 +28,10 @@ function inkPlate(
 
 /** Prints the thumbnail `root` on paper. */
 export function printThumbnailOnPaper(paper: ThumbnailPaper, root: StyleNode[]): void {
+  printing('the thumbnail', () => print(paper, root));
+}
+
+function print(paper: ThumbnailPaper, root: StyleNode[]): void {
   const ink = paper.secondInk;
   walk(root, (node) => {
     if (node.type !== 'text') return;

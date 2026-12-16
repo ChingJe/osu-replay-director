@@ -26,13 +26,26 @@ export function walk(
   }
 }
 
+/**
+ * Runs `print` and, when a node it needs is missing, says which tree was being printed: `subject`
+ * names it (for example "the results card").
+ */
+export function printing(subject: string, print: () => void): void {
+  try {
+    print();
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Printing ${subject} on paper: ${reason}`, { cause: error });
+  }
+}
+
 /** The node `id`; throws when the tree has none (a part was drawn without it). */
 export function find(roots: StyleNode[], id: string): StyleNode {
   let found: StyleNode | undefined;
   walk(roots, (node) => {
     if (node.id === id) found = node;
   });
-  if (found === undefined) throw new Error(`No node "${id}" in the card to print on paper`);
+  if (found === undefined) throw new Error(`No node "${id}" in the tree`);
   return found;
 }
 
@@ -51,7 +64,7 @@ export function listOf(roots: StyleNode[], id: string): StyleNode[] {
   walk(roots, (node, parent) => {
     if (node.id === id) list = parent === null ? roots : (parent.children as StyleNode[]);
   });
-  if (list === undefined) throw new Error(`No node "${id}" in the card to print on paper`);
+  if (list === undefined) throw new Error(`No node "${id}" in the tree`);
   return list;
 }
 

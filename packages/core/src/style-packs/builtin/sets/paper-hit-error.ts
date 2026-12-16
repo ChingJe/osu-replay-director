@@ -4,7 +4,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { find as requireNode } from '../paper-tree.ts';
+import { find as requireNode, printing } from '../paper-tree.ts';
 import { paperLabel, paperNumber, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
@@ -65,6 +65,10 @@ function countParts(
 
 /** `known`, the root of the bands module, redrawn on paper; the nodes of the tree are changed in place. */
 export function paperHitError(tokens: SetTokens, shape: HitErrorPaper, known: StyleNode): void {
+  printing('the hit error pack', () => print(tokens, shape, known));
+}
+
+function print(tokens: SetTokens, shape: HitErrorPaper, known: StyleNode): void {
   const tree = [known];
   const { padding } = tokens.hitError;
   const panel = requireNode(tree, 'panel');

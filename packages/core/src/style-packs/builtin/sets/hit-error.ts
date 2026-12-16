@@ -245,36 +245,6 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
   const barX = (share: string): string => `var(--x0) + ${half} * (1 + ${share})`;
   const paper = tokens.hitError.bar.kind === 'paper' ? tokens.hitError.bar : null;
   const off = paper === null ? 0 : paper.off;
-  return setManifest(tokens, 'hitError', {
-    description: 'The unstable rate, the hit error bar and the counts of 100s, 50s and misses.',
-    ...boxAndPlace('hitError'),
-    params: [
-      { key: 'panel', kind: 'boolean', label: 'Panel', default: true },
-      { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true },
-      { key: 'average', kind: 'boolean', label: 'Mean error', default: true },
-      { key: 'counts', kind: 'boolean', label: 'Counts', default: true },
-      {
-        key: 'sliderBreaks',
-        kind: 'boolean',
-        label: 'Slider breaks',
-        default: true,
-        enabledIf: 'var(--counts)',
-      },
-    ],
-    vars: {
-      // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
-      x0: `var(--panel) ? ${padding} : 0`,
-      bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
-      half: 'var(--bw) / 2',
-      barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
-      barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
-      cells: 'var(--sliderBreaks) ? 4 : 3',
-      cellWidth: 'var(--bw) / var(--cells)',
-      ...hitWindowVars('var(--half)'),
-    },
-    root: [knownNode()],
-  });
-
   function knownNode(): StyleNode {
     const node: StyleNode = {
       type: 'group',
@@ -376,4 +346,34 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
     if (paper !== null) paperHitError(tokens, paper, node);
     return node;
   }
+
+  return setManifest(tokens, 'hitError', {
+    description: 'The unstable rate, the hit error bar and the counts of 100s, 50s and misses.',
+    ...boxAndPlace('hitError'),
+    params: [
+      { key: 'panel', kind: 'boolean', label: 'Panel', default: true },
+      { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true },
+      { key: 'average', kind: 'boolean', label: 'Mean error', default: true },
+      { key: 'counts', kind: 'boolean', label: 'Counts', default: true },
+      {
+        key: 'sliderBreaks',
+        kind: 'boolean',
+        label: 'Slider breaks',
+        default: true,
+        enabledIf: 'var(--counts)',
+      },
+    ],
+    vars: {
+      // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
+      x0: `var(--panel) ? ${padding} : 0`,
+      bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
+      half: 'var(--bw) / 2',
+      barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
+      barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
+      cells: 'var(--sliderBreaks) ? 4 : 3',
+      cellWidth: 'var(--bw) / var(--cells)',
+      ...hitWindowVars('var(--half)'),
+    },
+    root: [knownNode()],
+  });
 }

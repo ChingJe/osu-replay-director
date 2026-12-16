@@ -13,6 +13,7 @@ import {
   findOptional,
   inside,
   listOf,
+  printing,
   rect,
   remove,
   walk,
@@ -189,7 +190,11 @@ function beatmapCard(paper: CardPaper, tree: Tree): void {
   }
   const panel = find(tree, 'panel');
   const clip = find(tree, 'panel-clip');
-  clip.height = (clip.height as string).replace('max(0, 46 +', 'max(0, 54 +');
+  const clipHeight = clip.height as string;
+  if (!clipHeight.includes('max(0, 46 +')) {
+    throw new Error(`The beatmap card's panel clip is not "max(0, 46 + …": ${clipHeight}`);
+  }
+  clip.height = clipHeight.replace('max(0, 46 +', 'max(0, 54 +');
   find(tree, 'panel-plate').width = 1312;
   panel.padding = [34, 0, 0, 0];
   (panel.children as StyleNode[]).unshift(
@@ -241,7 +246,7 @@ function resultsCard(paper: CardPaper, tree: Tree): void {
   });
   for (const key of ['cs', 'ar', 'od', 'hp']) {
     const track = find(tree, `diff-${key}-track`);
-    track.fill = 'alpha(#f1e9da, 0.22)';
+    track.fill = `alpha(${paper.onVideo}, 0.22)`;
     track.radius = 0;
     const fill = find(tree, `diff-${key}-fill`);
     fill.fill = 'var(--accent)';
@@ -341,8 +346,10 @@ export function onPaperIfAsked(
 ): StyleNode[] {
   const { paper } = tokens;
   if (paper === undefined) return nodes;
-  if (kind === 'playerCard') playerCard(paper, nodes);
-  else if (kind === 'beatmapCard') beatmapCard(paper, nodes);
-  else resultsCard(paper, nodes);
+  printing(`the ${kind} card`, () => {
+    if (kind === 'playerCard') playerCard(paper, nodes);
+    else if (kind === 'beatmapCard') beatmapCard(paper, nodes);
+    else resultsCard(paper, nodes);
+  });
   return nodes;
 }
