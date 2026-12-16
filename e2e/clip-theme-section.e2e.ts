@@ -391,6 +391,12 @@ describe('the heading of the Theme section', () => {
 });
 
 describe('a card changed in its fonts and colours', () => {
+  // The fold is left as it was found: folded.
+  afterAll(async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
   it('draws differently, and one undo for each change gives the picture back', async () => {
     await selectClipAndShow(page, '[data-clip="results"]');
     await setThemeOpen(page, true);
@@ -428,6 +434,17 @@ describe('a card changed in its fonts and colours', () => {
 });
 
 describe('several clips selected together', () => {
+  // The cards' themes and the fold are left as they were found: Classic, and folded.
+  afterAll(async () => {
+    await applyToStudio({
+      op: 'setThemeBase',
+      clips: ['player-card', 'beatmap-card'],
+      base: 'classic',
+    });
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
   it('have one section; values that differ read Mixed; a value set goes to every clip in one step', async () => {
     // The cards and an element start from the same theme: make them differ.
     await applyToStudio({ op: 'setThemeBase', clips: ['beatmap-card'], base: 'block' });
@@ -518,6 +535,12 @@ describe('several clips selected together', () => {
 });
 
 describe('the reset of an edited row', () => {
+  // The fold is left as it was found: folded.
+  afterAll(async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
   it('is the label in the accent colour, a reset that shows on the pointer or the keyboard, and the value of the built-in theme', async () => {
     await selectClipAndShow(page, '[data-clip="results"]');
     await setThemeOpen(page, true);
