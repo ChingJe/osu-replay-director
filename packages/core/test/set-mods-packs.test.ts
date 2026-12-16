@@ -108,12 +108,13 @@ function extent(nodes: readonly FrameNode[]): { left: number; right: number } {
 }
 
 describe('the mods element', () => {
-  it('has a pack in each of the four sets, in the right column above the keys', () => {
+  it('has a pack in each of the five sets, in the right column above the keys', () => {
     expect(PACKS.map(({ manifest }) => manifest.id)).toEqual([
       'builtin:mods.arc',
       'builtin:mods.block',
       'builtin:mods.hairline',
       'builtin:mods.arcade',
+      'builtin:mods.riso',
     ]);
     expect(SET_BOXES.mods).toEqual({ x: 1604, y: 206, width: 296, height: 40 });
     for (const { manifest } of PACKS) {

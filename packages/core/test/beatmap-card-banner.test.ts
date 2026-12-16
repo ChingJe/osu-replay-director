@@ -150,6 +150,19 @@ const ONE_LINE: Record<string, Record<string, readonly [x: number, y: number, he
     'panel-plate': [300, 418, 418],
     'bars-row-strut': [300, 452],
   },
+  riso: {
+    'banner-base': [300, 213, 206],
+    'thumb-base': [322, 231, 164],
+    title: [612, 239],
+    artist: [612, 317],
+    version: [612, 387],
+    'mapped-by': [846, 387],
+    creator: [987.66, 387],
+    'stars-text': [1562, 253],
+    'ranked-text': [1338.98, 371],
+    'panel-plate': [300, 419, 458],
+    'bars-row-strut': [300, 453],
+  },
 };
 
 describe('the beatmap card with a title of one line', () => {
@@ -244,7 +257,9 @@ describe('the title of the beatmap card', () => {
           // What the card is centred on: from the banner's top (or the line above it) to the
           // panel's foot. The card is in the middle of the 1080 px frame within a pixel.
           const look = CHECKED_LOOKS.find((entry) => manifest.id.endsWith(`.${entry.tokens.id}`))!;
-          const top = banner.y - (look.tokens.banner.kind === 'lines' ? 14 : 0);
+          // The paper frame of a paper look stands 10 px above the banner.
+          const top =
+            banner.y - (look.tokens.banner.kind === 'lines' ? 14 : look.tokens.paper ? 10 : 0);
           const bottom = panel.y + panel.height;
           expect(Math.abs((top + bottom) / 2 - 540), text).toBeLessThanOrEqual(1);
         }

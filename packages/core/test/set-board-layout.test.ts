@@ -94,6 +94,7 @@ const DESIGN_316 = {
   block: { pitch: 48.8, ppRight: 261, mods: [267, 305], room: 100 },
   hairline: { pitch: 48.8, ppRight: 263, mods: [282, 316], room: 134 },
   arcade: { pitch: 48.8, ppRight: 307, mods: [212, 257], room: 146 },
+  riso: { pitch: 48.8, ppRight: 267, mods: [276, 310], room: 114 },
 } as const;
 
 /** The options a built-in preset gives a leaderboard of the set. */
