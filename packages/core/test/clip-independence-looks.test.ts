@@ -61,7 +61,7 @@ describe('two clips of one built-in style', () => {
         const base: EditTimeline = timeline({
           video: [videoTrack('clips', [clip('a', 0), clip('b', 4000)])],
         });
-        const second = clipOf(base, 'b') as ElementClip | SceneClip;
+        const second = structuredClone(clipOf(base, 'b') as ElementClip | SceneClip);
         const spec = style.options.find((entry) => otherValue(entry) !== null);
         let next = base;
         if (spec !== undefined) {

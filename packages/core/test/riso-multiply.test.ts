@@ -1,6 +1,9 @@
-// Riso prints its second layer with `multiply`, which darkens whatever is under it: on paper that
-// is the look, on the video picture it would dim the picture. So every node of a riso frame that
-// multiplies must lie inside a plate of paper (a rectangle `<id>-paper`) drawn before it.
+// Riso's second layer is drawn with `multiply`, which darkens what is under it. For every case of
+// the riso look and every moment of it, each frame node with `blend: 'multiply'` is looked up: the
+// centre of its box must lie inside the box of a rectangle whose id ends in `-paper` and that has a
+// fill, drawn earlier in the tree order. Boxes are the node's x, y, width and height added up
+// through its groups; opacity and clipping are not looked at, and a node under a turned or scaled
+// node is reported without a lookup. Which plate holds a node is not checked, only that one does.
 import { describe, expect, it } from 'vitest';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { lookCases } from './look-cases.ts';
@@ -14,9 +17,8 @@ interface Box {
 }
 
 /**
- * The multiplying nodes of `nodes` (with the ids of their path) that no earlier paper plate holds,
- * and how many multiplying nodes there are. Boxes are summed down the tree, so a multiplying node
- * under a turned or scaled node is reported too (its box would not be exact).
+ * The paths of the multiplying nodes of `nodes` that the check above does not find on a paper plate,
+ * and how many multiplying nodes there are.
  */
 export function multiplyOffPaper(nodes: readonly FrameNode[]): {
   readonly off: string[];
