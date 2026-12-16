@@ -99,17 +99,13 @@ const PLACES: readonly Place[] = [
   {
     name: 'the title and the legend of the strain graph on paper',
     ids: /^(title|aim-name|speed-name|reading-name)$/,
-    // The title and the names are held to a room (`maxWidth`, drawn smaller), so nothing runs
-    // into anything without their `fitSpacing` either; the property stays because it keeps them
-    // drawn smaller rather than squeezed in width at a wide letter spacing.
+    // Held to a room (`maxWidth`), so nothing runs into anything without `fitSpacing` either.
     expect: [],
   },
   {
     name: 'the labels of the judgements of the hit error on paper',
     ids: /^(ok|meh|miss|break)-label$/,
-    // The labels are short and have room beside them, so nothing runs into anything without
-    // their `fitSpacing` either; the property stays so that a label is drawn smaller rather than
-    // squeezed in width at a wide letter spacing.
+    // Short labels with room beside them: nothing runs into anything without `fitSpacing` either.
     expect: [],
   },
   {
@@ -125,9 +121,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the unit of the speed of a key',
     ids: /^speed-unit-\d$/,
-    // The unit ends before the count (`endBefore`), so nothing runs into anything without its
-    // `fitSpacing` either; the property stays because it keeps the unit drawn as it was at a wide
-    // letter spacing, smaller rather than squeezed in width.
+    // Ends before the count (`endBefore`), so nothing runs into anything without `fitSpacing`.
     expect: [],
   },
   {
@@ -172,9 +166,7 @@ const PLACES: readonly Place[] = [
   {
     name: 'the detail of a row of the Showcase cards (with the icons of its mods or without)',
     ids: /^detail(-line)?(-follow)?$/,
-    // The detail ends before the value (`endBefore`), so nothing runs into anything without its
-    // `fitSpacing` either; the property stays because it keeps the detail drawn as it was at a wide
-    // letter spacing (the frame comparison of the Showcase leaderboards holds that).
+    // Ends before the value (`endBefore`), so nothing runs into anything without `fitSpacing`.
     expect: [],
   },
 ];

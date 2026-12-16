@@ -20,7 +20,7 @@ export function paperPalette(tokens: SetTokens): PaperPalette {
 /**
  * A plate of paper: the second ink `off` px right of it and below it, the paper in `fill` on top.
  * The two rectangles are named `<id>-ink` and `<id>-paper` (a node's id is unique in a pack);
- * `flat` leaves the second ink out.
+ * `flat` leaves the second ink out; `shadowFill` draws it in another fill than the set's second ink.
  */
 export function paperPlate(
   tokens: SetTokens,

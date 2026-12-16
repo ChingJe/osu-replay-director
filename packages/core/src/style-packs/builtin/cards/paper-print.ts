@@ -22,7 +22,7 @@ import type { CardPaper, CardTokens } from './tokens.ts';
 
 type Tree = StyleNode[];
 
-/** The ink plate under the nodes of a plate or a frame: `ink` slipped `off` px right and down. */
+/** A rectangle of the second ink at `place`: the caller puts it right and down of the plate it goes under. */
 function inkUnder(
   ink: string,
   id: string,
@@ -32,8 +32,8 @@ function inkUnder(
 }
 
 /**
- * Text drawn on the picture: in the video inks, and with the second ink's shadow when `shadow`
- * is on. Ids in `muted` are the quieter ink.
+ * Text drawn on the picture: the texts `ids` in the video ink and those in `muted` in the quieter
+ * one, each with the second ink's shadow.
  */
 function onVideo(
   paper: CardPaper,
