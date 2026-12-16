@@ -534,6 +534,8 @@ function player(look: SetLook): StyleNode[] {
         maxWidth: 470 - barWidth - 22 - 14,
         shrink: 'both',
         minShrink: 0.4,
+        // On paper the name is set in the body font; its line is still placed by the display
+        // font's vertical offset (`role`).
         ...(paper === undefined ? {} : { font: 'theme.body' }),
       },
     }),
