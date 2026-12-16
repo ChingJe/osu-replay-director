@@ -5,12 +5,20 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { Motions } from '../src/style-packs/builtin/cards/motion.ts';
+import { topPlayRow } from '../src/style-packs/builtin/cards/parts/top-play.ts';
+import { Tests } from '../src/style-packs/builtin/cards/tests.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { RISO_TOKENS } from '../src/style-packs/builtin/sets/riso.ts';
 import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
-import type { RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type {
+  FrameNode,
+  GroupFrame,
+  RectFrame,
+  TextFrame,
+} from '../src/style-packs/run/frame-types.ts';
 import { ONLINE, cardFrame } from './card-fixtures.ts';
-import { find, setDrawing } from './set-pack-draw.ts';
+import { find, setDrawing, state } from './set-pack-draw.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { played } from './thumbnail-states.ts';
 
@@ -47,12 +55,43 @@ describe('the pp of the thumbnail on paper', () => {
 describe('the dividers of the hit error counts on paper', () => {
   const { draw } = setDrawing(RISO_TOKENS);
 
-  it('stand the same distance from their cell edge, slider breaks or not', () => {
-    const frame = draw('hitError');
-    const one = find<RectFrame>(frame, 'divider-1')!;
-    const two = find<RectFrame>(frame, 'divider-2')!;
-    const three = find<RectFrame>(frame, 'divider-3')!;
-    expect(three.width).toBe(one.width);
-    expect(three.x - two.x).toBeCloseTo(two.x - one.x, 6);
+  /** The centres of the dividers a state draws, in order. */
+  const centres = (frame: FrameNode[], count: number): number[] =>
+    Array.from({ length: count }, (_, at) => {
+      const line = find<RectFrame>(frame, `divider-${at + 1}`)!;
+      return line.x + line.width / 2;
+    });
+
+  it('are centred on their cell edges with the slider breaks counted', () => {
+    const [one, two, three] = centres(draw('hitError'), 3);
+    expect(three! - two!).toBeCloseTo(two! - one!, 6);
+  });
+
+  it('are centred on their cell edges without them, and the third is not drawn', () => {
+    const frame = draw('hitError', state('normal', { params: { sliderBreaks: false } }));
+    expect(find(frame, 'divider-3')).toBeUndefined();
+    const [one, two] = centres(frame, 2);
+    // The three cells are as wide as the distance between the edges.
+    expect(two! - one!).toBeCloseTo(find<GroupFrame>(frame, 'ok')!.width, 6);
+  });
+
+  it('have the same width, the third included', () => {
+    const both = draw('hitError');
+    expect(find<RectFrame>(both, 'divider-3')!.width).toBe(
+      find<RectFrame>(both, 'divider-1')!.width,
+    );
+  });
+});
+
+describe('the top plays of a look with the paper row kind', () => {
+  it('say so when the look has no paper tokens', () => {
+    const { paper: _paper, ...unprinted } = RISO;
+    const context = { tokens: unprinted, motions: new Motions(), tests: new Tests() };
+    expect(() => topPlayRow(context, { id: 'row', width: 360, height: 52 })).toThrow(
+      /printed on paper, but the look has no paper tokens/,
+    );
+    expect(() =>
+      topPlayRow({ ...context, tokens: RISO }, { id: 'row', width: 360, height: 52 }),
+    ).not.toThrow();
   });
 });
