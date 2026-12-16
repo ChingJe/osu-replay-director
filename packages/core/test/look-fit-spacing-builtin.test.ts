@@ -41,7 +41,7 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   block: 5,
   hairline: 6,
   arcade: 4,
-  riso: 4,
+  riso: 5,
   standalone: 7,
 };
 const SETS_BY_LOOK: Record<LookId, number> = {

@@ -25,7 +25,36 @@ const SCORE_RUNS_IN =
 const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
 
+/** For the second ink's copy of a letter, which is drawn under the letter on purpose. */
+const OVERPRINT =
+  'The grade is printed twice, the second ink under the accent, a few pixels right and below it, so that the two letters overlap by design: the overprint is the look.';
+
 export const ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:results', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-letter-ink',
+    b: 'grade-letter',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'grade',
+    measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: OVERPRINT,
+  }),
+  ...allow('builtin:thumbnail', ['riso'], {
+    rule: 'same-row',
+    a: 'grade-ink',
+    b: 'acc',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason:
+      'With the wide letters the second ink of the grade, a few pixels right of it, reaches the accuracy beside it; the letter itself does not.',
+  }),
   ...['avatar', 'card'].map((look): Allowed => ({
     pack: `builtin:leaderboard.${look}`,
     rule: 'squashed',
@@ -105,14 +134,14 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block'], {
+  ...allow('builtin:results', ['arc', 'arcade', 'block', 'riso'], {
     rule: 'outside-pack',
     a: 'score',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'A ten-digit score leaves the card on the right.',
   }),
-  ...allow('builtin:results', ['block'], {
+  ...allow('builtin:results', ['block', 'riso'], {
     rule: 'squashed',
     a: 'pp-fc',
     measurers: ['pessimistic'],
@@ -155,7 +184,7 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],
@@ -176,7 +205,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],

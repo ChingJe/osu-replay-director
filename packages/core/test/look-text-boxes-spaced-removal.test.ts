@@ -97,6 +97,22 @@ const PLACES: readonly Place[] = [
     }),
   },
   {
+    name: 'the title and the legend of the strain graph on paper',
+    ids: /^(title|aim-name|speed-name|reading-name)$/,
+    // The title and the names are held to a room (`maxWidth`, drawn smaller), so nothing runs
+    // into anything without their `fitSpacing` either; the property stays because it keeps them
+    // drawn smaller rather than squeezed in width at a wide letter spacing.
+    expect: [],
+  },
+  {
+    name: 'the labels of the judgements of the hit error on paper',
+    ids: /^(ok|meh|miss|break)-label$/,
+    // The labels are short and have room beside them, so nothing runs into anything without
+    // their `fitSpacing` either; the property stays so that a label is drawn smaller rather than
+    // squeezed in width at a wide letter spacing.
+    expect: [],
+  },
+  {
     name: 'the score, combo, misses, accuracy and mods of a row of the lines leaderboard',
     ids: /^(score|combo|misses|accuracy|mods)(-follow)?$/,
     expect: [

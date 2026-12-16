@@ -1,10 +1,14 @@
 ## online, 0 (0 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 0x206 clip
@@ -322,14 +326,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## online, 700 (700 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -647,14 +656,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -972,14 +986,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## online, settle (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -1297,14 +1316,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -1622,14 +1646,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## online with the pictures, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -1949,14 +1978,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## without the osu! API, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -2257,14 +2291,19 @@ group#card 0,0 1920x1080
                 text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## Auto, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -2565,14 +2604,19 @@ group#card 0,0 1920x1080
                 text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## without the strain, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,320 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -2682,14 +2726,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,224 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,310 1x10 fill none
 
 ## without the pp calculation, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,320 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -2793,14 +2842,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,224 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,310 1x10 fill none
 
 ## long names, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,186 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x260
+      group#banner-frame 0,0 1320x260
+        rect#banner-frame-ink -4,-4 1340x260 fill #2f5bea
+        group#banner-frame-ink-tail 0,260 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x260 fill #eee5d3
+        group#banner-frame-paper-tail 0,260 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
@@ -3118,14 +3172,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,176 1x10 fill none
 
 ## long names and stars of two digits, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,186 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x260
+      group#banner-frame 0,0 1320x260
+        rect#banner-frame-ink -4,-4 1340x260 fill #2f5bea
+        group#banner-frame-ink-tail 0,260 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x260 fill #eee5d3
+        group#banner-frame-paper-tail 0,260 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
@@ -3443,14 +3502,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,176 1x10 fill none
 
 ## HR: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -3767,14 +3831,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## EZ: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -4091,14 +4160,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## DT: bpm and length before the mod (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -4416,14 +4490,19 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
 
 ## every switch off (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,344 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -4505,14 +4584,19 @@ group#card 0,0 1920x1080
             text#bar-hp-figure 542,22 0x0 "6.0" numbers 26 w800 center/middle #eee5d3
         group#panel-ink-bottom 0,176 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,334 1x10 fill none
 
 ## a custom accent (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,213 0x0
-    group#banner-frame 0,0 0x0
-      rect#banner-frame-ink -4,-4 1340x226 fill #2f5bea
-      rect#banner-frame-paper -10,-10 1340x226 fill #eee5d3
     group#banner-box 0,0 1320x206
+      group#banner-frame 0,0 1320x206
+        rect#banner-frame-ink -4,-4 1340x206 fill #2f5bea
+        group#banner-frame-ink-tail 0,206 0x0
+          rect#banner-frame-ink-tail-rect -4,-4 1340x20 fill #2f5bea
+        rect#banner-frame-paper -10,-10 1340x206 fill #eee5d3
+        group#banner-frame-paper-tail 0,206 0x0
+          rect#banner-frame-paper-tail-rect -10,-10 1340x20 fill #eee5d3
       rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x206
         group#banner 0,0 1320x206 clip
@@ -4830,3 +4914,4 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #6f685e
         group#panel-ink-bottom 0,438 1320x20
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2f5bea
+  rect#banner-frame-reach 300,203 1x10 fill none
