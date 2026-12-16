@@ -43,7 +43,7 @@ export function paperTab(tab: PaperStarTab, width: number): StyleNode {
 
 /**
  * The pp (`kind` `pp`) or the pp of a full combo (`fc`) written on a plate of paper, with the
- * second ink's copy of the plate before it. The pp itself is in the text colour.
+ * second ink's copy of the plate before it. The pp itself is in the text colour, with no shadow.
  */
 export function ppOnPaper(paper: ThumbnailPaper, text: StyleNode, kind: 'pp' | 'fc'): StyleNode[] {
   const { off, padding } = paper[kind];

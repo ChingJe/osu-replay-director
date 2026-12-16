@@ -92,17 +92,21 @@ function countCell(
   };
 }
 
-/** A thin line between two cells of the count row; `width` is 2 before the neutral count. */
+/**
+ * A thin line between two cells of the count row, centred on the cell edge. `width` is the plain
+ * look's (2 before the neutral count); a look on paper draws its rule's width on every divider.
+ */
 function divider(tokens: SetTokens, index: number, width: number, visible?: string): StyleNode {
   const { bar, countY } = tokens.hitError;
   const rule = bar.kind === 'paper' ? bar.count.rule : null;
+  const drawn = rule === null ? width : rule.width;
   return {
     type: 'rect',
     id: `divider-${index}`,
     ...(visible === undefined ? {} : { visible }),
-    x: `var(--x0) + ${index} * var(--cellWidth) - ${width / 2}`,
+    x: `var(--x0) + ${index} * var(--cellWidth) - ${drawn / 2}`,
     y: rule === null ? countY - 7 : rule.y,
-    width: rule === null ? width : rule.width,
+    width: drawn,
     height: rule === null ? 14 : rule.height,
     fill: rule === null ? tokens.palette.divider : rule.colour,
   };

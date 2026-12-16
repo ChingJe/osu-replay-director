@@ -219,7 +219,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               { x, y: 92, width: 146, height: 10 },
               paper.secondInk,
               paper.results.meters.off,
-              { radius: 5 },
+              { radius: paper.results.meters.radius },
               'translate',
             ),
           ]),

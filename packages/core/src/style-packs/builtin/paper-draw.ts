@@ -146,8 +146,9 @@ export function rectInk(
 }
 
 /**
- * The second ink's copy of a text on a plate: the text in no colour on a plate of `ink`. Draw it
- * before the text, whose own plate stays in its colour.
+ * The second ink's copy of a text on a plate: the text in no colour on a plate of `ink`, with no
+ * shadow (the copy is ink, not text on the picture). Draw it before the text, whose own plate
+ * stays in its colour.
  */
 export function textInk(
   text: StyleNode,
@@ -156,8 +157,9 @@ export function textInk(
   move: InkMove,
   id?: string,
 ): StyleNode {
+  const { shadow: _shadow, ...unshadowed } = text;
   return inkCopy(
-    text,
+    unshadowed,
     off,
     move,
     { colour: CLEAR, plate: { ...(text.plate as Record<string, unknown>), fill: ink } },
