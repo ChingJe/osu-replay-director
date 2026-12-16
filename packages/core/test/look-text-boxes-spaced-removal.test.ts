@@ -47,7 +47,7 @@ const eachLook = (
 const PLACES: readonly Place[] = [
   {
     name: 'the two labels of the top plays header of the results card',
-    ids: /^best-(title|this)$/,
+    ids: /^best-(title|this)(-ink)?$/,
     expect: eachLook('results', LOOK_IDS, {
       rule: 'same-row',
       a: 'best-title',
@@ -95,6 +95,24 @@ const PLACES: readonly Place[] = [
       rule: 'outside-pack',
       a: 'title-skills',
     }),
+  },
+  {
+    name: 'the title and the key of the difficulty chart of the results card on paper',
+    ids: /^(difficulty-title|graph-title|(legend|graph-key)-(aim|speed|reading|flashlight)-name)$/,
+    expect: [
+      {
+        pack: 'builtin:results.riso',
+        rule: 'same-row',
+        a: 'difficulty-title',
+        b: 'legend-aim-name',
+      },
+      {
+        pack: 'builtin:results.riso',
+        rule: 'same-row',
+        a: 'difficulty-title',
+        b: 'legend-speed-name',
+      },
+    ],
   },
   {
     name: 'the title and the legend of the strain graph on paper',

@@ -18,6 +18,8 @@ import {
   remove,
   walk,
 } from '../paper-tree.ts';
+import { fitSpacingIn } from '../shared.ts';
+import { modColour } from './parts/mods.ts';
 import type { CardPaper, CardTokens } from './tokens.ts';
 
 type Tree = StyleNode[];
@@ -219,17 +221,120 @@ function retintVideo(paper: CardPaper, roots: Tree, skip: readonly string[]): vo
     if (!here && node.type === 'text') {
       if (node.colour === 'theme.text') node.colour = paper.onVideo;
       else if (node.colour === 'theme.muted') node.colour = paper.onVideoMuted;
-      if (typeof node.size === 'number' && node.size >= 40 && node.colour === paper.onVideo) {
-        node.shadow = { ...paper.shadow };
-      }
     }
     for (const child of inside(node)) go(child, here);
   };
   for (const node of roots) go(node, false);
 }
 
+/**
+ * The caption `id` on a plate of the accent, `TAG_SIDE` px past the text either side and
+ * `TAG_HEIGHT` high, with the second ink's copy of the plate slipped beside it.
+ */
+function tagOnPaper(paper: CardPaper, tree: Tree, id: string): void {
+  const text = find(tree, id);
+  text.x = ((text.x as number | undefined) ?? 0) + TAG_SIDE;
+  text.y = ((text.y as number | undefined) ?? 0) + TAG_HEIGHT / 2;
+  text.valign = 'middle';
+  text.textEdge = 'cap';
+  text.colour = 'theme.text';
+  text.plate = { fill: 'theme.accent', radius: 0, padding: [TAG_SIDE, 0], height: TAG_HEIGHT };
+  const twin = copy(text);
+  twin.id = `${id}-ink`;
+  twin.colour = 'alpha(#000000, 0)';
+  twin.plate = { ...(text.plate as StyleNode), fill: paper.secondInk };
+  twin.translate = [3, 3];
+  before(tree, id, twin);
+}
+const TAG_SIDE = 10;
+const TAG_HEIGHT = 30;
+
+/** The second ink beside the plate of the label `id` (`<id>-plate`), drawn under it. */
+function inkLabel(paper: CardPaper, tree: Tree, id: string, off: number): void {
+  before(
+    tree,
+    `${id}-plate`,
+    rect(`${id}-ink`, {
+      width: '100%',
+      height: '100%',
+      fill: paper.secondInk,
+      translate: [off, off],
+    }),
+  );
+}
+
+/**
+ * The difficulty chart on a plate of paper, the title and the key of the skills in its top line:
+ * `plate` is its box, `title` and `key` the ids of the title and of the node that holds the key
+ * (`legend` the id of the key's own row), `chart` the id of the node that holds the chart.
+ */
+function difficultyOnPaper(
+  paper: CardPaper,
+  fit: string,
+  tree: Tree,
+  parts: {
+    readonly plate: { x: number; y: number; width: number; height: number | string };
+    readonly title: string;
+    readonly key: string;
+    readonly legend: string;
+    readonly chart: string;
+    readonly chartY: number | string;
+    readonly keyY: number;
+    readonly titleY: number;
+  },
+): void {
+  const { plate } = parts;
+  before(
+    tree,
+    parts.title,
+    rect(`${parts.legend}-ink`, {
+      ...plate,
+      x: plate.x + 4,
+      y: plate.y + 4,
+      fill: paper.secondInk,
+    }),
+  );
+  before(
+    tree,
+    parts.title,
+    rect(`${parts.legend}-paper`, { ...plate, fill: 'theme.surfaceSolid' }),
+  );
+  const title = find(tree, parts.title);
+  title.size = 12;
+  title.weight = 800;
+  title.colour = 'theme.text';
+  title.fitSpacing = fit;
+  title.y = parts.titleY;
+  find(tree, parts.key).y = parts.keyY;
+  const chart = find(tree, parts.chart);
+  chart.y = parts.chartY;
+  walk(inside(chart), (node) => {
+    if (node.type === 'text') node.colour = 'theme.muted';
+  });
+  const row = find(tree, parts.legend);
+  (row.layout as StyleNode).gap = 10;
+  walk(inside(row), (node) => {
+    const id = node.id as string;
+    if (node.type === 'rect' && id.endsWith('-swatch')) {
+      node.width = 10;
+      node.height = 8;
+      node.y = 6;
+      node.radius = 0;
+    }
+    if (node.type === 'text' && id.endsWith('-name')) {
+      node.size = 11;
+      node.weight = 800;
+      node.colour = 'theme.text';
+      node.uppercase = 'theme.uppercase';
+      node.letterSpacing = 'theme.letterSpacing * 11';
+      node.fitSpacing = fit;
+      node.y = 3;
+    }
+  });
+}
+
 /** The results card on paper. */
-function resultsCard(paper: CardPaper, tree: Tree): void {
+function resultsCard(paper: CardPaper, fit: string, tree: Tree): void {
   const ink = paper.secondInk;
   retintVideo(paper, tree, [
     'best-scores',
@@ -239,18 +344,25 @@ function resultsCard(paper: CardPaper, tree: Tree): void {
     'failed-label',
     'grade-circle',
   ]);
-  walk(tree, (node) => {
-    if (node.type !== 'text' || !(node.id as string | undefined)?.startsWith('stars')) return;
-    if (node.plate !== undefined) (node.plate as StyleNode).fill = 'theme.accent';
-    if (node.colour === 'beatmap.stars.textColour') node.colour = 'theme.text';
-  });
+  // the star rating keeps the colours of its rating; the second ink is slipped beside its plate
+  const stars = find(tree, 'stars-plate');
+  const starsInk = copy(stars);
+  starsInk.id = 'stars-ink';
+  starsInk.colour = 'alpha(#000000, 0)';
+  starsInk.plate = { ...(stars.plate as StyleNode), fill: ink };
+  starsInk.translate = [4, 4];
+  before(tree, 'stars-plate', starsInk);
+  // each difficulty meter keeps its colour on a paper track
   for (const key of ['cs', 'ar', 'od', 'hp']) {
     const track = find(tree, `diff-${key}-track`);
-    track.fill = `alpha(${paper.onVideo}, 0.22)`;
+    const trackInk = copy(track);
+    trackInk.id = `diff-${key}-ink`;
+    trackInk.fill = ink;
+    trackInk.translate = [3, 3];
+    before(tree, `diff-${key}-track`, trackInk);
+    track.fill = 'theme.surfaceSolid';
     track.radius = 0;
-    const fill = find(tree, `diff-${key}-fill`);
-    fill.fill = 'var(--accent)';
-    fill.radius = 0;
+    find(tree, `diff-${key}-fill`).radius = 0;
   }
   const frame = find(tree, 'result-avatar-frame');
   Object.assign(frame, { fill: 'theme.surfaceSolid', x: -8, y: -8, width: 100, height: 100 });
@@ -260,7 +372,30 @@ function resultsCard(paper: CardPaper, tree: Tree): void {
     inkUnder(ink, 'result-avatar-ink', { x: -2, y: -2, width: 100, height: 100 }),
   );
   remove(tree, 'result-avatar-bar');
-  const layerFill: Record<number, string> = { 3: 'var(--accent)', 2: ink, 1: paper.onVideo };
+  // the difficulty chart on a plate of paper, in both layouts
+  difficultyOnPaper(paper, fit, tree, {
+    plate: { x: 70, y: 320, width: 344, height: 202 },
+    title: 'difficulty-title',
+    key: 'difficulty-legend',
+    legend: 'legend',
+    chart: 'difficulty-chart',
+    chartY: 358,
+    keyY: 330,
+    titleY: 332,
+  });
+  difficultyOnPaper(paper, fit, tree, {
+    plate: { x: 70, y: 366, width: 700, height: 'play.failedAt != null ? 356 : 316' },
+    title: 'graph-title',
+    key: 'graph-legend',
+    legend: 'graph-key',
+    chart: 'graph-chart',
+    chartY: 'play.failedAt != null ? 446 : 406',
+    keyY: 378,
+    titleY: 380,
+  });
+  const failed = find(tree, 'failed-share');
+  failed.colour = 'theme.muted';
+  const layerFill: Record<number, string> = { 3: 'var(--accent)', 2: ink, 1: 'theme.text' };
   for (const prefix of ['skills', 'graph']) {
     for (const index of [0, 1, 2, 3]) {
       const fill = layerFill[index];
@@ -270,28 +405,41 @@ function resultsCard(paper: CardPaper, tree: Tree): void {
   for (const [id, fill] of [
     ['legend-aim', 'var(--accent)'],
     ['legend-speed', ink],
-    ['legend-reading', paper.onVideo],
+    ['legend-reading', 'theme.text'],
     ['graph-key-aim', 'var(--accent)'],
     ['graph-key-speed', ink],
-    ['graph-key-reading', paper.onVideo],
+    ['graph-key-reading', 'theme.text'],
   ] as const) {
-    const swatch = find(tree, `${id}-swatch`);
-    swatch.fill = fill;
-    swatch.radius = 0;
+    find(tree, `${id}-swatch`).fill = fill;
   }
+  // the player's best scores: one plate of paper for the list with the second ink beside it, the
+  // play's own row in the accent on it
+  tagOnPaper(paper, tree, 'best-title');
+  tagOnPaper(paper, tree, 'rank-title');
+  before(
+    tree,
+    'best-rows',
+    rect('best-ink', { x: -12, y: 40, width: 400, height: 472, fill: ink }),
+  );
+  before(
+    tree,
+    'best-rows',
+    rect('best-paper', { x: -16, y: 36, width: 400, height: 472, fill: 'theme.surfaceSolid' }),
+  );
+  remove(tree, 'row-plate');
+  const lit = find(tree, 'lit-plate');
+  before(
+    tree,
+    'lit-plate',
+    inkUnder(ink, 'lit-ink', {
+      x: (lit.x as number) + 3,
+      y: 3,
+      width: lit.width,
+      height: lit.height,
+    }),
+  );
+  lit.fill = 'theme.accent';
   for (const prefix of ['row', 'lit']) {
-    const plate = find(tree, `${prefix}-plate`);
-    before(
-      tree,
-      `${prefix}-plate`,
-      inkUnder(ink, `${prefix}-ink`, {
-        x: (plate.x as number) + 3,
-        y: 3,
-        width: plate.width,
-        height: plate.height,
-      }),
-    );
-    plate.fill = 'item.live ? theme.accent : theme.surfaceSolid';
     find(tree, `${prefix}-grade`).colour = `item.live ? theme.text : ${ink}`;
   }
   walk(inside(find(tree, 'best-scores')), (node) => {
@@ -320,22 +468,27 @@ function resultsCard(paper: CardPaper, tree: Tree): void {
   letterInk.y = `(${letter.y as string}) + 10`;
   letter.colour = 'theme.accent';
   before(tree, 'grade-letter', letterInk);
-  for (const id of ['result-mods-plate', 'result-mods-badge-plate']) {
-    const plate = find(tree, id);
-    plate.fill = 'theme.surfaceSolid';
-    plate.stroke = { width: 2, colour: 'theme.text' };
+  // the mods keep the colour of their kind: a chip of it, the second ink beside it
+  for (const id of ['result-mods', 'result-mods-badge']) {
+    before(
+      tree,
+      `${id}-plate`,
+      rect(`${id}-ink`, { width: '100%', height: '100%', fill: ink, translate: [3, 3] }),
+    );
   }
   find(tree, 'score-tag-plate').fill = 'theme.accent';
   find(tree, 'score-tag-text').colour = 'theme.text';
+  inkLabel(paper, tree, 'score-tag', 3);
+  inkLabel(paper, tree, 'pp-label', 4);
   walk(inside(find(tree, 'best-scores')), (node) => {
+    if (node.type === 'repeat' && /^(row|lit)-mods-/.test((node.id as string | undefined) ?? '')) {
+      (node.layout as StyleNode).gap = 8;
+    }
     if (node.type === 'text' && /^(row|lit)-mod-/.test((node.id as string | undefined) ?? '')) {
       node.colour = 'theme.text';
+      node.plate = { fill: modColour('item.acronym'), radius: 0, padding: [3, 0], height: 20 };
     }
   });
-  for (const id of ['result-mods-text', 'result-mods-badge-text']) {
-    const text = findOptional(tree, id);
-    if (text !== undefined) text.colour = 'theme.text';
-  }
 }
 
 /** The nodes of the card `kind`, printed on paper when the look is one of paper. */
@@ -349,7 +502,7 @@ export function onPaperIfAsked(
   printing(`the ${kind} card`, () => {
     if (kind === 'playerCard') playerCard(paper, nodes);
     else if (kind === 'beatmapCard') beatmapCard(paper, nodes);
-    else resultsCard(paper, nodes);
+    else resultsCard(paper, fitSpacingIn(tokens.fitSpacing), nodes);
   });
   return nodes;
 }
