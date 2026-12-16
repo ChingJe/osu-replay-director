@@ -1,8 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { paperPalette } from './paper.ts';
-import { rect } from '../paper-draw.ts';
+import { paperPlate } from './paper.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
@@ -57,22 +56,7 @@ function frameBars(tokens: SetTokens, shape: HealthFrame, track: string): StyleN
   const frame = (id: string, x: string): StyleNode =>
     off === undefined
       ? { type: 'rect', id, x, y, width: 'var(--frameWidth)', height, fill: track }
-      : {
-          type: 'group',
-          id,
-          x,
-          y,
-          children: [
-            rect(`${id}-ink`, {
-              x: off,
-              y: off,
-              width: 'var(--paperWidth)',
-              height,
-              fill: paperPalette(tokens).secondInk,
-            }),
-            rect(`${id}-paper`, { width: 'var(--paperWidth)', height, fill: track }),
-          ],
-        };
+      : paperPlate(tokens, id, { x, y, width: 'var(--paperWidth)', height, fill: track, off });
   const fill = (id: string, x: string): StyleNode => ({
     type: 'rect',
     id,

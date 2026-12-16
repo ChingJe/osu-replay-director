@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { standInPicture } from '../shared.ts';
 import { paperChip, paperLabel, paperNumber, paperPalette } from './paper.ts';
-import { rect } from '../paper-draw.ts';
+import { inkRect, rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PlayerPaper } from './paper-token-types.ts';
 
@@ -36,13 +36,7 @@ export function paperAvatarChildren(tokens: SetTokens, shape: PlayerPaper): Styl
   const stand = picture[0] as StyleNode;
   delete stand.radius;
   return [
-    rect('frame-ink', {
-      x: -frame + frameOff,
-      y: -frame + frameOff,
-      width: side,
-      height: side,
-      fill: secondInk,
-    }),
+    inkRect('frame-ink', { x: -frame, y: -frame, width: side, height: side }, secondInk, frameOff),
     rect('frame', { x: -frame, y: -frame, width: side, height: side, fill: 'theme.surface' }),
     stand,
     picture[1] as StyleNode,

@@ -38,13 +38,12 @@ export function plate(ink: string, id: string, spec: PlateSpec): StyleNode {
   const children: StyleNode[] = [];
   if (spec.flat !== true) {
     children.push(
-      rect(`${id}-ink`, {
-        x: spec.off,
-        y: spec.off,
-        width: spec.width,
-        height: spec.height,
-        fill: spec.shadowFill ?? ink,
-      }),
+      inkRect(
+        `${id}-ink`,
+        { width: spec.width, height: spec.height },
+        spec.shadowFill ?? ink,
+        spec.off,
+      ),
     );
   }
   children.push(

@@ -15,7 +15,7 @@ import {
 } from './leaderboard-board.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { paperLabel, paperNumber, paperPalette } from './paper.ts';
-import { rect } from '../paper-draw.ts';
+import { inkRect, rect } from '../paper-draw.ts';
 import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { setManifest } from './tokens.ts';
@@ -95,13 +95,16 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
           id: 'plate-live',
           visible: 'item.live',
           children: [
-            rect('plate-ink', {
-              x: plate.off,
-              y: plate.y + plate.off,
-              width: `var(--contentWidth) - ${plate.off}`,
-              height: plate.height - plate.off,
-              fill: secondInk,
-            }),
+            inkRect(
+              'plate-ink',
+              {
+                y: plate.y,
+                width: `var(--contentWidth) - ${plate.off}`,
+                height: plate.height - plate.off,
+              },
+              secondInk,
+              plate.off,
+            ),
             rect('plate-live-paper', {
               y: plate.y,
               width: `var(--contentWidth) - ${plate.off}`,

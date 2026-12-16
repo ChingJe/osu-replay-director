@@ -6,7 +6,7 @@
 
 import type { FontRole } from '../../../theme/theme.ts';
 import type { StyleNode } from '../../types.ts';
-import { rect } from '../paper-draw.ts';
+import { inkRect } from '../paper-draw.ts';
 import { glyphY } from './font-lifts.ts';
 import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
@@ -195,15 +195,7 @@ export function plateOf(spec: ThumbnailPlateSpec): StyleNode {
       children: [
         ...(ink === undefined
           ? []
-          : [
-              rect(ink.id, {
-                x: ink.off,
-                y: ink.off,
-                width: '100%',
-                height: '100%',
-                fill: ink.fill,
-              }),
-            ]),
+          : [inkRect(ink.id, { width: '100%', height: '100%' }, ink.fill, ink.off)]),
         ...(behind === null ? [] : [behind]),
         spacer,
         ...spec.children,

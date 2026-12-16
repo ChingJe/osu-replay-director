@@ -4,7 +4,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { plate, rect } from '../paper-draw.ts';
+import { inkRect, plate, rect } from '../paper-draw.ts';
 import type { PlateSpec } from '../paper-draw.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -66,13 +66,7 @@ export function paperChip(
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     ...(spec.y === undefined ? {} : { y: spec.y }),
     children: [
-      rect(`${id}-ink`, {
-        x: spec.off,
-        y: spec.off,
-        width: '100%',
-        height: '100%',
-        fill: secondInk,
-      }),
+      inkRect(`${id}-ink`, { width: '100%', height: '100%' }, secondInk, spec.off),
       rect(`${id}-paper`, { width: '100%', height: '100%', fill: spec.fill ?? 'theme.surface' }),
       rect(`${id}-strut`, { width: 0, height: spec.height }),
       ...spec.children,

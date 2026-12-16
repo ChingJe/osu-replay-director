@@ -2,8 +2,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
-import { paperLabel, paperNumber, paperPalette } from './paper.ts';
-import { rect } from '../paper-draw.ts';
+import { paperLabel, paperNumber, paperPalette, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { KeysPaper } from './paper-token-types.ts';
 
@@ -21,22 +20,14 @@ function plate(
   width: number | string,
   fill: string,
 ): StyleNode {
-  return {
-    type: 'group',
-    id,
+  return paperPlate(tokens, id, {
     x,
     y: shape.plate.y,
-    children: [
-      rect(`${id}-ink`, {
-        x: shape.off,
-        y: shape.off,
-        width,
-        height: shape.plate.height,
-        fill: paperPalette(tokens).secondInk,
-      }),
-      rect(`${id}-paper`, { width, height: shape.plate.height, fill }),
-    ],
-  };
+    width,
+    height: shape.plate.height,
+    fill,
+    off: shape.off,
+  });
 }
 
 /** Where the speed's plate ends, in the natural box. */
