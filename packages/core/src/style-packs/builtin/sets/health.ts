@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperPalette } from './paper.ts';
-import { rect } from '../paper-tree.ts';
+import { rect } from '../paper-draw.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 

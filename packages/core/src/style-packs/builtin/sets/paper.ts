@@ -1,11 +1,11 @@
 /**
- * What the paper sets draw with: a plate of paper with the second ink slipped `off` px beside it
- * (a rectangle of the second ink under a rectangle of the paper), and the text and rectangles
- * that go with it. A set that has no paper palette cannot draw these.
+ * What the paper sets draw with: the plates of `paper-draw.ts` in the set's second ink, and the
+ * text and chips that go with them. A set that has no paper palette cannot draw these.
  */
 
 import type { StyleNode } from '../../types.ts';
-import { rect } from '../paper-tree.ts';
+import { plate, rect } from '../paper-draw.ts';
+import type { PlateSpec } from '../paper-draw.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PaperPalette } from './paper-token-types.ts';
@@ -17,54 +17,9 @@ export function paperPalette(tokens: SetTokens): PaperPalette {
   return paper;
 }
 
-/**
- * A plate of paper: the second ink `off` px right of it and below it, the paper in `fill` on top.
- * The two rectangles are named `<id>-ink` and `<id>-paper` (a node's id is unique in a pack);
- * `flat` leaves the second ink out; `shadowFill` draws it in another fill than the set's second ink.
- */
-export function paperPlate(
-  tokens: SetTokens,
-  id: string,
-  spec: {
-    readonly x?: number | string;
-    readonly y?: number | string;
-    readonly width: number | string;
-    readonly height: number | string;
-    readonly fill?: string;
-    readonly off: number;
-    readonly visible?: string;
-    readonly flat?: boolean;
-    readonly shadowFill?: string;
-  },
-): StyleNode {
-  const { secondInk } = paperPalette(tokens);
-  const children: StyleNode[] = [];
-  if (spec.flat !== true) {
-    children.push(
-      rect(`${id}-ink`, {
-        x: spec.off,
-        y: spec.off,
-        width: spec.width,
-        height: spec.height,
-        fill: spec.shadowFill ?? secondInk,
-      }),
-    );
-  }
-  children.push(
-    rect(`${id}-paper`, {
-      width: spec.width,
-      height: spec.height,
-      fill: spec.fill ?? 'theme.surface',
-    }),
-  );
-  return {
-    type: 'group',
-    id,
-    ...(spec.x === undefined || spec.x === 0 ? {} : { x: spec.x }),
-    ...(spec.y === undefined || spec.y === 0 ? {} : { y: spec.y }),
-    ...(spec.visible === undefined ? {} : { visible: spec.visible }),
-    children,
-  };
+/** A plate of paper in the set's second ink (see `plate`). */
+export function paperPlate(tokens: SetTokens, id: string, spec: PlateSpec): StyleNode {
+  return plate(paperPalette(tokens).secondInk, id, spec);
 }
 
 /** A number of a paper set: its numbers' font and weight, in the text colour unless `colour`. */

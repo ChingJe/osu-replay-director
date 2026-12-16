@@ -1,18 +1,28 @@
 /**
- * The hit error module on a plate of paper: the tree the bands bar draws, with its plate, header,
- * marks, mean and counts redrawn in the set's ink (the numbers are `HitErrorPaper`).
+ * The pieces of the hit error module on a plate of paper (`HitErrorPaper`): the plate, the header's
+ * unstable rate and mean error, the mean's triangle, the counts on plates in their judgement's
+ * colour and the thin rules between them. `hit-error.ts` places them where the bands module has
+ * its own.
  */
 
 import type { StyleNode } from '../../types.ts';
-import { find as requireNode, printing } from '../paper-tree.ts';
 import { paperLabel, paperNumber, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
 
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 
+/** The plate under the panel's contents, `shape.off` px short of the box either way. */
+export function paperHitErrorPlate(tokens: SetTokens, shape: HitErrorPaper): StyleNode {
+  return paperPlate(tokens, 'plate', {
+    width: `box.width - ${shape.off}`,
+    height: `box.height - ${shape.off}`,
+    off: shape.off,
+  });
+}
+
 /** The unstable rate's label and number: the label on the number's baseline. */
-function urParts(
+export function paperUrParts(
   tokens: SetTokens,
   shape: HitErrorPaper,
   id: string,
@@ -30,11 +40,47 @@ function urParts(
   ];
 }
 
+/** The mean error in the plate's header, ending `shape.off` and the padding before the box's right edge. */
+export function paperMean(tokens: SetTokens, shape: HitErrorPaper): StyleNode {
+  return {
+    ...paperLabel(tokens, shape.meanSize, {
+      id: 'mean',
+      visible: 'var(--average) and hitError.average != null',
+      text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
+      x: `box.width - ${shape.off} - ${tokens.hitError.padding}`,
+      y: shape.meanY,
+      align: 'right',
+    }),
+    uppercase: false,
+  };
+}
+
+/** The mean's triangle above the bar, in the accent. `at` is the expression of the mean's place along the bar. */
+export function paperMeanTick(
+  shape: HitErrorPaper,
+  tick: { readonly visible: string; readonly at: string },
+): StyleNode {
+  const { width, height, lift } = shape.meanTick;
+  return {
+    type: 'polygon',
+    id: 'mean-tick',
+    visible: tick.visible,
+    x: `${tick.at} - ${width / 2}`,
+    y: `var(--barY) - ${lift}`,
+    points: [
+      [0, 0],
+      [width, 0],
+      [width / 2, height],
+    ],
+    fill: 'theme.accent',
+  };
+}
+
 /** A count cell's contents: its name on a plate in the judgement's colour, and its number. */
-function countParts(
+export function paperCountParts(
   tokens: SetTokens,
   shape: HitErrorPaper,
-  spec: { id: 'ok' | 'meh' | 'miss' | 'break'; name: string; colour: string; value: string },
+  spec: { id: 'ok' | 'meh' | 'miss' | 'break'; label: string; colour: string; value: string },
 ): StyleNode[] {
   const { count } = shape;
   const room = count.labelRoom[spec.id];
@@ -42,14 +88,14 @@ function countParts(
     {
       ...paperLabel(tokens, count.labelSize, {
         id: `${spec.id}-label`,
-        text: spec.name,
+        text: spec.label,
         y: tokens.hitError.countY + count.labelDrop,
         colour: 'theme.text',
         maxWidth: room,
         shrink: 'both',
         fitsSpacing: true,
       }),
-      plate: { fill: spec.colour, padding: [3, 1] },
+      plate: { fill: spec.id === 'break' ? shape.neutral : spec.colour, padding: [3, 1] },
     },
     paperNumber(tokens, {
       id: `${spec.id}-value`,
@@ -61,74 +107,4 @@ function countParts(
       shrink: 'both',
     }),
   ];
-}
-
-/** `known`, the root of the bands module, redrawn on paper; the nodes of the tree are changed in place. */
-export function paperHitError(tokens: SetTokens, shape: HitErrorPaper, known: StyleNode): void {
-  printing('the hit error pack', () => print(tokens, shape, known));
-}
-
-function print(tokens: SetTokens, shape: HitErrorPaper, known: StyleNode): void {
-  const tree = [known];
-  const { padding } = tokens.hitError;
-  const panel = requireNode(tree, 'panel');
-  const ur = requireNode(tree, 'ur');
-  panel.children = [
-    paperPlate(tokens, 'plate', {
-      width: `box.width - ${shape.off}`,
-      height: `box.height - ${shape.off}`,
-      off: shape.off,
-    }),
-    { ...ur, x: padding, children: urParts(tokens, shape, 'ur', shape.ur.panel) },
-    {
-      ...paperLabel(tokens, shape.meanSize, {
-        id: 'mean',
-        visible: 'var(--average) and hitError.average != null',
-        text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-        x: `box.width - ${shape.off} - ${padding}`,
-        y: shape.meanY,
-        align: 'right',
-      }),
-      uppercase: false,
-    },
-  ];
-  requireNode(tree, 'ur-free').children = urParts(tokens, shape, 'ur-free', shape.ur.free);
-  const mark = requireNode(tree, 'marks').item as StyleNode;
-  mark.fill = 'theme.text';
-  const tick = requireNode(tree, 'mean-tick');
-  delete tick.width;
-  delete tick.height;
-  Object.assign(tick, {
-    type: 'polygon',
-    x: `var(--x0) + var(--half) * (1 + clamp((hitError.average ?? 0) / hitWindow.meh, -1, 1)) - ${shape.meanTick.width / 2}`,
-    y: `var(--barY) - ${shape.meanTick.lift}`,
-    points: [
-      [0, 0],
-      [shape.meanTick.width, 0],
-      [shape.meanTick.width / 2, shape.meanTick.height],
-    ],
-    fill: 'theme.accent',
-  });
-  const cells: {
-    id: 'ok' | 'meh' | 'miss' | 'break';
-    name: string;
-    colour: string;
-    value: string;
-  }[] = [
-    { id: 'ok', name: '100', colour: 'theme.judgement.ok', value: 'count.ok' },
-    { id: 'meh', name: '50', colour: 'theme.judgement.meh', value: 'count.meh' },
-    { id: 'miss', name: 'Miss', colour: 'theme.judgement.miss', value: 'count.miss' },
-    { id: 'break', name: 'SB', colour: shape.neutral, value: 'count.sliderBreak' },
-  ];
-  for (const cell of cells) {
-    requireNode(tree, cell.id).children = countParts(tokens, shape, cell);
-  }
-  for (const id of ['divider-1', 'divider-2', 'divider-3']) {
-    Object.assign(requireNode(tree, id), {
-      y: shape.count.rule.y,
-      height: shape.count.rule.height,
-      width: 1,
-      fill: shape.count.rule.colour,
-    });
-  }
 }
