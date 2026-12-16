@@ -17,6 +17,7 @@ import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
+import { leaderboardPaper } from './paper-leaderboard.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
 
@@ -326,6 +327,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   const { footer, row, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
+  if (shape.kind === 'paper') return leaderboardPaper(tokens, shape);
   const { nameX, rank, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     follow: FOLLOW_DECLARATION,

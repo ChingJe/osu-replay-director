@@ -3,6 +3,7 @@ import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES, boxAndPlace } from './geometry.ts';
+import { paperStrain } from './paper-strain.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens, StrainBars } from './token-types.ts';
 
@@ -231,6 +232,17 @@ function barsGraph(
  */
 export function strainGraphSet(tokens: SetTokens): StylePackManifest {
   const { shape } = tokens.strainGraph;
+  if (shape.kind === 'paper') {
+    const { params, vars, root } = paperStrain(tokens, shape);
+    return setManifest(tokens, 'strainGraph', {
+      description:
+        'Aim and speed strain as overprinted areas and reading as a line on paper, the unplayed part covered with paper.',
+      ...boxAndPlace('strainGraph'),
+      params,
+      vars,
+      root,
+    });
+  }
   if (shape.kind === 'bars') {
     const { params, vars, children } = barsGraph(tokens, shape);
     return setManifest(tokens, 'strainGraph', {

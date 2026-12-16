@@ -4,5 +4,5 @@
  * HUD styles, three cards, a thumbnail and a built-in layout preset, all named by its id.
  */
 
-export const LOOK_IDS = ['arc', 'block', 'hairline', 'arcade'] as const;
+export const LOOK_IDS = ['arc', 'block', 'hairline', 'arcade', 'riso'] as const;
 export type LookId = (typeof LOOK_IDS)[number];
