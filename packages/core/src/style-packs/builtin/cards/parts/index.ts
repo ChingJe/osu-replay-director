@@ -15,7 +15,7 @@ export {
   strut,
   unprinted,
 } from './common.ts';
-export type { PartContext, PictureText } from './common.ts';
+export type { PartContext } from './common.ts';
 export { facts } from './facts.ts';
 export type { Fact } from './facts.ts';
 export { gradeFrame } from './grade-frame.ts';
