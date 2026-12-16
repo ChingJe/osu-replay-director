@@ -10,7 +10,6 @@ import {
 } from './paper-hit-error.ts';
 import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
-import type { HitErrorPaper } from './paper-token-types.ts';
 
 /**
  * The colour of a count's label for a judgement `colour`: with a dark ink (a light background)
