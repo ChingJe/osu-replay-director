@@ -1,11 +1,10 @@
 /**
  * The results card: no frame, four blocks straight on the background. At the top the beatmap
  * (its title, its stars and its CS, AR, OD and HP); under it the player; on the left either the
- * player's best scores with this play inserted among them (with the osu! API, for a passed play
- * of a player that takes a place among them) or the difficulty over time (every other case:
- * without the API, a failed play, Auto, a play that takes no place, the switch off); in the middle
- * the grade in its frame; on the right the score, the combo, the pp, the accuracy and the counts
- * of the judgements.
+ * player's best scores (the website's, or the ones typed for the card), with this play inserted
+ * among them when it takes a place there, or the difficulty over time (when the card has no best
+ * scores to list, or the switch is off); in the middle the grade in its frame; on the right the
+ * score, the combo, the pp, the accuracy and the counts of the judgements.
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
@@ -33,11 +32,12 @@ import type { CardTokens } from './tokens.ts';
 const DANGER = 'theme.judgement.miss';
 /**
  * The test of the layout with the best scores, and of there being a difficulty to draw: the
- * player's best scores are shown whenever the website gave them, whether or not this play enters
- * them (`topPlayIndex` is then null and the list is drawn from the first place without it).
+ * best scores are listed whenever the card has some, the website's or typed for it, whether or
+ * not this play enters them (`topPlayIndex` is then null and the list is drawn from the first
+ * place without it). Auto has no website player, so for it `topPlayIndex` is always null.
  */
 const TOP_PLAYS =
-  'var(--topPlays) and scene.online and not play.auto and (online.topPlayIndex != null or length(online.topPlays) > 0)';
+  'var(--topPlays) and scene.online and (online.topPlayIndex != null or length(online.topPlays) > 0)';
 /**
  * The line under the name for a card with player data: each piece that is known is written, so
  * that a player with no rank (inactive) keeps the pp, and the other way round.
@@ -421,7 +421,8 @@ function leftWithScores(context: PartContext): StyleNode {
           }),
         ],
         {
-          visible: 'online.leaderboardRank != null',
+          // Auto has no place on the map, so none is written, whatever is typed for it.
+          visible: 'online.leaderboardRank != null and not play.auto',
           motion: motions.from(0, 16, { delay: 1500, duration: 400 }),
         },
       ),
@@ -438,7 +439,8 @@ function leftWithScores(context: PartContext): StyleNode {
 function bestScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
   const first = 'online.topPlays.first';
-  const inserted = motions.progress(INSERT, 'in-out-cubic');
+  // Auto has no place among the scores, so for it this play never slides in: the progress is 0.
+  const inserted = `(play.auto ? 0 : ${motions.progress(INSERT, 'in-out-cubic')})`;
   // The row's expressions read the item, so they are written out where they are used. The
   // entrances are counted from the first row in view, not from the top of the list; the last
   // one ends long before the card settles.
@@ -499,6 +501,7 @@ function bestScores(context: PartContext): StyleNode {
         flat: true,
         caption: true,
         fitsSpacing: true,
+        visible: 'not play.auto',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
@@ -510,7 +513,13 @@ function bestScores(context: PartContext): StyleNode {
         9,
         `not item.live and ${place} >= 0 and ${place} < ${LIST.rows}`,
       ),
-      rowsOf('best-live', 'lit', 'slice(online.topPlays, -1)', 1, `item.live and ${inserted} > 0`),
+      rowsOf(
+        'best-live',
+        'lit',
+        'slice(online.topPlays, -1)',
+        1,
+        `not play.auto and item.live and ${inserted} > 0`,
+      ),
     ],
     { visible: tests.use(TOP_PLAYS) },
   );

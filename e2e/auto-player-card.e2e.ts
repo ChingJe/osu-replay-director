@@ -5,6 +5,7 @@
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 import { openStudioWith } from './preview-setup.ts';
+import type { TopPlays } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import { fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { launchApp } from './launch.ts';
@@ -19,18 +20,20 @@ type Kind = 'playerCard' | 'beatmapCard' | 'results';
 /**
  * The picture of the `kind` card on the monitor (cropped to where the card stands, as a PNG), once
  * the monitor has drawn it exactly, with the made-up website's answers or none, and with the
- * values `typed` on the `kind` card. The run with the answers must have asked for the
- * beatmap's page and a leaderboard, so that it is not the same as one without them by accident.
+ * player values `typed` and the best `scores` typed on the `kind` card. The run with the answers
+ * must have asked for the beatmap's page and a leaderboard, so that it is not the same as one
+ * without them by accident.
  */
 async function cardPicture(
   withApi: boolean,
   kind: Kind,
   name: string,
   typed?: Record<string, unknown>,
+  scores?: TopPlays,
 ): Promise<Buffer> {
   const app = await launchApp();
   try {
-    return await pictureIn(app, withApi, kind, name, typed);
+    return await pictureIn(app, withApi, kind, name, typed, scores);
   } finally {
     await app.close();
   }
@@ -43,19 +46,22 @@ async function pictureIn(
   kind: Kind,
   name: string,
   typed?: Record<string, unknown>,
+  scores?: TopPlays,
 ): Promise<Buffer> {
   const { page } = app;
   await page.setViewportSize({ width: 1600, height: 1000 });
   if (withApi) await fakeOnlineAnswers(app);
   await openAutoStudio(app);
-  if (typed !== undefined) {
+  if (typed !== undefined || scores !== undefined) {
     await openStudioWith(
       page,
       false,
       () => undefined,
       (project) => {
         for (const card of cardClipsOf(project.timeline)) {
-          if (card.scene === kind) card.player = typed;
+          if (card.scene !== kind) continue;
+          if (typed !== undefined) card.player = typed;
+          if (scores !== undefined) card.topPlays = scores;
         }
       },
     );
@@ -132,6 +138,25 @@ describe('the cards of an Auto project with the API connected', () => {
       const where = withApi ? 'api' : 'no-api';
       const plain = await cardPicture(withApi, 'results', `auto-results-card-plain-${where}`);
       const own = await cardPicture(withApi, 'results', `auto-results-card-typed-${where}`, typed);
+      expect(own.equals(plain), where).toBe(false);
+    }
+  }, 480_000);
+
+  it('draw the best scores typed on the results card, with the API or without it', async () => {
+    const scores = {
+      edits: {},
+      added: [{ id: 'one', title: 'Typed Score', mods: 'HD', accuracy: 0.97, pp: 321.5 }],
+    };
+    for (const withApi of [false, true]) {
+      const where = withApi ? 'api' : 'no-api';
+      const plain = await cardPicture(withApi, 'results', `auto-results-card-plain-${where}`);
+      const own = await cardPicture(
+        withApi,
+        'results',
+        `auto-results-card-scores-${where}`,
+        undefined,
+        scores,
+      );
       expect(own.equals(plain), where).toBe(false);
     }
   }, 480_000);

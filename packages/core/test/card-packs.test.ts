@@ -22,7 +22,6 @@ import {
   withoutOnline,
 } from './card-fixtures.ts';
 import {
-  AUTO_ONLINE,
   FAILED,
   FAILED_PLACED,
   LONG_AND_WIDE,
@@ -419,7 +418,6 @@ describe('the results card', () => {
     for (const [name, data, options] of [
       ['failed without the API', { ...FAILED, online: null }, {}],
       ['Auto', AUTO, {}],
-      ['Auto with the website data', AUTO_ONLINE, {}],
       ['without the API', OFFLINE, {}],
       ['the switch off', ONLINE, { topPlays: false }],
       [

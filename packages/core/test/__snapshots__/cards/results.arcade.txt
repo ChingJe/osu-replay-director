@@ -13960,7 +13960,7 @@ group#card 0,0 1920x1080
           text#counts-count 76,32 0x0 "14" numbers 36 w900 right/top #ffffff
     text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
-## Auto with the website data, settled (2200 ms)
+## Auto with typed values, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
@@ -13997,624 +13997,652 @@ group#card 0,0 1920x1080
       text#diff-hp-value 38.24,0 0x0 "6.0" body 26 w700 left/top #ffffff shadow 3,3 blur 0 #000000
     rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
-  group#player-row 0,236 0x0
+  group#player-row 0,200 0x0
     group#player-picture 80,0 84x84
       ellipse#result-avatar-shadow 0,0 92x92 fill #000000
       ellipse#result-avatar-ring -4,-4 92x92 fill #c6f432
       ellipse#result-avatar-base 6,6 72x72 fill #111111
-      image#result-avatar-picture 6,6 72x72 avatar:4242 cover
-    text#player-name 190,2 0x0 "nightwhisk" display 44 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-  group#left-graph 0,0 0x0
-    group#graph-difficulty 0,0 0x0
-      text#graph-title 80,380 0x0 "Difficulty" body 20 w700 left/top #cfcfcf
-      group#graph-legend 440,384 0x0
-        group#graph-key 0,0 320x20
-          group#graph-key-aim 92.5,0 49.5x17
-            rect#graph-key-aim-swatch 0,5 18x10 fill #ffffff
-            text#graph-key-aim-name 24,0 0x0 "aim" body 17 w700 left/top #cfcfcf
-          group#graph-key-speed 156,0 66.5x17
-            rect#graph-key-speed-swatch 0,5 18x10 fill #c6f432
-            text#graph-key-speed-name 24,0 0x0 "speed" body 17 w700 left/top #cfcfcf
-          group#graph-key-reading 236.5,0 83.5x17
-            rect#graph-key-reading-swatch 0,5 18x10 fill #ff3d3d
-            text#graph-key-reading-name 24,0 0x0 "reading" body 17 w700 left/top #cfcfcf
-      group#graph-chart 80,446 0x0
-        group#graph-reveal 0,-20 680x270 clip
-          group#graph-series 0,20 680x230
-            group#graph-layer1 0,0 0x0
-              group#graph-layer1-column 0,0 0x0
-                rect#graph-layer1-shadow 3,144 7x89 fill #000000
-                rect#graph-layer1-bar 0,141 7x12 fill #ff3d3d
-              group#graph-layer1-column 11,0 0x0
-                rect#graph-layer1-shadow 3,140 7x93 fill #000000
-                rect#graph-layer1-bar 0,137 7x14 fill #ff3d3d
-              group#graph-layer1-column 21,0 0x0
-                rect#graph-layer1-shadow 3,64 7x169 fill #000000
-                rect#graph-layer1-bar 0,61 7x31 fill #ff3d3d
-              group#graph-layer1-column 32,0 0x0
-                rect#graph-layer1-shadow 3,60 7x173 fill #000000
-                rect#graph-layer1-bar 0,57 7x30 fill #ff3d3d
-              group#graph-layer1-column 43,0 0x0
-                rect#graph-layer1-shadow 3,73 7x160 fill #000000
-                rect#graph-layer1-bar 0,70 7x29 fill #ff3d3d
-              group#graph-layer1-column 53,0 0x0
-                rect#graph-layer1-shadow 3,86 7x147 fill #000000
-                rect#graph-layer1-bar 0,83 7x25 fill #ff3d3d
-              group#graph-layer1-column 64,0 0x0
-                rect#graph-layer1-shadow 3,89 7x144 fill #000000
-                rect#graph-layer1-bar 0,86 7x22 fill #ff3d3d
-              group#graph-layer1-column 74,0 0x0
-                rect#graph-layer1-shadow 3,88 7x145 fill #000000
-                rect#graph-layer1-bar 0,85 7x18 fill #ff3d3d
-              group#graph-layer1-column 85,0 0x0
-                rect#graph-layer1-shadow 3,97 7x136 fill #000000
-                rect#graph-layer1-bar 0,94 7x15 fill #ff3d3d
-              group#graph-layer1-column 96,0 0x0
-                rect#graph-layer1-shadow 3,103 7x130 fill #000000
-                rect#graph-layer1-bar 0,100 7x14 fill #ff3d3d
-              group#graph-layer1-column 106,0 0x0
-                rect#graph-layer1-shadow 3,115 7x118 fill #000000
-                rect#graph-layer1-bar 0,112 7x16 fill #ff3d3d
-              group#graph-layer1-column 117,0 0x0
-                rect#graph-layer1-shadow 3,125 7x108 fill #000000
-                rect#graph-layer1-bar 0,122 7x20 fill #ff3d3d
-              group#graph-layer1-column 128,0 0x0
-                rect#graph-layer1-shadow 3,136 7x97 fill #000000
-                rect#graph-layer1-bar 0,133 7x25 fill #ff3d3d
-              group#graph-layer1-column 138,0 0x0
-                rect#graph-layer1-shadow 3,149 7x84 fill #000000
-                rect#graph-layer1-bar 0,146 7x30 fill #ff3d3d
-              group#graph-layer1-column 149,0 0x0
-                rect#graph-layer1-shadow 3,148 7x85 fill #000000
-                rect#graph-layer1-bar 0,145 7x34 fill #ff3d3d
-              group#graph-layer1-column 159,0 0x0
-                rect#graph-layer1-shadow 3,127 7x106 fill #000000
-                rect#graph-layer1-bar 0,124 7x34 fill #ff3d3d
-              group#graph-layer1-column 170,0 0x0
-                rect#graph-layer1-shadow 3,122 7x111 fill #000000
-                rect#graph-layer1-bar 0,119 7x34 fill #ff3d3d
-              group#graph-layer1-column 181,0 0x0
-                rect#graph-layer1-shadow 3,110 7x123 fill #000000
-                rect#graph-layer1-bar 0,107 7x35 fill #ff3d3d
-              group#graph-layer1-column 191,0 0x0
-                rect#graph-layer1-shadow 3,110 7x123 fill #000000
-                rect#graph-layer1-bar 0,107 7x30 fill #ff3d3d
-              group#graph-layer1-column 202,0 0x0
-                rect#graph-layer1-shadow 3,71 7x162 fill #000000
-                rect#graph-layer1-bar 0,68 7x28 fill #ff3d3d
-              group#graph-layer1-column 213,0 0x0
-                rect#graph-layer1-shadow 3,70 7x163 fill #000000
-                rect#graph-layer1-bar 0,67 7x25 fill #ff3d3d
-              group#graph-layer1-column 223,0 0x0
-                rect#graph-layer1-shadow 3,74 7x159 fill #000000
-                rect#graph-layer1-bar 0,71 7x23 fill #ff3d3d
-              group#graph-layer1-column 234,0 0x0
-                rect#graph-layer1-shadow 3,69 7x164 fill #000000
-                rect#graph-layer1-bar 0,66 7x18 fill #ff3d3d
-              group#graph-layer1-column 244,0 0x0
-                rect#graph-layer1-shadow 3,47 7x186 fill #000000
-                rect#graph-layer1-bar 0,44 7x19 fill #ff3d3d
-              group#graph-layer1-column 255,0 0x0
-                rect#graph-layer1-shadow 3,26 7x207 fill #000000
-                rect#graph-layer1-bar 0,23 7x21 fill #ff3d3d
-              group#graph-layer1-column 266,0 0x0
-                rect#graph-layer1-shadow 3,9 7x224 fill #000000
-                rect#graph-layer1-bar 0,6 7x26 fill #ff3d3d
-              group#graph-layer1-column 276,0 0x0
-                rect#graph-layer1-shadow 3,2 7x231 fill #000000
-                rect#graph-layer1-bar 0,-1 7x30 fill #ff3d3d
-              group#graph-layer1-column 287,0 0x0
-                rect#graph-layer1-shadow 3,2 7x231 fill #000000
-                rect#graph-layer1-bar 0,-1 7x32 fill #ff3d3d
-              group#graph-layer1-column 298,0 0x0
-                rect#graph-layer1-shadow 3,12 7x221 fill #000000
-                rect#graph-layer1-bar 0,9 7x38 fill #ff3d3d
-              group#graph-layer1-column 308,0 0x0
-                rect#graph-layer1-shadow 3,59 7x174 fill #000000
-                rect#graph-layer1-bar 0,56 7x41 fill #ff3d3d
-              group#graph-layer1-column 319,0 0x0
-                rect#graph-layer1-shadow 3,65 7x168 fill #000000
-                rect#graph-layer1-bar 0,62 7x40 fill #ff3d3d
-              group#graph-layer1-column 329,0 0x0
-                rect#graph-layer1-shadow 3,79 7x154 fill #000000
-                rect#graph-layer1-bar 0,76 7x39 fill #ff3d3d
-              group#graph-layer1-column 340,0 0x0
-                rect#graph-layer1-shadow 3,65 7x168 fill #000000
-                rect#graph-layer1-bar 0,62 7x56 fill #ff3d3d
-              group#graph-layer1-column 351,0 0x0
-                rect#graph-layer1-shadow 3,68 7x165 fill #000000
-                rect#graph-layer1-bar 0,65 7x54 fill #ff3d3d
-              group#graph-layer1-column 361,0 0x0
-                rect#graph-layer1-shadow 3,68 7x165 fill #000000
-                rect#graph-layer1-bar 0,65 7x49 fill #ff3d3d
-              group#graph-layer1-column 372,0 0x0
-                rect#graph-layer1-shadow 3,77 7x156 fill #000000
-                rect#graph-layer1-bar 0,74 7x47 fill #ff3d3d
-              group#graph-layer1-column 383,0 0x0
-                rect#graph-layer1-shadow 3,96 7x137 fill #000000
-                rect#graph-layer1-bar 0,93 7x44 fill #ff3d3d
-              group#graph-layer1-column 393,0 0x0
-                rect#graph-layer1-shadow 3,105 7x128 fill #000000
-                rect#graph-layer1-bar 0,102 7x46 fill #ff3d3d
-              group#graph-layer1-column 404,0 0x0
-                rect#graph-layer1-shadow 3,117 7x116 fill #000000
-                rect#graph-layer1-bar 0,114 7x46 fill #ff3d3d
-              group#graph-layer1-column 414,0 0x0
-                rect#graph-layer1-shadow 3,87 7x146 fill #000000
-                rect#graph-layer1-bar 0,84 7x54 fill #ff3d3d
-              group#graph-layer1-column 425,0 0x0
-                rect#graph-layer1-shadow 3,54 7x179 fill #000000
-                rect#graph-layer1-bar 0,51 7x57 fill #ff3d3d
-              group#graph-layer1-column 436,0 0x0
-                rect#graph-layer1-shadow 3,38 7x195 fill #000000
-                rect#graph-layer1-bar 0,35 7x60 fill #ff3d3d
-              group#graph-layer1-column 446,0 0x0
-                rect#graph-layer1-shadow 3,18 7x215 fill #000000
-                rect#graph-layer1-bar 0,15 7x61 fill #ff3d3d
-              group#graph-layer1-column 457,0 0x0
-                rect#graph-layer1-shadow 3,31 7x202 fill #000000
-                rect#graph-layer1-bar 0,28 7x43 fill #ff3d3d
-              group#graph-layer1-column 468,0 0x0
-                rect#graph-layer1-shadow 3,32 7x201 fill #000000
-                rect#graph-layer1-bar 0,29 7x43 fill #ff3d3d
-              group#graph-layer1-column 478,0 0x0
-                rect#graph-layer1-shadow 3,34 7x199 fill #000000
-                rect#graph-layer1-bar 0,31 7x42 fill #ff3d3d
-              group#graph-layer1-column 489,0 0x0
-                rect#graph-layer1-shadow 3,41 7x192 fill #000000
-                rect#graph-layer1-bar 0,38 7x41 fill #ff3d3d
-              group#graph-layer1-column 499,0 0x0
-                rect#graph-layer1-shadow 3,52 7x181 fill #000000
-                rect#graph-layer1-bar 0,49 7x36 fill #ff3d3d
-              group#graph-layer1-column 510,0 0x0
-                rect#graph-layer1-shadow 3,47 7x186 fill #000000
-                rect#graph-layer1-bar 0,44 7x33 fill #ff3d3d
-              group#graph-layer1-column 521,0 0x0
-                rect#graph-layer1-shadow 3,42 7x191 fill #000000
-                rect#graph-layer1-bar 0,39 7x30 fill #ff3d3d
-              group#graph-layer1-column 531,0 0x0
-                rect#graph-layer1-shadow 3,38 7x195 fill #000000
-                rect#graph-layer1-bar 0,35 7x26 fill #ff3d3d
-              group#graph-layer1-column 542,0 0x0
-                rect#graph-layer1-shadow 3,45 7x188 fill #000000
-                rect#graph-layer1-bar 0,42 7x28 fill #ff3d3d
-              group#graph-layer1-column 553,0 0x0
-                rect#graph-layer1-shadow 3,71 7x162 fill #000000
-                rect#graph-layer1-bar 0,68 7x29 fill #ff3d3d
-              group#graph-layer1-column 563,0 0x0
-                rect#graph-layer1-shadow 3,74 7x159 fill #000000
-                rect#graph-layer1-bar 0,71 7x32 fill #ff3d3d
-              group#graph-layer1-column 574,0 0x0
-                rect#graph-layer1-shadow 3,75 7x158 fill #000000
-                rect#graph-layer1-bar 0,72 7x39 fill #ff3d3d
-              group#graph-layer1-column 584,0 0x0
-                rect#graph-layer1-shadow 3,92 7x141 fill #000000
-                rect#graph-layer1-bar 0,89 7x42 fill #ff3d3d
-              group#graph-layer1-column 595,0 0x0
-                rect#graph-layer1-shadow 3,96 7x137 fill #000000
-                rect#graph-layer1-bar 0,93 7x48 fill #ff3d3d
-              group#graph-layer1-column 606,0 0x0
-                rect#graph-layer1-shadow 3,95 7x138 fill #000000
-                rect#graph-layer1-bar 0,92 7x47 fill #ff3d3d
-              group#graph-layer1-column 616,0 0x0
-                rect#graph-layer1-shadow 3,83 7x150 fill #000000
-                rect#graph-layer1-bar 0,80 7x47 fill #ff3d3d
-              group#graph-layer1-column 627,0 0x0
-                rect#graph-layer1-shadow 3,77 7x156 fill #000000
-                rect#graph-layer1-bar 0,74 7x46 fill #ff3d3d
-              group#graph-layer1-column 638,0 0x0
-                rect#graph-layer1-shadow 3,67 7x166 fill #000000
-                rect#graph-layer1-bar 0,64 7x44 fill #ff3d3d
-              group#graph-layer1-column 648,0 0x0
-                rect#graph-layer1-shadow 3,70 7x163 fill #000000
-                rect#graph-layer1-bar 0,67 7x39 fill #ff3d3d
-              group#graph-layer1-column 659,0 0x0
-                rect#graph-layer1-shadow 3,104 7x129 fill #000000
-                rect#graph-layer1-bar 0,101 7x30 fill #ff3d3d
-              group#graph-layer1-column 669,0 0x0
-                rect#graph-layer1-shadow 3,168 7x65 fill #000000
-                rect#graph-layer1-bar 0,165 7x16 fill #ff3d3d
-            group#graph-layer2 0,0 0x0
-              group#graph-layer2-column 0,0 0x0
-                rect#graph-layer2-shadow 3,156 7x77 fill #000000
-                rect#graph-layer2-bar 0,153 7x34 fill #c6f432
-              group#graph-layer2-column 11,0 0x0
-                rect#graph-layer2-shadow 3,154 7x79 fill #000000
-                rect#graph-layer2-bar 0,151 7x32 fill #c6f432
-              group#graph-layer2-column 21,0 0x0
-                rect#graph-layer2-shadow 3,95 7x138 fill #000000
-                rect#graph-layer2-bar 0,92 7x55 fill #c6f432
-              group#graph-layer2-column 32,0 0x0
-                rect#graph-layer2-shadow 3,90 7x143 fill #000000
-                rect#graph-layer2-bar 0,87 7x55 fill #c6f432
-              group#graph-layer2-column 43,0 0x0
-                rect#graph-layer2-shadow 3,102 7x131 fill #000000
-                rect#graph-layer2-bar 0,99 7x52 fill #c6f432
-              group#graph-layer2-column 53,0 0x0
-                rect#graph-layer2-shadow 3,111 7x122 fill #000000
-                rect#graph-layer2-bar 0,108 7x45 fill #c6f432
-              group#graph-layer2-column 64,0 0x0
-                rect#graph-layer2-shadow 3,111 7x122 fill #000000
-                rect#graph-layer2-bar 0,108 7x44 fill #c6f432
-              group#graph-layer2-column 74,0 0x0
-                rect#graph-layer2-shadow 3,106 7x127 fill #000000
-                rect#graph-layer2-bar 0,103 7x40 fill #c6f432
-              group#graph-layer2-column 85,0 0x0
-                rect#graph-layer2-shadow 3,112 7x121 fill #000000
-                rect#graph-layer2-bar 0,109 7x33 fill #c6f432
-              group#graph-layer2-column 96,0 0x0
-                rect#graph-layer2-shadow 3,117 7x116 fill #000000
-                rect#graph-layer2-bar 0,114 7x29 fill #c6f432
-              group#graph-layer2-column 106,0 0x0
-                rect#graph-layer2-shadow 3,131 7x102 fill #000000
-                rect#graph-layer2-bar 0,128 7x28 fill #c6f432
-              group#graph-layer2-column 117,0 0x0
-                rect#graph-layer2-shadow 3,145 7x88 fill #000000
-                rect#graph-layer2-bar 0,142 7x23 fill #c6f432
-              group#graph-layer2-column 128,0 0x0
-                rect#graph-layer2-shadow 3,161 7x72 fill #000000
-                rect#graph-layer2-bar 0,158 7x26 fill #c6f432
-              group#graph-layer2-column 138,0 0x0
-                rect#graph-layer2-shadow 3,179 7x54 fill #000000
-                rect#graph-layer2-bar 0,176 7x22 fill #c6f432
-              group#graph-layer2-column 149,0 0x0
-                rect#graph-layer2-shadow 3,182 7x51 fill #000000
-                rect#graph-layer2-bar 0,179 7x26 fill #c6f432
-              group#graph-layer2-column 159,0 0x0
-                rect#graph-layer2-shadow 3,161 7x72 fill #000000
-                rect#graph-layer2-bar 0,158 7x28 fill #c6f432
-              group#graph-layer2-column 170,0 0x0
-                rect#graph-layer2-shadow 3,156 7x77 fill #000000
-                rect#graph-layer2-bar 0,153 7x25 fill #c6f432
-              group#graph-layer2-column 181,0 0x0
-                rect#graph-layer2-shadow 3,145 7x88 fill #000000
-                rect#graph-layer2-bar 0,142 7x33 fill #c6f432
-              group#graph-layer2-column 191,0 0x0
-                rect#graph-layer2-shadow 3,140 7x93 fill #000000
-                rect#graph-layer2-bar 0,137 7x32 fill #c6f432
-              group#graph-layer2-column 202,0 0x0
-                rect#graph-layer2-shadow 3,99 7x134 fill #000000
-                rect#graph-layer2-bar 0,96 7x74 fill #c6f432
-              group#graph-layer2-column 213,0 0x0
-                rect#graph-layer2-shadow 3,95 7x138 fill #000000
-                rect#graph-layer2-bar 0,92 7x77 fill #c6f432
-              group#graph-layer2-column 223,0 0x0
-                rect#graph-layer2-shadow 3,97 7x136 fill #000000
-                rect#graph-layer2-bar 0,94 7x82 fill #c6f432
-              group#graph-layer2-column 234,0 0x0
-                rect#graph-layer2-shadow 3,87 7x146 fill #000000
-                rect#graph-layer2-bar 0,84 7x84 fill #c6f432
-              group#graph-layer2-column 244,0 0x0
-                rect#graph-layer2-shadow 3,66 7x167 fill #000000
-                rect#graph-layer2-bar 0,63 7x92 fill #c6f432
-              group#graph-layer2-column 255,0 0x0
-                rect#graph-layer2-shadow 3,47 7x186 fill #000000
-                rect#graph-layer2-bar 0,44 7x94 fill #c6f432
-              group#graph-layer2-column 266,0 0x0
-                rect#graph-layer2-shadow 3,35 7x198 fill #000000
-                rect#graph-layer2-bar 0,32 7x93 fill #c6f432
-              group#graph-layer2-column 276,0 0x0
-                rect#graph-layer2-shadow 3,32 7x201 fill #000000
-                rect#graph-layer2-bar 0,29 7x100 fill #c6f432
-              group#graph-layer2-column 287,0 0x0
-                rect#graph-layer2-shadow 3,34 7x199 fill #000000
-                rect#graph-layer2-bar 0,31 7x103 fill #c6f432
-              group#graph-layer2-column 298,0 0x0
-                rect#graph-layer2-shadow 3,50 7x183 fill #000000
-                rect#graph-layer2-bar 0,47 7x89 fill #c6f432
-              group#graph-layer2-column 308,0 0x0
-                rect#graph-layer2-shadow 3,100 7x133 fill #000000
-                rect#graph-layer2-bar 0,97 7x62 fill #c6f432
-              group#graph-layer2-column 319,0 0x0
-                rect#graph-layer2-shadow 3,105 7x128 fill #000000
-                rect#graph-layer2-bar 0,102 7x67 fill #c6f432
-              group#graph-layer2-column 329,0 0x0
-                rect#graph-layer2-shadow 3,118 7x115 fill #000000
-                rect#graph-layer2-bar 0,115 7x60 fill #c6f432
-              group#graph-layer2-column 340,0 0x0
-                rect#graph-layer2-shadow 3,121 7x112 fill #000000
-                rect#graph-layer2-bar 0,118 7x59 fill #c6f432
-              group#graph-layer2-column 351,0 0x0
-                rect#graph-layer2-shadow 3,122 7x111 fill #000000
-                rect#graph-layer2-bar 0,119 7x55 fill #c6f432
-              group#graph-layer2-column 361,0 0x0
-                rect#graph-layer2-shadow 3,117 7x116 fill #000000
-                rect#graph-layer2-bar 0,114 7x55 fill #c6f432
-              group#graph-layer2-column 372,0 0x0
-                rect#graph-layer2-shadow 3,124 7x109 fill #000000
-                rect#graph-layer2-bar 0,121 7x47 fill #c6f432
-              group#graph-layer2-column 383,0 0x0
-                rect#graph-layer2-shadow 3,140 7x93 fill #000000
-                rect#graph-layer2-bar 0,137 7x45 fill #c6f432
-              group#graph-layer2-column 393,0 0x0
-                rect#graph-layer2-shadow 3,151 7x82 fill #000000
-                rect#graph-layer2-bar 0,148 7x42 fill #c6f432
-              group#graph-layer2-column 404,0 0x0
-                rect#graph-layer2-shadow 3,163 7x70 fill #000000
-                rect#graph-layer2-bar 0,160 7x40 fill #c6f432
-              group#graph-layer2-column 414,0 0x0
-                rect#graph-layer2-shadow 3,141 7x92 fill #000000
-                rect#graph-layer2-bar 0,138 7x32 fill #c6f432
-              group#graph-layer2-column 425,0 0x0
-                rect#graph-layer2-shadow 3,111 7x122 fill #000000
-                rect#graph-layer2-bar 0,108 7x31 fill #c6f432
-              group#graph-layer2-column 436,0 0x0
-                rect#graph-layer2-shadow 3,98 7x135 fill #000000
-                rect#graph-layer2-bar 0,95 7x24 fill #c6f432
-              group#graph-layer2-column 446,0 0x0
-                rect#graph-layer2-shadow 3,79 7x154 fill #000000
-                rect#graph-layer2-bar 0,76 7x28 fill #c6f432
-              group#graph-layer2-column 457,0 0x0
-                rect#graph-layer2-shadow 3,74 7x159 fill #000000
-                rect#graph-layer2-bar 0,71 7x24 fill #c6f432
-              group#graph-layer2-column 468,0 0x0
-                rect#graph-layer2-shadow 3,75 7x158 fill #000000
-                rect#graph-layer2-bar 0,72 7x22 fill #c6f432
-              group#graph-layer2-column 478,0 0x0
-                rect#graph-layer2-shadow 3,76 7x157 fill #000000
-                rect#graph-layer2-bar 0,73 7x25 fill #c6f432
-              group#graph-layer2-column 489,0 0x0
-                rect#graph-layer2-shadow 3,82 7x151 fill #000000
-                rect#graph-layer2-bar 0,79 7x25 fill #c6f432
-              group#graph-layer2-column 499,0 0x0
-                rect#graph-layer2-shadow 3,88 7x145 fill #000000
-                rect#graph-layer2-bar 0,85 7x25 fill #c6f432
-              group#graph-layer2-column 510,0 0x0
-                rect#graph-layer2-shadow 3,80 7x153 fill #000000
-                rect#graph-layer2-bar 0,77 7x28 fill #c6f432
-              group#graph-layer2-column 521,0 0x0
-                rect#graph-layer2-shadow 3,72 7x161 fill #000000
-                rect#graph-layer2-bar 0,69 7x34 fill #c6f432
-              group#graph-layer2-column 531,0 0x0
-                rect#graph-layer2-shadow 3,64 7x169 fill #000000
-                rect#graph-layer2-bar 0,61 7x35 fill #c6f432
-              group#graph-layer2-column 542,0 0x0
-                rect#graph-layer2-shadow 3,73 7x160 fill #000000
-                rect#graph-layer2-bar 0,70 7x41 fill #c6f432
-              group#graph-layer2-column 553,0 0x0
-                rect#graph-layer2-shadow 3,100 7x133 fill #000000
-                rect#graph-layer2-bar 0,97 7x47 fill #c6f432
-              group#graph-layer2-column 563,0 0x0
-                rect#graph-layer2-shadow 3,106 7x127 fill #000000
-                rect#graph-layer2-bar 0,103 7x50 fill #c6f432
-              group#graph-layer2-column 574,0 0x0
-                rect#graph-layer2-shadow 3,114 7x119 fill #000000
-                rect#graph-layer2-bar 0,111 7x58 fill #c6f432
-              group#graph-layer2-column 584,0 0x0
-                rect#graph-layer2-shadow 3,134 7x99 fill #000000
-                rect#graph-layer2-bar 0,131 7x58 fill #c6f432
-              group#graph-layer2-column 595,0 0x0
-                rect#graph-layer2-shadow 3,144 7x89 fill #000000
-                rect#graph-layer2-bar 0,141 7x63 fill #c6f432
-              group#graph-layer2-column 606,0 0x0
-                rect#graph-layer2-shadow 3,142 7x91 fill #000000
-                rect#graph-layer2-bar 0,139 7x62 fill #c6f432
-              group#graph-layer2-column 616,0 0x0
-                rect#graph-layer2-shadow 3,130 7x103 fill #000000
-                rect#graph-layer2-bar 0,127 7x61 fill #c6f432
-              group#graph-layer2-column 627,0 0x0
-                rect#graph-layer2-shadow 3,123 7x110 fill #000000
-                rect#graph-layer2-bar 0,120 7x60 fill #c6f432
-              group#graph-layer2-column 638,0 0x0
-                rect#graph-layer2-shadow 3,111 7x122 fill #000000
-                rect#graph-layer2-bar 0,108 7x61 fill #c6f432
-              group#graph-layer2-column 648,0 0x0
-                rect#graph-layer2-shadow 3,109 7x124 fill #000000
-                rect#graph-layer2-bar 0,106 7x63 fill #c6f432
-              group#graph-layer2-column 659,0 0x0
-                rect#graph-layer2-shadow 3,134 7x99 fill #000000
-                rect#graph-layer2-bar 0,131 7x48 fill #c6f432
-              group#graph-layer2-column 669,0 0x0
-                rect#graph-layer2-shadow 3,184 7x49 fill #000000
-                rect#graph-layer2-bar 0,181 7x34 fill #c6f432
-            group#graph-layer3 0,0 0x0
-              group#graph-layer3-column 0,0 0x0
-                rect#graph-layer3-shadow 3,190 7x43 fill #000000
-                rect#graph-layer3-bar 0,187 7x43 fill #ffffff
-              group#graph-layer3-column 11,0 0x0
-                rect#graph-layer3-shadow 3,186 7x47 fill #000000
-                rect#graph-layer3-bar 0,183 7x47 fill #ffffff
-              group#graph-layer3-column 21,0 0x0
-                rect#graph-layer3-shadow 3,150 7x83 fill #000000
-                rect#graph-layer3-bar 0,147 7x83 fill #ffffff
-              group#graph-layer3-column 32,0 0x0
-                rect#graph-layer3-shadow 3,145 7x88 fill #000000
-                rect#graph-layer3-bar 0,142 7x88 fill #ffffff
-              group#graph-layer3-column 43,0 0x0
-                rect#graph-layer3-shadow 3,154 7x79 fill #000000
-                rect#graph-layer3-bar 0,151 7x79 fill #ffffff
-              group#graph-layer3-column 53,0 0x0
-                rect#graph-layer3-shadow 3,156 7x77 fill #000000
-                rect#graph-layer3-bar 0,153 7x77 fill #ffffff
-              group#graph-layer3-column 64,0 0x0
-                rect#graph-layer3-shadow 3,155 7x78 fill #000000
-                rect#graph-layer3-bar 0,152 7x78 fill #ffffff
-              group#graph-layer3-column 74,0 0x0
-                rect#graph-layer3-shadow 3,146 7x87 fill #000000
-                rect#graph-layer3-bar 0,143 7x87 fill #ffffff
-              group#graph-layer3-column 85,0 0x0
-                rect#graph-layer3-shadow 3,145 7x88 fill #000000
-                rect#graph-layer3-bar 0,142 7x88 fill #ffffff
-              group#graph-layer3-column 96,0 0x0
-                rect#graph-layer3-shadow 3,146 7x87 fill #000000
-                rect#graph-layer3-bar 0,143 7x87 fill #ffffff
-              group#graph-layer3-column 106,0 0x0
-                rect#graph-layer3-shadow 3,159 7x74 fill #000000
-                rect#graph-layer3-bar 0,156 7x74 fill #ffffff
-              group#graph-layer3-column 117,0 0x0
-                rect#graph-layer3-shadow 3,168 7x65 fill #000000
-                rect#graph-layer3-bar 0,165 7x65 fill #ffffff
-              group#graph-layer3-column 128,0 0x0
-                rect#graph-layer3-shadow 3,187 7x46 fill #000000
-                rect#graph-layer3-bar 0,184 7x46 fill #ffffff
-              group#graph-layer3-column 138,0 0x0
-                rect#graph-layer3-shadow 3,201 7x32 fill #000000
-                rect#graph-layer3-bar 0,198 7x32 fill #ffffff
-              group#graph-layer3-column 149,0 0x0
-                rect#graph-layer3-shadow 3,208 7x25 fill #000000
-                rect#graph-layer3-bar 0,205 7x25 fill #ffffff
-              group#graph-layer3-column 159,0 0x0
-                rect#graph-layer3-shadow 3,189 7x44 fill #000000
-                rect#graph-layer3-bar 0,186 7x44 fill #ffffff
-              group#graph-layer3-column 170,0 0x0
-                rect#graph-layer3-shadow 3,181 7x52 fill #000000
-                rect#graph-layer3-bar 0,178 7x52 fill #ffffff
-              group#graph-layer3-column 181,0 0x0
-                rect#graph-layer3-shadow 3,178 7x55 fill #000000
-                rect#graph-layer3-bar 0,175 7x55 fill #ffffff
-              group#graph-layer3-column 191,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 202,0 0x0
-                rect#graph-layer3-shadow 3,173 7x60 fill #000000
-                rect#graph-layer3-bar 0,170 7x60 fill #ffffff
-              group#graph-layer3-column 213,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 223,0 0x0
-                rect#graph-layer3-shadow 3,179 7x54 fill #000000
-                rect#graph-layer3-bar 0,176 7x54 fill #ffffff
-              group#graph-layer3-column 234,0 0x0
-                rect#graph-layer3-shadow 3,171 7x62 fill #000000
-                rect#graph-layer3-bar 0,168 7x62 fill #ffffff
-              group#graph-layer3-column 244,0 0x0
-                rect#graph-layer3-shadow 3,158 7x75 fill #000000
-                rect#graph-layer3-bar 0,155 7x75 fill #ffffff
-              group#graph-layer3-column 255,0 0x0
-                rect#graph-layer3-shadow 3,141 7x92 fill #000000
-                rect#graph-layer3-bar 0,138 7x92 fill #ffffff
-              group#graph-layer3-column 266,0 0x0
-                rect#graph-layer3-shadow 3,128 7x105 fill #000000
-                rect#graph-layer3-bar 0,125 7x105 fill #ffffff
-              group#graph-layer3-column 276,0 0x0
-                rect#graph-layer3-shadow 3,132 7x101 fill #000000
-                rect#graph-layer3-bar 0,129 7x101 fill #ffffff
-              group#graph-layer3-column 287,0 0x0
-                rect#graph-layer3-shadow 3,137 7x96 fill #000000
-                rect#graph-layer3-bar 0,134 7x96 fill #ffffff
-              group#graph-layer3-column 298,0 0x0
-                rect#graph-layer3-shadow 3,139 7x94 fill #000000
-                rect#graph-layer3-bar 0,136 7x94 fill #ffffff
-              group#graph-layer3-column 308,0 0x0
-                rect#graph-layer3-shadow 3,162 7x71 fill #000000
-                rect#graph-layer3-bar 0,159 7x71 fill #ffffff
-              group#graph-layer3-column 319,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 329,0 0x0
-                rect#graph-layer3-shadow 3,178 7x55 fill #000000
-                rect#graph-layer3-bar 0,175 7x55 fill #ffffff
-              group#graph-layer3-column 340,0 0x0
-                rect#graph-layer3-shadow 3,180 7x53 fill #000000
-                rect#graph-layer3-bar 0,177 7x53 fill #ffffff
-              group#graph-layer3-column 351,0 0x0
-                rect#graph-layer3-shadow 3,177 7x56 fill #000000
-                rect#graph-layer3-bar 0,174 7x56 fill #ffffff
-              group#graph-layer3-column 361,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 372,0 0x0
-                rect#graph-layer3-shadow 3,171 7x62 fill #000000
-                rect#graph-layer3-bar 0,168 7x62 fill #ffffff
-              group#graph-layer3-column 383,0 0x0
-                rect#graph-layer3-shadow 3,185 7x48 fill #000000
-                rect#graph-layer3-bar 0,182 7x48 fill #ffffff
-              group#graph-layer3-column 393,0 0x0
-                rect#graph-layer3-shadow 3,193 7x40 fill #000000
-                rect#graph-layer3-bar 0,190 7x40 fill #ffffff
-              group#graph-layer3-column 404,0 0x0
-                rect#graph-layer3-shadow 3,203 7x30 fill #000000
-                rect#graph-layer3-bar 0,200 7x30 fill #ffffff
-              group#graph-layer3-column 414,0 0x0
-                rect#graph-layer3-shadow 3,173 7x60 fill #000000
-                rect#graph-layer3-bar 0,170 7x60 fill #ffffff
-              group#graph-layer3-column 425,0 0x0
-                rect#graph-layer3-shadow 3,142 7x91 fill #000000
-                rect#graph-layer3-bar 0,139 7x91 fill #ffffff
-              group#graph-layer3-column 436,0 0x0
-                rect#graph-layer3-shadow 3,122 7x111 fill #000000
-                rect#graph-layer3-bar 0,119 7x111 fill #ffffff
-              group#graph-layer3-column 446,0 0x0
-                rect#graph-layer3-shadow 3,107 7x126 fill #000000
-                rect#graph-layer3-bar 0,104 7x126 fill #ffffff
-              group#graph-layer3-column 457,0 0x0
-                rect#graph-layer3-shadow 3,98 7x135 fill #000000
-                rect#graph-layer3-bar 0,95 7x135 fill #ffffff
-              group#graph-layer3-column 468,0 0x0
-                rect#graph-layer3-shadow 3,97 7x136 fill #000000
-                rect#graph-layer3-bar 0,94 7x136 fill #ffffff
-              group#graph-layer3-column 478,0 0x0
-                rect#graph-layer3-shadow 3,101 7x132 fill #000000
-                rect#graph-layer3-bar 0,98 7x132 fill #ffffff
-              group#graph-layer3-column 489,0 0x0
-                rect#graph-layer3-shadow 3,107 7x126 fill #000000
-                rect#graph-layer3-bar 0,104 7x126 fill #ffffff
-              group#graph-layer3-column 499,0 0x0
-                rect#graph-layer3-shadow 3,113 7x120 fill #000000
-                rect#graph-layer3-bar 0,110 7x120 fill #ffffff
-              group#graph-layer3-column 510,0 0x0
-                rect#graph-layer3-shadow 3,108 7x125 fill #000000
-                rect#graph-layer3-bar 0,105 7x125 fill #ffffff
-              group#graph-layer3-column 521,0 0x0
-                rect#graph-layer3-shadow 3,106 7x127 fill #000000
-                rect#graph-layer3-bar 0,103 7x127 fill #ffffff
-              group#graph-layer3-column 531,0 0x0
-                rect#graph-layer3-shadow 3,99 7x134 fill #000000
-                rect#graph-layer3-bar 0,96 7x134 fill #ffffff
-              group#graph-layer3-column 542,0 0x0
-                rect#graph-layer3-shadow 3,114 7x119 fill #000000
-                rect#graph-layer3-bar 0,111 7x119 fill #ffffff
-              group#graph-layer3-column 553,0 0x0
-                rect#graph-layer3-shadow 3,147 7x86 fill #000000
-                rect#graph-layer3-bar 0,144 7x86 fill #ffffff
-              group#graph-layer3-column 563,0 0x0
-                rect#graph-layer3-shadow 3,156 7x77 fill #000000
-                rect#graph-layer3-bar 0,153 7x77 fill #ffffff
-              group#graph-layer3-column 574,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 584,0 0x0
-                rect#graph-layer3-shadow 3,192 7x41 fill #000000
-                rect#graph-layer3-bar 0,189 7x41 fill #ffffff
-              group#graph-layer3-column 595,0 0x0
-                rect#graph-layer3-shadow 3,207 7x26 fill #000000
-                rect#graph-layer3-bar 0,204 7x26 fill #ffffff
-              group#graph-layer3-column 606,0 0x0
-                rect#graph-layer3-shadow 3,204 7x29 fill #000000
-                rect#graph-layer3-bar 0,201 7x29 fill #ffffff
-              group#graph-layer3-column 616,0 0x0
-                rect#graph-layer3-shadow 3,191 7x42 fill #000000
-                rect#graph-layer3-bar 0,188 7x42 fill #ffffff
-              group#graph-layer3-column 627,0 0x0
-                rect#graph-layer3-shadow 3,183 7x50 fill #000000
-                rect#graph-layer3-bar 0,180 7x50 fill #ffffff
-              group#graph-layer3-column 638,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 648,0 0x0
-                rect#graph-layer3-shadow 3,172 7x61 fill #000000
-                rect#graph-layer3-bar 0,169 7x61 fill #ffffff
-              group#graph-layer3-column 659,0 0x0
-                rect#graph-layer3-shadow 3,182 7x51 fill #000000
-                rect#graph-layer3-bar 0,179 7x51 fill #ffffff
-              group#graph-layer3-column 669,0 0x0
-                rect#graph-layer3-shadow 3,218 7x15 fill #000000
-                rect#graph-layer3-bar 0,215 7x15 fill #ffffff
-        rect#graph-axis 0,230 680x1 fill #cfcfcf@0.24
-        group#graph-times-first 0,0 0x0
-          text#graph-time-first 0,240 0x0 "0:00" body 20 w700 left/top #cfcfcf
-        group#graph-times-rest 0,0 0x0
-          text#graph-time-rest 159.38,240 0x0 "0:30" body 20 w700 center/top #cfcfcf
-          text#graph-time-rest 318.75,240 0x0 "1:00" body 20 w700 center/top #cfcfcf
-          text#graph-time-rest 478.13,240 0x0 "1:30" body 20 w700 center/top #cfcfcf
-          text#graph-time-rest 637.5,240 0x0 "2:00" body 20 w700 center/top #cfcfcf
-    group#graph-figures 0,0 0x0
-      rect#graph-line 80,728 680x1 fill #cfcfcf@0.24
-      group#figures-at 80,742 0x0
-        group#figures 0,5.2 56.24x26
-          group#figures-auto 0,0 56.24x26
-            text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+      image#result-avatar-picture 6,6 72x72 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
+    text#player-name 190,2 0x0 "Auto" display 44 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+    text#player-line 190,52 0x0 "#1,234 · 8,765pp" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "Difficulty" body 20 w700 left/top #cfcfcf
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            group#skills-layer1 0,0 0x0
+              group#skills-layer1-column 0,0 0x0
+                rect#skills-layer1-shadow 3,95 2x58 fill #000000
+                rect#skills-layer1-bar 0,92 2x8 fill #ff3d3d
+              group#skills-layer1-column 5,0 0x0
+                rect#skills-layer1-shadow 3,92 2x61 fill #000000
+                rect#skills-layer1-bar 0,89 2x10 fill #ff3d3d
+              group#skills-layer1-column 10,0 0x0
+                rect#skills-layer1-shadow 3,43 2x110 fill #000000
+                rect#skills-layer1-bar 0,40 2x20 fill #ff3d3d
+              group#skills-layer1-column 15,0 0x0
+                rect#skills-layer1-shadow 3,40 2x113 fill #000000
+                rect#skills-layer1-bar 0,37 2x19 fill #ff3d3d
+              group#skills-layer1-column 20,0 0x0
+                rect#skills-layer1-shadow 3,49 2x104 fill #000000
+                rect#skills-layer1-bar 0,46 2x19 fill #ff3d3d
+              group#skills-layer1-column 25,0 0x0
+                rect#skills-layer1-shadow 3,57 2x96 fill #000000
+                rect#skills-layer1-bar 0,54 2x17 fill #ff3d3d
+              group#skills-layer1-column 30,0 0x0
+                rect#skills-layer1-shadow 3,59 2x94 fill #000000
+                rect#skills-layer1-bar 0,56 2x15 fill #ff3d3d
+              group#skills-layer1-column 35,0 0x0
+                rect#skills-layer1-shadow 3,58 2x95 fill #000000
+                rect#skills-layer1-bar 0,55 2x12 fill #ff3d3d
+              group#skills-layer1-column 40,0 0x0
+                rect#skills-layer1-shadow 3,64 2x89 fill #000000
+                rect#skills-layer1-bar 0,61 2x10 fill #ff3d3d
+              group#skills-layer1-column 45,0 0x0
+                rect#skills-layer1-shadow 3,68 2x85 fill #000000
+                rect#skills-layer1-bar 0,65 2x9 fill #ff3d3d
+              group#skills-layer1-column 50,0 0x0
+                rect#skills-layer1-shadow 3,76 2x77 fill #000000
+                rect#skills-layer1-bar 0,73 2x11 fill #ff3d3d
+              group#skills-layer1-column 55,0 0x0
+                rect#skills-layer1-shadow 3,82 2x71 fill #000000
+                rect#skills-layer1-bar 0,79 2x13 fill #ff3d3d
+              group#skills-layer1-column 60,0 0x0
+                rect#skills-layer1-shadow 3,90 2x63 fill #000000
+                rect#skills-layer1-bar 0,87 2x16 fill #ff3d3d
+              group#skills-layer1-column 65,0 0x0
+                rect#skills-layer1-shadow 3,98 2x55 fill #000000
+                rect#skills-layer1-bar 0,95 2x20 fill #ff3d3d
+              group#skills-layer1-column 70,0 0x0
+                rect#skills-layer1-shadow 3,98 2x55 fill #000000
+                rect#skills-layer1-bar 0,95 2x22 fill #ff3d3d
+              group#skills-layer1-column 75,0 0x0
+                rect#skills-layer1-shadow 3,84 2x69 fill #000000
+                rect#skills-layer1-bar 0,81 2x22 fill #ff3d3d
+              group#skills-layer1-column 80,0 0x0
+                rect#skills-layer1-shadow 3,81 2x72 fill #000000
+                rect#skills-layer1-bar 0,78 2x22 fill #ff3d3d
+              group#skills-layer1-column 85,0 0x0
+                rect#skills-layer1-shadow 3,73 2x80 fill #000000
+                rect#skills-layer1-bar 0,70 2x23 fill #ff3d3d
+              group#skills-layer1-column 90,0 0x0
+                rect#skills-layer1-shadow 3,73 2x80 fill #000000
+                rect#skills-layer1-bar 0,70 2x19 fill #ff3d3d
+              group#skills-layer1-column 95,0 0x0
+                rect#skills-layer1-shadow 3,48 2x105 fill #000000
+                rect#skills-layer1-bar 0,45 2x18 fill #ff3d3d
+              group#skills-layer1-column 100,0 0x0
+                rect#skills-layer1-shadow 3,47 2x106 fill #000000
+                rect#skills-layer1-bar 0,44 2x16 fill #ff3d3d
+              group#skills-layer1-column 105,0 0x0
+                rect#skills-layer1-shadow 3,49 2x104 fill #000000
+                rect#skills-layer1-bar 0,46 2x16 fill #ff3d3d
+              group#skills-layer1-column 110,0 0x0
+                rect#skills-layer1-shadow 3,46 2x107 fill #000000
+                rect#skills-layer1-bar 0,43 2x12 fill #ff3d3d
+              group#skills-layer1-column 115,0 0x0
+                rect#skills-layer1-shadow 3,32 2x121 fill #000000
+                rect#skills-layer1-bar 0,29 2x12 fill #ff3d3d
+              group#skills-layer1-column 120,0 0x0
+                rect#skills-layer1-shadow 3,18 2x135 fill #000000
+                rect#skills-layer1-bar 0,15 2x14 fill #ff3d3d
+              group#skills-layer1-column 125,0 0x0
+                rect#skills-layer1-shadow 3,7 2x146 fill #000000
+                rect#skills-layer1-bar 0,4 2x17 fill #ff3d3d
+              group#skills-layer1-column 130,0 0x0
+                rect#skills-layer1-shadow 3,2 2x151 fill #000000
+                rect#skills-layer1-bar 0,-1 2x20 fill #ff3d3d
+              group#skills-layer1-column 135,0 0x0
+                rect#skills-layer1-shadow 3,2 2x151 fill #000000
+                rect#skills-layer1-bar 0,-1 2x21 fill #ff3d3d
+              group#skills-layer1-column 140,0 0x0
+                rect#skills-layer1-shadow 3,9 2x144 fill #000000
+                rect#skills-layer1-bar 0,6 2x25 fill #ff3d3d
+              group#skills-layer1-column 145,0 0x0
+                rect#skills-layer1-shadow 3,40 2x113 fill #000000
+                rect#skills-layer1-bar 0,37 2x26 fill #ff3d3d
+              group#skills-layer1-column 150,0 0x0
+                rect#skills-layer1-shadow 3,43 2x110 fill #000000
+                rect#skills-layer1-bar 0,40 2x27 fill #ff3d3d
+              group#skills-layer1-column 155,0 0x0
+                rect#skills-layer1-shadow 3,53 2x100 fill #000000
+                rect#skills-layer1-bar 0,50 2x25 fill #ff3d3d
+              group#skills-layer1-column 160,0 0x0
+                rect#skills-layer1-shadow 3,43 2x110 fill #000000
+                rect#skills-layer1-bar 0,40 2x37 fill #ff3d3d
+              group#skills-layer1-column 165,0 0x0
+                rect#skills-layer1-shadow 3,46 2x107 fill #000000
+                rect#skills-layer1-bar 0,43 2x35 fill #ff3d3d
+              group#skills-layer1-column 170,0 0x0
+                rect#skills-layer1-shadow 3,45 2x108 fill #000000
+                rect#skills-layer1-bar 0,42 2x33 fill #ff3d3d
+              group#skills-layer1-column 175,0 0x0
+                rect#skills-layer1-shadow 3,51 2x102 fill #000000
+                rect#skills-layer1-bar 0,48 2x31 fill #ff3d3d
+              group#skills-layer1-column 180,0 0x0
+                rect#skills-layer1-shadow 3,63 2x90 fill #000000
+                rect#skills-layer1-bar 0,60 2x29 fill #ff3d3d
+              group#skills-layer1-column 185,0 0x0
+                rect#skills-layer1-shadow 3,70 2x83 fill #000000
+                rect#skills-layer1-bar 0,67 2x30 fill #ff3d3d
+              group#skills-layer1-column 190,0 0x0
+                rect#skills-layer1-shadow 3,77 2x76 fill #000000
+                rect#skills-layer1-bar 0,74 2x30 fill #ff3d3d
+              group#skills-layer1-column 195,0 0x0
+                rect#skills-layer1-shadow 3,58 2x95 fill #000000
+                rect#skills-layer1-bar 0,55 2x35 fill #ff3d3d
+              group#skills-layer1-column 200,0 0x0
+                rect#skills-layer1-shadow 3,36 2x117 fill #000000
+                rect#skills-layer1-bar 0,33 2x37 fill #ff3d3d
+              group#skills-layer1-column 205,0 0x0
+                rect#skills-layer1-shadow 3,26 2x127 fill #000000
+                rect#skills-layer1-bar 0,23 2x39 fill #ff3d3d
+              group#skills-layer1-column 210,0 0x0
+                rect#skills-layer1-shadow 3,13 2x140 fill #000000
+                rect#skills-layer1-bar 0,10 2x40 fill #ff3d3d
+              group#skills-layer1-column 215,0 0x0
+                rect#skills-layer1-shadow 3,21 2x132 fill #000000
+                rect#skills-layer1-bar 0,18 2x28 fill #ff3d3d
+              group#skills-layer1-column 220,0 0x0
+                rect#skills-layer1-shadow 3,22 2x131 fill #000000
+                rect#skills-layer1-bar 0,19 2x28 fill #ff3d3d
+              group#skills-layer1-column 225,0 0x0
+                rect#skills-layer1-shadow 3,23 2x130 fill #000000
+                rect#skills-layer1-bar 0,20 2x28 fill #ff3d3d
+              group#skills-layer1-column 230,0 0x0
+                rect#skills-layer1-shadow 3,28 2x125 fill #000000
+                rect#skills-layer1-bar 0,25 2x27 fill #ff3d3d
+              group#skills-layer1-column 235,0 0x0
+                rect#skills-layer1-shadow 3,35 2x118 fill #000000
+                rect#skills-layer1-bar 0,32 2x23 fill #ff3d3d
+              group#skills-layer1-column 240,0 0x0
+                rect#skills-layer1-shadow 3,31 2x122 fill #000000
+                rect#skills-layer1-bar 0,28 2x22 fill #ff3d3d
+              group#skills-layer1-column 245,0 0x0
+                rect#skills-layer1-shadow 3,29 2x124 fill #000000
+                rect#skills-layer1-bar 0,26 2x19 fill #ff3d3d
+              group#skills-layer1-column 250,0 0x0
+                rect#skills-layer1-shadow 3,26 2x127 fill #000000
+                rect#skills-layer1-bar 0,23 2x17 fill #ff3d3d
+              group#skills-layer1-column 255,0 0x0
+                rect#skills-layer1-shadow 3,30 2x123 fill #000000
+                rect#skills-layer1-bar 0,27 2x19 fill #ff3d3d
+              group#skills-layer1-column 260,0 0x0
+                rect#skills-layer1-shadow 3,47 2x106 fill #000000
+                rect#skills-layer1-bar 0,44 2x20 fill #ff3d3d
+              group#skills-layer1-column 265,0 0x0
+                rect#skills-layer1-shadow 3,50 2x103 fill #000000
+                rect#skills-layer1-bar 0,47 2x20 fill #ff3d3d
+              group#skills-layer1-column 270,0 0x0
+                rect#skills-layer1-shadow 3,50 2x103 fill #000000
+                rect#skills-layer1-bar 0,47 2x25 fill #ff3d3d
+              group#skills-layer1-column 275,0 0x0
+                rect#skills-layer1-shadow 3,61 2x92 fill #000000
+                rect#skills-layer1-bar 0,58 2x27 fill #ff3d3d
+              group#skills-layer1-column 280,0 0x0
+                rect#skills-layer1-shadow 3,64 2x89 fill #000000
+                rect#skills-layer1-bar 0,61 2x31 fill #ff3d3d
+              group#skills-layer1-column 285,0 0x0
+                rect#skills-layer1-shadow 3,63 2x90 fill #000000
+                rect#skills-layer1-bar 0,60 2x31 fill #ff3d3d
+              group#skills-layer1-column 290,0 0x0
+                rect#skills-layer1-shadow 3,55 2x98 fill #000000
+                rect#skills-layer1-bar 0,52 2x31 fill #ff3d3d
+              group#skills-layer1-column 295,0 0x0
+                rect#skills-layer1-shadow 3,51 2x102 fill #000000
+                rect#skills-layer1-bar 0,48 2x30 fill #ff3d3d
+              group#skills-layer1-column 300,0 0x0
+                rect#skills-layer1-shadow 3,45 2x108 fill #000000
+                rect#skills-layer1-bar 0,42 2x29 fill #ff3d3d
+              group#skills-layer1-column 305,0 0x0
+                rect#skills-layer1-shadow 3,47 2x106 fill #000000
+                rect#skills-layer1-bar 0,44 2x25 fill #ff3d3d
+              group#skills-layer1-column 310,0 0x0
+                rect#skills-layer1-shadow 3,69 2x84 fill #000000
+                rect#skills-layer1-bar 0,66 2x19 fill #ff3d3d
+              group#skills-layer1-column 315,0 0x0
+                rect#skills-layer1-shadow 3,111 2x42 fill #000000
+                rect#skills-layer1-bar 0,108 2x10 fill #ff3d3d
+            group#skills-layer2 0,0 0x0
+              group#skills-layer2-column 0,0 0x0
+                rect#skills-layer2-shadow 3,103 2x50 fill #000000
+                rect#skills-layer2-bar 0,100 2x22 fill #c6f432
+              group#skills-layer2-column 5,0 0x0
+                rect#skills-layer2-shadow 3,102 2x51 fill #000000
+                rect#skills-layer2-bar 0,99 2x20 fill #c6f432
+              group#skills-layer2-column 10,0 0x0
+                rect#skills-layer2-shadow 3,63 2x90 fill #000000
+                rect#skills-layer2-bar 0,60 2x36 fill #c6f432
+              group#skills-layer2-column 15,0 0x0
+                rect#skills-layer2-shadow 3,59 2x94 fill #000000
+                rect#skills-layer2-bar 0,56 2x37 fill #c6f432
+              group#skills-layer2-column 20,0 0x0
+                rect#skills-layer2-shadow 3,68 2x85 fill #000000
+                rect#skills-layer2-bar 0,65 2x34 fill #c6f432
+              group#skills-layer2-column 25,0 0x0
+                rect#skills-layer2-shadow 3,74 2x79 fill #000000
+                rect#skills-layer2-bar 0,71 2x29 fill #c6f432
+              group#skills-layer2-column 30,0 0x0
+                rect#skills-layer2-shadow 3,74 2x79 fill #000000
+                rect#skills-layer2-bar 0,71 2x28 fill #c6f432
+              group#skills-layer2-column 35,0 0x0
+                rect#skills-layer2-shadow 3,70 2x83 fill #000000
+                rect#skills-layer2-bar 0,67 2x26 fill #c6f432
+              group#skills-layer2-column 40,0 0x0
+                rect#skills-layer2-shadow 3,74 2x79 fill #000000
+                rect#skills-layer2-bar 0,71 2x21 fill #c6f432
+              group#skills-layer2-column 45,0 0x0
+                rect#skills-layer2-shadow 3,77 2x76 fill #000000
+                rect#skills-layer2-bar 0,74 2x19 fill #c6f432
+              group#skills-layer2-column 50,0 0x0
+                rect#skills-layer2-shadow 3,87 2x66 fill #000000
+                rect#skills-layer2-bar 0,84 2x18 fill #c6f432
+              group#skills-layer2-column 55,0 0x0
+                rect#skills-layer2-shadow 3,95 2x58 fill #000000
+                rect#skills-layer2-bar 0,92 2x16 fill #c6f432
+              group#skills-layer2-column 60,0 0x0
+                rect#skills-layer2-shadow 3,106 2x47 fill #000000
+                rect#skills-layer2-bar 0,103 2x17 fill #c6f432
+              group#skills-layer2-column 65,0 0x0
+                rect#skills-layer2-shadow 3,118 2x35 fill #000000
+                rect#skills-layer2-bar 0,115 2x14 fill #c6f432
+              group#skills-layer2-column 70,0 0x0
+                rect#skills-layer2-shadow 3,120 2x33 fill #000000
+                rect#skills-layer2-bar 0,117 2x17 fill #c6f432
+              group#skills-layer2-column 75,0 0x0
+                rect#skills-layer2-shadow 3,106 2x47 fill #000000
+                rect#skills-layer2-bar 0,103 2x18 fill #c6f432
+              group#skills-layer2-column 80,0 0x0
+                rect#skills-layer2-shadow 3,103 2x50 fill #000000
+                rect#skills-layer2-bar 0,100 2x16 fill #c6f432
+              group#skills-layer2-column 85,0 0x0
+                rect#skills-layer2-shadow 3,96 2x57 fill #000000
+                rect#skills-layer2-bar 0,93 2x21 fill #c6f432
+              group#skills-layer2-column 90,0 0x0
+                rect#skills-layer2-shadow 3,92 2x61 fill #000000
+                rect#skills-layer2-bar 0,89 2x21 fill #c6f432
+              group#skills-layer2-column 95,0 0x0
+                rect#skills-layer2-shadow 3,66 2x87 fill #000000
+                rect#skills-layer2-bar 0,63 2x48 fill #c6f432
+              group#skills-layer2-column 100,0 0x0
+                rect#skills-layer2-shadow 3,63 2x90 fill #000000
+                rect#skills-layer2-bar 0,60 2x50 fill #c6f432
+              group#skills-layer2-column 105,0 0x0
+                rect#skills-layer2-shadow 3,65 2x88 fill #000000
+                rect#skills-layer2-bar 0,62 2x53 fill #c6f432
+              group#skills-layer2-column 110,0 0x0
+                rect#skills-layer2-shadow 3,58 2x95 fill #000000
+                rect#skills-layer2-bar 0,55 2x55 fill #c6f432
+              group#skills-layer2-column 115,0 0x0
+                rect#skills-layer2-shadow 3,44 2x109 fill #000000
+                rect#skills-layer2-bar 0,41 2x60 fill #c6f432
+              group#skills-layer2-column 120,0 0x0
+                rect#skills-layer2-shadow 3,32 2x121 fill #000000
+                rect#skills-layer2-bar 0,29 2x61 fill #c6f432
+              group#skills-layer2-column 125,0 0x0
+                rect#skills-layer2-shadow 3,24 2x129 fill #000000
+                rect#skills-layer2-bar 0,21 2x60 fill #c6f432
+              group#skills-layer2-column 130,0 0x0
+                rect#skills-layer2-shadow 3,22 2x131 fill #000000
+                rect#skills-layer2-bar 0,19 2x65 fill #c6f432
+              group#skills-layer2-column 135,0 0x0
+                rect#skills-layer2-shadow 3,23 2x130 fill #000000
+                rect#skills-layer2-bar 0,20 2x67 fill #c6f432
+              group#skills-layer2-column 140,0 0x0
+                rect#skills-layer2-shadow 3,34 2x119 fill #000000
+                rect#skills-layer2-bar 0,31 2x58 fill #c6f432
+              group#skills-layer2-column 145,0 0x0
+                rect#skills-layer2-shadow 3,66 2x87 fill #000000
+                rect#skills-layer2-bar 0,63 2x41 fill #c6f432
+              group#skills-layer2-column 150,0 0x0
+                rect#skills-layer2-shadow 3,70 2x83 fill #000000
+                rect#skills-layer2-bar 0,67 2x43 fill #c6f432
+              group#skills-layer2-column 155,0 0x0
+                rect#skills-layer2-shadow 3,78 2x75 fill #000000
+                rect#skills-layer2-bar 0,75 2x39 fill #c6f432
+              group#skills-layer2-column 160,0 0x0
+                rect#skills-layer2-shadow 3,80 2x73 fill #000000
+                rect#skills-layer2-bar 0,77 2x39 fill #c6f432
+              group#skills-layer2-column 165,0 0x0
+                rect#skills-layer2-shadow 3,81 2x72 fill #000000
+                rect#skills-layer2-bar 0,78 2x35 fill #c6f432
+              group#skills-layer2-column 170,0 0x0
+                rect#skills-layer2-shadow 3,78 2x75 fill #000000
+                rect#skills-layer2-bar 0,75 2x35 fill #c6f432
+              group#skills-layer2-column 175,0 0x0
+                rect#skills-layer2-shadow 3,82 2x71 fill #000000
+                rect#skills-layer2-bar 0,79 2x30 fill #c6f432
+              group#skills-layer2-column 180,0 0x0
+                rect#skills-layer2-shadow 3,92 2x61 fill #000000
+                rect#skills-layer2-bar 0,89 2x30 fill #c6f432
+              group#skills-layer2-column 185,0 0x0
+                rect#skills-layer2-shadow 3,100 2x53 fill #000000
+                rect#skills-layer2-bar 0,97 2x27 fill #c6f432
+              group#skills-layer2-column 190,0 0x0
+                rect#skills-layer2-shadow 3,107 2x46 fill #000000
+                rect#skills-layer2-bar 0,104 2x26 fill #c6f432
+              group#skills-layer2-column 195,0 0x0
+                rect#skills-layer2-shadow 3,93 2x60 fill #000000
+                rect#skills-layer2-bar 0,90 2x21 fill #c6f432
+              group#skills-layer2-column 200,0 0x0
+                rect#skills-layer2-shadow 3,73 2x80 fill #000000
+                rect#skills-layer2-bar 0,70 2x21 fill #c6f432
+              group#skills-layer2-column 205,0 0x0
+                rect#skills-layer2-shadow 3,65 2x88 fill #000000
+                rect#skills-layer2-bar 0,62 2x16 fill #c6f432
+              group#skills-layer2-column 210,0 0x0
+                rect#skills-layer2-shadow 3,53 2x100 fill #000000
+                rect#skills-layer2-bar 0,50 2x18 fill #c6f432
+              group#skills-layer2-column 215,0 0x0
+                rect#skills-layer2-shadow 3,49 2x104 fill #000000
+                rect#skills-layer2-bar 0,46 2x16 fill #c6f432
+              group#skills-layer2-column 220,0 0x0
+                rect#skills-layer2-shadow 3,50 2x103 fill #000000
+                rect#skills-layer2-bar 0,47 2x14 fill #c6f432
+              group#skills-layer2-column 225,0 0x0
+                rect#skills-layer2-shadow 3,51 2x102 fill #000000
+                rect#skills-layer2-bar 0,48 2x16 fill #c6f432
+              group#skills-layer2-column 230,0 0x0
+                rect#skills-layer2-shadow 3,55 2x98 fill #000000
+                rect#skills-layer2-bar 0,52 2x16 fill #c6f432
+              group#skills-layer2-column 235,0 0x0
+                rect#skills-layer2-shadow 3,58 2x95 fill #000000
+                rect#skills-layer2-bar 0,55 2x17 fill #c6f432
+              group#skills-layer2-column 240,0 0x0
+                rect#skills-layer2-shadow 3,53 2x100 fill #000000
+                rect#skills-layer2-bar 0,50 2x19 fill #c6f432
+              group#skills-layer2-column 245,0 0x0
+                rect#skills-layer2-shadow 3,48 2x105 fill #000000
+                rect#skills-layer2-bar 0,45 2x22 fill #c6f432
+              group#skills-layer2-column 250,0 0x0
+                rect#skills-layer2-shadow 3,43 2x110 fill #000000
+                rect#skills-layer2-bar 0,40 2x23 fill #c6f432
+              group#skills-layer2-column 255,0 0x0
+                rect#skills-layer2-shadow 3,49 2x104 fill #000000
+                rect#skills-layer2-bar 0,46 2x26 fill #c6f432
+              group#skills-layer2-column 260,0 0x0
+                rect#skills-layer2-shadow 3,67 2x86 fill #000000
+                rect#skills-layer2-bar 0,64 2x30 fill #c6f432
+              group#skills-layer2-column 265,0 0x0
+                rect#skills-layer2-shadow 3,70 2x83 fill #000000
+                rect#skills-layer2-bar 0,67 2x32 fill #c6f432
+              group#skills-layer2-column 270,0 0x0
+                rect#skills-layer2-shadow 3,75 2x78 fill #000000
+                rect#skills-layer2-bar 0,72 2x38 fill #c6f432
+              group#skills-layer2-column 275,0 0x0
+                rect#skills-layer2-shadow 3,88 2x65 fill #000000
+                rect#skills-layer2-bar 0,85 2x38 fill #c6f432
+              group#skills-layer2-column 280,0 0x0
+                rect#skills-layer2-shadow 3,95 2x58 fill #000000
+                rect#skills-layer2-bar 0,92 2x41 fill #c6f432
+              group#skills-layer2-column 285,0 0x0
+                rect#skills-layer2-shadow 3,94 2x59 fill #000000
+                rect#skills-layer2-bar 0,91 2x40 fill #c6f432
+              group#skills-layer2-column 290,0 0x0
+                rect#skills-layer2-shadow 3,86 2x67 fill #000000
+                rect#skills-layer2-bar 0,83 2x40 fill #c6f432
+              group#skills-layer2-column 295,0 0x0
+                rect#skills-layer2-shadow 3,81 2x72 fill #000000
+                rect#skills-layer2-bar 0,78 2x40 fill #c6f432
+              group#skills-layer2-column 300,0 0x0
+                rect#skills-layer2-shadow 3,74 2x79 fill #000000
+                rect#skills-layer2-bar 0,71 2x39 fill #c6f432
+              group#skills-layer2-column 305,0 0x0
+                rect#skills-layer2-shadow 3,72 2x81 fill #000000
+                rect#skills-layer2-bar 0,69 2x41 fill #c6f432
+              group#skills-layer2-column 310,0 0x0
+                rect#skills-layer2-shadow 3,88 2x65 fill #000000
+                rect#skills-layer2-bar 0,85 2x31 fill #c6f432
+              group#skills-layer2-column 315,0 0x0
+                rect#skills-layer2-shadow 3,121 2x32 fill #000000
+                rect#skills-layer2-bar 0,118 2x22 fill #c6f432
+            group#skills-layer3 0,0 0x0
+              group#skills-layer3-column 0,0 0x0
+                rect#skills-layer3-shadow 3,125 2x28 fill #000000
+                rect#skills-layer3-bar 0,122 2x28 fill #ffffff
+              group#skills-layer3-column 5,0 0x0
+                rect#skills-layer3-shadow 3,122 2x31 fill #000000
+                rect#skills-layer3-bar 0,119 2x31 fill #ffffff
+              group#skills-layer3-column 10,0 0x0
+                rect#skills-layer3-shadow 3,99 2x54 fill #000000
+                rect#skills-layer3-bar 0,96 2x54 fill #ffffff
+              group#skills-layer3-column 15,0 0x0
+                rect#skills-layer3-shadow 3,96 2x57 fill #000000
+                rect#skills-layer3-bar 0,93 2x57 fill #ffffff
+              group#skills-layer3-column 20,0 0x0
+                rect#skills-layer3-shadow 3,102 2x51 fill #000000
+                rect#skills-layer3-bar 0,99 2x51 fill #ffffff
+              group#skills-layer3-column 25,0 0x0
+                rect#skills-layer3-shadow 3,103 2x50 fill #000000
+                rect#skills-layer3-bar 0,100 2x50 fill #ffffff
+              group#skills-layer3-column 30,0 0x0
+                rect#skills-layer3-shadow 3,102 2x51 fill #000000
+                rect#skills-layer3-bar 0,99 2x51 fill #ffffff
+              group#skills-layer3-column 35,0 0x0
+                rect#skills-layer3-shadow 3,96 2x57 fill #000000
+                rect#skills-layer3-bar 0,93 2x57 fill #ffffff
+              group#skills-layer3-column 40,0 0x0
+                rect#skills-layer3-shadow 3,95 2x58 fill #000000
+                rect#skills-layer3-bar 0,92 2x58 fill #ffffff
+              group#skills-layer3-column 45,0 0x0
+                rect#skills-layer3-shadow 3,96 2x57 fill #000000
+                rect#skills-layer3-bar 0,93 2x57 fill #ffffff
+              group#skills-layer3-column 50,0 0x0
+                rect#skills-layer3-shadow 3,105 2x48 fill #000000
+                rect#skills-layer3-bar 0,102 2x48 fill #ffffff
+              group#skills-layer3-column 55,0 0x0
+                rect#skills-layer3-shadow 3,111 2x42 fill #000000
+                rect#skills-layer3-bar 0,108 2x42 fill #ffffff
+              group#skills-layer3-column 60,0 0x0
+                rect#skills-layer3-shadow 3,123 2x30 fill #000000
+                rect#skills-layer3-bar 0,120 2x30 fill #ffffff
+              group#skills-layer3-column 65,0 0x0
+                rect#skills-layer3-shadow 3,132 2x21 fill #000000
+                rect#skills-layer3-bar 0,129 2x21 fill #ffffff
+              group#skills-layer3-column 70,0 0x0
+                rect#skills-layer3-shadow 3,137 2x16 fill #000000
+                rect#skills-layer3-bar 0,134 2x16 fill #ffffff
+              group#skills-layer3-column 75,0 0x0
+                rect#skills-layer3-shadow 3,124 2x29 fill #000000
+                rect#skills-layer3-bar 0,121 2x29 fill #ffffff
+              group#skills-layer3-column 80,0 0x0
+                rect#skills-layer3-shadow 3,119 2x34 fill #000000
+                rect#skills-layer3-bar 0,116 2x34 fill #ffffff
+              group#skills-layer3-column 85,0 0x0
+                rect#skills-layer3-shadow 3,117 2x36 fill #000000
+                rect#skills-layer3-bar 0,114 2x36 fill #ffffff
+              group#skills-layer3-column 90,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 95,0 0x0
+                rect#skills-layer3-shadow 3,114 2x39 fill #000000
+                rect#skills-layer3-bar 0,111 2x39 fill #ffffff
+              group#skills-layer3-column 100,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 105,0 0x0
+                rect#skills-layer3-shadow 3,118 2x35 fill #000000
+                rect#skills-layer3-bar 0,115 2x35 fill #ffffff
+              group#skills-layer3-column 110,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 115,0 0x0
+                rect#skills-layer3-shadow 3,104 2x49 fill #000000
+                rect#skills-layer3-bar 0,101 2x49 fill #ffffff
+              group#skills-layer3-column 120,0 0x0
+                rect#skills-layer3-shadow 3,93 2x60 fill #000000
+                rect#skills-layer3-bar 0,90 2x60 fill #ffffff
+              group#skills-layer3-column 125,0 0x0
+                rect#skills-layer3-shadow 3,84 2x69 fill #000000
+                rect#skills-layer3-bar 0,81 2x69 fill #ffffff
+              group#skills-layer3-column 130,0 0x0
+                rect#skills-layer3-shadow 3,87 2x66 fill #000000
+                rect#skills-layer3-bar 0,84 2x66 fill #ffffff
+              group#skills-layer3-column 135,0 0x0
+                rect#skills-layer3-shadow 3,90 2x63 fill #000000
+                rect#skills-layer3-bar 0,87 2x63 fill #ffffff
+              group#skills-layer3-column 140,0 0x0
+                rect#skills-layer3-shadow 3,92 2x61 fill #000000
+                rect#skills-layer3-bar 0,89 2x61 fill #ffffff
+              group#skills-layer3-column 145,0 0x0
+                rect#skills-layer3-shadow 3,107 2x46 fill #000000
+                rect#skills-layer3-bar 0,104 2x46 fill #ffffff
+              group#skills-layer3-column 150,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 155,0 0x0
+                rect#skills-layer3-shadow 3,117 2x36 fill #000000
+                rect#skills-layer3-bar 0,114 2x36 fill #ffffff
+              group#skills-layer3-column 160,0 0x0
+                rect#skills-layer3-shadow 3,119 2x34 fill #000000
+                rect#skills-layer3-bar 0,116 2x34 fill #ffffff
+              group#skills-layer3-column 165,0 0x0
+                rect#skills-layer3-shadow 3,116 2x37 fill #000000
+                rect#skills-layer3-bar 0,113 2x37 fill #ffffff
+              group#skills-layer3-column 170,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 175,0 0x0
+                rect#skills-layer3-shadow 3,112 2x41 fill #000000
+                rect#skills-layer3-bar 0,109 2x41 fill #ffffff
+              group#skills-layer3-column 180,0 0x0
+                rect#skills-layer3-shadow 3,122 2x31 fill #000000
+                rect#skills-layer3-bar 0,119 2x31 fill #ffffff
+              group#skills-layer3-column 185,0 0x0
+                rect#skills-layer3-shadow 3,127 2x26 fill #000000
+                rect#skills-layer3-bar 0,124 2x26 fill #ffffff
+              group#skills-layer3-column 190,0 0x0
+                rect#skills-layer3-shadow 3,133 2x20 fill #000000
+                rect#skills-layer3-bar 0,130 2x20 fill #ffffff
+              group#skills-layer3-column 195,0 0x0
+                rect#skills-layer3-shadow 3,114 2x39 fill #000000
+                rect#skills-layer3-bar 0,111 2x39 fill #ffffff
+              group#skills-layer3-column 200,0 0x0
+                rect#skills-layer3-shadow 3,94 2x59 fill #000000
+                rect#skills-layer3-bar 0,91 2x59 fill #ffffff
+              group#skills-layer3-column 205,0 0x0
+                rect#skills-layer3-shadow 3,81 2x72 fill #000000
+                rect#skills-layer3-bar 0,78 2x72 fill #ffffff
+              group#skills-layer3-column 210,0 0x0
+                rect#skills-layer3-shadow 3,71 2x82 fill #000000
+                rect#skills-layer3-bar 0,68 2x82 fill #ffffff
+              group#skills-layer3-column 215,0 0x0
+                rect#skills-layer3-shadow 3,65 2x88 fill #000000
+                rect#skills-layer3-bar 0,62 2x88 fill #ffffff
+              group#skills-layer3-column 220,0 0x0
+                rect#skills-layer3-shadow 3,64 2x89 fill #000000
+                rect#skills-layer3-bar 0,61 2x89 fill #ffffff
+              group#skills-layer3-column 225,0 0x0
+                rect#skills-layer3-shadow 3,67 2x86 fill #000000
+                rect#skills-layer3-bar 0,64 2x86 fill #ffffff
+              group#skills-layer3-column 230,0 0x0
+                rect#skills-layer3-shadow 3,71 2x82 fill #000000
+                rect#skills-layer3-bar 0,68 2x82 fill #ffffff
+              group#skills-layer3-column 235,0 0x0
+                rect#skills-layer3-shadow 3,75 2x78 fill #000000
+                rect#skills-layer3-bar 0,72 2x78 fill #ffffff
+              group#skills-layer3-column 240,0 0x0
+                rect#skills-layer3-shadow 3,72 2x81 fill #000000
+                rect#skills-layer3-bar 0,69 2x81 fill #ffffff
+              group#skills-layer3-column 245,0 0x0
+                rect#skills-layer3-shadow 3,70 2x83 fill #000000
+                rect#skills-layer3-bar 0,67 2x83 fill #ffffff
+              group#skills-layer3-column 250,0 0x0
+                rect#skills-layer3-shadow 3,66 2x87 fill #000000
+                rect#skills-layer3-bar 0,63 2x87 fill #ffffff
+              group#skills-layer3-column 255,0 0x0
+                rect#skills-layer3-shadow 3,75 2x78 fill #000000
+                rect#skills-layer3-bar 0,72 2x78 fill #ffffff
+              group#skills-layer3-column 260,0 0x0
+                rect#skills-layer3-shadow 3,97 2x56 fill #000000
+                rect#skills-layer3-bar 0,94 2x56 fill #ffffff
+              group#skills-layer3-column 265,0 0x0
+                rect#skills-layer3-shadow 3,102 2x51 fill #000000
+                rect#skills-layer3-bar 0,99 2x51 fill #ffffff
+              group#skills-layer3-column 270,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 275,0 0x0
+                rect#skills-layer3-shadow 3,126 2x27 fill #000000
+                rect#skills-layer3-bar 0,123 2x27 fill #ffffff
+              group#skills-layer3-column 280,0 0x0
+                rect#skills-layer3-shadow 3,136 2x17 fill #000000
+                rect#skills-layer3-bar 0,133 2x17 fill #ffffff
+              group#skills-layer3-column 285,0 0x0
+                rect#skills-layer3-shadow 3,134 2x19 fill #000000
+                rect#skills-layer3-bar 0,131 2x19 fill #ffffff
+              group#skills-layer3-column 290,0 0x0
+                rect#skills-layer3-shadow 3,126 2x27 fill #000000
+                rect#skills-layer3-bar 0,123 2x27 fill #ffffff
+              group#skills-layer3-column 295,0 0x0
+                rect#skills-layer3-shadow 3,121 2x32 fill #000000
+                rect#skills-layer3-bar 0,118 2x32 fill #ffffff
+              group#skills-layer3-column 300,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 305,0 0x0
+                rect#skills-layer3-shadow 3,113 2x40 fill #000000
+                rect#skills-layer3-bar 0,110 2x40 fill #ffffff
+              group#skills-layer3-column 310,0 0x0
+                rect#skills-layer3-shadow 3,119 2x34 fill #000000
+                rect#skills-layer3-bar 0,116 2x34 fill #ffffff
+              group#skills-layer3-column 315,0 0x0
+                rect#skills-layer3-shadow 3,143 2x10 fill #000000
+                rect#skills-layer3-bar 0,140 2x10 fill #ffffff
+        rect#skills-axis 0,150 320x1 fill #cfcfcf@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #ffffff
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #cfcfcf
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #c6f432
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #cfcfcf
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #ff3d3d
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #cfcfcf
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #cfcfcf
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "First Typed Score" body 22 w800 left/top #ffffff
+          group#row-line 116,32 61x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "#1" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "612pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Second Typed Score" body 22 w800 left/top #ffffff
+          group#row-line 116,32 40x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 23,0 0x0 "#2" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "549pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Third Typed Score" body 22 w800 left/top #ffffff
+          group#row-line 116,32 40x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            text#row-when 23,0 0x0 "#3" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "497pp" numbers 26 w900 right/middle #ffffff
+    group#best-live 0,0 0x0
   group#grade-circle 846,296 608x608
     ellipse#grade-shadow 6,6 608x608 fill #000000
     ellipse#grade-ring 0,0 608x608 fill #c6f432

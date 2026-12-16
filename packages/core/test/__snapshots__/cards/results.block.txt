@@ -8237,7 +8237,7 @@ group#card 0,0 1920x1080
           text#counts-count 85,32 0x0 "14" numbers 36 w800 right/top #f4f4f0
     text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #8d8d93
 
-## Auto with the website data, settled (2200 ms)
+## Auto with typed values, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
@@ -8274,335 +8274,315 @@ group#card 0,0 1920x1080
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f4f4f0
     rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
-  group#player-row 0,236 0x0
+  group#player-row 0,200 0x0
     group#player-picture 80,0 84x84
       rect#result-avatar-frame -6,-6 96x96 fill #0b0b0c
-      image#result-avatar-picture 0,0 84x84 avatar:4242 cover
+      image#result-avatar-picture 0,0 84x84 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
       rect#result-avatar-bar -6,90 96x10 fill #ffd200
-    text#player-name 190,2 0x0 "nightwhisk" display 44 w800 left/top #f4f4f0
-    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #8d8d93
-  group#left-graph 0,0 0x0
-    group#graph-difficulty 0,0 0x0
-      text#graph-title 80,380 0x0 "DIFFICULTY" body 20 w700 left/top #8d8d93
-      group#graph-legend 440,384 0x0
-        group#graph-key 0,0 320x20
-          group#graph-key-aim 92.5,0 49.5x17
-            rect#graph-key-aim-swatch 0,5 18x10 fill #f4f4f0
-            text#graph-key-aim-name 24,0 0x0 "aim" body 17 w700 left/top #8d8d93
-          group#graph-key-speed 156,0 66.5x17
-            rect#graph-key-speed-swatch 0,5 18x10 fill #8d8d93
-            text#graph-key-speed-name 24,0 0x0 "speed" body 17 w700 left/top #8d8d93
-          group#graph-key-reading 236.5,0 83.5x17
-            rect#graph-key-reading-swatch 0,5 18x10 fill #ffd200
-            text#graph-key-reading-name 24,0 0x0 "reading" body 17 w700 left/top #8d8d93
-      group#graph-chart 80,446 0x0
-        group#graph-reveal 0,-20 680x270 clip
-          group#graph-series 0,20 680x230
-            group#graph-layer1 0,0 0x0
-              rect#graph-layer1-bar 0,148 5x11 fill #ffd200
-              rect#graph-layer1-bar 7,144 5x12 fill #ffd200
-              rect#graph-layer1-bar 14,137 5x14 fill #ffd200
-              rect#graph-layer1-bar 21,116 5x23 fill #ffd200
-              rect#graph-layer1-bar 28,57 5x30 fill #ffd200
-              rect#graph-layer1-bar 35,62 5x30 fill #ffd200
-              rect#graph-layer1-bar 43,70 5x29 fill #ffd200
-              rect#graph-layer1-bar 50,84 5x27 fill #ffd200
-              rect#graph-layer1-bar 57,85 5x23 fill #ffd200
-              rect#graph-layer1-bar 64,87 5x23 fill #ffd200
-              rect#graph-layer1-bar 71,87 5x20 fill #ffd200
-              rect#graph-layer1-bar 78,90 5x18 fill #ffd200
-              rect#graph-layer1-bar 85,95 5x15 fill #ffd200
-              rect#graph-layer1-bar 92,96 5x13 fill #ffd200
-              rect#graph-layer1-bar 99,100 5x14 fill #ffd200
-              rect#graph-layer1-bar 106,112 5x16 fill #ffd200
-              rect#graph-layer1-bar 113,118 5x16 fill #ffd200
-              rect#graph-layer1-bar 120,123 5x20 fill #ffd200
-              rect#graph-layer1-bar 128,135 5x23 fill #ffd200
-              rect#graph-layer1-bar 135,142 5x26 fill #ffd200
-              rect#graph-layer1-bar 142,147 5x31 fill #ffd200
-              rect#graph-layer1-bar 149,149 5x32 fill #ffd200
-              rect#graph-layer1-bar 156,145 5x34 fill #ffd200
-              rect#graph-layer1-bar 163,124 5x34 fill #ffd200
-              rect#graph-layer1-bar 170,120 5x33 fill #ffd200
-              rect#graph-layer1-bar 177,121 5x35 fill #ffd200
-              rect#graph-layer1-bar 184,107 5x35 fill #ffd200
-              rect#graph-layer1-bar 191,107 5x30 fill #ffd200
-              rect#graph-layer1-bar 198,109 5x30 fill #ffd200
-              rect#graph-layer1-bar 205,68 5x28 fill #ffd200
-              rect#graph-layer1-bar 213,68 5x25 fill #ffd200
-              rect#graph-layer1-bar 220,79 5x24 fill #ffd200
-              rect#graph-layer1-bar 227,73 5x21 fill #ffd200
-              rect#graph-layer1-bar 234,71 5x18 fill #ffd200
-              rect#graph-layer1-bar 241,65 5x18 fill #ffd200
-              rect#graph-layer1-bar 248,45 5x18 fill #ffd200
-              rect#graph-layer1-bar 255,41 5x17 fill #ffd200
-              rect#graph-layer1-bar 262,16 5x24 fill #ffd200
-              rect#graph-layer1-bar 269,6 5x26 fill #ffd200
-              rect#graph-layer1-bar 276,4 5x27 fill #ffd200
-              rect#graph-layer1-bar 283,-2 5x30 fill #ffd200
-              rect#graph-layer1-bar 290,0 5x33 fill #ffd200
-              rect#graph-layer1-bar 298,11 5x36 fill #ffd200
-              rect#graph-layer1-bar 305,50 5x38 fill #ffd200
-              rect#graph-layer1-bar 312,63 5x41 fill #ffd200
-              rect#graph-layer1-bar 319,63 5x39 fill #ffd200
-              rect#graph-layer1-bar 326,67 5x41 fill #ffd200
-              rect#graph-layer1-bar 333,82 5x39 fill #ffd200
-              rect#graph-layer1-bar 340,62 5x56 fill #ffd200
-              rect#graph-layer1-bar 347,65 5x56 fill #ffd200
-              rect#graph-layer1-bar 354,67 5x52 fill #ffd200
-              rect#graph-layer1-bar 361,69 5x48 fill #ffd200
-              rect#graph-layer1-bar 368,64 5x49 fill #ffd200
-              rect#graph-layer1-bar 375,77 5x46 fill #ffd200
-              rect#graph-layer1-bar 383,93 5x44 fill #ffd200
-              rect#graph-layer1-bar 390,101 5x44 fill #ffd200
-              rect#graph-layer1-bar 397,114 5x46 fill #ffd200
-              rect#graph-layer1-bar 404,115 5x45 fill #ffd200
-              rect#graph-layer1-bar 411,116 5x48 fill #ffd200
-              rect#graph-layer1-bar 418,87 5x54 fill #ffd200
-              rect#graph-layer1-bar 425,60 5x54 fill #ffd200
-              rect#graph-layer1-bar 432,45 5x57 fill #ffd200
-              rect#graph-layer1-bar 439,36 5x59 fill #ffd200
-              rect#graph-layer1-bar 446,22 5x61 fill #ffd200
-              rect#graph-layer1-bar 453,29 5x40 fill #ffd200
-              rect#graph-layer1-bar 460,36 5x43 fill #ffd200
-              rect#graph-layer1-bar 468,29 5x43 fill #ffd200
-              rect#graph-layer1-bar 475,32 5x42 fill #ffd200
-              rect#graph-layer1-bar 482,34 5x40 fill #ffd200
-              rect#graph-layer1-bar 489,39 5x41 fill #ffd200
-              rect#graph-layer1-bar 496,49 5x36 fill #ffd200
-              rect#graph-layer1-bar 503,54 5x33 fill #ffd200
-              rect#graph-layer1-bar 510,47 5x33 fill #ffd200
-              rect#graph-layer1-bar 517,45 5x30 fill #ffd200
-              rect#graph-layer1-bar 524,42 5x27 fill #ffd200
-              rect#graph-layer1-bar 531,37 5x26 fill #ffd200
-              rect#graph-layer1-bar 538,32 5x27 fill #ffd200
-              rect#graph-layer1-bar 545,76 5x29 fill #ffd200
-              rect#graph-layer1-bar 553,69 5x28 fill #ffd200
-              rect#graph-layer1-bar 560,72 5x32 fill #ffd200
-              rect#graph-layer1-bar 567,81 5x31 fill #ffd200
-              rect#graph-layer1-bar 574,72 5x39 fill #ffd200
-              rect#graph-layer1-bar 581,85 5x41 fill #ffd200
-              rect#graph-layer1-bar 588,97 5x42 fill #ffd200
-              rect#graph-layer1-bar 595,96 5x48 fill #ffd200
-              rect#graph-layer1-bar 602,92 5x47 fill #ffd200
-              rect#graph-layer1-bar 609,95 5x47 fill #ffd200
-              rect#graph-layer1-bar 616,84 5x46 fill #ffd200
-              rect#graph-layer1-bar 623,77 5x45 fill #ffd200
-              rect#graph-layer1-bar 630,78 5x43 fill #ffd200
-              rect#graph-layer1-bar 638,67 5x44 fill #ffd200
-              rect#graph-layer1-bar 645,67 5x39 fill #ffd200
-              rect#graph-layer1-bar 652,71 5x38 fill #ffd200
-              rect#graph-layer1-bar 659,101 5x30 fill #ffd200
-              rect#graph-layer1-bar 666,163 5x17 fill #ffd200
-              rect#graph-layer1-bar 673,168 5x16 fill #ffd200
-            group#graph-layer2 0,0 0x0
-              rect#graph-layer2-bar 0,159 5x34 fill #8d8d93
-              rect#graph-layer2-bar 7,156 5x30 fill #8d8d93
-              rect#graph-layer2-bar 14,151 5x32 fill #8d8d93
-              rect#graph-layer2-bar 21,139 5x33 fill #8d8d93
-              rect#graph-layer2-bar 28,87 5x55 fill #8d8d93
-              rect#graph-layer2-bar 35,92 5x55 fill #8d8d93
-              rect#graph-layer2-bar 43,99 5x52 fill #8d8d93
-              rect#graph-layer2-bar 50,111 5x46 fill #8d8d93
-              rect#graph-layer2-bar 57,108 5x45 fill #8d8d93
-              rect#graph-layer2-bar 64,110 5x42 fill #8d8d93
-              rect#graph-layer2-bar 71,107 5x43 fill #8d8d93
-              rect#graph-layer2-bar 78,108 5x35 fill #8d8d93
-              rect#graph-layer2-bar 85,110 5x32 fill #8d8d93
-              rect#graph-layer2-bar 92,109 5x33 fill #8d8d93
-              rect#graph-layer2-bar 99,114 5x29 fill #8d8d93
-              rect#graph-layer2-bar 106,128 5x28 fill #8d8d93
-              rect#graph-layer2-bar 113,134 5x25 fill #8d8d93
-              rect#graph-layer2-bar 120,143 5x23 fill #8d8d93
-              rect#graph-layer2-bar 128,158 5x26 fill #8d8d93
-              rect#graph-layer2-bar 135,168 5x25 fill #8d8d93
-              rect#graph-layer2-bar 142,178 5x21 fill #8d8d93
-              rect#graph-layer2-bar 149,181 5x25 fill #8d8d93
-              rect#graph-layer2-bar 156,179 5x26 fill #8d8d93
-              rect#graph-layer2-bar 163,158 5x28 fill #8d8d93
-              rect#graph-layer2-bar 170,153 5x25 fill #8d8d93
-              rect#graph-layer2-bar 177,156 5x23 fill #8d8d93
-              rect#graph-layer2-bar 184,142 5x33 fill #8d8d93
-              rect#graph-layer2-bar 191,137 5x32 fill #8d8d93
-              rect#graph-layer2-bar 198,139 5x38 fill #8d8d93
-              rect#graph-layer2-bar 205,96 5x74 fill #8d8d93
-              rect#graph-layer2-bar 213,93 5x76 fill #8d8d93
-              rect#graph-layer2-bar 220,103 5x78 fill #8d8d93
-              rect#graph-layer2-bar 227,94 5x82 fill #8d8d93
-              rect#graph-layer2-bar 234,89 5x84 fill #8d8d93
-              rect#graph-layer2-bar 241,83 5x84 fill #8d8d93
-              rect#graph-layer2-bar 248,63 5x92 fill #8d8d93
-              rect#graph-layer2-bar 255,58 5x90 fill #8d8d93
-              rect#graph-layer2-bar 262,40 5x94 fill #8d8d93
-              rect#graph-layer2-bar 269,32 5x93 fill #8d8d93
-              rect#graph-layer2-bar 276,31 5x98 fill #8d8d93
-              rect#graph-layer2-bar 283,28 5x101 fill #8d8d93
-              rect#graph-layer2-bar 290,33 5x102 fill #8d8d93
-              rect#graph-layer2-bar 298,47 5x89 fill #8d8d93
-              rect#graph-layer2-bar 305,88 5x63 fill #8d8d93
-              rect#graph-layer2-bar 312,104 5x62 fill #8d8d93
-              rect#graph-layer2-bar 319,102 5x67 fill #8d8d93
-              rect#graph-layer2-bar 326,108 5x64 fill #8d8d93
-              rect#graph-layer2-bar 333,121 5x58 fill #8d8d93
-              rect#graph-layer2-bar 340,118 5x59 fill #8d8d93
-              rect#graph-layer2-bar 347,121 5x57 fill #8d8d93
-              rect#graph-layer2-bar 354,119 5x55 fill #8d8d93
-              rect#graph-layer2-bar 361,117 5x52 fill #8d8d93
-              rect#graph-layer2-bar 368,113 5x55 fill #8d8d93
-              rect#graph-layer2-bar 375,123 5x47 fill #8d8d93
-              rect#graph-layer2-bar 383,137 5x45 fill #8d8d93
-              rect#graph-layer2-bar 390,145 5x42 fill #8d8d93
-              rect#graph-layer2-bar 397,160 5x37 fill #8d8d93
-              rect#graph-layer2-bar 404,160 5x40 fill #8d8d93
-              rect#graph-layer2-bar 411,164 5x35 fill #8d8d93
-              rect#graph-layer2-bar 418,141 5x29 fill #8d8d93
-              rect#graph-layer2-bar 425,114 5x31 fill #8d8d93
-              rect#graph-layer2-bar 432,102 5x29 fill #8d8d93
-              rect#graph-layer2-bar 439,95 5x24 fill #8d8d93
-              rect#graph-layer2-bar 446,83 5x27 fill #8d8d93
-              rect#graph-layer2-bar 453,69 5x26 fill #8d8d93
-              rect#graph-layer2-bar 460,79 5x19 fill #8d8d93
-              rect#graph-layer2-bar 468,72 5x22 fill #8d8d93
-              rect#graph-layer2-bar 475,74 5x24 fill #8d8d93
-              rect#graph-layer2-bar 482,74 5x24 fill #8d8d93
-              rect#graph-layer2-bar 489,80 5x24 fill #8d8d93
-              rect#graph-layer2-bar 496,85 5x25 fill #8d8d93
-              rect#graph-layer2-bar 503,87 5x25 fill #8d8d93
-              rect#graph-layer2-bar 510,80 5x28 fill #8d8d93
-              rect#graph-layer2-bar 517,75 5x30 fill #8d8d93
-              rect#graph-layer2-bar 524,69 5x34 fill #8d8d93
-              rect#graph-layer2-bar 531,63 5x35 fill #8d8d93
-              rect#graph-layer2-bar 538,59 5x37 fill #8d8d93
-              rect#graph-layer2-bar 545,105 5x41 fill #8d8d93
-              rect#graph-layer2-bar 553,97 5x47 fill #8d8d93
-              rect#graph-layer2-bar 560,104 5x47 fill #8d8d93
-              rect#graph-layer2-bar 567,112 5x50 fill #8d8d93
-              rect#graph-layer2-bar 574,111 5x58 fill #8d8d93
-              rect#graph-layer2-bar 581,126 5x56 fill #8d8d93
-              rect#graph-layer2-bar 588,139 5x58 fill #8d8d93
-              rect#graph-layer2-bar 595,144 5x63 fill #8d8d93
-              rect#graph-layer2-bar 602,139 5x62 fill #8d8d93
-              rect#graph-layer2-bar 609,142 5x62 fill #8d8d93
-              rect#graph-layer2-bar 616,130 5x61 fill #8d8d93
-              rect#graph-layer2-bar 623,122 5x62 fill #8d8d93
-              rect#graph-layer2-bar 630,121 5x59 fill #8d8d93
-              rect#graph-layer2-bar 638,111 5x61 fill #8d8d93
-              rect#graph-layer2-bar 645,106 5x63 fill #8d8d93
-              rect#graph-layer2-bar 652,109 5x60 fill #8d8d93
-              rect#graph-layer2-bar 659,131 5x48 fill #8d8d93
-              rect#graph-layer2-bar 666,180 5x34 fill #8d8d93
-              rect#graph-layer2-bar 673,184 5x31 fill #8d8d93
-            group#graph-layer3 0,0 0x0
-              rect#graph-layer3-bar 0,193 5x37 fill #f4f4f0
-              rect#graph-layer3-bar 7,186 5x44 fill #f4f4f0
-              rect#graph-layer3-bar 14,183 5x47 fill #f4f4f0
-              rect#graph-layer3-bar 21,172 5x58 fill #f4f4f0
-              rect#graph-layer3-bar 28,142 5x88 fill #f4f4f0
-              rect#graph-layer3-bar 35,147 5x83 fill #f4f4f0
-              rect#graph-layer3-bar 43,151 5x79 fill #f4f4f0
-              rect#graph-layer3-bar 50,157 5x73 fill #f4f4f0
-              rect#graph-layer3-bar 57,153 5x77 fill #f4f4f0
-              rect#graph-layer3-bar 64,152 5x78 fill #f4f4f0
-              rect#graph-layer3-bar 71,150 5x80 fill #f4f4f0
-              rect#graph-layer3-bar 78,143 5x87 fill #f4f4f0
-              rect#graph-layer3-bar 85,142 5x88 fill #f4f4f0
-              rect#graph-layer3-bar 92,142 5x88 fill #f4f4f0
-              rect#graph-layer3-bar 99,143 5x87 fill #f4f4f0
-              rect#graph-layer3-bar 106,156 5x74 fill #f4f4f0
-              rect#graph-layer3-bar 113,159 5x71 fill #f4f4f0
-              rect#graph-layer3-bar 120,166 5x64 fill #f4f4f0
-              rect#graph-layer3-bar 128,184 5x46 fill #f4f4f0
-              rect#graph-layer3-bar 135,193 5x37 fill #f4f4f0
-              rect#graph-layer3-bar 142,199 5x31 fill #f4f4f0
-              rect#graph-layer3-bar 149,206 5x24 fill #f4f4f0
-              rect#graph-layer3-bar 156,205 5x25 fill #f4f4f0
-              rect#graph-layer3-bar 163,186 5x44 fill #f4f4f0
-              rect#graph-layer3-bar 170,178 5x52 fill #f4f4f0
-              rect#graph-layer3-bar 177,179 5x51 fill #f4f4f0
-              rect#graph-layer3-bar 184,175 5x55 fill #f4f4f0
-              rect#graph-layer3-bar 191,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 198,177 5x53 fill #f4f4f0
-              rect#graph-layer3-bar 205,170 5x60 fill #f4f4f0
-              rect#graph-layer3-bar 213,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 220,181 5x49 fill #f4f4f0
-              rect#graph-layer3-bar 227,176 5x54 fill #f4f4f0
-              rect#graph-layer3-bar 234,173 5x57 fill #f4f4f0
-              rect#graph-layer3-bar 241,167 5x63 fill #f4f4f0
-              rect#graph-layer3-bar 248,155 5x75 fill #f4f4f0
-              rect#graph-layer3-bar 255,148 5x82 fill #f4f4f0
-              rect#graph-layer3-bar 262,134 5x96 fill #f4f4f0
-              rect#graph-layer3-bar 269,125 5x105 fill #f4f4f0
-              rect#graph-layer3-bar 276,129 5x101 fill #f4f4f0
-              rect#graph-layer3-bar 283,129 5x101 fill #f4f4f0
-              rect#graph-layer3-bar 290,135 5x95 fill #f4f4f0
-              rect#graph-layer3-bar 298,136 5x94 fill #f4f4f0
-              rect#graph-layer3-bar 305,151 5x79 fill #f4f4f0
-              rect#graph-layer3-bar 312,166 5x64 fill #f4f4f0
-              rect#graph-layer3-bar 319,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 326,172 5x58 fill #f4f4f0
-              rect#graph-layer3-bar 333,179 5x51 fill #f4f4f0
-              rect#graph-layer3-bar 340,177 5x53 fill #f4f4f0
-              rect#graph-layer3-bar 347,178 5x52 fill #f4f4f0
-              rect#graph-layer3-bar 354,174 5x56 fill #f4f4f0
-              rect#graph-layer3-bar 361,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 368,168 5x62 fill #f4f4f0
-              rect#graph-layer3-bar 375,170 5x60 fill #f4f4f0
-              rect#graph-layer3-bar 383,182 5x48 fill #f4f4f0
-              rect#graph-layer3-bar 390,187 5x43 fill #f4f4f0
-              rect#graph-layer3-bar 397,197 5x33 fill #f4f4f0
-              rect#graph-layer3-bar 404,200 5x30 fill #f4f4f0
-              rect#graph-layer3-bar 411,199 5x31 fill #f4f4f0
-              rect#graph-layer3-bar 418,170 5x60 fill #f4f4f0
-              rect#graph-layer3-bar 425,145 5x85 fill #f4f4f0
-              rect#graph-layer3-bar 432,131 5x99 fill #f4f4f0
-              rect#graph-layer3-bar 439,119 5x111 fill #f4f4f0
-              rect#graph-layer3-bar 446,110 5x120 fill #f4f4f0
-              rect#graph-layer3-bar 453,95 5x135 fill #f4f4f0
-              rect#graph-layer3-bar 460,98 5x132 fill #f4f4f0
-              rect#graph-layer3-bar 468,94 5x136 fill #f4f4f0
-              rect#graph-layer3-bar 475,98 5x132 fill #f4f4f0
-              rect#graph-layer3-bar 482,98 5x132 fill #f4f4f0
-              rect#graph-layer3-bar 489,104 5x126 fill #f4f4f0
-              rect#graph-layer3-bar 496,110 5x120 fill #f4f4f0
-              rect#graph-layer3-bar 503,112 5x118 fill #f4f4f0
-              rect#graph-layer3-bar 510,108 5x122 fill #f4f4f0
-              rect#graph-layer3-bar 517,105 5x125 fill #f4f4f0
-              rect#graph-layer3-bar 524,103 5x127 fill #f4f4f0
-              rect#graph-layer3-bar 531,98 5x132 fill #f4f4f0
-              rect#graph-layer3-bar 538,96 5x134 fill #f4f4f0
-              rect#graph-layer3-bar 545,146 5x84 fill #f4f4f0
-              rect#graph-layer3-bar 553,144 5x86 fill #f4f4f0
-              rect#graph-layer3-bar 560,151 5x79 fill #f4f4f0
-              rect#graph-layer3-bar 567,162 5x68 fill #f4f4f0
-              rect#graph-layer3-bar 574,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 581,182 5x48 fill #f4f4f0
-              rect#graph-layer3-bar 588,197 5x33 fill #f4f4f0
-              rect#graph-layer3-bar 595,207 5x23 fill #f4f4f0
-              rect#graph-layer3-bar 602,201 5x29 fill #f4f4f0
-              rect#graph-layer3-bar 609,204 5x26 fill #f4f4f0
-              rect#graph-layer3-bar 616,191 5x39 fill #f4f4f0
-              rect#graph-layer3-bar 623,184 5x46 fill #f4f4f0
-              rect#graph-layer3-bar 630,180 5x50 fill #f4f4f0
-              rect#graph-layer3-bar 638,172 5x58 fill #f4f4f0
-              rect#graph-layer3-bar 645,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 652,169 5x61 fill #f4f4f0
-              rect#graph-layer3-bar 659,179 5x51 fill #f4f4f0
-              rect#graph-layer3-bar 666,214 5x16 fill #f4f4f0
-              rect#graph-layer3-bar 673,215 5x15 fill #f4f4f0
-        rect#graph-axis 0,230 680x1 fill #8d8d93@0.24
-        group#graph-times-first 0,0 0x0
-          text#graph-time-first 0,240 0x0 "0:00" body 20 w700 left/top #8d8d93
-        group#graph-times-rest 0,0 0x0
-          text#graph-time-rest 159.38,240 0x0 "0:30" body 20 w700 center/top #8d8d93
-          text#graph-time-rest 318.75,240 0x0 "1:00" body 20 w700 center/top #8d8d93
-          text#graph-time-rest 478.13,240 0x0 "1:30" body 20 w700 center/top #8d8d93
-          text#graph-time-rest 637.5,240 0x0 "2:00" body 20 w700 center/top #8d8d93
-    group#graph-figures 0,0 0x0
-      rect#graph-line 80,728 680x1 fill #8d8d93@0.24
-      group#figures-at 80,742 0x0
-        group#figures 0,5.2 52x26
-          group#figures-auto 0,0 52x26
-            text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w800 left/baseline #f4f4f0
+    text#player-name 190,2 0x0 "Auto" display 44 w800 left/top #f4f4f0
+    text#player-line 190,52 0x0 "#1,234 · 8,765pp" body 26 w700 left/top #8d8d93
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "DIFFICULTY" body 20 w700 left/top #8d8d93
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            group#skills-layer1 0,0 0x0
+              rect#skills-layer1-bar 0,94 2x8 fill #ffd200
+              rect#skills-layer1-bar 4,91 2x8 fill #ffd200
+              rect#skills-layer1-bar 8,89 2x11 fill #ffd200
+              rect#skills-layer1-bar 12,37 2x20 fill #ffd200
+              rect#skills-layer1-bar 16,41 2x19 fill #ffd200
+              rect#skills-layer1-bar 20,46 2x19 fill #ffd200
+              rect#skills-layer1-bar 24,59 2x17 fill #ffd200
+              rect#skills-layer1-bar 28,55 2x14 fill #ffd200
+              rect#skills-layer1-bar 32,57 2x13 fill #ffd200
+              rect#skills-layer1-bar 36,59 2x11 fill #ffd200
+              rect#skills-layer1-bar 40,61 2x10 fill #ffd200
+              rect#skills-layer1-bar 44,63 2x10 fill #ffd200
+              rect#skills-layer1-bar 48,66 2x11 fill #ffd200
+              rect#skills-layer1-bar 52,75 2x11 fill #ffd200
+              rect#skills-layer1-bar 56,80 2x13 fill #ffd200
+              rect#skills-layer1-bar 60,88 2x15 fill #ffd200
+              rect#skills-layer1-bar 64,96 2x19 fill #ffd200
+              rect#skills-layer1-bar 68,95 2x20 fill #ffd200
+              rect#skills-layer1-bar 72,95 2x22 fill #ffd200
+              rect#skills-layer1-bar 76,81 2x22 fill #ffd200
+              rect#skills-layer1-bar 80,78 2x22 fill #ffd200
+              rect#skills-layer1-bar 84,76 2x24 fill #ffd200
+              rect#skills-layer1-bar 88,67 2x22 fill #ffd200
+              rect#skills-layer1-bar 92,68 2x19 fill #ffd200
+              rect#skills-layer1-bar 96,45 2x18 fill #ffd200
+              rect#skills-layer1-bar 100,44 2x17 fill #ffd200
+              rect#skills-layer1-bar 104,51 2x15 fill #ffd200
+              rect#skills-layer1-bar 108,46 2x13 fill #ffd200
+              rect#skills-layer1-bar 112,42 2x12 fill #ffd200
+              rect#skills-layer1-bar 116,29 2x12 fill #ffd200
+              rect#skills-layer1-bar 120,18 2x13 fill #ffd200
+              rect#skills-layer1-bar 124,9 2x15 fill #ffd200
+              rect#skills-layer1-bar 128,0 2x18 fill #ffd200
+              rect#skills-layer1-bar 132,-1 2x19 fill #ffd200
+              rect#skills-layer1-bar 136,0 2x21 fill #ffd200
+              rect#skills-layer1-bar 140,6 2x25 fill #ffd200
+              rect#skills-layer1-bar 144,34 2x26 fill #ffd200
+              rect#skills-layer1-bar 148,42 2x26 fill #ffd200
+              rect#skills-layer1-bar 152,42 2x26 fill #ffd200
+              rect#skills-layer1-bar 156,53 2x26 fill #ffd200
+              rect#skills-layer1-bar 160,40 2x37 fill #ffd200
+              rect#skills-layer1-bar 164,45 2x35 fill #ffd200
+              rect#skills-layer1-bar 168,42 2x33 fill #ffd200
+              rect#skills-layer1-bar 172,42 2x33 fill #ffd200
+              rect#skills-layer1-bar 176,49 2x30 fill #ffd200
+              rect#skills-layer1-bar 180,60 2x29 fill #ffd200
+              rect#skills-layer1-bar 184,66 2x30 fill #ffd200
+              rect#skills-layer1-bar 188,72 2x30 fill #ffd200
+              rect#skills-layer1-bar 192,74 2x31 fill #ffd200
+              rect#skills-layer1-bar 196,55 2x35 fill #ffd200
+              rect#skills-layer1-bar 200,36 2x36 fill #ffd200
+              rect#skills-layer1-bar 204,25 2x38 fill #ffd200
+              rect#skills-layer1-bar 208,17 2x40 fill #ffd200
+              rect#skills-layer1-bar 212,18 2x30 fill #ffd200
+              rect#skills-layer1-bar 216,18 2x28 fill #ffd200
+              rect#skills-layer1-bar 220,19 2x28 fill #ffd200
+              rect#skills-layer1-bar 224,21 2x27 fill #ffd200
+              rect#skills-layer1-bar 228,23 2x27 fill #ffd200
+              rect#skills-layer1-bar 232,31 2x24 fill #ffd200
+              rect#skills-layer1-bar 236,33 2x22 fill #ffd200
+              rect#skills-layer1-bar 240,31 2x21 fill #ffd200
+              rect#skills-layer1-bar 244,28 2x20 fill #ffd200
+              rect#skills-layer1-bar 248,29 2x16 fill #ffd200
+              rect#skills-layer1-bar 252,22 2x18 fill #ffd200
+              rect#skills-layer1-bar 256,38 2x18 fill #ffd200
+              rect#skills-layer1-bar 260,45 2x19 fill #ffd200
+              rect#skills-layer1-bar 264,47 2x21 fill #ffd200
+              rect#skills-layer1-bar 268,49 2x22 fill #ffd200
+              rect#skills-layer1-bar 272,53 2x26 fill #ffd200
+              rect#skills-layer1-bar 276,62 2x27 fill #ffd200
+              rect#skills-layer1-bar 280,63 2x31 fill #ffd200
+              rect#skills-layer1-bar 284,60 2x30 fill #ffd200
+              rect#skills-layer1-bar 288,59 2x30 fill #ffd200
+              rect#skills-layer1-bar 292,49 2x31 fill #ffd200
+              rect#skills-layer1-bar 296,50 2x29 fill #ffd200
+              rect#skills-layer1-bar 300,44 2x28 fill #ffd200
+              rect#skills-layer1-bar 304,44 2x25 fill #ffd200
+              rect#skills-layer1-bar 308,50 2x23 fill #ffd200
+              rect#skills-layer1-bar 312,103 2x11 fill #ffd200
+              rect#skills-layer1-bar 316,108 2x10 fill #ffd200
+            group#skills-layer2 0,0 0x0
+              rect#skills-layer2-bar 0,102 2x22 fill #8d8d93
+              rect#skills-layer2-bar 4,99 2x20 fill #8d8d93
+              rect#skills-layer2-bar 8,100 2x20 fill #8d8d93
+              rect#skills-layer2-bar 12,57 2x36 fill #8d8d93
+              rect#skills-layer2-bar 16,60 2x36 fill #8d8d93
+              rect#skills-layer2-bar 20,65 2x34 fill #8d8d93
+              rect#skills-layer2-bar 24,76 2x28 fill #8d8d93
+              rect#skills-layer2-bar 28,69 2x30 fill #8d8d93
+              rect#skills-layer2-bar 32,70 2x28 fill #8d8d93
+              rect#skills-layer2-bar 36,70 2x23 fill #8d8d93
+              rect#skills-layer2-bar 40,71 2x21 fill #8d8d93
+              rect#skills-layer2-bar 44,73 2x20 fill #8d8d93
+              rect#skills-layer2-bar 48,77 2x18 fill #8d8d93
+              rect#skills-layer2-bar 52,86 2x16 fill #8d8d93
+              rect#skills-layer2-bar 56,93 2x15 fill #8d8d93
+              rect#skills-layer2-bar 60,103 2x17 fill #8d8d93
+              rect#skills-layer2-bar 64,115 2x14 fill #8d8d93
+              rect#skills-layer2-bar 68,115 2x16 fill #8d8d93
+              rect#skills-layer2-bar 72,117 2x17 fill #8d8d93
+              rect#skills-layer2-bar 76,103 2x18 fill #8d8d93
+              rect#skills-layer2-bar 80,100 2x16 fill #8d8d93
+              rect#skills-layer2-bar 84,100 2x17 fill #8d8d93
+              rect#skills-layer2-bar 88,89 2x21 fill #8d8d93
+              rect#skills-layer2-bar 92,87 2x25 fill #8d8d93
+              rect#skills-layer2-bar 96,63 2x48 fill #8d8d93
+              rect#skills-layer2-bar 100,61 2x49 fill #8d8d93
+              rect#skills-layer2-bar 104,66 2x52 fill #8d8d93
+              rect#skills-layer2-bar 108,59 2x54 fill #8d8d93
+              rect#skills-layer2-bar 112,54 2x55 fill #8d8d93
+              rect#skills-layer2-bar 116,41 2x60 fill #8d8d93
+              rect#skills-layer2-bar 120,31 2x60 fill #8d8d93
+              rect#skills-layer2-bar 124,24 2x61 fill #8d8d93
+              rect#skills-layer2-bar 128,18 2x63 fill #8d8d93
+              rect#skills-layer2-bar 132,18 2x66 fill #8d8d93
+              rect#skills-layer2-bar 136,21 2x67 fill #8d8d93
+              rect#skills-layer2-bar 140,31 2x58 fill #8d8d93
+              rect#skills-layer2-bar 144,60 2x41 fill #8d8d93
+              rect#skills-layer2-bar 148,68 2x42 fill #8d8d93
+              rect#skills-layer2-bar 152,68 2x44 fill #8d8d93
+              rect#skills-layer2-bar 156,79 2x38 fill #8d8d93
+              rect#skills-layer2-bar 160,77 2x39 fill #8d8d93
+              rect#skills-layer2-bar 164,80 2x36 fill #8d8d93
+              rect#skills-layer2-bar 168,75 2x35 fill #8d8d93
+              rect#skills-layer2-bar 172,75 2x35 fill #8d8d93
+              rect#skills-layer2-bar 176,79 2x30 fill #8d8d93
+              rect#skills-layer2-bar 180,89 2x30 fill #8d8d93
+              rect#skills-layer2-bar 184,96 2x27 fill #8d8d93
+              rect#skills-layer2-bar 188,102 2x27 fill #8d8d93
+              rect#skills-layer2-bar 192,105 2x26 fill #8d8d93
+              rect#skills-layer2-bar 196,90 2x21 fill #8d8d93
+              rect#skills-layer2-bar 200,72 2x20 fill #8d8d93
+              rect#skills-layer2-bar 204,63 2x18 fill #8d8d93
+              rect#skills-layer2-bar 208,57 2x18 fill #8d8d93
+              rect#skills-layer2-bar 212,48 2x18 fill #8d8d93
+              rect#skills-layer2-bar 216,46 2x16 fill #8d8d93
+              rect#skills-layer2-bar 220,47 2x14 fill #8d8d93
+              rect#skills-layer2-bar 224,48 2x16 fill #8d8d93
+              rect#skills-layer2-bar 228,50 2x16 fill #8d8d93
+              rect#skills-layer2-bar 232,55 2x16 fill #8d8d93
+              rect#skills-layer2-bar 236,55 2x17 fill #8d8d93
+              rect#skills-layer2-bar 240,52 2x19 fill #8d8d93
+              rect#skills-layer2-bar 244,48 2x21 fill #8d8d93
+              rect#skills-layer2-bar 248,45 2x22 fill #8d8d93
+              rect#skills-layer2-bar 252,40 2x23 fill #8d8d93
+              rect#skills-layer2-bar 256,56 2x27 fill #8d8d93
+              rect#skills-layer2-bar 260,64 2x30 fill #8d8d93
+              rect#skills-layer2-bar 264,68 2x30 fill #8d8d93
+              rect#skills-layer2-bar 268,71 2x34 fill #8d8d93
+              rect#skills-layer2-bar 272,79 2x38 fill #8d8d93
+              rect#skills-layer2-bar 276,89 2x38 fill #8d8d93
+              rect#skills-layer2-bar 280,94 2x41 fill #8d8d93
+              rect#skills-layer2-bar 284,90 2x41 fill #8d8d93
+              rect#skills-layer2-bar 288,89 2x41 fill #8d8d93
+              rect#skills-layer2-bar 292,80 2x40 fill #8d8d93
+              rect#skills-layer2-bar 296,79 2x39 fill #8d8d93
+              rect#skills-layer2-bar 300,72 2x40 fill #8d8d93
+              rect#skills-layer2-bar 304,69 2x41 fill #8d8d93
+              rect#skills-layer2-bar 308,73 2x37 fill #8d8d93
+              rect#skills-layer2-bar 312,114 2x22 fill #8d8d93
+              rect#skills-layer2-bar 316,118 2x22 fill #8d8d93
+            group#skills-layer3 0,0 0x0
+              rect#skills-layer3-bar 0,124 2x26 fill #f4f4f0
+              rect#skills-layer3-bar 4,119 2x31 fill #f4f4f0
+              rect#skills-layer3-bar 8,120 2x30 fill #f4f4f0
+              rect#skills-layer3-bar 12,93 2x57 fill #f4f4f0
+              rect#skills-layer3-bar 16,96 2x54 fill #f4f4f0
+              rect#skills-layer3-bar 20,99 2x51 fill #f4f4f0
+              rect#skills-layer3-bar 24,104 2x46 fill #f4f4f0
+              rect#skills-layer3-bar 28,99 2x51 fill #f4f4f0
+              rect#skills-layer3-bar 32,98 2x52 fill #f4f4f0
+              rect#skills-layer3-bar 36,93 2x57 fill #f4f4f0
+              rect#skills-layer3-bar 40,92 2x58 fill #f4f4f0
+              rect#skills-layer3-bar 44,93 2x57 fill #f4f4f0
+              rect#skills-layer3-bar 48,95 2x55 fill #f4f4f0
+              rect#skills-layer3-bar 52,102 2x48 fill #f4f4f0
+              rect#skills-layer3-bar 56,108 2x42 fill #f4f4f0
+              rect#skills-layer3-bar 60,120 2x30 fill #f4f4f0
+              rect#skills-layer3-bar 64,129 2x21 fill #f4f4f0
+              rect#skills-layer3-bar 68,131 2x19 fill #f4f4f0
+              rect#skills-layer3-bar 72,134 2x16 fill #f4f4f0
+              rect#skills-layer3-bar 76,121 2x29 fill #f4f4f0
+              rect#skills-layer3-bar 80,116 2x34 fill #f4f4f0
+              rect#skills-layer3-bar 84,117 2x33 fill #f4f4f0
+              rect#skills-layer3-bar 88,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 92,112 2x38 fill #f4f4f0
+              rect#skills-layer3-bar 96,111 2x39 fill #f4f4f0
+              rect#skills-layer3-bar 100,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 104,118 2x32 fill #f4f4f0
+              rect#skills-layer3-bar 108,113 2x37 fill #f4f4f0
+              rect#skills-layer3-bar 112,109 2x41 fill #f4f4f0
+              rect#skills-layer3-bar 116,101 2x49 fill #f4f4f0
+              rect#skills-layer3-bar 120,91 2x59 fill #f4f4f0
+              rect#skills-layer3-bar 124,85 2x65 fill #f4f4f0
+              rect#skills-layer3-bar 128,81 2x69 fill #f4f4f0
+              rect#skills-layer3-bar 132,84 2x66 fill #f4f4f0
+              rect#skills-layer3-bar 136,88 2x62 fill #f4f4f0
+              rect#skills-layer3-bar 140,89 2x61 fill #f4f4f0
+              rect#skills-layer3-bar 144,101 2x49 fill #f4f4f0
+              rect#skills-layer3-bar 148,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 152,112 2x38 fill #f4f4f0
+              rect#skills-layer3-bar 156,117 2x33 fill #f4f4f0
+              rect#skills-layer3-bar 160,116 2x34 fill #f4f4f0
+              rect#skills-layer3-bar 164,116 2x34 fill #f4f4f0
+              rect#skills-layer3-bar 168,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 172,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 176,109 2x41 fill #f4f4f0
+              rect#skills-layer3-bar 180,119 2x31 fill #f4f4f0
+              rect#skills-layer3-bar 184,123 2x27 fill #f4f4f0
+              rect#skills-layer3-bar 188,129 2x21 fill #f4f4f0
+              rect#skills-layer3-bar 192,131 2x19 fill #f4f4f0
+              rect#skills-layer3-bar 196,111 2x39 fill #f4f4f0
+              rect#skills-layer3-bar 200,92 2x58 fill #f4f4f0
+              rect#skills-layer3-bar 204,81 2x69 fill #f4f4f0
+              rect#skills-layer3-bar 208,75 2x75 fill #f4f4f0
+              rect#skills-layer3-bar 212,66 2x84 fill #f4f4f0
+              rect#skills-layer3-bar 216,62 2x88 fill #f4f4f0
+              rect#skills-layer3-bar 220,61 2x89 fill #f4f4f0
+              rect#skills-layer3-bar 224,64 2x86 fill #f4f4f0
+              rect#skills-layer3-bar 228,66 2x84 fill #f4f4f0
+              rect#skills-layer3-bar 232,71 2x79 fill #f4f4f0
+              rect#skills-layer3-bar 236,72 2x78 fill #f4f4f0
+              rect#skills-layer3-bar 240,71 2x79 fill #f4f4f0
+              rect#skills-layer3-bar 244,69 2x81 fill #f4f4f0
+              rect#skills-layer3-bar 248,67 2x83 fill #f4f4f0
+              rect#skills-layer3-bar 252,63 2x87 fill #f4f4f0
+              rect#skills-layer3-bar 256,83 2x67 fill #f4f4f0
+              rect#skills-layer3-bar 260,94 2x56 fill #f4f4f0
+              rect#skills-layer3-bar 264,98 2x52 fill #f4f4f0
+              rect#skills-layer3-bar 268,105 2x45 fill #f4f4f0
+              rect#skills-layer3-bar 272,117 2x33 fill #f4f4f0
+              rect#skills-layer3-bar 276,127 2x23 fill #f4f4f0
+              rect#skills-layer3-bar 280,135 2x15 fill #f4f4f0
+              rect#skills-layer3-bar 284,131 2x19 fill #f4f4f0
+              rect#skills-layer3-bar 288,130 2x20 fill #f4f4f0
+              rect#skills-layer3-bar 292,120 2x30 fill #f4f4f0
+              rect#skills-layer3-bar 296,118 2x32 fill #f4f4f0
+              rect#skills-layer3-bar 300,112 2x38 fill #f4f4f0
+              rect#skills-layer3-bar 304,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 308,110 2x40 fill #f4f4f0
+              rect#skills-layer3-bar 312,136 2x14 fill #f4f4f0
+              rect#skills-layer3-bar 316,140 2x10 fill #f4f4f0
+        rect#skills-axis 0,150 320x1 fill #8d8d93@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #f4f4f0
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #8d8d93
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #8d8d93
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #8d8d93
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #ffd200
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #8d8d93
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #8d8d93
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          rect#row-plate -6,0 380x52 fill #0b0b0c
+          text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #0b0b0c
+          text#row-title 116,4 0x0 "First Typed Score" body 22 w800 left/top #f4f4f0
+          group#row-line 116,32 61x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "#1" body 17 w700 left/top #8d8d93
+          text#row-pp 368,29 0x0 "612pp" numbers 26 w800 right/middle #f4f4f0
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          rect#row-plate -6,0 380x52 fill #0b0b0c
+          text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #0b0b0c
+          text#row-title 116,4 0x0 "Second Typed Score" body 22 w800 left/top #f4f4f0
+          group#row-line 116,32 40x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 23,0 0x0 "#2" body 17 w700 left/top #8d8d93
+          text#row-pp 368,29 0x0 "549pp" numbers 26 w800 right/middle #f4f4f0
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          rect#row-plate -6,0 380x52 fill #0b0b0c
+          text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #0b0b0c
+          text#row-title 116,4 0x0 "Third Typed Score" body 22 w800 left/top #f4f4f0
+          group#row-line 116,32 40x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            text#row-when 23,0 0x0 "#3" body 17 w700 left/top #8d8d93
+          text#row-pp 368,29 0x0 "497pp" numbers 26 w800 right/middle #f4f4f0
+    group#best-live 0,0 0x0
   group#grade-circle 872,322 556x556
     rect#grade-frame 0,0 556x556 fill #0b0b0c
     group#grade-inside 16,16 524x524
