@@ -2,7 +2,7 @@
 // with the mods HD and DT at 1.30×, and two skins made at test time (one has the icon of HD):
 //  - a new project has no Mods element, and the Elements tab lists it; adding it puts a clip in
 //    Arc with no box of its own, and what it draws is in its place in the right column;
-//  - its four looks draw it differently, Speed and Align change the picture, and the Inspector
+//  - its looks draw it differently, Speed and Align change the picture, and the Inspector
 //    has rows for them and for Mod icons;
 //  - the Mod icons choice draws the skin's icon for HD and a badge for DT, and Text badges
 //    brings back the picture there was;
@@ -198,7 +198,7 @@ describe('the mods element', () => {
     expect(text).toContain('Align');
   });
 
-  it('draws each of the four looks differently, and Speed and Align change the picture', async () => {
+  it('draws each of the looks differently, and Speed and Align change the picture', async () => {
     await clearSelection();
     const pictures = new Map<string, string>();
     for (const look of LOOK_IDS) {
@@ -207,7 +207,7 @@ describe('the mods element', () => {
       pictures.set(look, await previewHash(page, at()));
       await shoot(at(), `${look}-with-speed`);
     }
-    expect(new Set(pictures.values()).size).toBe(4);
+    expect(new Set(pictures.values()).size).toBe(LOOK_IDS.length);
     await edit({ op: 'setLook', clips: [clipId], styleId: 'builtin:mods.arc' });
     await settle();
     const normal = await previewHash(page, at());

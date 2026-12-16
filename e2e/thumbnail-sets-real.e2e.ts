@@ -65,7 +65,7 @@ describeWithLocalData(
           }
         }
         // Every picture is its own: no set draws like another, no result like another.
-        expect(new Set([...bytes.values()].map((png) => png.toString('base64'))).size).toBe(16);
+        expect(new Set([...bytes.values()].map((png) => png.toString('base64'))).size).toBe(20);
         expect(real.render.errors).toEqual([]);
       },
       TIMEOUT,

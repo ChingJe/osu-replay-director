@@ -85,7 +85,7 @@ describe('the thumbnail styles of the sets', () => {
       pictures.add(picture);
       await saveShot(page, `thumbnail-set-${style}`);
     }
-    expect(pictures.size).toBe(4);
+    expect(pictures.size).toBe(5);
   });
 
   it('shows what is typed as the caption, and nothing for an empty caption', async () => {
@@ -136,6 +136,6 @@ describe('the thumbnail styles of the sets', () => {
       expect(second.equals(first), `${style} exports the same bytes`).toBe(true);
       exported.add(first.toString('base64'));
     }
-    expect(exported.size).toBe(4);
+    expect(exported.size).toBe(5);
   });
 });

@@ -93,7 +93,7 @@ const BOXES: Record<StyleName, { x: number; y: number; width: number; height: nu
   block: { x: 0, y: 374, width: 304, height: 400 },
   hairline: { x: 0, y: 374, width: 304, height: 400 },
   arcade: { x: 0, y: 374, width: 304, height: 400 },
-  riso: { x: 0, y: 374, width: 316, height: 424 },
+  riso: { x: 0, y: 374, width: 304, height: 400 },
   classic: { x: 16, y: 304, width: 280, height: 216 },
   compact: { x: 16, y: 304, width: 300, height: 230 },
   avatar: { x: 16, y: 304, width: 340, height: 440 },
