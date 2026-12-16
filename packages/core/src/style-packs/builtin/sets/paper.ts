@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { rect } from '../paper-tree.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PaperPalette } from './paper-token-types.ts';
@@ -14,11 +15,6 @@ export function paperPalette(tokens: SetTokens): PaperPalette {
   const { paper } = tokens.palette;
   if (paper === undefined) throw new Error(`The ${tokens.id} set has no paper to draw on`);
   return paper;
-}
-
-/** A rectangle node. */
-export function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNode {
-  return { type: 'rect', id, ...props };
 }
 
 /**

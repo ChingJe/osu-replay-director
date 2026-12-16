@@ -14,7 +14,8 @@ import {
   setBoardRoot,
 } from './leaderboard-board.ts';
 import { modIconsGroup } from './mod-icons.ts';
-import { paperLabel, paperNumber, paperPalette, rect } from './paper.ts';
+import { paperLabel, paperNumber, paperPalette } from './paper.ts';
+import { rect } from '../paper-tree.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { setManifest } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';

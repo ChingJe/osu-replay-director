@@ -1,11 +1,8 @@
 import { RISO_THEME } from '../../../theme/theme.ts';
+import { RISO_INKS } from '../riso-inks.ts';
 import type { SetTokens } from './token-types.ts';
 
-/** The second ink: a blue slipped beside every plate, under the pink print. */
-const SECOND_INK = '#2f5bea';
-
-/** The ink of small text on paper and on the flat rows of the leaderboard. */
-const INK = '#1d1b18';
+const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
 
 /**
  * Riso: paper plates with a second ink slipped beside them, a pink print and black ink, a round
@@ -209,7 +206,7 @@ export const RISO_TOKENS: SetTokens = {
   displayFace: false,
   palette: {
     standIn: SECOND_INK,
-    standInInk: '#eee5d3',
+    standInInk: RISO_THEME.colours.surface,
     neutral: '#c9ced4',
     divider: '#1d1b1826',
     mark: INK,
@@ -221,8 +218,8 @@ export const RISO_TOKENS: SetTokens = {
     paper: {
       secondInk: SECOND_INK,
       flat: '#d3c8b2',
-      onVideo: '#f1e9da',
-      onVideoMuted: '#cdbfaa',
+      onVideo: RISO_INKS.onVideo,
+      onVideoMuted: RISO_INKS.onVideoMuted,
     },
   },
 };

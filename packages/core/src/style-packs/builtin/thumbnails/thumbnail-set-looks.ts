@@ -8,6 +8,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import { RISO_INKS } from '../riso-inks.ts';
 
 /** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
 const TEXT = 'theme.text';
@@ -345,11 +346,11 @@ const RISO_LOOK: SetLook = {
   // accuracy's column and drawn from a smaller size, which keeps it from being squeezed.
   grade: { ...ARC_LOOK.grade, pairSize: 280, pairWidth: 214 },
   paper: {
-    secondInk: '#2f5bea',
-    onVideo: '#f1e9da',
-    muted: '#cdbfaa',
-    miss: '#ff5a4f',
-    shadow: { x: 4, y: 4, blur: 0, colour: '#2f5bea' },
+    secondInk: RISO_INKS.secondInk,
+    onVideo: RISO_INKS.onVideo,
+    muted: RISO_INKS.onVideoMuted,
+    miss: RISO_INKS.miss,
+    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
   },
 };
 

@@ -9,6 +9,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import { RISO_INKS } from '../riso-inks.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -451,10 +452,10 @@ const RISO_CARD_TOKENS: CardTokens = {
   ascents: { display: 1.02, body: 1 },
   paper: {
     ppTrail: { size: 26, gap: 14 },
-    secondInk: '#2f5bea',
-    onVideo: '#f1e9da',
-    onVideoMuted: '#cdbfaa',
-    shadow: { x: 4, y: 4, blur: 0, colour: '#2f5bea' },
+    secondInk: RISO_INKS.secondInk,
+    onVideo: RISO_INKS.onVideo,
+    onVideoMuted: RISO_INKS.onVideoMuted,
+    shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
   },
 };
 
