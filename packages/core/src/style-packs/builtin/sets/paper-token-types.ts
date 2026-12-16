@@ -3,13 +3,12 @@
 /**
  * The colours of a set of paper plates that no theme role names: the second ink that is slipped
  * beside every plate, the flat paper of the rows that are not the play's, and the two inks that
- * text drawn on the video is written in.
+ * text drawn on the picture is written in.
  */
 export interface PaperPalette {
   readonly secondInk: string;
   readonly flat: string;
-  readonly onVideo: string;
-  readonly onVideoMuted: string;
+  readonly picture: { readonly ink: string; readonly muted: string };
 }
 
 /**
@@ -30,10 +29,10 @@ export interface TopRowPaper {
 }
 
 /**
- * The bar of the bands on a plate of paper: the mean is a triangle in the accent above the bar, the counts are labels on plates in their judgement's
- * colour with thin rules between, and the unstable rate and the mean error stand in the plate's
- * header. `off` is the second ink's offset (the plate is that much smaller than the box); the
- * numbers are px of the module's box.
+ * The bar of the bands on a plate of paper: the mean is a triangle in the accent above the bar,
+ * the counts are labels on plates in their judgement's colour with thin rules between, and the
+ * unstable rate and the mean error stand in the plate's header. `off` is the second ink's offset
+ * (the plate is that much smaller than the box); the numbers are px of the module's box.
  */
 export interface HitErrorPaper {
   readonly kind: 'paper';

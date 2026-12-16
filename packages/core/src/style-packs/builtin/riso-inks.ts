@@ -11,8 +11,7 @@ export const RISO_INKS = Object.freeze({
   /** The blue slipped beside every plate, under the pink print. */
   secondInk: '#2f5bea',
   /** Text drawn straight on the picture, and its quieter form. */
-  onVideo: '#f1e9da',
-  onVideoMuted: '#cdbfaa',
+  picture: { ink: '#f1e9da', muted: '#cdbfaa' },
   /** The flat paper of the plates that carry no second ink, and of the bars that are spent. */
   flat: '#d3c8b2',
   /** A miss printed on the picture. */
