@@ -449,6 +449,7 @@ const RISO_CARD_PAPER: CardPaper = {
     frame: { reach: 10, ink: { x: 6, y: -4 } },
     avatar: { frame: 8, off: 8 },
     panelShadow: { off: 8 },
+    panelGap: 14,
   },
   beatmap: {
     frame: { reach: 10, ink: { x: -4, y: -4 } },

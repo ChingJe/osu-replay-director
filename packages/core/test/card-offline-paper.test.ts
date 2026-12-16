@@ -78,8 +78,25 @@ describe('the offline player card of a look on paper', () => {
       expect(text.colour, id).toEqual(model.colour);
       expect(text.shadow, id).toEqual(model.shadow);
     }
-    expect(PAPER.shadow.colour).toBe(PAPER.secondInk);
+    expect(name.shadow?.colour).toEqual(colourOfHex(PAPER.secondInk));
     // The beatmap's version in the slim panel is in the second ink, not the accent.
     expect((node(offline, 'np-version') as TextFrame).colour).toEqual(colourOfHex(PAPER.secondInk));
+  });
+});
+
+describe('the panel under the banner of the player card of a look on paper', () => {
+  const gapOf = (frame: FrameNode[], banner: string, shadow: string): number => {
+    const above = byId(frame, banner)!;
+    const panel = byId(frame, shadow)!;
+    // The shadow stands `off` px right and down of the panel.
+    return panel.y - PAPER.player.panelShadow.off - (above.y + above.node.height);
+  };
+
+  it('stands the paper gap below the banner, with and without website data', () => {
+    expect(PAPER.player.panelGap).toBeGreaterThan(0);
+    expect(gapOf(settled(ONLINE), 'banner', 'panel-shadow')).toBe(PAPER.player.panelGap);
+    expect(gapOf(settled(OFFLINE), 'banner-offline', 'panel-offline-shadow')).toBe(
+      PAPER.player.panelGap,
+    );
   });
 });

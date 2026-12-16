@@ -1,6 +1,6 @@
 ## online, 0 (0 ms)
 group#card 0,0 1920x1080
-  group#online 0,5 1920x1080
+  group#online 0,-2 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -24,9 +24,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0 opacity 0
       text#global-rank 1584,22 0x0 "#0" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "0pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x0
+    group#panel-shadow 308,462 1320x0
       rect#panel-shadow-ink 0,0 1320x0 fill #2f5bea
-    group#panel-clip 300,440 1320x0 clip
+    group#panel-clip 300,454 1320x0 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94 opacity 0
@@ -284,7 +284,7 @@ group#card 0,0 1920x1080
 
 ## online, 400 (400 ms)
 group#card 0,0 1920x1080
-  group#online 0,5 1920x1080
+  group#online 0,-2 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -308,9 +308,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0 opacity 0.67
       text#global-rank 1584,22 0x0 "#319" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x0
+    group#panel-shadow 308,462 1320x0
       rect#panel-shadow-ink 0,0 1320x0 fill #2f5bea
-    group#panel-clip 300,440 1320x0 clip
+    group#panel-clip 300,454 1320x0 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94 opacity 0
@@ -568,7 +568,7 @@ group#card 0,0 1920x1080
 
 ## online, 1200 (1200 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -592,9 +592,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,276" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,813pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -852,7 +852,7 @@ group#card 0,0 1920x1080
 
 ## online, settle (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -876,9 +876,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -1136,7 +1136,7 @@ group#card 0,0 1920x1080
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -1160,9 +1160,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -1420,7 +1420,7 @@ group#card 0,0 1920x1080
 
 ## online with the pictures, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -1445,9 +1445,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -1713,7 +1713,7 @@ group#card 0,0 1920x1080
 
 ## online with the pictures, entering (1400 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -1738,9 +1738,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -2006,7 +2006,7 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, entering (400 ms)
 group#card 0,0 1920x1080
-  group#offline 0,8 1920x1080
+  group#offline 0,1 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -2039,9 +2039,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x0
+    group#panel-offline-shadow 308,638 1320x0
       rect#panel-offline-shadow-ink 0,0 1320x0 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x0 clip
+    group#panel-offline-clip 300,630 1320x0 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78 opacity 0
@@ -2054,7 +2054,7 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,4 1920x1080
+  group#offline 0,-3 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -2087,9 +2087,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x78
+    group#panel-offline-shadow 308,638 1320x78
       rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x78 clip
+    group#panel-offline-clip 300,630 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78
@@ -2102,7 +2102,7 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, on the way out (4300 ms)
 group#card 0,0 1920x1080
-  group#offline 0,4 1920x1080
+  group#offline 0,-3 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -2135,9 +2135,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x78
+    group#panel-offline-shadow 308,638 1320x78
       rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x78 clip
+    group#panel-offline-clip 300,630 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78
@@ -2150,7 +2150,7 @@ group#card 0,0 1920x1080
 
 ## Auto, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,4 1920x1080
+  group#offline 0,-3 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -2181,9 +2181,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "Auto" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x78
+    group#panel-offline-shadow 308,638 1320x78
       rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x78 clip
+    group#panel-offline-clip 300,630 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78
@@ -2196,7 +2196,7 @@ group#card 0,0 1920x1080
 
 ## 32 mods, settled (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,4 1920x1080
+  group#offline 0,-3 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -2284,9 +2284,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 6.8,0 0x23.8 fill none
               text#mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x78
+    group#panel-offline-shadow 308,638 1320x78
       rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x78 clip
+    group#panel-offline-clip 300,630 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78
@@ -2299,7 +2299,7 @@ group#card 0,0 1920x1080
 
 ## without the cover, the badges and the plays (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,165 1920x1080
+  group#online 0,158 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -2323,9 +2323,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x84
+    group#panel-shadow 308,462 1320x84
       rect#panel-shadow-ink 0,0 1320x84 fill #2f5bea
-    group#panel-clip 300,440 1320x84 clip
+    group#panel-clip 300,454 1320x84 clip
       group#panel 0,0 1320x84
         rect#panel-plate 0,0 1320x84 fill #eee5d3
         group#facts-row 0,22 1320x48
@@ -2351,7 +2351,7 @@ group#card 0,0 1920x1080
 
 ## one month of plays (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,118 1920x1080
+  group#online 0,111 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -2375,9 +2375,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x178
+    group#panel-shadow 308,462 1320x178
       rect#panel-shadow-ink 0,0 1320x178 fill #2f5bea
-    group#panel-clip 300,440 1320x178 clip
+    group#panel-clip 300,454 1320x178 clip
       group#panel 0,0 1320x178
         rect#panel-plate 0,0 1320x178 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -2409,7 +2409,7 @@ group#card 0,0 1920x1080
 
 ## a name of ten characters and a rank of six digits (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -2433,9 +2433,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#123,456" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -2693,7 +2693,7 @@ group#card 0,0 1920x1080
 
 ## a long name (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -2717,9 +2717,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 96.23 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -2977,7 +2977,7 @@ group#card 0,0 1920x1080
 
 ## a long name and a rank of seven digits (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -3001,9 +3001,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.07 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94
@@ -3261,7 +3261,7 @@ group#card 0,0 1920x1080
 
 ## without the osu! API, a long title and artist (2320 ms)
 group#card 0,0 1920x1080
-  group#offline 0,4 1920x1080
+  group#offline 0,-3 1920x1080
     group#banner-offline-frame 0,0 0x0
       rect#banner-offline-frame-ink 306,376 1340x256 fill #2f5bea
       rect#banner-offline-frame-paper 290,370 1340x256 fill #eee5d3
@@ -3294,9 +3294,9 @@ group#card 0,0 1920x1080
               rect#mods-strut 16,0 0x56 fill none
               text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cdbfaa shadow 4,4 blur 0 #2f5bea
-    group#panel-offline-shadow 308,624 1320x78
+    group#panel-offline-shadow 308,638 1320x78
       rect#panel-offline-shadow-ink 0,0 1320x78 fill #2f5bea
-    group#panel-offline-clip 300,616 1320x78 clip
+    group#panel-offline-clip 300,630 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #eee5d3
         group#now-playing-row 0,0 1320x78
@@ -3336,7 +3336,7 @@ group#card 0,0 1920x1080
 
 ## a custom accent (2320 ms)
 group#card 0,0 1920x1080
-  group#online 0,1 1920x1080
+  group#online 0,-6 1920x1080
     group#banner-frame 0,0 0x0
       rect#banner-frame-ink 306,224 1340x232 fill #2f5bea
       rect#banner-frame-paper 290,218 1340x232 fill #eee5d3
@@ -3360,9 +3360,9 @@ group#card 0,0 1920x1080
     group#standing 0,228 0x0
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
-    group#panel-shadow 308,448 1320x412
+    group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
-    group#panel-clip 300,440 1320x412 clip
+    group#panel-clip 300,454 1320x412 clip
       group#panel 0,0 1320x412
         rect#panel-plate 0,0 1320x412 fill #eee5d3
         group#badges-row 0,22 1320x94

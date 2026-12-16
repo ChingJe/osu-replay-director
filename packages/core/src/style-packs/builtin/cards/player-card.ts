@@ -458,6 +458,11 @@ function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
   return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
 }
 
+/** Where the panel under a banner ending at `bottom` starts: below it, by the look's paper gap if it has one. */
+function panelTop(tokens: CardTokens, bottom: number): number {
+  return bottom + (tokens.paper?.player.panelGap ?? 0);
+}
+
 /** The second ink's copy of the panel, for a look on paper; drawn before the panel. */
 function panelShadowOf(context: PartContext, spec: PanelSpec): StyleNode[] {
   const { paper } = context.tokens;
@@ -497,7 +502,7 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const panelSpec: PanelSpec = {
     id: 'panel',
     x: X0,
-    y: y + height,
+    y: panelTop(tokens, y + height),
     width: WIDTH,
     padding: { top: 22, bottom: 14 },
     gap: 0,
@@ -599,7 +604,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const panelSpec: PanelSpec = {
     id: 'panel-offline',
     x: X0,
-    y: y + height,
+    y: panelTop(tokens, y + height),
     width: WIDTH,
     padding: { top: 0, bottom: 0 },
     gap: 0,
