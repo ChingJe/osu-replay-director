@@ -1,0 +1,149 @@
+## natural 280x104
+group#fit 0,0 0x0
+  group#row-1 0,0 280x48
+    group#speed-plate-1 0,2 0x0
+      rect#speed-plate-1-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-1-paper 0,0 180x42 fill #eee5d3
+    group#blocks-1 0,0 0x0
+    group#speed-1 84,23 84x0
+      text#speed-1-value 38.3,0 0x0 "180" numbers 15 w900 left/middle #1d1b18
+      text#speed-1-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-1 190,2 0x0
+      rect#key-plate-1-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-1-paper 0,0 86x42 fill #eee5d3
+    text#label-1 207,23 0x0 "K1" body 11 w700 center/middle #2f5bea
+    text#count-1 268,23 0x0 "760" numbers 18 w900 right/middle #1d1b18
+  group#row-2 0,56 280x48
+    group#speed-plate-2 0,2 0x0
+      rect#speed-plate-2-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-2-paper 0,0 180x42 fill #eee5d3
+    group#blocks-2 0,0 0x0
+      rect 8,11 164x24 fill #ff3d8b
+    group#speed-2 84,23 84x0
+      text#speed-2-value 45.8,0 0x0 "90" numbers 15 w900 left/middle #1d1b18
+      text#speed-2-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-2 190,2 0x0
+      rect#key-plate-2-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-2-paper 0,0 86x42 fill #ff3d8b
+    text#label-2 207,23 0x0 "K2" body 11 w700 center/middle #1d1b18
+    text#count-2 268,23 0x0 "724" numbers 18 w900 right/middle #1d1b18
+
+## wider 316x104
+group#fit 0,0 0x0
+  group#row-1 0,0 316x48
+    group#speed-plate-1 0,2 0x0
+      rect#speed-plate-1-ink 4,4 216x42 fill #2f5bea
+      rect#speed-plate-1-paper 0,0 216x42 fill #eee5d3
+    group#blocks-1 0,0 0x0
+    group#speed-1 120,23 84x0
+      text#speed-1-value 38.3,0 0x0 "180" numbers 15 w900 left/middle #1d1b18
+      text#speed-1-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-1 226,2 0x0
+      rect#key-plate-1-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-1-paper 0,0 86x42 fill #eee5d3
+    text#label-1 243,23 0x0 "K1" body 11 w700 center/middle #2f5bea
+    text#count-1 304,23 0x0 "760" numbers 18 w900 right/middle #1d1b18
+  group#row-2 0,56 316x48
+    group#speed-plate-2 0,2 0x0
+      rect#speed-plate-2-ink 4,4 216x42 fill #2f5bea
+      rect#speed-plate-2-paper 0,0 216x42 fill #eee5d3
+    group#blocks-2 0,0 0x0
+      rect 8,11 200x24 fill #ff3d8b
+    group#speed-2 120,23 84x0
+      text#speed-2-value 45.8,0 0x0 "90" numbers 15 w900 left/middle #1d1b18
+      text#speed-2-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-2 226,2 0x0
+      rect#key-plate-2-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-2-paper 0,0 86x42 fill #ff3d8b
+    text#label-2 243,23 0x0 "K2" body 11 w700 center/middle #1d1b18
+    text#count-2 304,23 0x0 "724" numbers 18 w900 right/middle #1d1b18
+
+## narrower 256x104
+group#fit -24,0 0x0
+  group#row-1 0,0 280x48
+    group#speed-plate-1 0,2 0x0
+      rect#speed-plate-1-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-1-paper 0,0 180x42 fill #eee5d3
+    group#blocks-1 0,0 0x0
+    group#speed-1 84,23 84x0
+      text#speed-1-value 38.3,0 0x0 "180" numbers 15 w900 left/middle #1d1b18
+      text#speed-1-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-1 190,2 0x0
+      rect#key-plate-1-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-1-paper 0,0 86x42 fill #eee5d3
+    text#label-1 207,23 0x0 "K1" body 11 w700 center/middle #2f5bea
+    text#count-1 268,23 0x0 "760" numbers 18 w900 right/middle #1d1b18
+  group#row-2 0,56 280x48
+    group#speed-plate-2 0,2 0x0
+      rect#speed-plate-2-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-2-paper 0,0 180x42 fill #eee5d3
+    group#blocks-2 0,0 0x0
+      rect 8,11 164x24 fill #ff3d8b
+    group#speed-2 84,23 84x0
+      text#speed-2-value 45.8,0 0x0 "90" numbers 15 w900 left/middle #1d1b18
+      text#speed-2-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-2 190,2 0x0
+      rect#key-plate-2-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-2-paper 0,0 86x42 fill #ff3d8b
+    text#label-2 207,23 0x0 "K2" body 11 w700 center/middle #1d1b18
+    text#count-2 268,23 0x0 "724" numbers 18 w900 right/middle #1d1b18
+
+## seven-eighths 245x91
+group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
+  group#row-1 0,0 280x48
+    group#speed-plate-1 0,2 0x0
+      rect#speed-plate-1-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-1-paper 0,0 180x42 fill #eee5d3
+    group#blocks-1 0,0 0x0
+    group#speed-1 84,23 84x0
+      text#speed-1-value 38.3,0 0x0 "180" numbers 15 w900 left/middle #1d1b18
+      text#speed-1-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-1 190,2 0x0
+      rect#key-plate-1-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-1-paper 0,0 86x42 fill #eee5d3
+    text#label-1 207,23 0x0 "K1" body 11 w700 center/middle #2f5bea
+    text#count-1 268,23 0x0 "760" numbers 18 w900 right/middle #1d1b18
+  group#row-2 0,56 280x48
+    group#speed-plate-2 0,2 0x0
+      rect#speed-plate-2-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-2-paper 0,0 180x42 fill #eee5d3
+    group#blocks-2 0,0 0x0
+      rect 8,11 164x24 fill #ff3d8b
+    group#speed-2 84,23 84x0
+      text#speed-2-value 45.8,0 0x0 "90" numbers 15 w900 left/middle #1d1b18
+      text#speed-2-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-2 190,2 0x0
+      rect#key-plate-2-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-2-paper 0,0 86x42 fill #ff3d8b
+    text#label-2 207,23 0x0 "K2" body 11 w700 center/middle #1d1b18
+    text#count-2 268,23 0x0 "724" numbers 18 w900 right/middle #1d1b18
+
+## narrow 72x160
+group#fit -358.77,0 0x0 scale 1.54,1.54 origin 0,0
+  group#row-1 0,0 280x48
+    group#speed-plate-1 0,2 0x0
+      rect#speed-plate-1-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-1-paper 0,0 180x42 fill #eee5d3
+    group#blocks-1 0,0 0x0
+    group#speed-1 84,23 84x0
+      text#speed-1-value 38.3,0 0x0 "180" numbers 15 w900 left/middle #1d1b18
+      text#speed-1-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-1 190,2 0x0
+      rect#key-plate-1-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-1-paper 0,0 86x42 fill #eee5d3
+    text#label-1 207,23 0x0 "K1" body 11 w700 center/middle #2f5bea
+    text#count-1 268,23 0x0 "760" numbers 18 w900 right/middle #1d1b18
+  group#row-2 0,56 280x48
+    group#speed-plate-2 0,2 0x0
+      rect#speed-plate-2-ink 4,4 180x42 fill #2f5bea
+      rect#speed-plate-2-paper 0,0 180x42 fill #eee5d3
+    group#blocks-2 0,0 0x0
+      rect 8,11 164x24 fill #ff3d8b
+    group#speed-2 84,23 84x0
+      text#speed-2-value 45.8,0 0x0 "90" numbers 15 w900 left/middle #1d1b18
+      text#speed-2-unit 64.8,2 0x0 "BPM" body 10 w700 left/middle #2f5bea
+    group#key-plate-2 190,2 0x0
+      rect#key-plate-2-ink 4,4 86x42 fill #2f5bea
+      rect#key-plate-2-paper 0,0 86x42 fill #ff3d8b
+    text#label-2 207,23 0x0 "K2" body 11 w700 center/middle #1d1b18
+    text#count-2 268,23 0x0 "724" numbers 18 w900 right/middle #1d1b18

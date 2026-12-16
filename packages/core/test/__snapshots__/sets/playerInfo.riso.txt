@@ -1,0 +1,193 @@
+## normal
+group#known 0,0 380x124
+  group#avatar 158,9 64x64
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+  group#country-rank 0,41 144x28
+    group#country-chip 80.08,0 63.92x28
+      rect#country-chip-ink 3,3 63.92x28 fill #2f5bea
+      rect#country-chip-paper 0,0 63.92x28 fill #eee5d3
+      rect#country-chip-strut 9,0 0x28 fill none
+      group#country-line 9,4 45.92x20
+        group#country 0,2 19.92x16
+          rect#country-ink 0,0 19.92x16 fill #2f5bea
+          rect#country-paper 0,0 19.92x16 fill #2f5bea
+          rect#country-strut 4,0 0x16 fill none
+          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #eee5d3
+        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #1d1b18
+  group#global-rank 236,41 144x28
+    group#global-chip 0,0 72x28
+      rect#global-chip-ink 3,3 72x28 fill #2f5bea
+      rect#global-chip-paper 0,0 72x28 fill #eee5d3
+      rect#global-chip-strut 9,0 0x28 fill none
+      group#global-line 9,4 54x20
+        group#globe 0,-4 18x28
+          ellipse#globe-ring 0,5 18x18 fill none stroke 3 #1d1b18
+          ellipse#globe-dot 6,11 6x6 fill #1d1b18
+        text#global-number 24,10 0x0 "#12" numbers 20 w900 left/middle #1d1b18
+
+## low-health
+group#known 0,0 380x124
+  group#avatar 158,9 64x64
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+  group#country-rank 0,41 144x28
+    group#country-chip 80.08,0 63.92x28
+      rect#country-chip-ink 3,3 63.92x28 fill #2f5bea
+      rect#country-chip-paper 0,0 63.92x28 fill #eee5d3
+      rect#country-chip-strut 9,0 0x28 fill none
+      group#country-line 9,4 45.92x20
+        group#country 0,2 19.92x16
+          rect#country-ink 0,0 19.92x16 fill #2f5bea
+          rect#country-paper 0,0 19.92x16 fill #2f5bea
+          rect#country-strut 4,0 0x16 fill none
+          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #eee5d3
+        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #1d1b18
+  group#global-rank 236,41 144x28
+    group#global-chip 0,0 72x28
+      rect#global-chip-ink 3,3 72x28 fill #2f5bea
+      rect#global-chip-paper 0,0 72x28 fill #eee5d3
+      rect#global-chip-strut 9,0 0x28 fill none
+      group#global-line 9,4 54x20
+        group#globe 0,-4 18x28
+          ellipse#globe-ring 0,5 18x18 fill none stroke 3 #1d1b18
+          ellipse#globe-dot 6,11 6x6 fill #1d1b18
+        text#global-number 24,10 0x0 "#12" numbers 20 w900 left/middle #1d1b18
+
+## after-break
+group#known 0,0 380x124
+  group#avatar 158,9 64x64 rotate 0.72 origin 32,32
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+  group#country-rank 0,41 144x28
+    group#country-chip 80.08,0 63.92x28
+      rect#country-chip-ink 3,3 63.92x28 fill #2f5bea
+      rect#country-chip-paper 0,0 63.92x28 fill #eee5d3
+      rect#country-chip-strut 9,0 0x28 fill none
+      group#country-line 9,4 45.92x20
+        group#country 0,2 19.92x16
+          rect#country-ink 0,0 19.92x16 fill #2f5bea
+          rect#country-paper 0,0 19.92x16 fill #2f5bea
+          rect#country-strut 4,0 0x16 fill none
+          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #eee5d3
+        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #1d1b18
+  group#global-rank 236,41 144x28
+    group#global-chip 0,0 72x28
+      rect#global-chip-ink 3,3 72x28 fill #2f5bea
+      rect#global-chip-paper 0,0 72x28 fill #eee5d3
+      rect#global-chip-strut 9,0 0x28 fill none
+      group#global-line 9,4 54x20
+        group#globe 0,-4 18x28
+          ellipse#globe-ring 0,5 18x18 fill none stroke 3 #1d1b18
+          ellipse#globe-dot 6,11 6x6 fill #1d1b18
+        text#global-number 24,10 0x0 "#12" numbers 20 w900 left/middle #1d1b18
+
+## kiai-beat
+group#known 0,0 380x124
+  group#avatar 158,9 64x64
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+  group#country-rank 0,41 144x28
+    group#country-chip 80.08,0 63.92x28
+      rect#country-chip-ink 3,3 63.92x28 fill #2f5bea
+      rect#country-chip-paper 0,0 63.92x28 fill #eee5d3
+      rect#country-chip-strut 9,0 0x28 fill none
+      group#country-line 9,4 45.92x20
+        group#country 0,2 19.92x16
+          rect#country-ink 0,0 19.92x16 fill #2f5bea
+          rect#country-paper 0,0 19.92x16 fill #2f5bea
+          rect#country-strut 4,0 0x16 fill none
+          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #eee5d3
+        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #1d1b18
+  group#global-rank 236,41 144x28
+    group#global-chip 0,0 72x28
+      rect#global-chip-ink 3,3 72x28 fill #2f5bea
+      rect#global-chip-paper 0,0 72x28 fill #eee5d3
+      rect#global-chip-strut 9,0 0x28 fill none
+      group#global-line 9,4 54x20
+        group#globe 0,-4 18x28
+          ellipse#globe-ring 0,5 18x18 fill none stroke 3 #1d1b18
+          ellipse#globe-dot 6,11 6x6 fill #1d1b18
+        text#global-number 24,10 0x0 "#12" numbers 20 w900 left/middle #1d1b18
+
+## no-api
+group#known 0,0 380x124
+  group#avatar 158,9 64x64
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+
+## no-performance
+group#known 0,0 380x124
+  group#avatar 158,9 64x64
+    rect#frame-ink -1,-1 72x72 fill #2f5bea
+    rect#frame -4,-4 72x72 fill #eee5d3
+    rect#stand-in 0,0 64x64 fill #2f5bea
+    text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #eee5d3
+  group#name-line 0,81 380x30
+    group#name-chip 150,0 80x30
+      rect#name-chip-ink 3,3 80x30 fill #2f5bea
+      rect#name-chip-paper 0,0 80x30 fill #eee5d3
+      rect#name-chip-strut 10,0 0x30 fill none
+      text#name 10,15 0x0 "Player" body 20 w700 left/middle #1d1b18
+  group#country-rank 0,41 144x28
+    group#country-chip 80.08,0 63.92x28
+      rect#country-chip-ink 3,3 63.92x28 fill #2f5bea
+      rect#country-chip-paper 0,0 63.92x28 fill #eee5d3
+      rect#country-chip-strut 9,0 0x28 fill none
+      group#country-line 9,4 45.92x20
+        group#country 0,2 19.92x16
+          rect#country-ink 0,0 19.92x16 fill #2f5bea
+          rect#country-paper 0,0 19.92x16 fill #2f5bea
+          rect#country-strut 4,0 0x16 fill none
+          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #eee5d3
+        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #1d1b18
+  group#global-rank 236,41 144x28
+    group#global-chip 0,0 72x28
+      rect#global-chip-ink 3,3 72x28 fill #2f5bea
+      rect#global-chip-paper 0,0 72x28 fill #eee5d3
+      rect#global-chip-strut 9,0 0x28 fill none
+      group#global-line 9,4 54x20
+        group#globe 0,-4 18x28
+          ellipse#globe-ring 0,5 18x18 fill none stroke 3 #1d1b18
+          ellipse#globe-dot 6,11 6x6 fill #1d1b18
+        text#global-number 24,10 0x0 "#12" numbers 20 w900 left/middle #1d1b18

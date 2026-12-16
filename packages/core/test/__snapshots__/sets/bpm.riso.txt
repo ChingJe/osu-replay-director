@@ -1,0 +1,53 @@
+## normal
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
+
+## low-health
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
+
+## after-break
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
+
+## kiai-beat
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
+
+## no-api
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
+
+## no-performance
+group#known 0,0 150x36
+  group#plate 0,0 0x0
+    rect#plate-ink 4,4 146x32 fill #2f5bea
+    rect#plate-paper 0,0 146x32 fill #eee5d3
+  group#line 0,0 146x32
+    text#value 44.19,16 0x0 "285" numbers 21 w900 left/middle #1d1b18
+    text#unit 80.69,18 0x0 "BPM" body 11 w700 left/middle #2f5bea
