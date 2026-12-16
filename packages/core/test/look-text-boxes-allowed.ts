@@ -8,7 +8,7 @@
  * fails: fixing a problem deletes its entry, and the list only ever gets shorter. Each has the
  * reason it is let pass. (A few are limits of the checker, and say so.)
  */
-import { allow } from '../../../test-support/look-allowlist.ts';
+import { OVERPRINT, allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
 /** For a long text that is squeezed to fit its box. */
@@ -24,10 +24,6 @@ const SCORE_RUNS_IN =
 
 const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
-
-/** For the second ink's copy of a letter, which is drawn under the letter on purpose. */
-const OVERPRINT =
-  'The grade is printed twice, the second ink under the accent, a few pixels right and below it, so that the two letters overlap by design: the overprint is the look.';
 
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:results', ['riso'], {

@@ -7,12 +7,8 @@
  * `-follow` are those of a leaderboard that follows the play, in the case of the same name
  * followed by `, follow`.
  */
-import { allow } from '../../../test-support/look-allowlist.ts';
+import { OVERPRINT, allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
-
-/** For the second ink's copy of a letter, which is drawn under the letter on purpose. */
-const OVERPRINT =
-  'The grade is printed twice, the second ink under the accent, a few pixels right and below it, so that the two letters overlap by design: the overprint is the look.';
 
 export const VARIETY_KNOWN: readonly Allowed[] = [
   ...allow('builtin:results', ['riso'], {

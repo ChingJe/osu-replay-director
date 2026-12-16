@@ -5,7 +5,7 @@
  * problem that depends on the system's fonts (the CJK ones: WenQuanYi under WSL, the system fonts
  * on Windows) names the platforms it is found on.
  */
-import { allow } from '../test-support/look-allowlist.ts';
+import { OVERPRINT, allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
 
 /**
@@ -23,10 +23,6 @@ const SQUEEZED_TO_FIT =
 /** For a name, which is never cut and has no least size: it is made smaller to fit its room. */
 const NAME_SHRUNK_TO_FIT =
   'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
-
-/** For the second ink's copy of a letter, which is drawn under the letter on purpose. */
-const OVERPRINT =
-  'The grade is printed twice, the second ink under the accent, a few pixels right and below it, so that the two letters overlap by design: the overprint is the look.';
 
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:results', ['riso'], {
