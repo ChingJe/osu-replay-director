@@ -32,15 +32,23 @@ export interface PictureText {
   readonly printing: 'printed' | 'plain';
 }
 
-/** The inks a card's texts on the picture are printed in. */
+/** The `PictureText` of a row's own text and of its quieter one, for a row that has both. */
+export interface PictureInks {
+  readonly ink: PictureText;
+  readonly muted: PictureText;
+}
+
+/** Texts on the picture printed with the second ink's shadow beside them (`PictureText.printing`). */
 export const PRINTED = {
   ink: { ink: 'ink', printing: 'printed' },
   muted: { ink: 'muted', printing: 'printed' },
-} as const satisfies Record<string, PictureText>;
+} as const satisfies PictureInks;
+
+/** Texts on the picture printed in the ink alone, with no shadow beside them. */
 export const PLAIN = {
   ink: { ink: 'ink', printing: 'plain' },
   muted: { ink: 'muted', printing: 'plain' },
-} as const satisfies Record<string, PictureText>;
+} as const satisfies PictureInks;
 
 /** A text of a card. Sizes are px of the 1920 × 1080 frame. */
 export interface CardTextSpec {

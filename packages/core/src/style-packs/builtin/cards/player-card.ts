@@ -469,7 +469,6 @@ function panelShadowOf(context: PartContext, spec: PanelSpec): StyleNode[] {
 /** The card with the osu! API: the player's cover, and the badges, plays and facts under it. */
 function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
-  const { paper } = tokens;
   const y = 228;
   const height = 212;
   const frame = playerBannerFrame(context, 'banner-frame', { x: X0, y, width: WIDTH, height });

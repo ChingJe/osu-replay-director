@@ -129,7 +129,7 @@ function title(context: PartContext): StyleNode {
               size: 26,
               width: HEAD_ROW_WIDTH,
               nameMost: MAPPER_NAME_MOST,
-              onPicture: 'plain',
+              onPicture: PLAIN,
             }),
           ]),
         ],
