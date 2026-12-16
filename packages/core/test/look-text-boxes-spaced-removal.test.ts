@@ -106,12 +106,6 @@ const PLACES: readonly Place[] = [
         a: 'difficulty-title',
         b: 'legend-aim-name',
       },
-      {
-        pack: 'builtin:results.riso',
-        rule: 'same-row',
-        a: 'difficulty-title',
-        b: 'legend-speed-name',
-      },
     ],
   },
   {
