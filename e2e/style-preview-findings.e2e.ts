@@ -52,15 +52,9 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:playerCard.riso, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:results.arcade, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
-  ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].flatMap(
-    (state) => [
-      ...(state === 'big-numbers'
-        ? [
-            'builtin:results.riso, big-numbers: squashed: pp-fc: "FC 1,300pp" [1774.5, 522.0] to [1858.7, 535.8] is shrunk to 0.46',
-          ]
-        : []),
+  ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+    (state) =>
       `builtin:results.riso, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
-    ],
   ),
   ...['ordinary', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
     (state) =>
@@ -88,11 +82,6 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
     ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].flatMap(
       (state) => [
-        ...(state === 'big-numbers'
-          ? [
-              'cards/results, big-numbers: squashed: pp-fc: "FC 1,300pp" [1774.5, 522.0] to [1858.7, 535.8] is shrunk to 0.46',
-            ]
-          : []),
         `cards/results, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
       ],
     ),

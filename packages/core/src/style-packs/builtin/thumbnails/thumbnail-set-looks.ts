@@ -107,12 +107,14 @@ export interface SetLook {
   readonly pill: LookPlate & { readonly ink: string };
   /**
    * The grade's colour, its block (Block) and, for a grade of two letters written on the picture,
-   * the size it is drawn at (null: the size of one letter, shrunk to the room the pair has).
+   * the size it is drawn at (null: the size of one letter, shrunk to the room the pair has) and
+   * the room it has (left out: the column beside the accuracy).
    */
   readonly grade: {
     readonly colour: string;
     readonly block: GradeBlock | null;
     readonly pairSize: number | null;
+    readonly pairWidth?: number;
   };
   /** Corner of the player's picture (a half of its size is a circle) and its ring. */
   readonly avatar: { readonly radius: number; readonly ring: LookBorder | null };
@@ -339,6 +341,9 @@ const RISO_LOOK: SetLook = {
   id: 'riso',
   name: 'Riso',
   description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
+  // The second ink of the grade is 12 px right of it, so the pair is held 12 px short of the
+  // accuracy's column and drawn from a smaller size, which keeps it from being squeezed.
+  grade: { ...ARC_LOOK.grade, pairSize: 280, pairWidth: 214 },
   paper: {
     secondInk: '#2f5bea',
     onVideo: '#f1e9da',

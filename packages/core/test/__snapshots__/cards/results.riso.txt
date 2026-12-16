@@ -455,7 +455,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -940,7 +940,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -1425,7 +1425,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "225pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0 opacity 0.47
       text#accuracy 0,0 0x0 "18.46%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -1910,7 +1910,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "573pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "94.48%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -2409,7 +2409,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.61%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -2908,7 +2908,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -3407,7 +3407,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -3906,7 +3906,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -4406,7 +4406,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -4889,7 +4889,7 @@ group#card 0,0 1920x1080
           rect#failed-label-strut 29,0 0x63 fill none
           rect#failed-label-plate 0,0 202x63 fill #ff6b6b
           text#failed-label-text 29,31.5 0x0 "FAILED" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#failed-at 224,10 0x0 "at 0:58" body 30 w700 left/top #cdbfaa
+        text#failed-at 216,10 0x0 "at 0:58" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0 opacity 0.81
       text#accuracy 0,0 0x0 "38.09%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -5371,7 +5371,7 @@ group#card 0,0 1920x1080
           rect#failed-label-strut 29,0 0x63 fill none
           rect#failed-label-plate 0,0 202x63 fill #ff6b6b
           text#failed-label-text 29,31.5 0x0 "FAILED" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#failed-at 224,10 0x0 "at 0:58" body 30 w700 left/top #cdbfaa
+        text#failed-at 216,10 0x0 "at 0:58" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -5800,7 +5800,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-ss 200,10 0x0 "SS pp" body 30 w700 left/top #cdbfaa
+        text#pp-ss 192,10 0x0 "SS pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -6237,7 +6237,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -6966,7 +6966,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -7452,7 +7452,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -7938,7 +7938,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -8436,7 +8436,7 @@ group#card 0,0 1920x1080
           rect#failed-label-strut 29,0 0x63 fill none
           rect#failed-label-plate 0,0 202x63 fill #ff6b6b
           text#failed-label-text 29,31.5 0x0 "FAILED" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#failed-at 224,10 0x0 "at 0:58" body 30 w700 left/top #cdbfaa
+        text#failed-at 216,10 0x0 "at 0:58" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -8848,7 +8848,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-ss 200,10 0x0 "SS pp" body 30 w700 left/top #cdbfaa
+        text#pp-ss 192,10 0x0 "SS pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -9186,7 +9186,7 @@ group#card 0,0 1920x1080
           rect#failed-label-strut 29,0 0x63 fill none
           rect#failed-label-plate 0,0 202x63 fill #ff6b6b
           text#failed-label-text 29,31.5 0x0 "FAILED" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#failed-at 224,10 0x0 "at 0:58" body 30 w700 left/top #cdbfaa
+        text#failed-at 216,10 0x0 "at 0:58" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -9669,7 +9669,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -10165,7 +10165,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -11156,7 +11156,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -11655,7 +11655,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -12135,7 +12135,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -12568,7 +12568,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -13066,7 +13066,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0
@@ -13565,7 +13565,7 @@ group#card 0,0 1920x1080
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
-        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #cdbfaa
+        text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#counts-at 1490,708 0x0

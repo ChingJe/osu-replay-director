@@ -6,9 +6,7 @@
  * is not found any more fails the check.
  *
  * Riso prints the grade twice, the second ink a few pixels below and right of the letter, so the
- * `grade-ink` rows are the copy of the letter that overlaps the letter and what the letter touches;
- * its two-letter grade (SS) is drawn at 0.53 of its size in its own fonts, a hair under the least
- * squeeze the check allows.
+ * `grade-ink` rows are the copy of the letter that overlaps the letter and what the letter touches.
  *
  * `KNOWN`: in at least one combination of fonts (any role in any font). `OWN_KNOWN`: with the
  * fonts of the set's own theme, which the measurers with no fonts of the other look checks also see
@@ -54,8 +52,6 @@ export const KNOWN: readonly string[] = [
   'riso | extreme | same-row | grade-ink | caption-accent',
   'riso | extreme | same-row | grade-ink | caption-plain',
   'riso | extreme | same-row | grade-ink | grade',
-  'riso | extreme | squashed | grade | ',
-  'riso | extreme | squashed | grade-ink | ',
   'riso | extreme | squashed | title | ',
   'riso | extreme | stacked | grade-ink | caption-accent',
   'riso | extreme | stacked | grade-ink | caption-plain',
@@ -71,10 +67,7 @@ export const OWN_KNOWN: readonly string[] = [
   'block | extreme | squashed | title | ',
   'block | ordinary | squashed | title | ',
   'hairline | extreme | squashed | title | ',
-  'riso | extreme | same-row | grade-ink | acc',
   'riso | extreme | same-row | grade-ink | grade',
-  'riso | extreme | squashed | grade | ',
-  'riso | extreme | squashed | grade-ink | ',
   'riso | extreme | squashed | title | ',
   'riso | ordinary | same-row | grade-ink | grade',
 ];

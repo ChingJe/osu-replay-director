@@ -31,23 +31,4 @@ export const VARIETY_KNOWN: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: OVERPRINT,
   }),
-  ...allow('builtin:thumbnail', ['riso'], {
-    rule: 'same-row',
-    a: 'grade-ink',
-    b: 'acc',
-    measurers: ['font-widths'],
-    tiers: ['extreme'],
-    reason:
-      'The second ink of the grade, a few pixels right of it, reaches the accuracy beside it; the letter itself does not.',
-  }),
-  ...['grade', 'grade-ink'].flatMap((a) =>
-    allow('builtin:thumbnail', ['riso'], {
-      rule: 'squashed',
-      a,
-      measurers: ['font-widths'],
-      tiers: ['extreme'],
-      reason:
-        'The two letters of a perfect play (SS) are drawn at 0.53 of the size of one letter in Nunito, a hair under the least squeeze; the grade of one letter is not shrunk.',
-    }),
-  ),
 ];

@@ -45,33 +45,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: OVERPRINT,
   }),
-  ...allow('builtin:thumbnail', ['riso'], {
-    rule: 'same-row',
-    a: 'grade-ink',
-    b: 'acc',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'With the real fonts the second ink of the grade, a few pixels right of it, reaches the accuracy beside it; the letter itself does not.',
-  }),
-  ...['grade', 'grade-ink'].flatMap((a) =>
-    allow('builtin:thumbnail', ['riso'], {
-      rule: 'squashed',
-      a,
-      measurers: ['real-font'],
-      tiers: ['extreme'],
-      reason:
-        'The two letters of a perfect play (SS) are drawn at 0.53 of the size of one letter in Nunito, a hair under the least squeeze; the grade of one letter is not shrunk.',
-    }),
-  ),
-  ...allow('builtin:results', ['riso'], {
-    rule: 'squashed',
-    a: 'pp-fc',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
-  }),
   {
     pack: 'builtin:leaderboard.avatar',
     rule: 'squashed',

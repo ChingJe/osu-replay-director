@@ -22,6 +22,8 @@ const RIGHT_X = 1490;
 /** The right margin of the card, and the space between the pp label and the text after it. */
 const CARD_MARGIN = 1840;
 const PP_GAP = 22;
+/** The size of the texts after the pp label. */
+const TRAIL_SIZE = 30;
 /** The size of the pp label. */
 const PP_SIZE = 48;
 
@@ -94,7 +96,8 @@ export function rightColumn(context: PartContext): StyleNode {
   const ppLength = lengthOf('play.pp.text');
   const { digit, comma } = context.tokens.figures;
   const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
-  const fcRoom = `${num(CARD_MARGIN - RIGHT_X - PP_GAP)} - ${ppLabelWidth}`;
+  const trail = context.tokens.paper?.ppTrail ?? { size: TRAIL_SIZE, gap: PP_GAP };
+  const fcRoom = `${num(CARD_MARGIN - RIGHT_X - trail.gap)} - ${ppLabelWidth}`;
   return placed('right', { x: 0, y: 0 }, [
     placed(
       'score-block',
@@ -171,7 +174,7 @@ export function rightColumn(context: PartContext): StyleNode {
           y: 0,
           width: 0,
           height: 0,
-          layout: { direction: 'row', gap: PP_GAP },
+          layout: { direction: 'row', gap: trail.gap },
           children: [
             ppLabel(
               'pp-label',
@@ -186,7 +189,7 @@ export function rightColumn(context: PartContext): StyleNode {
               visible: 'play.failedAt == null and not play.auto and play.pp != null',
               text: "{play.fcPp != null and play.fcPp > play.pp ? 'FC ' + play.fcPp.text : 'FC'}",
               y: 10,
-              size: 30,
+              size: trail.size,
               weight: 700,
               colour: 'theme.muted',
               extra: { maxWidth: fcRoom, shrink: 'both' },
@@ -196,7 +199,7 @@ export function rightColumn(context: PartContext): StyleNode {
               visible: 'play.auto and play.pp != null',
               text: 'SS pp',
               y: 10,
-              size: 30,
+              size: trail.size,
               weight: 700,
               colour: 'theme.muted',
             }),
@@ -205,7 +208,7 @@ export function rightColumn(context: PartContext): StyleNode {
               visible: 'play.failedAt != null',
               text: 'at {play.failedAt.text}',
               y: 10,
-              size: 30,
+              size: trail.size,
               weight: 700,
               colour: 'theme.muted',
             }),

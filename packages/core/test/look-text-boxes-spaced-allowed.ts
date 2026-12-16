@@ -26,13 +26,6 @@ export const SPACED_EXCEPTIONS: readonly SpacedException[] = [
     reason: NEWSREADER_LABEL,
   },
   {
-    pack: 'builtin:keys.riso',
-    rule: 'outside-backing',
-    a: 'speed-2-value',
-    reason:
-      'Only with Newsreader on every role, at 0.5 em of letter spacing: the speed of the second key is set in the numbers font, which is wider in Newsreader than in the fonts the look was made for, and its digits reach past the paper chip they are printed on by a pixel or two. The built-in themes do not set Newsreader on the numbers role.',
-  },
-  {
     pack: 'builtin:leaderboard.avatar',
     rule: 'squashed',
     a: 'rank-follow',

@@ -174,6 +174,8 @@ export interface SkillTokens {
  * the largest of those.
  */
 export interface CardPaper {
+  /** The size of the texts after the pp label in the results card and the gap before them. */
+  readonly ppTrail: { readonly size: number; readonly gap: number };
   readonly secondInk: string;
   readonly onVideo: string;
   readonly onVideoMuted: string;
@@ -448,6 +450,7 @@ const RISO_CARD_TOKENS: CardTokens = {
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
   paper: {
+    ppTrail: { size: 26, gap: 14 },
     secondInk: '#2f5bea',
     onVideo: '#f1e9da',
     onVideoMuted: '#cdbfaa',

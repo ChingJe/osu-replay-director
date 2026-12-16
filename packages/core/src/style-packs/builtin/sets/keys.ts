@@ -264,7 +264,10 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
 export function keysSet(tokens: SetTokens): StylePackManifest {
   const { trail } = tokens.keys;
   return setManifest(tokens, 'keys', {
-    description: 'A row for each key: a trail of its presses, its speed and its count.',
+    description:
+      tokens.keys.shape.kind === 'paper'
+        ? 'A row for each key: a trail of its presses and its speed on paper, its count on a second plate.'
+        : 'A row for each key: a trail of its presses, its speed and its count.',
     ...boxAndPlace('keys'),
     params: [
       { key: 'trail', kind: 'boolean', label: 'Trail', default: true },

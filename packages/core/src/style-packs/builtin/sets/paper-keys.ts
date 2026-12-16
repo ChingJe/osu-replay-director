@@ -102,6 +102,8 @@ export function paperRow(
             text: tokens.units.bpm,
             y: speed.unitY,
             colour: secondInk,
+            maxWidth: speed.unitRoom,
+            shrink: 'both',
           }),
         ],
       },

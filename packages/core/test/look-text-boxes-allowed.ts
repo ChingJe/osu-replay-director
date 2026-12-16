@@ -46,15 +46,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: OVERPRINT,
   }),
-  ...allow('builtin:thumbnail', ['riso'], {
-    rule: 'same-row',
-    a: 'grade-ink',
-    b: 'acc',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'With the wide letters the second ink of the grade, a few pixels right of it, reaches the accuracy beside it; the letter itself does not.',
-  }),
   ...['avatar', 'card'].map((look): Allowed => ({
     pack: `builtin:leaderboard.${look}`,
     rule: 'squashed',
@@ -141,7 +132,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'A ten-digit score leaves the card on the right.',
   }),
-  ...allow('builtin:results', ['block', 'riso'], {
+  ...allow('builtin:results', ['block'], {
     rule: 'squashed',
     a: 'pp-fc',
     measurers: ['pessimistic'],

@@ -84,7 +84,16 @@ export const RISO_TOKENS: SetTokens = {
       natural: 280,
       plate: { y: 2, height: 42 },
       trail: { inset: 8, y: 11, height: 24 },
-      speed: { width: 84, size: 15, unitSize: 10, gap: 4, y: 23, unitY: 2, inset: 12 },
+      speed: {
+        width: 84,
+        size: 15,
+        unitSize: 10,
+        gap: 4,
+        y: 23,
+        unitY: 2,
+        unitRoom: 32,
+        inset: 12,
+      },
       key: {
         width: 90,
         gap: 6,

@@ -442,7 +442,7 @@ function grade(look: SetLook): StyleNode[] {
         shadow: look.shadow,
         // A grade of two letters is shrunk to the column left of the accuracy, never under it.
         extra: {
-          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${GRADE_COLUMN_PAIR})`,
+          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${look.grade.pairWidth ?? GRADE_COLUMN_PAIR})`,
           shrink: 'both',
         },
       }),

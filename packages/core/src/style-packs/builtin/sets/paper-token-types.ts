@@ -85,6 +85,8 @@ export interface KeysPaper {
     readonly gap: number;
     readonly y: number;
     readonly unitY: number;
+    /** The width the unit may take before it is drawn smaller, so that the number is not pushed into the trail. */
+    readonly unitRoom: number;
     /** How far the speed's right end is from the speed plate's end, less the second ink. */
     readonly inset: number;
   };
