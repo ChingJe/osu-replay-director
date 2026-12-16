@@ -435,6 +435,39 @@ const RISO_CARD_PAPER: CardPaper = {
     panel: { off: 8 },
     stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
+  results: {
+    stars: { off: 4 },
+    meters: { off: 3 },
+    avatar: { frame: 8, off: 6 },
+    tag: { side: 10, height: 30, off: 3 },
+    chart: {
+      off: 4,
+      scores: { x: 70, y: 320, width: 344, height: 202, titleY: 332, keyY: 330, chartY: 358 },
+      graph: {
+        x: 70,
+        y: 366,
+        width: 700,
+        height: 'play.failedAt != null ? 356 : 316',
+        titleY: 380,
+        keyY: 378,
+        chartY: 'play.failedAt != null ? 446 : 406',
+      },
+      title: { size: 12, weight: 800 },
+      key: {
+        gap: 10,
+        swatch: { width: 10, height: 8, y: 6 },
+        name: { size: 11, weight: 800, y: 3 },
+      },
+    },
+    list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
+    row: { off: 3 },
+    rowMods: { gap: 8, padding: [3, 0], height: 20 },
+    counts: { off: 4, namePadding: 5 },
+    grade: { off: 10 },
+    chips: { off: 3 },
+    scoreTag: { off: 3 },
+    ppLabel: { off: 4 },
+  },
 };
 
 /**

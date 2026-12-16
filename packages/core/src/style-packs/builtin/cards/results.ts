@@ -8,17 +8,20 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { CLEAR } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
-import { onPaperIfAsked } from './paper-print.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
+  captionTag,
   cardText,
+  chartPlate,
   facts,
   legend,
   linesHeight,
   mapperRow,
+  onPlate,
   placed,
   plainStars,
   strainChart,
@@ -162,9 +165,45 @@ function title(context: PartContext): StyleNode {
   );
 }
 
+/** The star rating on a plate in its colour; a look on paper draws the second ink's copy of the plate first. */
+function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
+  const { paper } = tokens;
+  const plate = cardText(context, {
+    id: 'stars-plate',
+    text: '★ {beatmap.stars.text}',
+    x: 1150 - 16,
+    y: 62,
+    align: 'right',
+    size: 38,
+    weight: 900,
+    colour: 'beatmap.stars.textColour',
+    font: 'numbers',
+    flat: true,
+    extra: {
+      plate: {
+        fill: 'beatmap.stars.colour',
+        radius: cornerRadius(tokens, 8),
+        padding: [16, 2],
+      },
+    },
+  });
+  if (paper === undefined) return [plate];
+  return [
+    {
+      ...plate,
+      id: 'stars-ink',
+      colour: CLEAR,
+      plate: { ...(plate.plate as StyleNode), fill: paper.secondInk },
+      translate: [paper.results.stars.off, paper.results.stars.off],
+    },
+    plate,
+  ];
+}
+
 /** The stars on their plate, and the four small bars of the difficulty, at the top right. */
 function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
+  const { paper } = tokens;
   // The bars are listed CS, AR, OD, HP here.
   const order = ['cs', 'ar', 'od', 'hp'] as const;
   const bars = order.flatMap((field, at) => {
@@ -197,6 +236,22 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
           }),
         ],
       } satisfies StyleNode,
+      // On paper the meter's track is a plate of paper with the second ink beside it.
+      ...(paper === undefined
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: `diff-${field}-ink`,
+              x,
+              y: 92,
+              width: 146,
+              height: 10,
+              radius: 5,
+              fill: paper.secondInk,
+              translate: [paper.results.meters.off, paper.results.meters.off],
+            } satisfies StyleNode,
+          ]),
       {
         type: 'rect',
         id: `diff-${field}-track`,
@@ -204,8 +259,8 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: 146,
         height: 10,
-        radius: 5,
-        fill: `alpha(${bar.colour}, 0.22)`,
+        radius: paper === undefined ? 5 : 0,
+        fill: paper === undefined ? `alpha(${bar.colour}, 0.22)` : 'theme.surfaceSolid',
       } satisfies StyleNode,
       {
         type: 'rect',
@@ -214,7 +269,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         y: 92,
         width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
         height: 10,
-        radius: 5,
+        radius: paper === undefined ? 5 : 0,
         fill: bar.colour,
       } satisfies StyleNode,
     ];
@@ -223,33 +278,17 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
     'difficulty',
     { x: 0, y: 0 },
     [
-      tokens.label.kind === 'outline'
-        ? plainStars(context, {
-            id: 'rating',
-            right: 1134,
-            y: 62,
-            size: 38,
-            counting: '★ {beatmap.stars.text}',
-          })
-        : cardText(context, {
-            id: 'stars-plate',
-            text: '★ {beatmap.stars.text}',
-            x: 1150 - 16,
-            y: 62,
-            align: 'right',
-            size: 38,
-            weight: 900,
-            colour: 'beatmap.stars.textColour',
-            font: 'numbers',
-            flat: true,
-            extra: {
-              plate: {
-                fill: 'beatmap.stars.colour',
-                radius: cornerRadius(tokens, 8),
-                padding: [16, 2],
-              },
-            },
-          }),
+      ...(tokens.label.kind === 'outline'
+        ? [
+            plainStars(context, {
+              id: 'rating',
+              right: 1134,
+              y: 62,
+              size: 38,
+              counting: '★ {beatmap.stars.text}',
+            }),
+          ]
+        : starsPlate(context, tokens)),
       ...bars,
     ],
     { motion: motions.from(0, -24, { delay: 0, duration: 520 }) },
@@ -302,7 +341,14 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       placed(
         'player-picture',
         { x: 80, y: 0, width: 84, height: 84 },
-        avatar(context, 'result-avatar', 84),
+        avatar(
+          context,
+          'result-avatar',
+          84,
+          tokens.paper === undefined
+            ? undefined
+            : { ...tokens.paper.results.avatar, ink: tokens.paper.secondInk },
+        ),
         {
           visible: `not (${AUTO_CURSOR})`,
         },
@@ -355,11 +401,43 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
   );
 }
 
+/**
+ * The title of the difficulty chart: a muted caption, or on the plate of paper the chart stands on
+ * a smaller one in the text colour.
+ */
+function chartTitle(
+  context: PartContext,
+  spec: {
+    readonly id: string;
+    readonly text: string;
+    readonly y: number;
+    readonly visible?: string;
+  },
+): StyleNode {
+  const printed = context.tokens.paper?.results.chart.title;
+  return cardText(context, {
+    id: spec.id,
+    ...(spec.visible === undefined ? {} : { visible: spec.visible }),
+    text: spec.text,
+    x: 80,
+    y: spec.y,
+    size: printed?.size ?? 20,
+    weight: printed?.weight ?? 700,
+    colour: printed === undefined ? 'theme.muted' : 'theme.text',
+    flat: true,
+    caption: true,
+    ...(printed === undefined ? {} : { fitsSpacing: true }),
+  });
+}
+
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
 function leftWithScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const caption = (id: string, text: string, y: number, fit?: number): StyleNode =>
-    cardText(context, {
+  const plated = onPlate(context);
+  const { paper } = context.tokens;
+  const plate = paper?.results.chart.scores;
+  const caption = (id: string, text: string, y: number, fit?: number): StyleNode[] =>
+    captionTag(context, {
       id,
       text,
       x: 80,
@@ -380,11 +458,16 @@ function leftWithScores(context: PartContext): StyleNode {
         'left-difficulty',
         { x: 0, y: 0 },
         [
-          caption('difficulty-title', 'Difficulty', 330),
+          ...(plate === undefined ? [] : chartPlate(context, plate, 'legend')),
+          chartTitle(plated, {
+            id: 'difficulty-title',
+            text: 'Difficulty',
+            y: plate?.titleY ?? 330,
+          }),
           placed(
             'difficulty-chart',
-            { x: 80, y: 372 },
-            strainChart(context, {
+            { x: 80, y: plate?.chartY ?? 372 },
+            strainChart(plated, {
               id: 'skills',
               width: 320,
               height: 150,
@@ -393,8 +476,8 @@ function leftWithScores(context: PartContext): StyleNode {
               axis: false,
             }),
           ),
-          placed('difficulty-legend', { x: 80, y: 536 }, [
-            legend(context, { id: 'legend', width: 320 }),
+          placed('difficulty-legend', { x: 80, y: plate?.keyY ?? 536 }, [
+            legend(plated, { id: 'legend', width: 320 }),
           ]),
         ],
         { visible: tests.use(HAS_STRAIN), motion: fade },
@@ -404,7 +487,7 @@ function leftWithScores(context: PartContext): StyleNode {
         { x: 0, y: 0 },
         [
           // A place among the scores of some mods only says so: it is not a place on the map.
-          caption(
+          ...caption(
             'rank-title',
             "{'This map' + (online.leaderboardFilter != null ? ' · ' + online.leaderboardFilter : '')}",
             600,
@@ -437,8 +520,10 @@ function leftWithScores(context: PartContext): StyleNode {
  * the rows below it move down a row, the one pushed out of the eighth place fades, this one
  * slides in lit.
  */
-function bestScores(context: PartContext): StyleNode {
+function bestScores(video: PartContext): StyleNode {
+  const context = onPlate(video);
   const { motions, tests } = context;
+  const { paper } = context.tokens;
   const first = 'online.topPlays.first';
   // Auto has no place among the scores, so for it this play never slides in: the progress is 0.
   const inserted = `(play.auto ? 0 : ${motions.progress(INSERT, 'in-out-cubic')})`;
@@ -473,14 +558,21 @@ function bestScores(context: PartContext): StyleNode {
       height: LIST.rowHeight,
       opacity: `item.live ? ${inserted} : ${entered} * ${pushedOut}`,
       translate: [`item.live ? (1 - ${inserted}) * 70 : (1 - ${entered}) * (-40)`, 0],
-      children: [topPlayRow(context, { id: rowId, width: LIST.width, height: LIST.rowHeight })],
+      children: [
+        topPlayRow(context, {
+          id: rowId,
+          width: LIST.width,
+          height: LIST.rowHeight,
+          live: rowId === 'lit',
+        }),
+      ],
     },
   });
   return placed(
     'best-scores',
     { x: LIST.x, y: LIST.y },
     [
-      cardText(context, {
+      ...captionTag(context, {
         id: 'best-title',
         text: 'Top plays',
         size: 20,
@@ -505,6 +597,29 @@ function bestScores(context: PartContext): StyleNode {
         visible: 'not play.auto',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
+      // On paper the list stands on a plate of paper with the second ink beside it.
+      ...(paper === undefined
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: 'best-ink',
+              x: paper.results.list.x + paper.results.list.off,
+              y: paper.results.list.y + paper.results.list.off,
+              width: paper.results.list.width,
+              height: paper.results.list.height,
+              fill: paper.secondInk,
+            } satisfies StyleNode,
+            {
+              type: 'rect',
+              id: 'best-paper',
+              x: paper.results.list.x,
+              y: paper.results.list.y,
+              width: paper.results.list.width,
+              height: paper.results.list.height,
+              fill: 'theme.surfaceSolid',
+            } satisfies StyleNode,
+          ]),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
       // it), and this play, which is the last of the list.
       rowsOf(
@@ -527,8 +642,11 @@ function bestScores(context: PartContext): StyleNode {
 }
 
 /** The left column of the other layout: the difficulty (where a failed play stopped) and a row of figures. */
-function leftWithGraph(context: PartContext): StyleNode {
-  const { motions, tests } = context;
+function leftWithGraph(video: PartContext): StyleNode {
+  const { motions, tests } = video;
+  const context = video;
+  const plated = onPlate(video);
+  const plate = video.tokens.paper?.results.chart.graph;
   const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
   const figures: Fact[] = [
     {
@@ -594,19 +712,14 @@ function leftWithGraph(context: PartContext): StyleNode {
         'graph-difficulty',
         { x: 0, y: 0 },
         [
-          cardText(context, {
+          ...(plate === undefined ? [] : chartPlate(context, plate, 'graph-key')),
+          chartTitle(plated, {
             id: 'graph-title',
             visible: 'play.failedAt == null',
             text: 'Difficulty',
-            x: 80,
-            y: 380,
-            size: 20,
-            weight: 700,
-            colour: 'theme.muted',
-            flat: true,
-            caption: true,
+            y: plate?.titleY ?? 380,
           }),
-          cardText(context, {
+          cardText(plated, {
             id: 'failed-title',
             visible: 'play.failedAt != null',
             text: 'Failed at {play.failedAt.text}',
@@ -617,7 +730,7 @@ function leftWithGraph(context: PartContext): StyleNode {
             colour: DANGER,
             font: 'display',
           }),
-          cardText(context, {
+          cardText(plated, {
             id: 'failed-share',
             visible: 'play.failedAt != null',
             text: '{play.failedFraction.text} of the map',
@@ -630,14 +743,14 @@ function leftWithGraph(context: PartContext): StyleNode {
           }),
           placed(
             'graph-legend',
-            { x: 440, y: 384 },
-            [legend(context, { id: 'graph-key', width: 320 })],
+            { x: 440, y: plate?.keyY ?? 384 },
+            [legend(plated, { id: 'graph-key', width: 320 })],
             { visible: 'play.failedAt == null' },
           ),
           placed(
             'graph-chart',
-            { x: 80, y: 446 },
-            strainChart(context, {
+            { x: 80, y: plate?.chartY ?? 446 },
+            strainChart(plated, {
               id: 'graph',
               width: 680,
               height: 230,
@@ -710,8 +823,10 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 7000,
     centred: false,
-    nodes: (context) =>
-      onPaperIfAsked(tokens, 'results', [
+    nodes: (base) => {
+      // A look on paper writes the texts that stand on the picture in its inks for text on video.
+      const context = { ...base, onVideo: true };
+      return [
         title(context),
         difficulty(context, tokens),
         playerRow(context, tokens),
@@ -720,6 +835,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
         leftWithGraph(context),
         ...gradeBlock(context),
         rightColumn(context),
-      ]),
+      ];
+    },
   });
 }

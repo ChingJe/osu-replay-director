@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { CLEAR } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
@@ -201,6 +202,36 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   }
   if (picture !== null) node.shadow = { ...picture.shadow };
   return node;
+}
+
+/**
+ * A caption that is a tag in a look on paper: the text on a plate of the accent, `side` px of
+ * plate either side of it and `height` high, with the second ink's copy of the plate slipped
+ * beside it and drawn first. Other looks draw the caption as `spec` says.
+ */
+export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
+  const { paper } = context.tokens;
+  if (paper === undefined) return [cardText(context, spec)];
+  const { side, height, off } = paper.results.tag;
+  const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
+  const text = cardText(onPlate(context), {
+    ...spec,
+    x: ((spec.x as number | undefined) ?? 0) + side,
+    y: ((spec.y as number | undefined) ?? 0) + height / 2,
+    valign: 'middle',
+    colour: 'theme.text',
+    extra: { ...spec.extra, textEdge: 'cap', plate },
+  });
+  return [
+    {
+      ...text,
+      id: `${spec.id}-ink`,
+      colour: CLEAR,
+      plate: { ...plate, fill: paper.secondInk },
+      translate: [off, off],
+    },
+    text,
+  ];
 }
 
 /**

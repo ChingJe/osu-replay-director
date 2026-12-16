@@ -40,6 +40,69 @@ export interface BeatmapCardPaper {
   readonly stars: { readonly fill: string; readonly ink: string };
 }
 
+/**
+ * The plate of paper the difficulty chart stands on: the plate (`x`, `y`, `width`, `height`: px
+ * of the card, the height may be an expression), where the title, the key of the skills and the
+ * chart stand on it, and the second ink `off` px beside the plate.
+ */
+export interface ChartPlate {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number | string;
+  readonly titleY: number;
+  readonly keyY: number;
+  readonly chartY: number | string;
+}
+
+/** The results card: the plates the left column, the grade and the counts are printed on. */
+export interface ResultsCardPaper {
+  /** The second ink's copy of the star rating's plate, `off` px right and down of it. */
+  readonly stars: { readonly off: number };
+  /** The second ink's copy of the track of each difficulty meter. */
+  readonly meters: { readonly off: number };
+  readonly avatar: { readonly frame: number; readonly off: number };
+  /** The caption tags: `side` px of plate either side of the text, `height` high, the second ink `off` px beside them. */
+  readonly tag: { readonly side: number; readonly height: number; readonly off: number };
+  /** The difficulty chart's plate in the layout with the best scores and in the other one; `off` is the second ink's. */
+  readonly chart: {
+    readonly off: number;
+    readonly scores: ChartPlate;
+    readonly graph: ChartPlate;
+    /** The title's size and weight, and the key's gap, swatch and names. */
+    readonly title: { readonly size: number; readonly weight: number };
+    readonly key: {
+      readonly gap: number;
+      readonly swatch: { readonly width: number; readonly height: number; readonly y: number };
+      readonly name: { readonly size: number; readonly weight: number; readonly y: number };
+    };
+  };
+  /** The plate under the list of best scores: its left and top edges, its size and the second ink's offset. */
+  readonly list: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly off: number;
+  };
+  /** The play's own row: the second ink's offset from its plate. */
+  readonly row: { readonly off: number };
+  /** The mods of a row: the gap between them and the plate each is written on. */
+  readonly rowMods: {
+    readonly gap: number;
+    readonly padding: readonly [number, number];
+    readonly height: number;
+  };
+  /** The four counts: the second ink's offset and the room round the name on its plate. */
+  readonly counts: { readonly off: number; readonly namePadding: number };
+  /** The grade's frame: the second ink's offset, for the frame and for the letter. */
+  readonly grade: { readonly off: number };
+  /** The chips of the mods, the "Score" tag and the pp label: the second ink's offset. */
+  readonly chips: { readonly off: number };
+  readonly scoreTag: { readonly off: number };
+  readonly ppLabel: { readonly off: number };
+}
+
 /** What a card look on paper adds to its plain tokens. */
 export interface CardPaper {
   /** The size of the texts after the pp label in the results card and the gap before them. */
@@ -56,4 +119,5 @@ export interface CardPaper {
   readonly columns: { readonly off: number };
   readonly player: PlayerCardPaper;
   readonly beatmap: BeatmapCardPaper;
+  readonly results: ResultsCardPaper;
 }

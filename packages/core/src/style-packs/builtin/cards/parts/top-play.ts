@@ -15,6 +15,8 @@ export interface TopPlayRowSpec {
   readonly id: string;
   readonly width: number;
   readonly height: number;
+  /** The row is the one of this play (a look on paper gives only this row a plate). */
+  readonly live?: boolean;
 }
 
 const GRADE_WIDTH = 34;
@@ -65,6 +67,7 @@ function modBox(
   icons = false,
   onPlate = false,
 ): StyleNode {
+  const paper = context.tokens.paper?.results.rowMods;
   const text = (extra?: string): StyleNode =>
     cardText(context, {
       id: `${id}-mod-${name}${icons ? '-icons' : ''}`,
@@ -72,9 +75,22 @@ function modBox(
       valign: 'top',
       size: 17,
       weight: 900,
-      colour,
+      colour: paper === undefined ? colour : 'theme.text',
       flat: true,
       ...(extra === undefined ? {} : { visible: extra }),
+      // On paper each mod is written on a plate in the colour of its kind.
+      ...(paper === undefined
+        ? {}
+        : {
+            extra: {
+              plate: {
+                fill: modColour('item.acronym'),
+                radius: 0,
+                padding: paper.padding,
+                height: paper.height,
+              },
+            },
+          }),
     });
   // The icon box is for a row with an icon among at most as many mods as it has room for; a row
   // with more mods (or none with an icon) keeps the plain box, which draws every mod.
@@ -93,7 +109,7 @@ function modBox(
         id: `${id}-mods-${name}${icons ? '-icons' : ''}`,
         each: 'slice(online.topPlays.mods, item.modStart, item.modEnd)',
         max: icons ? (onPlate ? MOD_ICONS_ON_PLATE : MOD_ICONS_OFF_PLATE) : 8,
-        layout: { direction: 'row', gap: 4 },
+        layout: { direction: 'row', gap: paper?.gap ?? 4 },
         x: 0,
         y: 0,
         width: 0,
@@ -150,17 +166,34 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
           fill: ACCENT,
         },
       ];
-    case 'block':
-      return [
-        {
-          type: 'rect',
-          id: `${id}-plate`,
-          x: -6,
-          width: width + 12,
-          height: height - 6,
-          fill: 'item.live ? theme.text : theme.surfaceSolid',
-        },
-      ];
+    case 'block': {
+      const { paper } = context.tokens;
+      const plate = {
+        type: 'rect',
+        id: `${id}-plate`,
+        x: -6,
+        width: width + 12,
+        height: height - 6,
+      } satisfies StyleNode;
+      if (paper === undefined) {
+        return [{ ...plate, fill: 'item.live ? theme.text : theme.surfaceSolid' }];
+      }
+      // On paper only the row of this play has a plate, in the accent with the second ink beside it.
+      return spec.live !== true
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: `${id}-ink`,
+              x: plate.x + paper.results.row.off,
+              y: paper.results.row.off,
+              width: plate.width,
+              height: plate.height,
+              fill: paper.secondInk,
+            },
+            { ...plate, fill: 'theme.accent' },
+          ];
+    }
     case 'dash':
       return [
         {
@@ -198,6 +231,7 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
 export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNode {
   const { tokens } = context;
   const style = tokens.topPlay;
+  const { paper } = tokens;
   const { id, width, height } = spec;
   const thumbX = GRADE_WIDTH + 6;
   const textX = thumbX + THUMB.width + 12;
@@ -207,13 +241,18 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   // What the lit row's text is written in, and whether the row is a plate it is written on.
   const live = {
     tint: 'theme.text',
-    block: 'theme.surfaceSolid',
+    block: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
     dash: ACCENT,
     slanted: inkOn(ACCENT),
   }[style.kind];
   const onPlate = style.kind === 'block' || style.kind === 'slanted';
   const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
   const background = rowBackground(context, spec);
+  const gradeColour = !onPlate
+    ? 'item.grade.colour'
+    : paper === undefined || style.kind !== 'block'
+      ? text('item.grade.colour')
+      : `item.live ? ${live} : ${paper.secondInk}`;
   return {
     type: 'group',
     id,
@@ -229,7 +268,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
         valign: 'middle',
         size: 26,
         weight: 900,
-        colour: onPlate ? text('item.grade.colour') : 'item.grade.colour',
+        colour: gradeColour,
         font: 'display',
         flat: true,
       }),

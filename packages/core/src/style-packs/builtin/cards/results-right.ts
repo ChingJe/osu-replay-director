@@ -13,6 +13,7 @@ import {
   label,
   labelSide,
   modChips,
+  onPlate,
   placed,
 } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
@@ -28,7 +29,8 @@ const TRAIL_SIZE = 30;
 const PP_SIZE = 48;
 
 /** The grade in its frame, and the mods on the lower edge of it. */
-export function gradeBlock(context: PartContext): StyleNode[] {
+export function gradeBlock(video: PartContext): StyleNode[] {
+  const context = onPlate(video);
   const { motions } = context;
   const radius = 286;
   return [
@@ -57,7 +59,10 @@ export function gradeBlock(context: PartContext): StyleNode[] {
 }
 
 /** The right column: the score, the combo, the pp, the accuracy and the judgements. */
-export function rightColumn(context: PartContext): StyleNode {
+export function rightColumn(video: PartContext): StyleNode {
+  const context = video;
+  const plated = onPlate(video);
+  const { paper } = context.tokens;
   const { motions } = context;
   const count = (expression: string, delay: number): string =>
     motions.count(expression, { delay, duration: 1200 });
@@ -70,7 +75,7 @@ export function rightColumn(context: PartContext): StyleNode {
     visible: string,
     sizer?: string,
   ): StyleNode => ({
-    ...label(context, {
+    ...label(plated, {
       id,
       value,
       size: PP_SIZE,
@@ -81,6 +86,9 @@ export function rightColumn(context: PartContext): StyleNode {
       height: 1.32,
       big: true,
       ...(sizer === undefined ? {} : { sizer }),
+      ...(paper === undefined || id !== 'pp-label'
+        ? {}
+        : { printedInk: { fill: paper.secondInk, off: paper.results.ppLabel.off } }),
     }),
     visible,
   });
@@ -103,15 +111,18 @@ export function rightColumn(context: PartContext): StyleNode {
       'score-block',
       { x: RIGHT_X, y: 312 },
       [
-        label(context, {
+        label(plated, {
           id: 'score-tag',
           value: "'Score'",
           size: 22,
           weight: 800,
-          fill: 'theme.text',
-          ink: 'theme.surfaceSolid',
+          fill: paper === undefined ? 'theme.text' : 'theme.accent',
+          ink: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
           caption: true,
           scoreTag: true,
+          ...(paper === undefined
+            ? {}
+            : { printedInk: { fill: paper.secondInk, off: paper.results.scoreTag.off } }),
         }),
         cardText(context, {
           id: 'score',
@@ -233,7 +244,7 @@ export function rightColumn(context: PartContext): StyleNode {
       { motion: enter(720) },
     ),
     placed('counts-at', { x: RIGHT_X, y: 708 }, [
-      judgementCells(context, {
+      judgementCells(plated, {
         id: 'counts',
         width: 400,
         height: 84,
