@@ -45,7 +45,7 @@ import {
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
-  builtinLookNames,
+  builtinLookNamesForText,
 } from '@ord/core';
 
 /** Exit codes. */
@@ -114,11 +114,31 @@ export type StyleCommand =
       json: boolean;
     };
 
+/** The widest a line of the look names in the help text is. */
+const HELP_NAMES_WIDTH = 96;
+
+/** The start of the help text of `--style-new`, with the names of the looks broken into lines. */
+function lookLines(): string {
+  const lines: string[] = [];
+  let line = '      writes a folder to start from: a built-in look (';
+  const names = builtinLookNamesForText();
+  for (const [index, name] of names.entries()) {
+    const word = index < names.length - 1 ? `${name},` : name;
+    const joined = line.endsWith('(') || line.endsWith(' ') ? line + word : `${line} ${word}`;
+    if (joined.length > HELP_NAMES_WIDTH && !line.endsWith('(')) {
+      lines.push(line);
+      line = `      ${word}`;
+    } else line = joined;
+  }
+  return [...lines, line].join('\n');
+}
+
+const LOOK_LINES = lookLines();
+
 /** The part of `--help` about folders of styles. */
 const STYLE_USAGE = `Styles in a folder (they work while the application is open):
   osu-replay-director --style-new <folder> --from <look|style> [--json]
-      writes a folder to start from: a built-in look (${builtinLookNames().join(', ')})
-      or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/
+${LOOK_LINES}) or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/
   osu-replay-director --style-check <folder|.ordstyle|.ordlayout> [--json]
       checks it as installing would and lists every problem with its file; exit 0 when it is
       sound, 1 when it has problems

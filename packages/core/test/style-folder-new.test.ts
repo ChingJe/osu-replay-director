@@ -16,7 +16,10 @@ import { LOOK_ELEMENT_TYPES } from '../src/style-folders/names.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import { layoutWarnings } from '../src/style-folders/layout-check.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { builtinLookNames } from '../src/layout-presets/builtin-layout-presets.ts';
+import {
+  builtinLookNames,
+  builtinLookNamesForText,
+} from '../src/layout-presets/builtin-layout-presets.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 import { VALUES_TEXT } from '../src/style-folders/values-text.ts';
@@ -63,6 +66,16 @@ describe('the folder a new look starts from', () => {
       const checked = validateStylePack(json, ['style.json'], { maxErrors: 1000 });
       expect(checked.ok ? [] : checked.errors, manifest.id).toEqual([]);
     }
+  });
+
+  it('lists the looks in the text of the guide and the help as it always has', () => {
+    const names = 'arc, block, hairline, arcade, stable-plus, showcase, no-hud';
+    expect(builtinLookNamesForText().join(', ')).toBe(names);
+    const list = names
+      .split(', ')
+      .map((name) => `\`${name}\``)
+      .join(', ');
+    expect(guideText('look')).toContain(`from a built-in look (${list})`);
   });
 
   it('says what is wrong with a start that does not exist', () => {

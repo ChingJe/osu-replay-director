@@ -108,8 +108,8 @@ export function partsWithThemes(parts: Readonly<Record<string, unknown>>): Recor
 /**
  * `project` (a version 1 project that has its themes in the clips, see `projectWithThemes`) with
  * its thumbnail's theme written with the values the thumbnail's style drew with, so that the
- * thumbnails of the `LEGACY_THUMBNAIL_LOOKS`, which read their text, plate colours and fonts from the theme, look as
- * they did (`thumbnail/set-values.ts`).
+ * thumbnails of the `LEGACY_THUMBNAIL_LOOKS`, which read their text, plate colours and fonts from
+ * the theme, look as they did (`thumbnail/set-values.ts`).
  */
 export function projectWithThumbnailValues(
   project: Readonly<Record<string, unknown>>,

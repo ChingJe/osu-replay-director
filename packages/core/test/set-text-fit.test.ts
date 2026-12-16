@@ -13,6 +13,7 @@ import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import { MODS_TEXT_FLOOR } from '../src/style-packs/builtin/leaderboard-shared.ts';
+import type { LookId } from '../src/theme/looks.ts';
 
 describe('the keys', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -285,7 +286,7 @@ describe('the total score of a leaderboard row', () => {
  * The least room, in px, a name has in each set before its pp: the Arcade's names are not
  * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
  */
-const ROOM = { arc: 112, block: 96, hairline: 120, arcade: 140 } as const;
+const ROOM: Record<LookId, number> = { arc: 112, block: 96, hairline: 120, arcade: 140 };
 
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -302,7 +303,7 @@ describe('the names of a leaderboard row', () => {
     it(`give a name of fifteen letters its room, clear of the pp, in the ${tokens.id} set`, () => {
       // Measured with wide letters the name fills its room, whatever its letters: the room before
       // the pp.
-      const room = ROOM[tokens.id as keyof typeof ROOM];
+      const room = ROOM[tokens.id];
       const frame = leaderboardRow(
         tokens,
         { name: 'WWWWWWWWWWWWWWW' },

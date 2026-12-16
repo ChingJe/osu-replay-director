@@ -11,6 +11,7 @@
 // The studio is opened once per test file. Each case changes the style, the options and the marks
 // of the open studio, with the edits the user's own controls make (and the playhead's keys), as
 // opening it again for every case would take most of the file's time.
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { createHash } from 'node:crypto';
 import { BUILTIN_STYLES, defaultOptions, type OptionValue } from '@ord/core';
 import { elementClipsOf, lookKey } from '@ord/core/edit';
@@ -45,16 +46,7 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 
 /** The styles that follow the play, by the name of their id (`builtin:leaderboard.<name>`). */
-const STYLES = [
-  'arc',
-  'block',
-  'hairline',
-  'arcade',
-  'classic',
-  'avatar',
-  'compact',
-  'card',
-] as const;
+const STYLES = [...LOOK_IDS, 'classic', 'avatar', 'compact', 'card'] as const;
 type StyleName = (typeof STYLES)[number];
 
 /** A hundred made-up players, best first: from 1500 pp down by 10 pp a place (the play passes two a swing). */

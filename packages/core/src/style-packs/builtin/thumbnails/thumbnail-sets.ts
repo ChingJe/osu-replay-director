@@ -1,10 +1,9 @@
 /**
- * The thumbnail styles of the looks (`LOOK_IDS`): one layout and
- * a thumbnail look for each. The picture runs in two halves, a result in the upper left corner, the star
- * rating and the pp across the top, a rule with the combo, the difficulty and the BPM on it, the
- * title, a big grade, the accuracy and the place, the player's picture, name and mods, and a
- * caption at the foot whose words in `{…}` are in the accent. What a set changes is in
- * `thumbnail-set-looks.ts`.
+ * The thumbnail styles of the looks (`LOOK_IDS`): one layout and a thumbnail look for each. The
+ * picture runs in two halves, a result in the upper left corner, the star rating and the pp
+ * across the top, a rule with the combo, the difficulty and the BPM on it, the title, a big
+ * grade, the accuracy and the place, the player's picture, name and mods, and a caption at the
+ * foot whose words in `{…}` are in the accent. What a set changes is in `thumbnail-set-looks.ts`.
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';

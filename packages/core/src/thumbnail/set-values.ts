@@ -1,8 +1,7 @@
 /**
- * What a thumbnail of one of the `LEGACY_THUMBNAIL_LOOKS` was drawn
- * with before those styles read the thumbnail's theme for their text and plate colours and their
- * fonts: each set drew with the values of its own built-in theme, and only the accent followed
- * the thumbnail's theme. A thumbnail that an earlier version stored carries a theme that these
+ * What a thumbnail of one of the `LEGACY_THUMBNAIL_LOOKS` was drawn with before those styles read
+ * the thumbnail's theme for their text and plate colours and their fonts: each set drew with the
+ * values of its own built-in theme, and only the accent followed the thumbnail's theme. A thumbnail that an earlier version stored carries a theme that these
  * values were never taken from, so reading it as it is would draw it in other fonts and colours.
  * This writes them into the theme, once, as the file is read, so that the thumbnail looks as it
  * did and, from then on, is drawn from its theme alone (the format notes call it the upgrade's

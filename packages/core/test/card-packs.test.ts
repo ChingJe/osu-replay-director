@@ -41,7 +41,7 @@ const look = (manifest: StylePackManifest): LookId =>
  * The px between the right edge of a cell's counts and the edge of the cell that its figures may
  * not pass, by look (the room each look's cell leaves for its counts).
  */
-const ROOM_INSET = { arc: 26, block: 18, hairline: 22, arcade: 24 } as const;
+const ROOM_INSET: Record<LookId, number> = { arc: 26, block: 18, hairline: 22, arcade: 24 };
 
 const themeOf = (manifest: StylePackManifest) =>
   CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;

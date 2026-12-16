@@ -10,7 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { builtinLookNames } from '../layout-presets/builtin-layout-presets.ts';
+import { builtinLookNamesForText } from '../layout-presets/builtin-layout-presets.ts';
 import { STYLE_PACK_LIMIT_INFO } from '../styles/style-pack-limits.ts';
 import { validateStylePack } from '../style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
@@ -475,7 +475,7 @@ export function guideText(kind: GuideKind): string {
     '',
     '## The loop: change, check, draw, pack',
     '',
-    `To begin a new folder (this one was made by it): ${code(`${GUIDE_COMMAND} --style-new <new folder> --from <look or style>`)}. It starts from a built-in look (${builtinLookNames().map(code).join(', ')}) or from one built-in style (such as ${code('builtin:combo.arc')}), which is the nearest thing to an empty folder there is: delete what you do not want and change the rest.`,
+    `To begin a new folder (this one was made by it): ${code(`${GUIDE_COMMAND} --style-new <new folder> --from <look or style>`)}. It starts from a built-in look (${builtinLookNamesForText().map(code).join(', ')}) or from one built-in style (such as ${code('builtin:combo.arc')}), which is the nearest thing to an empty folder there is: delete what you do not want and change the rest.`,
     '',
     kind === 'look'
       ? `1. Change the files. A look made from a built-in look is named after it with ${code('(copy)')} and has no description: give it a ${code('name')} and a ${code('description')} of your own in ${code(LAYOUT_FILE_NAME)}. The check and the pack warn (and still pass) while the name is a built-in look’s, under which the installed preset would be listed.`

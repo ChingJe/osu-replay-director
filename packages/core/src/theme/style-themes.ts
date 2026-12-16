@@ -1,10 +1,10 @@
 /**
  * Which styles come with a theme, and what happens to a clip's theme when its style changes.
  *
- * The sets of styles (`LOOK_IDS`) each have a built-in theme of their
- * own, and a style of a set is a built-in style whose id ends in the set's name. When a clip is
- * changed to a style of a set and its theme has not been edited, the theme becomes the set's, as a
- * one-time copy: the clip does not follow the style afterwards.
+ * The sets of styles (`LOOK_IDS`) each have a built-in theme of their own, and a style of a set
+ * is a built-in style whose id ends in the set's name. When a clip is changed to a style of a
+ * set and its theme has not been edited, the theme becomes the set's, as a one-time copy: the
+ * clip does not follow the style afterwards.
  */
 
 import { LOOK_IDS } from './looks.ts';
