@@ -5,7 +5,7 @@
  */
 
 import type { ComponentTheme } from '../../../theme/theme.ts';
-import type { LookId } from '../cards/tokens.ts';
+import type { LookId } from '../../../theme/looks.ts';
 import type { ModsTokens } from './mods-tokens.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */

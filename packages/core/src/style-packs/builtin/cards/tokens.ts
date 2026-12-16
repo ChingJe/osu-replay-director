@@ -8,6 +8,7 @@
  * of the parts it draws differently.
  */
 
+import type { LookId } from '../../../theme/looks.ts';
 import { ARC_THEME, ARCADE_THEME, BLOCK_THEME, HAIRLINE_THEME } from '../../../theme/theme.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 
@@ -150,9 +151,6 @@ export interface TopPlayTokens {
   readonly kind: 'tint' | 'block' | 'dash' | 'slanted';
   readonly bar: number;
 }
-
-/** The ids of the looks: the last part of the ids of a look's packs. */
-export type LookId = 'arc' | 'block' | 'hairline' | 'arcade';
 
 /** The colours the skills are drawn in on the results' difficulty chart. */
 export interface SkillTokens {

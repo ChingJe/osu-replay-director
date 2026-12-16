@@ -148,8 +148,8 @@ export function keepingBoardData(
 
 /**
  * `design` changed to the style `styleId` of `registry`: the options are the style's defaults (the
- * board data stays), the layers and the typed values stay, and a style of one of the four sets
- * brings the set's theme when the design's own theme is unedited (see `themeAfterStyleChange`).
+ * board data stays), the layers and the typed values stay, and a style of a look (`LOOK_IDS`)
+ * brings the look's theme when the design's own theme is unedited (see `themeAfterStyleChange`).
  * `design` itself when the registry has no such style.
  */
 export function switchThumbnailStyle(

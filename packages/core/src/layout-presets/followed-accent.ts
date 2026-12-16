@@ -30,7 +30,7 @@ function followed<T extends { theme: ComponentTheme }>(holder: T, accent: string
 
 /**
  * `thumb` with its theme in the settings' `accent` when it follows it. The classic theme of a
- * thumbnail in one of the four sets of styles has what the style draws with written into it
+ * thumbnail in one of the `LEGACY_THUMBNAIL_LOOKS` has what the style draws with written into it
  * (`classicThemeForThumbnail`): that theme follows the accent as well, kept in that form.
  */
 function followedThumbnail<T extends { styleId: string; theme: ComponentTheme }>(

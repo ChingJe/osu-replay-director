@@ -20,6 +20,7 @@ import {
   oneOf,
   pattern,
 } from '../field-checks.ts';
+import { LOOK_IDS } from './looks.ts';
 
 /** The fonts shipped with the application (SIL Open Font License); no others can be chosen. */
 export const FONT_IDS = [
@@ -263,14 +264,7 @@ export const ARCADE_THEME: Readonly<ComponentTheme> = Object.freeze({
 }) as Readonly<ComponentTheme>;
 
 /** The ids of the built-in themes, in the order a list of them is shown. */
-export const BUILTIN_THEME_IDS = [
-  'classic',
-  'director',
-  'arc',
-  'block',
-  'hairline',
-  'arcade',
-] as const;
+export const BUILTIN_THEME_IDS = ['classic', 'director', ...LOOK_IDS] as const;
 export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
 
 /**

@@ -27,7 +27,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
 import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
-import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
+import type { LookId } from '../theme/looks.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
@@ -74,7 +74,7 @@ function deepFreeze<T>(value: T): T {
 }
 
 /**
- * The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`) drawn with
+ * The three cards of a look of the cards (`LOOK_IDS`) drawn with
  * `theme`, with every option at its default: an option left out would be read as one a stored card lacks, which for
  * some options means the value the card had before it existed.
  */
@@ -251,6 +251,11 @@ export function defaultPresetTracks(theme: Readonly<ComponentTheme>): LayoutPres
     ],
     theme,
   );
+}
+
+/** The names of the built-in looks, as `--style-new --from` takes them: the ids without `builtin:`. */
+export function builtinLookNames(): string[] {
+  return BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id.slice('builtin:'.length));
 }
 
 /** The built-in preset with the id `id` (`builtin:<name>`); undefined when there is none. */

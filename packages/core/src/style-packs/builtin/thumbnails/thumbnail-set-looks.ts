@@ -1,11 +1,13 @@
 /**
- * What sets the four thumbnail styles of the sets of styles (Arc, Block, Hairline, Arcade) apart.
+ * What sets the thumbnail styles of the looks apart.
  * They share one layout (`thumbnail-sets.ts`); each set only says how it looks: its weights, its
  * colours, the shape of its plates, rings and tags. The text, the muted tone and the plates'
  * surface are the thumbnail's own theme (`theme.text`, `theme.muted`, `theme.surfaceSolid`) and
  * so are the fonts, by role (see `thumbnail-sets.ts`); the colours that are a set's own are
  * written out. The accent is the pack's `accent` parameter, which follows the thumbnail's theme.
  */
+
+import type { LookId } from '../../../theme/looks.ts';
 
 /** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
 const TEXT = 'theme.text';
@@ -64,7 +66,7 @@ export interface ResultLook {
 }
 
 export interface SetLook {
-  readonly id: 'arc' | 'block' | 'hairline' | 'arcade';
+  readonly id: LookId;
   readonly name: string;
   readonly description: string;
   /** Whether the title and the name are in italics, and the caption's accent words. */
@@ -138,7 +140,7 @@ export interface SetLook {
 
 const PLATE_NONE: LookPlate = { fill: null, border: null, radius: 0, lean: 0 };
 
-export const ARC_LOOK: SetLook = {
+const ARC_LOOK: SetLook = {
   id: 'arc',
   name: 'Arc',
   description:
@@ -183,7 +185,7 @@ export const ARC_LOOK: SetLook = {
   captionAccentPlain: false,
 };
 
-export const BLOCK_LOOK: SetLook = {
+const BLOCK_LOOK: SetLook = {
   id: 'block',
   name: 'Block',
   description:
@@ -226,7 +228,7 @@ export const BLOCK_LOOK: SetLook = {
   captionAccentPlain: false,
 };
 
-export const HAIRLINE_LOOK: SetLook = {
+const HAIRLINE_LOOK: SetLook = {
   id: 'hairline',
   name: 'Hairline',
   description:
@@ -277,7 +279,7 @@ export const HAIRLINE_LOOK: SetLook = {
   captionAccentPlain: true,
 };
 
-export const ARCADE_LOOK: SetLook = {
+const ARCADE_LOOK: SetLook = {
   id: 'arcade',
   name: 'Arcade',
   description:
@@ -314,4 +316,12 @@ export const ARCADE_LOOK: SetLook = {
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
+};
+
+/** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */
+export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
+  arc: ARC_LOOK,
+  block: BLOCK_LOOK,
+  hairline: HAIRLINE_LOOK,
+  arcade: ARCADE_LOOK,
 };
