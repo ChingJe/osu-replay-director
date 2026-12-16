@@ -9,6 +9,7 @@ import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import {
   AUTO_ON_WEBSITE,
   OFFLINE,
@@ -78,5 +79,7 @@ describe('the offline player card of a look on paper', () => {
       expect(text.shadow, id).toEqual(model.shadow);
     }
     expect(PAPER.shadow.colour).toBe(PAPER.secondInk);
+    // The beatmap's version in the slim panel is in the second ink, not the accent.
+    expect((node(offline, 'np-version') as TextFrame).colour).toEqual(colourOfHex(PAPER.secondInk));
   });
 });

@@ -563,7 +563,8 @@ function nowPlayingRow(context: PartContext): StyleNode {
             valign: 'baseline',
             size: 32,
             weight: 700,
-            colour: ACCENT,
+            // On paper the version is written in the second ink, as the card's other tags are.
+            colour: context.tokens.paper?.secondInk ?? ACCENT,
             cut: 220,
           }),
           cardText(context, {
