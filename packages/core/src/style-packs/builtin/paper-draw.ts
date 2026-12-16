@@ -1,7 +1,7 @@
 /**
  * What the paper looks draw with, for the HUD sets, the cards and the thumbnail alike: a plate of
- * paper with the second ink slipped `off` px beside it, and the rectangle the pieces are made of.
- * A look that has no second ink never calls these.
+ * paper with the second ink slipped `off` px beside it, and the second ink's copy of a rectangle,
+ * a node or a text on a plate. A look that has no second ink never calls these.
  */
 
 import type { StyleNode } from '../types.ts';
@@ -13,7 +13,7 @@ export function rect(id: string, props: Omit<StyleNode, 'type' | 'id'>): StyleNo
 }
 
 /** What a plate of paper is drawn from. */
-export interface PlateSpec {
+export interface PaperPlateSpec {
   readonly x?: number | string;
   readonly y?: number | string;
   readonly width: number | string;
@@ -34,7 +34,7 @@ export interface PlateSpec {
  * on top. The two rectangles are named `<id>-ink` and `<id>-paper` (a node's id is unique in a
  * pack).
  */
-export function plate(ink: string, id: string, spec: PlateSpec): StyleNode {
+export function plate(ink: string, id: string, spec: PaperPlateSpec): StyleNode {
   const children: StyleNode[] = [];
   if (spec.flat !== true) {
     children.push(

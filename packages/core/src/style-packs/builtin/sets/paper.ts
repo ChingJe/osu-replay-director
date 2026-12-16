@@ -5,7 +5,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { inkRect, plate, rect } from '../paper-draw.ts';
-import type { PlateSpec } from '../paper-draw.ts';
+import type { PaperPlateSpec } from '../paper-draw.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PaperPalette } from './paper-token-types.ts';
@@ -18,7 +18,7 @@ export function paperPalette(tokens: SetTokens): PaperPalette {
 }
 
 /** A plate of paper in the set's second ink (see `plate`). */
-export function paperPlate(tokens: SetTokens, id: string, spec: PlateSpec): StyleNode {
+export function paperPlate(tokens: SetTokens, id: string, spec: PaperPlateSpec): StyleNode {
   return plate(paperPalette(tokens).secondInk, id, spec);
 }
 
