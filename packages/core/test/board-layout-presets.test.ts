@@ -169,14 +169,25 @@ describe('Mods gap of two Arc leaderboards', () => {
 });
 
 describe('Showcase', () => {
-  it('has its leaderboard at 0,350 315 by 408, and the strain graph and keys as before', () => {
+  it('has its strain graph and leaderboard 315 wide, one above the other, and its keys 315 wide', () => {
     const clips = savedElementClips(
       applyBuiltinLayoutPreset(preset('builtin:showcase'), BUILTIN_STYLES).tracks,
     );
     const rect = (type: string) => clips.find((clip) => clip.type === type)!.transform.rect;
     expect(rect('leaderboard')).toEqual({ x: 0, y: 350, width: 315, height: 408 });
-    expect(rect('strainGraph')).toEqual({ x: 0, y: 161, width: 280, height: 175 });
-    expect(rect('keys')).toEqual({ x: 1612, y: 410, width: 288, height: 76.8 });
+    expect(rect('strainGraph')).toEqual({ x: 0, y: 139.125, width: 315, height: 196.875 });
+    expect(rect('keys')).toEqual({ x: 1605, y: 406, width: 315, height: 84 });
+    // The strain graph is as wide as the leaderboard and 14 px above it; the keys are 0.875 of
+    // their natural 360 by 96 and centred on y 448.
+    const graph = rect('strainGraph')!;
+    const board = rect('leaderboard')!;
+    const keys = rect('keys')!;
+    expect(graph.width).toBe(board.width);
+    expect(board.y - (graph.y + graph.height)).toBe(14);
+    expect(graph.height / 200).toBe(graph.width / 320);
+    expect(keys.width / 360).toBe(0.875);
+    expect(keys.height / 96).toBe(0.875);
+    expect(keys.y + keys.height / 2).toBe(448);
     // 315 by 408 is 0.926 and 0.927 of the style's natural 340 by 440: a stretch of 0.1 %.
     expect(clips.find((clip) => clip.type === 'leaderboard')!.styleId).toBe(
       'builtin:leaderboard.avatar',
