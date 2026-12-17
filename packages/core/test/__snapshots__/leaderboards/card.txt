@@ -377,16 +377,16 @@ group#board 0,0 420x420
 group#board 0,0 420x420
   group#window 0,0 420x420 clip
     group#rows-follow 0,0 0x0
-      group#row-follow 198,0 222x26.5 opacity 0.45
-        rect#plate-fill-follow 0.5,0.5 221x25.5 fill #14171f@0.62
-        rect#plate-rule-follow 0,0 222x26.5 fill none stroke 1 #ffffff@0.1
+      group#row-follow 181.5,0 238.5x26.5 opacity 0.45
+        rect#plate-fill-follow 0.5,0.5 237.5x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 238.5x26.5 fill none stroke 1 #ffffff@0.1
         rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
         rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
         text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
         text#name-follow 34.5,4.25 0x0 "Rival 90" numbers 19 w600 left/middle #f3f5f9
         text#detail-follow 34.5,26.25 0x0 "#90 · 95.44% · HDHR" body 12 w600 left/middle #a9b1c2
-        group#value-column-follow 0,0 206x0
-          text#value-follow 206,13.25 0x0 "3,784,770" numbers 20 w600 right/middle #f3f5f9
+        group#value-column-follow 0,0 222.5x0
+          text#value-follow 222.5,13.25 0x0 "3,784,770" numbers 20 w600 right/middle #f3f5f9
       group#row-follow 180,34.5 240x26.5
         rect#plate-fill-follow 0.5,0.5 239x25.5 fill #14171f@0.62
         rect#plate-rule-follow 0,0 240x26.5 fill none stroke 1 #ffffff@0.1

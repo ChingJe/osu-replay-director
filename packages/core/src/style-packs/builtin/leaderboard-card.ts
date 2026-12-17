@@ -10,6 +10,8 @@ import {
   ORDER_PARAM,
   ROW_MODS_SHOWN,
   SIZE_PARAM,
+  FULL_SIZE_CHARACTERS,
+  NAME_MIN_SHRINK,
   TEXT_GAP,
   NAME_TEXT,
   boardRoot,
@@ -22,13 +24,40 @@ import type { StyleNode } from '../types.ts';
 import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, themeLabel } from './shared.ts';
 import { modIconsGroup } from './sets/mod-icons.ts';
 
+/** The sizes of a card's texts that is not the play's, px, and the gap between a value and its unit. */
+const TEXT_SIZE = { name: 19, value: 20, unit: 11, unitGap: 3 } as const;
+/** The width of a letter of the widest face, in em of its size. */
+const WIDEST_LETTER = 0.6;
+/** The least share of its size a name is drawn at beside a value, in the widest face. */
+const NAME_LEAST = 0.6;
+/** The names a card keeps room for beside its value, in letters. */
+const NAME_LETTERS = 8;
+
+/** The room of the name kept beside a value. */
+const NAME_ROOM = Math.ceil(NAME_LETTERS * WIDEST_LETTER * TEXT_SIZE.name * NAME_LEAST);
+/** The room of the `PP` after a value, with its gap. */
+const UNIT_ROOM = Math.ceil(2 * 0.76 * TEXT_SIZE.unit) + TEXT_SIZE.unitGap;
 /**
  * What a card's value leaves of its room to the texts beside it, as an expression of pixels: the
- * gap and the width of a name of eight characters at the least size it is made to stay readable
- * at (0.6 of 19 px, in the widest face, 0.6 em a letter); and, when the pp is shown, the room of
- * its unit (the `PP` and its gap). A value wider than the rest of the room is shrunk to it.
+ * gap and the width of a name of `NAME_LETTERS` letters at its least size; and, when the pp is
+ * shown, the room of its unit (the `PP` and its gap). A value wider than the rest of the room is
+ * shrunk to it.
  */
-const VALUE_RESERVE = `${TEXT_GAP + Math.ceil(8 * 0.6 * 19 * 0.6)} + (var(--byPp) ? ${Math.ceil(2 * 0.76 * 11) + 3} : 0)`;
+const VALUE_RESERVE = `${TEXT_GAP + NAME_ROOM} + (var(--byPp) ? ${UNIT_ROOM} : 0)`;
+
+/** The letters of the longest name, and the width of the widest of them in em. */
+const LONGEST_NAME = { letters: 15, em: 1 } as const;
+
+/**
+ * The room a card keeps at the least, so that its texts never run into each other: the longest
+ * name at its least size, the gap, the unit when the pp is shown and a value of the longest that
+ * is drawn at its size, at half of it. A card does not step in further than that.
+ */
+const VALUE_LEAST = Math.ceil(FULL_SIZE_CHARACTERS * WIDEST_LETTER * TEXT_SIZE.value * 0.5);
+const LONGEST_NAME_ROOM = Math.ceil(
+  LONGEST_NAME.letters * LONGEST_NAME.em * TEXT_SIZE.name * NAME_MIN_SHRINK,
+);
+const LEAST_ROOM = `${TEXT_GAP + LONGEST_NAME_ROOM + VALUE_LEAST} + (var(--byPp) ? ${UNIT_ROOM} : 0)`;
 
 /** The cards' heights (the live one is taller by `liveExtra`), the gap, the margins, pixels. */
 const CARD = { height: 58, liveExtra: 14, gap: 8, padding: 16, inset: 6 } as const;
@@ -44,10 +73,10 @@ const MIDDLE = `(${HEIGHT}) / 2`;
 const TEXT_X = `${CARD.inset} + (${SIDE}) + 14`;
 
 /** How far a card of the first rows steps in: none without a live card. */
-const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))';
+const STEP = `min(max(0, var(--roomPlain) - (${LEAST_ROOM})), var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))`;
 
 /** How far a card of the window steps in: by the places between it and the play's card. */
-const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
+const WINDOW_STEP = `min(max(0, var(--roomPlain) - (${LEAST_ROOM})), abs(item.slot - follow.liveSlot) * var(--stagger))`;
 
 /**
  * The texts' room in a card, from where they start to the card's padding: the live card does not
@@ -200,7 +229,7 @@ function cardChildren(step: string): StyleNode[] {
       colour: '#ffffff',
       tint: 'item.grade.colour',
     }),
-    numbers('name', NAME_TEXT, 'item.live ? 24 : 19', {
+    numbers('name', NAME_TEXT, `item.live ? 24 : ${TEXT_SIZE.name}`, {
       x: TEXT_X,
       y: `${MIDDLE} - 9`,
       colour: 'theme.text',
@@ -221,10 +250,13 @@ function cardChildren(step: string): StyleNode[] {
     detailWithIcons(),
     valueColumn({
       right: `${width} - ${CARD.padding}`,
-      gap: 3,
+      gap: TEXT_SIZE.unitGap,
       maxWidth: valueLimit(textRoom(step), VALUE_RESERVE),
-      value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
-      unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
+      value: numbers('value', '', `item.live ? 28 : ${TEXT_SIZE.value}`, {
+        y: MIDDLE,
+        colour: 'theme.text',
+      }),
+      unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: TEXT_SIZE.unit }),
     }),
   ];
 }
