@@ -29,7 +29,7 @@ import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
 import { checkEndBeforeLinks } from './validate-end-before.ts';
-import { NODE_TYPES } from './types.ts';
+import { FORMAT_VERSION_3, NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
 
 /** The properties every node has. */
@@ -81,6 +81,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'pointX',
     'pointY',
     'untilX',
+    'stepped',
     'before',
     'after',
     'close',
@@ -640,6 +641,21 @@ function checkTrim(
   }
 }
 
+/** `stepped`: a literal true or false, with each, in a pack of version 3 or later. */
+function checkStepped(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  hasEach: boolean,
+): void {
+  if (!hasEach) {
+    context.report(`${path}.stepped`, 'is only used with each');
+    return;
+  }
+  if (!context.has(`${path}.stepped`, FORMAT_VERSION_3)) return;
+  if (typeof node.stepped !== 'boolean') context.report(`${path}.stepped`, 'must be true or false');
+}
+
 function checkPolygon(
   context: PackContext,
   node: Record<string, unknown>,
@@ -689,6 +705,7 @@ function checkPolygon(
       if (Object.hasOwn(node, name)) context.report(`${path}.${name}`, 'is only used with each');
     }
   }
+  if (Object.hasOwn(node, 'stepped')) checkStepped(context, node, path, hasEach);
   if (Object.hasOwn(node, 'close')) checkKeyword(context, `${path}.close`, 'close', node.close);
   if (Object.hasOwn(node, 'strokePoints')) {
     checkValue(context, `${path}.strokePoints`, node.strokePoints, 'boolean', scope);

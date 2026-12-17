@@ -200,7 +200,7 @@ function versionsSection() {
     ...(fonts.length === 0
       ? []
       : [`the font${fonts.length === 1 ? '' : 's'} ${fonts.map(([id]) => code(id)).join(', ')}`]),
-    'the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later',
+    'the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later',
   ]);
   return [
     '## Format versions',
