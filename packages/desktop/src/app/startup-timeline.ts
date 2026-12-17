@@ -20,15 +20,18 @@ function sinceProcessStartMs(): number {
   return process.uptime() * 1000;
 }
 
-/** The timeline writing to `log`; `sinceStartMs` is the clock of the lines. */
+/**
+ * The timeline writing to the file of `log` only: a command-line run (`--style-check --json`, an
+ * export) keeps its console output exactly as it is. `sinceStartMs` is the clock of the lines.
+ */
 export function createStartupTimeline(
-  log: Pick<AppLog, 'note' | 'warn'>,
+  log: Pick<AppLog, 'write'>,
   sinceStartMs: () => number = sinceProcessStartMs,
 ): StartupTimeline {
   const line = (step: string): string => `Startup +${Math.round(sinceStartMs())} ms: ${step}`;
   return {
-    mark: (step) => log.note(line(step)),
-    problem: (step) => log.warn(line(step)),
+    mark: (step) => log.write('info', line(step)),
+    problem: (step) => log.write('warn', line(step)),
   };
 }
 
@@ -45,19 +48,15 @@ export interface StartupPage {
       isMainFrame: boolean,
     ) => void,
   ): unknown;
-  on(
-    event: 'render-process-gone',
-    listener: (event: unknown, details: { reason: string; exitCode: number }) => void,
-  ): unknown;
   /** Resolves when the page has loaded, rejects when the load failed or was replaced by another. */
   loadURL(url: string): Promise<void>;
 }
 
 /**
  * Loads `url` into the window's page and writes how it went: that it loaded, or that the main
- * frame failed (with Chromium's error code and the URL), or that the page's process ended before it
- * loaded. A `loadURL` that rejects is caught here and written as one line saying whether the page
- * had loaded by then; what the page did after it is the next line.
+ * frame failed (with Chromium's error code and the URL). A page's process that ended is in the log
+ * already (`logPageCrashes`). A `loadURL` that rejects is caught here and written as one line
+ * saying whether the page had loaded by then; what the page did after it is the next line.
  */
 export function loadMainPage(page: StartupPage, url: string, timeline: StartupTimeline): void {
   let loaded = false;
@@ -72,12 +71,6 @@ export function loadMainPage(page: StartupPage, url: string, timeline: StartupTi
     if (!isMainFrame) return;
     timeline.problem(
       `page failed to load: ${errorDescription} (code ${errorCode}), ${validatedUrl}${after()}`,
-    );
-  });
-  page.on('render-process-gone', (_event, details) => {
-    if (loaded) return;
-    timeline.problem(
-      `the page's process ended before the page loaded: ${details.reason}, exit code ${details.exitCode}`,
     );
   });
   page.loadURL(url).catch((error: unknown) => {

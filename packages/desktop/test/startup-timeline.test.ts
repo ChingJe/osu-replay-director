@@ -12,8 +12,7 @@ function recordingLog() {
   return {
     lines,
     log: {
-      note: (message: string) => void lines.push(['info', message]),
-      warn: (message: string) => void lines.push(['warn', message]),
+      write: (level: string, message: string) => void lines.push([level, message]),
     },
   };
 }
@@ -83,19 +82,6 @@ describe('loading the main page', () => {
         'warn',
         'Startup +5 ms: page failed to load: ERR_NAME_NOT_RESOLVED (code -105), ord://app/index.html',
       ],
-    ]);
-  });
-
-  it('writes the page’s process ending before the page loaded, and not after', () => {
-    const { lines, timeline } = timelineAt({ now: 7 });
-    const { page, emit } = fakePage();
-    loadMainPage(page, 'ord://app/index.html', timeline);
-    emit('render-process-gone', {}, { reason: 'crashed', exitCode: 139 });
-    emit('did-finish-load');
-    emit('render-process-gone', {}, { reason: 'killed', exitCode: 9 });
-    expect(lines.map(([, text]) => text)).toEqual([
-      "Startup +7 ms: the page's process ended before the page loaded: crashed, exit code 139",
-      'Startup +7 ms: page loaded',
     ]);
   });
 
