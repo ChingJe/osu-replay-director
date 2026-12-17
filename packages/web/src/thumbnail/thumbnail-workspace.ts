@@ -33,6 +33,8 @@ import { openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
+import { holdWhilePressed } from '../ui/press-hold.ts';
+import type { PressHold } from '../ui/press-hold.ts';
 import type { ToastKind } from '../messages.ts';
 import { ThumbnailCanvas } from './canvas-view.ts';
 import { dataContent } from './data-panel.ts';
@@ -122,8 +124,10 @@ export class ThumbnailWorkspace {
   private snap = true;
   private readonly scenes = new SceneCache();
   private size: (typeof THUMBNAIL_SIZES)[number] = THUMBNAIL_SIZES[0];
-  /** The panel was not drawn again while one of its fields was being typed in. */
+  /** The panel was not drawn again while one of its fields was being typed in, or a button of it pressed. */
   private panelStale = false;
+  /** Tells that a press began inside the panel: it is drawn again once the press ends. */
+  private readonly press: PressHold;
 
   constructor(config: ThumbnailWorkspaceConfig) {
     this.config = config;
@@ -266,6 +270,9 @@ export class ThumbnailWorkspace {
     this.body = el('div', {
       class: 'studio-panel__body thumb-props',
       attrs: { 'data-thumb': 'panel' },
+    });
+    this.press = holdWhilePressed(this.body, () => {
+      if (this.panelStale) this.drawPanel();
     });
     // The panel is drawn once its field is left, when it was not while it was typed in; not
     // when the focus goes to another control of it (that control's change draws it, and drawing
@@ -512,12 +519,13 @@ export class ThumbnailWorkspace {
       this.panelStale = false;
       return;
     }
-    // Not while a field of it is being typed in, or a slider dragged (it is drawn after).
+    // Not while a field of it is being typed in, a slider dragged or a button pressed (it is drawn after).
     const active = document.activeElement;
     if (
-      active instanceof HTMLElement &&
-      this.body.contains(active) &&
-      active.matches('input:not([type="checkbox"]):not([type="radio"]), textarea')
+      this.press.held() ||
+      (active instanceof HTMLElement &&
+        this.body.contains(active) &&
+        active.matches('input:not([type="checkbox"]):not([type="radio"]), textarea'))
     ) {
       this.panelStale = true;
       return;
