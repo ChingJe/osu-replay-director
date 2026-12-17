@@ -404,6 +404,7 @@ const FILES: Readonly<Record<FontId, { upright: readonly string[]; italic?: read
       italic: ['Newsreader-Italic-latin.woff2', 'Newsreader-Italic-latin-ext.woff2'],
     },
     'saira-semi-condensed': { upright: [] },
+    'jetbrains-mono': { upright: ['JetBrainsMono-latin.woff2', 'JetBrainsMono-latin-ext.woff2'] },
   };
 
 /** Saira Semi Condensed has a file for each weight it ships. */

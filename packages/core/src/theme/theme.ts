@@ -29,6 +29,7 @@ export const FONT_IDS = [
   'saira-semi-condensed',
   'nunito',
   'newsreader',
+  'jetbrains-mono',
 ] as const;
 export type FontId = (typeof FONT_IDS)[number];
 

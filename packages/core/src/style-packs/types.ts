@@ -26,6 +26,13 @@ export const FORMAT_VERSION_2 = 2;
 export const FORMAT_VERSION_3 = 3;
 
 /**
+ * The format version that added each shipped font a pack may name, for the fonts that were not
+ * in version 1 (`jetbrains-mono` joined version 3 before it was released). A pack older than
+ * that is refused where it names the font.
+ */
+export const FONT_SINCE: Readonly<Record<string, number>> = { 'jetbrains-mono': FORMAT_VERSION_3 };
+
+/**
  * The newest version of the format this program reads; a newer file is refused. It is the version
  * `FORMAT_VERSION_3` names, which is why the two share a value.
  *

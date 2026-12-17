@@ -197,6 +197,7 @@ export const FONT_LABELS: Readonly<Record<string, string>> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
   nunito: 'Nunito',
   newsreader: 'Newsreader',
+  'jetbrains-mono': 'JetBrains Mono',
 };
 
 /** How the form chooses files of the library (`asset` options). */

@@ -409,7 +409,7 @@ keyframes they start.
 | `theme.display` | `font` | - | The font of titles. |
 | `theme.body` | `font` | - | The font of running text. |
 | `theme.numbers` | `font` | - | The font of numbers. |
-| `theme.displayFont` | `text` | - | The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito` or `newsreader`. For a style that sets text by what a font needs, with `match()`. Needs `formatVersion` 3. |
+| `theme.displayFont` | `text` | - | The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito`, `newsreader` or `jetbrains-mono`. For a style that sets text by what a font needs, with `match()`. Needs `formatVersion` 3. |
 | `theme.bodyFont` | `text` | - | The name of the theme’s running-text font (see `theme.displayFont`). Needs `formatVersion` 3. |
 | `theme.numbersFont` | `text` | - | The name of the theme’s number font (see `theme.displayFont`). Needs `formatVersion` 3. |
 

@@ -148,6 +148,11 @@ function checkParam(
     /^#[0-9a-f]{8}$/.test(param.default);
   if (withOpacity || !acceptsValue(spec, param.default)) {
     context.report(`${path}.default`, defaultProblem(spec, param.default));
+  } else if (
+    (spec.kind === 'font' || spec.kind === 'packFont') &&
+    typeof param.default === 'string'
+  ) {
+    context.hasFont(`${path}.default`, param.default);
   }
 }
 

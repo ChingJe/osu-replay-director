@@ -46,6 +46,7 @@ const FAMILY: Record<FontId, string> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
   nunito: 'Nunito',
   newsreader: 'Newsreader',
+  'jetbrains-mono': 'JetBrains Mono',
 };
 
 /** What a rank's text is drawn in, from the manifest's node (simple values only). */

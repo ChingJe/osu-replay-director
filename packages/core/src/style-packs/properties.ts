@@ -385,7 +385,10 @@ export function checkFont(
     context.report(path, 'must be a font');
     return;
   }
-  if ((FONT_IDS as readonly string[]).includes(value)) return;
+  if ((FONT_IDS as readonly string[]).includes(value)) {
+    context.hasFont(path, value);
+    return;
+  }
   if (context.fontIds.has(value)) {
     context.usedFonts.add(value);
     return;

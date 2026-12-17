@@ -39,6 +39,10 @@ const INK: Readonly<Record<FontId, { ascent: readonly number[]; descent: readonl
     ascent: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.905, 0.915, 0.915],
     descent: [0.195, 0.195, 0.195, 0.195, 0.195, 0.195, 0.2, 0.2, 0.2],
   },
+  'jetbrains-mono': {
+    ascent: [0.98, 0.99, 0.995, 0.995, 0.995, 1.0, 1.0, 1.005, 1.005],
+    descent: [0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18],
+  },
 };
 
 /** `values` (one for each of `WEIGHTS`) at `weight`, linearly between two of them. */

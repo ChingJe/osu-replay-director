@@ -14,6 +14,7 @@ import type { ExprType } from './catalogue.ts';
 import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';
 import type { Expr, TemplatePart } from './expression.ts';
 import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
+import { FONT_SINCE } from './types.ts';
 
 /** The list of the mods of the player's best scores, which each row reads a part of. */
 const TOP_PLAY_MODS = 'online.topPlays.mods';
@@ -84,6 +85,12 @@ export class PackContext {
       `needs formatVersion ${since} or later (this pack says ${this.formatVersion})`,
     );
     return false;
+  }
+
+  /** `has` for the shipped font `id`: true for the fonts that were in every version. */
+  hasFont(path: string, id: string): boolean {
+    const since = FONT_SINCE[id];
+    return since === undefined || this.has(path, since);
   }
 
   /**

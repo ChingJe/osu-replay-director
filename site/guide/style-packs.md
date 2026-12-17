@@ -138,6 +138,9 @@ Version 3 adds five properties of a text:
   rectangular plate, with pointed corners; where the plate is narrower than the line is wide, the
   line fills the plate.
 
+Version 3 also adds the font `jetbrains-mono` (JetBrains Mono, the monospaced face the program
+ships): a pack that names it in a `font` or as the default of a font parameter needs version 3.
+
 Version 3 also adds the icons of mods: each item of a list of mods (`play.modList`,
 `play.modBadges`, `online.topPlays.mods` and the new `leaderboard.rowMods`) has `icon` and
 `icon.aspect` when the clip chose a skin that has an icon for the mod, and `item.modStart` and

@@ -22,6 +22,7 @@ const VIDEO_FONT_FAMILIES: Readonly<Record<FontId, string>> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
   nunito: 'Nunito',
   newsreader: 'Newsreader',
+  'jetbrains-mono': 'JetBrains Mono',
 };
 
 /** The font list of text in the theme's font `id`: the font, then Inter in its place. */
