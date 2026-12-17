@@ -16,14 +16,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0 opacity 0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -387,14 +387,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0 opacity 0.99
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -758,14 +758,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -1129,14 +1129,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -1500,14 +1500,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -1716,7 +1716,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58 opacity 0.05
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -1884,14 +1888,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -2100,7 +2104,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58 opacity 0.5
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -2268,14 +2276,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -2484,7 +2492,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -2652,14 +2664,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -2868,7 +2880,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -3036,14 +3052,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -3252,7 +3268,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           image#lit-cover 40,11 64x36 beatmap:background cover
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -3421,14 +3441,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -3789,14 +3809,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -4157,14 +4177,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -4430,14 +4450,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -4709,11 +4729,12 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 394,0 26x58
+        rect#rating-plate 0,0 26x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 26,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 26,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 26,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 26,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -4896,7 +4917,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -5053,14 +5078,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -5269,7 +5294,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,42 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -5437,14 +5466,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -5642,7 +5671,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,390 368x58 opacity 0.5
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -5810,14 +5843,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -6015,7 +6048,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,390 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -6183,14 +6220,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -6399,7 +6436,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "F" display 26 w700 left/middle #ff6b78
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -6565,14 +6606,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -6868,14 +6909,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -7137,14 +7178,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -7507,14 +7548,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -7714,7 +7755,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -7882,14 +7927,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -8098,7 +8143,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -8256,14 +8305,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -8472,7 +8521,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Song {x} Mix" body 22 w500 left/top #3ee8c4
@@ -8640,14 +8693,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 255,0 165x58
-        rect#rating-plate 0,0 165x58 fill #020a08
+        rect#rating-plate 0,0 165x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 10.23" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 10.23" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 165,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 165,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 10.23" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 165,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 165,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -8856,7 +8909,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "A Title So Long That…" body 22 w500 left/top #3ee8c4
@@ -9024,14 +9081,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -9390,14 +9447,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -9664,14 +9721,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -9880,7 +9937,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4
@@ -10048,14 +10109,14 @@ group#card 0,0 1920x1080
   group#difficulty 0,0 0x0
     group#rating-row 714,62 420x0
       group#rating 274,0 146x58
-        rect#rating-plate 0,0 146x58 fill #1e245a
+        rect#rating-plate 0,0 146x58 fill #3f3cb8
         rect#rating-strut 0,0 0x58 fill none
         text#rating-sizer 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #000000@0
-        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #e6fff8
-        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #3ee8c4
-        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #3ee8c4
+        text#rating-number 16,6 0x0 "★ 7.21" numbers 38 w600 left/top #ffd966
+        polygon#rating-br-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #ffd966
+        polygon#rating-br-tr 146,0 0x0 3 points 0,1..9,10 #3f6f5d9024 open fill none stroke 2 #ffd966
+        polygon#rating-br-bl 0,58 0x0 3 points 1,0..10,9 #da21075489 open fill none stroke 2 #ffd966
+        polygon#rating-br-br 146,58 0x0 3 points 0,9..9,0 #23f776e103 open fill none stroke 2 #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w500 left/top #8fb9b0
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w500 left/top #e6fff8
@@ -10264,7 +10325,11 @@ group#card 0,0 1920x1080
     group#best-live 0,0 0x0
       group#best-live-row 0,216 368x58
         group#lit 0,0 368x58
-          rect#lit-bar -28,28 16x2 fill #3ee8c4
+          group#lit-frame -4,1 376x55
+            polygon#lit-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-tr 0,0 0x0 3 points 368,1..375,8 #823bf446fb open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-bl 0,0 0x0 3 points 1,47..8,54 #286035b7a2 open fill none stroke 2 #3ee8c4
+            polygon#lit-frame-br 0,0 0x0 3 points 368,54..375,47 #ab8f4033e4 open fill none stroke 2 #3ee8c4
           text#lit-grade 0,29 0x0 "S" display 26 w700 left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #03120f
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w500 left/top #3ee8c4

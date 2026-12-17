@@ -62,12 +62,17 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
               id: `${spec.id}-plate`,
               width: '100%',
               height: '100%',
-              fill: `mix(beatmap.stars.colour, ${context.tokens.bracket?.dark ?? '#000000'}, ${chip.mix})`,
+              fill:
+                chip.own?.fill ??
+                `mix(beatmap.stars.colour, ${context.tokens.bracket?.dark ?? '#000000'}, ${chip.mix})`,
             },
             strut(`${spec.id}-strut`, 0, chip.content + top + bottom),
             inside(text('sizer', '★ {beatmap.stars.text}', CLEAR)),
-            inside(text('number', spec.counting, 'theme.text')),
-            ...cornerBrackets(`${spec.id}-br`, chip),
+            inside(text('number', spec.counting, chip.own?.ink ?? 'theme.text')),
+            ...cornerBrackets(`${spec.id}-br`, {
+              ...chip,
+              ...(chip.own === undefined ? {} : { colour: chip.own.ink }),
+            }),
           ],
         },
       ],

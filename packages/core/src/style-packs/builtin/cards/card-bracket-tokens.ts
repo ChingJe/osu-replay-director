@@ -15,6 +15,8 @@ export interface BracketChip extends BracketLine {
   readonly size: number;
   /** How much of the rating's colour is mixed into the dark `plate` that fills it. */
   readonly mix: number;
+  /** A fill, the colour of the figure and of the brackets of its own, in place of the rating's. */
+  readonly own?: { readonly fill: string; readonly ink: string };
 }
 
 /** A picture in brackets: how far they stand outside it. */

@@ -170,11 +170,12 @@ export interface GradeTokens {
 export interface TopPlayTokens {
   /**
    * `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block,
-   * this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted
+   * this one in the text colour; `dash`: a short accent line before the row; `brackets`: corner
+   * brackets round the row; `slanted`: slanted
    * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
    * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens).
    */
-  readonly kind: 'tint' | 'block' | 'dash' | 'slanted' | 'paper';
+  readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'paper';
   readonly bar: number;
 }
 
@@ -570,7 +571,15 @@ const VISOR_BRACKET: CardBracket = {
   picture: { reach: 6, arm: 16, stroke: 2 },
   thumb: { reach: 8, arm: 18, stroke: 2 },
   chips: {
-    results: { arm: 10, stroke: 2, pad: [6, 16, 6, 16], content: 46, size: 38, mix: 0.55 },
+    results: {
+      arm: 10,
+      stroke: 2,
+      pad: [6, 16, 6, 16],
+      content: 46,
+      size: 38,
+      mix: 0.55,
+      own: { fill: '#3f3cb8', ink: '#ffd966' },
+    },
     beatmap: { arm: 14, stroke: 3, pad: [6, 20, 6, 20], content: 70, size: 54, mix: 0.55 },
   },
   ticks: {
@@ -624,7 +633,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   },
   judgements: { kind: 'brackets', slant: 0 },
   grade: { kind: 'reticle', ring: 18 },
-  topPlay: { kind: 'dash', bar: 0 },
+  topPlay: { kind: 'brackets', bar: 0 },
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
   sizes: { name: 72, rank: 100 },
   displayItalic: false,
