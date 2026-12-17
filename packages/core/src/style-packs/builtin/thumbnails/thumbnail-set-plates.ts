@@ -1,5 +1,5 @@
 /**
- * The small parts the five set thumbnails are made of: a text of the set's face, a plate that is
+ * The small parts the thumbnails of the sets are made of: a text of the set's face, a plate that is
  * as wide as what is written on it (rectangular, rounded, outlined or leaning), the pictures
  * under everything and the row of a caption whose words are in two colours.
  */

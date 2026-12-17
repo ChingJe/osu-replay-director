@@ -88,32 +88,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 152x52
-    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+  group#combo 0,0 120x52
+    rect#combo-plate 0,0 120x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 120,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 120,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -161,17 +161,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## replay without the website, fc
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -263,32 +263,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 152x52
-    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+  group#combo 0,0 120x52
+    rect#combo-plate 0,0 120x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 120,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 120,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -330,14 +330,14 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 512.8,-33 254.4x66
+  group#caption 532.5,-33 215x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 132x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 132,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 132,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## project, 3-misses
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -430,32 +430,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -503,17 +503,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "3x" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## replay without the website, 3-misses
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -606,32 +606,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -673,14 +673,14 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 512.8,-33 254.4x66
+  group#caption 532.5,-33 215x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 132x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 132,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 132,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "3x" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## project, 3-misses-2-slider-breaks
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -774,32 +774,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -847,17 +847,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "3x" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## replay without the website, 3-misses-2-slider-breaks
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -951,32 +951,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1018,14 +1018,14 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 512.8,-33 254.4x66
+  group#caption 532.5,-33 215x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 132x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 132,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 132,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "3x" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## project, 1-slider-break
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -1118,32 +1118,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1191,17 +1191,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 405.4,-33 469.2x66
+  group#caption 458,-33 364x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 214.8x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "1XSB" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "1xSB" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## replay without the website, 1-slider-break
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -1294,32 +1294,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1361,14 +1361,14 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 466.6,-33 346.8x66
+  group#caption 499.5,-33 281x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 132x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 132,-33 214.8x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "1XSB" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 132,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "1xSB" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## beatmap only
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -1455,14 +1455,14 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 group#avatar 544,396 150x150
@@ -1565,32 +1565,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "F" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1638,17 +1638,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "8X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "8x" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## Auto
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -1740,32 +1740,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 152x52
-    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+  group#combo 0,0 120x52
+    rect#combo-plate 0,0 120x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 120,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 120,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1790,9 +1790,9 @@ group#name-br 718,398 470x72
 text#name 746,411 0x46 "Auto" jetbrains-mono 46 w700 left/middle #e6fff8
 group#mods 718,490 520x52
 group#caption-row 0,628.5 1280x0
-  group#caption 524.5,-33 231x66
+  group#caption 557.5,-33 165x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 231x66
+      group#caption-part 0,-33 165x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3 FC" jetbrains-mono 66 w600 left/middle #e6fff8
 
@@ -1886,32 +1886,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 152x52
-    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+  group#combo 0,0 120x52
+    rect#combo-plate 0,0 120x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 120,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 120,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -1960,17 +1960,17 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
 
 ## no mods
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -2060,32 +2060,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 152x52
-    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+  group#combo 0,0 120x52
+    rect#combo-plate 0,0 120x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 120,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 120,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -2118,9 +2118,9 @@ group#name-br 718,398 470x72
 text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
 group#mods 718,490 520x52
 group#caption-row 0,628.5 1280x0
-  group#caption 524.5,-33 231x66
+  group#caption 557.5,-33 165x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 231x66
+      group#caption-part 0,-33 165x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3 FC" jetbrains-mono 66 w600 left/middle #e6fff8
 
@@ -2216,32 +2216,32 @@ group#rule-ticks 18,258 0x0
   rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
   rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
 group#combo-row 42,240 600x52
-  group#combo 0,0 286.4x52
-    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+  group#combo 0,0 216x52
+    rect#combo-plate 0,0 216x52 fill #03120f@0.78
     rect#combo-rule 20,0 0x52 fill none
     text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 216,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 216,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#diff-row 0,240 1280x52
-  group#diff 463.2,0 353.6x52
-    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+  group#diff 508,0 264x52
+    rect#diff-plate 0,0 264x52 fill #03120f@0.78
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 264,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 264,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 group#bpm-row 0,240 1238x52
-  group#bpm 1041.2,0 196.8x52
-    rect#bpm-plate 0,0 196.8x52 fill #03120f@0.78
+  group#bpm 1086,0 152x52
+    rect#bpm-plate 0,0 152x52 fill #03120f@0.78
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,10 0x32 "270 BPM" jetbrains-mono 32 w600 left/middle #e6fff8
     polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-tr 196.8,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
     polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
-    polygon#bpm-br-br 196.8,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
 text#title 300,306 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" jetbrains-mono 58 w700 center/top #e6fff8
 text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
 group#grade-frame 48,334 230x300
@@ -2289,14 +2289,14 @@ group#mods 718,490 520x52
     polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
     polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
 group#caption-row 0,628.5 1280x0
-  group#caption 451.6,-33 376.8x66
+  group#caption 491,-33 298x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 92.4x66
+      group#caption-part 0,-33 66x66
         rect#caption-space 0,33 0x1 fill none
         text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
-      group#caption-part 92.4,-33 162x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
-      group#caption-part 254.4,-33 122.4x66
-        rect#caption-space 0,33 30x1 fill none
-        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 66,-33 149x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-accent 17,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 215,-33 83x66
+        rect#caption-space 0,33 17x1 fill none
+        text#caption-plain 17,0 0x66 "3x" jetbrains-mono 66 w600 left/middle #e6fff8

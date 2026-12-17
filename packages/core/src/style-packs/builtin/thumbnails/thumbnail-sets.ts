@@ -597,7 +597,7 @@ function caption(look: SetLook): StyleNode {
       role: accent && plain ? 'display' : 'body',
       italic: accent && plain && look.displayItalic,
       spacing: accent && plain ? 0 : look.spacing,
-      upper: accent && plain ? false : look.upper,
+      upper: accent && plain ? false : look.captionUpper,
       shadow: look.shadow,
     });
   return inRow({

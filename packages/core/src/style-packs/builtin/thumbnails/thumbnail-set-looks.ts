@@ -108,8 +108,9 @@ export interface SetLook {
   readonly spacing: number;
   /** The title's own spacing (Hairline sets its title closed). */
   readonly titleSpacing: number;
-  /** Whether the labels and the caption are in capitals; whether the title is. */
+  /** Whether the labels are in capitals; whether the caption is; whether the title is. */
   readonly upper: boolean;
+  readonly captionUpper: boolean;
   readonly titleUpper: boolean;
   /** The shares of the picture's light that stay, in the upper and lower half. */
   readonly topBright: number;
@@ -221,6 +222,7 @@ const ARC_LOOK: SetLook = {
   spacing: 0,
   titleSpacing: 0,
   upper: false,
+  captionUpper: false,
   titleUpper: false,
   topBright: 0.92,
   lowBright: 0.42,
@@ -268,6 +270,7 @@ const BLOCK_LOOK: SetLook = {
   spacing: 0.06,
   titleSpacing: 0.06,
   upper: true,
+  captionUpper: true,
   titleUpper: true,
   topBright: 0.9,
   lowBright: 0.3,
@@ -313,6 +316,7 @@ const HAIRLINE_LOOK: SetLook = {
   spacing: 0.2,
   titleSpacing: 0,
   upper: true,
+  captionUpper: true,
   titleUpper: false,
   topBright: 0.85,
   lowBright: 0.3,
@@ -366,6 +370,7 @@ const ARCADE_LOOK: SetLook = {
   spacing: 0.02,
   titleSpacing: 0.02,
   upper: false,
+  captionUpper: false,
   titleUpper: false,
   topBright: 0.9,
   lowBright: 0.32,
@@ -448,6 +453,8 @@ const VISOR_LOOK: SetLook = {
   description:
     'Monospaced type with a dark edge on the picture, corner brackets round the labels, the picture and the grade, and a teal accent.',
   displayItalic: false,
+  spacing: 0,
+  captionUpper: false,
   weight: { big: 700, mid: 700, title: 700, name: 700, pill: 600, caption: 600 },
   rule: { height: 2, colour: 'theme.accent' },
   pill: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT },
