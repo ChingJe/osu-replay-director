@@ -124,7 +124,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
+  ...allow('builtin:thumbnail', ['arc', 'facet', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
@@ -138,7 +138,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['block', 'visor', 'facet'], {
+  ...allow('builtin:thumbnail', ['block', 'visor'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],

@@ -696,6 +696,9 @@ const FACET_CARD_TOKENS: CardTokens = {
   fitSpacing: 0.1,
   background: { blur: 32, dim: 0.82, colour: '#0d0918' },
   panel: { kind: 'outlined', cut: 26 },
+  // The name has what the rank's widest digits and the country code leave of the row; at 76 a name
+  // of ten letters does not fit whole in it beside a six-digit rank in the real font.
+  sizes: { name: 72, rank: 100 },
   avatar: { kind: 'cut', radiusCap: 0, drop: 0 },
   bars: {
     ...BLOCK_CARD_TOKENS.bars,

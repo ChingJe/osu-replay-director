@@ -1,5 +1,6 @@
 // Where the ink of a card's labels is on its plate, read from the picture the renderer drew: for
-// each label (a group that hugs its plate, with a text node named `<id>-text`), the box of the
+// each label (a group that hugs its plate, with a text node named `<id>-text` in it or in a group
+// inside it, as a plate of cut corners holds it), the box of the
 // label, the box of the pixels that differ from the plate, and how far the centres are apart.
 // `look-checks.e2e.ts` holds the small labels to it.
 import { ALIGN_SHARE } from '@ord/core';
@@ -41,18 +42,39 @@ interface Found {
   readonly group: Extract<FrameNode, { type: 'group' }>;
   readonly text: TextFrame;
   readonly map: Map2;
+  /** The map of the text's own parent, which is the group's unless the text is deeper in it. */
+  readonly textParent: Map2;
+}
+
+/** The text named `id` in `nodes` or below, with the map of the node that holds it. */
+function textIn(
+  nodes: readonly FrameNode[],
+  parent: Map2,
+  id: string,
+): { text: TextFrame; parent: Map2 } | undefined {
+  for (const node of nodes) {
+    if (node.type === 'text' && node.id === id) return { text: node, parent };
+  }
+  for (const node of nodes) {
+    if (node.type !== 'group') continue;
+    const inside = textIn(node.children, compose(parent, own(node)), id);
+    if (inside !== undefined) return inside;
+  }
+  return undefined;
 }
 
 function find(nodes: readonly FrameNode[], parent: Map2, into: Found[]): void {
   for (const node of nodes) {
     const map = compose(parent, own(node));
     if (node.type !== 'group') continue;
-    const text = node.children.find(
-      (child): child is TextFrame =>
-        child.type === 'text' && node.id !== null && child.id === `${node.id}-text`,
-    );
-    if (node.hugged === true && text !== undefined && text.text !== '' && node.opacity > 0.99) {
-      into.push({ group: node, text, map });
+    const held = node.id === null ? undefined : textIn(node.children, map, `${node.id}-text`);
+    if (
+      node.hugged === true &&
+      held !== undefined &&
+      held.text.text !== '' &&
+      node.opacity > 0.99
+    ) {
+      into.push({ group: node, text: held.text, map, textParent: held.parent });
     }
     find(node.children, map, into);
   }
@@ -132,7 +154,7 @@ export function labelInks(
   find(nodes, IDENTITY, found);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const inks: LabelInk[] = [];
-  for (const { group, text, map } of found) {
+  for (const { group, text, map, textParent } of found) {
     const [x0, y0, x1, y1] = corners(map, [
       [0, 0],
       [group.width, 0],
@@ -141,7 +163,7 @@ export function labelInks(
     ]);
     const plate = { x0, y0, x1, y1 };
     // The text's own box across: what is beside it (the slanted ends of a plate) is not its plate.
-    const [t0, , t1] = corners(compose(map, own(text)), [
+    const [t0, , t1] = corners(compose(textParent, own(text)), [
       [-text.textWidth * ALIGN_SHARE[text.align], 0],
       [text.textWidth * (1 - ALIGN_SHARE[text.align]), 0],
     ]);
