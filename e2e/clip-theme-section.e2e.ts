@@ -746,7 +746,7 @@ describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) 
     await setThemeOpen(page, false);
   });
 
-  it('stay apart: a style option set on one in the inspector is not set on the other', async () => {
+  it('stay apart: a style option and a theme colour set on one are not set on the other', async () => {
     await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
     await applyToStudio({ op: 'addElement', type: 'hitError', at: 0 });
     const [first, second] = (await hitErrors()).filter((clip) => !known.has(clip.id));
@@ -772,10 +772,12 @@ describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) 
     // A theme colour set on the first leaves the second as it is.
     const secondBefore = after.find((clip) => clip.id === second!.id);
     const themesBefore = await savedThemes(page);
+    // Both sides of the comparison below are the look's theme: two missing themes would be equal.
+    expect(themesBefore[second!.id]).toEqual(BUILTIN_THEMES[look]);
     await applyToStudio({ op: 'setThemeItem', clips: [first!.id], item: 'text', value: YELLOW });
     const themes = await savedThemes(page);
     expect(themes[first!.id]!.colours.text).toBe(YELLOW);
-    expect(themes[second!.id]).toEqual(themesBefore[second!.id]);
+    expect(themes[second!.id]).toEqual(BUILTIN_THEMES[look]);
     expect((await hitErrors()).find((clip) => clip.id === second!.id)).toEqual(secondBefore);
   });
 });
