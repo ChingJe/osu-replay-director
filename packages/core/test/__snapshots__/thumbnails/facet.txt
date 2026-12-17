@@ -27,7 +27,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 94x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1201x" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 106,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 106,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -35,7 +35,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -43,7 +43,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -68,14 +68,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0
@@ -118,7 +118,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 94x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1201x" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 106,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 106,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -126,7 +126,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -134,7 +134,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -153,14 +153,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 529.5,-33 221x66
     group#caption-parts 0,33 0x0
@@ -201,7 +201,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -209,7 +209,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -217,7 +217,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -242,14 +242,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0
@@ -293,7 +293,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -301,7 +301,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -309,7 +309,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -328,14 +328,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 529.5,-33 221x66
     group#caption-parts 0,33 0x0
@@ -377,7 +377,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -385,7 +385,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -393,7 +393,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -418,14 +418,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0
@@ -470,7 +470,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -478,7 +478,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -486,7 +486,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -505,14 +505,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 529.5,-33 221x66
     group#caption-parts 0,33 0x0
@@ -553,7 +553,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -561,7 +561,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -569,7 +569,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -594,14 +594,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 453.5,-33 373x66
     group#caption-parts 0,33 0x0
@@ -645,7 +645,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -653,7 +653,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -661,7 +661,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -680,14 +680,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 496.5,-33 287x66
     group#caption-parts 0,33 0x0
@@ -721,7 +721,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 group#avatar 544,396 150x150
@@ -758,7 +758,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -766,7 +766,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -774,7 +774,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "F" outfit 230 w800 center/middle #d9cbff
@@ -799,14 +799,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0
@@ -849,7 +849,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 94x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1201x" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 106,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 106,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -857,7 +857,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -865,7 +865,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -913,7 +913,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 94x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1201x" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 106,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 106,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -921,7 +921,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -929,7 +929,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -955,14 +955,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0
@@ -1003,7 +1003,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 94x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1201x" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 106,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 106,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -1011,7 +1011,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -1019,7 +1019,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -1077,7 +1077,7 @@ group#combo-row 42,240 600x52
       rect#combo-fill 0,0 190x52 fill #15111f
       rect#combo-rule 7,0 0x52 fill none
       text#combo-text 7,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #f3efff
-    polygon#combo-right 202,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#combo-right 202,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#diff-row 0,240 1280x52
   group#diff 508,0 264x52
     polygon#diff-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -1085,7 +1085,7 @@ group#diff-row 0,240 1280x52
       rect#diff-fill 0,0 238x52 fill #15111f
       rect#diff-rule 7,0 0x52 fill none
       text#diff-text 7,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #f3efff
-    polygon#diff-right 250,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
   group#bpm 1086,0 152x52
     polygon#bpm-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f
@@ -1093,7 +1093,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-fill 0,0 126x52 fill #15111f
       rect#bpm-rule 7,0 0x52 fill none
       text#bpm-text 7,10 0x32 "270 BPM" outfit 32 w700 left/middle #f3efff
-    polygon#bpm-right 138,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #15111f
+    polygon#bpm-right 138,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 text#title 300,306 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
@@ -1118,14 +1118,14 @@ group#mods 718,490 520x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "HD" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
   group#mod 68,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
       rect#mod-fill 0,0 32x52 fill #7cc4ff
       rect#mod-rule 1,0 0x52 fill none
       text#mod-text 1,11 0x30 "DT" outfit 30 w800 left/middle #15111f
-    polygon#mod-right 44,0 14x52 4 points 0,0..0,52 #9e68d6462c closed fill #7cc4ff
+    polygon#mod-right 44,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff rotate 180 origin 7,26
 group#caption-row 0,636.5 1280x0
   group#caption 486.5,-33 307x66
     group#caption-parts 0,33 0x0

@@ -89,6 +89,16 @@ describe('cutChip', () => {
     expect(kids(chip).map((child) => child.id)).toEqual(['c-left', 'c-body', 'c-right']);
   });
 
+  it('turns the left cap half a circle for the right one, so that both are one picture', () => {
+    const [left, , right] = kids(chip) as [StyleNode, StyleNode, StyleNode];
+    expect(right).toMatchObject({ points: left.points, rotate: 180, origin: ['50%', '50%'] });
+    // Turned about its centre, the cut that is at the top left is at the bottom right.
+    const [width, height, cut] = [9, 30, 9];
+    const turned = (left.points as number[][]).map(([x, y]) => [width - x!, height - y!]);
+    expect(turned).toContainEqual([cut, height - cut]);
+    expect(turned).toContainEqual([0, height]);
+  });
+
   it('pads the body by what the caps leave of the padding, plus the overlap', () => {
     expect(kids(chip)[1]!.padding).toEqual([0, 4, 0, 4]);
   });

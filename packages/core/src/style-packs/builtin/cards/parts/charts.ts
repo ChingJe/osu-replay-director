@@ -226,17 +226,46 @@ export interface StrainSpec extends ChartSpec {
   readonly axis?: boolean;
 }
 
+interface StrainLayer {
+  value: string;
+  base?: string;
+  colour: string;
+  fill: number;
+  visible?: string;
+}
+
+/**
+ * Layers of one colour that lie on each other are one layer: it is as high as the highest and
+ * rests where the lowest does, and shows when the lowest does (the layer a play may lack lies on
+ * the ones it always has).
+ */
+function mergedLayers(layers: readonly StrainLayer[]): StrainLayer[] {
+  const merged: StrainLayer[] = [];
+  for (const layer of layers) {
+    const above = merged.at(-1);
+    if (above === undefined || above.colour !== layer.colour) {
+      merged.push(layer);
+      continue;
+    }
+    merged[merged.length - 1] = {
+      value: above.value,
+      colour: above.colour,
+      fill: above.fill,
+      ...(layer.base === undefined ? {} : { base: layer.base }),
+      ...(layer.visible === undefined ? {} : { visible: layer.visible }),
+    };
+  }
+  return merged;
+}
+
 /** The layers of the strain curve, the topmost first: each is as high as the skills below it and itself. */
-function strainLayers(
-  context: PartContext,
-  stacked: boolean,
-): { value: string; base?: string; colour: string; fill: number; visible?: string }[] {
+function strainLayers(context: PartContext, stacked: boolean): StrainLayer[] {
   const { skills, curve } = context.tokens;
   if (!stacked) {
     return [{ value: 'item.value', colour: tokenColour(curve.colour), fill: 0.18 }];
   }
   const colour = tokenColour;
-  return [
+  return mergedLayers([
     {
       value: 'item.aim + item.speed + item.reading + item.flashlight',
       base: 'item.aim + item.speed + item.reading',
@@ -253,7 +282,7 @@ function strainLayers(
     },
     { value: 'item.aim + item.speed', base: 'item.aim', colour: colour(skills.speed), fill: 0.55 },
     { value: 'item.aim', colour: colour(skills.aim), fill: Math.max(curve.fill, 0.55) },
-  ];
+  ]);
 }
 
 /** The test that shows a layer: not for a failed play's own chart, and when it has its data. */

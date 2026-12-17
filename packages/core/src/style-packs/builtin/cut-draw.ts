@@ -199,6 +199,19 @@ export function cutChip(
     typeof spec.pad === 'number'
       ? Math.max(0, spec.pad - cut) + 1
       : `max(0, (${spec.pad}) - ${cut}) + 1`;
+  const cap: StyleNode = {
+    type: 'polygon',
+    id: `${id}-left`,
+    width: cut,
+    height,
+    points: [
+      [0, cut],
+      [cut, 0],
+      [cut, height],
+      [0, height],
+    ],
+    fill,
+  };
   return {
     type: 'group',
     id,
@@ -208,19 +221,7 @@ export function cutChip(
     hug: true,
     layout: { direction: 'row', gap: -1 },
     children: [
-      {
-        type: 'polygon',
-        id: `${id}-left`,
-        width: cut,
-        height,
-        points: [
-          [0, cut],
-          [cut, 0],
-          [cut, height],
-          [0, height],
-        ],
-        fill,
-      },
+      cap,
       {
         type: 'group',
         id: `${id}-body`,
@@ -233,17 +234,11 @@ export function cutChip(
         ],
       },
       {
-        type: 'polygon',
+        // The left cap turned half a circle: its picture is the left cap's.
+        ...cap,
         id: `${id}-right`,
-        width: cut,
-        height,
-        points: [
-          [0, 0],
-          [cut, 0],
-          [cut, less(height, cut)],
-          [0, height],
-        ],
-        fill,
+        rotate: 180,
+        origin: ['50%', '50%'],
       },
     ],
   };

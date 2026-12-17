@@ -11,14 +11,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## low-health
 group#fit 0,0 0x0
@@ -33,14 +33,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## after-break
 group#fit 0,0 0x0
@@ -55,14 +55,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## kiai-beat
 group#fit 0,0 0x0
@@ -77,14 +77,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## no-api
 group#fit 0,0 0x0
@@ -99,14 +99,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## no-performance
 group#fit 0,0 0x0
@@ -121,14 +121,14 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## mods-one
 group#fit 0,0 0x0
@@ -143,7 +143,7 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
 
 ## mods-speed
 group#fit 0,0 0x0
@@ -158,21 +158,21 @@ group#fit 0,0 0x0
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-right-plain 55.8,0 52.8x40
               polygon#mod-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-right-plain-body 8,0 36.8x40
                 rect#mod-right-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-right-plain-rule 4,0 0x40 fill none
                 text#mod-text-right-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-right-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
         group#speed-right-plain 108.6,0 84x40
           polygon#speed-right-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff
           group#speed-right-plain-body 8,0 68x40
             rect#speed-right-plain-fill 0,0 68x40 fill #a47dff
             rect#speed-right-plain-rule 4,0 0x40 fill none
             text#speed-text-right-plain 4,20 0x0 "1.30×" numbers 24 w600 left/middle #15111f
-          polygon#speed-right-plain-right 75,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #a47dff
+          polygon#speed-right-plain-right 75,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff rotate 180 origin 4.5,20
 
 ## mods-icons
 group#fit 0,0 0x0
@@ -195,7 +195,7 @@ group#fit 0,0 0x0
             rect#speed-right-icons-fill 0,0 68x40 fill #a47dff
             rect#speed-right-icons-rule 4,0 0x40 fill none
             text#speed-text-right-icons 4,20 0x0 "1.30×" numbers 24 w600 left/middle #15111f
-          polygon#speed-right-icons-right 75,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #a47dff
+          polygon#speed-right-icons-right 75,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff rotate 180 origin 4.5,20
 
 ## mods-none
 group#fit 0,0 0x0
@@ -213,21 +213,21 @@ group#fit 0,0 0x0
                 rect#mod-left-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-left-plain-rule 4,0 0x40 fill none
                 text#mod-text-left-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-left-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-left-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-left-plain 55.8,0 52.8x40
               polygon#mod-left-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-left-plain-body 8,0 36.8x40
                 rect#mod-left-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-left-plain-rule 4,0 0x40 fill none
                 text#mod-text-left-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-left-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-left-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
         group#speed-left-plain 108.6,0 84x40
           polygon#speed-left-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff
           group#speed-left-plain-body 8,0 68x40
             rect#speed-left-plain-fill 0,0 68x40 fill #a47dff
             rect#speed-left-plain-rule 4,0 0x40 fill none
             text#speed-text-left-plain 4,20 0x0 "1.30×" numbers 24 w600 left/middle #15111f
-          polygon#speed-left-plain-right 75,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #a47dff
+          polygon#speed-left-plain-right 75,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff rotate 180 origin 4.5,20
 
 ## mods-center
 group#fit 0,0 0x0
@@ -242,18 +242,18 @@ group#fit 0,0 0x0
                 rect#mod-center-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-center-plain-rule 4,0 0x40 fill none
                 text#mod-text-center-plain 4,20 0x0 "HD" numbers 24 w600 left/middle #f3efff
-              polygon#mod-center-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-center-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
             group#mod-center-plain 55.8,0 52.8x40
               polygon#mod-center-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f
               group#mod-center-plain-body 8,0 36.8x40
                 rect#mod-center-plain-fill 0,0 36.8x40 fill #15111f
                 rect#mod-center-plain-rule 4,0 0x40 fill none
                 text#mod-text-center-plain 4,20 0x0 "DT" numbers 24 w600 left/middle #f3efff
-              polygon#mod-center-plain-right 43.8,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #15111f
+              polygon#mod-center-plain-right 43.8,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #15111f rotate 180 origin 4.5,20
         group#speed-center-plain 108.6,0 84x40
           polygon#speed-center-plain-left 0,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff
           group#speed-center-plain-body 8,0 68x40
             rect#speed-center-plain-fill 0,0 68x40 fill #a47dff
             rect#speed-center-plain-rule 4,0 0x40 fill none
             text#speed-text-center-plain 4,20 0x0 "1.30×" numbers 24 w600 left/middle #15111f
-          polygon#speed-center-plain-right 75,0 9x40 4 points 0,0..0,40 #aef8dbd828 closed fill #a47dff
+          polygon#speed-center-plain-right 75,0 9x40 4 points 0,9..0,40 #050fecd193 closed fill #a47dff rotate 180 origin 4.5,20

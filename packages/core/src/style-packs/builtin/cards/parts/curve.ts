@@ -95,30 +95,70 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
       const point = style.shard;
       const wide = `(${columnWidth})`;
       const high = `(${bottom} - ${top})`;
-      const bar =
-        point !== undefined && ink === undefined
-          ? ({
+      const tip = `min(${point ?? 0}, ${high})`;
+      const body: StyleNode = {
+        type: 'rect',
+        id: ink === undefined ? `${spec.id}-bar` : `${spec.id}-bar-ink`,
+        y: ink === undefined ? top : `(${top}) + ${ink.off}`,
+        width: columnWidth,
+        height: `${bottom} - ${top}`,
+        fill: ink === undefined ? spec.colour : ink.fill,
+      };
+      // A pointed column is a rectangle under a triangle that is the same on every column: the
+      // triangles are one picture and the rectangles another, where a polygon of the whole column
+      // would be a picture of its own for every height.
+      const pointed = point !== undefined && ink === undefined;
+      const parts: StyleNode[] = pointed
+        ? [
+            { ...body, y: `${top} + ${tip}`, height: `${high} - ${tip}` },
+            {
               type: 'polygon',
-              id: `${spec.id}-bar`,
+              id: `${spec.id}-tip`,
               y: top,
               points: [
-                [0, high],
-                [0, `min(${point}, ${high})`],
+                [0, tip],
                 [`${wide} / 2`, 0],
-                [wide, `min(${point}, ${high})`],
-                [wide, high],
+                [wide, tip],
               ],
               fill: spec.colour,
-            } satisfies StyleNode)
-          : ({
-              type: 'rect',
-              id: ink === undefined ? `${spec.id}-bar` : `${spec.id}-bar-ink`,
-              y: ink === undefined ? top : `(${top}) + ${ink.off}`,
-              width: columnWidth,
-              height: `${bottom} - ${top}`,
-              fill: ink === undefined ? spec.colour : ink.fill,
-            } satisfies StyleNode);
+            },
+          ]
+        : [body];
       const barLeft = ink === undefined ? left : `(${left}) + ${ink.off}`;
+      const columnItem = (): StyleNode => {
+        if (style.shadow > 0) {
+          return {
+            type: 'group',
+            id: `${spec.id}-column`,
+            x: left,
+            width: 0,
+            height: 0,
+            children: [
+              {
+                // The shadow of the whole column under this part's top: the shadows of the
+                // parts under it fall on the same place, and their columns cover the rest.
+                type: 'rect',
+                id: `${spec.id}-shadow`,
+                x: style.shadow,
+                y: `${top} + ${style.shadow}`,
+                width: columnWidth,
+                height: `${num(height)} - ${top}`,
+                fill: '#000000',
+              },
+              ...parts,
+            ],
+          };
+        }
+        if (!pointed) return { ...body, x: barLeft };
+        return {
+          type: 'group',
+          id: `${spec.id}-column`,
+          x: barLeft,
+          width: 0,
+          height: 0,
+          children: parts,
+        };
+      };
       return {
         type: 'repeat',
         id: ink === undefined ? spec.id : `${spec.id}-ink`,
@@ -129,30 +169,7 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
         y: 0,
         width: 0,
         height: 0,
-        item:
-          style.shadow > 0
-            ? {
-                type: 'group',
-                id: `${spec.id}-column`,
-                x: left,
-                width: 0,
-                height: 0,
-                children: [
-                  {
-                    // The shadow of the whole column under this part's top: the shadows of the
-                    // parts under it fall on the same place, and their columns cover the rest.
-                    type: 'rect',
-                    id: `${spec.id}-shadow`,
-                    x: style.shadow,
-                    y: `${top} + ${style.shadow}`,
-                    width: columnWidth,
-                    height: `${num(height)} - ${top}`,
-                    fill: '#000000',
-                  },
-                  bar,
-                ],
-              }
-            : { ...bar, x: barLeft },
+        item: columnItem(),
       };
     }
     default:
