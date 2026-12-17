@@ -6,6 +6,7 @@
 
 import type { FontRole } from '../../../theme/theme.ts';
 import type { StyleNode } from '../../types.ts';
+import { cutChip } from '../cut-draw.ts';
 import { inkRect } from '../paper-draw.ts';
 import { glyphY } from './font-lifts.ts';
 import type { LookBorder, LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
@@ -113,7 +114,7 @@ export interface ThumbnailPlateSpec {
   id: string;
   visible?: string;
   plate: LookPlate;
-  /** The room at each side of the text, and the plate's height. */
+  /** The room at each side of the text (a number for a plate with cut corners), and the plate's height. */
   padX: number | string;
   height: number | string;
   /** Padding above and below the height (Block's result plate hangs from its text). */
@@ -188,6 +189,19 @@ export function plateOf(spec: ThumbnailPlateSpec): StyleNode {
     width: 0,
     height: spec.height,
   };
+  if (plate.cut !== undefined && plate.cut > 0) {
+    if (typeof spec.padX !== 'number') {
+      throw new RangeError(`The plate ${spec.id} has cut corners, so its padding must be a number`);
+    }
+    return cutChip(spec.id, {
+      height: spec.height,
+      cut: plate.cut,
+      pad: spec.padX,
+      fill: fill ?? '#111111',
+      ...(spec.visible === undefined ? {} : { visible: spec.visible }),
+      children: spec.children,
+    });
+  }
   if (plate.lean === 0) {
     const behind = backdrop(spec.id, plate, fill);
     const ink = spec.ink;

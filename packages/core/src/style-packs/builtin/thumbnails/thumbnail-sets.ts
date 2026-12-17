@@ -16,6 +16,7 @@ import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { brackets, cornerBrackets } from '../bracket-draw.ts';
+import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutChip, cutPoints } from '../cut-draw.ts';
 import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import {
@@ -68,6 +69,54 @@ function result(look: SetLook): StyleNode {
       : kind === 'sub'
         ? look.sliderBreak.ink
         : byKind(look.fc, look.miss.ink, look.sliderBreak.ink);
+  const plateFill = plated
+    ? byKind(look.fcPlate!, look.miss.plate ?? '#ff3b30', look.sliderBreak.plate ?? '#f4f4f0')
+    : '';
+  const ruleHeight = `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`;
+  // A plate with cut corners is a chip that takes the room above the text itself, so the text
+  // is lowered by that much inside it.
+  const chip = plated && look.fcCut !== undefined;
+  const lift = chip ? ` + ${padTop}` : '';
+  const lines = [
+    setText({
+      outline: look.outline,
+      id: 'result-text',
+      role: 'numbers',
+      text: '{result.text}',
+      x: 0,
+      y: `var(--resSize) / 2${lift}`,
+      size: 'var(--resSize)',
+      weight: look.weight.big,
+      colour: ink('text'),
+      shadow: look.shadow,
+      extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
+    }),
+    setText({
+      outline: look.outline,
+      id: 'result-sub',
+      role: 'numbers',
+      visible: 'result.sub != null',
+      text: '{result.sub}',
+      x: 0,
+      y: `var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 0.55}${lift}`,
+      size: `var(--resSize) * ${sub}`,
+      weight: look.weight.big,
+      colour: look.sliderBreak.ink,
+      shadow: look.shadow,
+    }),
+  ];
+  if (chip) {
+    return cutChip('result', {
+      visible: 'result.text != null',
+      x: 42,
+      y: 'var(--resTop)',
+      height: `(${ruleHeight}) + ${padTop}`,
+      cut: look.fcCut!,
+      pad: padX,
+      fill: plateFill,
+      children: lines,
+    });
+  }
   return {
     type: 'group',
     id: 'result',
@@ -84,48 +133,12 @@ function result(look: SetLook): StyleNode {
               id: 'result-plate',
               width: '100%',
               height: '100%',
-              fill: byKind(
-                look.fcPlate!,
-                look.miss.plate ?? '#ff3b30',
-                look.sliderBreak.plate ?? '#f4f4f0',
-              ),
+              fill: plateFill,
             } as StyleNode,
           ]
         : []),
-      {
-        type: 'rect',
-        id: 'result-rule',
-        x: 0,
-        y: 0,
-        width: 0,
-        height: `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`,
-      },
-      setText({
-        outline: look.outline,
-        id: 'result-text',
-        role: 'numbers',
-        text: '{result.text}',
-        x: 0,
-        y: 'var(--resSize) / 2',
-        size: 'var(--resSize)',
-        weight: look.weight.big,
-        colour: ink('text'),
-        shadow: look.shadow,
-        extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
-      }),
-      setText({
-        outline: look.outline,
-        id: 'result-sub',
-        role: 'numbers',
-        visible: 'result.sub != null',
-        text: '{result.sub}',
-        x: 0,
-        y: `var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 0.55}`,
-        size: `var(--resSize) * ${sub}`,
-        weight: look.weight.big,
-        colour: look.sliderBreak.ink,
-        shadow: look.shadow,
-      }),
+      { type: 'rect', id: 'result-rule', x: 0, y: 0, width: 0, height: ruleHeight },
+      ...lines,
     ],
   };
 }
@@ -383,17 +396,34 @@ function grade(look: SetLook): StyleNode[] {
     if (look.bracket !== undefined) return [letters, gradeBrackets(look.bracket)];
     return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
   }
+  const { diamond } = block;
   return [
-    {
-      type: 'rect',
-      id: 'grade-plate',
-      visible,
-      x: block.x,
-      y: block.y,
-      width: block.width,
-      height: block.height,
-      fill: block.fill,
-    },
+    diamond === undefined
+      ? {
+          type: 'rect',
+          id: 'grade-plate',
+          visible,
+          x: block.x,
+          y: block.y,
+          width: block.width,
+          height: block.height,
+          fill: block.fill,
+        }
+      : {
+          type: 'polygon',
+          id: 'grade-plate',
+          visible,
+          x: block.x + block.width / 2 - diamond.side / 2,
+          y: block.y + block.height / 2 - diamond.side / 2,
+          points: [
+            [diamond.side / 2, 0],
+            [diamond.side, diamond.side / 2],
+            [diamond.side / 2, diamond.side],
+            [0, diamond.side / 2],
+          ],
+          fill: block.fill,
+          stroke: { width: diamond.line, colour: diamond.colour, join: 'miter' },
+        },
     setText({
       outline: look.outline,
       id: 'grade',
@@ -462,7 +492,7 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
   if (look.paper !== undefined) return namePlateOnPaper(look.paper, place);
   const visible = 'token.player != null';
   const plate: StyleNode[] =
-    name.lean > 0
+    name.cut !== undefined
       ? [
           {
             type: 'polygon',
@@ -470,33 +500,62 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
             visible,
             x: 718,
             y: 398,
-            points: [
-              [name.lean, 0],
-              [470, 0],
-              [470 - name.lean, 72],
-              [0, 72],
-            ],
+            points: cutPoints(470, 72, name.cut, 'br', CUT_INSET),
             fill: name.fill ?? '#111111',
+            stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
           },
         ]
-      : name.fill === null
-        ? []
-        : [{ type: 'rect', id: 'name-plate', visible, ...place, fill: name.fill }];
+      : name.lean > 0
+        ? [
+            {
+              type: 'polygon',
+              id: 'name-plate',
+              visible,
+              x: 718,
+              y: 398,
+              points: [
+                [name.lean, 0],
+                [470, 0],
+                [470 - name.lean, 72],
+                [0, 72],
+              ],
+              fill: name.fill ?? '#111111',
+            },
+          ]
+        : name.fill === null
+          ? []
+          : [{ type: 'rect', id: 'name-plate', visible, ...place, fill: name.fill }];
   const bar: StyleNode[] =
     name.bar === null
       ? []
-      : [
-          {
-            type: 'rect',
-            id: 'name-bar',
-            visible,
-            x: 718,
-            y: 398,
-            width: name.bar.width,
-            height: 72,
-            fill: name.bar.colour,
-          },
-        ];
+      : name.cut !== undefined
+        ? [
+            {
+              type: 'polygon',
+              id: 'name-bar',
+              visible,
+              x: 718,
+              y: 398,
+              points: [
+                [0, 0],
+                [name.cut + 4, 0],
+                [0, name.cut + 4],
+              ],
+              fill: name.bar.colour,
+            },
+          ]
+        : [
+            {
+              type: 'rect',
+              id: 'name-bar',
+              visible,
+              x: 718,
+              y: 398,
+              width: name.bar.width,
+              height: 72,
+              fill: name.bar.colour,
+            },
+          ];
   const frame: StyleNode[] =
     look.bracket === undefined
       ? []
@@ -519,6 +578,7 @@ function player(look: SetLook): StyleNode[] {
       radius: face.radius,
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
+      ...(face.cut === undefined ? {} : { cut: face.cut }),
       ...(paper === undefined ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
       ...(look.bracket === undefined
         ? {}

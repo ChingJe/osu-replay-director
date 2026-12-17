@@ -4,6 +4,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { cutPoints } from '../cut-draw.ts';
 import { PLACEHOLDER_TONES } from '../shared.ts';
 
 const ROUNDED = 'nunito';
@@ -26,6 +27,8 @@ export function avatar(spec: {
   /** The ring's colour (the accent when left out) and where its line falls (centred when left out). */
   ringColour?: string;
   ringAlign?: 'center' | 'inside';
+  /** The ring is a square with its top left corner cut by this much (a ring with no round corners). */
+  cut?: number;
   /** Nodes drawn first, under the picture's own (a frame). */
   under?: readonly StyleNode[];
   /** Nodes drawn last, over the ring (brackets). */
@@ -81,15 +84,18 @@ export function avatar(spec: {
       ...(spec.ring > 0
         ? [
             {
-              type: round ? 'ellipse' : 'rect',
+              type: round ? 'ellipse' : spec.cut === undefined ? 'rect' : 'polygon',
               id: 'avatar-ring',
-              width: size,
-              height: size,
-              ...(round ? {} : { radius }),
+              ...(spec.cut === undefined
+                ? { width: size, height: size, ...(round ? {} : { radius }) }
+                : { points: cutPoints(size, size, spec.cut, 'tl', spec.ring / 2) }),
               stroke: {
                 width: spec.ring,
                 colour: spec.ringColour ?? 'var(--accent)',
-                align: spec.ringAlign ?? 'center',
+                // A polygon's line is always centred on its edge.
+                ...(spec.cut === undefined
+                  ? { align: spec.ringAlign ?? 'center' }
+                  : { join: 'miter' }),
               },
             } as StyleNode,
           ]

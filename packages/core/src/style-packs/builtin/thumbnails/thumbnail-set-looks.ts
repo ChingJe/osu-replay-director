@@ -39,6 +39,8 @@ export interface LookPlate {
   readonly border: LookBorder | null;
   readonly radius: number;
   readonly lean: number;
+  /** How far its top left and bottom right corners are cut (a plate with cut corners is drawn as a cap, a body and a cap); left out: not cut. */
+  readonly cut?: number;
 }
 
 /** The mark before the star rating. */
@@ -47,6 +49,8 @@ export type StarTab =
   | { readonly kind: 'arrow'; readonly fill: string; readonly ink: string }
   | { readonly kind: 'block'; readonly fill: string; readonly ink: string }
   | { readonly kind: 'trapezoid'; readonly fill: string; readonly ink: string }
+  /** A diamond in `fill` with a smaller one in the surface colour cut into it. */
+  | { readonly kind: 'diamond'; readonly fill: string }
   /** The word STARS in small spaced capitals, on nothing. */
   | { readonly kind: 'word'; readonly ink: string }
   | PaperStarTab;
@@ -73,6 +77,11 @@ export interface GradeBlock {
   readonly height: number;
   readonly size: number;
   readonly fill: string;
+  /**
+   * The block is a diamond `side` px wide with a line of `line` px in `colour` round it, on the
+   * block's middle, instead of a rectangle (the block's `fill` is its fill).
+   */
+  readonly diamond?: { readonly side: number; readonly line: number; readonly colour: string };
 }
 
 /** The colour and plate of a result (miss, slider breaks only) that is not a full combo. */
@@ -135,7 +144,12 @@ export interface SetLook {
     readonly pairWidth?: number;
   };
   /** Corner of the player's picture (a half of its size is a circle) and its ring. */
-  readonly avatar: { readonly radius: number; readonly ring: LookBorder | null };
+  readonly avatar: {
+    readonly radius: number;
+    readonly ring: LookBorder | null;
+    /** The ring has its top left corner cut by this much. */
+    readonly cut?: number;
+  };
   /** The country code's plate (its fill: none for a code on the picture) and its corner radius. */
   readonly country: {
     readonly fill: string | null;
@@ -154,6 +168,8 @@ export interface SetLook {
     readonly bar: LookBorder | null;
     readonly lean: number;
     readonly reserve?: number;
+    /** The plate has its lower right corner cut by this much and a line round it, and the bar is a triangle in the upper left corner. */
+    readonly cut?: number;
   };
   /** A mod's plate; `weight` is the badge text's (800 when left out). */
   readonly mod: LookPlate & { readonly ink: string; readonly weight?: number };
@@ -168,6 +184,8 @@ export interface SetLook {
   readonly bpmUnit: string;
   /** The block behind a full combo's result (Block). */
   readonly fcPlate: string | null;
+  /** The block behind the result has its top left and bottom right corners cut by this much. */
+  readonly fcCut?: number;
   /** How far the caption is raised, px: Hairline's serif accent words give the line a taller box in a browser. */
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
@@ -485,6 +503,40 @@ const VISOR_LOOK: SetLook = {
   },
 };
 
+const FACET_LOOK: SetLook = {
+  ...BLOCK_LOOK,
+  id: 'facet',
+  name: 'Facet',
+  description:
+    'Plates with two cut corners and a thin outline, a diamond for the stars and the grade, and a lilac accent.',
+  rank: 'var(--accent)',
+  tab: { kind: 'diamond', fill: 'var(--accent)' },
+  pill: { ...PLATE_NONE, fill: SURFACE, cut: 14, ink: TEXT },
+  grade: {
+    colour: TEXT,
+    block: {
+      x: 40,
+      y: 322,
+      width: 250,
+      height: 290,
+      size: 260,
+      fill: SURFACE,
+      diamond: { side: 300, line: 12, colour: 'var(--accent)' },
+    },
+    pairSize: null,
+  },
+  avatar: { radius: 0, ring: { width: 4, colour: SURFACE }, cut: 22 },
+  nameBox: {
+    fill: SURFACE,
+    bar: { width: 10, colour: 'var(--accent)' },
+    lean: 0,
+    cut: 14,
+  },
+  rankPlate: null,
+  ppPlate: null,
+  fcCut: 12,
+};
+
 /** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */
 export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   arc: ARC_LOOK,
@@ -493,4 +545,5 @@ export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   arcade: ARCADE_LOOK,
   riso: RISO_LOOK,
   visor: VISOR_LOOK,
+  facet: FACET_LOOK,
 };
