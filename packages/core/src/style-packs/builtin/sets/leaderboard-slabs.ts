@@ -15,7 +15,8 @@ import {
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
-import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
+import type { LeaderboardSlabs } from './leaderboard-tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /**
  * The ink of a row's main text and of its secondary text, and the ink of the writing on the

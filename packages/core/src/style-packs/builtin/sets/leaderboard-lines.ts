@@ -15,7 +15,8 @@ import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
-import type { LeaderboardLines, SetTokens } from './token-types.ts';
+import type { LeaderboardLines } from './leaderboard-tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** The width of the column the mods' icons stand in, at the right end of the row. */
 const HAIRLINE_MODS_COLUMN = 32;

@@ -11,7 +11,7 @@ import type { ModsBracket } from './mods-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The colour of a mod's kind, as an expression of the mod's acronym `acronym`. */
-export function modColour(shape: ModsBracket, acronym: string): string {
+function modColour(shape: ModsBracket, acronym: string): string {
   const listed = shape.kinds.flatMap(({ mods, colour }) =>
     mods.map((mod) => `'${mod}', ${colour}`),
   );
@@ -19,7 +19,7 @@ export function modColour(shape: ModsBracket, acronym: string): string {
 }
 
 /** How wide a mark is: its letters and the room at either side. */
-export function bracketWidth(tokens: SetTokens, shape: ModsBracket): string {
+function bracketWidth(tokens: SetTokens, shape: ModsBracket): string {
   const letters = Math.round(tokens.mods.size * shape.letterWidth * 100) / 100;
   return `${letters} * length(item.acronym) + ${2 * shape.side}`;
 }

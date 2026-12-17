@@ -21,7 +21,8 @@ import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { LeaderboardBracket, SetTokens } from './token-types.ts';
+import type { LeaderboardBracket } from './leaderboard-tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** The width of the content of a row: the box's, less the margin at either end. */
 const CONTENT_WIDTH = (tokens: SetTokens): string =>

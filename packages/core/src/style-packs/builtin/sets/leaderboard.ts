@@ -20,7 +20,8 @@ import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
-import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
+import type { LeaderboardBlocks, LeaderboardPlain } from './leaderboard-tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks;
