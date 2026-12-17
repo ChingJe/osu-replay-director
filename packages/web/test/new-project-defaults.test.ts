@@ -145,9 +145,6 @@ describe('the clips of a new project', () => {
 });
 
 describe('a project that cannot be used as stored', () => {
-  const seedOf = (stored: unknown) =>
-    openProject('replay:1', SCENES, new Map([['replay:1', stored]])).seed;
-
   it('reads its time line as old data does when the time line fails its check', () => {
     const file = JSON.parse(
       readFileSync(
@@ -172,10 +169,11 @@ describe('a project that cannot be used as stored', () => {
     expect(opened.seed.look.ignoreBeatmapSkin).toBe(false);
   });
 
-  it('starts afresh with the old reading when the file cannot be read, and with the settings when there is none', () => {
-    expect(seedOf({ nonsense: true })).toEqual(DEFAULT_PLAYFIELD_SEED);
-    const fresh = openProject('replay:1', SCENES, projectMemory());
-    expect(fresh.seed.look.ignoreBeatmapSkin).toBe(true);
-    expect(fresh.seed.ignoreBeatmapHitsounds).toBe(true);
+  it('starts afresh with the settings when the file cannot be read, as it does when there is none', () => {
+    for (const stored of [{ nonsense: true }, null]) {
+      const fresh = openProject('replay:1', SCENES, new Map([['replay:1', stored]])).seed;
+      expect(fresh.look.ignoreBeatmapSkin).toBe(true);
+      expect(fresh.ignoreBeatmapHitsounds).toBe(true);
+    }
   });
 });

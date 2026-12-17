@@ -353,11 +353,8 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
     kept: null,
     rules: null,
     tracks: null,
-    // A stored project that cannot be used is old data and reads as old data does; a new one follows the settings.
-    seed:
-      stored === null || stored === undefined
-        ? playfieldSeed(DEFAULT_PREFS)
-        : DEFAULT_PLAYFIELD_SEED,
+    // A project that starts afresh (none stored, or the file cannot be used) is a new one: the settings.
+    seed: playfieldSeed(DEFAULT_PREFS),
     auto: null,
     notice:
       stored === null || stored === undefined
