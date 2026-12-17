@@ -7,7 +7,7 @@
 import type { StyleNode } from '../types.ts';
 
 /** The test, inside a repeat, of a tick that is a long one. */
-export function longTick(every: number): string {
+function longTick(every: number): string {
   return `mod(index, ${every}) == 0`;
 }
 
