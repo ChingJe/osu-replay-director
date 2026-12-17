@@ -7,7 +7,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, CLASSIC_THEME, builtinSceneLooks, upgradeStoredProject } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, applyEdit, playfieldClipsOf } from '@ord/core/edit';
+import {
+  DEFAULT_PLAYFIELD_SEED,
+  DEFAULT_TIMELINE_RULES,
+  applyEdit,
+  playfieldClipsOf,
+} from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { gameSoundClips } from '../../../test-support/game-sound-clips.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
@@ -136,5 +141,41 @@ describe('the clips of a new project', () => {
     expect(after!.look.ignoreBeatmapSkin).toBe(false);
     expect(other!.look.ignoreBeatmapSkin).toBe(true);
     expect(other!.look.ignoreBeatmapColours).toBe(true);
+  });
+});
+
+describe('a project that cannot be used as stored', () => {
+  const seedOf = (stored: unknown) =>
+    openProject('replay:1', SCENES, new Map([['replay:1', stored]])).seed;
+
+  it('reads its time line as old data does when the time line fails its check', () => {
+    const file = JSON.parse(
+      readFileSync(
+        fileURLToPath(
+          new URL('../../core/test/fixtures/v0.2.2/project-stored-by-0-1-0.json', import.meta.url),
+        ),
+        'utf-8',
+      ),
+    ) as Record<string, unknown>;
+    const upgraded = upgradeStoredProject(file, 1, {
+      styles: BUILTIN_STYLES,
+      accent: CLASSIC_THEME.accent,
+      auto: null,
+    }) as Record<string, unknown>;
+    const opened = openProject(
+      'replay:1',
+      SCENES,
+      new Map([['replay:1', { ...upgraded, timeline: { video: 'x' } }]]),
+    );
+    expect(opened.kept).not.toBeNull();
+    expect(opened.seed).toEqual(DEFAULT_PLAYFIELD_SEED);
+    expect(opened.seed.look.ignoreBeatmapSkin).toBe(false);
+  });
+
+  it('starts afresh with the old reading when the file cannot be read, and with the settings when there is none', () => {
+    expect(seedOf({ nonsense: true })).toEqual(DEFAULT_PLAYFIELD_SEED);
+    const fresh = openProject('replay:1', SCENES, projectMemory());
+    expect(fresh.seed.look.ignoreBeatmapSkin).toBe(true);
+    expect(fresh.seed.ignoreBeatmapHitsounds).toBe(true);
   });
 });
