@@ -42,6 +42,11 @@ import { styleCommandOf } from './cli/style-run.ts';
 import { scratchPath } from './cli/style-scratch.ts';
 import { CliExport, interruptListener } from './cli/cli-export.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
+import {
+  createStartupTimeline,
+  loadMainPage,
+  watchChildProcesses,
+} from './app/startup-timeline.ts';
 import type { Dispatch } from './ipc/dispatcher.ts';
 import { installEarlyHandlers } from './ipc/early-handlers.ts';
 import { startupDispatch } from './ipc/startup-dispatch.ts';
@@ -147,11 +152,28 @@ if (styleCommand !== null && process.platform === 'linux') {
   }
 }
 
+/** The application's log (Electron's `logs` folder); what went wrong is written here. */
+const appLog = createAppLog(app.getPath('logs'));
+logUncaught(appLog);
+logPageCrashes(appLog, app);
+app.on('will-quit', () => appLog.flush());
+/** The steps of the start, each written to the log with the time since the process began. */
+const startupTimeline = createStartupTimeline(appLog);
+watchChildProcesses(app, startupTimeline);
+startupTimeline.mark('main script running');
+
 // One instance per layout preset (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
 // The command line needs the library to itself as well.
 const isPrimaryInstance = styleCommand !== null || app.requestSingleInstanceLock();
+startupTimeline.mark(
+  styleCommand !== null
+    ? 'style command: no single-instance lock needed'
+    : isPrimaryInstance
+      ? 'single-instance lock taken'
+      : 'single-instance lock is held by another instance; this process quits',
+);
 if (!isPrimaryInstance) {
   if (command.kind === 'export') {
     process.stderr.write('osu-replay-director is running; close it to export from here.\n');
@@ -209,11 +231,6 @@ protocol.registerSchemesAsPrivileged([
 
 const dataDir = resolveDataDir();
 const cacheDir = resolveCacheDir();
-/** The application's log (Electron's `logs` folder); what went wrong is written here. */
-const appLog = createAppLog(app.getPath('logs'));
-logUncaught(appLog);
-logPageCrashes(appLog, app);
-app.on('will-quit', () => appLog.flush());
 
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
@@ -354,6 +371,7 @@ function createWindow(): BrowserWindow {
   // Shown at once, with the loading page the page's HTML starts with (index.html).
   showNow(window, backgroundWindows);
   if (backgroundWindows) emulateFullScreen(window);
+  startupTimeline.mark('window created and shown');
 
   // The page follows the window's full screen (the player's fullscreen button shows it, and its
   // Esc leaves it), whether F11 or the page itself changed it.
@@ -391,7 +409,7 @@ function createWindow(): BrowserWindow {
   // Closing waits for the page to write what it still holds.
   window.on('close', (event) => closeGuard.onClose(event, () => window.close()));
   watchPage(window.webContents, closeGuard);
-  void window.loadURL(pages.main);
+  loadMainPage(window.webContents, pages.main, startupTimeline);
   window.on('closed', () => {
     mainWindow = null;
     // The hidden render window must not keep the application running.
@@ -602,6 +620,7 @@ async function startServices(): Promise<AppServices> {
     },
   });
   filesGate.open(files);
+  startupTimeline.mark('services built');
   // Only the render window's page may open a channel for its frames; any other sender's ports
   // are closed unread.
   ipcMain.on(FRAME_PORT_CHANNEL, (event) => {
@@ -620,6 +639,7 @@ app
   .whenReady()
   .then(async () => {
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
+    startupTimeline.mark('ready');
     if (styleCommand !== null) {
       // A bundle of its own, so that the application does not carry the style commands.
       const commands = await loadStyleCommands();
