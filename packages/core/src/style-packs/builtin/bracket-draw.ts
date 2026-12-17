@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../types.ts';
+import { less } from './shared.ts';
 
 /** Which corner of a box a bracket is at. */
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
@@ -22,11 +23,6 @@ interface Edges {
  * its content) or left out (`omit-zero`).
  */
 type Placing = 'omit-zero' | 'always';
-
-/** `value` less `by` px: a number or an expression. */
-function less(value: number | string, by: number): number | string {
-  return typeof value === 'number' ? value - by : `(${value}) - ${by}`;
-}
 
 /**
  * One bracket: an open polygon of three points, `stroke` px thick, square at its ends, at its

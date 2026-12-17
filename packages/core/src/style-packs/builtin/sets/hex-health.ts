@@ -2,18 +2,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import type { HealthHex } from './health-token-types.ts';
-
-/** The outline of a hexagon bar `width` wide (a number or an expression) and `height` high, its ends `tip` deep. */
-function hexagon(width: string, height: number, tip: number | string): (number | string)[][] {
-  return [
-    [0, height / 2],
-    [tip, 0],
-    [`(${width}) - ${tip}`, 0],
-    [width, height / 2],
-    [`(${width}) - ${tip}`, height],
-    [tip, height],
-  ];
-}
+import { hexagon } from './hexagon.ts';
 
 /**
  * The variables of the bars: the width of the frame each side of the gap and of the fill in it,

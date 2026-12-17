@@ -2,19 +2,11 @@
 
 import type { StyleNode } from '../../types.ts';
 import type { HitErrorHex } from './hit-error-token-types.ts';
+import { hexagon } from './hexagon.ts';
 
 /** The outline of a hexagon bar `width` wide (an expression) as high as the bar: its ends as deep as half of that. */
-function hexagon(width: string): (number | string)[][] {
-  const half = 'var(--barHeight) / 2';
-  const tip = `min(${half}, (${width}) / 2)`;
-  return [
-    [0, half],
-    [tip, 0],
-    [`(${width}) - ${tip}`, 0],
-    [width, half],
-    [`(${width}) - ${tip}`, 'var(--barHeight)'],
-    [tip, 'var(--barHeight)'],
-  ];
+function barHexagon(width: string): (number | string)[][] {
+  return hexagon(width, 'var(--barHeight)', `min(var(--barHeight) / 2, (${width}) / 2)`);
 }
 
 /** The 50 window's band under the 100's under the 300's, each a hexagon. */
@@ -25,7 +17,7 @@ export function hexBands(): StyleNode[] {
     id,
     x,
     y: 'var(--barY)',
-    points: hexagon(width),
+    points: barHexagon(width),
     fill,
   });
   return [

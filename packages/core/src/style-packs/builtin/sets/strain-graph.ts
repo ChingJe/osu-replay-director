@@ -1,18 +1,15 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { barMath } from './bar-math.ts';
+import { HEIGHT, barMath } from './bar-math.ts';
 import { shardGraph } from './shard-strain.ts';
 import { linesGraph } from './lines-strain.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES, boxAndPlace } from './geometry.ts';
+import { boxAndPlace } from './geometry.ts';
 import { paperStrain } from './paper-strain.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainBars } from './strain-token-types.ts';
-
-/** The graph's height in the pack's own pixels (see `fit.ts`). */
-const HEIGHT = SET_BOXES.strainGraph.height;
 
 /** The share of the graph's height the reading has to reach somewhere to be outlined (2 to 3 px). */
 const READING_OUTLINE_MIN = 0.02;

@@ -432,3 +432,8 @@ export const SHOW_MODS_PARAM: StyleParam = {
   default: true,
   help: 'Writes the mods (or draws the icons of the skin chosen under Mod icons). A row with no mods leaves no gap.',
 };
+
+/** `value` less `by` px: a number or an expression. */
+export function less(value: number | string, by: number): number | string {
+  return typeof value === 'number' ? value - by : `(${value}) - ${by}`;
+}

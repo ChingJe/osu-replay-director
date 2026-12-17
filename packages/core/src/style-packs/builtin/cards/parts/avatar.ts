@@ -14,6 +14,11 @@ import { cardText, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import type { BracketFrame } from '../card-bracket-tokens.ts';
 
+/** How far the cut frame of a picture reaches round it. */
+const CUT_FRAME = 6;
+/** The cut of a frame is this share of its side, to whole pixels: it grows with the picture. */
+const CUT_SHARE = 0.15;
+
 /** The frame of paper round a picture (see `avatar`). */
 export interface PaperFrame {
   readonly frame: number;
@@ -104,10 +109,9 @@ export function avatar(
       ];
     }
     case 'cut': {
-      const frame = 6;
+      const frame = CUT_FRAME;
       const outer = size + 2 * frame;
-      // The cut grows with the frame: a share of its side, to whole pixels.
-      const cut = Math.round(outer * 0.15);
+      const cut = Math.round(outer * CUT_SHARE);
       return [
         {
           type: 'polygon',
