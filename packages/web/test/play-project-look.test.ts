@@ -144,8 +144,8 @@ describe('the look a playback is loaded with', () => {
     expect(sameLook(lookOfOptions(offset), lookOfOptions(PLAYER))).toBe(true);
     for (const change of [
       { skipIntro: false },
-      { ignoreBeatmapSkin: true },
-      { ignoreBeatmapColours: true },
+      { ignoreBeatmapSkin: !PLAYER.playback.ignoreBeatmapSkin },
+      { ignoreBeatmapColours: !PLAYER.playback.ignoreBeatmapColours },
     ]) {
       const moved = { ...PLAYER, playback: { ...PLAYER.playback, ...change } };
       expect(sameLook(lookOfOptions(moved), lookOfOptions(PLAYER)), JSON.stringify(change)).toBe(

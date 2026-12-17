@@ -156,7 +156,7 @@ describe('the section of a playfield clip', () => {
     expect(look).toMatchObject({
       cursorSize: 1.5,
       hideHit300: false,
-      ignoreBeatmapColours: true,
+      ignoreBeatmapColours: false,
     });
     expect(look).not.toHaveProperty('backgroundDim');
     await saveShot(page, 'clip-skin-inspector-edited', { stable: ['[data-studio="inspector"]'] });
@@ -167,7 +167,7 @@ describe('the section of a playfield clip', () => {
     expect(playfieldClipsOf(await liveTimeline())[0]!.look).toMatchObject({
       cursorSize: 1,
       hideHit300: true,
-      ignoreBeatmapColours: false,
+      ignoreBeatmapColours: true,
     });
   });
 });
@@ -188,14 +188,14 @@ describe('the reset of the section', () => {
     expect(playfieldClipsOf(await liveTimeline())[0]!.look).toMatchObject({
       skinId: 'builtin:clean',
       cursorSize: 1,
-      ignoreBeatmapColours: false,
+      ignoreBeatmapColours: true,
     });
     expect(await page.isDisabled(RESET)).toBe(true);
     await undo();
     await reloaded();
     expect(playfieldClipsOf(await liveTimeline())[0]!.look).toMatchObject({
       cursorSize: 1.5,
-      ignoreBeatmapColours: true,
+      ignoreBeatmapColours: false,
     });
     // Back as it was for the tests after: one step at a time (a second key press while the
     // first step loads the playback again would be lost).
@@ -213,14 +213,14 @@ describe('Ignore beatmap hitsounds', () => {
     await clickClip(page, sound!.id);
     await waitForInspector(page);
     expect(await page.locator('[data-switch="clip-ignoreBeatmapHitsounds"]').count()).toBe(1);
-    expect(sound!.ignoreBeatmapHitsounds).toBe(false);
+    expect(sound!.ignoreBeatmapHitsounds).toBe(true);
     await page.click('[data-switch="clip-ignoreBeatmapHitsounds"]');
     await undoNames('Ignore beatmap hitsounds of');
-    expect(gameSoundClips(await liveTimeline())[0]!.ignoreBeatmapHitsounds).toBe(true);
-    expect(gameSoundClips((await jobNow()).timeline)[0]!.ignoreBeatmapHitsounds).toBe(true);
+    expect(gameSoundClips(await liveTimeline())[0]!.ignoreBeatmapHitsounds).toBe(false);
+    expect(gameSoundClips((await jobNow()).timeline)[0]!.ignoreBeatmapHitsounds).toBe(false);
     await undo();
     await reloaded();
-    expect(gameSoundClips(await liveTimeline())[0]!.ignoreBeatmapHitsounds).toBe(false);
+    expect(gameSoundClips(await liveTimeline())[0]!.ignoreBeatmapHitsounds).toBe(true);
   });
 });
 

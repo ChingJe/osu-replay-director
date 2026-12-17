@@ -32,7 +32,7 @@ beforeEach(() => forgetLayoutPreset());
 
 const SCENES = builtinSceneLooks();
 
-/** The settings of a player who chose another skin and a smaller cursor, and keeps the beatmap's skin out. */
+/** The settings of a player who chose another skin and a smaller cursor, keeps the beatmap's skin out and its hit sounds in. */
 const CHOSEN: Prefs = {
   ...DEFAULT_PREFS,
   skinId: 'imported:chosen',
@@ -42,6 +42,7 @@ const CHOSEN: Prefs = {
     cursorSize: 0.8,
     ignoreBeatmapSkin: true,
     ignoreBeatmapColours: true,
+    ignoreBeatmapHitsounds: false,
   },
 };
 
@@ -59,7 +60,7 @@ describe('the skin of a project’s clips', () => {
     const { looks, hitsounds } = looksOf(fresh.timeline);
     expect(looks.length).toBeGreaterThan(0);
     for (const look of looks) expect(look).toEqual(playfieldSeed(DEFAULT_PREFS).look);
-    expect(hitsounds.every((ignored) => ignored === false)).toBe(true);
+    expect(hitsounds.every((ignored) => ignored === true)).toBe(true);
   });
 
   it('is taken from the settings by every clip when a new project starts, each with its own copy', async () => {

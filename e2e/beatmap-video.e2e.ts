@@ -222,8 +222,19 @@ function darkRed([r, g, b]: readonly number[]): boolean {
 }
 
 describeWithFfmpeg('the beatmap video', () => {
-  it('is off by default, and a new project has no video clip', async () => {
-    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: false });
+  it('is on by default, and a player who turns it off gets a new project with no video clip', async () => {
+    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: true });
+    await page.click('#settings-button');
+    await page.click('[data-category="playback"]');
+    await page.click('[data-setting="beatmap-video"] [data-switch="beatmapVideo"]');
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-setting="beatmap-video"] [data-switch="beatmapVideo"]')
+          ?.getAttribute('aria-checked') === 'false',
+    );
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
     await openStudio('off');
     await flushSaves(page);
     const timeline = (await savedProject(page)).project.timeline;

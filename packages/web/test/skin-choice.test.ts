@@ -72,7 +72,7 @@ describe('what the Skin menu shows', () => {
     const { project, ids } = twoClips('builtin:clean');
     const set = applyEdit(
       project.timeline,
-      { op: 'setPlayfieldLook', clips: [ids[1]], patch: { ignoreBeatmapSkin: true } },
+      { op: 'setPlayfieldLook', clips: [ids[1]], patch: { ignoreBeatmapSkin: false } },
       editContext(),
     );
     if (!set.ok) throw new Error(set.reason);
@@ -98,12 +98,12 @@ describe('what the Skin menu shows', () => {
   it('shows Ignore beatmap skin over every clip the menu writes that has the switch', () => {
     const project = wholeProject();
     const choice = skinChoiceOf(project.timeline, BUILTIN_STYLES);
-    expect(choice.ignoreBeatmapSkin).toBe(false);
-    // Every gameplay clip ignores the beatmap's skin, but the failure effect does not: half-ticked.
+    expect(choice.ignoreBeatmapSkin).toBe(true);
+    // Every gameplay clip draws the beatmap's skin, but the failure effect ignores it: half-ticked.
     const playfields = playfieldClipsOf(project.timeline).map((clip) => clip.id);
     const some = applyEdit(
       project.timeline,
-      { op: 'setClipSkin', clips: playfields, ignoreBeatmapSkin: true },
+      { op: 'setClipSkin', clips: playfields, ignoreBeatmapSkin: false },
       editContext(),
     );
     if (!some.ok) throw new Error(some.reason);

@@ -377,11 +377,11 @@ describe('the settings screen', () => {
       cursorSize: 1.5,
       automaticCursorSize: true,
       audioOffsetMs: 20,
-      ignoreBeatmapHitsounds: true,
-      ignoreBeatmapColours: true,
-      ignoreBeatmapSkin: true,
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: false,
       skipIntro: false,
-      beatmapVideo: true,
+      beatmapVideo: false,
       beatmapStoryboard: false,
     });
     expect((prefs.volume as { master: number }).master).toBe(70);

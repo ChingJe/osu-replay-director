@@ -34,11 +34,11 @@ describe('prefs saved before the settings screen', () => {
       cursorSize: 1,
       automaticCursorSize: false,
       audioOffsetMs: 0,
-      ignoreBeatmapHitsounds: false,
-      ignoreBeatmapColours: false,
-      ignoreBeatmapSkin: false,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
       skipIntro: true,
-      beatmapVideo: false,
+      beatmapVideo: true,
       beatmapStoryboard: true,
     });
     expect(DEFAULT_PREFS.export.video).toEqual({
@@ -212,11 +212,11 @@ describe('reading stored settings', () => {
     expect(parsePlaybackPrefs(saved)).toEqual({
       ...saved,
       automaticCursorSize: false,
-      ignoreBeatmapHitsounds: false,
-      ignoreBeatmapColours: false,
-      ignoreBeatmapSkin: false,
+      ignoreBeatmapHitsounds: true,
+      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
       skipIntro: true,
-      beatmapVideo: false,
+      beatmapVideo: true,
       beatmapStoryboard: true,
     });
     expect(
@@ -230,20 +230,30 @@ describe('reading stored settings', () => {
       ...saved,
       automaticCursorSize: false,
       ignoreBeatmapHitsounds: true,
-      ignoreBeatmapColours: false,
+      ignoreBeatmapColours: true,
       ignoreBeatmapSkin: true,
       skipIntro: true,
-      beatmapVideo: false,
+      beatmapVideo: true,
       beatmapStoryboard: true,
     });
   });
 
-  it('uses the beatmap video only when it was turned on', () => {
-    expect(DEFAULT_PLAYBACK_PREFS.beatmapVideo).toBe(false);
-    expect(parsePlaybackPrefs({}).beatmapVideo).toBe(false);
-    expect(parsePlaybackPrefs({ beatmapVideo: 1 }).beatmapVideo).toBe(false);
-    expect(parsePlaybackPrefs({ beatmapVideo: 'true' }).beatmapVideo).toBe(false);
-    expect(parsePlaybackPrefs({ beatmapVideo: true }).beatmapVideo).toBe(true);
+  it('uses the beatmap video unless it was turned off', () => {
+    expect(DEFAULT_PLAYBACK_PREFS.beatmapVideo).toBe(true);
+    expect(parsePlaybackPrefs({}).beatmapVideo).toBe(true);
+    expect(parsePlaybackPrefs({ beatmapVideo: 1 }).beatmapVideo).toBe(true);
+    expect(parsePlaybackPrefs({ beatmapVideo: 'false' }).beatmapVideo).toBe(true);
+    expect(parsePlaybackPrefs({ beatmapVideo: false }).beatmapVideo).toBe(false);
+  });
+
+  it("keeps a stored off for the switches that ignore the beatmap (it may be the player's choice)", () => {
+    const stored = {
+      ignoreBeatmapHitsounds: false,
+      ignoreBeatmapColours: false,
+      ignoreBeatmapSkin: false,
+    };
+    expect(parsePlaybackPrefs(stored)).toMatchObject(stored);
+    expect(parsePrefs({ playback: stored }).playback).toMatchObject(stored);
   });
 
   it('skips the intro unless it was turned off', () => {
