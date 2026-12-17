@@ -32,7 +32,7 @@ import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, untilFileRead } from './media-panel.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { previewPixels } from './preview-rig.ts';
-import { effectivePrefs, flushSaves, savedPrefs, savedProject } from './saved.ts';
+import { effectivePrefs, flushSaves, savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { ffmpeg, makeVideo, SEGMENT_MS, VIDEO_MS } from './test-videos.ts';
@@ -333,7 +333,7 @@ describeWithFfmpeg('the beatmap video', () => {
       (selector) => document.querySelector(selector)?.getAttribute('aria-checked') === 'true',
       switchSelector,
     );
-    expect(((await savedPrefs(page)).playback as Record<string, unknown>).beatmapVideo).toBe(true);
+    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: true });
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
   });

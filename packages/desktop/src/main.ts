@@ -393,7 +393,12 @@ function createWindow(): BrowserWindow {
   // No menu bar either (Alt alone would show it): the app has its own controls. Nor does a pinch
   // gesture zoom the page.
   window.removeMenu();
-  void window.webContents.setVisualZoomLevelLimits(1, 1);
+  // Returns a promise that rejects when the page's first frame is replaced before the call reaches it.
+  window.webContents.setVisualZoomLevelLimits(1, 1).catch((error: unknown) => {
+    startupTimeline.problem(
+      `pinch zoom limits not set: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  });
 
   // Navigation away from the app is never allowed; https links open in the browser.
   window.webContents.on('will-navigate', (event, url) => {
