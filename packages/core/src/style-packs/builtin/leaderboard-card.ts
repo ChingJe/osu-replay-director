@@ -26,36 +26,40 @@ import { modIconsGroup } from './sets/mod-icons.ts';
 
 /** The sizes of a card's texts that is not the play's, px, and the gap between a value and its unit. */
 const TEXT_SIZE = { name: 19, value: 20, unit: 11, unitGap: 3 } as const;
-/** The width of a letter of the widest face, in em of its size. */
-const WIDEST_LETTER = 0.6;
-/** The least share of its size a name is drawn at beside a value, in the widest face. */
-const NAME_LEAST = 0.6;
-/** The names a card keeps room for beside its value, in letters. */
-const NAME_LETTERS = 8;
+/**
+ * What the room of a card's texts is reckoned from, in em of a text's size or in letters: a
+ * letter of the widest face, the widest glyph of a name, the name a card keeps room for beside
+ * its value (its letters and the least share of its size it is drawn at there) and the longest
+ * name a card can hold.
+ */
+const ROOM = {
+  letter: 0.6,
+  widestGlyph: 1,
+  nearLetters: 8,
+  nearLeast: 0.6,
+  longestLetters: 15,
+} as const;
 
 /** The room of the name kept beside a value. */
-const NAME_ROOM = Math.ceil(NAME_LETTERS * WIDEST_LETTER * TEXT_SIZE.name * NAME_LEAST);
+const NAME_ROOM = Math.ceil(ROOM.nearLetters * ROOM.letter * TEXT_SIZE.name * ROOM.nearLeast);
 /** The room of the `PP` after a value, with its gap. */
 const UNIT_ROOM = Math.ceil(2 * 0.76 * TEXT_SIZE.unit) + TEXT_SIZE.unitGap;
 /**
  * What a card's value leaves of its room to the texts beside it, as an expression of pixels: the
- * gap and the width of a name of `NAME_LETTERS` letters at its least size; and, when the pp is
+ * gap and the width of a name of `ROOM.nearLetters` letters at its least size; and, when the pp is
  * shown, the room of its unit (the `PP` and its gap). A value wider than the rest of the room is
  * shrunk to it.
  */
 const VALUE_RESERVE = `${TEXT_GAP + NAME_ROOM} + (var(--byPp) ? ${UNIT_ROOM} : 0)`;
-
-/** The letters of the longest name, and the width of the widest of them in em. */
-const LONGEST_NAME = { letters: 15, em: 1 } as const;
 
 /**
  * The room a card keeps at the least, so that its texts never run into each other: the longest
  * name at its least size, the gap, the unit when the pp is shown and a value of the longest that
  * is drawn at its size, at half of it. A card does not step in further than that.
  */
-const VALUE_LEAST = Math.ceil(FULL_SIZE_CHARACTERS * WIDEST_LETTER * TEXT_SIZE.value * 0.5);
+const VALUE_LEAST = Math.ceil(FULL_SIZE_CHARACTERS * ROOM.letter * TEXT_SIZE.value * 0.5);
 const LONGEST_NAME_ROOM = Math.ceil(
-  LONGEST_NAME.letters * LONGEST_NAME.em * TEXT_SIZE.name * NAME_MIN_SHRINK,
+  ROOM.longestLetters * ROOM.widestGlyph * TEXT_SIZE.name * NAME_MIN_SHRINK,
 );
 const LEAST_ROOM = `${TEXT_GAP + LONGEST_NAME_ROOM + VALUE_LEAST} + (var(--byPp) ? ${UNIT_ROOM} : 0)`;
 
@@ -72,11 +76,20 @@ const SIDE = `(${HEIGHT}) - 2 * (item.live ? 7 : ${CARD.inset})`;
 const MIDDLE = `(${HEIGHT}) / 2`;
 const TEXT_X = `${CARD.inset} + (${SIDE}) + 14`;
 
-/** How far a card of the first rows steps in: none without a live card. */
-const STEP = `min(max(0, var(--roomPlain) - (${LEAST_ROOM})), var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))`;
+/** How far a card can step in at most: the room it has less the room it keeps at the least (`LEAST_ROOM`). */
+const STEP_LIMIT = `max(0, var(--roomPlain) - (${LEAST_ROOM}))`;
 
-/** How far a card of the window steps in: by the places between it and the play's card. */
-const WINDOW_STEP = `min(max(0, var(--roomPlain) - (${LEAST_ROOM})), abs(item.slot - follow.liveSlot) * var(--stagger))`;
+/**
+ * How far a card of the first rows steps in: by the cards between it and the play's card, none
+ * without a live card, and never past `STEP_LIMIT`.
+ */
+const STEP = `min(${STEP_LIMIT}, var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))`;
+
+/**
+ * How far a card of the window steps in: by the places between it and the play's card, and never
+ * past `STEP_LIMIT`.
+ */
+const WINDOW_STEP = `min(${STEP_LIMIT}, abs(item.slot - follow.liveSlot) * var(--stagger))`;
 
 /**
  * The texts' room in a card, from where they start to the card's padding: the live card does not
