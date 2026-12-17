@@ -6,7 +6,8 @@ import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES, boxAndPlace } from './geometry.ts';
 import { paperStrain } from './paper-strain.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens, StrainBars } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { StrainBars } from './strain-token-types.ts';
 
 /** The graph's height in the pack's own pixels (see `fit.ts`). */
 const HEIGHT = SET_BOXES.strainGraph.height;

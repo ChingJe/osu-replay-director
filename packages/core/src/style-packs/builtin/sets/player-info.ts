@@ -13,14 +13,14 @@ import {
   setText,
   slantedPlate,
 } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 import type {
   PlayerBlocks,
   PlayerInfoTokens,
   PlayerPlain,
   PlayerRing,
   PlayerStacked,
-  SetTokens,
-} from './token-types.ts';
+} from './player-token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {

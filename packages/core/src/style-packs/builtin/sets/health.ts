@@ -4,7 +4,8 @@ import { boxAndPlace } from './geometry.ts';
 import { paperPlate } from './paper.ts';
 import { scaleBars } from './scale-health.ts';
 import { inkText, setManifest } from './tokens.ts';
-import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { HealthChips, HealthCurve, HealthFrame } from './health-token-types.ts';
 
 /**
  * The left bar's centre line from its outer end to the middle: a straight run, a smooth step

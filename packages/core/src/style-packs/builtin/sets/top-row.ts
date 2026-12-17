@@ -4,13 +4,13 @@ import { boxAndPlace } from './geometry.ts';
 import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';
 import { paperAccuracy, paperBpm, paperScore, paperStars } from './paper-top-row.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 import type {
-  SetTokens,
   TopRowBlocks,
   TopRowPlain,
   TopRowStacked,
   TopRowTokens,
-} from './token-types.ts';
+} from './top-row-token-types.ts';
 
 /** How the numbers of the top row are drawn. */
 type TopRowShape = TopRowTokens['shape'];

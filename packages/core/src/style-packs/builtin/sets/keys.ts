@@ -5,7 +5,8 @@ import { boxAndPlace } from './geometry.ts';
 import { bracketRow } from './bracket-keys.ts';
 import { paperRow } from './paper-keys.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
-import type { KeysChips, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { KeysChips } from './keys-token-types.ts';
 
 /**
  * The gap the speed's unit keeps before a count that reaches into its room, px: no more than the

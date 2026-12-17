@@ -13,7 +13,8 @@ import {
   slantedPlate,
 } from './tokens.ts';
 import type { Backing } from './backing-token-types.ts';
-import type { BreakBurst, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { BreakBurst } from './counter-token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {

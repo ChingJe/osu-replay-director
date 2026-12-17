@@ -2,7 +2,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { tickRow } from '../tick-scale.ts';
-import type { HealthScale } from './token-types.ts';
+import type { HealthScale } from './health-token-types.ts';
 
 /** One scale: the track, the band with its dark edge, the ticks. `side` is the side of the box it is on. */
 function scale(shape: HealthScale, track: string, side: 'left' | 'right'): StyleNode[] {

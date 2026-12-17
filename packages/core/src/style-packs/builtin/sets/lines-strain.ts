@@ -9,7 +9,8 @@ import { tickRow } from '../tick-scale.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { setLabel } from './tokens.ts';
-import type { SetTokens, StrainLines } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { StrainLines } from './strain-token-types.ts';
 
 const HEIGHT = SET_BOXES.strainGraph.height;
 

@@ -7,7 +7,8 @@ import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { setLabel, setText } from './tokens.ts';
-import type { KeysBracket, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { KeysBracket } from './keys-token-types.ts';
 
 /** A place `x` px from the box's left edge in the natural box, as it is in the box that is drawn. */
 function fromLeft(x: number): string {
