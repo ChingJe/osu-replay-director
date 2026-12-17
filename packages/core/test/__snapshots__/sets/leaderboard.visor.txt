@@ -49,9 +49,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -174,9 +174,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -299,9 +299,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -424,9 +424,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -555,9 +555,9 @@ group#fit 0,0 0x0
         group#content 4,0 434.55x46 scale 0.68,0.68 origin 0,0
           group#live-frame -4,1 442.55x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 434.55,1..441.55,8 #64fbadaf1c open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 434.55,42..441.55,35 #697a9fd7a4 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 433.55,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 433.55,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 434.55x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -737,9 +737,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -891,9 +891,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-            polygon#live-frame-bl 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-            polygon#live-frame-br 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -1101,9 +1101,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 296x46
             group#live-frame-follow -4,1 304x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 296x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -1228,9 +1228,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 296x46
             group#live-frame-follow -4,1 304x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 296x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "26" numbers 13 w600 center/middle #3ee8c4
@@ -1369,9 +1369,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 296x46
             group#live-frame-follow -4,1 304x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 296x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "27" numbers 13 w600 center/middle #3ee8c4
@@ -1486,9 +1486,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 296x46
             group#live-frame-follow -4,1 304x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 296x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "—" numbers 13 w600 center/middle #3ee8c4
@@ -1670,9 +1670,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 434.55x46 scale 0.68,0.68 origin 0,0
             group#live-frame-follow -4,1 442.55x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 434.55,1..441.55,8 #64fbadaf1c open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 434.55,42..441.55,35 #697a9fd7a4 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 433.55,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 433.55,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 434.55x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "101" numbers 13 w600 center/middle #3ee8c4
@@ -1740,9 +1740,9 @@ group#fit 0,0 0x0
           group#content-follow 4,0 296x46
             group#live-frame-follow -4,1 304x43
               polygon#live-frame-tl-follow 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-              polygon#live-frame-tr-follow 0,0 0x0 3 points 296,1..303,8 #f1f4cd93ff open fill none stroke 2 #3ee8c4
-              polygon#live-frame-bl-follow 0,0 0x0 3 points 1,35..8,42 #51e1e3ec9b open fill none stroke 2 #3ee8c4
-              polygon#live-frame-br-follow 0,0 0x0 3 points 296,42..303,35 #12d0be7436 open fill none stroke 2 #3ee8c4
+              polygon#live-frame-tr-follow 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+              polygon#live-frame-bl-follow 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+              polygon#live-frame-br-follow 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
             rect#rule-follow 0,45 296x1 fill #3ee8c4@0.16
             group#others-follow 0,0 0x0
               text#rank-follow 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4

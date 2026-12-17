@@ -6,24 +6,66 @@
 
 import type { StyleNode } from '../types.ts';
 
+/** Which corner of a box a bracket is at. */
+type Corner = 'tl' | 'tr' | 'bl' | 'br';
+
+/** Where the box a bracket is at ends: `100%` of the group, or a size. */
+interface Edges {
+  readonly right: number | string;
+  readonly bottom: number | string;
+  /** How far the box's left edge is moved (the brackets on it are translated by it). */
+  readonly left?: number | string;
+}
+
 /** `value` less `by` px: a number or an expression. */
 function less(value: number | string, by: number): number | string {
   return typeof value === 'number' ? value - by : `(${value}) - ${by}`;
 }
 
-/** One bracket: an open polygon of three points, `stroke` px thick, square at its ends. */
+/**
+ * One bracket: an open polygon of three points, `stroke` px thick, square at its ends, at its
+ * corner of the box. Every bracket of a set has the points of the top left one, turned to its
+ * corner by a scale of -1 along the axes it is on the far side of, so that the four are one
+ * picture and not four.
+ *
+ * A group that hugs its content counts the points of a shape as its extent, whatever the shape
+ * is scaled by. A bracket on a far edge that is a size is therefore put where a bracket drawn
+ * straight into that corner has its points (the arm and half a stroke short of the edge) and
+ * moved to the edge after it is turned; at `100%`, which a group does not count, it is put on
+ * the edge itself.
+ */
 function bracket(
   id: string,
-  points: readonly (readonly [number | string, number | string])[],
-  stroke: number,
-  colour: string,
+  corner: Corner,
+  line: { readonly arm: number; readonly stroke: number; readonly colour: string },
+  edges: Edges,
+  explicit: boolean,
 ): StyleNode {
+  const half = line.stroke / 2;
+  const flipX = corner === 'tr' || corner === 'br';
+  const flipY = corner === 'bl' || corner === 'br';
+  const along = (flip: boolean, edge: number | string): [number | string, number] => {
+    if (!flip) return [0, 0];
+    return edge === '100%' ? ['100%', 0] : [less(edge, line.arm + half), line.arm + half];
+  };
+  const [x, moveX] = along(flipX, edges.right);
+  const [y, moveY] = along(flipY, edges.bottom);
+  const shiftLeft = flipX ? 0 : (edges.left ?? 0);
+  const moved: [number | string, number] = [flipX ? moveX : shiftLeft, moveY];
   return {
     type: 'polygon',
     id,
-    points,
+    ...(x === 0 && !explicit ? {} : { x }),
+    ...(y === 0 && !explicit ? {} : { y }),
+    ...(moved[0] === 0 && moved[1] === 0 ? {} : { translate: moved }),
+    ...(flipX || flipY ? { scale: [flipX ? -1 : 1, flipY ? -1 : 1] } : {}),
+    points: [
+      [line.arm, half],
+      [half, half],
+      [half, line.arm],
+    ],
     close: 'none',
-    stroke: { width: stroke, colour, cap: 'butt', join: 'miter' },
+    stroke: { width: line.stroke, colour: line.colour, cap: 'butt', join: 'miter' },
   };
 }
 
@@ -47,9 +89,7 @@ export interface BracketsSpec {
  */
 export function brackets(id: string, spec: BracketsSpec): StyleNode {
   const { width, height, arm } = spec;
-  const stroke = spec.stroke ?? 2;
-  const colour = spec.colour ?? 'theme.accent';
-  const half = stroke / 2;
+  const line = { arm, stroke: spec.stroke ?? 2, colour: spec.colour ?? 'theme.accent' };
   return {
     type: 'group',
     id,
@@ -60,45 +100,8 @@ export function brackets(id: string, spec: BracketsSpec): StyleNode {
     width,
     height,
     children: [
-      bracket(
-        `${id}-tl`,
-        [
-          [arm, half],
-          [half, half],
-          [half, arm],
-        ],
-        stroke,
-        colour,
-      ),
-      bracket(
-        `${id}-tr`,
-        [
-          [less(width, arm), half],
-          [less(width, half), half],
-          [less(width, half), arm],
-        ],
-        stroke,
-        colour,
-      ),
-      bracket(
-        `${id}-bl`,
-        [
-          [half, less(height, arm)],
-          [half, less(height, half)],
-          [arm, less(height, half)],
-        ],
-        stroke,
-        colour,
-      ),
-      bracket(
-        `${id}-br`,
-        [
-          [less(width, arm), less(height, half)],
-          [less(width, half), less(height, half)],
-          [less(width, half), less(height, arm)],
-        ],
-        stroke,
-        colour,
+      ...(['tl', 'tr', 'bl', 'br'] as const).map((corner) =>
+        bracket(`${id}-${corner}`, corner, line, { right: width, bottom: height }, false),
       ),
     ],
   };
@@ -119,23 +122,10 @@ export interface CornerBracketsSpec {
 
 /**
  * The four brackets as shapes of the group they are put in, placed by a share of its size
- * (`100%`), for a group that hugs its content. Each is drawn with points of its own, inside an
- * arm by arm square, and moved into place by `translate`.
+ * (`100%`), for a group that hugs its content. They are drawn as those of {@link brackets} are.
  */
 export function cornerBrackets(id: string, spec: CornerBracketsSpec): StyleNode[] {
-  const { arm } = spec;
-  const stroke = spec.stroke ?? 2;
-  const colour = spec.colour ?? 'theme.accent';
-  const half = stroke / 2;
-  // With the height known the bottom brackets are placed at the height less the arm; without it
-  // they are placed at `100%` and lifted by the arm.
-  const bottom =
-    spec.height === undefined
-      ? '100%'
-      : typeof spec.height === 'number'
-        ? spec.height - arm
-        : `(${spec.height}) - ${arm}`;
-  const lift = spec.height === undefined ? -arm : 0;
+  const line = { arm: spec.arm, stroke: spec.stroke ?? 2, colour: spec.colour ?? 'theme.accent' };
   // The left edge is `padLeft` left of the group's origin; the brackets there are moved by it.
   const left: number | string =
     spec.padLeft === undefined || spec.padLeft === 0
@@ -143,58 +133,10 @@ export function cornerBrackets(id: string, spec: CornerBracketsSpec): StyleNode[
       : typeof spec.padLeft === 'number'
         ? -spec.padLeft
         : `-(${spec.padLeft})`;
-  const corner = (
-    name: string,
-    x: number | string,
-    y: number | string,
-    translate: readonly [number | string, number | string] | null,
-    points: readonly (readonly [number, number])[],
-  ): StyleNode => ({
-    ...bracket(`${id}-${name}`, points, stroke, colour),
-    x,
-    y,
-    ...(translate === null ? {} : { translate }),
-  });
-  const all = [
-    corner('tl', 0, 0, left === 0 ? null : [left, 0], [
-      [arm, half],
-      [half, half],
-      [half, arm],
-    ]),
-    corner(
-      'tr',
-      '100%',
-      0,
-      [-arm, 0],
-      [
-        [0, half],
-        [arm - half, half],
-        [arm - half, arm],
-      ],
-    ),
-    corner(
-      'bl',
-      0,
-      bottom,
-      [left, lift],
-      [
-        [half, 0],
-        [half, arm - half],
-        [arm, arm - half],
-      ],
-    ),
-    corner(
-      'br',
-      '100%',
-      bottom,
-      [-arm, lift],
-      [
-        [0, arm - half],
-        [arm - half, arm - half],
-        [arm - half, 0],
-      ],
-    ),
-  ];
+  const edges = { right: '100%', bottom: spec.height ?? '100%', left };
+  const all = (['tl', 'tr', 'bl', 'br'] as const).map((corner) =>
+    bracket(`${id}-${corner}`, corner, line, edges, true),
+  );
   return spec.bottomOnly === true ? all.filter((node) => /-b[lr]$/.test(String(node.id))) : all;
 }
 

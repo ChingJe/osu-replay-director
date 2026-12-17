@@ -3,9 +3,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -50,9 +50,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -97,9 +97,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -144,9 +144,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -191,9 +191,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -241,9 +241,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -286,9 +286,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9
@@ -331,9 +331,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 200.36,3 36.82x9
@@ -372,9 +372,9 @@ group#fit 0,0 0x0
   group#known 0,0 304x162
     group#frame 0,0 304x162
       polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 294,1..303,10 #1823adbcc1 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,152..10,161 #c78dddc986 open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 294,161..303,152 #705985bbbf open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
     group#legend 10,6 284x14
       group#aim-key 153.54,3 36.82x9

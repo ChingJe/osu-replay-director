@@ -5,9 +5,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
@@ -27,9 +27,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
@@ -49,9 +49,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
@@ -71,9 +71,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
@@ -93,9 +93,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
 
 ## no-performance
@@ -105,9 +105,9 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
       polygon#frame-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 60,1..73,14 #b57ae940b7 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,60..14,73 #813e2a474e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 60,73..73,60 #8772bc4753 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 59,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 59,59 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124

@@ -10,9 +10,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -26,9 +26,9 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
 
@@ -44,9 +44,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -60,9 +60,9 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
 
@@ -78,9 +78,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -94,9 +94,9 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
 
@@ -112,9 +112,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -128,9 +128,9 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
 
@@ -146,9 +146,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -162,9 +162,9 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
 
@@ -180,9 +180,9 @@ group#fit 0,0 0x0
     group#key-1 198,2 82x44
       group#key-frame-1 0,0 82x44
         polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-1-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
       text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
   group#row-2 0,56 280x48
@@ -196,8 +196,8 @@ group#fit 0,0 0x0
       rect#press-2 0,0 82x44 fill #3ee8c4@0.22
       group#key-frame-2 0,0 82x44
         polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-tr 0,0 0x0 3 points 74,1..81,8 #61a93a6969 open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-bl 0,0 0x0 3 points 1,36..8,43 #783677479a open fill none stroke 2 #3ee8c4
-        polygon#key-frame-2-br 0,0 0x0 3 points 74,43..81,36 #a71d94f471 open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
       text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
       text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8

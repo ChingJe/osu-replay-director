@@ -3,9 +3,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -46,9 +46,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -89,9 +89,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -132,9 +132,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -175,9 +175,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -218,9 +218,9 @@ group#known 0,0 288x56
   group#panel 0,0 288x56
     group#frame 0,0 288x56
       polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-      polygon#frame-tr 0,0 0x0 3 points 276,1..287,12 #4866032e87 open fill none stroke 2 #3ee8c4
-      polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-      polygon#frame-br 0,0 0x0 3 points 276,55..287,44 #98fda78d42 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 275,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
     group#ur 12,0 288x0
       text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
       text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8

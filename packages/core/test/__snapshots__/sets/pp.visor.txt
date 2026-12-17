@@ -2,9 +2,9 @@
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 49,28 0x0 "515" numbers 28 w600 left/middle #e6fff8
     text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #8fb9b0
@@ -13,9 +13,9 @@ group#known 0,0 240x56
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 49,28 0x0 "515" numbers 28 w600 left/middle #e6fff8
     text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #8fb9b0
@@ -24,9 +24,9 @@ group#known 0,0 240x56
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 49,28 0x0 "515" numbers 28 w600 left/middle #e6fff8
     text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #8fb9b0
@@ -35,9 +35,9 @@ group#known 0,0 240x56
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 49,28 0x0 "515" numbers 28 w600 left/middle #e6fff8
     text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #8fb9b0
@@ -46,9 +46,9 @@ group#known 0,0 240x56
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 49,28 0x0 "515" numbers 28 w600 left/middle #e6fff8
     text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #8fb9b0
@@ -57,9 +57,9 @@ group#known 0,0 240x56
 group#known 0,0 240x56
   group#frame 0,0 240x56
     polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 227,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 227,43 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   group#numbers 0,0 240x0
     text#value 103,28 0x0 "—" numbers 28 w600 left/middle #e6fff8
     text#rest 117,29.76 0x0 "pp" numbers 20 w600 left/middle #8fb9b0

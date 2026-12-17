@@ -9,17 +9,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## low-health
@@ -33,17 +33,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## after-break
@@ -57,17 +57,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## kiai-beat
@@ -81,17 +81,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## no-api
@@ -105,17 +105,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## no-performance
@@ -129,17 +129,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
 
 ## mods-one
@@ -153,9 +153,9 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
 
 ## mods-speed
@@ -169,17 +169,17 @@ group#fit 0,0 0x0
               rect#mod-strut-right-plain 0,0 51.2x40 fill none
               group#mod-frame-right-plain 0,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-right-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-right-plain 51.2,0 63.2x40
               rect#mod-strut-right-plain 0,0 63.2x40 fill none
               group#mod-frame-right-plain 12,3 51.2x34
                 polygon#mod-frame-right-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-right-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-right-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-right-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-right-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-right-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
         group#speed-right-plain 114.4,0 77x40
           rect#speed-strut-right-plain 0,0 0x40 fill none
@@ -198,9 +198,9 @@ group#fit 0,0 0x0
               group#mod-badge-right-icons 0,0 61.2x40
                 group#mod-badge-plate-right-icons 0,0 61.2x40
                   polygon#mod-badge-plate-right-icons-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
-                  polygon#mod-badge-plate-right-icons-tr 0,0 0x0 3 points 53.2,1..60.2,8 #3a50975497 open fill none stroke 2 #b4bccb
-                  polygon#mod-badge-plate-right-icons-bl 0,0 0x0 3 points 1,32..8,39 #1255e3e59b open fill none stroke 2 #b4bccb
-                  polygon#mod-badge-plate-right-icons-br 0,0 0x0 3 points 53.2,39..60.2,32 #d61bb3a9e2 open fill none stroke 2 #b4bccb
+                  polygon#mod-badge-plate-right-icons-tr 52.2,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
+                  polygon#mod-badge-plate-right-icons-bl 0,31 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 origin 0,0
+                  polygon#mod-badge-plate-right-icons-br 52.2,31 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 origin 0,0
                 text#mod-badge-text-right-icons 30.6,20.5 0x0 "CL" numbers 26 w600 center/middle #b4bccb
             group#mod-right-icons 138.16,0 51.76x40
               image#mod-icon-right-icons 0,0 51.76x40 modIcon:DT|skin:a contain
@@ -222,17 +222,17 @@ group#fit 0,0 0x0
               rect#mod-strut-left-plain 0,0 51.2x40 fill none
               group#mod-frame-left-plain 0,3 51.2x34
                 polygon#mod-frame-left-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-left-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-left-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-left-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-left-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-left-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-left-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-left-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-left-plain 51.2,0 63.2x40
               rect#mod-strut-left-plain 0,0 63.2x40 fill none
               group#mod-frame-left-plain 12,3 51.2x34
                 polygon#mod-frame-left-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-left-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-left-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-left-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-left-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-left-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-left-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-left-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
         group#speed-left-plain 114.4,0 77x40
           rect#speed-strut-left-plain 0,0 0x40 fill none
@@ -249,17 +249,17 @@ group#fit 0,0 0x0
               rect#mod-strut-center-plain 0,0 51.2x40 fill none
               group#mod-frame-center-plain 0,3 51.2x34
                 polygon#mod-frame-center-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-center-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #ffd36e
-                polygon#mod-frame-center-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #ffd36e
-                polygon#mod-frame-center-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #ffd36e
+                polygon#mod-frame-center-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
+                polygon#mod-frame-center-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale 1,-1 origin 0,0
+                polygon#mod-frame-center-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #ffd36e scale -1,-1 origin 0,0
               text#mod-text-center-plain 10,20 0x0 "HD" numbers 26 w600 left/middle #ffd36e
             group#mod-center-plain 51.2,0 63.2x40
               rect#mod-strut-center-plain 0,0 63.2x40 fill none
               group#mod-frame-center-plain 12,3 51.2x34
                 polygon#mod-frame-center-plain-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff
-                polygon#mod-frame-center-plain-tr 0,0 0x0 3 points 44.2,1..50.2,7 #6625d5d2f9 open fill none stroke 2 #c79cff
-                polygon#mod-frame-center-plain-bl 0,0 0x0 3 points 1,27..7,33 #f0b9759ced open fill none stroke 2 #c79cff
-                polygon#mod-frame-center-plain-br 0,0 0x0 3 points 44.2,33..50.2,27 #800c81ee1b open fill none stroke 2 #c79cff
+                polygon#mod-frame-center-plain-tr 43.2,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,1 origin 0,0
+                polygon#mod-frame-center-plain-bl 0,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale 1,-1 origin 0,0
+                polygon#mod-frame-center-plain-br 43.2,26 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #c79cff scale -1,-1 origin 0,0
               text#mod-text-center-plain 22,20 0x0 "DT" numbers 26 w600 left/middle #c79cff
         group#speed-center-plain 114.4,0 77x40
           rect#speed-strut-center-plain 0,0 0x40 fill none

@@ -2,9 +2,9 @@
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8
 
@@ -12,9 +12,9 @@ group#known 0,0 150x36
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8
 
@@ -22,9 +22,9 @@ group#known 0,0 150x36
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8
 
@@ -32,9 +32,9 @@ group#known 0,0 150x36
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8
 
@@ -42,9 +42,9 @@ group#known 0,0 150x36
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8
 
@@ -52,8 +52,8 @@ group#known 0,0 150x36
 group#known 0,0 150x36
   group#frame 0,0 150x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 143,1..149,7 #de88680deb open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 143,35..149,29 #026cea877f open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 142,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 142,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "BPM" body 9 w500 left/middle #8fb9b0
   text#value 143,23 0x0 "285" numbers 19 w600 right/middle #e6fff8

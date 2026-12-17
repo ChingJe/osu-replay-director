@@ -2,9 +2,9 @@
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
@@ -14,9 +14,9 @@ group#known 0,0 130x36
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
@@ -26,9 +26,9 @@ group#known 0,0 130x36
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
@@ -38,9 +38,9 @@ group#known 0,0 130x36
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
@@ -50,9 +50,9 @@ group#known 0,0 130x36
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
@@ -62,9 +62,9 @@ group#known 0,0 130x36
 group#known 0,0 130x36
   group#frame 0,0 130x36
     polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
-    polygon#frame-tr 0,0 0x0 3 points 123,1..129,7 #d0ea9e0866 open fill none stroke 2 #3ee8c4
-    polygon#frame-bl 0,0 0x0 3 points 1,29..7,35 #1e4728c500 open fill none stroke 2 #3ee8c4
-    polygon#frame-br 0,0 0x0 3 points 123,35..129,29 #f20e4c1ed0 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 122,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+    polygon#frame-br 122,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
   text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
   group#line 7,0 116x36
     text#value 100.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
