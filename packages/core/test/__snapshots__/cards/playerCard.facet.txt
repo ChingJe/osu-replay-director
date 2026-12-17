@@ -4,11 +4,11 @@ group#card 0,0 1920x1080
     group#banner 300,228 0x212 clip
       rect#banner-base 0,0 1320x212 fill #15111f
       rect#banner-tint 0,0 1320x212 fill #000000@0.42
-    group#avatar 328,252 164x164 opacity 0
+    group#avatar 328,252 164x164 translate -24,0 opacity 0
       polygon#avatar-frame -6,-6 0x0 6 points 0.75,26.75..0.75,175.25 #8c566cf375 closed fill #15111f stroke 1.5 #5a48a0
       image#avatar-picture 0,0 164x164 avatar:4242 cover
       polygon#avatar-bar -6,-6 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
-    group#name-block 526,262 0x0 opacity 0
+    group#name-block 526,262 0x0 translate -40,0 opacity 0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f3efff
         group#country 400,28 52x34
@@ -18,7 +18,7 @@ group#card 0,0 1920x1080
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f3efff
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a49dbb
-    group#standing 0,228 0x0 opacity 0
+    group#standing 0,228 0x0 translate 40,0 opacity 0
       text#global-rank 1584,22 0x0 "#0" numbers 100 w800 right/top #f3efff
       text#total-pp 1582,138 0x0 "0pp" numbers 42 w800 right/top #f3efff
     group#panel-clip 300,440 1320x0 clip
@@ -187,11 +187,11 @@ group#card 0,0 1920x1080
     group#banner 300,228 1289.21x212 clip
       rect#banner-base 0,0 1320x212 fill #15111f
       rect#banner-tint 0,0 1320x212 fill #000000@0.42
-    group#avatar 328,252 164x164 opacity 0.88
+    group#avatar 328,252 164x164 translate -3,0 opacity 0.88
       polygon#avatar-frame -6,-6 0x0 6 points 0.75,26.75..0.75,175.25 #8c566cf375 closed fill #15111f stroke 1.5 #5a48a0
       image#avatar-picture 0,0 164x164 avatar:4242 cover
       polygon#avatar-bar -6,-6 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
-    group#name-block 526,262 0x0 opacity 0.67
+    group#name-block 526,262 0x0 translate -13.27,0 opacity 0.67
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f3efff
         group#country 400,28 52x34
@@ -201,7 +201,7 @@ group#card 0,0 1920x1080
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f3efff
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a49dbb
-    group#standing 0,228 0x0 opacity 0.67
+    group#standing 0,228 0x0 translate 13.27,0 opacity 0.67
       text#global-rank 1584,22 0x0 "#319" numbers 100 w800 right/top #f3efff
       text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w800 right/top #f3efff
     group#panel-clip 300,440 1320x0 clip
@@ -1303,18 +1303,18 @@ group#card 0,0 1920x1080
     group#banner-offline 300,380 1289.21x236 clip
       rect#banner-offline-base 0,0 1320x236 fill #15111f
       rect#banner-offline-tint 0,0 1320x236 fill #000000@0.42
-    group#avatar-offline 328,416 164x164 opacity 0.88
+    group#avatar-offline 328,416 164x164 translate -3,0 opacity 0.88
       polygon#avatar-offline-frame -6,-6 0x0 6 points 0.75,26.75..0.75,175.25 #8c566cf375 closed fill #15111f stroke 1.5 #5a48a0
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
       text#avatar-offline-initial 82,82 0x0 "N" display 82 w800 center/middle #ffffff
       polygon#avatar-offline-bar -6,-6 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
-    group#off-name-block 526,424 0x0 opacity 0.67
+    group#off-name-block 526,424 0x0 translate -13.27,0 opacity 0.67
       group#off-name-row 0,0 0x0
         text#off-name 0,0 0x0 "nightwhisk" display 76 w800 left/top #f3efff
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a49dbb
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f3efff
-    group#play-info 0,380 0x0 opacity 0.67
+    group#play-info 0,380 0x0 translate 13.27,0 opacity 0.67
       group#mods-offline 984,52 600x56
         group#mods-fit 450,0 150x56
           group#mods -450,0 600x56
@@ -1331,7 +1331,7 @@ group#card 0,0 1920x1080
       polygon#panel-offline-plate 0,0 0x0 6 points 0.75,26.75..0.75,77.25 #63716b16b8 closed fill #15111f stroke 1.5 #5a48a0
       polygon#panel-offline-edge 0,0 0x0 3 points 0,0..0,22 #2b30aa48f0 closed fill #a47dff
       group#panel-offline 0,0 1320x78
-        group#now-playing-row 0,0 1320x78 opacity 0
+        group#now-playing-row 0,0 1320x78 translate 0,-10 opacity 0
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
             text#now-playing 0,32 0x0 "NOW PLAYING" body 22 w700 left/baseline #a49dbb
