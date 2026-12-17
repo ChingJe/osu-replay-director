@@ -1,7 +1,7 @@
 // End-to-end check that Electron's and Chromium's own keys do nothing in a normal run (no reload,
 // no closing of the window, no zoom, no developer tools: Ctrl+Shift+I belongs to the page's
 // shortcuts), and that the developer tools exist only with --devtools, open with F12 and start
-// the console with the warning about pasting.
+// the console with the warning about pasting. A pinch gesture does not scale the page either.
 import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
@@ -129,6 +129,25 @@ describe('the window’s keys in a normal run', () => {
     expect(after.devTools).toBe(false);
     // No menu bar to show.
     expect(after.menu).toBe(false);
+  });
+});
+
+describe('a pinch gesture in a normal run', () => {
+  it('leaves the page at its normal scale', async () => {
+    launched = await launchApp();
+    const { page } = launched;
+    await page.waitForSelector('#beatmap-sets');
+    const scale = (): Promise<number> => page.evaluate(() => window.visualViewport?.scale ?? 1);
+    expect(await scale()).toBe(1);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.synthesizePinchGesture', {
+      x: 400,
+      y: 300,
+      scaleFactor: 2.5,
+    });
+    await quietFor(KEY_GAP_MS);
+    expect(await scale()).toBe(1);
+    expect((await windowState(launched)).zoom).toBe(1);
   });
 });
 
