@@ -11,6 +11,7 @@ import { ACCENT } from './expr.ts';
 import {
   captionTag,
   cardText,
+  chartLook,
   chartPlate,
   facts,
   legend,
@@ -53,7 +54,7 @@ function chartTitle(
     readonly visible?: string;
   },
 ): StyleNode {
-  const printed = context.tokens.paper?.results.chart.title;
+  const printed = chartLook(context.tokens)?.title;
   const title: CardTextSpec = {
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
@@ -62,7 +63,7 @@ function chartTitle(
     y: spec.y,
     size: printed?.size ?? 20,
     weight: printed?.weight ?? 700,
-    colour: printed === undefined ? 'theme.muted' : 'theme.text',
+    colour: printed?.colour ?? (printed === undefined ? 'theme.muted' : 'theme.text'),
     flat: true,
     caption: true,
     ...(printed === undefined ? {} : { fitsSpacing: true }),
@@ -75,8 +76,7 @@ function chartTitle(
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
 export function leftWithScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const { paper } = context.tokens;
-  const plate = paper?.results.chart.scores;
+  const plate = chartLook(context.tokens)?.scores;
   const caption = (id: string, text: string, y: number, fit?: number): StyleNode[] =>
     captionTag(context, {
       id,
@@ -277,7 +277,7 @@ export function bestScores(context: PartContext): StyleNode {
 /** The left column of the other layout: the difficulty (where a failed play stopped) and a row of figures. */
 export function leftWithGraph(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const plate = context.tokens.paper?.results.chart.graph;
+  const plate = chartLook(context.tokens)?.graph;
   const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
   const figures: Fact[] = [
     {

@@ -190,9 +190,6 @@ export function plateOf(spec: ThumbnailPlateSpec): StyleNode {
     height: spec.height,
   };
   if (plate.cut !== undefined && plate.cut > 0) {
-    if (typeof spec.padX !== 'number') {
-      throw new RangeError(`The plate ${spec.id} has cut corners, so its padding must be a number`);
-    }
     return cutChip(spec.id, {
       height: spec.height,
       cut: plate.cut,

@@ -126,12 +126,13 @@ export interface KeysChips {
 }
 
 /**
- * The trail is a row of triangles pointing at the key (as high as the trail's blocks, their
- * point on the middle line); the speed and the count stand on one plate that starts at `plate.x`
+ * The trail is a row of triangles `tick` px wide pointing at the key (as high as the trail's
+ * blocks, their point on the middle line), one for each press at the place where it began; the speed and the count stand on one plate that starts at `plate.x`
  * from the box's left edge, `plate.width` wide, with its top left and bottom right corners cut
  * `plate.cut` px and a thin outline.
  */
 export interface KeysCut {
   readonly kind: 'cut';
+  readonly tick: number;
   readonly plate: { readonly x: number; readonly width: number; readonly cut: number };
 }

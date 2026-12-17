@@ -13,7 +13,56 @@ import type { StrainShard } from './strain-token-types.ts';
 /** The graph's height in the pack's own pixels (see `fit.ts`). */
 const HEIGHT = SET_BOXES.strainGraph.height;
 
-/** The title: the name at the left and the skills at the right end. */
+/** One entry of the legend: a diamond in the skill's colour and its name. */
+function key(
+  tokens: SetTokens,
+  shape: StrainShard,
+  id: string,
+  text: string,
+  fill: string,
+): StyleNode {
+  const spec = shape.title;
+  const side = spec.keySize;
+  return {
+    type: 'group',
+    id: `${id}-key`,
+    hug: true,
+    layout: { direction: 'row', gap: 5 },
+    children: [
+      {
+        type: 'group',
+        id: `${id}-slot`,
+        width: side,
+        height: spec.height,
+        children: [
+          {
+            type: 'polygon',
+            id: `${id}-swatch`,
+            y: spec.height / 2,
+            points: [
+              [side / 2, -side / 2],
+              [side, 0],
+              [side / 2, side / 2],
+              [0, 0],
+            ],
+            fill,
+          },
+        ],
+      },
+      setLabel(tokens, {
+        id: `${id}-name`,
+        text,
+        y: spec.height / 2 + 0.5,
+        size: spec.skillsSize,
+        weight: spec.skillsWeight,
+        maxWidth: spec.skillsRoom,
+        fitsSpacing: true,
+      }),
+    ],
+  };
+}
+
+/** The title: the name at the left and the legend of the two layers after it. */
 function title(tokens: SetTokens, shape: StrainShard): StyleNode {
   const spec = shape.title;
   return {
@@ -24,7 +73,7 @@ function title(tokens: SetTokens, shape: StrainShard): StyleNode {
       {
         ...setText(tokens, {
           id: 'title-name',
-          text: 'Strain',
+          text: 'Difficulty',
           x: spec.x,
           y: spec.height / 2,
           size: spec.size,
@@ -35,18 +84,50 @@ function title(tokens: SetTokens, shape: StrainShard): StyleNode {
         }),
         fitSpacing: fitSpacingIn(tokens.fitSpacing),
       },
-      setLabel(tokens, {
-        id: 'title-skills',
-        text: "{var(--showReading) ? 'Aim + speed + reading' : 'Aim + speed'}",
-        x: `${FIT_WIDTH} - ${spec.x}`,
-        y: spec.height / 2 + 0.5,
-        align: 'right',
-        size: spec.skillsSize,
-        weight: spec.skillsWeight,
-        maxWidth: `${FIT_WIDTH} - ${spec.skillsRoom}`,
-        fitsSpacing: true,
-      }),
+      {
+        type: 'group',
+        id: 'legend',
+        x: spec.legendX,
+        width: `${FIT_WIDTH} - ${spec.legendX} - ${spec.x}`,
+        height: spec.height,
+        layout: { direction: 'row', gap: 10, align: 'end' },
+        children: [
+          key(tokens, shape, 'aim', 'Aim', shape.front.played),
+          key(tokens, shape, 'rest', 'Speed + reading', shape.back.played),
+        ],
+      },
     ],
+  };
+}
+
+/** The bars of one layer: `height` is the expression of a bar's height, the bars stand on the chart's floor. */
+function layer(
+  id: string,
+  shape: StrainShard,
+  math: ReturnType<typeof barMath>,
+  height: string,
+  fills: readonly [string, string],
+): StyleNode {
+  const { left, barWidth, bottom, played } = math;
+  const rise = `min(${shape.tip}, ${height})`;
+  return {
+    type: 'repeat',
+    id,
+    each: 'var(--shown)',
+    max: 200,
+    item: {
+      type: 'polygon',
+      x: left,
+      y: `${bottom} - (${height})`,
+      points: [
+        [0, `(${height})`],
+        [0, rise],
+        [`(${barWidth}) / 2`, 0],
+        [`(${barWidth})`, rise],
+        [`(${barWidth})`, `(${height})`],
+      ],
+      fill: `${played} ? ${fills[0]} : ${fills[1]}`,
+    },
   };
 }
 
@@ -55,14 +136,12 @@ export function shardGraph(
   tokens: SetTokens,
   shape: StrainShard,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
-  const { inset, tip, cut, playhead } = shape;
-  const { width, left, barWidth, top, readingBottom, bottom, played, position } = barMath(shape);
-  const lifted = `(${played} and var(--showReading) and item.readingPart > 0) ? ${readingBottom} : ${top}`;
-  const height = `${bottom} - (${lifted})`;
-  const alternate = '(index - 2 * floor(index / 2)) < 1';
-  const [playedA, playedB] = shape.played;
-  const [unplayedA, unplayedB] = shape.unplayed;
-  const rise = `min(${tip}, ${height})`;
+  const { inset, cut, playhead } = shape;
+  const math = barMath(shape);
+  const { width, top, bottom, position } = math;
+  const total = `(${bottom} - (${top}))`;
+  // The aim's share of the bar: the part of its height the aim strain makes up of the three skills.
+  const aim = `min(${total}, max(1, round(${total} * item.aim / max(item.aim + item.speed + item.reading, 0.0001))))`;
   const playheadX = `${inset.x} + ${position} * (${width}) - ${playhead.width / 2}`;
   return {
     params: [
@@ -77,8 +156,6 @@ export function shardGraph(
       },
       { key: 'legend', kind: 'boolean', label: 'Title', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
-      { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
-      { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
       shown: 'bins(strains, var(--bars))',
@@ -95,42 +172,8 @@ export function shardGraph(
         fill: 'theme.surface',
       }),
       cutEdge('chart-edge', { y: 'var(--top)', cut }),
-      {
-        type: 'repeat',
-        id: 'bars',
-        each: 'var(--shown)',
-        max: 200,
-        item: {
-          type: 'polygon',
-          x: left,
-          y: lifted,
-          points: [
-            [0, `(${height})`],
-            [0, rise],
-            [`(${barWidth}) / 2`, 0],
-            [`(${barWidth})`, rise],
-            [`(${barWidth})`, `(${height})`],
-          ],
-          fill: `${played} ? (${alternate} ? ${playedA} : ${playedB}) : (${alternate} ? ${unplayedA} : ${unplayedB})`,
-        },
-      },
-      {
-        // The top of each bar: the part of it that reading makes up.
-        type: 'repeat',
-        id: 'reading-bars',
-        visible: 'var(--showReading)',
-        each: 'var(--shown)',
-        max: 200,
-        item: {
-          type: 'rect',
-          visible: 'item.readingPart > 0',
-          x: left,
-          y: top,
-          width: barWidth,
-          height: `${readingBottom} - ${top}`,
-          fill: `${played} ? var(--reading) : alpha(var(--reading), 0.4)`,
-        },
-      },
+      layer('bars', shape, math, total, [shape.back.played, shape.back.unplayed]),
+      layer('aim-bars', shape, math, aim, [shape.front.played, shape.front.unplayed]),
       {
         type: 'rect',
         id: 'playhead',

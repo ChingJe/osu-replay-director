@@ -356,7 +356,7 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
                 height,
                 colour: layer.colour,
                 fill: layer.fill,
-                pointed: spec.stacked !== true,
+                pointed: true,
               }),
             ),
           ],

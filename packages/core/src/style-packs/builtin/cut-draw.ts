@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../types.ts';
+import { less } from './shared.ts';
 
 /** The colours a look of cut corners owns: a theme has no role for them. */
 export const CUT_COLOURS = {
@@ -23,11 +24,6 @@ export const CUT_STROKE = 1.5;
 
 /** Which corners of a plate are cut. */
 export type CutCorners = 'tl br' | 'tl bl' | 'tr br' | 'tl' | 'br';
-
-/** `value` less `by` px: a number or an expression. */
-function less(value: number | string, by: number): number | string {
-  return typeof value === 'number' ? value - by : `(${value}) - ${by}`;
-}
 
 /** How far an outline of `CUT_STROKE` reaches in from the edge of a box that it must not leave. */
 export const CUT_INSET = CUT_STROKE / 2;
@@ -187,7 +183,7 @@ export function cutChip(
   spec: {
     readonly height: number | string;
     readonly cut: number;
-    readonly pad: number;
+    readonly pad: number | string;
     readonly fill: string;
     readonly children: StyleNode[];
     readonly visible?: string;
@@ -196,7 +192,11 @@ export function cutChip(
   },
 ): StyleNode {
   const { height, cut, fill } = spec;
-  const padBody = Math.max(0, spec.pad - cut) + 1;
+  // What the body is padded by: the pad less the cap's width, which already has plate in it, and the overlap.
+  const padBody =
+    typeof spec.pad === 'number'
+      ? Math.max(0, spec.pad - cut) + 1
+      : `max(0, (${spec.pad}) - ${cut}) + 1`;
   return {
     type: 'group',
     id,

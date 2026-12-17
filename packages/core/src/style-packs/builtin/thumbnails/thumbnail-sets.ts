@@ -16,7 +16,7 @@ import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { brackets, cornerBrackets } from '../bracket-draw.ts';
-import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutChip, cutPoints } from '../cut-draw.ts';
+import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../cut-draw.ts';
 import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import {
@@ -43,6 +43,8 @@ const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
+/** What a lower-case letter of the pp's unit takes, in sizes of the text: the widest of the measurers (Outfit and Nunito are about 0.6). */
+const PP_UNIT_ADVANCE = 0.65;
 
 /**
  * The room the difficulty label has: it is centred on the thumbnail and this wide with its
@@ -69,54 +71,6 @@ function result(look: SetLook): StyleNode {
       : kind === 'sub'
         ? look.sliderBreak.ink
         : byKind(look.fc, look.miss.ink, look.sliderBreak.ink);
-  const plateFill = plated
-    ? byKind(look.fcPlate!, look.miss.plate ?? '#ff3b30', look.sliderBreak.plate ?? '#f4f4f0')
-    : '';
-  const ruleHeight = `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`;
-  // A plate with cut corners is a chip that takes the room above the text itself, so the text
-  // is lowered by that much inside it.
-  const chip = plated && look.fcCut !== undefined;
-  const lift = chip ? ` + ${padTop}` : '';
-  const lines = [
-    setText({
-      outline: look.outline,
-      id: 'result-text',
-      role: 'numbers',
-      text: '{result.text}',
-      x: 0,
-      y: `var(--resSize) / 2${lift}`,
-      size: 'var(--resSize)',
-      weight: look.weight.big,
-      colour: ink('text'),
-      shadow: look.shadow,
-      extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
-    }),
-    setText({
-      outline: look.outline,
-      id: 'result-sub',
-      role: 'numbers',
-      visible: 'result.sub != null',
-      text: '{result.sub}',
-      x: 0,
-      y: `var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 0.55}${lift}`,
-      size: `var(--resSize) * ${sub}`,
-      weight: look.weight.big,
-      colour: look.sliderBreak.ink,
-      shadow: look.shadow,
-    }),
-  ];
-  if (chip) {
-    return cutChip('result', {
-      visible: 'result.text != null',
-      x: 42,
-      y: 'var(--resTop)',
-      height: `(${ruleHeight}) + ${padTop}`,
-      cut: look.fcCut!,
-      pad: padX,
-      fill: plateFill,
-      children: lines,
-    });
-  }
   return {
     type: 'group',
     id: 'result',
@@ -133,12 +87,48 @@ function result(look: SetLook): StyleNode {
               id: 'result-plate',
               width: '100%',
               height: '100%',
-              fill: plateFill,
+              fill: byKind(
+                look.fcPlate!,
+                look.miss.plate ?? '#ff3b30',
+                look.sliderBreak.plate ?? '#f4f4f0',
+              ),
             } as StyleNode,
           ]
         : []),
-      { type: 'rect', id: 'result-rule', x: 0, y: 0, width: 0, height: ruleHeight },
-      ...lines,
+      {
+        type: 'rect',
+        id: 'result-rule',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`,
+      },
+      setText({
+        outline: look.outline,
+        id: 'result-text',
+        role: 'numbers',
+        text: '{result.text}',
+        x: 0,
+        y: 'var(--resSize) / 2',
+        size: 'var(--resSize)',
+        weight: look.weight.big,
+        colour: ink('text'),
+        shadow: look.shadow,
+        extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
+      }),
+      setText({
+        outline: look.outline,
+        id: 'result-sub',
+        role: 'numbers',
+        visible: 'result.sub != null',
+        text: '{result.sub}',
+        x: 0,
+        y: `var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 0.55}`,
+        size: `var(--resSize) * ${sub}`,
+        weight: look.weight.big,
+        colour: look.sliderBreak.ink,
+        shadow: look.shadow,
+      }),
     ],
   };
 }
@@ -152,12 +142,17 @@ function pp(look: SetLook): StyleNode {
   const fcSize = Math.round(110 * FC_PP_SHARE * 10) / 10;
   const room = PP_RIGHT - padX - STARS_END - PP_GAP - padX;
   const fit = { maxWidth: room, shrink: 'both', minShrink: PP_MIN_SHRINK };
+  // A unit of its own is a text at the right end on the number's baseline; the number ends before it.
+  const unitSize =
+    look.ppUnitSize === undefined ? null : Math.round(110 * look.ppUnitSize * 10) / 10;
+  const unitWidth =
+    unitSize === null ? 0 : Math.ceil(unitSize * look.ppUnit.length * PP_UNIT_ADVANCE);
   const text = setText({
     outline: look.outline,
     id: 'pp-text',
     role: 'numbers',
-    text: `{token.pp}${look.ppUnit}`,
-    x: 0,
+    text: unitSize === null ? `{token.pp}${look.ppUnit}` : '{token.pp}',
+    x: -unitWidth,
     y: 55,
     size: 110,
     weight: look.weight.mid,
@@ -165,8 +160,26 @@ function pp(look: SetLook): StyleNode {
     align: 'right',
     spacing: look.bigSpacing,
     shadow: look.numberShadow,
-    extra: fit,
+    extra: { ...fit, maxWidth: room - unitWidth },
   });
+  const unit =
+    unitSize === null
+      ? []
+      : [
+          setText({
+            outline: look.outline,
+            id: 'pp-unit',
+            role: 'numbers',
+            text: look.ppUnit,
+            x: 0,
+            y: 55 + Math.round((110 - unitSize) * 0.22 * 10) / 10,
+            size: unitSize,
+            weight: look.weight.mid,
+            colour: look.ink,
+            align: 'right',
+            shadow: look.numberShadow,
+          }),
+        ];
   const fcText = setText({
     outline: look.outline,
     id: 'pp-fc',
@@ -213,7 +226,7 @@ function pp(look: SetLook): StyleNode {
         height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
       },
       ...(paper === undefined
-        ? [text, fcText]
+        ? [text, ...unit, fcText]
         : [...ppOnPaper(paper, text, 'pp'), ...ppOnPaper(paper, fcText, 'fc')]),
     ],
   };

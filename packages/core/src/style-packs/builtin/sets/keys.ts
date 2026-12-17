@@ -64,7 +64,7 @@ function trailBlock(
       ...common,
       points: [
         [0, 0],
-        [`(${spec.width})`, height / 2],
+        [shape.tick, height / 2],
         [0, height],
       ],
       fill: spec.fill,

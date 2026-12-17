@@ -104,12 +104,13 @@ export interface StrainBars {
 
 /**
  * The strain cut into `count` bars with pointed tops (`tip` px deep) on a plate with two cut
- * corners (`cut` px) under a title strip: the bars are drawn in two colours turn about
- * (`played` and `unplayed` each a pair), `inset` px in from the edges and `gap` apart, with the
- * reading in `reading` (the option's default) on top; a line in `playheadFill` with a diamond
- * (`diamond` px from its middle) in `diamondFill` marks where the play is. The title (`title`: the
- * strip's height, where it starts, the sizes and weights of its two words) has the skills at
- * the right end, kept `title.skillsRoom` px clear of the name.
+ * corners (`cut` px) under a title strip: each bar is two layers, the whole of it (`back`) and
+ * the part aim makes up of it in front (`front`), each in a colour for the part played and one
+ * for the part not played; `inset` px in from the edges and `gap` apart. A line in
+ * `playheadFill` with a diamond (`diamond` px from its middle) in `diamondFill` marks where the
+ * play is. The title (`title`: the strip's height, where it starts, the sizes and weights of
+ * its name and of the legend that follows at `legendX`, whose entries have a diamond `keySize` px
+ * wide and a name kept within `skillsRoom` px) names the layers.
  */
 export interface StrainShard {
   readonly kind: 'shard';
@@ -121,16 +122,17 @@ export interface StrainShard {
   readonly title: {
     readonly height: number;
     readonly x: number;
+    readonly legendX: number;
     readonly size: number;
     readonly weight: number;
     readonly skillsSize: number;
     readonly skillsWeight: number;
     readonly skillsRoom: number;
+    readonly keySize: number;
   };
   readonly playhead: { readonly width: number; readonly inset: number; readonly diamond: number };
-  readonly played: readonly [string, string];
-  readonly unplayed: readonly [string, string];
-  readonly reading: string;
+  readonly back: { readonly played: string; readonly unplayed: string };
+  readonly front: { readonly played: string; readonly unplayed: string };
   readonly playheadFill: string;
   readonly diamondFill: string;
 }

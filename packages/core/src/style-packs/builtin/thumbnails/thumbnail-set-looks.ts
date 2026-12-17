@@ -8,6 +8,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import { CUT_COLOURS } from '../cut-draw.ts';
 import { RISO_INKS } from '../riso-inks.ts';
 import type { ThumbnailBracket } from './thumbnail-bracket.ts';
 
@@ -15,6 +16,9 @@ import type { ThumbnailBracket } from './thumbnail-bracket.ts';
 const TEXT = 'theme.text';
 const MUTED = 'theme.muted';
 const SURFACE = 'theme.surfaceSolid';
+/** The light lilac of Facet's full combo and grade, and its hard shadow under text on a picture. */
+const LIGHT = CUT_COLOURS.light;
+const HARD_SHADOW = { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.55)' };
 
 /** A text's shadow: where it falls, how soft it is and its colour (an expression). */
 export interface LookShadow {
@@ -180,12 +184,13 @@ export interface SetLook {
   /** The block behind the pp and the unit it is written with. */
   readonly ppPlate: string | null;
   readonly ppUnit: string;
+  /** The pp's unit is a text of its own at this share of the number's size; left out: the unit is part of the number's text. */
+  readonly ppUnitSize?: number;
   /** What follows the BPM's number on its label. */
   readonly bpmUnit: string;
   /** The block behind a full combo's result (Block). */
   readonly fcPlate: string | null;
   /** The block behind the result has its top left and bottom right corners cut by this much. */
-  readonly fcCut?: number;
   /** How far the caption is raised, px: Hairline's serif accent words give the line a taller box in a browser. */
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
@@ -509,19 +514,36 @@ const FACET_LOOK: SetLook = {
   name: 'Facet',
   description:
     'Plates with two cut corners and a thin outline, a diamond for the stars and the grade, and a lilac accent.',
+  fc: LIGHT,
   rank: 'var(--accent)',
+  weight: { big: 800, mid: 700, title: 800, name: 600, pill: 700, caption: 700 },
+  spacing: 0,
+  titleSpacing: 0,
+  upper: false,
+  captionUpper: false,
+  titleUpper: false,
+  shadow: HARD_SHADOW,
+  numberShadow: HARD_SHADOW,
+  rule: { height: 6, colour: 'var(--accent)' },
+  miss: { ink: '#ff6b6b', plate: null },
+  sliderBreak: { ink: TEXT, plate: null },
+  fcPlate: null,
+  ppUnit: 'pp',
+  ppUnitSize: 0.62,
+  bpmUnit: ' BPM',
+  mod: { ...PLATE_NONE, fill: 'var(--accent)', ink: SURFACE, cut: 14 },
   tab: { kind: 'diamond', fill: 'var(--accent)' },
   pill: { ...PLATE_NONE, fill: SURFACE, cut: 14, ink: TEXT },
   grade: {
-    colour: TEXT,
+    colour: LIGHT,
     block: {
       x: 40,
       y: 322,
       width: 250,
       height: 290,
-      size: 260,
+      size: 230,
       fill: SURFACE,
-      diamond: { side: 300, line: 12, colour: 'var(--accent)' },
+      diamond: { side: 300, line: 6, colour: 'var(--accent)' },
     },
     pairSize: null,
   },
@@ -534,7 +556,6 @@ const FACET_LOOK: SetLook = {
   },
   rankPlate: null,
   ppPlate: null,
-  fcCut: 12,
 };
 
 /** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */

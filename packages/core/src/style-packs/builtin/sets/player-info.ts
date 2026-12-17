@@ -417,28 +417,29 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
   const pad = shape.kind === 'blocks' ? shape.pad : 0;
   const cutShape = shape.kind === 'cut' ? shape : null;
   const frame: Frame = { left: avatar.x - pad, right: avatar.x + avatar.side + pad };
-  const name = setText(tokens, {
-    id: 'name',
-    text: '{ellipsis(player.name, 18)}',
-    ...(shape.kind !== 'blocks' && shape.kind !== 'cut'
-      ? { visible: 'var(--name) and player.name != null' }
-      : {}),
-    x: centre,
-    y: nameY,
-    align: 'center',
-    size: nameSize,
-    weight: nameWeight,
-    ...(tokens.capitals && shape.kind !== 'cut' ? { uppercase: true } : {}),
-    ...displayFace(tokens),
-    ...(shape.kind === 'bracket'
-      ? {
-          font: 'theme.body' as const,
-          letterSpacing: shape.nameSpacing,
-          maxWidth: boxAndPlace('playerInfo').box.width - 20,
-          shrink: 'both' as const,
-        }
-      : {}),
-  });
+  const generalName = (): StyleNode =>
+    setText(tokens, {
+      id: 'name',
+      text: '{ellipsis(player.name, 18)}',
+      ...(shape.kind !== 'blocks' && shape.kind !== 'cut'
+        ? { visible: 'var(--name) and player.name != null' }
+        : {}),
+      x: centre,
+      y: nameY,
+      align: 'center',
+      size: nameSize,
+      weight: nameWeight,
+      ...(tokens.capitals ? { uppercase: true } : {}),
+      ...displayFace(tokens),
+      ...(shape.kind === 'bracket'
+        ? {
+            font: 'theme.body' as const,
+            letterSpacing: shape.nameSpacing,
+            maxWidth: boxAndPlace('playerInfo').box.width - 20,
+            shrink: 'both' as const,
+          }
+        : {}),
+    });
   return setManifest(tokens, 'playerInfo', {
     description:
       shape.kind === 'paper'
@@ -571,7 +572,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                   }),
                 ]
               : shape.kind !== 'blocks'
-                ? [name]
+                ? [generalName()]
                 : [
                     {
                       type: 'rect',
@@ -597,7 +598,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                           height: shape.name.height,
                           fill: 'theme.surface',
                         } satisfies StyleNode,
-                        { ...name, maxWidth: shape.name.width - 16 },
+                        { ...generalName(), maxWidth: shape.name.width - 16 },
                       ],
                     },
                   ]),

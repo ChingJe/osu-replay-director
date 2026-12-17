@@ -14,7 +14,7 @@ import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
 import type { BracketLine } from '../bracket-draw.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
-import type { BlockBarInks, CardPaper } from './card-paper-tokens.ts';
+import type { BlockBarInks, CardPaper, ResultsCardPaper } from './card-paper-tokens.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -63,8 +63,8 @@ export interface BannerTokens {
 
 /** The panel under a banner. */
 export interface PanelTokens {
-  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners; `cuts`: solid, the upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper left cut. */
-  readonly kind: 'plate' | 'cut' | 'lines' | 'corners' | 'cuts';
+  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners; `outlined`: solid, the upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper left cut. */
+  readonly kind: 'plate' | 'cut' | 'lines' | 'corners' | 'outlined';
   readonly cut: number;
 }
 
@@ -87,9 +87,10 @@ export interface LabelTokens {
   /**
    * `slanted`: a parallelogram that leans by `slant` times the text's size; `square`: a plain
    * block; `outline`: a 1 px outline round the text (a large one is a line under it);
-   * `bracket`: the text in corner brackets, in the accent.
+   * `bracket`: the text in corner brackets, in the accent; `cut`: a plate with its upper left and
+   * lower right corners cut (the "Score" tag on a raised plate, the others in the accent).
    */
-  readonly kind: 'slanted' | 'square' | 'outline' | 'bracket';
+  readonly kind: 'slanted' | 'square' | 'outline' | 'bracket' | 'cut';
   readonly slant: number;
   /** The hard shadow under a large label, px (0: none). */
   readonly bigShadow: number;
@@ -181,8 +182,8 @@ export interface TopPlayTokens {
    * this one in the text colour; `dash`: a short accent line before the row; `brackets`: corner
    * brackets round the row; `slanted`: slanted
    * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
-   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens); `cut`: every row a
-   * plate with two cut corners and an outline, this one in the accent.
+   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens); `cut`: this row alone on a
+   * raised plate with two cut corners and an outline.
    */
   readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'paper' | 'cut';
   readonly bar: number;
@@ -195,6 +196,28 @@ export interface SkillTokens {
   readonly speed: string;
   readonly reading: string;
   readonly flashlight: string;
+}
+
+/** A heading of a list or a figure ("Top plays", "This map") on a raised plate with two cut corners. */
+export interface CaptionPlateTokens {
+  /** How far the corners are cut, how much plate there is either side of the text, and the plate's and text's colours. */
+  readonly cut: number;
+  readonly side: number;
+  readonly fill: string;
+  readonly ink: string;
+}
+
+/** The star rating on a chip in its colour with two cut corners (`cut` px) and a diamond before the number. */
+export interface StarChipTokens {
+  readonly cut: number;
+}
+
+/** What the difficulty chart's frame and key are placed by: the plate in each layout and the parts on it. */
+export type ChartLook = Pick<ResultsCardPaper['chart'], 'scores' | 'graph' | 'title' | 'key'>;
+
+/** The difficulty chart in a frame with two cut corners (`cut` px) and an outline, its title and key at the top. */
+export interface ChartFrameTokens extends ChartLook {
+  readonly cut: number;
 }
 
 export interface CardTokens {
@@ -235,6 +258,10 @@ export interface CardTokens {
    * letter spacing); else they are written in italic.
    */
   readonly captions: boolean;
+  /** The lines in the corners of the results card (the pp source, the credit) are written as typed, not as captions. */
+  readonly plainFooter?: true;
+  /** A pp text longer than this many characters leaves no room beside its label: the full-combo pp stands under it. */
+  readonly fcBelow?: number;
   /** Titles and names in the display font are italic. */
   readonly displayItalic: boolean;
   /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
@@ -278,6 +305,10 @@ export interface CardTokens {
   readonly ascents: { readonly display: number; readonly body: number };
   /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
+  /** The look's own plates for headings, star rating and difficulty chart; the others leave these out. */
+  readonly captionPlate?: CaptionPlateTokens;
+  readonly starChip?: StarChipTokens;
+  readonly chartFrame?: ChartFrameTokens;
   /** What the look adds to draw in corner brackets; the other looks leave this out. */
   readonly bracket?: CardBracket;
 }
@@ -664,13 +695,43 @@ const FACET_CARD_TOKENS: CardTokens = {
   theme: FACET_THEME,
   fitSpacing: 0.1,
   background: { blur: 32, dim: 0.82, colour: '#0d0918' },
-  panel: { kind: 'cuts', cut: 26 },
+  panel: { kind: 'outlined', cut: 26 },
   avatar: { kind: 'cut', radiusCap: 0, drop: 0 },
   bars: {
     ...BLOCK_CARD_TOKENS.bars,
     inks: { ...BLOCK_CARD_TOKENS.bars.inks!, track: CUT_COLOURS.raised },
   },
-  curve: { ...BLOCK_CARD_TOKENS.curve, shard: 5 },
+  curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent', shard: 5 },
+  skills: {
+    aim: 'accent',
+    speed: CUT_COLOURS.light,
+    reading: CUT_COLOURS.light,
+    flashlight: CUT_COLOURS.light,
+  },
+  label: { kind: 'cut', slant: 0, bigShadow: 0, country: 'surface' },
+  plainFooter: true,
+  fcBelow: 5,
+  captionPlate: { cut: 8, side: 12, fill: CUT_COLOURS.raised, ink: CUT_COLOURS.light },
+  starChip: { cut: 10 },
+  chartFrame: {
+    cut: 12,
+    scores: { x: 70, y: 320, width: 344, height: 202, titleY: 334, keyY: 332, chartY: 362 },
+    graph: {
+      x: 70,
+      y: 366,
+      width: 700,
+      height: 'play.failedAt != null ? 356 : 316',
+      titleY: 382,
+      keyY: 380,
+      chartY: 'play.failedAt != null ? 446 : 410',
+    },
+    title: { size: 13, weight: 700 },
+    key: {
+      gap: 12,
+      swatch: { width: 8, height: 8, y: 6, radius: 0, diamond: true },
+      name: { size: 13, weight: 600, y: 3, colour: 'theme.muted' },
+    },
+  },
   judgements: { kind: 'cut', slant: 0 },
   grade: { kind: 'diamond', ring: 16 },
   topPlay: { kind: 'cut', bar: 0 },

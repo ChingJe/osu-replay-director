@@ -21,6 +21,7 @@ import {
   PRINTED,
   panel,
   placed,
+  cutStars,
   plainStars,
   strainChart,
   strut,
@@ -446,7 +447,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const counted = motions.count(
     'beatmap.stars.text',
     { delay: 320, duration: 900 },
-    { before: '★ ' },
+    { before: tokens.starChip === undefined ? '★ ' : '' },
   );
   const radius = cornerRadius(tokens, 10);
   const thumb = placed(
@@ -484,7 +485,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     [
       // The plate is sized by the final text, kept clear, so that it does not grow while the
       // number counts up.
-      ...(plain
+      ...(plain || tokens.starChip !== undefined
         ? []
         : [
             cardText(context, {
@@ -507,27 +508,35 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               },
             }),
           ]),
-      plain
-        ? plainStars(context, {
+      tokens.starChip !== undefined
+        ? cutStars(context, {
             id: 'rating',
             right: RIGHT - STARS_PADDING,
             y: 0,
             size: STARS_SIZE,
             counting: counted,
-            ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.beatmap }),
           })
-        : cardText(context, {
-            id: 'stars-text',
-            text: counted,
-            x: RIGHT - STARS_PADDING,
-            y: 0,
-            align: 'right',
-            size: STARS_SIZE,
-            weight: 900,
-            colour: tokens.paper?.beatmap.stars.ink ?? 'beatmap.stars.textColour',
-            font: 'numbers',
-            flat: true,
-          }),
+        : plain
+          ? plainStars(context, {
+              id: 'rating',
+              right: RIGHT - STARS_PADDING,
+              y: 0,
+              size: STARS_SIZE,
+              counting: counted,
+              ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.beatmap }),
+            })
+          : cardText(context, {
+              id: 'stars-text',
+              text: counted,
+              x: RIGHT - STARS_PADDING,
+              y: 0,
+              align: 'right',
+              size: STARS_SIZE,
+              weight: 900,
+              colour: tokens.paper?.beatmap.stars.ink ?? 'beatmap.stars.textColour',
+              font: 'numbers',
+              flat: true,
+            }),
     ],
     { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
   );

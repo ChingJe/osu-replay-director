@@ -89,7 +89,7 @@ export interface ResultsCardPaper {
     readonly scores: ChartPlate;
     readonly graph: ChartPlate;
     /** The title's size and weight, and the key's gap, swatch and names. */
-    readonly title: { readonly size: number; readonly weight: number };
+    readonly title: { readonly size: number; readonly weight: number; readonly colour?: string };
     readonly key: {
       readonly gap: number;
       readonly swatch: {
@@ -97,6 +97,8 @@ export interface ResultsCardPaper {
         readonly height: number;
         readonly y: number;
         readonly radius: number;
+        /** A diamond as wide as `width` and `height`, in place of a rectangle. */
+        readonly diamond?: true;
       };
       readonly name: {
         readonly size: number;

@@ -7,7 +7,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
-import { CUT_COLOURS, cutPlate as outlinedPlate } from '../../cut-draw.ts';
+import { CUT_COLOURS, cutEdge, cutPlate } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
@@ -25,6 +25,8 @@ export interface TopPlayRowSpec {
 }
 
 const GRADE_WIDTH = 34;
+/** How far the corners of the plate of the lit row are cut (`cut` top plays). */
+const ROW_CUT = 10;
 const THUMB = { width: 64, height: 36 } as const;
 /** What the pp reserves of a row's width: a three-digit pp (`857pp`) and the gap before it. */
 const PP_WIDTH = 86;
@@ -157,9 +159,9 @@ function paperTokens(context: PartContext): CardPaper {
 function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
   switch (kind) {
     case 'tint':
+    case 'cut':
       return 'theme.text';
     case 'block':
-    case 'cut':
       return 'theme.surfaceSolid';
     case 'dash':
     case 'brackets':
@@ -213,15 +215,20 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
         },
       ];
     case 'cut':
+      // Only the row of this play has a plate: raised, with the look's outline and the accent in
+      // its upper left cut.
       return [
-        outlinedPlate(`${id}-plate`, {
-          x: -6,
-          width: width + 12,
-          height: height - 6,
-          cut: 9,
-          fill: `item.live ? ${ACCENT} : theme.surfaceSolid`,
-          line: `item.live ? ${ACCENT} : ${CUT_COLOURS.dark}`,
-        }),
+        {
+          ...cutPlate(`${id}-plate`, {
+            x: -6,
+            width: width + 12,
+            height: height - 6,
+            cut: ROW_CUT,
+            fill: CUT_COLOURS.raised,
+          }),
+          visible: 'item.live',
+        },
+        { ...cutEdge(`${id}-edge`, { cut: ROW_CUT, x: -6 }), visible: 'item.live' },
       ];
     case 'paper': {
       // Only the row of this play has a plate, in the accent with the second ink beside it.
@@ -296,11 +303,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const small = cornerRadius(tokens, 5);
   // What the lit row's text is written in, and whether the row is a plate it is written on.
   const live = litInk(context, style.kind);
-  const onPlate =
-    style.kind === 'block' ||
-    style.kind === 'slanted' ||
-    style.kind === 'paper' ||
-    style.kind === 'cut';
+  const onPlate = style.kind === 'block' || style.kind === 'slanted' || style.kind === 'paper';
   const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
   const background = rowBackground(context, spec);
   const gradeColour = !onPlate
