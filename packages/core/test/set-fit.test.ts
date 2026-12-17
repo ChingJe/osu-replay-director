@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
-import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, leftOf, setDrawing, state } from './set-pack-draw.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';

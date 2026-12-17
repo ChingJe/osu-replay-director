@@ -7,7 +7,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, RULE_COLOUR, anyOf, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { cardText, unhandled } from './common.ts';
+import { cardText } from './common.ts';
 import type { PartContext, PictureText } from './common.ts';
 
 /** One piece of a fact: a text with its own size and colour, shown while `visible` holds. */

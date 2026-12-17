@@ -204,7 +204,7 @@ export function leaderboardBrackets(
   tokens: SetTokens,
   shape: LeaderboardBracket,
 ): StylePackManifest {
-  const { footer, row } = tokens.leaderboard;
+  const { row } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
     follow: FOLLOW_DECLARATION,
     description:
