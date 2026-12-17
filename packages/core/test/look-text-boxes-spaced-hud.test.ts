@@ -23,8 +23,9 @@ describe('the packs of the sets at the widest letter spacing in every combinatio
         theme: null,
       });
       expect(unexcused(found.extra, SPACED_EXCEPTIONS)).toEqual([]);
-      // The Arc set has no label that runs into anything at 0.5 em, so it makes none smaller.
-      expect(found.fittedCount > 0).toBe(look !== 'arc');
+      // The Arc and Visor sets have no label that runs into anything at 0.5 em, so they make
+      // none smaller (Visor's labels are short, in a face whose capitals are narrow).
+      expect(found.fittedCount > 0).toBe(look !== 'arc' && look !== 'visor');
       expect(found.smallestOwn).toBeGreaterThanOrEqual(0.5);
       expect(found.smallestAny).toBeGreaterThanOrEqual(0.45);
       expect(found.changedText).toEqual([]);

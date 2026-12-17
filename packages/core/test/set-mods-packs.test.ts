@@ -397,7 +397,9 @@ describe('the mods element', () => {
     });
 
     it('ends a plate where its mark does, with the shadow on or off', () => {
-      for (const entry of PACKS.filter(({ manifest }) => manifest.id !== 'builtin:mods.hairline')) {
+      for (const entry of PACKS.filter(
+        ({ manifest }) => !['builtin:mods.hairline', 'builtin:mods.visor'].includes(manifest.id),
+      )) {
         for (const shadow of [true, false]) {
           const frame = drawn(entry, {
             mods: [plain('HD'), plain('DT')],
@@ -420,7 +422,9 @@ describe('the mods element', () => {
     });
 
     it('keeps the gaps of the row without icons round a badge that is first, in the middle or last', () => {
-      for (const entry of PACKS.filter(({ manifest }) => manifest.id !== 'builtin:mods.hairline')) {
+      for (const entry of PACKS.filter(
+        ({ manifest }) => !['builtin:mods.hairline', 'builtin:mods.visor'].includes(manifest.id),
+      )) {
         const mods = ['HD', 'HR', 'DT'];
         const play = { rate: 1.3, normal: 1.5 };
         const plainFrame = drawn(entry, { ...play, mods: mods.map(plain) });

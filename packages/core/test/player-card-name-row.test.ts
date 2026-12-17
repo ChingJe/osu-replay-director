@@ -100,7 +100,9 @@ describe('the name and the rank of the player card', () => {
       // A name of ten characters with a rank of up to six digits is drawn as it was: the rank at
       // its full size, the name at its size, the country code after it (the same for every
       // measurer: the estimates are of the real fonts, not of the measurer).
-      for (const rank of [1_284, 12_345, 123_456]) {
+      // Every letter of a monospaced face is as wide as the widest, so a name of ten characters
+      // beside a rank of five digits is already wider than the room in Visor.
+      for (const rank of tokens.id === 'visor' ? [1_284] : [1_284, 12_345, 123_456]) {
         it(`${where}: a rank of ${rank} and a name of ten characters stand as they did`, () => {
           const frame = draw(index, playerData(ONLINE, 'Mochimochi', rank), measurer);
           expect(rankShare(frame)).toBe(1);

@@ -2920,7 +2920,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "Mochimochi" display 84 w700 left/top #e6fff8
-        group#country 390.32,31 46x34
+        group#country 440,31 46x34
           rect#country-strut 0,0 0x34 fill none
           polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
           polygon#country-frame-tr 46,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
@@ -2931,7 +2931,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#123,456" numbers 112 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#123,456" numbers 98.71 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -3269,7 +3269,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 84 w700 left/top #e6fff8
-        group#country 546.45,31 46x34
+        group#country 618.7,31 46x34
           rect#country-strut 0,0 0x34 fill none
           polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
           polygon#country-frame-tr 46,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
@@ -3280,7 +3280,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 109.68 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 88.7 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -3618,7 +3618,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 84 w700 left/top #e6fff8
-        group#country 417.26,31 46x34
+        group#country 506,31 46x34
           rect#country-strut 0,0 0x34 fill none
           polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
           polygon#country-frame-tr 46,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
@@ -3629,7 +3629,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w500 left/top #e6fff8
         text#country-name 140,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 89.47 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 72 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412

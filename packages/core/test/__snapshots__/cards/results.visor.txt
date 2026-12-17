@@ -331,28 +331,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -693,28 +693,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1055,28 +1055,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1417,28 +1417,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1792,28 +1792,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2167,28 +2167,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2542,28 +2542,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2917,28 +2917,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -3293,28 +3293,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -3653,28 +3653,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0.18
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "27" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "27" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4012,28 +4012,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4275,28 +4275,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4545,28 +4545,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4881,28 +4881,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5255,28 +5255,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5619,28 +5619,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5983,28 +5983,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6357,28 +6357,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6650,28 +6650,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6911,28 +6911,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -7271,28 +7271,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -7637,28 +7637,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8003,28 +8003,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8377,28 +8377,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8752,28 +8752,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -9065,28 +9065,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -9331,28 +9331,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -9705,28 +9705,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -10080,28 +10080,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 40.4 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85

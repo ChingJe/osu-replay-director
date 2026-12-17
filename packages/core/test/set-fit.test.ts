@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
-import { find, setDrawing, state } from './set-pack-draw.ts';
+import { find, leftOf, setDrawing, state } from './set-pack-draw.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
@@ -105,8 +105,9 @@ describe('a pack that fills its box', () => {
     }
 
     it(`${tokens.id} keys: the count keeps its distance from the right edge, so only the trail changes`, () => {
-      const at = (width: number): TextFrame =>
-        find<TextFrame>(draw('keys', { width, height: 104 }).children, 'count-1')!;
+      const at = (width: number): { x: number } => ({
+        x: leftOf(draw('keys', { width, height: 104 }).children, 'count-1')!,
+      });
       // A box 40 px wider (the old natural width) moves the column by as much; the trail takes
       // the rest.
       expect(at(320).x - at(280).x).toBe(40);

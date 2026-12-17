@@ -1,6 +1,6 @@
 ## normal
 group#known 0,0 380x124
-  group#avatar 158,6 64x64
+  group#avatar 158,10 64x64
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -11,18 +11,18 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,55 0x0 "XX" body 12 w500 left/middle #3ee8c4
-      text#country-rank-number 144,55 0x0 "#3" numbers 20 w600 right/middle #e6fff8
+      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
       group#globe 0,0 16x124
-        ellipse#globe-ring 1.5,48.5 13x13 fill none stroke 2 #e6fff8
-        ellipse#globe-arc 5.4,48.5 5.2x13 fill none stroke 1.5 #e6fff8
-      text#global-rank-number 22,55 0x0 "#12" numbers 20 w600 left/middle #e6fff8
+        ellipse#globe-ring 1.5,52.5 13x13 fill none stroke 2 #e6fff8
+        ellipse#globe-arc 5.4,52.5 5.2x13 fill none stroke 1.5 #e6fff8
+      text#global-rank-number 22,59 0x0 "#12" numbers 20 w600 left/middle #e6fff8
 
 ## low-health
 group#known 0,0 380x124
-  group#avatar 158,6 64x64
+  group#avatar 158,10 64x64
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -33,18 +33,18 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,55 0x0 "XX" body 12 w500 left/middle #3ee8c4
-      text#country-rank-number 144,55 0x0 "#3" numbers 20 w600 right/middle #e6fff8
+      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
       group#globe 0,0 16x124
-        ellipse#globe-ring 1.5,48.5 13x13 fill none stroke 2 #e6fff8
-        ellipse#globe-arc 5.4,48.5 5.2x13 fill none stroke 1.5 #e6fff8
-      text#global-rank-number 22,55 0x0 "#12" numbers 20 w600 left/middle #e6fff8
+        ellipse#globe-ring 1.5,52.5 13x13 fill none stroke 2 #e6fff8
+        ellipse#globe-arc 5.4,52.5 5.2x13 fill none stroke 1.5 #e6fff8
+      text#global-rank-number 22,59 0x0 "#12" numbers 20 w600 left/middle #e6fff8
 
 ## after-break
 group#known 0,0 380x124
-  group#avatar 158,6 64x64 rotate 0.72 origin 32,32
+  group#avatar 158,10 64x64 rotate 0.72 origin 32,32
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -55,18 +55,18 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,55 0x0 "XX" body 12 w500 left/middle #3ee8c4
-      text#country-rank-number 144,55 0x0 "#3" numbers 20 w600 right/middle #e6fff8
+      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
       group#globe 0,0 16x124
-        ellipse#globe-ring 1.5,48.5 13x13 fill none stroke 2 #e6fff8
-        ellipse#globe-arc 5.4,48.5 5.2x13 fill none stroke 1.5 #e6fff8
-      text#global-rank-number 22,55 0x0 "#12" numbers 20 w600 left/middle #e6fff8
+        ellipse#globe-ring 1.5,52.5 13x13 fill none stroke 2 #e6fff8
+        ellipse#globe-arc 5.4,52.5 5.2x13 fill none stroke 1.5 #e6fff8
+      text#global-rank-number 22,59 0x0 "#12" numbers 20 w600 left/middle #e6fff8
 
 ## kiai-beat
 group#known 0,0 380x124
-  group#avatar 158,6 64x64
+  group#avatar 158,10 64x64
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -77,18 +77,18 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,55 0x0 "XX" body 12 w500 left/middle #3ee8c4
-      text#country-rank-number 144,55 0x0 "#3" numbers 20 w600 right/middle #e6fff8
+      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
       group#globe 0,0 16x124
-        ellipse#globe-ring 1.5,48.5 13x13 fill none stroke 2 #e6fff8
-        ellipse#globe-arc 5.4,48.5 5.2x13 fill none stroke 1.5 #e6fff8
-      text#global-rank-number 22,55 0x0 "#12" numbers 20 w600 left/middle #e6fff8
+        ellipse#globe-ring 1.5,52.5 13x13 fill none stroke 2 #e6fff8
+        ellipse#globe-arc 5.4,52.5 5.2x13 fill none stroke 1.5 #e6fff8
+      text#global-rank-number 22,59 0x0 "#12" numbers 20 w600 left/middle #e6fff8
 
 ## no-api
 group#known 0,0 380x124
-  group#avatar 158,6 64x64
+  group#avatar 158,10 64x64
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -100,7 +100,7 @@ group#known 0,0 380x124
 
 ## no-performance
 group#known 0,0 380x124
-  group#avatar 158,6 64x64
+  group#avatar 158,10 64x64
     rect#stand-in 0,0 64x64 fill #55555a
     text#initial 32,32 0x0 "P" numbers 33 w700 center/middle #ffffff
     group#frame -5,-5 74x74
@@ -111,11 +111,11 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,55 0x0 "XX" body 12 w500 left/middle #3ee8c4
-      text#country-rank-number 144,55 0x0 "#3" numbers 20 w600 right/middle #e6fff8
+      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
       group#globe 0,0 16x124
-        ellipse#globe-ring 1.5,48.5 13x13 fill none stroke 2 #e6fff8
-        ellipse#globe-arc 5.4,48.5 5.2x13 fill none stroke 1.5 #e6fff8
-      text#global-rank-number 22,55 0x0 "#12" numbers 20 w600 left/middle #e6fff8
+        ellipse#globe-ring 1.5,52.5 13x13 fill none stroke 2 #e6fff8
+        ellipse#globe-arc 5.4,52.5 5.2x13 fill none stroke 1.5 #e6fff8
+      text#global-rank-number 22,59 0x0 "#12" numbers 20 w600 left/middle #e6fff8

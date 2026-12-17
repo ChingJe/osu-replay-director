@@ -4,52 +4,52 @@ group#known 0,0 1000x64
   rect#edge-left 122.2,21 318.8x6 fill #03120f
   rect#fill-left 123.2,22 316.8x4 fill #3ee8c4
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #3ee8c4
-    rect#tick-left 153.5,15 1x4 fill #3ee8c4
-    rect#tick-left 175.5,15 1x4 fill #3ee8c4
-    rect#tick-left 197.5,15 1x4 fill #3ee8c4
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #3ee8c4
+    rect#tick-left 153.65,15 1x4 fill #3ee8c4
+    rect#tick-left 175.6,15 1x4 fill #3ee8c4
+    rect#tick-left 197.55,15 1x4 fill #3ee8c4
     rect#tick-left 219.5,10 1x9 fill #3ee8c4
-    rect#tick-left 241.5,15 1x4 fill #3ee8c4
-    rect#tick-left 263.5,15 1x4 fill #3ee8c4
-    rect#tick-left 285.5,15 1x4 fill #3ee8c4
-    rect#tick-left 307.5,15 1x4 fill #3ee8c4
-    rect#tick-left 329.5,10 1x9 fill #3ee8c4
-    rect#tick-left 351.5,15 1x4 fill #3ee8c4
-    rect#tick-left 373.5,15 1x4 fill #3ee8c4
-    rect#tick-left 395.5,15 1x4 fill #3ee8c4
-    rect#tick-left 417.5,15 1x4 fill #3ee8c4
-    rect#tick-left 439.5,10 1x9 fill #3ee8c4
+    rect#tick-left 241.45,15 1x4 fill #3ee8c4
+    rect#tick-left 263.4,15 1x4 fill #3ee8c4
+    rect#tick-left 285.35,15 1x4 fill #3ee8c4
+    rect#tick-left 307.3,15 1x4 fill #3ee8c4
+    rect#tick-left 329.25,10 1x9 fill #3ee8c4
+    rect#tick-left 351.2,15 1x4 fill #3ee8c4
+    rect#tick-left 373.15,15 1x4 fill #3ee8c4
+    rect#tick-left 395.1,15 1x4 fill #3ee8c4
+    rect#tick-left 417.05,15 1x4 fill #3ee8c4
+    rect#tick-left 439,10 1x9 fill #3ee8c4
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 318.8x6 fill #03120f
   rect#fill-right 560,22 316.8x4 fill #3ee8c4
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #3ee8c4
-    rect#tick-right 581.5,15 1x4 fill #3ee8c4
-    rect#tick-right 603.5,15 1x4 fill #3ee8c4
-    rect#tick-right 625.5,15 1x4 fill #3ee8c4
-    rect#tick-right 647.5,15 1x4 fill #3ee8c4
-    rect#tick-right 669.5,10 1x9 fill #3ee8c4
-    rect#tick-right 691.5,15 1x4 fill #3ee8c4
-    rect#tick-right 713.5,15 1x4 fill #3ee8c4
-    rect#tick-right 735.5,15 1x4 fill #3ee8c4
-    rect#tick-right 757.5,15 1x4 fill #3ee8c4
+    rect#tick-right 560,10 1x9 fill #3ee8c4
+    rect#tick-right 581.95,15 1x4 fill #3ee8c4
+    rect#tick-right 603.9,15 1x4 fill #3ee8c4
+    rect#tick-right 625.85,15 1x4 fill #3ee8c4
+    rect#tick-right 647.8,15 1x4 fill #3ee8c4
+    rect#tick-right 669.75,10 1x9 fill #3ee8c4
+    rect#tick-right 691.7,15 1x4 fill #3ee8c4
+    rect#tick-right 713.65,15 1x4 fill #3ee8c4
+    rect#tick-right 735.6,15 1x4 fill #3ee8c4
+    rect#tick-right 757.55,15 1x4 fill #3ee8c4
     rect#tick-right 779.5,10 1x9 fill #3ee8c4
-    rect#tick-right 801.5,15 1x4 fill #3ee8c4
-    rect#tick-right 823.5,15 1x4 fill #3ee8c4
-    rect#tick-right 845.5,15 1x4 fill #3ee8c4
-    rect#tick-right 867.5,15 1x4 fill #3ee8c4
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #3ee8c4
+    rect#tick-right 823.4,15 1x4 fill #3ee8c4
+    rect#tick-right 845.35,15 1x4 fill #3ee8c4
+    rect#tick-right 867.3,15 1x4 fill #3ee8c4
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
 
 ## low-health
 group#known 0,0 1000x64
@@ -57,52 +57,52 @@ group#known 0,0 1000x64
   rect#edge-left 351,21 90x6 fill #03120f
   rect#fill-left 352,22 88x4 fill #ff6b6b
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #8fb9b0
-    rect#tick-left 153.5,15 1x4 fill #8fb9b0
-    rect#tick-left 175.5,15 1x4 fill #8fb9b0
-    rect#tick-left 197.5,15 1x4 fill #8fb9b0
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #8fb9b0
+    rect#tick-left 153.65,15 1x4 fill #8fb9b0
+    rect#tick-left 175.6,15 1x4 fill #8fb9b0
+    rect#tick-left 197.55,15 1x4 fill #8fb9b0
     rect#tick-left 219.5,10 1x9 fill #8fb9b0
-    rect#tick-left 241.5,15 1x4 fill #8fb9b0
-    rect#tick-left 263.5,15 1x4 fill #8fb9b0
-    rect#tick-left 285.5,15 1x4 fill #8fb9b0
-    rect#tick-left 307.5,15 1x4 fill #8fb9b0
-    rect#tick-left 329.5,10 1x9 fill #8fb9b0
-    rect#tick-left 351.5,15 1x4 fill #ff6b6b
-    rect#tick-left 373.5,15 1x4 fill #ff6b6b
-    rect#tick-left 395.5,15 1x4 fill #ff6b6b
-    rect#tick-left 417.5,15 1x4 fill #ff6b6b
-    rect#tick-left 439.5,10 1x9 fill #ff6b6b
+    rect#tick-left 241.45,15 1x4 fill #8fb9b0
+    rect#tick-left 263.4,15 1x4 fill #8fb9b0
+    rect#tick-left 285.35,15 1x4 fill #8fb9b0
+    rect#tick-left 307.3,15 1x4 fill #8fb9b0
+    rect#tick-left 329.25,10 1x9 fill #8fb9b0
+    rect#tick-left 351.2,15 1x4 fill #ff6b6b
+    rect#tick-left 373.15,15 1x4 fill #ff6b6b
+    rect#tick-left 395.1,15 1x4 fill #ff6b6b
+    rect#tick-left 417.05,15 1x4 fill #ff6b6b
+    rect#tick-left 439,10 1x9 fill #ff6b6b
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 90x6 fill #03120f
   rect#fill-right 560,22 88x4 fill #ff6b6b
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #ff6b6b
-    rect#tick-right 581.5,15 1x4 fill #ff6b6b
-    rect#tick-right 603.5,15 1x4 fill #ff6b6b
-    rect#tick-right 625.5,15 1x4 fill #ff6b6b
-    rect#tick-right 647.5,15 1x4 fill #ff6b6b
-    rect#tick-right 669.5,10 1x9 fill #8fb9b0
-    rect#tick-right 691.5,15 1x4 fill #8fb9b0
-    rect#tick-right 713.5,15 1x4 fill #8fb9b0
-    rect#tick-right 735.5,15 1x4 fill #8fb9b0
-    rect#tick-right 757.5,15 1x4 fill #8fb9b0
+    rect#tick-right 560,10 1x9 fill #ff6b6b
+    rect#tick-right 581.95,15 1x4 fill #ff6b6b
+    rect#tick-right 603.9,15 1x4 fill #ff6b6b
+    rect#tick-right 625.85,15 1x4 fill #ff6b6b
+    rect#tick-right 647.8,15 1x4 fill #ff6b6b
+    rect#tick-right 669.75,10 1x9 fill #8fb9b0
+    rect#tick-right 691.7,15 1x4 fill #8fb9b0
+    rect#tick-right 713.65,15 1x4 fill #8fb9b0
+    rect#tick-right 735.6,15 1x4 fill #8fb9b0
+    rect#tick-right 757.55,15 1x4 fill #8fb9b0
     rect#tick-right 779.5,10 1x9 fill #8fb9b0
-    rect#tick-right 801.5,15 1x4 fill #8fb9b0
-    rect#tick-right 823.5,15 1x4 fill #8fb9b0
-    rect#tick-right 845.5,15 1x4 fill #8fb9b0
-    rect#tick-right 867.5,15 1x4 fill #8fb9b0
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #8fb9b0
+    rect#tick-right 823.4,15 1x4 fill #8fb9b0
+    rect#tick-right 845.35,15 1x4 fill #8fb9b0
+    rect#tick-right 867.3,15 1x4 fill #8fb9b0
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
 
 ## after-break
 group#known 0,0 1000x64
@@ -110,52 +110,52 @@ group#known 0,0 1000x64
   rect#edge-left 122.2,21 318.8x6 fill #03120f
   rect#fill-left 123.2,22 316.8x4 fill #3ee8c4
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #3ee8c4
-    rect#tick-left 153.5,15 1x4 fill #3ee8c4
-    rect#tick-left 175.5,15 1x4 fill #3ee8c4
-    rect#tick-left 197.5,15 1x4 fill #3ee8c4
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #3ee8c4
+    rect#tick-left 153.65,15 1x4 fill #3ee8c4
+    rect#tick-left 175.6,15 1x4 fill #3ee8c4
+    rect#tick-left 197.55,15 1x4 fill #3ee8c4
     rect#tick-left 219.5,10 1x9 fill #3ee8c4
-    rect#tick-left 241.5,15 1x4 fill #3ee8c4
-    rect#tick-left 263.5,15 1x4 fill #3ee8c4
-    rect#tick-left 285.5,15 1x4 fill #3ee8c4
-    rect#tick-left 307.5,15 1x4 fill #3ee8c4
-    rect#tick-left 329.5,10 1x9 fill #3ee8c4
-    rect#tick-left 351.5,15 1x4 fill #3ee8c4
-    rect#tick-left 373.5,15 1x4 fill #3ee8c4
-    rect#tick-left 395.5,15 1x4 fill #3ee8c4
-    rect#tick-left 417.5,15 1x4 fill #3ee8c4
-    rect#tick-left 439.5,10 1x9 fill #3ee8c4
+    rect#tick-left 241.45,15 1x4 fill #3ee8c4
+    rect#tick-left 263.4,15 1x4 fill #3ee8c4
+    rect#tick-left 285.35,15 1x4 fill #3ee8c4
+    rect#tick-left 307.3,15 1x4 fill #3ee8c4
+    rect#tick-left 329.25,10 1x9 fill #3ee8c4
+    rect#tick-left 351.2,15 1x4 fill #3ee8c4
+    rect#tick-left 373.15,15 1x4 fill #3ee8c4
+    rect#tick-left 395.1,15 1x4 fill #3ee8c4
+    rect#tick-left 417.05,15 1x4 fill #3ee8c4
+    rect#tick-left 439,10 1x9 fill #3ee8c4
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 318.8x6 fill #03120f
   rect#fill-right 560,22 316.8x4 fill #3ee8c4
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #3ee8c4
-    rect#tick-right 581.5,15 1x4 fill #3ee8c4
-    rect#tick-right 603.5,15 1x4 fill #3ee8c4
-    rect#tick-right 625.5,15 1x4 fill #3ee8c4
-    rect#tick-right 647.5,15 1x4 fill #3ee8c4
-    rect#tick-right 669.5,10 1x9 fill #3ee8c4
-    rect#tick-right 691.5,15 1x4 fill #3ee8c4
-    rect#tick-right 713.5,15 1x4 fill #3ee8c4
-    rect#tick-right 735.5,15 1x4 fill #3ee8c4
-    rect#tick-right 757.5,15 1x4 fill #3ee8c4
+    rect#tick-right 560,10 1x9 fill #3ee8c4
+    rect#tick-right 581.95,15 1x4 fill #3ee8c4
+    rect#tick-right 603.9,15 1x4 fill #3ee8c4
+    rect#tick-right 625.85,15 1x4 fill #3ee8c4
+    rect#tick-right 647.8,15 1x4 fill #3ee8c4
+    rect#tick-right 669.75,10 1x9 fill #3ee8c4
+    rect#tick-right 691.7,15 1x4 fill #3ee8c4
+    rect#tick-right 713.65,15 1x4 fill #3ee8c4
+    rect#tick-right 735.6,15 1x4 fill #3ee8c4
+    rect#tick-right 757.55,15 1x4 fill #3ee8c4
     rect#tick-right 779.5,10 1x9 fill #3ee8c4
-    rect#tick-right 801.5,15 1x4 fill #3ee8c4
-    rect#tick-right 823.5,15 1x4 fill #3ee8c4
-    rect#tick-right 845.5,15 1x4 fill #3ee8c4
-    rect#tick-right 867.5,15 1x4 fill #3ee8c4
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #3ee8c4
+    rect#tick-right 823.4,15 1x4 fill #3ee8c4
+    rect#tick-right 845.35,15 1x4 fill #3ee8c4
+    rect#tick-right 867.3,15 1x4 fill #3ee8c4
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
 
 ## kiai-beat
 group#known 0,0 1000x64
@@ -163,52 +163,52 @@ group#known 0,0 1000x64
   rect#edge-left 122.2,21 318.8x6 fill #03120f
   rect#fill-left 123.2,22 316.8x4 fill #3ee8c4
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #3ee8c4
-    rect#tick-left 153.5,15 1x4 fill #3ee8c4
-    rect#tick-left 175.5,15 1x4 fill #3ee8c4
-    rect#tick-left 197.5,15 1x4 fill #3ee8c4
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #3ee8c4
+    rect#tick-left 153.65,15 1x4 fill #3ee8c4
+    rect#tick-left 175.6,15 1x4 fill #3ee8c4
+    rect#tick-left 197.55,15 1x4 fill #3ee8c4
     rect#tick-left 219.5,10 1x9 fill #3ee8c4
-    rect#tick-left 241.5,15 1x4 fill #3ee8c4
-    rect#tick-left 263.5,15 1x4 fill #3ee8c4
-    rect#tick-left 285.5,15 1x4 fill #3ee8c4
-    rect#tick-left 307.5,15 1x4 fill #3ee8c4
-    rect#tick-left 329.5,10 1x9 fill #3ee8c4
-    rect#tick-left 351.5,15 1x4 fill #3ee8c4
-    rect#tick-left 373.5,15 1x4 fill #3ee8c4
-    rect#tick-left 395.5,15 1x4 fill #3ee8c4
-    rect#tick-left 417.5,15 1x4 fill #3ee8c4
-    rect#tick-left 439.5,10 1x9 fill #3ee8c4
+    rect#tick-left 241.45,15 1x4 fill #3ee8c4
+    rect#tick-left 263.4,15 1x4 fill #3ee8c4
+    rect#tick-left 285.35,15 1x4 fill #3ee8c4
+    rect#tick-left 307.3,15 1x4 fill #3ee8c4
+    rect#tick-left 329.25,10 1x9 fill #3ee8c4
+    rect#tick-left 351.2,15 1x4 fill #3ee8c4
+    rect#tick-left 373.15,15 1x4 fill #3ee8c4
+    rect#tick-left 395.1,15 1x4 fill #3ee8c4
+    rect#tick-left 417.05,15 1x4 fill #3ee8c4
+    rect#tick-left 439,10 1x9 fill #3ee8c4
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 318.8x6 fill #03120f
   rect#fill-right 560,22 316.8x4 fill #3ee8c4
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #3ee8c4
-    rect#tick-right 581.5,15 1x4 fill #3ee8c4
-    rect#tick-right 603.5,15 1x4 fill #3ee8c4
-    rect#tick-right 625.5,15 1x4 fill #3ee8c4
-    rect#tick-right 647.5,15 1x4 fill #3ee8c4
-    rect#tick-right 669.5,10 1x9 fill #3ee8c4
-    rect#tick-right 691.5,15 1x4 fill #3ee8c4
-    rect#tick-right 713.5,15 1x4 fill #3ee8c4
-    rect#tick-right 735.5,15 1x4 fill #3ee8c4
-    rect#tick-right 757.5,15 1x4 fill #3ee8c4
+    rect#tick-right 560,10 1x9 fill #3ee8c4
+    rect#tick-right 581.95,15 1x4 fill #3ee8c4
+    rect#tick-right 603.9,15 1x4 fill #3ee8c4
+    rect#tick-right 625.85,15 1x4 fill #3ee8c4
+    rect#tick-right 647.8,15 1x4 fill #3ee8c4
+    rect#tick-right 669.75,10 1x9 fill #3ee8c4
+    rect#tick-right 691.7,15 1x4 fill #3ee8c4
+    rect#tick-right 713.65,15 1x4 fill #3ee8c4
+    rect#tick-right 735.6,15 1x4 fill #3ee8c4
+    rect#tick-right 757.55,15 1x4 fill #3ee8c4
     rect#tick-right 779.5,10 1x9 fill #3ee8c4
-    rect#tick-right 801.5,15 1x4 fill #3ee8c4
-    rect#tick-right 823.5,15 1x4 fill #3ee8c4
-    rect#tick-right 845.5,15 1x4 fill #3ee8c4
-    rect#tick-right 867.5,15 1x4 fill #3ee8c4
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #3ee8c4
+    rect#tick-right 823.4,15 1x4 fill #3ee8c4
+    rect#tick-right 845.35,15 1x4 fill #3ee8c4
+    rect#tick-right 867.3,15 1x4 fill #3ee8c4
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
 
 ## no-api
 group#known 0,0 1000x64
@@ -216,52 +216,52 @@ group#known 0,0 1000x64
   rect#edge-left 122.2,21 318.8x6 fill #03120f
   rect#fill-left 123.2,22 316.8x4 fill #3ee8c4
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #3ee8c4
-    rect#tick-left 153.5,15 1x4 fill #3ee8c4
-    rect#tick-left 175.5,15 1x4 fill #3ee8c4
-    rect#tick-left 197.5,15 1x4 fill #3ee8c4
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #3ee8c4
+    rect#tick-left 153.65,15 1x4 fill #3ee8c4
+    rect#tick-left 175.6,15 1x4 fill #3ee8c4
+    rect#tick-left 197.55,15 1x4 fill #3ee8c4
     rect#tick-left 219.5,10 1x9 fill #3ee8c4
-    rect#tick-left 241.5,15 1x4 fill #3ee8c4
-    rect#tick-left 263.5,15 1x4 fill #3ee8c4
-    rect#tick-left 285.5,15 1x4 fill #3ee8c4
-    rect#tick-left 307.5,15 1x4 fill #3ee8c4
-    rect#tick-left 329.5,10 1x9 fill #3ee8c4
-    rect#tick-left 351.5,15 1x4 fill #3ee8c4
-    rect#tick-left 373.5,15 1x4 fill #3ee8c4
-    rect#tick-left 395.5,15 1x4 fill #3ee8c4
-    rect#tick-left 417.5,15 1x4 fill #3ee8c4
-    rect#tick-left 439.5,10 1x9 fill #3ee8c4
+    rect#tick-left 241.45,15 1x4 fill #3ee8c4
+    rect#tick-left 263.4,15 1x4 fill #3ee8c4
+    rect#tick-left 285.35,15 1x4 fill #3ee8c4
+    rect#tick-left 307.3,15 1x4 fill #3ee8c4
+    rect#tick-left 329.25,10 1x9 fill #3ee8c4
+    rect#tick-left 351.2,15 1x4 fill #3ee8c4
+    rect#tick-left 373.15,15 1x4 fill #3ee8c4
+    rect#tick-left 395.1,15 1x4 fill #3ee8c4
+    rect#tick-left 417.05,15 1x4 fill #3ee8c4
+    rect#tick-left 439,10 1x9 fill #3ee8c4
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 318.8x6 fill #03120f
   rect#fill-right 560,22 316.8x4 fill #3ee8c4
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #3ee8c4
-    rect#tick-right 581.5,15 1x4 fill #3ee8c4
-    rect#tick-right 603.5,15 1x4 fill #3ee8c4
-    rect#tick-right 625.5,15 1x4 fill #3ee8c4
-    rect#tick-right 647.5,15 1x4 fill #3ee8c4
-    rect#tick-right 669.5,10 1x9 fill #3ee8c4
-    rect#tick-right 691.5,15 1x4 fill #3ee8c4
-    rect#tick-right 713.5,15 1x4 fill #3ee8c4
-    rect#tick-right 735.5,15 1x4 fill #3ee8c4
-    rect#tick-right 757.5,15 1x4 fill #3ee8c4
+    rect#tick-right 560,10 1x9 fill #3ee8c4
+    rect#tick-right 581.95,15 1x4 fill #3ee8c4
+    rect#tick-right 603.9,15 1x4 fill #3ee8c4
+    rect#tick-right 625.85,15 1x4 fill #3ee8c4
+    rect#tick-right 647.8,15 1x4 fill #3ee8c4
+    rect#tick-right 669.75,10 1x9 fill #3ee8c4
+    rect#tick-right 691.7,15 1x4 fill #3ee8c4
+    rect#tick-right 713.65,15 1x4 fill #3ee8c4
+    rect#tick-right 735.6,15 1x4 fill #3ee8c4
+    rect#tick-right 757.55,15 1x4 fill #3ee8c4
     rect#tick-right 779.5,10 1x9 fill #3ee8c4
-    rect#tick-right 801.5,15 1x4 fill #3ee8c4
-    rect#tick-right 823.5,15 1x4 fill #3ee8c4
-    rect#tick-right 845.5,15 1x4 fill #3ee8c4
-    rect#tick-right 867.5,15 1x4 fill #3ee8c4
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #3ee8c4
+    rect#tick-right 823.4,15 1x4 fill #3ee8c4
+    rect#tick-right 845.35,15 1x4 fill #3ee8c4
+    rect#tick-right 867.3,15 1x4 fill #3ee8c4
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
 
 ## no-performance
 group#known 0,0 1000x64
@@ -269,49 +269,49 @@ group#known 0,0 1000x64
   rect#edge-left 122.2,21 318.8x6 fill #03120f
   rect#fill-left 123.2,22 316.8x4 fill #3ee8c4
   group#ticks-left 0,0 0x0
-    rect#tick-left -0.5,10 1x9 fill #8fb9b0
-    rect#tick-left 21.5,15 1x4 fill #8fb9b0
-    rect#tick-left 43.5,15 1x4 fill #8fb9b0
-    rect#tick-left 65.5,15 1x4 fill #8fb9b0
-    rect#tick-left 87.5,15 1x4 fill #8fb9b0
-    rect#tick-left 109.5,10 1x9 fill #8fb9b0
-    rect#tick-left 131.5,15 1x4 fill #3ee8c4
-    rect#tick-left 153.5,15 1x4 fill #3ee8c4
-    rect#tick-left 175.5,15 1x4 fill #3ee8c4
-    rect#tick-left 197.5,15 1x4 fill #3ee8c4
+    rect#tick-left 0,10 1x9 fill #8fb9b0
+    rect#tick-left 21.95,15 1x4 fill #8fb9b0
+    rect#tick-left 43.9,15 1x4 fill #8fb9b0
+    rect#tick-left 65.85,15 1x4 fill #8fb9b0
+    rect#tick-left 87.8,15 1x4 fill #8fb9b0
+    rect#tick-left 109.75,10 1x9 fill #8fb9b0
+    rect#tick-left 131.7,15 1x4 fill #3ee8c4
+    rect#tick-left 153.65,15 1x4 fill #3ee8c4
+    rect#tick-left 175.6,15 1x4 fill #3ee8c4
+    rect#tick-left 197.55,15 1x4 fill #3ee8c4
     rect#tick-left 219.5,10 1x9 fill #3ee8c4
-    rect#tick-left 241.5,15 1x4 fill #3ee8c4
-    rect#tick-left 263.5,15 1x4 fill #3ee8c4
-    rect#tick-left 285.5,15 1x4 fill #3ee8c4
-    rect#tick-left 307.5,15 1x4 fill #3ee8c4
-    rect#tick-left 329.5,10 1x9 fill #3ee8c4
-    rect#tick-left 351.5,15 1x4 fill #3ee8c4
-    rect#tick-left 373.5,15 1x4 fill #3ee8c4
-    rect#tick-left 395.5,15 1x4 fill #3ee8c4
-    rect#tick-left 417.5,15 1x4 fill #3ee8c4
-    rect#tick-left 439.5,10 1x9 fill #3ee8c4
+    rect#tick-left 241.45,15 1x4 fill #3ee8c4
+    rect#tick-left 263.4,15 1x4 fill #3ee8c4
+    rect#tick-left 285.35,15 1x4 fill #3ee8c4
+    rect#tick-left 307.3,15 1x4 fill #3ee8c4
+    rect#tick-left 329.25,10 1x9 fill #3ee8c4
+    rect#tick-left 351.2,15 1x4 fill #3ee8c4
+    rect#tick-left 373.15,15 1x4 fill #3ee8c4
+    rect#tick-left 395.1,15 1x4 fill #3ee8c4
+    rect#tick-left 417.05,15 1x4 fill #3ee8c4
+    rect#tick-left 439,10 1x9 fill #3ee8c4
   rect#track-right 560,23 440x2 fill #3ee8c4@0.32
   rect#edge-right 559,21 318.8x6 fill #03120f
   rect#fill-right 560,22 316.8x4 fill #3ee8c4
   group#ticks-right 0,0 0x0
-    rect#tick-right 559.5,10 1x9 fill #3ee8c4
-    rect#tick-right 581.5,15 1x4 fill #3ee8c4
-    rect#tick-right 603.5,15 1x4 fill #3ee8c4
-    rect#tick-right 625.5,15 1x4 fill #3ee8c4
-    rect#tick-right 647.5,15 1x4 fill #3ee8c4
-    rect#tick-right 669.5,10 1x9 fill #3ee8c4
-    rect#tick-right 691.5,15 1x4 fill #3ee8c4
-    rect#tick-right 713.5,15 1x4 fill #3ee8c4
-    rect#tick-right 735.5,15 1x4 fill #3ee8c4
-    rect#tick-right 757.5,15 1x4 fill #3ee8c4
+    rect#tick-right 560,10 1x9 fill #3ee8c4
+    rect#tick-right 581.95,15 1x4 fill #3ee8c4
+    rect#tick-right 603.9,15 1x4 fill #3ee8c4
+    rect#tick-right 625.85,15 1x4 fill #3ee8c4
+    rect#tick-right 647.8,15 1x4 fill #3ee8c4
+    rect#tick-right 669.75,10 1x9 fill #3ee8c4
+    rect#tick-right 691.7,15 1x4 fill #3ee8c4
+    rect#tick-right 713.65,15 1x4 fill #3ee8c4
+    rect#tick-right 735.6,15 1x4 fill #3ee8c4
+    rect#tick-right 757.55,15 1x4 fill #3ee8c4
     rect#tick-right 779.5,10 1x9 fill #3ee8c4
-    rect#tick-right 801.5,15 1x4 fill #3ee8c4
-    rect#tick-right 823.5,15 1x4 fill #3ee8c4
-    rect#tick-right 845.5,15 1x4 fill #3ee8c4
-    rect#tick-right 867.5,15 1x4 fill #3ee8c4
-    rect#tick-right 889.5,10 1x9 fill #8fb9b0
-    rect#tick-right 911.5,15 1x4 fill #8fb9b0
-    rect#tick-right 933.5,15 1x4 fill #8fb9b0
-    rect#tick-right 955.5,15 1x4 fill #8fb9b0
-    rect#tick-right 977.5,15 1x4 fill #8fb9b0
-    rect#tick-right 999.5,10 1x9 fill #8fb9b0
+    rect#tick-right 801.45,15 1x4 fill #3ee8c4
+    rect#tick-right 823.4,15 1x4 fill #3ee8c4
+    rect#tick-right 845.35,15 1x4 fill #3ee8c4
+    rect#tick-right 867.3,15 1x4 fill #3ee8c4
+    rect#tick-right 889.25,10 1x9 fill #8fb9b0
+    rect#tick-right 911.2,15 1x4 fill #8fb9b0
+    rect#tick-right 933.15,15 1x4 fill #8fb9b0
+    rect#tick-right 955.1,15 1x4 fill #8fb9b0
+    rect#tick-right 977.05,15 1x4 fill #8fb9b0
+    rect#tick-right 999,10 1x9 fill #8fb9b0
