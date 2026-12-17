@@ -43,6 +43,8 @@ export const decoding = {
   /** What the media decoder says keeps a file's sound from playing, and the error a window read fails with, if any. */
   problems: [] as string[],
   readFails: null as string | null,
+  /** What `ready` waits for before it reads (it rejects, or goes on, as the test settles it). */
+  readGate: null as Promise<void> | null,
   SoundError: class extends Error {},
 };
 
@@ -108,6 +110,7 @@ export const mediaSourcesModule = {
         },
         trim?: boolean,
       ) => {
+        await decoding.readGate;
         if (decoding.readFails !== null) throw new decoding.SoundError(decoding.readFails);
         decoding.readyCalls.push({
           starts: needs.map((need) => need.plan.start),

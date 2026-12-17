@@ -519,6 +519,8 @@ export class PreviewMix {
           };
     this.topUpTimer ??= setInterval(() => void this.topUp(), TOP_UP_MS);
     this.measure(project, sounds, media).catch((error: unknown) => {
+      // A mix that was given up has closed the files this read.
+      if (this.disposed) return;
       // The sound plays, as loud as the mix is.
       console.error('The preview could not measure the loudness:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);
@@ -588,9 +590,11 @@ export class PreviewMix {
     this.feeding = id;
     this.tracker.sent(key, id);
     void feedMeasure(this.feedHost, id, plan, media).catch((error: unknown) => {
+      // A measure given up (the mix was disposed of and its files closed, or another measure took
+      // its place) has nothing to report: its reads end in an error that is no failure.
+      if (!this.feedHost.isFeeding(id)) return;
       console.error('The preview could not measure the loudness:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);
-      if (this.feeding !== id) return;
       // Given up: the same project is measured again by the next mixing.
       this.feeding = null;
       this.sound.measure(null, new Map());

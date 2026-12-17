@@ -408,6 +408,51 @@ describe('the measure of a mix that reads many windows', () => {
     expect(decoding.sparse.sound!.held()).toEqual([]);
   });
 
+  it('says nothing of a stretch it could not read because the mix was given up and its files closed', async () => {
+    const gate = deferred();
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    decoding.readGate = gate.promise;
+    const told: string[] = [];
+    const { mix } = setUp({ normalize: -14, onProblem: (message) => told.push(message) });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await measureOnce(mix);
+      await flush();
+      // The project is switched: the mix is given up and its files are closed under the read.
+      mix.dispose();
+      gate.reject(new Error('The file was closed.'));
+      await flush();
+      expect(logged).not.toHaveBeenCalled();
+      expect(told).toEqual([]);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('still says that a stretch could not be read when the mix is not given up', async () => {
+    const gate = deferred();
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    decoding.readGate = gate.promise;
+    const { mix } = setUp({ normalize: -14 });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await measureOnce(mix);
+      await flush();
+      gate.reject(new Error('The file is shorter than it was.'));
+      await flush();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]![1]).toMatchObject({
+        message: 'The file is shorter than it was.',
+      });
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it('reads the next stretch while the worker measures the one before', async () => {
     const gate = deferred();
     reset();
