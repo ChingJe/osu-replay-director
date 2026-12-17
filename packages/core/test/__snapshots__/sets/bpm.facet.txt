@@ -1,0 +1,41 @@
+## normal
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb
+
+## low-health
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb
+
+## after-break
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb
+
+## kiai-beat
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb
+
+## no-api
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb
+
+## no-performance
+group#known 0,0 150x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #1c5a012a81 closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 150x36
+    text#value 46.45,18 0x0 "285" numbers 21 w600 left/middle #f3efff
+    text#unit 81.95,19.5 0x0 "BPM" body 12 w600 left/middle #a49dbb

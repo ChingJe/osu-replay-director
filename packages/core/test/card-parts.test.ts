@@ -298,11 +298,13 @@ describe('the parts of the cards', () => {
         expect(widths.size).toBe(1);
         const [columnWidth] = widths;
         const gap = tokens.curve.shadow > 0 ? 3 : 2;
-        // Only the narrow skills chart of the results card of the look of squares (Block and Riso,
+        // Only the narrow skills chart of the results card of the look of squares (Block, Riso and Facet,
         // whose columns are the same) has fewer columns than its look: 80, four units apart. The
         // sample play has more sections than any look has columns.
         const count =
-          (tokens.id === 'block' || tokens.id === 'riso') && width === 320 ? 80 : tokens.curve.bins;
+          (tokens.id === 'block' || tokens.id === 'riso' || tokens.id === 'facet') && width === 320
+            ? 80
+            : tokens.curve.bins;
         expect(lefts.length).toBe(count);
         const room = width / count;
         expect(columnWidth).toBeGreaterThanOrEqual(2);

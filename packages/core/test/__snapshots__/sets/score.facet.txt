@@ -1,0 +1,29 @@
+## normal
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff
+
+## low-health
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff
+
+## after-break
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff
+
+## kiai-beat
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff
+
+## no-api
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff
+
+## no-performance
+group#known 0,0 160x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #a26ebe1abf closed fill #15111f stroke 1.5 #5a48a0
+  text#value 80,18 0x0 "6,369,594" numbers 21 w600 center/middle #f3efff

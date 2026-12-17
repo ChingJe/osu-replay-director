@@ -27,6 +27,7 @@ const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
   arcade: true,
   riso: true,
   visor: false,
+  facet: true,
 };
 
 describe('the packs of the sets at the widest letter spacing in every combination of fonts', () => {

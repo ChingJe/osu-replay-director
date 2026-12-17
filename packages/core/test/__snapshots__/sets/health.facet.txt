@@ -1,0 +1,53 @@
+## normal
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 123.2,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#core-left 129.2,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+
+## low-health
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 352,10 0x0 6 points 0,7..7,14 #939d837f5b closed fill #ff6b6b
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #939d837f5b closed fill #ff6b6b
+  polygon#core-left 358,15 0x0 6 points 0,2..2,4 #3efb7c12a1 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #3efb7c12a1 closed fill #d9cbff opacity 0.55
+
+## after-break
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 123.2,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#core-left 129.2,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+
+## kiai-beat
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 123.2,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#core-left 129.2,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+
+## no-api
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 123.2,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#core-left 129.2,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+
+## no-performance
+group#known 0,0 1000x64
+  polygon#track-left 0,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#track-right 560,10 0x0 6 points 0,7..7,14 #083bd383c8 closed fill #2c2342
+  polygon#fill-left 123.2,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#fill-right 560,10 0x0 6 points 0,7..7,14 #1c45f39538 closed fill #a47dff
+  polygon#core-left 129.2,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55
+  polygon#core-right 566,15 0x0 6 points 0,2..2,4 #c106770ca4 closed fill #d9cbff opacity 0.55

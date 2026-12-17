@@ -1,0 +1,236 @@
+## normal
+group#known 0,0 380x124
+  group#avatar 158,10 64x64
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+  group#country-rank 0,0 0x0
+    group#country-rank-row 0,41 144x28
+      group#country-chip 78.8,0 65.2x28
+        polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#country-chip-body 8,0 49.2x28
+          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+          rect#country-chip-rule 1,0 0x28 fill none
+          group#country-line 1,0 0x28
+            group#country-tag 0,6 21.2x16
+              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
+              rect#country-tag-rule 4,0 0x16 fill none
+              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
+            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 56.2,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+  group#global-rank 0,0 0x0
+    group#global-rank-row 236,41 144x28
+      group#global-chip 0,0 70x28
+        polygon#global-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#global-chip-body 8,0 54x28
+          rect#global-chip-fill 0,0 54x28 fill #15111f
+          rect#global-chip-rule 1,0 0x28 fill none
+          group#global-line 1,0 0x28
+            group#globe 0,0 16x16
+              ellipse#globe-ring 1.5,7.5 13x13 fill none stroke 2 #f3efff
+              ellipse#globe-arc 5.4,7.5 5.2x13 fill none stroke 1.5 #f3efff
+            text#global-rank-number 22,14 0x0 "#12" numbers 20 w600 left/middle #f3efff
+        polygon#global-chip-right 61,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+
+## low-health
+group#known 0,0 380x124
+  group#avatar 158,10 64x64
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+  group#country-rank 0,0 0x0
+    group#country-rank-row 0,41 144x28
+      group#country-chip 78.8,0 65.2x28
+        polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#country-chip-body 8,0 49.2x28
+          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+          rect#country-chip-rule 1,0 0x28 fill none
+          group#country-line 1,0 0x28
+            group#country-tag 0,6 21.2x16
+              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
+              rect#country-tag-rule 4,0 0x16 fill none
+              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
+            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 56.2,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+  group#global-rank 0,0 0x0
+    group#global-rank-row 236,41 144x28
+      group#global-chip 0,0 70x28
+        polygon#global-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#global-chip-body 8,0 54x28
+          rect#global-chip-fill 0,0 54x28 fill #15111f
+          rect#global-chip-rule 1,0 0x28 fill none
+          group#global-line 1,0 0x28
+            group#globe 0,0 16x16
+              ellipse#globe-ring 1.5,7.5 13x13 fill none stroke 2 #f3efff
+              ellipse#globe-arc 5.4,7.5 5.2x13 fill none stroke 1.5 #f3efff
+            text#global-rank-number 22,14 0x0 "#12" numbers 20 w600 left/middle #f3efff
+        polygon#global-chip-right 61,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+
+## after-break
+group#known 0,0 380x124
+  group#avatar 158,10 64x64 rotate 0.72 origin 32,32
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+  group#country-rank 0,0 0x0
+    group#country-rank-row 0,41 144x28
+      group#country-chip 78.8,0 65.2x28
+        polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#country-chip-body 8,0 49.2x28
+          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+          rect#country-chip-rule 1,0 0x28 fill none
+          group#country-line 1,0 0x28
+            group#country-tag 0,6 21.2x16
+              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
+              rect#country-tag-rule 4,0 0x16 fill none
+              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
+            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 56.2,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+  group#global-rank 0,0 0x0
+    group#global-rank-row 236,41 144x28
+      group#global-chip 0,0 70x28
+        polygon#global-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#global-chip-body 8,0 54x28
+          rect#global-chip-fill 0,0 54x28 fill #15111f
+          rect#global-chip-rule 1,0 0x28 fill none
+          group#global-line 1,0 0x28
+            group#globe 0,0 16x16
+              ellipse#globe-ring 1.5,7.5 13x13 fill none stroke 2 #f3efff
+              ellipse#globe-arc 5.4,7.5 5.2x13 fill none stroke 1.5 #f3efff
+            text#global-rank-number 22,14 0x0 "#12" numbers 20 w600 left/middle #f3efff
+        polygon#global-chip-right 61,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+
+## kiai-beat
+group#known 0,0 380x124
+  group#avatar 158,10 64x64
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+  group#country-rank 0,0 0x0
+    group#country-rank-row 0,41 144x28
+      group#country-chip 78.8,0 65.2x28
+        polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#country-chip-body 8,0 49.2x28
+          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+          rect#country-chip-rule 1,0 0x28 fill none
+          group#country-line 1,0 0x28
+            group#country-tag 0,6 21.2x16
+              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
+              rect#country-tag-rule 4,0 0x16 fill none
+              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
+            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 56.2,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+  group#global-rank 0,0 0x0
+    group#global-rank-row 236,41 144x28
+      group#global-chip 0,0 70x28
+        polygon#global-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#global-chip-body 8,0 54x28
+          rect#global-chip-fill 0,0 54x28 fill #15111f
+          rect#global-chip-rule 1,0 0x28 fill none
+          group#global-line 1,0 0x28
+            group#globe 0,0 16x16
+              ellipse#globe-ring 1.5,7.5 13x13 fill none stroke 2 #f3efff
+              ellipse#globe-arc 5.4,7.5 5.2x13 fill none stroke 1.5 #f3efff
+            text#global-rank-number 22,14 0x0 "#12" numbers 20 w600 left/middle #f3efff
+        polygon#global-chip-right 61,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+
+## no-api
+group#known 0,0 380x124
+  group#avatar 158,10 64x64
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+
+## no-performance
+group#known 0,0 380x124
+  group#avatar 158,10 64x64
+    polygon#frame -4,-4 0x0 6 points 0,12..0,72 #8da27817c2 closed fill #15111f
+    polygon#frame-edge -4,-4 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
+    rect#stand-in 0,0 64x64 fill #2c2342
+    text#initial 32,32 0x0 "P" numbers 34 w800 center/middle #d9cbff
+  group#name-block 0,0 0x0
+    group#name-row 0,81 380x30
+      group#name-chip 148,0 84x30
+        polygon#name-chip-left 0,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f
+        group#name-chip-body 11,0 62x30
+          rect#name-chip-fill 0,0 62x30 fill #15111f
+          rect#name-chip-rule 1,0 0x30 fill none
+          text#name 1,15 0x0 "Player" body 20 w500 left/middle #f3efff
+        polygon#name-chip-right 72,0 12x30 4 points 0,0..0,30 #efa1392a6c closed fill #15111f
+  group#country-rank 0,0 0x0
+    group#country-rank-row 0,41 144x28
+      group#country-chip 78.8,0 65.2x28
+        polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#country-chip-body 8,0 49.2x28
+          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+          rect#country-chip-rule 1,0 0x28 fill none
+          group#country-line 1,0 0x28
+            group#country-tag 0,6 21.2x16
+              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
+              rect#country-tag-rule 4,0 0x16 fill none
+              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
+            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 56.2,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f
+  group#global-rank 0,0 0x0
+    group#global-rank-row 236,41 144x28
+      group#global-chip 0,0 70x28
+        polygon#global-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
+        group#global-chip-body 8,0 54x28
+          rect#global-chip-fill 0,0 54x28 fill #15111f
+          rect#global-chip-rule 1,0 0x28 fill none
+          group#global-line 1,0 0x28
+            group#globe 0,0 16x16
+              ellipse#globe-ring 1.5,7.5 13x13 fill none stroke 2 #f3efff
+              ellipse#globe-arc 5.4,7.5 5.2x13 fill none stroke 1.5 #f3efff
+            text#global-rank-number 22,14 0x0 "#12" numbers 20 w600 left/middle #f3efff
+        polygon#global-chip-right 61,0 9x28 4 points 0,0..0,28 #6f6a484cce closed fill #15111f

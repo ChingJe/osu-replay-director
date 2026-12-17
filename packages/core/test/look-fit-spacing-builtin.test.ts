@@ -43,6 +43,7 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   arcade: 4,
   riso: 5,
   visor: 3,
+  facet: 4,
   standalone: 7,
 };
 const SETS_BY_LOOK: Record<LookId, number> = {
@@ -52,6 +53,7 @@ const SETS_BY_LOOK: Record<LookId, number> = {
   arcade: 3,
   riso: 7,
   visor: 9,
+  facet: 7,
 };
 
 /** `counts` of the packs `ids`, by the look each belongs to (`standalone` for none). */

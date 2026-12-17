@@ -7,6 +7,10 @@ import {
   cutPoints,
   diamondMark,
 } from '../src/style-packs/builtin/cut-draw.ts';
+import type { StyleNode } from '../src/style-packs/types.ts';
+
+/** The children of a node. */
+const kids = (node: StyleNode) => node.children as StyleNode[];
 
 describe('cutPoints', () => {
   it('cuts the top left and bottom right corners by default', () => {
@@ -82,15 +86,15 @@ describe('cutChip', () => {
 
   it('is a cap, a hugging body and a cap that overlap by a pixel', () => {
     expect(chip.layout).toMatchObject({ direction: 'row', gap: -1 });
-    expect(chip.children!.map((child) => child.id)).toEqual(['c-left', 'c-body', 'c-right']);
+    expect(kids(chip).map((child) => child.id)).toEqual(['c-left', 'c-body', 'c-right']);
   });
 
   it('pads the body by what the caps leave of the padding, plus the overlap', () => {
-    expect(chip.children![1]!.padding).toEqual([0, 4, 0, 4]);
+    expect(kids(chip)[1]!.padding).toEqual([0, 4, 0, 4]);
   });
 
   it('gives the body the height of the plate and puts its children after the strut', () => {
-    const body = chip.children![1]!.children!;
+    const body = kids(kids(chip)[1]!);
     expect(body.map((child) => child.id)).toEqual(['c-fill', 'c-rule', 'x']);
     expect(body[1]).toMatchObject({ width: 0, height: 30 });
   });

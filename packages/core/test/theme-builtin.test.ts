@@ -173,6 +173,24 @@ const ADDED = {
     text: { shadow: 0, letterSpacing: 0.16, uppercaseLabels: true },
     motion: MOTION,
   },
+  facet: {
+    baseId: 'facet',
+    accent: '#a47dff',
+    colours: {
+      text: '#f3efff',
+      muted: '#a49dbb',
+      surface: '#15111f',
+      surfaceAlpha: 1,
+      border: '#2f2f35',
+      borderAlpha: 1,
+      judgement: SET_JUDGEMENT,
+    },
+    fonts: { display: 'outfit', body: 'outfit', numbers: 'outfit' },
+    plate: 'solid',
+    card: { radius: 0, plate: 'solid', shadow: 0 },
+    text: { shadow: 0, letterSpacing: 0.1, uppercaseLabels: true },
+    motion: MOTION,
+  },
 } as const;
 
 const ALL = { ...RELEASED, ...ADDED };
@@ -201,6 +219,7 @@ describe('the built-in themes', () => {
       arcade: 'Arcade',
       riso: 'Riso',
       visor: 'Visor',
+      facet: 'Facet',
     });
     expect(isBuiltinThemeId('arc')).toBe(true);
     expect(isBuiltinThemeId('toString')).toBe(false);
