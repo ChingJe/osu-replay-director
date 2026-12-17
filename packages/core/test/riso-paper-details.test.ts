@@ -85,8 +85,8 @@ describe('the dividers of the hit error counts on paper', () => {
 
 describe('the top plays of a look with the paper row kind', () => {
   it('say so when the look has no paper tokens', () => {
-    const { paper: _paper, ...unprinted } = RISO;
-    const context = { tokens: unprinted, motions: new Motions(), tests: new Tests() };
+    const { paper: _paper, ...withoutPaper } = RISO;
+    const context = { tokens: withoutPaper, motions: new Motions(), tests: new Tests() };
     expect(() => topPlayRow(context, { id: 'row', width: 360, height: 52 })).toThrow(
       /printed on paper, but the look has no paper tokens/,
     );

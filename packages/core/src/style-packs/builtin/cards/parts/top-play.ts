@@ -70,7 +70,8 @@ function modBox(
   icons = false,
   onPlate = false,
 ): StyleNode {
-  const paper = context.tokens.paper?.results.rowMods;
+  const paper =
+    context.tokens.topPlay.kind === 'paper' ? paperTokens(context).results.rowMods : undefined;
   const text = (extra?: string): StyleNode =>
     cardText(context, {
       id: `${id}-mod-${name}${icons ? '-icons' : ''}`,

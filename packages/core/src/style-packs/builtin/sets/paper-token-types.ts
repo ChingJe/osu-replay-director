@@ -2,13 +2,11 @@
 
 /**
  * The colours of a set of paper plates that no theme role names: the second ink that is slipped
- * beside every plate, the flat paper of the rows that are not the play's, and the two inks that
- * text drawn on the picture is written in.
+ * beside every plate and the flat paper of the rows that are not the play's.
  */
 export interface PaperPalette {
   readonly secondInk: string;
   readonly flat: string;
-  readonly picture: { readonly ink: string; readonly muted: string };
 }
 
 /**

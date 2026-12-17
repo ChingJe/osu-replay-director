@@ -219,7 +219,6 @@ export const RISO_TOKENS: SetTokens = {
     paper: {
       secondInk: SECOND_INK,
       flat: RISO_INKS.flat,
-      picture: RISO_INKS.picture,
     },
   },
 };
