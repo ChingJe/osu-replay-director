@@ -9,6 +9,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import { CUT_COLOURS } from '../cut-draw.ts';
 import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
 import type { BracketLine } from '../bracket-draw.ts';
@@ -19,6 +20,7 @@ import {
   ARCADE_THEME,
   BLOCK_THEME,
   HAIRLINE_THEME,
+  FACET_THEME,
   RISO_THEME,
   VISOR_THEME,
 } from '../../../theme/theme.ts';
@@ -61,8 +63,8 @@ export interface BannerTokens {
 
 /** The panel under a banner. */
 export interface PanelTokens {
-  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners. */
-  readonly kind: 'plate' | 'cut' | 'lines' | 'corners';
+  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners; `cuts`: solid, the upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper left cut. */
+  readonly kind: 'plate' | 'cut' | 'lines' | 'corners' | 'cuts';
   readonly cut: number;
 }
 
@@ -71,9 +73,11 @@ export interface AvatarTokens {
   /**
    * `rounded`: a square with rounded corners (at most `radiusCap`) and a hard shadow `drop` px
    * below it; `framed`: a black frame and a bar of the accent colour under it; `ring`: a disc in
-   * a ring of the accent colour on a hard shadow; `bracket`: a square in corner brackets.
+   * a ring of the accent colour on a hard shadow; `bracket`: a square in corner brackets; `cut`:
+   * a frame with its upper left and lower right corners cut and an outline, and the accent in
+   * the upper left cut.
    */
-  readonly kind: 'rounded' | 'framed' | 'ring' | 'bracket';
+  readonly kind: 'rounded' | 'framed' | 'ring' | 'bracket' | 'cut';
   readonly radiusCap: number;
   readonly drop: number;
 }
@@ -141,6 +145,8 @@ export interface CurveTokens {
   readonly dot: boolean;
   /** `steps`: the plays per month are drawn as a stepped line, whatever the other charts are. */
   readonly plays?: 'steps';
+  /** The depth of the pointed top of a column that stands alone (not stacked on another series), px; none: flat. */
+  readonly shard?: number;
 }
 
 /** The four counts of the judgements (300, 100, 50, Miss). */
@@ -148,9 +154,10 @@ export interface JudgementTokens {
   /**
    * `slanted`: parallelograms in the judgement's colour; `tile`: surface blocks with the label
    * in the colour; `rules`: figures between thin vertical lines; `shadowed`: slanted surface
-   * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in corner brackets.
+   * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in corner brackets;
+   * `cut`: tiles with two corners cut and an outline.
    */
-  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed' | 'brackets';
+  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed' | 'brackets' | 'cut';
   readonly slant: number;
 }
 
@@ -160,9 +167,10 @@ export interface GradeTokens {
    * `ring`: a circle with a light ring `ring` px wide on a shadow; `square`: a square with a
    * black frame and an accent bar; `thin`: a circle with thin lines round it; `thick`: a circle
    * in a thick ring of the accent colour on a hard shadow; `reticle`: a square in brackets with a
-   * ring of ticks round the letter.
+   * ring of ticks round the letter; `diamond`: the picture in a square turned on its corner, with
+   * a light outline.
    */
-  readonly kind: 'ring' | 'square' | 'thin' | 'thick' | 'reticle';
+  readonly kind: 'ring' | 'square' | 'thin' | 'thick' | 'reticle' | 'diamond';
   readonly ring: number;
 }
 
@@ -173,9 +181,10 @@ export interface TopPlayTokens {
    * this one in the text colour; `dash`: a short accent line before the row; `brackets`: corner
    * brackets round the row; `slanted`: slanted
    * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
-   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens).
+   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens); `cut`: every row a
+   * plate with two cut corners and an outline, this one in the accent.
    */
-  readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'paper';
+  readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'paper' | 'cut';
   readonly bar: number;
 }
 
@@ -646,6 +655,31 @@ const VISOR_CARD_TOKENS: CardTokens = {
   bracket: VISOR_BRACKET,
 };
 
+/** Facet: cut plates with a thin facet outline and a lilac accent. */
+const FACET_CARD_TOKENS: CardTokens = {
+  ...BLOCK_CARD_TOKENS,
+  id: 'facet',
+  name: 'Facet',
+  description: 'Violet plates with two cut corners, a thin outline and shard bars.',
+  theme: FACET_THEME,
+  fitSpacing: 0.1,
+  background: { blur: 32, dim: 0.82, colour: '#0d0918' },
+  panel: { kind: 'cuts', cut: 26 },
+  avatar: { kind: 'cut', radiusCap: 0, drop: 0 },
+  bars: {
+    ...BLOCK_CARD_TOKENS.bars,
+    inks: { ...BLOCK_CARD_TOKENS.bars.inks!, track: CUT_COLOURS.raised },
+  },
+  curve: { ...BLOCK_CARD_TOKENS.curve, shard: 5 },
+  judgements: { kind: 'cut', slant: 0 },
+  grade: { kind: 'diamond', ring: 16 },
+  topPlay: { kind: 'cut', bar: 0 },
+  // The figures and names are Outfit 800, the counts 900.
+  figures: { digit: 0.68, average: 0.57, comma: 0.29 },
+  nameGlyph: 0.56,
+  ascents: { display: 1, body: 1 },
+};
+
 /** The looks of the cards, in the order their packs are listed. */
 export const CARD_LOOKS: readonly CardTokens[] = [
   ARC_CARD_TOKENS,
@@ -654,4 +688,5 @@ export const CARD_LOOKS: readonly CardTokens[] = [
   ARCADE_CARD_TOKENS,
   RISO_CARD_TOKENS,
   VISOR_CARD_TOKENS,
+  FACET_CARD_TOKENS,
 ];

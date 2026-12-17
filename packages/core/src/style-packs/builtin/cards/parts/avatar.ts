@@ -6,6 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
+import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
@@ -100,6 +101,52 @@ export function avatar(
               }),
             ]
           : []),
+      ];
+    }
+    case 'cut': {
+      const frame = 6;
+      const outer = size + 2 * frame;
+      // The cut grows with the frame: a share of its side, to whole pixels.
+      const cut = Math.round(outer * 0.15);
+      return [
+        {
+          type: 'polygon',
+          id: `${id}-frame`,
+          x: -frame,
+          y: -frame,
+          points: cutPoints(outer, outer, cut, 'tl br', CUT_INSET),
+          fill: 'theme.surfaceSolid',
+          stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
+        },
+        {
+          type: 'image',
+          id: `${id}-picture`,
+          src: 'player.avatar',
+          fit: 'cover',
+          width: size,
+          height: size,
+        },
+        {
+          type: 'rect',
+          id: `${id}-standin`,
+          visible: standIn,
+          width: size,
+          height: size,
+          fill: tone,
+        },
+        initial(),
+        {
+          type: 'polygon',
+          id: `${id}-bar`,
+          x: -frame,
+          y: -frame,
+          points: [
+            [0, 0],
+            [cut - 6, 0],
+            [0, cut - 6],
+          ],
+          fill: ACCENT,
+        },
       ];
     }
     case 'framed': {

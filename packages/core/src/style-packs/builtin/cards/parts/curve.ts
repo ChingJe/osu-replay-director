@@ -34,6 +34,8 @@ export interface SeriesSpec {
    * `fill`, `off` px right and down of where they stand, named `<id>-ink` and `<id>-bar-ink`.
    */
   readonly ink?: { readonly fill: string; readonly off: number };
+  /** The columns have the pointed top the look gives a series that stands alone (not stacked on another). */
+  readonly pointed?: boolean;
 }
 
 /** The area and line of a series (or its columns, or its line alone, by the look). */
@@ -92,14 +94,32 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
           ? num(height)
           : `round(${num(height)} - (${spec.base}) * ${num(height)})`;
       const { ink } = spec;
-      const bar = {
-        type: 'rect',
-        id: ink === undefined ? `${spec.id}-bar` : `${spec.id}-bar-ink`,
-        y: ink === undefined ? top : `(${top}) + ${ink.off}`,
-        width: columnWidth,
-        height: `${bottom} - ${top}`,
-        fill: ink === undefined ? spec.colour : ink.fill,
-      } satisfies StyleNode;
+      const point = spec.pointed === true ? style.shard : undefined;
+      const wide = `(${columnWidth})`;
+      const high = `(${bottom} - ${top})`;
+      const bar =
+        point !== undefined && ink === undefined
+          ? ({
+              type: 'polygon',
+              id: `${spec.id}-bar`,
+              y: top,
+              points: [
+                [0, high],
+                [0, `min(${point}, ${high})`],
+                [`${wide} / 2`, 0],
+                [wide, `min(${point}, ${high})`],
+                [wide, high],
+              ],
+              fill: spec.colour,
+            } satisfies StyleNode)
+          : ({
+              type: 'rect',
+              id: ink === undefined ? `${spec.id}-bar` : `${spec.id}-bar-ink`,
+              y: ink === undefined ? top : `(${top}) + ${ink.off}`,
+              width: columnWidth,
+              height: `${bottom} - ${top}`,
+              fill: ink === undefined ? spec.colour : ink.fill,
+            } satisfies StyleNode);
       const barLeft = ink === undefined ? left : `(${left}) + ${ink.off}`;
       return {
         type: 'repeat',

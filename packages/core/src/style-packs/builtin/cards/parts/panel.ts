@@ -7,6 +7,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
+import { cutEdge, cutPlate as outlinedPlate } from '../../cut-draw.ts';
 import { RULE_COLOUR, anyOf, cornerRadius, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { strut } from './common.ts';
@@ -97,6 +98,24 @@ function cutPlate(context: PartContext, spec: PanelSpec, height: string): StyleN
   ];
 }
 
+/**
+ * The plate of a panel with its upper left and lower right corners cut and a thin outline, and
+ * the accent in the upper left cut: a polygon cannot take the height of the group the rows are
+ * in, so it stands in the clipped group at the height the unfold works out.
+ */
+function outlinedCuts(context: PartContext, spec: PanelSpec, height: string): StyleNode[] {
+  const cut = context.tokens.panel.cut;
+  return [
+    outlinedPlate(`${spec.id}-plate`, {
+      width: spec.width,
+      height: context.tests.use(height),
+      cut,
+      fill: 'theme.surfaceSolid',
+    }),
+    cutEdge(`${spec.id}-edge`, { cut }),
+  ];
+}
+
 /** The panel of `spec`. */
 export function panel(context: PartContext, spec: PanelSpec): StyleNode {
   const { tokens, motions } = context;
@@ -125,7 +144,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
               fill: RULE_COLOUR,
             },
           ]
-        : style.kind === 'cut'
+        : style.kind === 'cut' || style.kind === 'cuts'
           ? []
           : [
               {
@@ -152,6 +171,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
     children: [
       // The cut plate is drawn at the panel's own size, under the group that holds the rows.
       ...(style.kind === 'cut' ? cutPlate(context, spec, height) : []),
+      ...(style.kind === 'cuts' ? outlinedCuts(context, spec, height) : []),
       {
         type: 'group',
         id: spec.id,

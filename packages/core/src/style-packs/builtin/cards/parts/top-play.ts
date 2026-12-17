@@ -7,6 +7,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
+import { CUT_COLOURS, cutPlate as outlinedPlate } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
@@ -158,6 +159,7 @@ function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
     case 'tint':
       return 'theme.text';
     case 'block':
+    case 'cut':
       return 'theme.surfaceSolid';
     case 'dash':
     case 'brackets':
@@ -209,6 +211,17 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
           height: height - 6,
           fill: 'item.live ? theme.text : theme.surfaceSolid',
         },
+      ];
+    case 'cut':
+      return [
+        outlinedPlate(`${id}-plate`, {
+          x: -6,
+          width: width + 12,
+          height: height - 6,
+          cut: 9,
+          fill: `item.live ? ${ACCENT} : theme.surfaceSolid`,
+          line: `item.live ? ${ACCENT} : ${CUT_COLOURS.dark}`,
+        }),
       ];
     case 'paper': {
       // Only the row of this play has a plate, in the accent with the second ink beside it.
@@ -283,7 +296,11 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const small = cornerRadius(tokens, 5);
   // What the lit row's text is written in, and whether the row is a plate it is written on.
   const live = litInk(context, style.kind);
-  const onPlate = style.kind === 'block' || style.kind === 'slanted' || style.kind === 'paper';
+  const onPlate =
+    style.kind === 'block' ||
+    style.kind === 'slanted' ||
+    style.kind === 'paper' ||
+    style.kind === 'cut';
   const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
   const background = rowBackground(context, spec);
   const gradeColour = !onPlate

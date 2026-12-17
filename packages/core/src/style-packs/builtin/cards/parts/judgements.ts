@@ -7,6 +7,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
+import { cutPlate } from '../../cut-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, bracketTokens, unhandled } from './common.ts';
@@ -34,7 +35,7 @@ const COUNT_TEXTS = [
 ];
 
 /** The space between two cells, by the look. */
-const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8, brackets: 0 } as const;
+const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8, brackets: 0, cut: 4 } as const;
 
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
@@ -96,7 +97,8 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       ...(style.kind === 'tile' ||
       style.kind === 'rules' ||
       style.kind === 'brackets' ||
-      style.kind === 'shadowed'
+      style.kind === 'shadowed' ||
+      style.kind === 'cut'
         ? { caption: true }
         : {}),
     });
@@ -148,6 +150,18 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       ];
       break;
     }
+    case 'cut':
+      children = [
+        cutPlate(`${spec.id}-plate`, {
+          width: cell,
+          height,
+          cut: 9,
+          fill: 'theme.surfaceSolid',
+        }),
+        name(12, 6, 18, KIND_COLOUR),
+        count(cell - 12, 32, 36, 'theme.text', cell - 12 - 6),
+      ];
+      break;
     case 'rules':
       children = [
         {
