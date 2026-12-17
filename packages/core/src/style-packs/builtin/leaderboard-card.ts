@@ -21,6 +21,12 @@ import type { StyleNode } from '../types.ts';
 import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, themeLabel } from './shared.ts';
 import { modIconsGroup } from './sets/mod-icons.ts';
 
+/**
+ * What a card's value leaves of its room to the texts beside it, pixels: the gap, and the least
+ * the second line is drawn at (0.4 of a line of eleven characters, in the widest face).
+ */
+const VALUE_RESERVE = 40;
+
 /** The cards' heights (the live one is taller by `liveExtra`), the gap, the margins, pixels. */
 const CARD = { height: 58, liveExtra: 14, gap: 8, padding: 16, inset: 6 } as const;
 
@@ -213,7 +219,7 @@ function cardChildren(step: string): StyleNode[] {
     valueColumn({
       right: `${width} - ${CARD.padding}`,
       gap: 3,
-      maxWidth: valueLimit(textRoom(step)),
+      maxWidth: valueLimit(textRoom(step), VALUE_RESERVE),
       value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
       unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
     }),

@@ -93,12 +93,14 @@ const FULL_SIZE_CHARACTERS = 11;
  * The most a row's value is wide, for a row whose texts have `room` px (an expression): the room,
  * so a value of up to nine digits is drawn at its size whatever the font, and a longer one (a
  * score of ten digits) a third of it, which leaves the name beside it, at its least size, room.
+ * With `reserve` px (a number) the value leaves that much of the room to the texts beside it,
+ * for a row so narrow that a value as wide as its room would leave them none.
  */
-export function valueLimit(room: string): string {
+export function valueLimit(room: string, reserve = 0): string {
   const length = 'length(thousands(var(--byPp) ? item.pp ?? 0 : item.score))';
-  return `max(8, (${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1))`;
+  const share = `(${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1)`;
+  return `max(8, ${reserve === 0 ? share : `min(${share}, (${room}) - ${reserve})`})`;
 }
-
 /**
  * A row's value with its `PP` unit after it (the unit only when ranking by pp), the two held at
  * the right edge `right` of the row: the unit ends there and the value ends `gap` before the
