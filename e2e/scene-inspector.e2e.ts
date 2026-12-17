@@ -14,6 +14,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { SCENE_KINDS } from '@ord/core';
 import type { SceneKind, SceneLooks } from '@ord/core';
 import { cardLooksOf } from '@ord/core/edit';
@@ -142,14 +143,7 @@ describe('the inspector of a card clip', () => {
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
-    expect(styles).toEqual([
-      'builtin:playerCard.arc',
-      'builtin:playerCard.block',
-      'builtin:playerCard.hairline',
-      'builtin:playerCard.arcade',
-      'builtin:playerCard.riso',
-      'builtin:playerCard.visor',
-    ]);
+    expect(styles).toEqual(LOOK_IDS.map((look) => `builtin:playerCard.${look}`));
     expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
     expect(
       await page.locator('[data-style="builtin:playerCard.arc"]').getAttribute('aria-pressed'),

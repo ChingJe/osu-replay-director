@@ -1,4 +1,4 @@
-// End-to-end check of the five set thumbnails (Arc, Block, Hairline, Arcade, Riso) on a real replay
+// End-to-end check of the thumbnails of the sets (one for each look) on a real replay
 // (local data): each is chosen in the thumbnail workspace, the four results are made by typing
 // the misses and slider breaks into the Data tab, and the thumbnail is exported as a PNG at
 // 1280 x 720. With ORD_THUMB_EVIDENCE set to a folder the PNGs are kept there to be looked at;
@@ -31,7 +31,7 @@ const RESULTS = [
 ] as const;
 
 describeWithLocalData(
-  'The five set thumbnails on a real replay (local data)',
+  'The set thumbnails on a real replay (local data)',
   [LOCAL_FILES.replaySetR1Manifest, LOCAL_FILES.stableInstall],
   () => {
     let real: Real;
@@ -65,7 +65,9 @@ describeWithLocalData(
           }
         }
         // Every picture is its own: no set draws like another, no result like another.
-        expect(new Set([...bytes.values()].map((png) => png.toString('base64'))).size).toBe(20);
+        expect(new Set([...bytes.values()].map((png) => png.toString('base64'))).size).toBe(
+          LOOK_IDS.length * RESULTS.length,
+        );
         expect(real.render.errors).toEqual([]);
       },
       TIMEOUT,
