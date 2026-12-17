@@ -74,7 +74,7 @@ export function presetThemes(): Map<string, Map<string, Readonly<ComponentTheme>
   return found;
 }
 
-/** The seven built-in themes, by their base ids. */
+/** The built-in themes, by their base ids. */
 export const THEMES: ReadonlyMap<string, Readonly<ComponentTheme>> = new Map(
   Object.values(BUILTIN_THEMES).map((theme) => [theme.baseId, theme]),
 );

@@ -1,6 +1,7 @@
 /**
- * What the Visor look draws with: corner brackets (an L at each corner of a box) and the dark
- * edge of its text. A look that has no brackets never calls these.
+ * Corner brackets, an L at each corner of a box, and the groups that carry them: a text in
+ * brackets and brackets round a box whose size is not known. A look that has no brackets never
+ * calls these.
  */
 
 import type { StyleNode } from '../types.ts';

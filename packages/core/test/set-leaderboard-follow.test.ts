@@ -1,5 +1,5 @@
 /**
- * The leaderboards of the five sets (Arc, Block, Hairline, Arcade, Riso) follow the play: the options
+ * The leaderboards of the sets follow the play: the options
  * that say how, the fixed top rows of before when the list is asked to stay at the top, and the
  * window when it follows (where the rows stand, how the top of the list fades, the break below the
  * last score the website gave, the footer and the plates under the window, a rank of three digits).

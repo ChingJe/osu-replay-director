@@ -1,7 +1,7 @@
 /**
- * The text box problems of the five thumbnails the font matrix (`thumbnail-font-matrix.test.ts`)
+ * The text box problems of the thumbnails of the sets the font matrix (`thumbnail-font-matrix.test.ts`)
  * finds, as `set | tier | rule | text | other text`, measured with the real widths of the shipped
- * fonts. They are listed, not fixed: a person can put any of the five fonts on any role, and the
+ * fonts. They are listed, not fixed: a person can put any of the shipped fonts on any role, and the
  * layouts of the sets are drawn for their own fonts. Fixing one deletes its line, and a line that
  * is not found any more fails the check.
  *

@@ -1,5 +1,5 @@
 /**
- * The five thumbnail styles of the sets of styles (Arc, Block, Hairline, Arcade, Riso): what they are,
+ * The thumbnail styles of the sets of styles (one for each look): what they are,
  * the frame tree each draws for each result of a play (a full combo, misses, misses with slider
  * breaks, slider breaks only) and each kind of data (a replay with the website's data, a replay
  * without it, a beatmap alone), and the odd cases (a failed play, Auto, no place, no picture, no

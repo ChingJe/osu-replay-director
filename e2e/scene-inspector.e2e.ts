@@ -138,7 +138,7 @@ describe('the inspector of a card clip', () => {
       .locator('xpath=..')
       .getAttribute('data-tip');
     expect(tip).toContain('natural length (4.5 s)');
-    // The built-in styles (the five looks), with none of the packs' group.
+    // The built-in styles (the looks), with none of the packs' group.
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
@@ -148,6 +148,7 @@ describe('the inspector of a card clip', () => {
       'builtin:playerCard.hairline',
       'builtin:playerCard.arcade',
       'builtin:playerCard.riso',
+      'builtin:playerCard.visor',
     ]);
     expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
     expect(
