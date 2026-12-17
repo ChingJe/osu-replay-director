@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperPlate } from './paper.ts';
+import { hexBars, hexVars } from './hex-health.ts';
 import { scaleBars } from './scale-health.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -185,13 +186,15 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     description:
       shape.kind === 'curve'
         ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
-        : shape.kind === 'scale'
-          ? 'A scale of ticks each side of the profile picture with the health as a band along it.'
-          : shape.kind === 'frame'
-            ? shape.off === undefined
-              ? 'Two bars in frames that shorten from the outside towards the profile picture.'
-              : 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
-            : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
+        : shape.kind === 'hex'
+          ? 'Two pointed bars that shorten from the outside towards the profile picture, with a light line through the fill.'
+          : shape.kind === 'scale'
+            ? 'A scale of ticks each side of the profile picture with the health as a band along it.'
+            : shape.kind === 'frame'
+              ? shape.off === undefined
+                ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+                : 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
+              : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
       ...fillOption,
@@ -222,6 +225,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             lit: 'round(clamp(var(--shown), 0, 1) * var(--chips))',
           }
         : {}),
+      ...(shape.kind === 'hex' ? hexVars(shape) : {}),
       ...(shape.kind === 'scale'
         ? {
             level: 'clamp(var(--shown), 0, 1)',
@@ -257,7 +261,9 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
               ? frameBars(tokens, shape, track)
               : shape.kind === 'scale'
                 ? scaleBars(shape, track)
-                : chipBars(shape, track),
+                : shape.kind === 'hex'
+                  ? hexBars(shape, track)
+                  : chipBars(shape, track),
       },
     ],
   });

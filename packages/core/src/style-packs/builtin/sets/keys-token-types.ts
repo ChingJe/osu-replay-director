@@ -49,7 +49,7 @@ export interface KeysTokens {
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
   };
-  readonly shape: KeysPlain | KeysBlocks | KeysChips | KeysPaper | KeysBracket;
+  readonly shape: KeysPlain | KeysBlocks | KeysChips | KeysPaper | KeysBracket | KeysCut;
 }
 
 /**
@@ -123,4 +123,15 @@ export interface KeysChips {
     readonly heldScale: number;
     readonly heldInk: PlateInk;
   };
+}
+
+/**
+ * The trail is a row of triangles pointing at the key (as high as the trail's blocks, their
+ * point on the middle line); the speed and the count stand on one plate that starts at `plate.x`
+ * from the box's left edge, `plate.width` wide, with its top left and bottom right corners cut
+ * `plate.cut` px and a thin outline.
+ */
+export interface KeysCut {
+  readonly kind: 'cut';
+  readonly plate: { readonly x: number; readonly width: number; readonly cut: number };
 }

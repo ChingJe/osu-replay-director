@@ -1,4 +1,6 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
+import { barMath } from './bar-math.ts';
+import { shardGraph } from './shard-strain.ts';
 import { linesGraph } from './lines-strain.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
@@ -50,26 +52,8 @@ function barsGraph(
   tokens: SetTokens,
   bars: StrainBars,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
-  const { inset, gap, title, playhead, plates } = bars;
-  const position = '(strains.position ?? 0)';
-  const width = `${FIT_WIDTH} - ${2 * inset.x}`;
-  // Every edge of a bar is on a whole unit of the chart, as the columns of a card's chart are
-  // (`cards/parts/curve.ts`), so that a chart drawn at its own size has no bar that half covers a
-  // pixel. Each bar starts at a whole unit of its slot, and the slots share out a whole number of
-  // units, so that the last bar ends inside the chart. While a slot holds a bar two units wide and
-  // its gap, the bars are all as wide (a whole number of units) and the gaps take what is left
-  // over. With more bars than that, there are no gaps: each bar fills its slot up to the next
-  // one's start, so that the bars touch and read as one solid outline in their own colour, not
-  // as stripes. A box is never laid out narrower than the natural one (`fit.ts`), so even the most
-  // bars have a slot of more than a unit.
-  const left = `${inset.x} + round(index * var(--slot))`;
-  const barWidth = `var(--slot) < ${gap + 2} ? round((index + 1) * var(--slot)) - round(index * var(--slot)) : floor(var(--slot)) - ${gap}`;
-  const chart = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;
-  const bottom = `${HEIGHT} - ${inset.y}`;
-  // A bar is at least one unit high, and so is a reading segment.
-  const top = `min(${bottom} - 1, round(${bottom} - item.total * ${chart}))`;
-  const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${chart})))`;
-  const played = `(not var(--dim) or (index + 0.5) / count <= ${position})`;
+  const { inset, title, playhead, plates } = bars;
+  const { width, left, barWidth, top, readingBottom, bottom, played, position } = barMath(bars);
   return {
     params: [
       {
@@ -265,10 +249,14 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
       ],
     });
   }
-  if (shape.kind === 'bars') {
-    const { params, vars, children } = barsGraph(tokens, shape);
+  if (shape.kind === 'bars' || shape.kind === 'shard') {
+    const { params, vars, children } =
+      shape.kind === 'bars' ? barsGraph(tokens, shape) : shardGraph(tokens, shape);
     return setManifest(tokens, 'strainGraph', {
-      description: 'The strain of the beatmap as bars, the part not played dimmed.',
+      description:
+        shape.kind === 'bars'
+          ? 'The strain of the beatmap as bars, the part not played dimmed.'
+          : 'The strain of the beatmap as shards on a plate with cut corners, the part not played dimmed.',
       ...boxAndPlace('strainGraph'),
       params,
       vars,

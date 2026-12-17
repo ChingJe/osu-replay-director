@@ -7,7 +7,8 @@ export interface TopRowTokens {
   /** The size of the numbers, and the middle line they are centred on. */
   readonly size: number;
   readonly middle: number;
-  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked | TopRowPaper | TopRowBracket;
+  readonly shape:
+    TopRowPlain | TopRowBlocks | TopRowStacked | TopRowPaper | TopRowBracket | TopRowCut;
 }
 
 /** The star before the star rating: the centre's x and the radius; then where the number starts. */
@@ -67,4 +68,26 @@ export interface TopRowBracket {
   readonly pad: number;
   readonly gradeGap: number;
   readonly gradeLetter: number;
+}
+
+/**
+ * Each number on a plate with two cut corners (`cut` px), centred in the box in a row `gap` px
+ * apart: the stars with a diamond `star` px wide in front, the tempo with its unit (`unit.size`
+ * px, its middle line `unit.drop` px under the number's, `unit.gap` after it), the accuracy with
+ * the grade after it in a room of `grade.letter` px per letter. A number is kept `pad` px from the
+ * plate's sides.
+ */
+export interface TopRowCut {
+  readonly kind: 'cut';
+  readonly cut: number;
+  readonly gap: number;
+  readonly pad: number;
+  readonly star: { readonly side: number; readonly y: number };
+  readonly unit: {
+    readonly size: number;
+    readonly weight: number;
+    readonly drop: number;
+    readonly gap: number;
+  };
+  readonly grade: { readonly letter: number; readonly weight: number };
 }

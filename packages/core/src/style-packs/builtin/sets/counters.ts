@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { brackets } from '../bracket-draw.ts';
+import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { paperPlate } from './paper.ts';
 import {
   PP_GLIDE,
@@ -80,17 +81,31 @@ function counterRoot(
               fill: 'theme.accent',
             },
           ]
-        : backing.kind === 'bracket'
+        : backing.kind === 'cut'
           ? [
-              brackets('frame', {
-                width: 'box.width',
-                height: 'box.height',
-                arm: backing.arm,
-                stroke: backing.stroke,
-                colour: backing.colour,
-              }),
+              {
+                ...cutPlate('plate', {
+                  width: spec.width,
+                  height: spec.height,
+                  cut: backing.cut,
+                  corners: spec.side === 'left' ? 'tl bl' : 'tr br',
+                  fill: 'theme.surface',
+                }),
+                ...spec.plate,
+              },
+              ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut: backing.cut })] : []),
             ]
-          : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+          : backing.kind === 'bracket'
+            ? [
+                brackets('frame', {
+                  width: 'box.width',
+                  height: 'box.height',
+                  arm: backing.arm,
+                  stroke: backing.stroke,
+                  colour: backing.colour,
+                }),
+              ]
+            : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
   return [
     {
       type: 'group',

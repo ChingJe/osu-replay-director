@@ -4,7 +4,7 @@ import type { StrainPaper } from './paper-token-types.ts';
 
 /** The strain graph: drawn as areas or as bars, as `shape` says. */
 export interface StrainGraphTokens {
-  readonly shape: StrainAreas | StrainBars | StrainPaper | StrainLines;
+  readonly shape: StrainAreas | StrainBars | StrainPaper | StrainLines | StrainShard;
 }
 
 /** Aim, speed and reading as filled areas, the part not played yet dimmed, with a legend under them. */
@@ -100,4 +100,37 @@ export interface StrainBars {
    * accent before it; without them the bars stand on nothing.
    */
   readonly plates: boolean;
+}
+
+/**
+ * The strain cut into `count` bars with pointed tops (`tip` px deep) on a plate with two cut
+ * corners (`cut` px) under a title strip: the bars are drawn in two colours turn about
+ * (`played` and `unplayed` each a pair), `inset` px in from the edges and `gap` apart, with the
+ * reading in `reading` (the option's default) on top; a line in `playheadFill` with a diamond
+ * (`diamond` px from its middle) in `diamondFill` marks where the play is. The title (`title`: the
+ * strip's height, where it starts, the sizes and weights of its two words) has the skills at
+ * the right end, kept `title.skillsRoom` px clear of the name.
+ */
+export interface StrainShard {
+  readonly kind: 'shard';
+  readonly count: number;
+  readonly inset: { readonly x: number; readonly y: number };
+  readonly gap: number;
+  readonly cut: number;
+  readonly tip: number;
+  readonly title: {
+    readonly height: number;
+    readonly x: number;
+    readonly size: number;
+    readonly weight: number;
+    readonly skillsSize: number;
+    readonly skillsWeight: number;
+    readonly skillsRoom: number;
+  };
+  readonly playhead: { readonly width: number; readonly inset: number; readonly diamond: number };
+  readonly played: readonly [string, string];
+  readonly unplayed: readonly [string, string];
+  readonly reading: string;
+  readonly playheadFill: string;
+  readonly diamondFill: string;
 }

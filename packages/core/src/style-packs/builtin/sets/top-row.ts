@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { cutAccuracy, cutBpm, cutScore, cutStars } from './cut-top-row.ts';
 import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';
 import { paperAccuracy, paperBpm, paperScore, paperStars } from './paper-top-row.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
@@ -90,6 +91,7 @@ function starsChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
   }
   if (shape.kind === 'paper') return paperStars(tokens, shape);
   if (shape.kind === 'bracket') return bracketStars(tokens, shape);
+  if (shape.kind === 'cut') return cutStars(tokens, shape);
   const plain = shape.kind === 'plain';
   return [
     ...(plain ? [] : [block('block', 'theme.accent')]),
@@ -133,6 +135,7 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
 function bpmChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
   if (shape.kind === 'paper') return paperBpm(tokens, shape, '{round(beatmap.bpm ?? 0)}');
   if (shape.kind === 'bracket') return bracketBpm(tokens, shape, '{round(beatmap.bpm ?? 0)}');
+  if (shape.kind === 'cut') return cutBpm(tokens, shape, '{round(beatmap.bpm ?? 0)}');
   const text = `{round(beatmap.bpm ?? 0)}${tokens.units.bpm}`;
   if (shape.kind === 'stacked') return stacked(tokens, shape, 'BPM', { id: 'value', text });
   const plain = shape.kind === 'plain';
@@ -212,13 +215,15 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
               ? paperScore(tokens, shape, { ...value, tabular: true })
               : shape.kind === 'bracket'
                 ? bracketScore(tokens, shape, value.text)
-                : [
-                    ...(plain ? [] : [block('block', 'theme.surface')]),
-                    number(tokens, {
-                      ...value,
-                      ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
-                    }),
-                  ],
+                : shape.kind === 'cut'
+                  ? cutScore(tokens, shape, { ...value, tabular: true })
+                  : [
+                      ...(plain ? [] : [block('block', 'theme.surface')]),
+                      number(tokens, {
+                        ...value,
+                        ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
+                      }),
+                    ],
       },
     ],
   });
@@ -380,7 +385,9 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
                 ? paperAccuracy(tokens, shape)
                 : shape.kind === 'bracket'
                   ? bracketAccuracy(tokens, shape)
-                  : accuracyBlocks(tokens, shape),
+                  : shape.kind === 'cut'
+                    ? cutAccuracy(tokens, shape)
+                    : accuracyBlocks(tokens, shape),
       },
     ],
   });

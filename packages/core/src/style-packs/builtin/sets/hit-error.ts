@@ -7,7 +7,9 @@ import {
   bracketMeanTick,
   bracketUrParts,
 } from './bracket-hit-error.ts';
+import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { boxAndPlace } from './geometry.ts';
+import { hexBands, hexMeanTick } from './hex-hit-error.ts';
 import {
   paperCountParts,
   paperHitErrorPlate,
@@ -18,7 +20,7 @@ import {
 import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
 import type { SetTokens } from './token-types.ts';
-import type { HitErrorBracket } from './hit-error-token-types.ts';
+import type { HitErrorBracket, HitErrorHex } from './hit-error-token-types.ts';
 
 /**
  * The colour of a count's label for a judgement `colour`: with a dark ink (a light background)
@@ -70,6 +72,7 @@ function barParts(tokens: SetTokens): BarParts {
   const { bar } = tokens.hitError;
   if (bar.kind === 'paper') return paperParts(tokens, bar);
   if (bar.kind === 'bracket') return bracketParts(tokens, bar);
+  if (bar.kind === 'hex') return hexParts(tokens, bar);
   return plainParts(tokens);
 }
 
@@ -96,6 +99,14 @@ function bracketParts(tokens: SetTokens, bar: HitErrorBracket): BarParts {
     unstableRate: (id, y) => bracketUrParts(tokens, bar, id, y),
     mean: (x) => bracketMean(tokens, bar, x),
     meanTick: (at) => bracketMeanTick(bar, at),
+  };
+}
+
+/** The plain parts with a diamond for the mean error. */
+function hexParts(tokens: SetTokens, bar: HitErrorHex): BarParts {
+  return {
+    ...plainParts(tokens),
+    meanTick: (at) => hexMeanTick(bar, at, tokens.palette.mean),
   };
 }
 
@@ -314,6 +325,7 @@ function windowBar(tokens: SetTokens): StyleNode[] {
       ...windowTicks(bar, bar.width),
     ];
   }
+  if (bar.kind === 'hex') return hexBands();
   return [
     {
       type: 'rect',
@@ -352,6 +364,12 @@ function panelBacking(tokens: SetTokens, width: number, height: number): StyleNo
     return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
   }
   if (backing.kind === 'paper') return [];
+  if (backing.kind === 'cut') {
+    return [
+      cutPlate('plate', { width, height, cut: backing.cut, fill: 'theme.surface' }),
+      cutEdge('plate-edge', { cut: backing.cut }),
+    ];
+  }
   if (backing.kind === 'bracket') {
     return [
       brackets('frame', {

@@ -13,7 +13,7 @@ export interface ModsTokens {
   readonly gap: number;
   /** The room at each side of an acronym inside its plate (the lean of a slanted plate comes on top). */
   readonly padding: number;
-  readonly shape: ModsPlate | ModsLine | ModsBracket;
+  readonly shape: ModsPlate | ModsLine | ModsBracket | ModsCut;
   readonly speed: ModsSpeed;
   /** What a mod is when the clip chose a skin: the icon's height and the badge of a mod without one. */
   readonly icons: ModsIcons;
@@ -29,6 +29,17 @@ export interface ModsPlate {
   readonly radius: number;
   readonly lean: number;
   readonly stroke?: { readonly width: number; readonly colour: string };
+}
+
+/**
+ * A mark on a plate with its top left and bottom right corners cut `cut` px, `fill` in colour and
+ * with the look's thin outline on a mod without an icon; the speed after the marks is a plate of the
+ * same kind in the accent.
+ */
+export interface ModsCut {
+  readonly kind: 'cut';
+  readonly fill: string;
+  readonly cut: number;
 }
 
 /** A mark that is the acronym alone, with a thin rule between two of them. */

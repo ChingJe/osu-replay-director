@@ -9,7 +9,7 @@ export interface HealthTokens {
   readonly dangerAt: number;
   /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
   readonly trackAlpha: number;
-  readonly shape: HealthCurve | HealthFrame | HealthChips | HealthScale;
+  readonly shape: HealthCurve | HealthFrame | HealthChips | HealthScale | HealthHex;
 }
 
 /** Two lines along a curve with round ends, as thick as the option says. */
@@ -88,6 +88,27 @@ export interface HealthScale {
   readonly edge: number;
   readonly edgeInk: string;
   readonly restInk: string;
+  /** The default gap in the middle. */
+  readonly gap: number;
+}
+
+/**
+ * Two pointed bars (hexagons, `height` high from `y`, their ends `tip` px deep) either side of the
+ * gap in the middle; the fill shortens from the outer end, and through it runs a light line
+ * (`core`: `height` high from `y`, kept `inset` px from the fill's ends, in `ink` at `alpha`).
+ */
+export interface HealthHex {
+  readonly kind: 'hex';
+  readonly y: number;
+  readonly height: number;
+  readonly tip: number;
+  readonly core: {
+    readonly y: number;
+    readonly height: number;
+    readonly inset: number;
+    readonly ink: string;
+    readonly alpha: number;
+  };
   /** The default gap in the middle. */
   readonly gap: number;
 }

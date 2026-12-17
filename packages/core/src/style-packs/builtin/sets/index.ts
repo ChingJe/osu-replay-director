@@ -20,6 +20,7 @@ import { keysSet } from './keys.ts';
 import { modsSet } from './mods.ts';
 import { leaderboardSet } from './leaderboard.ts';
 import { playerInfoSet } from './player-info.ts';
+import { FACET_TOKENS } from './facet.ts';
 import { VISOR_TOKENS } from './visor.ts';
 import { strainGraphSet } from './strain-graph.ts';
 import type { SetTokens } from './token-types.ts';
@@ -32,6 +33,7 @@ export const SETS: readonly SetTokens[] = [
   ARCADE_TOKENS,
   RISO_TOKENS,
   VISOR_TOKENS,
+  FACET_TOKENS,
 ];
 
 /** The generator of each of the elements of a set. */

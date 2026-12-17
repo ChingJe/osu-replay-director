@@ -19,7 +19,13 @@ export interface PlayerInfoTokens {
   readonly nameSize: number;
   readonly nameWeight: number;
   readonly shape:
-    PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing | PlayerPaper | PlayerBracket;
+    | PlayerPlain
+    | PlayerBlocks
+    | PlayerStacked
+    | PlayerRing
+    | PlayerPaper
+    | PlayerBracket
+    | PlayerCut;
 }
 
 /**
@@ -116,4 +122,48 @@ export interface PlayerBlocks {
     /** What the labels may take of the block (the number is squeezed to the rest). */
     readonly labels: { readonly country: number; readonly global: number };
   };
+}
+
+/**
+ * The picture has a frame (`frame.pad` px of the surface round it, its top left cut `frame.cut`
+ * px with the accent in the cut), the name stands on a plate that hugs it (`name`: its row's top
+ * `y`, the plate `height` high with its corners cut `cut` px and `pad` px at either side, the
+ * text's size, weight and the width it is squeezed to), and each rank on a plate of the same
+ * kind (`rank`: the row's top `y`, the plates `height` high, a row `width` wide beside the
+ * picture, the global one from `rightX`) with the country code on a tag (`tag`) and the globe
+ * mark `globeY` px down; the numbers are squeezed to `countryMax` and `globalMax`.
+ */
+export interface PlayerCut {
+  readonly kind: 'cut';
+  readonly frame: { readonly pad: number; readonly cut: number };
+  readonly name: {
+    readonly y: number;
+    readonly height: number;
+    readonly cut: number;
+    readonly pad: number;
+    readonly size: number;
+    readonly weight: number;
+    readonly maxWidth: number;
+  };
+  readonly rank: {
+    readonly y: number;
+    readonly height: number;
+    readonly width: number;
+    readonly rightX: number;
+    readonly cut: number;
+    readonly pad: number;
+    readonly gap: number;
+    readonly size: number;
+    readonly weight: number;
+    readonly countryMax: number;
+    readonly globalMax: number;
+  };
+  readonly tag: {
+    readonly height: number;
+    readonly padX: number;
+    readonly y: number;
+    readonly size: number;
+    readonly weight: number;
+  };
+  readonly globeY: number;
 }

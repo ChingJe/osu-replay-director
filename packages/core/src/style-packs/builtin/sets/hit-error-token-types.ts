@@ -70,6 +70,16 @@ export interface HitErrorTicks {
   readonly meh: string;
 }
 
+/**
+ * The bar drawn as three nested hexagons (their ends as deep as half the bar is high): the 50
+ * window in the colour of the 50, the 100 and the 300 over it. The mean is a diamond `mean` px
+ * wide in the palette's colour, `mean * 1.2` px high.
+ */
+export interface HitErrorHex {
+  readonly kind: 'hex';
+  readonly mean: number;
+}
+
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */
 export interface HitErrorTokens {
   /** The padding of the panel, and the middle lines of its header and of the count row. */
@@ -91,5 +101,6 @@ export interface HitErrorTokens {
    */
   readonly labelInk: number;
   /** How the bar shows the hit windows. */
-  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks | HitErrorPaper | HitErrorBracket;
+  readonly bar:
+    HitErrorBands | HitErrorLine | HitErrorTicks | HitErrorPaper | HitErrorBracket | HitErrorHex;
 }
