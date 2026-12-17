@@ -57,7 +57,10 @@ describe('the skin saved skin elements without one are compared with', () => {
   it('is the project’s own skin without a skin part, with its switch', () => {
     const base = project();
     const fallback = savedSkinFallback(legacy(null).parts, base.timeline, SKINS);
-    expect(fallback).toEqual({ skinName: 'Clean', ignoreBeatmapSkin: false });
+    expect(fallback).toEqual({
+      skinName: 'Clean',
+      ignoreBeatmapSkin: DEFAULT_PREFS.playback.ignoreBeatmapSkin,
+    });
   });
 
   it('has the switch of the skin part', () => {

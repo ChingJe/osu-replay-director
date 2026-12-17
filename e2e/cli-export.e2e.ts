@@ -241,6 +241,8 @@ describeWithFfmpeg('Exporting from the command line', () => {
       replay,
     ]);
     expect(result.stderr).not.toContain('could not');
+    // The start lines are in the log file only.
+    expect(result.stdout + result.stderr).not.toContain('Startup +');
     expect(result.code).toBe(0);
     expect(await readdir(out)).toEqual(['mine Synthetic Player.mp4']);
     const file = path.join(out, 'mine Synthetic Player.mp4');

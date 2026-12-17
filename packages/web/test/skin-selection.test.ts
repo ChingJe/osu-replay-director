@@ -66,7 +66,7 @@ describe('the Skin row of a selection of several kinds of clip', () => {
       false,
     )!;
     expect(withSound.ignoreBeatmapSkin!.clips).toEqual(pick('playfield').map((clip) => clip.id));
-    expect(withSound.ignoreBeatmapSkin!.value).toBe(false);
+    expect(withSound.ignoreBeatmapSkin!.value).toBe(true);
   });
 
   it('is not there for a selection a single section of the Inspector covers', () => {
@@ -321,7 +321,7 @@ describe("a selection with a skin element and a leaderboard on a skin's mod icon
   it('has no common value for the switch when the clips that have it differ', () => {
     const playfield = all.find((clip) => clip.kind === 'playfield')!;
     const fail = all.find((clip) => clip.kind === 'fail')!;
-    const timeline = withSkin(project.timeline, [fail.id], 'builtin:clean', true);
+    const timeline = withSkin(project.timeline, [fail.id], 'builtin:clean', false);
     const now = clipsOf(timeline);
     const skins = selectionSkinOf(
       [playfield, fail, board].map((clip) => now.find((c) => c.id === clip.id)!),

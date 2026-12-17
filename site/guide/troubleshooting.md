@@ -5,7 +5,9 @@
 **Settings → General → Log files** shows the folder where the app writes what went wrong: errors,
 warnings and files it could not read. Each video you export also leaves a few lines, one for each
 step (queued, started, loaded, the encoder set up, finished or failed), so that a report of an export
-that never finished shows how far it got. They hold no player names. The files stay on your computer.
+that never finished shows how far it got. Each start of the app leaves a few lines too (the window
+shown, the page loaded, the library ready, each with the milliseconds since the program began), so
+that a start that never showed a window shows where it stopped. They hold no player names. The files stay on your computer.
 Attach them when you report a problem.
 
 ## The app does not start

@@ -18,6 +18,7 @@ import { makePng, solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
+import { countOpenDialogs, pressHeld } from './press-hold.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProjectWhen } from './saved.ts';
@@ -256,6 +257,27 @@ describeWithFfmpeg('the player values of a clip', () => {
     await untilValue(
       async () => (await playerOf(first)) as { globalRank?: number | null },
       (player) => !('globalRank' in player),
+    );
+  });
+
+  it('open the dialog on the first click of Choose… right after a name was typed', async () => {
+    await selectClip(page, first);
+    await waitForInspector(page, [first]);
+    const asked = await countOpenDialogs(launched.app);
+    // The name is typed and the field is not left: pressing the button is what leaves it.
+    await page.fill(NAME, 'Typed Again');
+    await pressHeld(page, '[data-prop="player:avatar"] [data-asset-pick="avatar"]', () =>
+      untilValue(
+        () => playerOf(first),
+        (player) => (player as { name?: string } | undefined)?.name === 'Typed Again',
+      ).then(() => undefined),
+    );
+    await untilValue(asked, (count) => count === 1);
+    await page.fill(NAME, 'Typed Player');
+    await page.locator(NAME).blur();
+    await untilValue(
+      () => playerOf(first),
+      (player) => (player as { name?: string } | undefined)?.name === 'Typed Player',
     );
   });
 

@@ -192,6 +192,8 @@ export function reset(): void {
   decoding.closed = 0;
   decoding.problems = [];
   decoding.readFails = null;
+  decoding.readGate = null;
+  decoding.keyGate = null;
 }
 
 /** Lets everything the mix can do without being given a decoded file happen. */

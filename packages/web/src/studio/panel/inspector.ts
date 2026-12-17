@@ -26,6 +26,8 @@ import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { isScrubbing } from '../../ui/number-scrub.ts';
+import { holdWhilePressed } from '../../ui/press-hold.ts';
+import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
@@ -120,6 +122,8 @@ export class Inspector {
   private readonly config: InspectorConfig;
   /** What the panel was last drawn for. */
   private shown: readonly unknown[] | null = null;
+  /** Holds the drawing back while a button of the panel is pressed. */
+  private readonly press: PressHold;
 
   constructor(config: InspectorConfig) {
     this.config = config;
@@ -131,6 +135,7 @@ export class Inspector {
       this.body,
     ]);
     watchNarrow(this.element);
+    this.press = holdWhilePressed(this.body, () => this.update());
     // A row picked on the monitor or in the list: the panel shows its fields.
     config.rowSelection.subscribe(() => this.update());
   }
@@ -171,7 +176,7 @@ export class Inspector {
     this.shown = null;
     // Not held back by an open list: what made it draw again (a skin answered, files arrived)
     // is carried over by `keepingOpenMenu`.
-    if (!isScrubbing()) this.refresh();
+    if (!isScrubbing() && !this.press.held()) this.refresh();
   }
 
   /** The things the panel is drawn from: it is drawn again when one of them is another. */
@@ -212,8 +217,8 @@ export class Inspector {
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
   update(): void {
-    // A field being dragged is not drawn over: it would end the drag.
-    if (isScrubbing()) return;
+    // A field being dragged is not drawn over: it would end the drag. A press is held by `press`.
+    if (isScrubbing() || this.press.held()) return;
     // The panel is drawn again every few frames as the playhead moves, and the items of a list
     // that is open would be made anew each time: a press on one that a drawing falls in the middle
     // of is lost, because the item it began on is gone when the pointer is let go. Nothing of

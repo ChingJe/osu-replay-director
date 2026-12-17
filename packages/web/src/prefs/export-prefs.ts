@@ -48,17 +48,17 @@ export interface PlaybackPrefs {
   /**
    * Plays the skin's hit sound samples (or the default ones) instead of those in the beatmap's
    * folder, custom sample indexes and files included; the sample sets, volumes and additions
-   * stay the beatmap's, as in osu!. Off by default.
+   * stay the beatmap's, as in osu!. On by default.
    */
   readonly ignoreBeatmapHitsounds: boolean;
   /**
    * Uses the skin's combo and slider colours instead of the beatmap's `[Colours]`, as in
-   * osu!. Off by default.
+   * osu!. On by default.
    */
   readonly ignoreBeatmapColours: boolean;
   /**
    * Draws only the skin's images, leaving out the skin elements in the beatmap's folder, as
-   * osu!'s "ignore beatmap skin". Off by default (the beatmap's elements are drawn).
+   * osu!'s "ignore beatmap skin". On by default.
    */
   readonly ignoreBeatmapSkin: boolean;
   /**
@@ -69,7 +69,8 @@ export interface PlaybackPrefs {
   readonly skipIntro: boolean;
   /**
    * Shows the beatmap's own video behind the gameplay: new projects get it as a clip of their
-   * own, and the player draws it. Off by default; most beatmaps with a video are large old files.
+   * own, and the player draws it. On by default; a beatmap in the library has its video only when
+   * it was imported with it.
    */
   readonly beatmapVideo: boolean;
   /**
@@ -84,11 +85,11 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   cursorSize: 1,
   automaticCursorSize: false,
   audioOffsetMs: 0,
-  ignoreBeatmapHitsounds: false,
-  ignoreBeatmapColours: false,
-  ignoreBeatmapSkin: false,
+  ignoreBeatmapHitsounds: true,
+  ignoreBeatmapColours: true,
+  ignoreBeatmapSkin: true,
   skipIntro: true,
-  beatmapVideo: false,
+  beatmapVideo: true,
   beatmapStoryboard: true,
 });
 

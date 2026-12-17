@@ -203,10 +203,10 @@ describe('the Ignore beatmap skin switch of a gameplay clip', () => {
     state.select({ clips: [...group.clips] });
     const rows = skinRows(contextOf(state), [playfield]);
     const button = switchIn(rows, 'clip-ignoreBeatmapSkin');
-    expect(button.getAttribute('aria-checked')).toBe('false');
+    expect(button.getAttribute('aria-checked')).toBe('true');
     button.click();
     for (const id of [playfield.id, fail.id, element.id]) {
-      expect(skinOf(state, id)?.ignoreBeatmapSkin, id).toBe(true);
+      expect(skinOf(state, id)?.ignoreBeatmapSkin, id).toBe(false);
       expect(skinOf(state, id)?.skinId, id).toBe(
         clipSkinOf(before.find((clip) => clip.id === id)!)?.skinId,
       );
@@ -220,14 +220,14 @@ describe('the Ignore beatmap skin switch of a gameplay clip', () => {
     }
     expect(skinOf(state, sound.id)?.skinId).toBe(CLEAN);
     const [after] = playfieldClipsOf(state.timeline);
-    expect({ ...after!.look, ignoreBeatmapSkin: false }).toEqual(playfield.look);
+    expect({ ...after!.look, ignoreBeatmapSkin: true }).toEqual(playfield.look);
   });
 
   it('shows half ticked when the clips of the link differ', () => {
     const { state, playfield, element, group } = linked();
-    expect(state.edit({ op: 'setClipSkin', clips: [element.id], ignoreBeatmapSkin: true }).ok).toBe(
-      true,
-    );
+    expect(
+      state.edit({ op: 'setClipSkin', clips: [element.id], ignoreBeatmapSkin: false }).ok,
+    ).toBe(true);
     state.select({ clips: [...group.clips] });
     const rows = skinRows(contextOf(state), [playfield]);
     expect(switchIn(rows, 'clip-ignoreBeatmapSkin').getAttribute('aria-checked')).toBe('mixed');
@@ -239,9 +239,9 @@ describe('the Ignore beatmap skin switch of a gameplay clip', () => {
     state.select({ clips: [playfield.id] });
     const rows = skinRows(contextOf(state), [playfield]);
     switchIn(rows, 'clip-ignoreBeatmapSkin').click();
-    expect(skinOf(state, playfield.id)?.ignoreBeatmapSkin).toBe(true);
-    expect(skinOf(state, fail.id)?.ignoreBeatmapSkin).toBe(false);
-    expect(skinOf(state, element.id)?.ignoreBeatmapSkin).toBe(false);
+    expect(skinOf(state, playfield.id)?.ignoreBeatmapSkin).toBe(false);
+    expect(skinOf(state, fail.id)?.ignoreBeatmapSkin).toBe(true);
+    expect(skinOf(state, element.id)?.ignoreBeatmapSkin).toBe(true);
   });
 });
 
@@ -256,7 +256,9 @@ describe('the Skin rows of skin elements', () => {
   it('shows the Ignore beatmap skin switch half ticked when the elements differ', () => {
     const { state } = studio();
     const [a, b] = twoElements(state);
-    expect(state.edit({ op: 'setClipSkin', clips: [a.id], ignoreBeatmapSkin: true }).ok).toBe(true);
+    expect(state.edit({ op: 'setClipSkin', clips: [a.id], ignoreBeatmapSkin: false }).ok).toBe(
+      true,
+    );
     state.select({ clips: [a.id, b.id] });
     const rows = elementSkinRows(state, [a, b]);
     expect(switchIn(rows, 'clip-ignoreBeatmapSkin').getAttribute('aria-checked')).toBe('mixed');
@@ -269,10 +271,10 @@ describe('the Skin rows of skin elements', () => {
     state.select({ clips: [a.id, b.id] });
     const rows = elementSkinRows(state, [a, b]);
     const button = switchIn(rows, 'clip-ignoreBeatmapSkin');
-    expect(button.getAttribute('aria-checked')).toBe('false');
+    expect(button.getAttribute('aria-checked')).toBe('true');
     button.click();
-    expect(skinOf(state, a.id)?.ignoreBeatmapSkin).toBe(true);
-    expect(skinOf(state, b.id)?.ignoreBeatmapSkin).toBe(true);
+    expect(skinOf(state, a.id)?.ignoreBeatmapSkin).toBe(false);
+    expect(skinOf(state, b.id)?.ignoreBeatmapSkin).toBe(false);
   });
 });
 

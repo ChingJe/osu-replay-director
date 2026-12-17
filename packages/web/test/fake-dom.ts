@@ -242,15 +242,23 @@ export class FakeElement {
 }
 
 /** The listeners put on the document since `installFakeDom`, with the signal that ends each. */
-export const documentListeners: { type: string; signal: AbortSignal | undefined }[] = [];
+export const documentListeners: {
+  type: string;
+  signal: AbortSignal | undefined;
+  listener: (event: unknown) => void;
+}[] = [];
 
 /** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
   FakeElement.focused = null;
   documentListeners.length = 0;
   vi.stubGlobal('document', {
-    addEventListener: (type: string, _: unknown, options?: { signal?: AbortSignal }) => {
-      documentListeners.push({ type, signal: options?.signal });
+    addEventListener: (
+      type: string,
+      listener: (event: unknown) => void,
+      options?: { signal?: AbortSignal },
+    ) => {
+      documentListeners.push({ type, signal: options?.signal, listener });
     },
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),

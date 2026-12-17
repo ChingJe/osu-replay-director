@@ -43,6 +43,10 @@ export const decoding = {
   /** What the media decoder says keeps a file's sound from playing, and the error a window read fails with, if any. */
   problems: [] as string[],
   readFails: null as string | null,
+  /** What `ready` waits for before it reads (it rejects, or goes on, as the test settles it). */
+  readGate: null as Promise<void> | null,
+  /** What the working out of a mix's key waits for before it answers. */
+  keyGate: null as Promise<void> | null,
   SoundError: class extends Error {},
 };
 
@@ -53,6 +57,7 @@ export const bytes = { files: new Map<string, string>() };
 // (The hash and the digests are tested on their own, in `mix-key.test.ts`.)
 export const mixKeyModule = {
   mixSources: async (plan: { sounds: { sample: string }[] }, songUrl: string | null) => {
+    await decoding.keyGate;
     const sources = new Map<string, string>();
     if (songUrl !== null) sources.set('song', bytes.files.get(songUrl) ?? 'unreadable');
     for (const { sample } of plan.sounds)
@@ -108,6 +113,7 @@ export const mediaSourcesModule = {
         },
         trim?: boolean,
       ) => {
+        await decoding.readGate;
         if (decoding.readFails !== null) throw new decoding.SoundError(decoding.readFails);
         decoding.readyCalls.push({
           starts: needs.map((need) => need.plan.start),

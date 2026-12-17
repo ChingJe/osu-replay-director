@@ -28,7 +28,8 @@ import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
 import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
-import { quietFor } from './timing.ts';
+import { countOpenDialogs, pressHeld } from './press-hold.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -616,6 +617,33 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+  });
+  it('opens the dialog on the first click of the avatar’s Choose… right after a value was typed', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const asked = await countOpenDialogs(launched.app);
+    const typed = '[data-thumb-manual="player"]';
+    const reset = '[data-studio="thumb-player-reset-player"]';
+    const visibility = (): Promise<string> =>
+      page.locator(reset).evaluate((button) => getComputedStyle(button).visibility);
+    // Start from a field with nothing typed in it.
+    await page.fill(typed, '');
+    await page.locator(typed).blur();
+    await untilValue(visibility, (shown) => shown === 'hidden');
+    // The value is typed and the field is not left: pressing the button is what leaves it.
+    await page.fill(typed, 'Typed Again');
+    await pressHeld(page, '[data-prop="player:avatar"] [data-asset-pick="avatar"]', async () => {
+      await savedProjectWhen(page, (saved) =>
+        JSON.stringify(saved.project).includes('Typed Again'),
+      );
+      // The panel is not drawn again under the press (its Reset button would show now).
+      expect(await visibility()).toBe('hidden');
+    });
+    // It is, once the press is let go.
+    await untilValue(visibility, (shown) => shown === 'visible');
+    await untilValue(asked, (count) => count === 1);
+    await page.fill(typed, '');
+    await page.locator(typed).blur();
+    await savedProjectWhen(page, (saved) => !JSON.stringify(saved.project).includes('Typed Again'));
   });
   it('frames the avatar’s own picture on the canvas: the wheel zooms it and Shift+drag moves it', async () => {
     const folder = path.join(launched.tempDir, 'pictures');

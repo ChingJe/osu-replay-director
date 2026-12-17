@@ -195,6 +195,13 @@ beforeAll(async () => {
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="2"]');
+  // New projects ignore the beatmap's skin unless the player turned that off; these tests look at
+  // the beatmap's own elements, so they turn it off first.
+  await page.click('#settings-button');
+  await page.click('[data-category="playback"]');
+  await page.click('[data-setting="ignore-beatmap-skin"] [data-switch="ignoreBeatmapSkin"]');
+  await page.click('[data-settings="close"]');
+  await page.waitForSelector('.settings', { state: 'detached' });
   videos = path.join(launched.tempDir, 'out');
 });
 
@@ -227,7 +234,7 @@ describe("the notice of a beatmap's skin", () => {
 
     await clickIgnoreInSkinMenu();
     expect(await page.isVisible(MARKER)).toBe(false);
-    // The menu wrote the project's clips, not Settings: its row still has the default.
+    // The menu wrote the project's clips, not Settings: its row still has what the player set.
     await page.click('#player-settings-button');
     await page.click('[data-category="playback"]');
     expect(

@@ -20,6 +20,10 @@
 //                                if the baseline's last 60 are one picture (nothing drawn); the mix
 //                                plan's length may be shorter too
 //   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
+//   ORD_FRAME_PLAYBACK='{"ignoreBeatmapSkin":false}'
+//                                Playback settings (JSON object) stored in the app of every case
+//                                before its project is made: a change of a default can be told
+//                                from any other by drawing with the old values stored
 //   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades) must
 //                                be the same too; it is only told otherwise
 //
@@ -109,6 +113,11 @@ const STRICT_MIX_PLAN = process.env.ORD_FRAME_MIXPLAN === 'strict';
 const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
+/** Playback settings stored before each case's project is made (ORD_FRAME_PLAYBACK). */
+const PLAYBACK: Record<string, boolean> | null =
+  process.env.ORD_FRAME_PLAYBACK === undefined
+    ? null
+    : (JSON.parse(process.env.ORD_FRAME_PLAYBACK) as Record<string, boolean>);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
 /**
  * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each
@@ -368,11 +377,12 @@ async function changeResultsCardAccent(accent: string): Promise<void> {
 
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
 async function prepareStudio(c: FrameCase): Promise<void> {
-  if (c.introMusic || c.exportAccent) {
-    // The page reads its settings when it loads: the project is made with the song under the cards
-    // and the accent of the export settings.
+  if (c.introMusic || c.exportAccent || PLAYBACK !== null) {
+    // The page reads its settings when it loads: the project is made with the song under the cards,
+    // the accent of the export settings and the playback settings the run asks for.
     await invoke(page, 'settings.writePortable', {
       settings: {
+        ...(PLAYBACK === null ? {} : { playback: PLAYBACK }),
         export: {
           ...(c.exportAccent ? { accent: c.exportAccent } : {}),
           ...(c.introMusic ? { timeline: { intro: { music: c.introMusic } } } : {}),

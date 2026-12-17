@@ -297,17 +297,20 @@ describe('a new project', () => {
   const clipNames = (state: ReturnType<typeof newState>) =>
     state.timeline.video.flatMap((track) => track.clips.map(() => track.name));
 
-  it('has no video clip by default, and does not even look at the file', async () => {
-    expect(DEFAULT_PREFS.playback.beatmapVideo).toBe(false);
+  it('has no video clip when the setting is off, and does not even look at the file', async () => {
     const state = await run(false, { filename: 'video/clip.avi', offset: 0 });
     expect(calls).toEqual([]);
     expect(clipNames(state)).not.toContain('Beatmap video');
     expect(state.undoLabel).toBeNull();
   });
 
-  it('gets the video when the setting is on, imported without sound', async () => {
+  it('gets the video with the default settings, imported without sound', async () => {
+    expect(DEFAULT_PREFS.playback.beatmapVideo).toBe(true);
     inspection = { outcome: 'convert', conversion: { label: 'AVI → H.264 MP4' } };
-    const state = await run(true, { filename: 'video/clip.avi', offset: 0 });
+    const state = await run(DEFAULT_PREFS.playback.beatmapVideo, {
+      filename: 'video/clip.avi',
+      offset: 0,
+    });
     expect(clipNames(state)).toContain('Beatmap video');
     const channels = calls.map((entry) => entry.channel);
     expect(channels).toEqual(['media.inspectSetFile', 'media.import']);

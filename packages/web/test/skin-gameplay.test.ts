@@ -98,8 +98,8 @@ describe('the edits of the section', () => {
       cursorSize: 1.5,
       automaticCursorSize: true,
       hideHit300: false,
-      ignoreBeatmapSkin: true,
-      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: false,
+      ignoreBeatmapColours: false,
     });
     expect(JSON.stringify(untouched.look)).toBe(before);
     const labels: string[] = [];
