@@ -1,6 +1,7 @@
 /** The health of a scale set: a tick scale each side of the middle with the health as a band along it. */
 
 import type { StyleNode } from '../../types.ts';
+import { tickRow } from '../tick-scale.ts';
 import type { HealthScale } from './token-types.ts';
 
 /** One scale: the track, the band with its dark edge, the ticks. `side` is the side of the box it is on. */
@@ -13,7 +14,6 @@ function scale(shape: HealthScale, track: string, side: 'left' | 'right'): Style
   // The ticks are 1 px wide and the first and the last stand inside the scale's ends.
   const tick = `index * (var(--frameWidth) - 1) / ${shape.ticks}`;
   const middle = `(${tick} + 0.5)`;
-  const long = `mod(index, ${shape.every}) == 0`;
   return [
     {
       type: 'rect',
@@ -43,21 +43,17 @@ function scale(shape: HealthScale, track: string, side: 'left' | 'right'): Style
       height: shape.band.height,
       fill: 'var(--colour)',
     },
-    {
-      type: 'repeat',
+    tickRow({
       id: `ticks-${side}`,
+      itemId: `tick-${side}`,
       count: shape.ticks + 1,
-      max: shape.ticks + 1,
-      item: {
-        type: 'rect',
-        id: `tick-${side}`,
-        x: at(tick),
-        y: `${shape.tickBase} - (${long} ? ${shape.major} : ${shape.minor})`,
-        width: 1,
-        height: `${long} ? ${shape.major} : ${shape.minor}`,
-        fill: `(${middle} >= ${from} - 0.5 and ${middle} <= ${from} + ${length} + 0.5) ? var(--colour) : ${shape.restInk}`,
-      },
-    },
+      every: shape.every,
+      long: shape.major,
+      short: shape.minor,
+      x: at(tick),
+      y: (_, height) => `${shape.tickBase} - (${height})`,
+      fill: `(${middle} >= ${from} - 0.5 and ${middle} <= ${from} + ${length} + 0.5) ? var(--colour) : ${shape.restInk}`,
+    }),
   ];
 }
 

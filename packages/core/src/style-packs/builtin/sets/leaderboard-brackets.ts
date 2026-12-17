@@ -7,7 +7,6 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { NAME_TEXT, nameFit } from '../leaderboard-shared.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
-import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
   TOTAL_SCORE,
@@ -18,7 +17,7 @@ import {
   setBoardRoot,
 } from './leaderboard-board.ts';
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES } from './geometry.ts';
+import { SET_BOXES, boxAndPlace } from './geometry.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBracket } from './leaderboard-tokens.ts';

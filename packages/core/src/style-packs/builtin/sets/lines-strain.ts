@@ -5,6 +5,7 @@
 
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
+import { tickRow } from '../tick-scale.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { setLabel } from './tokens.ts';
@@ -138,21 +139,17 @@ export function linesGraph(
             height: 1,
             fill: shape.grid,
           })),
-          {
-            type: 'repeat',
+          tickRow({
             id: 'scale',
+            itemId: 'scale-tick',
             count: scaleTicks,
-            max: scaleTicks,
-            item: {
-              type: 'rect',
-              id: 'scale-tick',
-              x: `index * var(--graphWidth) / ${scaleTicks - 1} - 0.5`,
-              y: 'var(--graphHeight) + 2',
-              width: 1,
-              height: `mod(index, ${scaleEvery}) == 0 ? 6 : 3`,
-              fill: 'theme.muted',
-            },
-          },
+            every: scaleEvery,
+            long: 6,
+            short: 3,
+            x: `index * var(--graphWidth) / ${scaleTicks - 1} - 0.5`,
+            y: 'var(--graphHeight) + 2',
+            fill: 'theme.muted',
+          }),
           {
             type: 'group',
             id: 'unplayed',

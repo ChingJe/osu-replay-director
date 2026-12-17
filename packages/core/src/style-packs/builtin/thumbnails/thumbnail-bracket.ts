@@ -7,6 +7,7 @@
 
 import type { BracketLine, BracketTag } from '../bracket-draw.ts';
 import { brackets } from '../bracket-draw.ts';
+import { tickRow } from '../tick-scale.ts';
 import type { StyleNode } from '../../types.ts';
 
 /** A frame round a box that stands `reach` px outside the box it frames. */
@@ -51,26 +52,18 @@ export interface ThumbnailBracket {
 /** The ticks along the line across, which starts at `x` and stands at `y`. */
 export function ruleTicks(tokens: ThumbnailBracket, rule: { x: number; y: number }): StyleNode {
   const { ticks } = tokens;
-  const long = `mod(index, ${ticks.every}) == 0`;
-  return {
-    type: 'repeat',
+  return tickRow({
     id: 'rule-ticks',
+    itemId: 'rule-tick',
     count: ticks.count,
-    max: ticks.count,
-    x: rule.x,
-    y: rule.y - ticks.above,
-    width: 0,
-    height: 0,
-    item: {
-      type: 'rect',
-      id: 'rule-tick',
-      x: `index * ${ticks.pitch}`,
-      y: `${long} ? -${ticks.rise} : 0`,
-      width: 1,
-      height: `${long} ? ${ticks.long} : ${ticks.short}`,
-      fill: ticks.colour,
-    },
-  };
+    every: ticks.every,
+    long: ticks.long,
+    short: ticks.short,
+    at: { x: rule.x, y: rule.y - ticks.above },
+    x: `index * ${ticks.pitch}`,
+    y: (isLong) => `${isLong} ? -${ticks.rise} : 0`,
+    fill: ticks.colour,
+  });
 }
 
 /** The brackets round the player's picture, `size` px square. */
