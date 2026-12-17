@@ -220,9 +220,7 @@ function formatVersionDescription() {
 
 /** The JSON Schema file's text with the description of `formatVersion` the tables give (the rest as it is written). */
 function schemaFileText() {
-  const description = new RegExp(
-    '("formatVersion": \\{\\n\\s+"description": )"(?:[^"\\\\]|\\\\.)*"',
-  );
+  const description = /("formatVersion": \{\n\s+"description": )"(?:[^"\\]|\\.)*"/;
   const raw = readFileSync(SCHEMA_FILE, 'utf8');
   if (!description.test(raw))
     throw new Error('The description of formatVersion is not in the schema file');
