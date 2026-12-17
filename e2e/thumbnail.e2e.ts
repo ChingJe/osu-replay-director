@@ -622,13 +622,24 @@ describe('the thumbnail workspace', () => {
     await page.click('.thumb-insp [data-tab="data"]');
     const asked = await countOpenDialogs(launched.app);
     const typed = '[data-thumb-manual="player"]';
+    const reset = '[data-studio="thumb-player-reset-player"]';
+    const visibility = (): Promise<string> =>
+      page.locator(reset).evaluate((button) => getComputedStyle(button).visibility);
+    // Start from a field with nothing typed in it.
+    await page.fill(typed, '');
+    await page.locator(typed).blur();
+    await untilValue(visibility, (shown) => shown === 'hidden');
     // The value is typed and the field is not left: pressing the button is what leaves it.
     await page.fill(typed, 'Typed Again');
     await pressHeld(page, '[data-prop="player:avatar"] [data-asset-pick="avatar"]', async () => {
       await savedProjectWhen(page, (saved) =>
         JSON.stringify(saved.project).includes('Typed Again'),
       );
+      // The panel is not drawn again under the press (its Reset button would show now).
+      expect(await visibility()).toBe('hidden');
     });
+    // It is, once the press is let go.
+    await untilValue(visibility, (shown) => shown === 'visible');
     await untilValue(asked, (count) => count === 1);
     await page.fill(typed, '');
     await page.locator(typed).blur();

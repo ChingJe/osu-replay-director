@@ -124,9 +124,9 @@ export class ThumbnailWorkspace {
   private snap = true;
   private readonly scenes = new SceneCache();
   private size: (typeof THUMBNAIL_SIZES)[number] = THUMBNAIL_SIZES[0];
-  /** The panel was not drawn again while one of its fields was being typed in, or a button of it pressed. */
+  /** The panel was not drawn again while one of its fields was being typed in or a button of it pressed. */
   private panelStale = false;
-  /** Tells that a press began inside the panel: it is drawn again once the press ends. */
+  /** Holds the drawing back while a button of the panel is pressed. */
   private readonly press: PressHold;
 
   constructor(config: ThumbnailWorkspaceConfig) {

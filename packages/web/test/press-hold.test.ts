@@ -36,10 +36,11 @@ describe('holding a panel while the pointer button is down inside it', () => {
     root.dispatchEvent(pointer('pointerdown', 1));
     expect(press.held()).toBe(true);
     doc.dispatchEvent(pointer('pointerup'));
-    // The click of this press comes next: nothing is drawn before it.
-    expect(press.held()).toBe(false);
+    // The click of this press comes next, in a task of its own: nothing is drawn before it.
+    expect(press.held()).toBe(true);
     expect(released).not.toHaveBeenCalled();
     vi.runAllTimers();
+    expect(press.held()).toBe(false);
     expect(released).toHaveBeenCalledTimes(1);
   });
 
@@ -63,8 +64,8 @@ describe('holding a panel while the pointer button is down inside it', () => {
       doc.dispatchEvent(pointer('pointermove', 1));
       expect(press.held()).toBe(true);
       end();
-      expect(press.held()).toBe(false);
       vi.runAllTimers();
+      expect(press.held()).toBe(false);
       expect(released).toHaveBeenCalledTimes(1);
     }
   });
@@ -79,6 +80,22 @@ describe('holding a panel while the pointer button is down inside it', () => {
     expect(released).not.toHaveBeenCalled();
     doc.dispatchEvent(pointer('pointerup'));
     vi.runAllTimers();
+    expect(press.held()).toBe(false);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps holding after the release until the timer ran, so a click that comes later is not drawn over', () => {
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    vi.advanceTimersByTime(0);
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(press.held()).toBe(false);
+    // Before the timer: still held, however many events come.
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    doc.dispatchEvent(pointer('pointermove', 0));
+    expect(press.held()).toBe(true);
     expect(released).toHaveBeenCalledTimes(1);
   });
 });

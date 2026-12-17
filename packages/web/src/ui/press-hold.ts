@@ -1,37 +1,38 @@
-/**
- * Holding a panel's redraw while the pointer button is down inside it. A press that blurs a text
- * field commits the field, and the commit redraws the panel before the button is let go: the
- * element the press began on is gone, the release lands on its successor and the browser sends no
- * click, so the first press on a button right after typing does nothing.
- */
-
 /** What a panel asks of a hold. */
 export interface PressHold {
-  /** Whether a press that began inside the panel is going on. */
+  /** Whether the panel is to be left as it is: a press that began inside it is going on or was only just let go. */
   held(): boolean;
 }
 
 /**
- * Tells whether a press that began inside `root` is going on, until the pointer is let go (or the
- * press is cancelled, or the window loses focus). `released` is called then, after the click of
- * the press was delivered, for the panel to draw what it held back.
+ * Holds a panel's redraw while a pointer press that began inside `root` goes on. A press that
+ * blurs a text field commits the field, and the commit redraws the panel before the button is let
+ * go: the element the press began on is gone, the release lands on its successor and the browser
+ * sends no click, so the first press on a button right after typing does nothing.
+ *
+ * The hold ends when the pointer is let go, the press is cancelled or the window loses focus, but
+ * only one task later: the click of the press (a touch tap's may come after the release) is
+ * delivered first. `released` is called then, for the panel to draw what it held back.
  */
 export function holdWhilePressed(root: HTMLElement, released: () => void): PressHold {
-  let pressed = false;
+  let down = false;
+  let held = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   root.addEventListener(
     'pointerdown',
     () => {
-      if (pressed) return;
-      pressed = true;
+      if (down) return;
+      down = true;
+      held = true;
+      clearTimeout(timer);
       const watch = new AbortController();
       const end = (): void => {
-        if (!pressed) return;
-        pressed = false;
+        if (!down) return;
+        down = false;
         watch.abort();
-        // The click follows the release in the same task; a redraw from the release itself would
-        // replace its target first.
-        setTimeout(() => {
-          if (!pressed) released();
+        timer = setTimeout(() => {
+          held = false;
+          released();
         }, 0);
       };
       const options = { capture: true, signal: watch.signal };
@@ -47,5 +48,5 @@ export function holdWhilePressed(root: HTMLElement, released: () => void): Press
     },
     true,
   );
-  return { held: () => pressed };
+  return { held: () => held };
 }

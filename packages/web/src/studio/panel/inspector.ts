@@ -122,7 +122,7 @@ export class Inspector {
   private readonly config: InspectorConfig;
   /** What the panel was last drawn for. */
   private shown: readonly unknown[] | null = null;
-  /** Tells that a press began inside the panel: it is not drawn again until the press ends. */
+  /** Holds the drawing back while a button of the panel is pressed. */
   private readonly press: PressHold;
 
   constructor(config: InspectorConfig) {
@@ -217,8 +217,7 @@ export class Inspector {
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
   update(): void {
-    // A field being dragged is not drawn over: it would end the drag. Nor is a button being pressed
-    // (see `holdWhilePressed`); the release draws what was missed.
+    // A field being dragged is not drawn over: it would end the drag. A press is held by `press`.
     if (isScrubbing() || this.press.held()) return;
     // The panel is drawn again every few frames as the playhead moves, and the items of a list
     // that is open would be made anew each time: a press on one that a drawing falls in the middle
