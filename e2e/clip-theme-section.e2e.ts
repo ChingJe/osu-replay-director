@@ -769,6 +769,14 @@ describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) 
     expect(after.find((clip) => clip.id === first!.id)!.options).toMatchObject({ panel: false });
     expect(after.find((clip) => clip.id === second!.id)).toEqual(before);
     expect(after.find((clip) => clip.id === second!.id)!.options).toMatchObject({ panel: true });
+    // A theme colour set on the first leaves the second as it is.
+    const secondBefore = after.find((clip) => clip.id === second!.id);
+    const themesBefore = await savedThemes(page);
+    await applyToStudio({ op: 'setThemeItem', clips: [first!.id], item: 'text', value: YELLOW });
+    const themes = await savedThemes(page);
+    expect(themes[first!.id]!.colours.text).toBe(YELLOW);
+    expect(themes[second!.id]).toEqual(themesBefore[second!.id]);
+    expect((await hitErrors()).find((clip) => clip.id === second!.id)).toEqual(secondBefore);
   });
 });
 
