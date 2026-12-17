@@ -138,7 +138,7 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 <Shot name="export-thumbnail" caption="The thumbnail workspace" />
 
 1. Pick a look under **Style**. A style is a [style pack](/guide/style-packs) of a thumbnail: it
-   draws the picture under everything else. Arc, Block, Hairline, Arcade and Riso, the five looks of the
+   draws the picture under everything else. Arc, Block, Hairline, Arcade, Riso and Visor, the six looks of the
    [layout presets](/guide/layout-presets) of the same names, come with the application; the **+** next to **Style** imports
    another one. The style is the bottom row of
    the layers, locked: it can be hidden but not moved. Select it (or click the canvas where no
