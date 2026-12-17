@@ -53,14 +53,14 @@ const labels = (options: readonly { label: string }[]): string[] =>
   options.map((option) => option.label);
 
 describe('the list of the layout preset new projects start from', () => {
-  it('has Default, the nine built-in layout presets and the user’s that have tracks', () => {
+  it('has Default, the ten built-in layout presets and the user’s that have tracks', () => {
     const { options } = startChoiceOf(null, [MINE, THUMBNAIL, PLAIN]);
-    expect(BUILTIN_LAYOUT_PRESETS).toHaveLength(9);
+    expect(BUILTIN_LAYOUT_PRESETS).toHaveLength(10);
     expect(options[0]).toEqual({ value: 'default', label: 'Default' });
-    expect(options.slice(1, 10).map((option) => option.value)).toEqual(
+    expect(options.slice(1, 11).map((option) => option.value)).toEqual(
       BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id),
     );
-    expect(options.slice(10)).toEqual([
+    expect(options.slice(11)).toEqual([
       { value: 'layoutPreset:7', label: 'Mine' },
       { value: 'layoutPreset:8', label: 'Plain' },
     ]);

@@ -138,7 +138,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['block', 'visor'], {
+  ...allow('builtin:thumbnail', ['block', 'visor', 'facet'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],

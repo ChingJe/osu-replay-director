@@ -707,7 +707,7 @@ describe('choosing a style of a built-in look', () => {
   });
 });
 
-describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) => {
+describe.each(['riso', 'visor', 'facet'] as const)('two elements in the %s look', (look) => {
   const hitErrors = async (): Promise<{ id: string; options: unknown }[]> =>
     (await savedTimeline(page)).video
       .flatMap((track) => track.clips)
@@ -782,7 +782,7 @@ describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) 
   });
 });
 
-describe.each(['riso', 'visor'] as const)('two cards in the %s look', (look) => {
+describe.each(['riso', 'visor', 'facet'] as const)('two cards in the %s look', (look) => {
   const cards = ['player-card', 'beatmap-card'];
   const found: Record<string, string> = {};
 
