@@ -9,7 +9,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #5324c31a81 closed fill #a47dff
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #a47dff
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff
@@ -27,7 +27,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #5324c31a81 closed fill #a47dff
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #a47dff
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff
@@ -45,7 +45,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #7c95068d4f closed fill #4a3d6a opacity 0.73
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #4a3d6a opacity 0.73
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff
@@ -63,7 +63,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #5324c31a81 closed fill #a47dff
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #a47dff
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff
@@ -81,7 +81,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #5324c31a81 closed fill #a47dff
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #a47dff
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff
@@ -99,7 +99,7 @@ group#fit 0,0 0x0
     text#label-1 272,34 0x0 "K1" body 13 w600 right/middle #a49dbb
   group#row-2 0,56 280x48
     group#blocks-2 0,0 0x0
-      polygon 0,10 0x0 3 points 0,0..0,28 #5324c31a81 closed fill #a47dff
+      polygon 0,14 0x0 3 points 0,0..0,20 #bd0c39b81a closed fill #a47dff
     polygon#speed-block-2 136,0 0x0 6 points 0.75,9.75..0.75,47.25 #7244cdb4f4 closed fill #15111f stroke 1.5 #5a48a0
     text#speed-2 200,24 0x0 "90 BPM" numbers 16 w600 right/middle #f3efff
     rect#bar-2 208,3 6x42 fill #a47dff

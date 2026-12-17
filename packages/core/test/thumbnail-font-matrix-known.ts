@@ -88,7 +88,6 @@ export const OWN_KNOWN: readonly string[] = [
   'block | extreme | squashed | title | ',
   'block | ordinary | squashed | title | ',
   'facet | extreme | squashed | title | ',
-  'facet | ordinary | squashed | title | ',
   'hairline | extreme | squashed | title | ',
   'riso | extreme | same-row | grade-ink | grade',
   'riso | extreme | squashed | title | ',

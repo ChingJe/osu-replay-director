@@ -2,84 +2,92 @@
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -87,84 +95,92 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -172,84 +188,92 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -257,84 +281,92 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -342,84 +374,92 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -430,84 +470,92 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #4a3d6a
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #3a3150
       polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #3a3150
-      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #4a3d6a
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #3a3150
       polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #3a3150
-      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #4a3d6a
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #3a3150
       polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
-      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #4a3d6a
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #3a3150
       polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #3a3150
-      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #4a3d6a
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #3a3150
       polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #3a3150
-      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #4a3d6a
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #3a3150
       polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #3a3150
-      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #4a3d6a
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #3a3150
       polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #3a3150
-      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #4a3d6a
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30@0.4
-      rect 18,86 6x22 fill #ff3b30@0.4
-      rect 26,69 6x30 fill #ff3b30@0.4
-      rect 34,62 6x32 fill #ff3b30@0.4
-      rect 42,51 6x35 fill #ff3b30@0.4
-      rect 49,46 6x34 fill #ff3b30@0.4
-      rect 57,46 6x31 fill #ff3b30@0.4
-      rect 65,48 6x29 fill #ff3b30@0.4
-      rect 73,56 6x25 fill #ff3b30@0.4
-      rect 81,70 6x21 fill #ff3b30@0.4
-      rect 89,79 6x20 fill #ff3b30@0.4
-      rect 97,98 6x16 fill #ff3b30@0.4
-      rect 105,95 6x19 fill #ff3b30@0.4
-      rect 113,76 6x27 fill #ff3b30@0.4
-      rect 120,61 6x33 fill #ff3b30@0.4
-      rect 128,55 6x34 fill #ff3b30@0.4
-      rect 136,47 6x35 fill #ff3b30@0.4
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #4a3d6a
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #4a3d6a
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #4a3d6a
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #4a3d6a
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #4a3d6a
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #4a3d6a
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #4a3d6a
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #4a3d6a
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #4a3d6a
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #4a3d6a
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #4a3d6a
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 9,30 2x128 fill #d9cbff
     polygon#playhead-diamond 10,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
@@ -515,216 +563,184 @@ group#fit 0,0 0x0
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
-      polygon 144,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
-      polygon 152,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 160,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
-      polygon 168,87 0x0 5 points 0,67..6,67 #6949689b2c closed fill #a47dff
-      polygon 176,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #d9cbff
-      polygon 184,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
-      polygon 191,113 0x0 5 points 0,41..6,41 #7f5dde789f closed fill #d9cbff
-      polygon 199,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
-      polygon 207,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
-      polygon 215,88 0x0 5 points 0,66..6,66 #b0bc6bb771 closed fill #a47dff
-      polygon 223,85 0x0 5 points 0,69..6,69 #fab48941c4 closed fill #d9cbff
-      polygon 231,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #a47dff
-      polygon 239,78 0x0 5 points 0,76..6,76 #568ea1b456 closed fill #d9cbff
-      polygon 247,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #a47dff
-      polygon 255,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #d9cbff
-      polygon 262,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 270,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 278,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
-      polygon 286,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30
-      rect 152,48 6x29 fill #ff3b30
-      rect 160,52 6x27 fill #ff3b30
-      rect 168,64 6x23 fill #ff3b30
-      rect 176,80 6x19 fill #ff3b30
-      rect 184,89 6x18 fill #ff3b30
-      rect 191,93 6x20 fill #ff3b30
-      rect 199,84 6x24 fill #ff3b30
-      rect 207,67 6x31 fill #ff3b30
-      rect 215,54 6x34 fill #ff3b30
-      rect 223,50 6x35 fill #ff3b30
-      rect 231,46 6x34 fill #ff3b30
-      rect 239,47 6x31 fill #ff3b30
-      rect 247,53 6x26 fill #ff3b30
-      rect 255,58 6x24 fill #ff3b30
-      rect 262,73 6x21 fill #ff3b30
-      rect 270,91 6x17 fill #ff3b30
-      rect 278,101 6x16 fill #ff3b30
-      rect 286,82 6x24 fill #ff3b30
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
+      polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #d9cbff
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #d9cbff
+      polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
+      polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #d9cbff
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #d9cbff
+      polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #d9cbff
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #d9cbff
+      polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #d9cbff
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #d9cbff
+      polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #d9cbff
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #d9cbff
+      polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #d9cbff
+      polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #d9cbff
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #a47dff
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #a47dff
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #a47dff
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #a47dff
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #a47dff
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #a47dff
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #a47dff
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #a47dff
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #a47dff
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #a47dff
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #a47dff
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #a47dff
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #a47dff
     rect#playhead 293,30 2x128 fill #d9cbff
     polygon#playhead-diamond 294,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
-
-## reading-off
-group#fit 0,0 0x0
-  group#known 0,0 304x162
-    group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED" body 12 w500 right/middle #a49dbb
-    polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
-    polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
-    group#bars 0,0 0x0
-      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #a47dff
-      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
-      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #a47dff
-      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
-      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #a47dff
-      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
-      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #a47dff
-      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
-      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #a47dff
-      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
-      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #a47dff
-      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
-      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #a47dff
-      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
-      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #a47dff
-      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
-      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #a47dff
-      polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
-      polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
-      polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
-      polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
-      polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
-      polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
-      polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
-      polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
-      polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
-      polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    rect#playhead 139.64,30 2x128 fill #d9cbff
-    polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff
 
 ## reading-tiny
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#title 0,0 0x0
-      text#title-name 14,13 0x0 "STRAIN" body 13 w600 left/middle #f3efff
-      text#title-skills 290,13.5 0x0 "AIM + SPEED + READING" body 12 w500 right/middle #a49dbb
+      text#title-name 14,13 0x0 "DIFFICULTY" body 13 w600 left/middle #f3efff
+      group#legend 104,0 186x26
+        group#aim-key 31.2,8 32.8x11
+          group#aim-slot 0,-8 8x26
+            polygon#aim-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #a47dff
+          text#aim-name 13,5.5 0x0 "AIM" body 11 w500 left/middle #a49dbb
+        group#rest-key 74,8 112x11
+          group#rest-slot 0,-8 8x26
+            polygon#rest-swatch 0,13 0x0 4 points 4,-4..0,0 #031963bc5b closed fill #d9cbff
+          text#rest-name 13,5.5 0x0 "SPEED + READING" body 11 w500 left/middle #a49dbb
     polygon#chart 0,26 0x0 6 points 0.75,12.75..0.75,135.25 #99368d7103 closed fill #15111f stroke 1.5 #5a48a0
     polygon#chart-edge 0,26 0x0 3 points 0,0..0,8 #949e0c7db6 closed fill #a47dff
     group#bars 0,0 0x0
-      polygon 10,120 0x0 5 points 0,34..6,34 #5a3ffa1dc2 closed fill #a47dff
-      polygon 18,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #d9cbff
-      polygon 26,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 34,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #d9cbff
-      polygon 42,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #a47dff
-      polygon 49,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #d9cbff
-      polygon 57,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #a47dff
-      polygon 65,77 0x0 5 points 0,77..6,77 #ae1f6bfc18 closed fill #d9cbff
-      polygon 73,81 0x0 5 points 0,73..6,73 #92044856d2 closed fill #a47dff
-      polygon 81,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #d9cbff
-      polygon 89,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
-      polygon 97,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #d9cbff
-      polygon 105,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
-      polygon 113,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #d9cbff
-      polygon 120,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #a47dff
-      polygon 128,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #d9cbff
-      polygon 136,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #a47dff
+      polygon 10,106 0x0 5 points 0,48..6,48 #333d19f510 closed fill #d9cbff
+      polygon 18,86 0x0 5 points 0,68..6,68 #93ebd27c57 closed fill #d9cbff
+      polygon 26,69 0x0 5 points 0,85..6,85 #776293f1fc closed fill #d9cbff
+      polygon 34,62 0x0 5 points 0,92..6,92 #b183c6e501 closed fill #d9cbff
+      polygon 42,51 0x0 5 points 0,103..6,103 #fcf6938079 closed fill #d9cbff
+      polygon 49,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 57,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #d9cbff
+      polygon 65,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #d9cbff
+      polygon 73,56 0x0 5 points 0,98..6,98 #12a939bcb5 closed fill #d9cbff
+      polygon 81,70 0x0 5 points 0,84..6,84 #aec7127e4d closed fill #d9cbff
+      polygon 89,79 0x0 5 points 0,75..6,75 #e620ab9082 closed fill #d9cbff
+      polygon 97,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #d9cbff
+      polygon 105,95 0x0 5 points 0,59..6,59 #9820b531e5 closed fill #d9cbff
+      polygon 113,76 0x0 5 points 0,78..6,78 #b69c85fa2b closed fill #d9cbff
+      polygon 120,61 0x0 5 points 0,93..6,93 #02cac73fe4 closed fill #d9cbff
+      polygon 128,55 0x0 5 points 0,99..6,99 #d144f781d2 closed fill #d9cbff
+      polygon 136,47 0x0 5 points 0,107..6,107 #165047690c closed fill #d9cbff
       polygon 144,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
-      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #4a3d6a
+      polygon 152,48 0x0 5 points 0,106..6,106 #fcb8210165 closed fill #3a3150
       polygon 160,52 0x0 5 points 0,102..6,102 #d658417f06 closed fill #3a3150
-      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #4a3d6a
+      polygon 168,64 0x0 5 points 0,90..6,90 #7c960b5e95 closed fill #3a3150
       polygon 176,80 0x0 5 points 0,74..6,74 #ae3ccc09cb closed fill #3a3150
-      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #4a3d6a
+      polygon 184,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #3a3150
       polygon 191,93 0x0 5 points 0,61..6,61 #2363c45e69 closed fill #3a3150
-      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #4a3d6a
+      polygon 199,84 0x0 5 points 0,70..6,70 #899a173564 closed fill #3a3150
       polygon 207,67 0x0 5 points 0,87..6,87 #7b7d5c62c0 closed fill #3a3150
-      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #4a3d6a
+      polygon 215,54 0x0 5 points 0,100..6,100 #886588af0f closed fill #3a3150
       polygon 223,50 0x0 5 points 0,104..6,104 #c4ad86e193 closed fill #3a3150
-      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #4a3d6a
+      polygon 231,46 0x0 5 points 0,108..6,108 #5a4dc97987 closed fill #3a3150
       polygon 239,47 0x0 5 points 0,107..6,107 #165047690c closed fill #3a3150
-      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #4a3d6a
+      polygon 247,53 0x0 5 points 0,101..6,101 #b8364a4f44 closed fill #3a3150
       polygon 255,58 0x0 5 points 0,96..6,96 #d22beacd82 closed fill #3a3150
-      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #4a3d6a
+      polygon 262,73 0x0 5 points 0,81..6,81 #125fbb6a0a closed fill #3a3150
       polygon 270,91 0x0 5 points 0,63..6,63 #64a4539466 closed fill #3a3150
-      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #4a3d6a
+      polygon 278,101 0x0 5 points 0,53..6,53 #d94755addf closed fill #3a3150
       polygon 286,82 0x0 5 points 0,72..6,72 #e7f8a241f0 closed fill #3a3150
-    group#reading-bars 0,0 0x0
-      rect 10,106 6x14 fill #ff3b30
-      rect 18,86 6x22 fill #ff3b30
-      rect 26,69 6x30 fill #ff3b30
-      rect 34,62 6x32 fill #ff3b30
-      rect 42,51 6x35 fill #ff3b30
-      rect 49,46 6x34 fill #ff3b30
-      rect 57,46 6x31 fill #ff3b30
-      rect 65,48 6x29 fill #ff3b30
-      rect 73,56 6x25 fill #ff3b30
-      rect 81,70 6x21 fill #ff3b30
-      rect 89,79 6x20 fill #ff3b30
-      rect 97,98 6x16 fill #ff3b30
-      rect 105,95 6x19 fill #ff3b30
-      rect 113,76 6x27 fill #ff3b30
-      rect 120,61 6x33 fill #ff3b30
-      rect 128,55 6x34 fill #ff3b30
-      rect 136,47 6x35 fill #ff3b30
-      rect 144,46 6x33 fill #ff3b30@0.4
-      rect 152,48 6x29 fill #ff3b30@0.4
-      rect 160,52 6x27 fill #ff3b30@0.4
-      rect 168,64 6x23 fill #ff3b30@0.4
-      rect 176,80 6x19 fill #ff3b30@0.4
-      rect 184,89 6x18 fill #ff3b30@0.4
-      rect 191,93 6x20 fill #ff3b30@0.4
-      rect 199,84 6x24 fill #ff3b30@0.4
-      rect 207,67 6x31 fill #ff3b30@0.4
-      rect 215,54 6x34 fill #ff3b30@0.4
-      rect 223,50 6x35 fill #ff3b30@0.4
-      rect 231,46 6x34 fill #ff3b30@0.4
-      rect 239,47 6x31 fill #ff3b30@0.4
-      rect 247,53 6x26 fill #ff3b30@0.4
-      rect 255,58 6x24 fill #ff3b30@0.4
-      rect 262,73 6x21 fill #ff3b30@0.4
-      rect 270,91 6x17 fill #ff3b30@0.4
-      rect 278,101 6x16 fill #ff3b30@0.4
-      rect 286,82 6x24 fill #ff3b30@0.4
+    group#aim-bars 0,0 0x0
+      polygon 10,137 0x0 5 points 0,17..6,17 #917e8f07b8 closed fill #a47dff
+      polygon 18,126 0x0 5 points 0,28..6,28 #46e4e030d7 closed fill #a47dff
+      polygon 26,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #a47dff
+      polygon 34,108 0x0 5 points 0,46..6,46 #19c652fbea closed fill #a47dff
+      polygon 42,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #a47dff
+      polygon 49,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #a47dff
+      polygon 57,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 65,89 0x0 5 points 0,65..6,65 #2747596fbc closed fill #a47dff
+      polygon 73,96 0x0 5 points 0,58..6,58 #b0fb5bfb86 closed fill #a47dff
+      polygon 81,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #a47dff
+      polygon 89,117 0x0 5 points 0,37..6,37 #3cd92dd78f closed fill #a47dff
+      polygon 97,132 0x0 5 points 0,22..6,22 #b9d0b32cf4 closed fill #a47dff
+      polygon 105,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 113,138 0x0 5 points 0,16..6,16 #7a1fa86d24 closed fill #a47dff
+      polygon 120,142 0x0 5 points 0,12..6,12 #3cfc3478ca closed fill #a47dff
+      polygon 128,139 0x0 5 points 0,15..6,15 #5fe2744637 closed fill #a47dff
+      polygon 136,128 0x0 5 points 0,26..6,26 #c087fe2a9c closed fill #a47dff
+      polygon 144,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 152,107 0x0 5 points 0,47..6,47 #f01d354bec closed fill #4a3d6a
+      polygon 160,99 0x0 5 points 0,55..6,55 #6f8deda1be closed fill #4a3d6a
+      polygon 168,98 0x0 5 points 0,56..6,56 #478bad4843 closed fill #4a3d6a
+      polygon 176,105 0x0 5 points 0,49..6,49 #8f6313f3ca closed fill #4a3d6a
+      polygon 184,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 191,114 0x0 5 points 0,40..6,40 #25697fe97f closed fill #4a3d6a
+      polygon 199,110 0x0 5 points 0,44..6,44 #b91757b0ba closed fill #4a3d6a
+      polygon 207,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 215,92 0x0 5 points 0,62..6,62 #5da2910465 closed fill #4a3d6a
+      polygon 223,94 0x0 5 points 0,60..6,60 #c31f9027f5 closed fill #4a3d6a
+      polygon 231,97 0x0 5 points 0,57..6,57 #08ba83c59a closed fill #4a3d6a
+      polygon 239,103 0x0 5 points 0,51..6,51 #5f2b6abc89 closed fill #4a3d6a
+      polygon 247,111 0x0 5 points 0,43..6,43 #e071f81246 closed fill #4a3d6a
+      polygon 255,115 0x0 5 points 0,39..6,39 #f4ada5535e closed fill #4a3d6a
+      polygon 262,144 0x0 5 points 0,10..6,10 #ec8b0c87ee closed fill #4a3d6a
+      polygon 270,148 0x0 5 points 0,6..6,6 #e95bc5714f closed fill #4a3d6a
+      polygon 278,146 0x0 5 points 0,8..6,8 #7b43553186 closed fill #4a3d6a
+      polygon 286,134 0x0 5 points 0,20..6,20 #671b9e0cc9 closed fill #4a3d6a
     rect#playhead 139.64,30 2x128 fill #d9cbff
     polygon#playhead-diamond 140.64,31 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #a47dff

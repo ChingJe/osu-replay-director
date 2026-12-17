@@ -97,8 +97,8 @@ const PLACES: readonly Place[] = [
     }),
   },
   {
-    name: 'the title and the key of the difficulty chart of the results card on paper',
-    ids: /^(difficulty-title|graph-title|(legend|graph-key)-(aim|speed|reading|flashlight)-name)$/,
+    name: 'the title and the key of the difficulty chart of the results card on paper and in a frame',
+    ids: /^(difficulty-title|graph-title|(legend|graph-key)-(aim|speed|speed-reading|reading|flashlight)-name)$/,
     expect: [
       {
         pack: 'builtin:results.riso',
@@ -109,8 +109,8 @@ const PLACES: readonly Place[] = [
     ],
   },
   {
-    name: 'the title and the legend of the strain graph on paper',
-    ids: /^(title|aim-name|speed-name|reading-name)$/,
+    name: 'the title and the legend of the strain graph on paper and of the one with shards',
+    ids: /^(title|aim-name|speed-name|reading-name|rest-name)$/,
     // Held to a room (`maxWidth`), so nothing runs into anything without `fitSpacing` either.
     expect: [],
   },

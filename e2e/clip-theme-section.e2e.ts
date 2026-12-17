@@ -573,6 +573,8 @@ describe('the reset of an edited row', () => {
     // At rest it is invisible and the label is whole; the pointer on the row shows it over the label's end.
     const opacity = () => page.$eval(back, (node) => getComputedStyle(node).opacity);
     const labelBox = async () => (await page.locator(`${text} .studio-row__label`).boundingBox())!;
+    // The row is brought into view first: the pointer would scroll it there, and the label would move with it.
+    await page.locator(text).scrollIntoViewIfNeeded();
     const resting = await labelBox();
     await page.mouse.move(0, 0);
     expect(await opacity()).toBe('0');

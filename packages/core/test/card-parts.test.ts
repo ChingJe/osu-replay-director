@@ -280,9 +280,15 @@ describe('the parts of the cards', () => {
           4000,
           tokens.theme,
         );
-        const bars = placedNodes(frame).filter(({ node }) =>
-          /^strain-layer\d-bar$/.test(node.id ?? ''),
-        );
+        // A pointed bar (a polygon) is as wide and as high as its outline reaches.
+        const bars = placedNodes(frame)
+          .filter(({ node }) => /^strain-layer\d-bar$/.test(node.id ?? ''))
+          .map(({ node, x, y }) => {
+            if (node.type !== 'polygon') return { node, x, y };
+            const reach = (axis: 0 | 1) =>
+              Math.max(...node.points.filter((_, at) => at % 2 === axis));
+            return { node: { ...node, width: reach(0), height: reach(1) }, x, y };
+          });
         const columns = new Map<number, { top: number; bottom: number }[]>();
         const widths = new Set<number>();
         for (const { node, x, y } of bars) {

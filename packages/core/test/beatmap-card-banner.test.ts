@@ -184,7 +184,7 @@ const ONE_LINE: Record<string, Record<string, readonly [x: number, y: number, he
     version: [612, 386],
     'mapped-by': [846, 386],
     creator: [982, 386],
-    'stars-text': [1562, 252],
+    'rating-number': [1386, 304],
     'ranked-text': [1359.6, 370],
     'panel-plate': [300, 418],
     'bars-row-strut': [300, 452],

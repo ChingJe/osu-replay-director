@@ -136,14 +136,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'A five-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
   }),
-  ...allow('builtin:results', ['facet'], {
-    rule: 'squashed',
-    a: 'pp-fc',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp and its full-combo pp do not both fit the column beside the label (the same layout as Block, in a font with wider digits); the full-combo one is shrunk to end at the card margin.',
-  }),
   ...allow('builtin:results', ['hairline'], {
     rule: 'same-row',
     a: 'best-title',
@@ -193,10 +185,17 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['block', 'facet'], {
+  ...allow('builtin:thumbnail', ['block'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: SQUEEZED_TO_FIT,
+  }),
+  ...allow('builtin:thumbnail', ['facet'], {
+    rule: 'squashed',
+    a: 'title',
+    measurers: ['pessimistic'],
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),

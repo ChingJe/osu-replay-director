@@ -147,7 +147,7 @@ describe.each(looksOf('results'))('%s mods', (_id, manifest, theme) => {
 
   it('draws every mod of a row at the most it can hold as icons, and one more as text', () => {
     // The looks on a plate hold four icons in a row, the others five.
-    const cap = /\.(block|arcade|riso|facet)$/.test(manifest.id) ? 4 : 5;
+    const cap = /\.(block|arcade|riso)$/.test(manifest.id) ? 4 : 5;
     const pool = ['NF', 'SD', 'PF', 'SO', 'TD', 'RX', 'FL', 'EZ'];
     const firstWith = (mods: string[]) => {
       const website = ONLINE.online!;
