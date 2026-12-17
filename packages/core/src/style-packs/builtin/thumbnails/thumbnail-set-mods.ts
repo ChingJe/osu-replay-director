@@ -6,6 +6,7 @@
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { MODS_SIZE_DEFAULT } from './mods-size.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
+import { cornerBrackets } from '../bracket-draw.ts';
 import { plateOf, setText } from './thumbnail-set-plates.ts';
 
 /**
@@ -67,6 +68,7 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
       : { ink: { id: `${id}-ink`, off: look.paper.mod.off, fill: look.paper.secondInk } }),
     children: [
       setText({
+        outline: look.outline,
         id: `${id}-text`,
         role: 'body',
         text: MOD_TEXT,
@@ -76,6 +78,13 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
         weight: look.mod.weight ?? 800,
         colour: look.mod.ink,
       }),
+      ...(look.bracket === undefined
+        ? []
+        : cornerBrackets(`${id}-br`, {
+            ...look.bracket.mod,
+            padLeft: scaled(14),
+            height: MODS_SIZE,
+          })),
     ],
   });
 }

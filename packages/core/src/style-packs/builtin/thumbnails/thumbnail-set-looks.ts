@@ -9,6 +9,7 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
+import type { ThumbnailBracket } from './thumbnail-bracket.ts';
 
 /** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
 const TEXT = 'theme.text';
@@ -139,6 +140,9 @@ export interface SetLook {
     readonly fill: string | null;
     readonly ink: string;
     readonly radius?: number;
+    readonly weight?: number;
+    /** The code stands under the picture instead of on its foot, whether or not it has a plate. */
+    readonly below?: boolean;
   };
   /**
    * The name's plate: its fill, the bar at its left (its width is kept clear of the name), how far
@@ -165,6 +169,10 @@ export interface SetLook {
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
   readonly captionAccentPlain: boolean;
+  /** The edge round every text (a dark line that keeps it readable on any picture); null for none. */
+  readonly outline: LookBorder | null;
+  /** The look is drawn in corner brackets (`thumbnail-bracket.ts`); the other looks leave this out. */
+  readonly bracket?: ThumbnailBracket;
   /** The look is printed on paper (`thumbnail-paper.ts`); the other looks leave this out. */
   readonly paper?: ThumbnailPaper;
 }
@@ -239,6 +247,7 @@ const ARC_LOOK: SetLook = {
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 const BLOCK_LOOK: SetLook = {
@@ -282,6 +291,7 @@ const BLOCK_LOOK: SetLook = {
   fcPlate: 'var(--accent)',
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 const HAIRLINE_LOOK: SetLook = {
@@ -333,6 +343,7 @@ const HAIRLINE_LOOK: SetLook = {
   fcPlate: null,
   captionLift: 8,
   captionAccentPlain: true,
+  outline: null,
 };
 
 const ARCADE_LOOK: SetLook = {
@@ -372,6 +383,7 @@ const ARCADE_LOOK: SetLook = {
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 /** Riso: Arc's layout printed on paper, with the second ink beside the plates (`thumbnail-paper.ts`). */
@@ -421,6 +433,42 @@ const RISO_LOOK: SetLook = {
   },
 };
 
+/** Visor: Hairline's layout in dark plates and corner brackets, with a dark edge round every text. */
+const VISOR_PLATE = 'alpha(#03120f, 0.78)';
+const VISOR_LOOK: SetLook = {
+  ...HAIRLINE_LOOK,
+  id: 'visor',
+  name: 'Visor',
+  description:
+    'Monospaced type with a dark edge on the picture, corner brackets round the labels, the picture and the grade, and a teal accent.',
+  displayItalic: false,
+  weight: { big: 700, mid: 700, title: 700, name: 700, pill: 600, caption: 600 },
+  rule: { height: 2, colour: 'theme.accent' },
+  pill: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT },
+  country: { fill: 'alpha(#03120f, 0.85)', ink: TEXT, radius: 0, weight: 600, below: true },
+  nameBox: { fill: null, bar: null, lean: 0 },
+  mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT, weight: 600 },
+  outline: { width: 1, colour: '#03120f' },
+  bracket: {
+    ticks: {
+      count: 63,
+      pitch: 20,
+      every: 5,
+      above: 6,
+      rise: 4,
+      long: 14,
+      short: 8,
+      colour: 'alpha(theme.accent, 0.7)',
+    },
+    label: { arm: 12, stroke: 2 },
+    mod: { arm: 8, stroke: 2 },
+    word: { arm: 8, stroke: 2, pad: [6, 10, 6, 10] },
+    avatar: { reach: 10, arm: 28, stroke: 3 },
+    grade: { x: 48, y: 334, width: 230, height: 300, arm: 34, stroke: 3 },
+    shade: 'alpha(#000000, 0.3)',
+  },
+};
+
 /** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */
 export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   arc: ARC_LOOK,
@@ -428,5 +476,5 @@ export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   hairline: HAIRLINE_LOOK,
   arcade: ARCADE_LOOK,
   riso: RISO_LOOK,
-  visor: { ...HAIRLINE_LOOK, id: 'visor', name: 'Visor' },
+  visor: VISOR_LOOK,
 };

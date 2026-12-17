@@ -5,16 +5,7 @@
  * draws as its plain tokens say.
  */
 
-/** Corner brackets: how long each arm is and how thick the line. */
-export interface BracketLine {
-  readonly arm: number;
-  readonly stroke: number;
-}
-
-/** A text in small brackets: the room round it, `[top, right, bottom, left]`, px. */
-export interface BracketTag extends BracketLine {
-  readonly pad: readonly [number, number, number, number];
-}
+import type { BracketLine, BracketTag } from '../bracket-draw.ts';
 
 /** A chip filled with the colour of a rating, in brackets, round a figure. */
 export interface BracketChip extends BracketLine {

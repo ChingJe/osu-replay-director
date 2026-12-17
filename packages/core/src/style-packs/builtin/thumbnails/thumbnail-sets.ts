@@ -15,6 +15,8 @@ import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
+import { cornerBrackets } from '../bracket-draw.ts';
+import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import {
   avatarFrame,
@@ -99,6 +101,7 @@ function result(look: SetLook): StyleNode {
         height: `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`,
       },
       setText({
+        outline: look.outline,
         id: 'result-text',
         role: 'numbers',
         text: '{result.text}',
@@ -111,6 +114,7 @@ function result(look: SetLook): StyleNode {
         extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
       }),
       setText({
+        outline: look.outline,
         id: 'result-sub',
         role: 'numbers',
         visible: 'result.sub != null',
@@ -136,6 +140,7 @@ function pp(look: SetLook): StyleNode {
   const room = PP_RIGHT - padX - STARS_END - PP_GAP - padX;
   const fit = { maxWidth: room, shrink: 'both', minShrink: PP_MIN_SHRINK };
   const text = setText({
+    outline: look.outline,
     id: 'pp-text',
     role: 'numbers',
     text: `{token.pp}${look.ppUnit}`,
@@ -150,6 +155,7 @@ function pp(look: SetLook): StyleNode {
     extra: fit,
   });
   const fcText = setText({
+    outline: look.outline,
     id: 'pp-fc',
     role: 'numbers',
     visible: showFc,
@@ -221,6 +227,7 @@ function pills(look: SetLook): StyleNode[] {
         : { ink: { id: `${id}-plate-ink`, off: paper.pill.off, fill: paper.secondInk } }),
       children: [
         setText({
+          outline: look.outline,
           id: `${id}-text`,
           role: 'body',
           text: expression,
@@ -233,6 +240,9 @@ function pills(look: SetLook): StyleNode[] {
           upper: look.upper,
           ...(extra === undefined ? {} : { extra }),
         }),
+        ...(look.bracket === undefined
+          ? []
+          : cornerBrackets(`${id}-br`, { ...look.bracket.label, padLeft: padX, height: 52 })),
       ],
     });
   const row = (
@@ -254,6 +264,9 @@ function pills(look: SetLook): StyleNode[] {
   return [
     ...(paper === undefined ? [] : [ruleInk(paper, rule)]),
     rule,
+    ...(look.bracket === undefined
+      ? []
+      : [ruleTicks(look.bracket, { x: rule.x as number, y: rule.y as number })]),
     row(
       'combo-row',
       42,
@@ -298,6 +311,7 @@ const TITLE_SIZE = 58;
  */
 function title(look: SetLook): StyleNode {
   const node = setText({
+    outline: look.outline,
     id: 'title',
     visible: 'token.title != null',
     text: '{token.title}',
@@ -339,6 +353,7 @@ function grade(look: SetLook): StyleNode[] {
   const visible = 'token.grade != null';
   if (block === null) {
     const letters = setText({
+      outline: look.outline,
       id: 'grade',
       role: 'numbers',
       visible,
@@ -359,6 +374,7 @@ function grade(look: SetLook): StyleNode[] {
         shrink: 'both',
       },
     });
+    if (look.bracket !== undefined) return [letters, gradeBrackets(look.bracket)];
     return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
   }
   return [
@@ -373,6 +389,7 @@ function grade(look: SetLook): StyleNode[] {
       fill: block.fill,
     },
     setText({
+      outline: look.outline,
       id: 'grade',
       role: 'numbers',
       visible,
@@ -395,6 +412,7 @@ function accuracy(look: SetLook): StyleNode[] {
   const padX = plated ? 12 : 0;
   return [
     setText({
+      outline: look.outline,
       id: 'acc',
       role: 'numbers',
       visible: 'token.acc != null',
@@ -415,6 +433,7 @@ function accuracy(look: SetLook): StyleNode[] {
       height: 48.3,
       children: [
         setText({
+          outline: look.outline,
           id: 'rank-text',
           role: 'numbers',
           text: '#{token.rank}',
@@ -491,6 +510,9 @@ function player(look: SetLook): StyleNode[] {
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
       ...(paper === undefined ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
+      ...(look.bracket === undefined
+        ? {}
+        : { over: [avatarBrackets(look.bracket.avatar, AVATAR_SIZE)] }),
     }),
     {
       ...plateOf({
@@ -501,13 +523,14 @@ function player(look: SetLook): StyleNode[] {
         height: 34,
         children: [
           setText({
+            outline: look.outline,
             id: 'country-text',
             role: 'body',
             text: '{token.country}',
             x: 0,
             y: 17,
             size: 22,
-            weight: 700,
+            weight: country.weight ?? 700,
             colour: country.ink,
             spacing: 0.06,
           }),
@@ -515,10 +538,13 @@ function player(look: SetLook): StyleNode[] {
       }),
       // On a plate the code overlaps the picture's foot; a set without one (Hairline) puts it just
       // under the picture, where it is not drawn on a picture that may be light.
-      ...(country.fill === null ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 } : { x: 594, y: 528 }),
+      ...(country.fill === null || country.below === true
+        ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 }
+        : { x: 594, y: 528 }),
     },
     ...namePlate(look, name),
     setText({
+      outline: look.outline,
       id: 'name',
       visible: 'token.player != null',
       text: '{token.player}',
@@ -549,6 +575,7 @@ function caption(look: SetLook): StyleNode {
   const plain = look.captionAccentPlain;
   const word = (id: string, accent: boolean): StyleNode =>
     setText({
+      outline: look.outline,
       id,
       visible: accent ? 'item.accent' : 'not item.accent',
       text: '{item.text}',
@@ -558,7 +585,7 @@ function caption(look: SetLook): StyleNode {
       weight: look.weight.caption,
       colour: accent ? 'var(--accent)' : look.ink,
       role: accent && plain ? 'display' : 'body',
-      italic: accent && plain,
+      italic: accent && plain && look.displayItalic,
       spacing: accent && plain ? 0 : look.spacing,
       upper: accent && plain ? false : look.upper,
       shadow: look.shadow,

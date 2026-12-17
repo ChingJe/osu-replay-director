@@ -28,6 +28,8 @@ export function avatar(spec: {
   ringAlign?: 'center' | 'inside';
   /** Nodes drawn first, under the picture's own (a frame). */
   under?: readonly StyleNode[];
+  /** Nodes drawn last, over the ring (brackets). */
+  over?: readonly StyleNode[];
 }): StyleNode {
   const { size, radius } = spec;
   const standIn = 'player.avatar == null';
@@ -92,6 +94,7 @@ export function avatar(spec: {
             } as StyleNode,
           ]
         : []),
+      ...(spec.over ?? []),
     ],
   };
 }

@@ -8,7 +8,7 @@ import type { FontRole } from '../../../theme/theme.ts';
 import type { StyleNode } from '../../types.ts';
 import { inkRect } from '../paper-draw.ts';
 import { glyphY } from './font-lifts.ts';
-import type { LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
+import type { LookBorder, LookPlate, LookShadow, SetLook } from './thumbnail-set-looks.ts';
 
 /** The theme's font of each role, as a pack names it. */
 const THEME_FONTS: Readonly<Record<FontRole, string>> = {
@@ -37,6 +37,8 @@ export interface SetText {
   italic?: boolean;
   upper?: boolean;
   shadow?: LookShadow | null;
+  /** The dark edge round the text, `look.outline`. */
+  outline?: LookBorder | null;
   visible?: string;
   /**
    * The height of the line the text is centred in (default: its size, a line height of 1; null:
@@ -95,6 +97,9 @@ export function setText(spec: SetText): StyleNode {
     ...(spec.upper === true ? { uppercase: true } : {}),
     colour: spec.colour,
     ...(spec.shadow === undefined || spec.shadow === null ? {} : { shadow: shadowOf(spec.shadow) }),
+    ...(spec.outline === undefined || spec.outline === null
+      ? {}
+      : { outline: { width: spec.outline.width, colour: spec.outline.colour } }),
     ...boxed,
     ...spec.extra,
   };
@@ -293,7 +298,9 @@ export function halves(look: SetLook): StyleNode[] {
           id: 'upper-shade',
           width: 1280,
           height: 268,
-          fill: 'linear-gradient(180deg, #0000008c 0%, #00000040 55%, #00000059 100%)',
+          fill:
+            look.bracket?.shade ??
+            'linear-gradient(180deg, #0000008c 0%, #00000040 55%, #00000059 100%)',
         },
       ],
     },
