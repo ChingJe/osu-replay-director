@@ -1,0 +1,2224 @@
+## project, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" jetbrains-mono 152 w700 left/middle #e6fff8
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 152x52
+    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## replay without the website, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" jetbrains-mono 152 w700 left/middle #e6fff8
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 152x52
+    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-33 254.4x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 132x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## project, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "3x" jetbrains-mono 152 w700 left/middle #ff4f1f
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## replay without the website, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "3x" jetbrains-mono 152 w700 left/middle #ff4f1f
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-33 254.4x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 132x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## project, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" jetbrains-mono 152 w700 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "2xSB" jetbrains-mono 63.84 w700 left/middle #cfd3db
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## replay without the website, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" jetbrains-mono 152 w700 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "2xSB" jetbrains-mono 63.84 w700 left/middle #cfd3db
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-33 254.4x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 132x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## project, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,30 211.2x110
+  rect#result-rule 0,0 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" jetbrains-mono 110 w700 left/middle #cfd3db
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 405.4,-33 469.2x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 214.8x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "1XSB" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## replay without the website, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,30 211.2x110
+  rect#result-rule 0,0 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" jetbrains-mono 110 w700 left/middle #cfd3db
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 466.6,-33 346.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 132x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 132,-33 214.8x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "1XSB" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## beatmap only
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #76608a
+  text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 640,0 0x0
+    group#caption-parts 0,0 0x0
+
+## failed play
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "8x" jetbrains-mono 152 w700 left/middle #ff4f1f
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "F" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "8X" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## Auto
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" jetbrains-mono 152 w700 left/middle #e6fff8
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 152x52
+    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+text#name 740,411 0x46 "Auto" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 524.5,-33 231x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 231x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3 FC" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## no picture of the player
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" jetbrains-mono 152 w700 left/middle #e6fff8
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 152x52
+    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## no mods
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" jetbrains-mono 152 w700 left/middle #e6fff8
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 152x52
+    rect#combo-plate 0,0 152x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1201X" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 152,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 152,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 524.5,-33 231x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 231x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3 FC" jetbrains-mono 66 w600 left/middle #e6fff8
+
+## a very long title and name
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill #000000@0.3
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" jetbrains-mono 152 w700 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "1xSB" jetbrains-mono 63.84 w700 left/middle #cfd3db
+group#stars 470,0 0x0
+  group#stars-word-tag 0,35.5 97x43
+    rect#stars-word-strut 0,0 0x42 fill none
+    text#stars-word 10,21 0x22 "STARS" jetbrains-mono 22 w600 left/middle #8fb9b0
+    polygon#stars-word-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-tr 97,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-bl 0,43 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#stars-word-br-br 97,43 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  text#stars-value 113,8 0x84 "7.21" jetbrains-mono 84 w700 left/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" jetbrains-mono 110 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" jetbrains-mono 50.6 w700 right/middle #e6fff8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x2 fill #3ee8c4
+group#rule-ticks 18,258 0x0
+  rect#rule-tick 0,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 20,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 40,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 60,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 80,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 240,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 260,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 280,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 300,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 320,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 340,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 360,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 380,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 400,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 420,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 440,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 460,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 480,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 500,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 520,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 540,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 560,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 580,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 600,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 620,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 640,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 660,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 680,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 700,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 720,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 740,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 760,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 780,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 800,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 820,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 840,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 860,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 880,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 900,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 920,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 940,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 960,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 980,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1000,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1020,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1040,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1060,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1080,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1100,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1120,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1140,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1160,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1180,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1200,-4 1x14 fill #3ee8c4@0.7
+  rect#rule-tick 1220,0 1x8 fill #3ee8c4@0.7
+  rect#rule-tick 1240,0 1x8 fill #3ee8c4@0.7
+group#combo-row 42,240 600x52
+  group#combo 0,0 286.4x52
+    rect#combo-plate 0,0 286.4x52 fill #03120f@0.78
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,10 0x32 "1.2K / 1.3K" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#combo-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-tr 286.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#combo-br-br 286.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#diff-row 0,240 1280x52
+  group#diff 463.2,0 353.6x52
+    rect#diff-plate 0,0 353.6x52 fill #03120f@0.78
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,10 0x32 "CRIMSON INSANE" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#diff-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-tr 353.6,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#diff-br-br 353.6,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+group#bpm-row 0,240 1238x52
+  group#bpm 1063.6,0 174.4x52
+    rect#bpm-plate 0,0 174.4x52 fill #03120f@0.78
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,10 0x32 "270BPM" jetbrains-mono 32 w600 left/middle #e6fff8
+    polygon#bpm-br-tl 20,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-tr 174.4,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-bl 20,40 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
+    polygon#bpm-br-br 174.4,40 0x0 3 points 0,11..11,0 #52aca86c69 open fill none stroke 2 #3ee8c4
+text#title 300,306 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" jetbrains-mono 58 w700 center/top #e6fff8
+text#grade 60,300 0x330 "S" jetbrains-mono 330 w700 left/middle #e6fff8
+group#grade-frame 48,334 230x300
+  polygon#grade-frame-tl 0,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-tr 0,0 0x0 3 points 196,1.5..228.5,34 #6243c5b248 open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-bl 0,0 0x0 3 points 1.5,266..34,298.5 #c9174b446a open fill none stroke 3 #3ee8c4
+  polygon#grade-frame-br 0,0 0x0 3 points 196,298.5..228.5,266 #c563153d15 open fill none stroke 3 #3ee8c4
+text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  group#avatar-frame -10,-10 170x170
+    polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-tr 0,0 0x0 3 points 142,1.5..168.5,28 #9e28510002 open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-bl 0,0 0x0 3 points 1.5,142..28,168.5 #f2e02972ca open fill none stroke 3 #3ee8c4
+    polygon#avatar-frame-br 0,0 0x0 3 points 142,168.5..168.5,142 #b08c4b5169 open fill none stroke 3 #3ee8c4
+group#country 534,552 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+text#name 740,411 0x46 "AVeryLongNameOk" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #03120f@0.78
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" jetbrains-mono 30 w600 left/middle #e6fff8
+    polygon#mod-br-tl 14,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+    polygon#mod-br-tr 58,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
+    polygon#mod-br-bl 14,44 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
+    polygon#mod-br-br 58,44 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4
+group#caption-row 0,628.5 1280x0
+  group#caption 451.6,-33 376.8x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 92.4x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "#3" jetbrains-mono 66 w600 left/middle #e6fff8
+      group#caption-part 92.4,-33 162x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" jetbrains-mono 66 w600 left/middle #7cc4ff
+      group#caption-part 254.4,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" jetbrains-mono 66 w600 left/middle #e6fff8

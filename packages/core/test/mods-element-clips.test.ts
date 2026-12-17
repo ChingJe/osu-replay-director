@@ -54,6 +54,7 @@ describe('the type of the mods element', () => {
       'builtin:mods.hairline',
       'builtin:mods.arcade',
       'builtin:mods.riso',
+      'builtin:mods.visor',
     ]);
   });
 

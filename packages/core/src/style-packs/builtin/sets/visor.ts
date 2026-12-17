@@ -55,7 +55,7 @@ export const VISOR_TOKENS: SetTokens = {
     },
   },
   playerInfo: {
-    avatar: { x: 158, y: 6, side: 64, radius: 0 },
+    avatar: { x: 158, y: 10, side: 64, radius: 0 },
     initialSize: 33,
     initialWeight: 700,
     nameY: 96,
@@ -65,7 +65,7 @@ export const VISOR_TOKENS: SetTokens = {
       kind: 'bracket',
       frame: { offset: 5, arm: 14 },
       nameSpacing: 1,
-      rankY: 55,
+      rankY: 59,
       rankSize: 20,
       codeSize: 12,
       leftWidth: 144,
@@ -156,7 +156,7 @@ export const VISOR_TOKENS: SetTokens = {
     lower: 33,
     shape: {
       kind: 'bracket',
-      rank: { x: 13, size: 13, maxWidth: 24 },
+      rank: { x: 12, size: 13, maxWidth: 24 },
       nameX: 30,
       nameSize: 15,
       nameWeight: 500,

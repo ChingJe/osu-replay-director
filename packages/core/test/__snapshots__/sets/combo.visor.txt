@@ -1,0 +1,65 @@
+## normal
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 64,28 0x0 "412" numbers 28 w600 left/middle #e6fff8
+    text#rest 106,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0
+
+## low-health
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 64,28 0x0 "412" numbers 28 w600 left/middle #e6fff8
+    text#rest 106,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0
+
+## after-break
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 78,28 0x0 "0" numbers 28 w600 left/middle #6aeed2
+    text#rest 92,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0
+
+## kiai-beat
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 64,28 0x0 "412" numbers 28 w600 left/middle #e6fff8
+    text#rest 106,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0
+
+## no-api
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 64,28 0x0 "412" numbers 28 w600 left/middle #e6fff8
+    text#rest 106,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0
+
+## no-performance
+group#known 0,0 240x56
+  group#frame 0,0 240x56
+    polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 0,0 0x0 3 points 228,1..239,12 #13c4481488 open fill none stroke 2 #3ee8c4
+    polygon#frame-bl 0,0 0x0 3 points 1,44..12,55 #acb43d622e open fill none stroke 2 #3ee8c4
+    polygon#frame-br 0,0 0x0 3 points 228,55..239,44 #df1bbc7425 open fill none stroke 2 #3ee8c4
+  group#numbers 0,0 240x0
+    text#value 64,28 0x0 "412" numbers 28 w600 left/middle #e6fff8
+    text#rest 106,29.76 0x0 " / 520x" numbers 20 w600 left/middle #8fb9b0

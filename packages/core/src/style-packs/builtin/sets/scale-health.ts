@@ -10,7 +10,9 @@ function scale(shape: HealthScale, track: string, side: 'left' | 'right'): Style
   const from = left ? 'var(--fillWidth) * (1 - var(--level))' : '0';
   const length = 'var(--fillWidth) * var(--level)';
   const at = (offset: string): string => `${origin} + ${offset}`;
-  const tick = `index * var(--frameWidth) / ${shape.ticks}`;
+  // The ticks are 1 px wide and the first and the last stand inside the scale's ends.
+  const tick = `index * (var(--frameWidth) - 1) / ${shape.ticks}`;
+  const middle = `(${tick} + 0.5)`;
   const long = `mod(index, ${shape.every}) == 0`;
   return [
     {
@@ -49,11 +51,11 @@ function scale(shape: HealthScale, track: string, side: 'left' | 'right'): Style
       item: {
         type: 'rect',
         id: `tick-${side}`,
-        x: at(`${tick} - 0.5`),
+        x: at(tick),
         y: `${shape.tickBase} - (${long} ? ${shape.major} : ${shape.minor})`,
         width: 1,
         height: `${long} ? ${shape.major} : ${shape.minor}`,
-        fill: `(${tick} >= ${from} - 0.5 and ${tick} <= ${from} + ${length} + 0.5) ? var(--colour) : ${shape.restInk}`,
+        fill: `(${middle} >= ${from} - 0.5 and ${middle} <= ${from} + ${length} + 0.5) ? var(--colour) : ${shape.restInk}`,
       },
     },
   ];
