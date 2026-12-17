@@ -10,6 +10,7 @@ export const ARC_TOKENS: SetTokens = {
   theme: ARC_THEME,
   fitSpacing: 0.06,
   shadow: { x: 1, y: 2 },
+  outline: null,
   slant: 14,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 3 },

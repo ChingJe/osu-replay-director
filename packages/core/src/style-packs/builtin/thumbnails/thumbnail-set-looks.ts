@@ -428,4 +428,5 @@ export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   hairline: HAIRLINE_LOOK,
   arcade: ARCADE_LOOK,
   riso: RISO_LOOK,
+  visor: { ...HAIRLINE_LOOK, id: 'visor', name: 'Visor' },
 };

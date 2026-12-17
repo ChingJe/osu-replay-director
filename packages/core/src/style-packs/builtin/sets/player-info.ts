@@ -1,5 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
+import { brackets } from '../bracket-draw.ts';
+import { bracketRanks } from './bracket-player-info.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperAvatarChildren, paperPlayerNodes } from './paper-player-info.ts';
 import {
@@ -394,6 +396,8 @@ function ranks(tokens: SetTokens, frame: Frame, centre: number): StyleNode[] {
       return blockRanks(tokens, shape, frame);
     case 'paper':
       return paperPlayerNodes(tokens, shape, boxAndPlace('playerInfo').box.width);
+    case 'bracket':
+      return bracketRanks(tokens, shape);
   }
 }
 
@@ -420,6 +424,14 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
     weight: nameWeight,
     ...(tokens.capitals ? { uppercase: true } : {}),
     ...displayFace(tokens),
+    ...(shape.kind === 'bracket'
+      ? {
+          font: 'theme.body' as const,
+          letterSpacing: shape.nameSpacing,
+          maxWidth: boxAndPlace('playerInfo').box.width - 20,
+          shrink: 'both' as const,
+        }
+      : {}),
   });
   return setManifest(tokens, 'playerInfo', {
     description:
@@ -516,6 +528,17 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                             height: avatar.side + 2 * shape.ring,
                             stroke: { width: shape.ring, colour: 'theme.accent' },
                           } satisfies StyleNode,
+                        ]
+                      : []),
+                    ...(shape.kind === 'bracket'
+                      ? [
+                          brackets('frame', {
+                            x: -shape.frame.offset,
+                            y: -shape.frame.offset,
+                            width: avatar.side + 2 * shape.frame.offset,
+                            height: avatar.side + 2 * shape.frame.offset,
+                            arm: shape.frame.arm,
+                          }),
                         ]
                       : []),
                   ],

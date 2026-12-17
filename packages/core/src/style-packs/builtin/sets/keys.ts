@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READABLE_SHRINK } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
+import { bracketRow } from './bracket-keys.ts';
 import { paperRow } from './paper-keys.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
@@ -127,6 +128,7 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const { row: size, trail, speedRight, bar, count, shape } = tokens.keys;
+  if (shape.kind === 'bracket') return bracketRow(tokens, shape, index);
   const plate = (id: string, place: { x: number; width: number }): StyleNode[] =>
     shape.kind !== 'blocks'
       ? []
@@ -267,7 +269,9 @@ export function keysSet(tokens: SetTokens): StylePackManifest {
     description:
       tokens.keys.shape.kind === 'paper'
         ? 'A row for each key: a trail of its presses and its speed on paper, its count on a second plate.'
-        : 'A row for each key: a trail of its presses, its speed and its count.',
+        : tokens.keys.shape.kind === 'bracket'
+          ? 'A thin line with a tick for each press, the speed of the keys and a bracketed count for each key.'
+          : 'A row for each key: a trail of its presses, its speed and its count.',
     ...boxAndPlace('keys'),
     params: [
       { key: 'trail', kind: 'boolean', label: 'Trail', default: true },

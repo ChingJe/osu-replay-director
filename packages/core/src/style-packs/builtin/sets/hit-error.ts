@@ -1,5 +1,12 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
+import { brackets } from '../bracket-draw.ts';
+import {
+  bracketCountParts,
+  bracketMean,
+  bracketMeanTick,
+  bracketUrParts,
+} from './bracket-hit-error.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   paperCountParts,
@@ -61,6 +68,13 @@ function countCell(
     return {
       ...cell,
       children: paperCountParts(tokens, bar, spec),
+    };
+  }
+  if (bar.kind === 'bracket') {
+    return {
+      ...cell,
+      layout: { direction: 'row', gap: bar.count.gap, align: 'center' },
+      children: bracketCountParts(tokens, bar, { ...spec, labelRoom }),
     };
   }
   return {
@@ -128,41 +142,43 @@ function unstableRateRow(
   const children =
     bar.kind === 'paper'
       ? paperUrParts(tokens, bar, id, align === 'center' ? bar.ur.free : bar.ur.panel)
-      : [
-          setLabel(tokens, {
-            id: `${id}-label`,
-            text: 'UR',
-            y: y + baselineDrop(secondary, label),
-          }),
-          setText(tokens, {
-            id: `${id}-value`,
-            text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",
-            y,
-            size: secondary,
-            weight: tokens.numberWeight,
-            tabular: true,
-          }),
-        ];
+      : bar.kind === 'bracket'
+        ? bracketUrParts(tokens, bar, id, y)
+        : [
+            setLabel(tokens, {
+              id: `${id}-label`,
+              text: 'UR',
+              y: y + baselineDrop(secondary, label),
+            }),
+            setText(tokens, {
+              id: `${id}-value`,
+              text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",
+              y,
+              size: secondary,
+              weight: tokens.numberWeight,
+              tabular: true,
+            }),
+          ];
   return {
     type: 'group',
     id,
     visible: 'var(--ur)',
     x,
     width: align === 'center' ? 'var(--bw)' : 'box.width',
-    layout: { direction: 'row', gap: 8, align },
+    layout: { direction: 'row', gap: bar.kind === 'bracket' ? bar.ur.gap : 8, align },
     children,
   };
 }
 
 /** A tick of the bar at `at` (an expression, the bar's x for a hit), `width` px wide. */
-function tick(id: string, at: string, colour: string, width = 1): StyleNode {
+function tick(id: string, at: string, colour: string, width = 1, overhang = 0): StyleNode {
   return {
     type: 'rect',
     id,
     x: at,
-    y: 'var(--barY)',
+    y: overhang === 0 ? 'var(--barY)' : `var(--barY) - ${overhang}`,
     width,
-    height: 'var(--barHeight)',
+    height: overhang === 0 ? 'var(--barHeight)' : `var(--barHeight) + ${2 * overhang}`,
     fill: colour,
   };
 }
@@ -174,16 +190,17 @@ function tick(id: string, at: string, colour: string, width = 1): StyleNode {
 function windowTicks(
   colours: { readonly great: string; readonly ok: string; readonly meh: string },
   width: number,
+  overhang = 0,
 ): StyleNode[] {
   const middle = 'var(--x0) + var(--half)';
   const inside = width / 2;
   return [
-    tick('tick-50-early', 'var(--x0)', colours.meh, width),
-    tick('tick-100-early', `${middle} - var(--w100) - ${inside}`, colours.ok, width),
-    tick('tick-300-early', `${middle} - var(--w300) - ${inside}`, colours.great, width),
-    tick('tick-300-late', `${middle} + var(--w300) - ${inside}`, colours.great, width),
-    tick('tick-100-late', `${middle} + var(--w100) - ${inside}`, colours.ok, width),
-    tick('tick-50-late', `var(--x0) + var(--bw) - ${width}`, colours.meh, width),
+    tick('tick-50-early', 'var(--x0)', colours.meh, width, overhang),
+    tick('tick-100-early', `${middle} - var(--w100) - ${inside}`, colours.ok, width, overhang),
+    tick('tick-300-early', `${middle} - var(--w300) - ${inside}`, colours.great, width, overhang),
+    tick('tick-300-late', `${middle} + var(--w300) - ${inside}`, colours.great, width, overhang),
+    tick('tick-100-late', `${middle} + var(--w100) - ${inside}`, colours.ok, width, overhang),
+    tick('tick-50-late', `var(--x0) + var(--bw) - ${width}`, colours.meh, width, overhang),
   ];
 }
 
@@ -194,6 +211,28 @@ function windowTicks(
 function windowBar(tokens: SetTokens): StyleNode[] {
   const { bar } = tokens.hitError;
   const half = 'var(--half)';
+  if (bar.kind === 'bracket') {
+    return [
+      {
+        type: 'rect',
+        id: 'line',
+        x: 'var(--x0)',
+        y: `var(--barY) + (var(--barHeight) - ${bar.thickness}) / 2`,
+        width: 'var(--bw)',
+        height: bar.thickness,
+        fill: bar.line,
+      },
+      ...windowTicks(
+        {
+          great: 'theme.judgement.great',
+          ok: 'theme.judgement.ok',
+          meh: 'theme.judgement.meh',
+        },
+        1,
+        bar.overhang,
+      ),
+    ];
+  }
   if (bar.kind === 'line') {
     return [
       {
@@ -260,6 +299,17 @@ function panelBacking(tokens: SetTokens, width: number, height: number): StyleNo
     return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
   }
   if (backing.kind === 'paper') return [];
+  if (backing.kind === 'bracket') {
+    return [
+      brackets('frame', {
+        width: 'box.width',
+        height: 'box.height',
+        arm: backing.arm,
+        stroke: backing.stroke,
+        colour: backing.colour,
+      }),
+    ];
+  }
   return [
     { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
     { type: 'rect', id: 'rule', width, height: backing.rule, fill: 'theme.accent' },
@@ -299,16 +349,18 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
               ? panelBacking(tokens, width, height)
               : [paperHitErrorPlate(tokens, paper)]),
             unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
-            paper === null
-              ? setLabel(tokens, {
-                  id: 'mean',
-                  visible: 'var(--average) and hitError.average != null',
-                  text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-                  x: width - padding,
-                  y: headerY + 1.5,
-                  align: 'right',
-                })
-              : paperMean(tokens, paper),
+            tokens.hitError.bar.kind === 'bracket'
+              ? bracketMean(tokens, tokens.hitError.bar, width - padding)
+              : paper === null
+                ? setLabel(tokens, {
+                    id: 'mean',
+                    visible: 'var(--average) and hitError.average != null',
+                    text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
+                    x: width - padding,
+                    y: headerY + 1.5,
+                    align: 'right',
+                  })
+                : paperMean(tokens, paper),
           ],
         },
         {
@@ -331,29 +383,35 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             opacity: '1 - item.fade',
           },
         },
-        paper === null
-          ? {
-              type: 'rect',
-              id: 'mean-tick',
-              visible: 'var(--average) and hitError.average != null',
-              x: `${meanAt} - 1.5`,
-              y: 'var(--barY) - 4',
-              width: 3,
-              height: 'var(--barHeight) + 8',
-              fill: tokens.palette.mean,
-            }
-          : paperMeanTick(paper, {
-              visible: 'var(--average) and hitError.average != null',
-              at: meanAt,
-            }),
+        tokens.hitError.bar.kind === 'bracket'
+          ? bracketMeanTick(tokens.hitError.bar, meanAt)
+          : paper === null
+            ? {
+                type: 'rect',
+                id: 'mean-tick',
+                visible: 'var(--average) and hitError.average != null',
+                x: `${meanAt} - 1.5`,
+                y: 'var(--barY) - 4',
+                width: 3,
+                height: 'var(--barHeight) + 8',
+                fill: tokens.palette.mean,
+              }
+            : paperMeanTick(paper, {
+                visible: 'var(--average) and hitError.average != null',
+                at: meanAt,
+              }),
         {
           type: 'group',
           id: 'counts',
           visible: 'var(--counts)',
           children: [
-            divider(tokens, 1, 1),
-            divider(tokens, 2, 1),
-            divider(tokens, 3, 2, 'var(--sliderBreaks)'),
+            ...(tokens.hitError.bar.kind === 'bracket'
+              ? []
+              : [
+                  divider(tokens, 1, 1),
+                  divider(tokens, 2, 1),
+                  divider(tokens, 3, 2, 'var(--sliderBreaks)'),
+                ]),
             countCell(tokens, 0, {
               id: 'ok',
               label: '100',

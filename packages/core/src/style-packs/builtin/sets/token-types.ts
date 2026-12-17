@@ -66,7 +66,7 @@ export interface TopRowTokens {
   /** The size of the numbers, and the middle line they are centred on. */
   readonly size: number;
   readonly middle: number;
-  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked | TopRowPaper;
+  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked | TopRowPaper | TopRowBracket;
 }
 
 /** The star before the star rating: the centre's x and the radius; then where the number starts. */
@@ -111,6 +111,23 @@ export interface TopRowStacked {
   readonly gradeWeight: number;
 }
 
+/**
+ * Each number in a frame of corner brackets (`arm` px long arms), under a small label at
+ * (`labelX`, `labelY`) that names it; the numbers end `pad` px from the box's right edge. The
+ * grade after the accuracy stands `gradeGap` after it, in the accent, in a room of `gradeLetter`
+ * px per letter.
+ */
+export interface TopRowBracket {
+  readonly kind: 'bracket';
+  readonly arm: number;
+  readonly labelX: number;
+  readonly labelY: number;
+  readonly labelSize: number;
+  readonly pad: number;
+  readonly gradeGap: number;
+  readonly gradeLetter: number;
+}
+
 /** The bar drawn as bands: the 50 window in the colour of the 50, the 100 and the 300 over it. */
 export interface HitErrorBands {
   readonly kind: 'bands';
@@ -125,6 +142,44 @@ export interface HitErrorLine {
   readonly thickness: number;
   readonly line: string;
   readonly tick: string;
+}
+
+/**
+ * The bar drawn as one line `thickness` px thick in `line`, with a tick at the edge of each window
+ * in that judgement's colour, `overhang` px higher than the bar at either end. The hits are marks
+ * in the palette, the mean a triangle `mean.width` by `mean.height` in `mean.colour`, `mean.lift`
+ * px above the bar. In the header the unstable rate's label is `ur.labelSize` px and its number
+ * `ur.valueSize`, `ur.gap` apart, the label `ur.labelDrop` px lower than the number's line, and
+ * the mean error is `meanSize` px; each count is a name of `count.labelSize` px in the
+ * judgement's colour and a number of `count.valueSize` px in the text colour, `count.gap` apart.
+ * The panel has no dividers between the counts.
+ */
+export interface HitErrorBracket {
+  readonly kind: 'bracket';
+  readonly thickness: number;
+  readonly line: string;
+  readonly overhang: number;
+  readonly mean: {
+    readonly width: number;
+    readonly height: number;
+    readonly lift: number;
+    readonly colour: string;
+  };
+  readonly ur: {
+    readonly labelSize: number;
+    readonly valueSize: number;
+    readonly gap: number;
+    readonly labelDrop: number;
+  };
+  readonly meanSize: number;
+  readonly count: {
+    readonly labelSize: number;
+    readonly valueSize: number;
+    readonly gap: number;
+    readonly labelDrop: number;
+    /** The share of the theme's letter spacing the name has (the names are short and tight). */
+    readonly spacing: number;
+  };
 }
 
 /**
@@ -162,7 +217,7 @@ export interface HitErrorTokens {
    */
   readonly labelInk: number;
   /** How the bar shows the hit windows. */
-  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks | HitErrorPaper;
+  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks | HitErrorPaper | HitErrorBracket;
 }
 
 /** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */
@@ -211,7 +266,41 @@ export interface KeysTokens {
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
   };
-  readonly shape: KeysPlain | KeysBlocks | KeysChips | KeysPaper;
+  readonly shape: KeysPlain | KeysBlocks | KeysChips | KeysPaper | KeysBracket;
+}
+
+/**
+ * A thin line (`track`: its place from the row's left edge and top, in `track.colour`) with a tick
+ * at every press where it began, `tick` px wide, fading with its age by the trail's fade; the
+ * speed (`speed.x` from the box's left edge, `speed.width` wide, `speed.unitSize` the unit) and
+ * the key in corner brackets: a box `key.width` by `key.height` at `key.y` that lights while the
+ * key is down (`key.pressed`), with the key's name (`key.nameSize`, `key.nameSpacing` the share of
+ * the letter spacing) at `key.nameX` and the count in the box's right part.
+ */
+export interface KeysBracket {
+  readonly kind: 'bracket';
+  readonly track: { readonly x: number; readonly y: number; readonly colour: string };
+  readonly tick: { readonly width: number };
+  readonly speed: {
+    readonly x: number;
+    readonly width: number;
+    readonly gap: number;
+    readonly room: number;
+    readonly unitY: number;
+    readonly unitSize: number;
+  };
+  readonly key: {
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly arm: number;
+    readonly pressed: string;
+    readonly nameX: number;
+    readonly nameSize: number;
+    readonly nameSpacing: number;
+    readonly countRoom: number;
+    readonly countLeast: number;
+  };
 }
 
 /** A row whose speed and count stand on nothing. */
@@ -281,7 +370,26 @@ export interface PlayerInfoTokens {
   readonly nameY: number;
   readonly nameSize: number;
   readonly nameWeight: number;
-  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing | PlayerPaper;
+  readonly shape:
+    PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing | PlayerPaper | PlayerBracket;
+}
+
+/**
+ * The picture in corner brackets `frame.offset` px outside it (arms `frame.arm` long), the name in
+ * capitals `nameSpacing` px apart, the country code in the accent and the country rank in a row
+ * `leftWidth` wide from the box's left edge, and the globe mark with the global rank in a row
+ * `rightWidth` wide from `rightX`; the ranks are `rankSize` px high on the line `rankY`.
+ */
+export interface PlayerBracket {
+  readonly kind: 'bracket';
+  readonly frame: { readonly offset: number; readonly arm: number };
+  readonly nameSpacing: number;
+  readonly rankY: number;
+  readonly rankSize: number;
+  readonly codeSize: number;
+  readonly leftWidth: number;
+  readonly rightX: number;
+  readonly rightWidth: number;
 }
 
 /**
@@ -382,7 +490,12 @@ export interface LeaderboardTokens {
   readonly upper: number;
   readonly lower: number;
   readonly shape:
-    LeaderboardPlain | LeaderboardBlocks | LeaderboardLines | LeaderboardSlabs | LeaderboardPaper;
+    | LeaderboardPlain
+    | LeaderboardBlocks
+    | LeaderboardLines
+    | LeaderboardSlabs
+    | LeaderboardPaper
+    | LeaderboardBracket;
 }
 
 /** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
@@ -474,6 +587,43 @@ export interface LeaderboardLines {
   readonly detailsWidth: number;
   readonly dash: { readonly x: number; readonly width: number; readonly height: number };
   readonly footerX: number;
+  readonly footerSize: number;
+}
+
+/**
+ * Rows on a thin rule each, with no plate: the rank (two digits, centred on `rank.x`), the name
+ * (starting at `nameX`) with the score, combo and misses under it, the pp at the right with its
+ * unit at `ppRight` from the content's right edge and the accuracy under it, the mods in a column
+ * `modsColumn` wide at the right end. The play being shown stands in brackets (`arm` px long, a
+ * margin of `frameMargin` px round the content) and in the accent; the other rows are dimmed.
+ * The footer's middle line is `footerY` below the list, `footerSize` px high. The break's dots
+ * stand in the column of the ranks.
+ */
+export interface LeaderboardBracket {
+  readonly kind: 'bracket';
+  readonly rank: { readonly x: number; readonly size: number; readonly maxWidth: number };
+  readonly nameX: number;
+  readonly nameSize: number;
+  readonly nameWeight: number;
+  readonly detailsSize: number;
+  readonly detailsGap: number;
+  /** The room of the score, the combo and the misses, each, and what the details leave to the pp's column (right of the details). */
+  readonly detailsRoom: { readonly score: number; readonly combo: number; readonly misses: number };
+  readonly ppSize: number;
+  readonly ppUnitSize: number;
+  /** The pp's right edge and the room of its number, and the room the accuracy has. */
+  readonly ppRight: number;
+  readonly ppUnitGap: number;
+  readonly ppRoom: number;
+  readonly accuracyRoom: number;
+  /** What the details leave free at the right of the row, and the room of the name beside the pp. */
+  readonly detailsFree: number;
+  readonly nameFree: number;
+  readonly modsColumn: number;
+  readonly modsText: { readonly size: number; readonly room: number; readonly least: number };
+  readonly arm: number;
+  readonly frameMargin: number;
+  readonly footerY: number;
   readonly footerSize: number;
 }
 
@@ -595,7 +745,7 @@ export interface HealthTokens {
   readonly dangerAt: number;
   /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
   readonly trackAlpha: number;
-  readonly shape: HealthCurve | HealthFrame | HealthChips;
+  readonly shape: HealthCurve | HealthFrame | HealthChips | HealthScale;
 }
 
 /** Two lines along a curve with round ends, as thick as the option says. */
@@ -656,9 +806,31 @@ export interface HealthChips {
   readonly gap: number;
 }
 
+/**
+ * A scale each side of the gap in the middle: a thin track, `ticks` + 1 ticks along it (a long
+ * one every `every`, `major` px high, the others `minor`, all standing on the line `tickBase`) and
+ * the health as a band `band.height` high from `band.y` with a dark edge (`edgeInk`, `edge` px)
+ * round it; the ticks under the band are in the bar's colour, the others in `restInk`.
+ */
+export interface HealthScale {
+  readonly kind: 'scale';
+  readonly ticks: number;
+  readonly every: number;
+  readonly major: number;
+  readonly minor: number;
+  readonly tickBase: number;
+  readonly track: { readonly y: number; readonly height: number };
+  readonly band: { readonly y: number; readonly height: number };
+  readonly edge: number;
+  readonly edgeInk: string;
+  readonly restInk: string;
+  /** The default gap in the middle. */
+  readonly gap: number;
+}
+
 /** The strain graph: drawn as areas or as bars, as `shape` says. */
 export interface StrainGraphTokens {
-  readonly shape: StrainAreas | StrainBars | StrainPaper;
+  readonly shape: StrainAreas | StrainBars | StrainPaper | StrainLines;
 }
 
 /** Aim, speed and reading as filled areas, the part not played yet dimmed, with a legend under them. */
@@ -674,6 +846,46 @@ export interface StrainAreas {
   readonly playhead: string;
   /** The height of the strip under the graph that holds the legend, in px. */
   readonly legendHeight: number;
+}
+
+/**
+ * The three skills as lines over the sections of the beatmap, in brackets, with a scale of ticks
+ * under the chart. The chart stands `inset.x` px from the left and `inset.y` from the top, `height`
+ * high; the lines are `aimWidth`, `speedWidth` and `readingWidth` px thick, and the part not played
+ * is drawn again at `unplayedOpacity`. A legend in the top right of the brackets (`arm` px long)
+ * names the skills by the short names in `names`; the title is `title.size` px high on the line
+ * `title.y`. Three lines divide the chart in four, `grid` in colour; the scale has `scaleTicks`
+ * ticks, a long one every `scaleEvery`. The playhead is `playhead.width` px wide and `playhead.overhang`
+ * px longer than the chart each way, with a triangle `playhead.tip` px wide above it.
+ * The colours are the options' defaults: roles of the theme.
+ */
+export interface StrainLines {
+  readonly kind: 'lines';
+  readonly aim: string;
+  readonly speed: string;
+  readonly reading: string;
+  readonly inset: { readonly x: number; readonly y: number };
+  readonly height: number;
+  readonly arm: number;
+  readonly aimWidth: number;
+  readonly speedWidth: number;
+  readonly readingWidth: number;
+  readonly unplayedOpacity: number;
+  readonly grid: string;
+  readonly scaleTicks: number;
+  readonly scaleEvery: number;
+  readonly title: { readonly size: number; readonly y: number };
+  readonly legend: {
+    readonly y: number;
+    readonly height: number;
+    readonly gap: number;
+    readonly swatch: { readonly width: number; readonly height: number; readonly drop: number };
+    readonly nameSize: number;
+    readonly nameGap: number;
+    readonly nameY: number;
+    readonly names: readonly [string, string, string];
+  };
+  readonly playhead: { readonly width: number; readonly overhang: number; readonly tip: number };
 }
 
 /**
@@ -748,6 +960,11 @@ export interface SetTokens {
    * whose text stands without one. The theme's own text shadow is off in the set's theme.
    */
   readonly shadow: { readonly x: number; readonly y: number } | null;
+  /**
+   * The thin edge round every text of the set, so that it reads on any picture; null for a set
+   * whose text has none.
+   */
+  readonly outline: { readonly width: number; readonly colour: string } | null;
   /** How far the sides of the set's slanted plates lean, in px. */
   readonly slant: number;
   readonly ramp: TypeRamp;

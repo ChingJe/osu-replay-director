@@ -14,6 +14,7 @@ import {
   ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
+import { leaderboardBrackets } from './leaderboard-brackets.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
@@ -326,6 +327,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   const { footer, row, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
+  if (shape.kind === 'bracket') return leaderboardBrackets(tokens, shape);
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
   if (shape.kind === 'paper') return leaderboardPaper(tokens, shape);
   const { nameX, rank, footerItalic } = shape;

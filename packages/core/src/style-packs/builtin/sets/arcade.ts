@@ -24,6 +24,7 @@ export const ARCADE_TOKENS: SetTokens = {
   theme: ARCADE_THEME,
   fitSpacing: 0.04,
   shadow: { x: 3, y: 3 },
+  outline: null,
   slant: 16,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 4 },
