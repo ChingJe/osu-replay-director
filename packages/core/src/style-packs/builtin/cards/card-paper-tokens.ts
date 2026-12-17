@@ -42,6 +42,8 @@ export interface PlayerCardPaper {
   readonly avatar: { readonly frame: number; readonly off: number };
   /** The second ink's copy of the panel, `off` px right and down of it. */
   readonly panelShadow: { readonly off: number };
+  /** The panel stands this many px below the banner, so the banner frame's foot and its second ink show. */
+  readonly panelGap: number;
 }
 
 /** The beatmap card: the banner's frame, the picture's, the bars' second ink, the panel's edge and the stars' plate. */

@@ -380,8 +380,8 @@ const RISO_LOOK: SetLook = {
   id: 'riso',
   name: 'Riso',
   description: 'Paper plates, black ink and a pink print with a blue one slipped beside it.',
-  ink: RISO_INKS.onVideo,
-  figure: RISO_INKS.onVideo,
+  ink: RISO_INKS.picture.ink,
+  figure: RISO_INKS.picture.ink,
   fc: 'theme.accent',
   rank: 'theme.accent',
   weight: { big: 900, mid: 900, title: 900, name: 700, pill: 700, caption: 900 },
@@ -396,7 +396,7 @@ const RISO_LOOK: SetLook = {
     height: 68,
     star: { x: 46, y: 34, radius: 22 },
   },
-  stars: RISO_INKS.onVideo,
+  stars: RISO_INKS.picture.ink,
   rule: { height: 5, colour: 'theme.accent' },
   pill: { fill: SURFACE, border: null, radius: 0, lean: 0, ink: TEXT },
   // The second ink of the grade is 12 px right of it, so the pair is held 12 px short of the
@@ -407,7 +407,7 @@ const RISO_LOOK: SetLook = {
   nameBox: { fill: SURFACE, bar: null, lean: 0, reserve: 6 },
   mod: { fill: 'theme.accent', border: null, radius: 0, lean: 0, ink: TEXT, weight: 900 },
   miss: { ink: RISO_INKS.miss, plate: null },
-  sliderBreak: { ink: RISO_INKS.onVideoMuted, plate: null },
+  sliderBreak: { ink: RISO_INKS.picture.muted, plate: null },
   paper: {
     secondInk: RISO_INKS.secondInk,
     pp: { off: 8, padding: [26, 10] },

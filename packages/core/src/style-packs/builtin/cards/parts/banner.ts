@@ -202,11 +202,12 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
 
 /**
  * The frame of paper round the banner of the player card at `place`: the paper reaching past the
- * banner all round and the second ink beside it. A group with no box of its own, drawn before the
- * banner.
+ * banner all round and the second ink beside it. A group named `id` with no box of its own, drawn
+ * before the banner.
  */
 export function playerBannerFrame(
   context: PartContext,
+  id: string,
   place: {
     readonly x: number;
     readonly y: number;
@@ -221,17 +222,17 @@ export function playerBannerFrame(
   const high = place.height + 2 * reach;
   return {
     type: 'group',
-    id: 'banner-frame',
+    id,
     children: [
       inkRect(
-        'banner-frame-ink',
+        `${id}-ink`,
         { x: place.x - reach, y: place.y - reach, width: wide, height: high },
         paper.secondInk,
         [ink.x + reach, ink.y + reach],
       ),
       {
         type: 'rect',
-        id: 'banner-frame-paper',
+        id: `${id}-paper`,
         x: place.x - reach,
         y: place.y - reach,
         width: wide,

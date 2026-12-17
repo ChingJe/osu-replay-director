@@ -24,7 +24,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -64,7 +64,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -104,7 +104,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -144,7 +144,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -184,7 +184,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -224,7 +224,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 76.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 141.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 206,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 206.5,33 1x18 fill #1d1b18@0.22
     group#ok 12,0 65x0
       text#ok-label 10.9,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 36.1,42 0x0 "14" numbers 18 w900 left/middle #1d1b18
@@ -259,7 +259,7 @@ group#known 0,0 288x56
   group#counts 0,0 0x0
     rect#divider-1 71.5,33 1x18 fill #1d1b18@0.22
     rect#divider-2 143.5,33 1x18 fill #1d1b18@0.22
-    rect#divider-3 215,33 1x18 fill #1d1b18@0.22
+    rect#divider-3 215.5,33 1x18 fill #1d1b18@0.22
     group#ok 0,0 72x0
       text#ok-label 14.4,42.5 0x0 "100" body 10 w700 left/middle #1d1b18
       text#ok-value 39.6,42 0x0 "14" numbers 18 w900 left/middle #1d1b18

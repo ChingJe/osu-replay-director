@@ -26,9 +26,8 @@ import {
   playCountChart,
   playerBannerFrame,
   PRINTED,
-  unprinted,
 } from './parts/index.ts';
-import type { PanelRow, PanelSpec, PartContext } from './parts/index.ts';
+import type { PanelRow, PanelSpec, PaperFrame, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
@@ -196,6 +195,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.muted',
+          onPicture: PRINTED.muted,
         }),
         cardText(context, {
           id: `${k}played-at`,
@@ -203,6 +203,7 @@ function nameBlock(
           size: 32,
           weight: 700,
           colour: 'theme.text',
+          onPicture: PRINTED.ink,
         }),
       ];
   return placed(
@@ -451,13 +452,31 @@ function factsRow(context: PartContext): PanelRow {
   };
 }
 
+/** The frame of paper round the player's picture, for a look on paper. */
+function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
+  const { paper } = tokens;
+  return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
+}
+
+/** Where the panel under a banner ending at `bottom` starts: below it, by the look's paper gap if it has one. */
+function panelTop(tokens: CardTokens, bottom: number): number {
+  return bottom + (tokens.paper?.player.panelGap ?? 0);
+}
+
+/** The second ink's copy of the panel, for a look on paper; drawn before the panel. */
+function panelShadowOf(context: PartContext, spec: PanelSpec): StyleNode[] {
+  const { paper } = context.tokens;
+  return paper === undefined
+    ? []
+    : [panelShadow(context, spec, { ...paper.player.panelShadow, ink: paper.secondInk })];
+}
+
 /** The card with the osu! API: the player's cover, and the badges, plays and facts under it. */
 function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
-  const { paper } = tokens;
   const y = 228;
   const height = 212;
-  const frame = playerBannerFrame(context, { x: X0, y, width: WIDTH, height });
+  const frame = playerBannerFrame(context, 'banner-frame', { x: X0, y, width: WIDTH, height });
   const head = [
     ...(frame === null ? [] : [frame]),
     banner(context, {
@@ -472,12 +491,7 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
     placed(
       'avatar',
       { x: 328, y: y + 24, width: AVATAR, height: AVATAR },
-      avatar(
-        context,
-        'avatar',
-        AVATAR,
-        paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk },
-      ),
+      avatar(context, 'avatar', AVATAR, avatarFrame(tokens)),
       {
         motion: motions.from(-24, 0, { delay: 160, duration: 480 }),
       },
@@ -488,7 +502,7 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const panelSpec: PanelSpec = {
     id: 'panel',
     x: X0,
-    y: y + height,
+    y: panelTop(tokens, y + height),
     width: WIDTH,
     padding: { top: 22, bottom: 14 },
     gap: 0,
@@ -498,28 +512,116 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   return placed(
     'online',
     { x: 0, y: 0, width: 1920, height: 1080 },
-    [
-      ...head,
-      ...(paper === undefined
-        ? []
-        : [panelShadow(context, panelSpec, { ...paper.player.panelShadow, ink: paper.secondInk })]),
-      panel(context, panelSpec),
-    ],
+    [...head, ...panelShadowOf(context, panelSpec), panel(context, panelSpec)],
     { visible: 'scene.online' },
+  );
+}
+
+/** The row of the slim panel: what is being played, its title, version and artist on one baseline. */
+function nowPlayingRow(context: PartContext): StyleNode {
+  const { motions } = context;
+  // The caption and the beatmap's names stand on one baseline, however each is shrunk.
+  const nowPlaying = baselineAt(context, 'body', 32);
+  return placed(
+    'now-playing-row',
+    { x: 0, y: 0, width: WIDTH, height: 78 },
+    [
+      {
+        // The caption and the beatmap's names in one row, so that the names start
+        // after the caption's own width, whatever the font makes it.
+        type: 'group',
+        id: 'now-playing-title',
+        x: 30,
+        y: 20,
+        width: 0,
+        height: 0,
+        layout: { direction: 'row', gap: 14 },
+        children: [
+          cardText(context, {
+            id: 'now-playing',
+            text: 'now playing',
+            y: nowPlaying,
+            valign: 'baseline',
+            size: 22,
+            weight: 700,
+            colour: 'theme.muted',
+            flat: true,
+            caption: true,
+            fitsSpacing: true,
+          }),
+          cardText(context, {
+            id: 'np-title',
+            visible: present('beatmap.title.text'),
+            text: '{beatmap.title.text}',
+            y: nowPlaying,
+            valign: 'baseline',
+            size: 32,
+            weight: 700,
+            colour: 'theme.text',
+            cut: 560,
+          }),
+          cardText(context, {
+            id: 'np-version',
+            visible: present('beatmap.version.text'),
+            text: '[{beatmap.version.text}]',
+            y: nowPlaying,
+            valign: 'baseline',
+            size: 32,
+            weight: 700,
+            // On paper the version is written in the second ink, as the card's other tags are.
+            colour: context.tokens.paper?.secondInk ?? ACCENT,
+            cut: 220,
+          }),
+          cardText(context, {
+            id: 'np-artist',
+            visible: present('beatmap.artist.text'),
+            text: '{beatmap.artist.text}',
+            y: nowPlaying,
+            valign: 'baseline',
+            size: 32,
+            weight: 700,
+            colour: 'theme.muted',
+            cut: 240,
+          }),
+        ],
+      },
+    ],
+    { motion: motions.from(0, -10, { delay: 520, duration: 520 }) },
   );
 }
 
 /** The card without the API: a title bar, and what is being played in a slim panel. */
 function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
-  // The caption and the beatmap's names stand on one baseline, however each is shrunk.
-  const nowPlaying = baselineAt(context, 'body', 32);
   const y = 380;
   const height = 236;
+  const frame = playerBannerFrame(context, 'banner-offline-frame', {
+    x: X0,
+    y,
+    width: WIDTH,
+    height,
+  });
+  const panelSpec: PanelSpec = {
+    id: 'panel-offline',
+    x: X0,
+    y: panelTop(tokens, y + height),
+    width: WIDTH,
+    padding: { top: 0, bottom: 0 },
+    gap: 0,
+    rows: [
+      {
+        height: 78,
+        visible: null,
+        node: nowPlayingRow(context),
+      },
+    ],
+    unfold: { delay: 520, duration: 520 },
+  };
   return placed(
     'offline',
     { x: 0, y: 0, width: 1920, height: 1080 },
     [
+      ...(frame === null ? [] : [frame]),
       banner(context, {
         id: 'banner-offline',
         x: X0,
@@ -532,7 +634,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
       placed(
         'avatar-offline',
         { x: 328, y: y + (height - AVATAR) / 2, width: AVATAR, height: AVATAR },
-        avatar(context, 'avatar-offline', AVATAR),
+        avatar(context, 'avatar-offline', AVATAR, avatarFrame(tokens)),
         { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
       ),
       nameBlock(context, tokens, y + 44, false),
@@ -564,90 +666,13 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
             size: 30,
             weight: 700,
             colour: 'theme.muted',
+            onPicture: PRINTED.muted,
           }),
         ],
         { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
       ),
-      panel(context, {
-        id: 'panel-offline',
-        x: X0,
-        y: y + height,
-        width: WIDTH,
-        padding: { top: 0, bottom: 0 },
-        gap: 0,
-        rows: [
-          {
-            height: 78,
-            visible: null,
-            node: placed(
-              'now-playing-row',
-              { x: 0, y: 0, width: WIDTH, height: 78 },
-              [
-                {
-                  // The caption and the beatmap's names in one row, so that the names start
-                  // after the caption's own width, whatever the font makes it.
-                  type: 'group',
-                  id: 'now-playing-title',
-                  x: 30,
-                  y: 20,
-                  width: 0,
-                  height: 0,
-                  layout: { direction: 'row', gap: 14 },
-                  children: [
-                    cardText(context, {
-                      id: 'now-playing',
-                      text: 'now playing',
-                      y: nowPlaying,
-                      valign: 'baseline',
-                      size: 22,
-                      weight: 700,
-                      colour: 'theme.muted',
-                      flat: true,
-                      caption: true,
-                      fitsSpacing: true,
-                    }),
-                    cardText(context, {
-                      id: 'np-title',
-                      visible: present('beatmap.title.text'),
-                      text: '{beatmap.title.text}',
-                      y: nowPlaying,
-                      valign: 'baseline',
-                      size: 32,
-                      weight: 700,
-                      colour: 'theme.text',
-                      cut: 560,
-                    }),
-                    cardText(context, {
-                      id: 'np-version',
-                      visible: present('beatmap.version.text'),
-                      text: '[{beatmap.version.text}]',
-                      y: nowPlaying,
-                      valign: 'baseline',
-                      size: 32,
-                      weight: 700,
-                      colour: ACCENT,
-                      cut: 220,
-                    }),
-                    cardText(context, {
-                      id: 'np-artist',
-                      visible: present('beatmap.artist.text'),
-                      text: '{beatmap.artist.text}',
-                      y: nowPlaying,
-                      valign: 'baseline',
-                      size: 32,
-                      weight: 700,
-                      colour: 'theme.muted',
-                      cut: 240,
-                    }),
-                  ],
-                },
-              ],
-              { motion: motions.from(0, -10, { delay: 520, duration: 520 }) },
-            ),
-          },
-        ],
-        unfold: { delay: 520, duration: 520 },
-      }),
+      ...panelShadowOf(context, panelSpec),
+      panel(context, panelSpec),
     ],
     { visible: 'not scene.online' },
   );
@@ -694,10 +719,6 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
     ],
     natural: 4500,
     centred: true,
-    nodes: (context) => {
-      // The card without the API is not printed on paper.
-      const plain = unprinted(context);
-      return [onlineNodes(context, tokens), offlineNodes(plain, plain.tokens)];
-    },
+    nodes: (context) => [onlineNodes(context, tokens), offlineNodes(context, tokens)],
   });
 }

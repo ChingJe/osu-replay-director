@@ -219,8 +219,7 @@ export const RISO_TOKENS: SetTokens = {
     paper: {
       secondInk: SECOND_INK,
       flat: RISO_INKS.flat,
-      onVideo: RISO_INKS.onVideo,
-      onVideoMuted: RISO_INKS.onVideoMuted,
+      picture: RISO_INKS.picture,
     },
   },
 };

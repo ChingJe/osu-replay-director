@@ -158,8 +158,13 @@ export interface GradeTokens {
 
 /** The row of the player's best scores that stands for this play. */
 export interface TopPlayTokens {
-  /** `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block, this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted blocks, this one in the accent. */
-  readonly kind: 'tint' | 'block' | 'dash' | 'slanted';
+  /**
+   * `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block,
+   * this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted
+   * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
+   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens).
+   */
+  readonly kind: 'tint' | 'block' | 'dash' | 'slanted' | 'paper';
   readonly bar: number;
 }
 
@@ -436,7 +441,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
 const RISO_CARD_PAPER: CardPaper = {
   ppTrail: { size: 26, gap: 14 },
   secondInk: RISO_INKS.secondInk,
-  picture: { ink: RISO_INKS.onVideo, muted: RISO_INKS.onVideoMuted },
+  picture: RISO_INKS.picture,
   shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
   bannerTint: 'alpha(#0f2236, 0.74)',
   columns: { off: 3 },
@@ -444,6 +449,7 @@ const RISO_CARD_PAPER: CardPaper = {
     frame: { reach: 10, ink: { x: 6, y: -4 } },
     avatar: { frame: 8, off: 8 },
     panelShadow: { off: 8 },
+    panelGap: 14,
   },
   beatmap: {
     frame: { reach: 10, ink: { x: -4, y: -4 } },
@@ -516,6 +522,7 @@ const RISO_CARD_TOKENS: CardTokens = {
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
   curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent' },
+  topPlay: { kind: 'paper', bar: 0 },
   skills: {
     aim: 'accent',
     speed: RISO_INKS.secondInk,

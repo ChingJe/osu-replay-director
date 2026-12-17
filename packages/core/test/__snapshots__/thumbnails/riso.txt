@@ -18,7 +18,7 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -102,7 +102,7 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -177,9 +177,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -263,9 +263,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -341,9 +341,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -428,9 +428,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -505,9 +505,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -591,9 +591,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -784,7 +784,7 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -845,7 +845,7 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -928,7 +928,7 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b
@@ -998,9 +998,9 @@ group#stars 470,0 0x0
   text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
-  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
   text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0 shadow 4,4 blur 0 #2f5bea
+  text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
 rect#rule-ink 22,268 1244x5 fill #2f5bea
 rect#rule 18,264 1244x5 fill #ff3d8b

@@ -59,6 +59,12 @@ describe('inkCopy and textInk', () => {
     expect(moved).toMatchObject({ id: 'other', x: 10, translate: [2, 2] });
   });
 
+  it('leaves the text’s shadow off the copy', () => {
+    const shadowed = { ...text, shadow: { x: 4, y: 4, blur: 0, colour: '#2f5bea' } };
+    expect(textInk(shadowed, '#2f5bea', 4, 'translate').shadow).toBeUndefined();
+    expect(inkCopy(shadowed, 4, 'translate', {}).shadow).toEqual(shadowed.shadow);
+  });
+
   it('draws a text plate in the ink with the text itself in no colour', () => {
     const twin = textInk(text, '#2f5bea', 4, 'translate');
     expect(twin.colour).toBe(CLEAR);

@@ -1,6 +1,7 @@
 /** The parts the cards are drawn with. */
 
 export { avatar } from './avatar.ts';
+export type { PaperFrame } from './avatar.ts';
 export { banner, beatmapBannerFrame, playerBannerFrame } from './banner.ts';
 export { attributeBar } from './bars.ts';
 export { playCountChart, strainChart } from './charts.ts';
@@ -13,7 +14,6 @@ export {
   PRINTED,
   placed,
   strut,
-  unprinted,
 } from './common.ts';
 export type { PartContext } from './common.ts';
 export { facts } from './facts.ts';

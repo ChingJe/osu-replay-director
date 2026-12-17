@@ -364,7 +364,7 @@ function header(context: PartContext): StyleNode {
           size: 28,
           width: MAPPER_WIDTH,
           nameMost: NAME_MOST,
-          onPicture: 'printed',
+          onPicture: PRINTED,
         }),
       ]),
     ],
