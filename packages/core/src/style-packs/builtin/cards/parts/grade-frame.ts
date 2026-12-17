@@ -8,9 +8,10 @@ import type { StyleNode } from '../../../types.ts';
 import { inkCopy, rectInk } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
 import { brackets } from '../../bracket-draw.ts';
+import { tickHeight } from '../../tick-scale.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { cardText, unhandled } from './common.ts';
+import { cardText, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface GradeFrameSpec {
@@ -197,8 +198,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       ];
       break;
     case 'reticle': {
-      const { bracket } = tokens;
-      if (bracket === undefined) return unhandled('grade', 'reticle' as never);
+      const bracket = bracketTokens('grade', tokens);
       // A square picture in long brackets, a ring of ticks round the letter.
       const { reticle, frame: line, tag } = bracket.grade;
       outer = radius + style.ring;
@@ -250,7 +250,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
                 x: -1,
                 y: -(reticle.radius + 14),
                 width: 2,
-                height: `mod(index, ${reticle.ticks / 4}) == 0 ? ${reticle.long} : ${reticle.short}`,
+                height: tickHeight(reticle.ticks / 4, reticle.long, reticle.short),
                 fill: 'theme.accent',
               },
             ],

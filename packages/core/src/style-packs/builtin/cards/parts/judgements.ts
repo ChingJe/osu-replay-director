@@ -9,7 +9,7 @@ import { inkRect } from '../../paper-draw.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { cardText, unhandled } from './common.ts';
+import { cardText, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface JudgementCellsSpec {
@@ -164,8 +164,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       ];
       break;
     case 'brackets': {
-      const frame = context.tokens.bracket?.counts;
-      if (frame === undefined) return unhandled('judgements', 'brackets' as never);
+      const frame = bracketTokens('judgements', context.tokens).counts;
       children = [
         name(frame.x, 0, 17, KIND_COLOUR, 500),
         // The count ends well before the cell's right bracket and the next cell's count.

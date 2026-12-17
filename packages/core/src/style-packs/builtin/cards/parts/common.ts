@@ -11,6 +11,7 @@ import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
+import type { CardBracket } from '../card-bracket-tokens.ts';
 import type { CardTokens } from '../tokens.ts';
 
 /**
@@ -256,6 +257,14 @@ export function strut(id: string, width: number | string, height: number | strin
 /** The error of a token a part has no drawing for (a look added without its part). */
 export function unhandled(part: string, kind: never): never {
   throw new RangeError(`The ${part} part has no drawing for ${JSON.stringify(kind)}`);
+}
+
+/** The look's bracket tokens, for a part whose style draws brackets; a look without them is an error. */
+export function bracketTokens(part: string, tokens: CardTokens): CardBracket {
+  if (tokens.bracket === undefined) {
+    throw new RangeError(`The ${part} part draws brackets and the look has no bracket tokens`);
+  }
+  return tokens.bracket;
 }
 
 /** The box a group of a card stands in: where it is and how large, px of the frame. */

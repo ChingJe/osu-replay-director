@@ -11,7 +11,7 @@ import { inkRect } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
-import { cardText, strut, unhandled } from './common.ts';
+import { cardText, strut, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface LabelSpec {
@@ -266,8 +266,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       );
     }
     case 'bracket': {
-      const { bracket } = context.tokens;
-      if (bracket === undefined) return unhandled('label', 'bracket' as never);
+      const bracket = bracketTokens('label', context.tokens);
       if (spec.scoreTag === true || spec.big === true) {
         // The text in brackets: the room it has round it is padding the strut gives, and the text
         // stands off the left bracket by `pad[3]`.

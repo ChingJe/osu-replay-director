@@ -9,7 +9,7 @@ import { brackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
-import { cardText, unhandled } from './common.ts';
+import { cardText, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import type { BracketFrame } from '../card-bracket-tokens.ts';
 
@@ -54,9 +54,9 @@ export function avatar(
   switch (style.kind) {
     case 'rounded':
     case 'bracket': {
-      const frame = bracketFrame ?? tokens.bracket?.avatar;
-      if (style.kind === 'bracket' && frame === undefined)
-        return unhandled('avatar', 'bracket' as never);
+      const frame =
+        bracketFrame ??
+        (style.kind === 'bracket' ? bracketTokens('avatar', tokens).avatar : undefined);
       return [
         {
           type: 'rect',
