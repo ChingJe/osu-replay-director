@@ -11,8 +11,23 @@ import { describe, expect, it } from 'vitest';
 import { SPACED_EXCEPTIONS } from './look-text-boxes-spaced-allowed.ts';
 import { SPACING_READERS, extraAtWidest, unexcused } from './look-spacing.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 
 const SURFACE = 'hud';
+
+/**
+ * Whether a look's labels are made smaller at 0.5 em of letter spacing. Arc has no label that runs
+ * into anything at that spacing. Visor's labels are short, and a capital of JetBrains Mono is
+ * 0.6 em wide like every other glyph of it, so they keep their room.
+ */
+const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
+  arc: false,
+  block: true,
+  hairline: true,
+  arcade: true,
+  riso: true,
+  visor: false,
+};
 
 describe('the packs of the sets at the widest letter spacing in every combination of fonts', () => {
   for (const look of LOOK_IDS) {
@@ -23,9 +38,7 @@ describe('the packs of the sets at the widest letter spacing in every combinatio
         theme: null,
       });
       expect(unexcused(found.extra, SPACED_EXCEPTIONS)).toEqual([]);
-      // The Arc and Visor sets have no label that runs into anything at 0.5 em, so they make
-      // none smaller (Visor's labels are short, in a face whose capitals are narrow).
-      expect(found.fittedCount > 0).toBe(look !== 'arc' && look !== 'visor');
+      expect(found.fittedCount > 0).toBe(MAKES_LABELS_SMALLER[look]);
       expect(found.smallestOwn).toBeGreaterThanOrEqual(0.5);
       expect(found.smallestAny).toBeGreaterThanOrEqual(0.45);
       expect(found.changedText).toEqual([]);
