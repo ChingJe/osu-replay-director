@@ -434,7 +434,7 @@ const RISO_LOOK: SetLook = {
 };
 
 /** Visor: Hairline's layout in dark plates and corner brackets, with a dark edge round every text. */
-const VISOR_PLATE = 'alpha(#03120f, 0.78)';
+const VISOR_PLATE = `alpha(${SURFACE}, 0.78)`;
 const VISOR_LOOK: SetLook = {
   ...HAIRLINE_LOOK,
   id: 'visor',
@@ -445,10 +445,10 @@ const VISOR_LOOK: SetLook = {
   weight: { big: 700, mid: 700, title: 700, name: 700, pill: 600, caption: 600 },
   rule: { height: 2, colour: 'theme.accent' },
   pill: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT },
-  country: { fill: 'alpha(#03120f, 0.85)', ink: TEXT, radius: 0, weight: 600, below: true },
+  country: { fill: `alpha(${SURFACE}, 0.85)`, ink: TEXT, radius: 0, weight: 600, below: true },
   nameBox: { fill: null, bar: null, lean: 0 },
   mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT, weight: 600 },
-  outline: { width: 1, colour: '#03120f' },
+  outline: { width: 1, colour: SURFACE },
   bracket: {
     ticks: {
       count: 63,

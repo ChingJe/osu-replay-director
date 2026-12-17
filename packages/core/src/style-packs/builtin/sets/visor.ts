@@ -166,7 +166,7 @@ export const VISOR_TOKENS: SetTokens = {
       ppSize: 16,
       ppUnitSize: 11,
       ppRight: 44,
-      ppUnitGap: 13,
+      ppUnitGap: 14,
       ppRoom: 52,
       accuracyRoom: 56,
       detailsFree: 100,

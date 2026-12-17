@@ -628,7 +628,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   weights: { display: null, numbers: null },
   flatWeights: { display: 700, numbers: 600, body: 500 },
   figures: { digit: 0.6, average: 0.6, comma: 0.6 },
-  nameGlyph: 0.48,
+  nameGlyph: 0.6,
   ascents: { display: 0.92, body: 1 },
   bracket: VISOR_BRACKET,
 };
