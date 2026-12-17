@@ -707,7 +707,7 @@ describe('choosing a style of a built-in look', () => {
   });
 });
 
-describe('two elements in the Riso look', () => {
+describe.each(['riso', 'visor'] as const)('two elements in the %s look', (look) => {
   const hitErrors = async (): Promise<{ id: string; options: unknown }[]> =>
     (await savedTimeline(page)).video
       .flatMap((track) => track.clips)
@@ -754,7 +754,7 @@ describe('two elements in the Riso look', () => {
     await applyToStudio({
       op: 'setLook',
       clips: [first!.id, second!.id],
-      styleId: 'builtin:hitError.riso',
+      styleId: `builtin:hitError.${look}`,
     });
     const before = (await hitErrors()).find((clip) => clip.id === second!.id);
     // The new element's track may be in a collapsed group; clickClip expands the groups until the
@@ -772,7 +772,7 @@ describe('two elements in the Riso look', () => {
   });
 });
 
-describe('two cards in the Riso look', () => {
+describe.each(['riso', 'visor'] as const)('two cards in the %s look', (look) => {
   const cards = ['player-card', 'beatmap-card'];
   const found: Record<string, string> = {};
 
@@ -813,10 +813,10 @@ describe('two cards in the Riso look', () => {
       clips: ['player-card', 'beatmap-card'],
       base: 'classic',
     });
-    await pick('player-card', 'builtin:playerCard.riso');
-    await pick('beatmap-card', 'builtin:beatmapCard.riso');
-    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES.riso);
-    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    await pick('player-card', `builtin:playerCard.${look}`);
+    await pick('beatmap-card', `builtin:beatmapCard.${look}`);
+    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES[look]);
+    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES[look]);
     const beatmap = await clipOf('beatmap-card');
     const results = await clipOf('results');
     // The player card's text colour is changed in the Theme section.
@@ -828,7 +828,7 @@ describe('two cards in the Riso look', () => {
     expect(themes['player-card']!.colours.text).toBe(YELLOW);
     expect(await clipOf('beatmap-card')).toEqual(beatmap);
     expect(await clipOf('results')).toEqual(results);
-    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES.riso);
+    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES[look]);
   });
 });
 
