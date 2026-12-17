@@ -264,6 +264,40 @@ describe('the Showcase leaderboards in every theme and font', () => {
     expect(tight).toEqual([]);
   }, 600_000);
 
+  it('keep the name and the value of the last Showcase card of a list stepped in by 40 px readable, in every font', () => {
+    const smallest = { name: 1, value: 1 };
+    const found: string[] = [];
+    for (const [id, theme] of THEMES) {
+      for (const order of ['pp', 'score'] as const) {
+        for (const mode of ['top', 'follow']) {
+          for (const name of ['Ana', 'Rival 22']) {
+            const drawn = draw(
+              'card',
+              theme,
+              { order, mode, stagger: 40 },
+              { name, score: 987_654_321, pp: 12_345.6, grade: 'S', accuracy: '98.42' },
+            );
+            const rows = rowsOf(drawn.frame);
+            const last = rows[rows.length - 1]!;
+            const texts = new Map<string, Placed>();
+            placed([last], -last.x, texts);
+            smallest.name = Math.min(smallest.name, texts.get('name')!.shrink);
+            smallest.value = Math.min(smallest.value, texts.get('value')!.shrink);
+            for (const one of clearances(last)) {
+              if (one.clear < GAP - 1e-3)
+                found.push(`${id} ${order} ${mode} ${name}: ${one.what} ${one.clear.toFixed(2)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(found).toEqual([]);
+    // A name of up to eight characters keeps 0.6 of its size (the least that stays readable at
+    // 19 px), a value half of its.
+    expect(smallest.name).toBeGreaterThanOrEqual(0.6 - 1e-6);
+    expect(smallest.value).toBeGreaterThanOrEqual(0.5 - 1e-6);
+  }, 600_000);
+
   it('give fifteen of the widest letters and a ten-digit score room without overlap', () => {
     const found: string[] = [];
     for (const style of STYLES) {

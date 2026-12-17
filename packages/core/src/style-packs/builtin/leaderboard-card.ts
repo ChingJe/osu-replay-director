@@ -10,6 +10,7 @@ import {
   ORDER_PARAM,
   ROW_MODS_SHOWN,
   SIZE_PARAM,
+  TEXT_GAP,
   NAME_TEXT,
   boardRoot,
   endsBefore,
@@ -22,10 +23,12 @@ import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, themeLabel } from './sha
 import { modIconsGroup } from './sets/mod-icons.ts';
 
 /**
- * What a card's value leaves of its room to the texts beside it, pixels: the gap, and the least
- * the second line is drawn at (0.4 of a line of eleven characters, in the widest face).
+ * What a card's value leaves of its room to the texts beside it, as an expression of pixels: the
+ * gap and the width of a name of eight characters at the least size it is made to stay readable
+ * at (0.6 of 19 px, in the widest face, 0.6 em a letter); and, when the pp is shown, the room of
+ * its unit (the `PP` and its gap). A value wider than the rest of the room is shrunk to it.
  */
-const VALUE_RESERVE = 40;
+const VALUE_RESERVE = `${TEXT_GAP + Math.ceil(8 * 0.6 * 19 * 0.6)} + (var(--byPp) ? ${Math.ceil(2 * 0.76 * 11) + 3} : 0)`;
 
 /** The cards' heights (the live one is taller by `liveExtra`), the gap, the margins, pixels. */
 const CARD = { height: 58, liveExtra: 14, gap: 8, padding: 16, inset: 6 } as const;
