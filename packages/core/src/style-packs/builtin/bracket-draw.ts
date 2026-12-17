@@ -120,17 +120,15 @@ export interface CornerBracketsSpec {
 /**
  * The four brackets as shapes of the group they are put in, placed by a share of its size
  * (`100%`), for a group that hugs its content. Each is drawn with points of its own, inside an
- * arm by arm square, and moved by `translate` (a polygon with negative points is not drawn
- * where they say).
+ * arm by arm square, and moved into place by `translate`.
  */
 export function cornerBrackets(id: string, spec: CornerBracketsSpec): StyleNode[] {
   const { arm } = spec;
   const stroke = spec.stroke ?? 2;
   const colour = spec.colour ?? 'theme.accent';
   const half = stroke / 2;
-  // With the height known the bottom brackets are placed by it: a group that hugs its content
-  // measures a bracket by where it is placed and not by its `translate`, and a bracket placed at
-  // `100%` below a left edge moved by `translate` is drawn too far left.
+  // With the height known the bottom brackets are placed at the height less the arm; without it
+  // they are placed at `100%` and lifted by the arm.
   const bottom =
     spec.height === undefined
       ? '100%'
@@ -138,8 +136,7 @@ export function cornerBrackets(id: string, spec: CornerBracketsSpec): StyleNode[
         ? spec.height - arm
         : `(${spec.height}) - ${arm}`;
   const lift = spec.height === undefined ? -arm : 0;
-  // The brackets of the left edge are moved by `translate`, as a polygon placed at a negative
-  // `x` is not drawn where it says.
+  // The left edge is `padLeft` left of the group's origin; the brackets there are moved by it.
   const left: number | string =
     spec.padLeft === undefined || spec.padLeft === 0
       ? 0
