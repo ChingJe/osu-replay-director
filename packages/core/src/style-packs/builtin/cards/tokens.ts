@@ -11,6 +11,7 @@
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
+import type { BracketLine } from '../bracket-draw.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
 import type { BlockBarInks, CardPaper } from './card-paper-tokens.ts';
 import {
@@ -92,12 +93,14 @@ export interface LabelTokens {
   readonly country: 'surface' | 'paper';
 }
 
-/** The mods of the play. */
-export interface ModTokens {
-  /** `chip`: a plate in the colour of the kind (rounded at most `radiusCap`); `outline`: its colour as an outline and as the text; `slanted`: a parallelogram. */
-  readonly kind: 'chip' | 'outline' | 'slanted';
-  readonly radiusCap: number;
-}
+/**
+ * The mods of the play: `chip`: a plate in the colour of the kind (rounded at most `radiusCap`);
+ * `outline`: its colour as an outline and as the text; `slanted`: a parallelogram; `bracket`: the
+ * text in the colour of the kind between corner brackets.
+ */
+export type ModTokens =
+  | { readonly kind: 'chip' | 'outline' | 'slanted'; readonly radiusCap: number }
+  | ({ readonly kind: 'bracket'; readonly radiusCap: number } & BracketLine);
 
 /** The rows of facts ("98.41% accuracy | 84,231 plays"). */
 export interface FactTokens {
@@ -583,6 +586,7 @@ const VISOR_BRACKET: CardBracket = {
     reticle: { radius: 232, ticks: 24, long: 26, short: 14 },
     letterSize: 330,
     letterWeight: 700,
+    tag: { x: 20, y: 20, size: 14 },
   },
   counts: { arm: 8, stroke: 2, colour: 'alpha(theme.accent, 0.85)', x: 14 },
   dark: '#03120f',
@@ -604,7 +608,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   panel: { kind: 'corners', cut: 0 },
   avatar: { kind: 'bracket', radiusCap: 0, drop: 0 },
   label: { kind: 'bracket', slant: 0, bigShadow: 0, country: 'surface' },
-  mod: { kind: 'outline', radiusCap: 0 },
+  mod: { kind: 'bracket', radiusCap: 0, arm: 8, stroke: 2 },
   facts: { kind: 'dots', extra: 0 },
   bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
   curve: {
@@ -622,7 +626,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   grade: { kind: 'reticle', ring: 18 },
   topPlay: { kind: 'dash', bar: 0 },
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
-  sizes: { name: 84, rank: 112 },
+  sizes: { name: 72, rank: 100 },
   displayItalic: false,
   captions: true,
   weights: { display: null, numbers: null },

@@ -71,7 +71,6 @@ export const KNOWN: readonly string[] = [
   'visor | extreme | same-row | combo-text | grade',
   'visor | extreme | same-row | grade | caption-accent',
   'visor | extreme | same-row | grade | caption-plain',
-  'visor | extreme | same-row | stars-value | pp-text',
   'visor | extreme | squashed | grade | ',
   'visor | extreme | squashed | title | ',
   'visor | extreme | stacked | grade | caption-accent',

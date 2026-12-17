@@ -327,7 +327,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#acc',
       'text#country-text',
       'text#name',
-      'text#mod-text',
       'text#caption-plain',
     ],
     muted: ['text#stars-word'],
@@ -336,6 +335,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'rect#diff-plate',
       'rect#bpm-plate',
       'rect#country-plate',
+      'rect#name-plate',
       'rect#mod-plate',
     ],
     display: [

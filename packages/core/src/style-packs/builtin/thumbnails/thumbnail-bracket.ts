@@ -31,6 +31,8 @@ export interface ThumbnailBracket {
   /** The brackets of the labels on the line across and of a mod's plate. */
   readonly label: BracketLine;
   readonly mod: BracketLine;
+  /** The player's name plate. */
+  readonly name: BracketLine;
   /** The word STARS in brackets. */
   readonly word: BracketTag;
   /** The player's picture. */

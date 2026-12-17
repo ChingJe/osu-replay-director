@@ -44,6 +44,8 @@ export interface ReticleGrade {
   };
   readonly letterSize: number;
   readonly letterWeight: number;
+  /** The word GRADE inside the frame's top left corner: its place from the picture's corner and its size. */
+  readonly tag: { readonly x: number; readonly y: number; readonly size: number };
 }
 
 export interface CardBracket {

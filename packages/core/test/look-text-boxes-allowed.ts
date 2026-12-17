@@ -85,7 +85,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['ordinary'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:playerCard', ['hairline', 'visor'], {
+  ...allow('builtin:playerCard', ['hairline'], {
     rule: 'squashed',
     a: 'off-name',
     measurers: ['pessimistic'],

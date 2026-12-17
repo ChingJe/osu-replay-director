@@ -172,7 +172,7 @@ export const VISOR_TOKENS: SetTokens = {
       detailsFree: 100,
       nameFree: 118,
       modsColumn: 32,
-      modsText: { size: 10, room: 40, least: 0.56 },
+      modsText: { size: 10, room: 40, least: 0.7 },
       arm: 8,
       frameMargin: 4,
       footerY: 15,

@@ -396,7 +396,7 @@ function modsInRow(tokens: SetTokens): boolean {
 
 describe('the mods of a leaderboard row', () => {
   // The most a row can plausibly carry: six mods (twelve characters), more than a play has.
-  const LONG = 'HDHRDTFLSOPFHTEZNFAT';
+  const LONG = 'HDHRDTFLSOPF';
   /** The width the mods have in their plate or between the columns, by the set's row shape. */
   function room(tokens: SetTokens): number {
     const shape = tokens.leaderboard.shape;

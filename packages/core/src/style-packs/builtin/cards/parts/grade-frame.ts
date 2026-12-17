@@ -200,7 +200,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       const { bracket } = tokens;
       if (bracket === undefined) return unhandled('grade', 'reticle' as never);
       // A square picture in long brackets, a ring of ticks round the letter.
-      const { reticle, frame: line } = bracket.grade;
+      const { reticle, frame: line, tag } = bracket.grade;
       outer = radius + style.ring;
       const side = outer * 2;
       frame = [
@@ -256,6 +256,17 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
             ],
           },
         },
+        cardText(context, {
+          id: `${id}-tag`,
+          text: 'grade',
+          x: tag.x,
+          y: tag.y,
+          size: tag.size,
+          weight: 500,
+          colour: 'theme.muted',
+          flat: true,
+          caption: true,
+        }),
         brackets(`${id}-frame`, {
           x: -line.reach,
           y: -line.reach,

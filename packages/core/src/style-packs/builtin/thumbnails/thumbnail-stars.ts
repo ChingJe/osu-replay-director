@@ -101,7 +101,10 @@ function starsMark(look: SetLook): StyleNode {
  * numbers font would otherwise run into the pp.
  */
 export function stars(look: SetLook): StyleNode {
-  const markWidth = look.tab.kind === 'word' ? STARS_WORD_WIDTH : STARS_TAB_WIDTH;
+  // The word in brackets is wider than the word by the room the brackets take at its sides.
+  const bracketRoom =
+    look.bracket === undefined ? 0 : look.bracket.word.pad[1] + look.bracket.word.pad[3];
+  const markWidth = look.tab.kind === 'word' ? STARS_WORD_WIDTH + bracketRoom : STARS_TAB_WIDTH;
   return {
     type: 'group',
     id: 'stars',

@@ -168,7 +168,8 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       if (frame === undefined) return unhandled('judgements', 'brackets' as never);
       children = [
         name(frame.x, 0, 17, KIND_COLOUR, 500),
-        count(frame.x, 26, 46, 'theme.text', cell - frame.x - 6, 'left'),
+        // The count ends well before the cell's right bracket and the next cell's count.
+        count(frame.x, 26, 46, 'theme.text', cell - frame.x - 16, 'left'),
         ...cornerBrackets(`${spec.id}-br`, frame),
       ];
       break;

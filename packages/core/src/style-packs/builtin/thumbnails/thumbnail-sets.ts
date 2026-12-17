@@ -15,7 +15,7 @@ import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
-import { cornerBrackets } from '../bracket-draw.ts';
+import { brackets, cornerBrackets } from '../bracket-draw.ts';
 import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import {
@@ -281,7 +281,13 @@ function pills(look: SetLook): StyleNode[] {
       'center',
       label('diff', '{token.diff}', 'token.diff != null', oneLine(DIFF_ROOM - 2 * padX)),
     ),
-    row('bpm-row', 0, PP_RIGHT, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
+    row(
+      'bpm-row',
+      0,
+      PP_RIGHT,
+      'end',
+      label('bpm', `{token.bpm}${look.bpmUnit}`, 'token.bpm != null'),
+    ),
   ];
 }
 
@@ -491,7 +497,11 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
             fill: name.bar.colour,
           },
         ];
-  return [...plate, ...bar];
+  const frame: StyleNode[] =
+    look.bracket === undefined
+      ? []
+      : [brackets('name-br', { ...place, ...look.bracket.name, visible })];
+  return [...plate, ...bar, ...frame];
 }
 
 /** The player: the picture with the country under it, and the name and the mods beside it. */

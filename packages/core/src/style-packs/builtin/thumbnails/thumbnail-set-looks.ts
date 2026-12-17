@@ -163,6 +163,8 @@ export interface SetLook {
   /** The block behind the pp and the unit it is written with. */
   readonly ppPlate: string | null;
   readonly ppUnit: string;
+  /** What follows the BPM's number on its label. */
+  readonly bpmUnit: string;
   /** The block behind a full combo's result (Block). */
   readonly fcPlate: string | null;
   /** How far the caption is raised, px: Hairline's serif accent words give the line a taller box in a browser. */
@@ -244,6 +246,7 @@ const ARC_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'pp',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
@@ -288,6 +291,7 @@ const BLOCK_LOOK: SetLook = {
   rankPlate: 'var(--accent)',
   ppPlate: SURFACE,
   ppUnit: 'PP',
+  bpmUnit: 'bpm',
   fcPlate: 'var(--accent)',
   captionLift: 0,
   captionAccentPlain: false,
@@ -340,6 +344,7 @@ const HAIRLINE_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'PP',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 8,
   captionAccentPlain: true,
@@ -380,6 +385,7 @@ const ARCADE_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'pp',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
@@ -446,8 +452,10 @@ const VISOR_LOOK: SetLook = {
   rule: { height: 2, colour: 'theme.accent' },
   pill: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT },
   country: { fill: `alpha(${SURFACE}, 0.85)`, ink: TEXT, radius: 0, weight: 600, below: true },
-  nameBox: { fill: null, bar: null, lean: 0 },
-  mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT, weight: 600 },
+  ppUnit: 'pp',
+  bpmUnit: ' bpm',
+  nameBox: { fill: VISOR_PLATE, bar: null, lean: 0, reserve: 6 },
+  mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: 'theme.accent', weight: 600 },
   outline: { width: 1, colour: SURFACE },
   bracket: {
     ticks: {
@@ -463,6 +471,7 @@ const VISOR_LOOK: SetLook = {
     label: { arm: 12, stroke: 2 },
     mod: { arm: 8, stroke: 2 },
     word: { arm: 8, stroke: 2, pad: [6, 10, 6, 10] },
+    name: { arm: 14, stroke: 2 },
     avatar: { reach: 10, arm: 28, stroke: 3 },
     grade: { x: 48, y: 334, width: 230, height: 300, arm: 34, stroke: 3 },
     shade: 'alpha(#000000, 0.3)',

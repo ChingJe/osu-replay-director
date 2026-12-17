@@ -418,6 +418,21 @@ describe('a card changed in its fonts and colours', () => {
     expect(await themeOf('results')).toEqual(theme);
   });
 
+  it('offers JetBrains Mono for a font and draws the card in it', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, true);
+    const before = await monitorHash();
+    const theme = await themeOf('results');
+    await chooseOption(page, 'theme-fonts.numbers', 'jetbrains-mono');
+    await undoNames(page, 'Theme numbers of Results');
+    expect((await themeOf('results')).fonts.numbers).toBe('jetbrains-mono');
+    expect(await monitorHash()).not.toBe(before);
+    await saveShot(page, 'theme-section-results-jetbrains-mono');
+    await undo(page);
+    expect(await monitorHash()).toBe(before);
+    expect(await themeOf('results')).toEqual(theme);
+  });
+
   it('writes corners in whole pixels and a letter spacing to hundredths', async () => {
     const field = `${row('card.radius')} [data-field="theme-card.radius"]`;
     await page.fill(field, '22');

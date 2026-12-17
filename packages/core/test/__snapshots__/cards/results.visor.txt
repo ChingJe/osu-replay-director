@@ -284,6 +284,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -293,18 +294,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -318,8 +327,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "0pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "0pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -331,28 +340,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -646,6 +655,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -655,18 +665,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -680,8 +698,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "0pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "0pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -693,28 +711,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1008,6 +1026,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -1017,18 +1036,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0 opacity 1
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -1042,8 +1069,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "225pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "225pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -1055,28 +1082,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1370,6 +1397,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -1379,18 +1407,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -1404,8 +1440,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "573pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "573pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -1417,28 +1453,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -1745,6 +1781,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -1754,18 +1791,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -1779,8 +1824,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -1792,28 +1837,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2120,6 +2165,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -2129,18 +2175,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -2154,8 +2208,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -2167,28 +2221,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2495,6 +2549,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -2504,18 +2559,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -2529,8 +2592,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -2542,28 +2605,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -2870,6 +2933,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -2879,18 +2943,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -2904,8 +2976,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -2917,28 +2989,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -3246,6 +3318,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -3255,18 +3328,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -3280,8 +3361,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -3293,28 +3374,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -3607,6 +3688,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -3616,18 +3698,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -3641,7 +3731,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 188x79
           rect#failed-label-strut 0,0 0x79 fill none
-          text#failed-label-text 22,31.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
+          text#failed-label-text 22,39.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
           polygon#failed-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-tr 188,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #ff6b6b
@@ -3653,28 +3743,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0.18
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "27" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "27" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84 opacity 0
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -3966,6 +4056,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -3975,18 +4066,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -4000,7 +4099,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 188x79
           rect#failed-label-strut 0,0 0x79 fill none
-          text#failed-label-text 22,31.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
+          text#failed-label-text 22,39.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
           polygon#failed-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-tr 188,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #ff6b6b
@@ -4012,28 +4111,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4228,6 +4327,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -4237,18 +4337,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -4262,8 +4370,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -4275,28 +4383,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4498,6 +4606,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -4507,18 +4616,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -4532,8 +4649,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -4545,28 +4662,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -4844,6 +4961,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -4853,18 +4971,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -4881,28 +5007,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5208,6 +5334,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -5217,18 +5344,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -5242,8 +5377,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -5255,28 +5390,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5572,6 +5707,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -5581,18 +5717,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -5606,8 +5750,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -5619,28 +5763,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -5936,6 +6080,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -5945,18 +6090,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -5970,8 +6123,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -5983,28 +6136,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6311,6 +6464,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -6320,18 +6474,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -6345,7 +6507,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 188x79
           rect#failed-label-strut 0,0 0x79 fill none
-          text#failed-label-text 22,31.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
+          text#failed-label-text 22,39.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
           polygon#failed-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-tr 188,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #ff6b6b
@@ -6357,28 +6519,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6603,6 +6765,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -6612,18 +6775,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -6637,8 +6808,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -6650,28 +6821,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -6865,6 +7036,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -6874,18 +7046,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -6899,7 +7079,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 188x79
           rect#failed-label-strut 0,0 0x79 fill none
-          text#failed-label-text 22,31.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
+          text#failed-label-text 22,39.5 0x0 "FAILED" numbers 48 w600 left/middle #ff6b6b cap 33.6 shift 0,2.4
           polygon#failed-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-tr 188,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #ff6b6b
           polygon#failed-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #ff6b6b
@@ -6911,28 +7091,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "301" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "301" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "31" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "31" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "6" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "6" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "14" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "14" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -7224,6 +7404,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -7233,18 +7414,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -7258,8 +7447,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -7271,28 +7460,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -7590,6 +7779,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -7599,18 +7789,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -7624,8 +7822,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -7637,28 +7835,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -7965,6 +8163,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -7974,18 +8173,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -8003,28 +8210,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8330,6 +8537,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -8339,18 +8547,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -8364,8 +8580,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -8377,28 +8593,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8705,6 +8921,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -8714,18 +8931,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -8739,8 +8964,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -8752,28 +8977,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -8974,6 +9199,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -8983,62 +9209,114 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 65.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MA" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 101.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MB" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 138.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MC" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 174.9,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MD" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 211.5,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "ME" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 248.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MF" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 284.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MG" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 321.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MH" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 357.9,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MI" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 394.5,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MJ" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 431.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MK" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 467.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "ML" body 17 w500 left/middle #b4bccb
       group#result-mods-chip 504.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #03120f
         rect#result-mods-strut 6.8,0 0x23.8 fill none
+        polygon#result-mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-tr 30.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-bl 6.8,15.8 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #b4bccb
+        polygon#result-mods-br-br 30.6,15.8 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #b4bccb
         text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w500 left/middle #b4bccb
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -9052,8 +9330,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -9065,28 +9343,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -9284,6 +9562,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -9293,18 +9572,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -9318,8 +9605,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -9331,28 +9618,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -9658,6 +9945,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -9667,18 +9955,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -9692,8 +9988,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -9705,28 +10001,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
@@ -10033,6 +10329,7 @@ group#card 0,0 1920x1080
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
       group#reticle-tick 0,0 0x0 rotate 345 origin 0,0
         rect#reticle-mark -1,-246 2x14 fill #3ee8c4
+    text#grade-tag 20,20 0x0 "GRADE" body 14 w500 left/top #8fb9b0
     group#grade-frame -14,-14 636x636
       polygon#grade-frame-tl 0,0 0x0 3 points 64,1.5..1.5,64 #46c1c5dbb0 open fill none stroke 3 #3ee8c4
       polygon#grade-frame-tr 0,0 0x0 3 points 572,1.5..634.5,64 #84cd581e60 open fill none stroke 3 #3ee8c4
@@ -10042,18 +10339,26 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #ffd36e
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #ffd36e
         text#result-mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill #03120f stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #03120f
         rect#result-mods-strut 16,0 0x56 fill none
+        polygon#result-mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+        polygon#result-mods-br-tr 72,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #c79cff
+        polygon#result-mods-br-bl 16,48 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #c79cff
+        polygon#result-mods-br-br 72,48 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #c79cff
         text#result-mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
   group#right 0,0 0x0
     group#score-block 1490,312 0x0
       group#score-tag 0,0 92.6x39
         rect#score-tag-strut 0,0 0x39 fill none
-        text#score-tag-text 10,15.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        text#score-tag-text 10,19.5 0x0 "SCORE" body 22 w500 left/middle #3ee8c4 cap 15.4 shift 0,1.1
         polygon#score-tag-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-tr 92.6,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4
         polygon#score-tag-br-bl 0,39 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4
@@ -10067,8 +10372,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 164x79
           rect#pp-label-strut 0,0 0x79 fill none
-          text#pp-label-sizer 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
-          text#pp-label-text 22,31.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
+          text#pp-label-sizer 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 22,39.5 0x0 "584pp" numbers 48 w600 left/middle #3ee8c4 cap 33.6 shift 0,2.4
           polygon#pp-label-br-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-tr 164,0 0x0 3 points 0,1..11,12 #b5e5202d93 open fill none stroke 2 #3ee8c4
           polygon#pp-label-br-bl 0,79 0x0 3 points 1,0..12,11 #3e9502bde5 open fill none stroke 2 #3ee8c4
@@ -10080,28 +10385,28 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 14,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 14,26 0x0 "912" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "912" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 100,0 100x84
           text#counts-name 14,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 14,26 0x0 "18" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "18" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 200,0 100x84
           text#counts-name 14,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-br 100,84 0x0 3 points 0,7..7,0 #5f3c9678f6 open fill none stroke 2 #3ee8c4@0.85
         group#counts-cell 300,0 100x84
           text#counts-name 14,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 14,26 0x0 "0" numbers 44.44 w600 left/top #e6fff8
+          text#counts-count 14,26 0x0 "0" numbers 38.89 w600 left/top #e6fff8
           polygon#counts-br-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-tr 100,0 0x0 3 points 0,1..7,8 #a604474ff5 open fill none stroke 2 #3ee8c4@0.85
           polygon#counts-br-bl 0,84 0x0 3 points 1,0..8,7 #ace84098ec open fill none stroke 2 #3ee8c4@0.85

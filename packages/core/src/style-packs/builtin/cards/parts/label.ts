@@ -273,12 +273,14 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
         // stands off the left bracket by `pad[3]`.
         const tag = spec.scoreTag === true ? bracket.scoreTag : bracket.bigLabel;
         const [top, right, bottom, left] = tag.pad;
+        // The text is centred in the height the brackets span, which the padding adds to.
+        const textY = num(height / 2 + top);
         const colour = spec.scoreTag === true ? 'theme.accent' : spec.fill;
         return group(
           [
             strut(`${spec.id}-strut`, 0, height + top + bottom),
-            ...sizerNodes(context, spec, height).map((node) => ({ ...node, x: left })),
-            { ...labelText(context, spec, height, { colour }), x: left },
+            ...sizerNodes(context, spec, height).map((node) => ({ ...node, x: left, y: textY })),
+            { ...labelText(context, spec, height, { colour }), x: left, y: textY },
             ...cornerBrackets(`${spec.id}-br`, {
               arm: tag.arm,
               stroke: tag.stroke,

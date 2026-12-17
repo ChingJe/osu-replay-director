@@ -48,7 +48,7 @@ const ROOM_INSET: Record<LookId, number> = {
   hairline: 22,
   arcade: 24,
   riso: 18,
-  visor: 20,
+  visor: 30,
 };
 
 /** The nodes of a frame without the plates of the second ink (the ids of a paper look end in `-ink`). */
