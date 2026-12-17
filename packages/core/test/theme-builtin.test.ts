@@ -155,6 +155,24 @@ const ADDED = {
     text: { shadow: 0, letterSpacing: 0.14, uppercaseLabels: true },
     motion: MOTION,
   },
+  visor: {
+    baseId: 'visor',
+    accent: '#3ee8c4',
+    colours: {
+      text: '#e6fff8',
+      muted: '#8fb9b0',
+      surface: '#03120f',
+      surfaceAlpha: 0,
+      border: '#2f2f35',
+      borderAlpha: 1,
+      judgement: SET_JUDGEMENT,
+    },
+    fonts: { display: 'jetbrains-mono', body: 'jetbrains-mono', numbers: 'jetbrains-mono' },
+    plate: 'none',
+    card: { radius: 0, plate: 'solid', shadow: 0 },
+    text: { shadow: 0, letterSpacing: 0.16, uppercaseLabels: true },
+    motion: MOTION,
+  },
 } as const;
 
 const ALL = { ...RELEASED, ...ADDED };
@@ -182,6 +200,7 @@ describe('the built-in themes', () => {
       hairline: 'Hairline',
       arcade: 'Arcade',
       riso: 'Riso',
+      visor: 'Visor',
     });
     expect(isBuiltinThemeId('arc')).toBe(true);
     expect(isBuiltinThemeId('toString')).toBe(false);

@@ -46,6 +46,7 @@ const FAMILY: Record<FontId, string> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
   nunito: 'Nunito',
   newsreader: 'Newsreader',
+  'jetbrains-mono': 'JetBrains Mono',
 };
 
 /** What a rank's text is drawn in, from the manifest's node (simple values only). */
@@ -148,10 +149,10 @@ afterAll(async () => {
 describe('the rank of a built-in leaderboard', () => {
   it('has a node for each style in each list, with values this check can read', () => {
     const texts = rankTexts();
-    // Eight styles have a text for the rank (the cards write it in the line under the name), one
+    // Nine styles have a text for the rank (the cards write it in the line under the name), one
     // in the fixed rows and one in the window of each.
-    expect(new Set(texts.map((text) => text.style)).size).toBe(8);
-    expect(texts).toHaveLength(16);
+    expect(new Set(texts.map((text) => text.style)).size).toBe(9);
+    expect(texts).toHaveLength(18);
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
       expect(Number.isFinite(text.maxWidth), `${text.style} ${text.node}`).toBe(true);
@@ -248,6 +249,6 @@ describe('the rank of a built-in leaderboard', () => {
       lines.push(`${text.style} (room ${text.maxWidth}): ${row.join(', ')}`);
     }
     console.info(`widest two-digit ranks\n${lines.join('\n')}`);
-    expect(lines).toHaveLength(8);
+    expect(lines).toHaveLength(9);
   });
 });

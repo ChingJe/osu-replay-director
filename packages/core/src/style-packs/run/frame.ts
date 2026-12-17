@@ -510,7 +510,11 @@ class FrameBuilder {
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;
-        ok = pushPoint(flat, points.pointX!(scope), points.pointY!(scope));
+        const x = points.pointX!(scope);
+        const y = points.pointY!(scope);
+        // A stepped line runs across at the level of the point before, then moves to this one's.
+        if (points.stepped && flat.length > 0) ok = pushPoint(flat, x, flat[flat.length - 1]);
+        ok = ok && pushPoint(flat, x, y);
       }
     } finally {
       scope.item = item;

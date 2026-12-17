@@ -55,6 +55,16 @@ export function find<T extends FrameNode>(nodes: readonly FrameNode[], id: strin
   return undefined;
 }
 
+/** Where the left edge of the node `id` is, adding the places of the groups it is in. */
+export function leftOf(nodes: readonly FrameNode[], id: string, offset = 0): number | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return offset + node.x;
+    const found = node.type === 'group' ? leftOf(node.children, id, offset + node.x) : undefined;
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
 export const text = (nodes: readonly FrameNode[], id: string): string | undefined =>
   find<TextFrame>(nodes, id)?.text;
 

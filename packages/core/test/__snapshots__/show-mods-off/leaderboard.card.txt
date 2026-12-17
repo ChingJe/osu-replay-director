@@ -37,9 +37,9 @@ follow-swap | pessimistic | 1e93a09f68dcdd48
 follow-unknown | default | b92b89e6ced9ba8f
 follow-unknown | real fonts | e4090e46fdb98061
 follow-unknown | pessimistic | cf87352cdc6bdbe6
-follow-last | default | 08458e75662f7053
-follow-last | real fonts | 726f5fbf56a5ed67
-follow-last | pessimistic | a305b7f44e95a5dc
+follow-last | default | 7f6226ece726d34a
+follow-last | real fonts | 8a7ed784fa4db6ce
+follow-last | pessimistic | ae875da821a60820
 follow-short | default | e12266dc5d69a186
 follow-short | real fonts | ef84ff5ca75a16a0
 follow-short | pessimistic | adde6cfe48a2b4fb

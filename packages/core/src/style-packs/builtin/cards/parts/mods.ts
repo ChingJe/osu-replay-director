@@ -5,6 +5,7 @@
 
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
+import { cornerBrackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { cornerRadius, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
@@ -169,6 +170,29 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
           text(colour),
         ]);
         break;
+      case 'bracket':
+        item = chip(`${size} * 0.4`, [
+          ...(spec.backing === undefined
+            ? []
+            : [
+                {
+                  type: 'rect',
+                  id: `${id}-plate`,
+                  width: '100%',
+                  height: '100%',
+                  fill: spec.backing,
+                } as StyleNode,
+              ]),
+          strut(`${id}-strut`, 0, chipHeight),
+          ...cornerBrackets(`${id}-br`, {
+            arm: style.arm,
+            stroke: style.stroke,
+            colour,
+            height: chipHeight,
+          }),
+          text(colour),
+        ]);
+        break;
       case 'slanted': {
         // A parallelogram: the text's own plate with a slant, drawn as one shape (a rectangle with a
         // triangle at each end leaves a seam where they meet).
@@ -186,7 +210,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
         break;
       }
       default:
-        return unhandled('mods', style.kind);
+        return unhandled('mods', style);
     }
     return item;
   };

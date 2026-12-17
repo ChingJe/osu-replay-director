@@ -22,7 +22,7 @@ The style's own options appear under the list, with **Reset options** to go back
 
 ### Built-in looks
 
-The built-in styles come in sets with a common look (for example Arc, Block and Arcade), and each set
+The built-in styles come in sets with a common look (for example Arc, Block, Arcade and Visor), and each set
 is also a layout preset in the **Layouts** tab, which puts all of its elements on the picture at
 once. You can mix styles from different sets: each element has its own style.
 
@@ -137,6 +137,9 @@ Version 3 adds five properties of a text:
   plate has square corners, and its `stroke` is drawn inside the slanted outline, as on a
   rectangular plate, with pointed corners; where the plate is narrower than the line is wide, the
   line fills the plate.
+
+Version 3 also adds the font `jetbrains-mono` (JetBrains Mono, the monospaced face the program
+ships): a pack that names it in a `font` or as the default of a font parameter needs version 3.
 
 Version 3 also adds the icons of mods: each item of a list of mods (`play.modList`,
 `play.modBadges`, `online.topPlays.mods` and the new `leaderboard.rowMods`) has `icon` and

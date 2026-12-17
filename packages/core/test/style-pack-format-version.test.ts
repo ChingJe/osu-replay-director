@@ -115,6 +115,39 @@ describe('the format versions of a style pack', () => {
   });
 });
 
+describe('the font jetbrains-mono, which version 3 added', () => {
+  const textPack = (version: number, font: string): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    root: [{ type: 'text', text: 'a', size: 20, font }],
+  });
+
+  it('is a font of a pack that says version 3, as the other shipped fonts are in every version', () => {
+    expect(problems(textPack(3, 'jetbrains-mono'))).toEqual([]);
+    for (const version of [1, 2, 3]) expect(problems(textPack(version, 'nunito'))).toEqual([]);
+  });
+
+  it('is refused in a pack of version 1 or 2 with the one line that names version 3', () => {
+    for (const version of [1, 2]) {
+      expect(problems(textPack(version, 'jetbrains-mono')), `version ${version}`).toEqual([
+        `root[0].font: needs formatVersion 3 or later (this pack says ${version})`,
+      ]);
+    }
+  });
+
+  it('is refused as the default of a font parameter of a pack before version 3', () => {
+    const pack = (version: number): Json => ({
+      ...minimalPack(),
+      formatVersion: version,
+      params: [{ key: 'face', label: 'Face', kind: 'font', default: 'jetbrains-mono' }],
+    });
+    expect(problems(pack(3))).toEqual([]);
+    expect(problems(pack(2))).toEqual([
+      'params[0].default: needs formatVersion 3 or later (this pack says 2)',
+    ]);
+  });
+});
+
 /** The three properties version 3 opened, each with a text that is sound with it in version 3. */
 const VERSION_3_PROPERTIES: [string, string, Json][] = [
   ['overflow', 'root[0].overflow', { maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' }],

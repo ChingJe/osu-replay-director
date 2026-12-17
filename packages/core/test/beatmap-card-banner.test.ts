@@ -163,6 +163,19 @@ const ONE_LINE: Record<string, Record<string, readonly [x: number, y: number, he
     'panel-plate': [300, 419, 458],
     'bars-row-strut': [300, 453],
   },
+  visor: {
+    'banner-base': [300, 212, 206],
+    'thumb-base': [328, 239, 152],
+    title: [612, 238],
+    artist: [612, 316],
+    version: [612, 386],
+    'mapped-by': [846, 386],
+    creator: [982, 386],
+    'rating-number': [1380, 258],
+    'ranked-text': [1337.16, 370],
+    panel: [300, 418, 450],
+    'bars-row-strut': [300, 452],
+  },
 };
 
 describe('the beatmap card with a title of one line', () => {

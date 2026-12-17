@@ -5,11 +5,13 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { bracketTag } from '../../bracket-draw.ts';
 import { textInk } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
+import type { CardBracket } from '../card-bracket-tokens.ts';
 import type { CardTokens } from '../tokens.ts';
 
 /**
@@ -106,6 +108,8 @@ export interface CardTextSpec {
 
 /** The weight of a text: a heavy one in the display or numbers font takes the look's own weight. */
 function heavyWeight(context: PartContext, spec: CardTextSpec): number {
+  const { flatWeights } = context.tokens;
+  if (flatWeights !== undefined) return flatWeights[spec.font ?? 'body'];
   const own =
     spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
   return own !== null && spec.weight >= 800 ? own : spec.weight;
@@ -205,12 +209,22 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
 }
 
 /**
+ * A caption in a look with corner brackets: the text in a group that hugs it and carries its
+ * place, the entrance and the visibility; the brackets are shapes of that group.
+ */
+function bracketedCaption(context: PartContext, spec: CardTextSpec): StyleNode {
+  const size = typeof spec.size === 'number' ? spec.size : 20;
+  return bracketTag(cardText(context, spec), context.tokens.bracket!.caption, size);
+}
+
+/**
  * A caption that is a tag in a look on paper: the text on a plate of the accent, `side` px of
  * plate either side of it and `height` high, with the second ink's copy of the plate slipped
  * beside it and drawn first. Other looks draw the caption as `spec` says.
  */
 export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
-  const { paper } = context.tokens;
+  const { paper, bracket } = context.tokens;
+  if (bracket !== undefined) return [bracketedCaption(context, spec)];
   if (paper === undefined) return [cardText(context, spec)];
   const { side, height, off } = paper.results.tag;
   const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
@@ -243,6 +257,14 @@ export function strut(id: string, width: number | string, height: number | strin
 /** The error of a token a part has no drawing for (a look added without its part). */
 export function unhandled(part: string, kind: never): never {
   throw new RangeError(`The ${part} part has no drawing for ${JSON.stringify(kind)}`);
+}
+
+/** The look's bracket tokens, for a part whose style draws brackets; a look without them is an error. */
+export function bracketTokens(part: string, tokens: CardTokens): CardBracket {
+  if (tokens.bracket === undefined) {
+    throw new RangeError(`The ${part} part draws brackets and the look has no bracket tokens`);
+  }
+  return tokens.bracket;
 }
 
 /** The box a group of a card stands in: where it is and how large, px of the frame. */

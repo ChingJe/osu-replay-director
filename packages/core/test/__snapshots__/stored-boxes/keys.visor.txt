@@ -1,0 +1,169 @@
+## natural 280x104
+group#fit 0,0 0x0
+  group#row-1 0,0 280x48
+    rect#track-1 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-1 8,0 110x48
+      group#blocks-1 0,0 0x0
+    group#speed-line-1 116,0 74x48
+      text#speed-1 37,24 0x0 "180" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-1 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-1 198,2 82x44
+      group#key-frame-1 0,0 82x44
+        polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
+      text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
+  group#row-2 0,56 280x48
+    rect#track-2 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-2 8,0 110x48
+      group#blocks-2 0,0 0x0
+    group#speed-line-2 116,0 74x48
+      text#speed-2 44,24 0x0 "90" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-2 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-2 198,2 82x44
+      rect#press-2 0,0 82x44 fill #3ee8c4@0.22
+      group#key-frame-2 0,0 82x44
+        polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
+      text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
+
+## wider 316x104
+group#fit 0,0 0x0
+  group#row-1 0,0 316x48
+    rect#track-1 8,38 146x1 fill #3ee8c4@0.32
+    group#ticks-1 8,0 146x48
+      group#blocks-1 0,0 0x0
+    group#speed-line-1 152,0 74x48
+      text#speed-1 37,24 0x0 "180" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-1 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-1 234,2 82x44
+      group#key-frame-1 0,0 82x44
+        polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
+      text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
+  group#row-2 0,56 316x48
+    rect#track-2 8,38 146x1 fill #3ee8c4@0.32
+    group#ticks-2 8,0 146x48
+      group#blocks-2 0,0 0x0
+    group#speed-line-2 152,0 74x48
+      text#speed-2 44,24 0x0 "90" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-2 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-2 234,2 82x44
+      rect#press-2 0,0 82x44 fill #3ee8c4@0.22
+      group#key-frame-2 0,0 82x44
+        polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
+      text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
+
+## narrower 256x104
+group#fit -24,0 0x0
+  group#row-1 0,0 280x48
+    rect#track-1 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-1 8,0 110x48
+      group#blocks-1 0,0 0x0
+    group#speed-line-1 116,0 74x48
+      text#speed-1 37,24 0x0 "180" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-1 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-1 198,2 82x44
+      group#key-frame-1 0,0 82x44
+        polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
+      text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
+  group#row-2 0,56 280x48
+    rect#track-2 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-2 8,0 110x48
+      group#blocks-2 0,0 0x0
+    group#speed-line-2 116,0 74x48
+      text#speed-2 44,24 0x0 "90" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-2 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-2 198,2 82x44
+      rect#press-2 0,0 82x44 fill #3ee8c4@0.22
+      group#key-frame-2 0,0 82x44
+        polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
+      text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
+
+## seven-eighths 245x91
+group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
+  group#row-1 0,0 280x48
+    rect#track-1 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-1 8,0 110x48
+      group#blocks-1 0,0 0x0
+    group#speed-line-1 116,0 74x48
+      text#speed-1 37,24 0x0 "180" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-1 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-1 198,2 82x44
+      group#key-frame-1 0,0 82x44
+        polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
+      text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
+  group#row-2 0,56 280x48
+    rect#track-2 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-2 8,0 110x48
+      group#blocks-2 0,0 0x0
+    group#speed-line-2 116,0 74x48
+      text#speed-2 44,24 0x0 "90" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-2 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-2 198,2 82x44
+      rect#press-2 0,0 82x44 fill #3ee8c4@0.22
+      group#key-frame-2 0,0 82x44
+        polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
+      text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8
+
+## narrow 72x160
+group#fit -358.77,0 0x0 scale 1.54,1.54 origin 0,0
+  group#row-1 0,0 280x48
+    rect#track-1 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-1 8,0 110x48
+      group#blocks-1 0,0 0x0
+    group#speed-line-1 116,0 74x48
+      text#speed-1 37,24 0x0 "180" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-1 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-1 198,2 82x44
+      group#key-frame-1 0,0 82x44
+        polygon#key-frame-1-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-1-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-1-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-1-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-1 17,22 0x0 "K1" body 10 w500 center/middle #3ee8c4
+      text#count-1 76,22 0x0 "760" numbers 17 w600 right/middle #e6fff8
+  group#row-2 0,56 280x48
+    rect#track-2 8,38 110x1 fill #3ee8c4@0.32
+    group#ticks-2 8,0 110x48
+      group#blocks-2 0,0 0x0
+    group#speed-line-2 116,0 74x48
+      text#speed-2 44,24 0x0 "90" numbers 14 w600 left/middle #8fb9b0
+      text#speed-unit-2 59,26 0x0 "bpm" body 10 w500 left/middle #8fb9b0
+    group#key-2 198,2 82x44
+      rect#press-2 0,0 82x44 fill #3ee8c4@0.22
+      group#key-frame-2 0,0 82x44
+        polygon#key-frame-2-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+        polygon#key-frame-2-tr 73,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+        polygon#key-frame-2-bl 0,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#key-frame-2-br 73,35 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+      text#name-2 17,22 0x0 "K2" body 10 w500 center/middle #3ee8c4
+      text#count-2 76,22 0x0 "724" numbers 17 w600 right/middle #e6fff8

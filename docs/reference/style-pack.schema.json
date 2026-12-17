@@ -958,6 +958,10 @@
           "$ref": "#/$defs/expr",
           "description": "With each: points further right than this are cut off. At the first point beyond it, the point where the line from the previous point crosses it is added, and the rest is dropped. When the first point is already beyond it, nothing is drawn."
         },
+        "stepped": {
+          "type": "boolean",
+          "description": "With each, from version 3: the line runs across at the level of the point before and then moves to the point, so the list is drawn as steps in one line. Without it the points are joined directly."
+        },
         "before": {
           "type": "array",
           "maxItems": 8,

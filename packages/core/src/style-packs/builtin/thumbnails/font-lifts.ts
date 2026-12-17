@@ -21,6 +21,7 @@ export const GLYPH_DROP: Readonly<Record<FontId, number>> = {
   outfit: 0,
   newsreader: 0.05,
   inter: 0,
+  'jetbrains-mono': 0,
 };
 
 /**
@@ -33,6 +34,7 @@ export const TITLE_LIFT: Readonly<Record<FontId, number>> = {
   outfit: 0,
   'saira-semi-condensed': 0,
   inter: 0,
+  'jetbrains-mono': 0,
 };
 
 /** `value` as the operand of an expression. */

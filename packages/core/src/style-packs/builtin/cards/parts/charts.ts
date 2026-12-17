@@ -7,7 +7,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, RULE_COLOUR, num, tokenColour } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { areaSeries, revealed } from './curve.ts';
+import { areaSeries, revealed, stepSeries } from './curve.ts';
 import type { SeriesSpec } from './curve.ts';
 import { cardText, placed } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -61,6 +61,17 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
   const curveStyle = context.tokens.curve;
   const lineColour = curveStyle.peak === 'accent' ? `alpha(${ACCENT}, 0.8)` : 'alpha(#ffffff, 0.5)';
   const dotColour = curveStyle.peak === 'accent' ? ACCENT : '#ffffff';
+  const series: SeriesSpec = {
+    id: `${id}-area`,
+    list: 'player.monthlyPlays',
+    value: 'item.y',
+    width,
+    height,
+    colour: tokenColour(curveStyle.colour),
+    fill: curveStyle.fill,
+  };
+  const playsSeries =
+    curveStyle.plays === 'steps' ? [stepSeries(context, series)] : inkedSeries(context, series);
   return [
     {
       type: 'repeat',
@@ -124,17 +135,7 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
           y: 20,
           width,
           height,
-          children: [
-            ...inkedSeries(context, {
-              id: `${id}-area`,
-              list: 'player.monthlyPlays',
-              value: 'item.y',
-              width,
-              height,
-              colour: tokenColour(curveStyle.colour),
-              fill: curveStyle.fill,
-            }),
-          ],
+          children: [...playsSeries],
         },
       ],
     ),

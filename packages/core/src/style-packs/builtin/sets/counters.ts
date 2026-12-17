@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { brackets } from '../bracket-draw.ts';
 import { paperPlate } from './paper.ts';
 import {
   PP_GLIDE,
@@ -78,7 +79,17 @@ function counterRoot(
               fill: 'theme.accent',
             },
           ]
-        : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+        : backing.kind === 'bracket'
+          ? [
+              brackets('frame', {
+                width: 'box.width',
+                height: 'box.height',
+                arm: backing.arm,
+                stroke: backing.stroke,
+                colour: backing.colour,
+              }),
+            ]
+          : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
   return [
     {
       type: 'group',
@@ -109,11 +120,13 @@ function counterRoot(
 
 /** Where a module stands, as a description says it: on its plate, or under its rule. */
 function placed(backing: Backing): string {
+  if (backing.kind === 'bracket') return `in ${backing.noun}`;
   return backing.kind === 'rule' ? `under ${backing.noun}` : `on ${backing.noun}`;
 }
 
 /** The same, after "from here". */
 function placedFromHere(backing: Backing): string {
+  if (backing.kind === 'bracket') return `on, in ${backing.noun}`;
   return backing.kind === 'rule' ? `on, under ${backing.noun}` : `on ${backing.noun}`;
 }
 

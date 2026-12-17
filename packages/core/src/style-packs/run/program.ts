@@ -98,6 +98,8 @@ export interface CompiledNode {
     readonly pointY: Evaluator | null;
     /** Points further right than this are cut off; null keeps them all. */
     readonly untilX: Evaluator | null;
+    /** Whether each point after the first is reached by a run across and then a rise or fall. */
+    readonly stepped: boolean;
     /** Points put before and after the list's own, which may read its first and last point. */
     readonly before: readonly (readonly [Evaluator, Evaluator])[];
     readonly after: readonly (readonly [Evaluator, Evaluator])[];
@@ -354,6 +356,7 @@ class Builder {
       'pointX',
       'pointY',
       'untilX',
+      'stepped',
       'before',
       'after',
       'close',
@@ -533,6 +536,7 @@ class Builder {
         pointY: this.#evaluator(source.pointY as string | number),
         untilX:
           source.untilX === undefined ? null : this.#evaluator(source.untilX as string | number),
+        stepped: source.stepped === true,
         before: this.#pairs(source.before),
         after: this.#pairs(source.after),
       };
@@ -545,6 +549,7 @@ class Builder {
       pointX: null,
       pointY: null,
       untilX: null,
+      stepped: false,
       before: [],
       after: [],
     };

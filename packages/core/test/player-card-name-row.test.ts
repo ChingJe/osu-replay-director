@@ -48,8 +48,9 @@ const right = (frame: FrameNode[], id: string): number =>
   left(frame, id) + text(frame, id).textWidth;
 
 /**
- * What the player card drew before the name and the rank shared a share, by look and rank, for
- * the name Mochimochi; a look made after that has no entry.
+ * Where the name, the country code and the rank stand, by look and rank, for the name
+ * Mochimochi: what the older looks drew before the name and the rank shared a share, and what the
+ * looks made after that drew from the start.
  */
 const BEFORE: Record<
   string,
@@ -69,6 +70,11 @@ const BEFORE: Record<
     1284: { shrink: 1, countryX: 966, nameY: 269, rankY: 257 },
     12345: { shrink: 1, countryX: 966, nameY: 269, rankY: 257 },
     123456: { shrink: 0.8491428571428571, countryX: 902.64, nameY: 269, rankY: 257 },
+  },
+  visor: {
+    1284: { shrink: 1, countryX: 906, nameY: 277.25, rankY: 265.25 },
+    12345: { shrink: 1, countryX: 906, nameY: 277.25, rankY: 265.25 },
+    123456: { shrink: 1, countryX: 906, nameY: 277.25, rankY: 265.25 },
   },
   arcade: {
     1284: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },

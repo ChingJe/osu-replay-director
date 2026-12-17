@@ -605,7 +605,7 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.numbers': field('font', 'The font of numbers.'),
   'theme.displayFont': field(
     'text',
-    'The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito` or `newsreader`. For a style that sets text by what a font needs, with `match()`.',
+    'The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito`, `newsreader` or `jetbrains-mono`. For a style that sets text by what a font needs, with `match()`.',
     undefined,
     FORMAT_VERSION_3,
   ),

@@ -61,6 +61,7 @@ const DROP: Record<FontId, number> = {
   outfit: 0,
   newsreader: 0.05,
   inter: 0,
+  'jetbrains-mono': 0,
 };
 const LIFT: Record<FontId, number> = {
   nunito: 0.14,
@@ -68,6 +69,7 @@ const LIFT: Record<FontId, number> = {
   outfit: 0,
   'saira-semi-condensed': 0,
   inter: 0,
+  'jetbrains-mono': 0,
 };
 
 describe('the lift of the sets’ thumbnails for each font', () => {

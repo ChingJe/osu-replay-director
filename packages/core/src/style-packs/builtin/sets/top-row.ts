@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';
 import { paperAccuracy, paperBpm, paperScore, paperStars } from './paper-top-row.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type {
@@ -23,7 +24,9 @@ const LABEL_PARAM: StyleParam = { key: 'label', kind: 'boolean', label: 'Label',
 /** The options of a pack with text: the small label, and the set's hard shadow, when it has them. */
 function textOptions(tokens: SetTokens): StyleParam[] {
   return [
-    ...(tokens.topRow.shape.kind === 'stacked' ? [LABEL_PARAM] : []),
+    ...(tokens.topRow.shape.kind === 'stacked' || tokens.topRow.shape.kind === 'bracket'
+      ? [LABEL_PARAM]
+      : []),
     ...(tokens.shadow === null ? [] : [SHADOW_PARAM]),
   ];
 }
@@ -86,6 +89,7 @@ function starsChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
     return stacked(tokens, shape, 'Stars', { id: 'value', text: '{stars.text}' });
   }
   if (shape.kind === 'paper') return paperStars(tokens, shape);
+  if (shape.kind === 'bracket') return bracketStars(tokens, shape);
   const plain = shape.kind === 'plain';
   return [
     ...(plain ? [] : [block('block', 'theme.accent')]),
@@ -128,6 +132,7 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
 /** The parts of the tempo: its number with the unit after it, or the number under its label. */
 function bpmChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
   if (shape.kind === 'paper') return paperBpm(tokens, shape, '{round(beatmap.bpm ?? 0)}');
+  if (shape.kind === 'bracket') return bracketBpm(tokens, shape, '{round(beatmap.bpm ?? 0)}');
   const text = `{round(beatmap.bpm ?? 0)}${tokens.units.bpm}`;
   if (shape.kind === 'stacked') return stacked(tokens, shape, 'BPM', { id: 'value', text });
   const plain = shape.kind === 'plain';
@@ -205,13 +210,15 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
             ? stacked(tokens, shape, 'Score', value)
             : shape.kind === 'paper'
               ? paperScore(tokens, shape, { ...value, tabular: true })
-              : [
-                  ...(plain ? [] : [block('block', 'theme.surface')]),
-                  number(tokens, {
-                    ...value,
-                    ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
-                  }),
-                ],
+              : shape.kind === 'bracket'
+                ? bracketScore(tokens, shape, value.text)
+                : [
+                    ...(plain ? [] : [block('block', 'theme.surface')]),
+                    number(tokens, {
+                      ...value,
+                      ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
+                    }),
+                  ],
       },
     ],
   });
@@ -371,7 +378,9 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
               ? [accuracyLine(tokens, shape)]
               : shape.kind === 'paper'
                 ? paperAccuracy(tokens, shape)
-                : accuracyBlocks(tokens, shape),
+                : shape.kind === 'bracket'
+                  ? bracketAccuracy(tokens, shape)
+                  : accuracyBlocks(tokens, shape),
       },
     ],
   });

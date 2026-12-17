@@ -89,14 +89,15 @@ interface Case {
 function draw(
   style: string,
   theme: ComponentTheme,
-  options: { order: 'pp' | 'score'; mode: string; stagger: number },
+  options: { order: 'pp' | 'score'; mode: string; stagger: number; cards?: number },
   data: { name: string; score: number; pp: number; grade: string; accuracy: string },
 ): Case {
   const manifest = manifestOf(style);
-  const rows = [1, 2, 3, 4, 5, 6].map((rank) =>
+  const cards = options.cards ?? 6;
+  const rows = Array.from({ length: cards }, (_, index) => index + 1).map((rank) =>
     row(
       rank,
-      rank === 1 || rank === 6 ? data.name : `Player ${rank}`,
+      rank === 1 || rank === cards ? data.name : `Player ${rank}`,
       data.score,
       data.pp,
       data.grade,
@@ -105,7 +106,7 @@ function draw(
     ),
   );
   const params: Record<string, Value> = {
-    rows: 6,
+    rows: cards,
     order: options.order,
     highlight: colourOfHex('#8e9aff')!,
     avatar: true,
@@ -264,20 +265,52 @@ describe('the Showcase leaderboards in every theme and font', () => {
     expect(tight).toEqual([]);
   }, 600_000);
 
+  it('keep the name and the value of the last Showcase card of a list of 8 cards stepped in by 40 px readable, in every font', () => {
+    const smallest = { name: 1, value: 1 };
+    const found: string[] = [];
+    for (const [id, theme] of THEMES) {
+      for (const order of ['pp', 'score'] as const) {
+        for (const mode of ['top', 'follow']) {
+          for (const name of ['Ana', 'Rival 22']) {
+            const drawn = draw(
+              'card',
+              theme,
+              { order, mode, stagger: 40, cards: 8 },
+              { name, score: 987_654_321, pp: 12_345.6, grade: 'S', accuracy: '98.42' },
+            );
+            const rows = rowsOf(drawn.frame);
+            const last = rows[rows.length - 1]!;
+            const texts = new Map<string, Placed>();
+            placed([last], -last.x, texts);
+            smallest.name = Math.min(smallest.name, texts.get('name')!.shrink);
+            smallest.value = Math.min(smallest.value, texts.get('value')!.shrink);
+            for (const one of clearances(last)) {
+              if (one.clear < GAP - 1e-3)
+                found.push(`${id} ${order} ${mode} ${name}: ${one.what} ${one.clear.toFixed(2)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(found).toEqual([]);
+    // A name of up to eight characters keeps 0.6 of its size (the least that stays readable at
+    // 19 px), a value half of its.
+    expect(smallest.name).toBeGreaterThanOrEqual(0.6 - 1e-6);
+    expect(smallest.value).toBeGreaterThanOrEqual(0.5 - 1e-6);
+  }, 600_000);
+
   it('give fifteen of the widest letters and a ten-digit score room without overlap', () => {
     const found: string[] = [];
     for (const style of STYLES) {
       for (const [id, theme] of THEMES) {
         for (const order of ['pp', 'score'] as const) {
           for (const mode of ['top', 'follow']) {
-            // A card of the last place of a list steps in so far at 40 px that it has less room than a
-            // name of the widest letters needs at its least size: nothing can be done for it.
-            for (const stagger of [0, 18]) {
+            for (const stagger of [0, 18, 40]) {
               for (const grade of ['S', 'SS']) {
                 const drawn = draw(
                   style,
                   theme,
-                  { order, mode, stagger },
+                  { order, mode, stagger, cards: 8 },
                   {
                     name: 'WWWWWWWWWWWWWWW',
                     score: 2_147_483_647,

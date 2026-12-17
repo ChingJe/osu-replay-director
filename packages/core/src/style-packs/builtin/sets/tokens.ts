@@ -159,6 +159,7 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
   if (spec.overflow !== undefined) node.overflow = spec.overflow;
   if (spec.letterSpacing !== undefined) node.letterSpacing = spec.letterSpacing;
   if (shadow !== undefined) node.shadow = shadow;
+  if (tokens.outline !== null) node.outline = { ...tokens.outline };
   return node;
 }
 

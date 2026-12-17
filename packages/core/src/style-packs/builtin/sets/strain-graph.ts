@@ -1,4 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
+import { linesGraph } from './lines-strain.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -241,6 +242,26 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
       params,
       vars,
       root,
+    });
+  }
+  if (shape.kind === 'lines') {
+    const { params, vars, children } = linesGraph(tokens, shape);
+    return setManifest(tokens, 'strainGraph', {
+      description:
+        'The strain of the beatmap as three lines on a scale, the part not played dimmed.',
+      ...boxAndPlace('strainGraph'),
+      params,
+      vars,
+      root: [
+        {
+          type: 'group',
+          id: 'known',
+          visible: HAS_SECTIONS,
+          width: FIT_WIDTH,
+          height: HEIGHT,
+          children,
+        },
+      ],
     });
   }
   if (shape.kind === 'bars') {

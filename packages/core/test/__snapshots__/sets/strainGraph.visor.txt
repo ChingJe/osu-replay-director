@@ -1,0 +1,413 @@
+## normal
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## low-health
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## after-break
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## kiai-beat
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## no-api
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## no-performance
+group#fit 0,0 0x0
+
+## strain-start
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 0x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+
+## strain-end
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#reading-unplayed 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 284x126 clip
+        polygon#reading-played 0,0 0x0 60 points 2.37,84.88..281.63,97.05 #408b4922a0 open fill none stroke 1.4 #e6fff8 join round
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+
+## reading-off
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 200.36,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 247.18,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4
+
+## reading-tiny
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    group#frame 0,0 304x162
+      polygon#frame-tl 0,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4
+      polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
+      polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
+      polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
+    group#legend 10,6 284x14
+      group#aim-key 153.54,3 36.82x9
+        group#aim-slot 0,-3 14x14
+          rect#aim-swatch 0,3 14x8 fill #3ee8c4
+        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
+      group#speed-key 200.36,3 36.82x9
+        group#speed-slot 0,-3 14x14
+          rect#speed-swatch 0,3 14x8 fill #8fb9b0
+        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
+      group#reading-key 247.18,3 36.82x9
+        group#reading-slot 0,-3 14x14
+          rect#reading-swatch 0,3 14x8 fill #e6fff8
+        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
+    group#chart 10,28 284x122
+      rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
+      rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
+      rect#grid-3 0,91.5 284x1 fill #3ee8c4@0.16
+      group#scale 0,0 0x0
+        rect#scale-tick -0.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 35,124 1x3 fill #8fb9b0
+        rect#scale-tick 70.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 106,124 1x3 fill #8fb9b0
+        rect#scale-tick 141.5,124 1x6 fill #8fb9b0
+        rect#scale-tick 177,124 1x3 fill #8fb9b0
+        rect#scale-tick 212.5,124 1x3 fill #8fb9b0
+        rect#scale-tick 248,124 1x3 fill #8fb9b0
+        rect#scale-tick 283.5,124 1x6 fill #8fb9b0
+      group#unplayed 0,0 0x0 opacity 0.28
+        polygon#speed-unplayed 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-unplayed 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      group#played 0,0 130.5x126 clip
+        polygon#speed-played 0,0 0x0 60 points 2.37,91..281.63,109.9 #24a47b495b open fill none stroke 1.2 #8fb9b0 join round
+        polygon#aim-played 0,0 0x0 60 points 2.37,85..281.63,105.81 #6ac5f9b780 open fill none stroke 2 #3ee8c4 join round
+      rect#playhead 129.75,-2 1.5x126 fill #3ee8c4
+      polygon#playhead-tip 0,0 0x0 3 points 125.5,-9..130.5,-3 #a67a7e4e78 closed fill #3ee8c4

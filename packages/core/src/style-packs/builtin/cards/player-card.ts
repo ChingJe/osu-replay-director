@@ -430,7 +430,7 @@ function factsRow(context: PartContext): PanelRow {
         y: 0,
         width: WIDTH - 60,
         height: 1,
-        fill: 'alpha(theme.muted, 0.24)',
+        fill: context.tokens.rule,
         opacity: motions.progress({ delay: 1100, duration: 600 }),
       },
       placed('facts-at', { x: 30, y: 12 }, [

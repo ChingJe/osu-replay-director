@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { brackets } from '../bracket-draw.ts';
 import { inkRect } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
@@ -240,7 +241,7 @@ function factsRow(context: PartContext): PanelRow {
         y: 0,
         width: WIDTH - 60,
         height: 1,
-        fill: 'alpha(theme.muted, 0.24)',
+        fill: context.tokens.rule,
         opacity: motions.progress({ delay: 1300, duration: 600 }),
       },
       placed('facts-at', { x: 30, y: 14 }, [
@@ -441,7 +442,7 @@ function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
 
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
-  const plain = tokens.label.kind === 'outline';
+  const plain = tokens.label.kind === 'outline' || tokens.label.kind === 'bracket';
   const counted = motions.count(
     'beatmap.stars.text',
     { delay: 320, duration: 900 },
@@ -462,6 +463,18 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
         height: 152,
         radius,
       },
+      ...(tokens.bracket === undefined
+        ? []
+        : [
+            brackets('thumb-frame', {
+              x: -tokens.bracket.thumb.reach,
+              y: -tokens.bracket.thumb.reach,
+              width: 250 + 2 * tokens.bracket.thumb.reach,
+              height: 152 + 2 * tokens.bracket.thumb.reach,
+              arm: tokens.bracket.thumb.arm,
+              stroke: tokens.bracket.thumb.stroke,
+            }),
+          ]),
     ],
     { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
   );
@@ -501,6 +514,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             y: 0,
             size: STARS_SIZE,
             counting: counted,
+            ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.beatmap }),
           })
         : cardText(context, {
             id: 'stars-text',

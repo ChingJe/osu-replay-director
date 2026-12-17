@@ -6,6 +6,7 @@
 import type { StyleNode } from '../../types.ts';
 import type { PaperStarTab, SetLook, StarTab } from './thumbnail-set-looks.ts';
 import { paperTab } from './thumbnail-paper.ts';
+import { bracketTag } from '../bracket-draw.ts';
 import { setText } from './thumbnail-set-plates.ts';
 
 /** Where the star rating's number ends at the most (the tab, then a rating of two digits, in the built-in fonts). */
@@ -21,7 +22,8 @@ const STARS_WORD_WIDTH = 96;
 
 /** The word STARS in the tab's ink. */
 function wordMark(look: SetLook, tab: Extract<StarTab, { kind: 'word' }>): StyleNode {
-  return setText({
+  const word = setText({
+    outline: look.outline,
     id: 'stars-word',
     role: 'body',
     text: 'STARS',
@@ -32,6 +34,7 @@ function wordMark(look: SetLook, tab: Extract<StarTab, { kind: 'word' }>): Style
     colour: tab.ink,
     spacing: 0.2,
   });
+  return look.bracket === undefined ? word : bracketTag(word, look.bracket.word, 22);
 }
 
 /** A block, an arrow or a slanted tab with two chevrons on it. */
@@ -98,7 +101,10 @@ function starsMark(look: SetLook): StyleNode {
  * numbers font would otherwise run into the pp.
  */
 export function stars(look: SetLook): StyleNode {
-  const markWidth = look.tab.kind === 'word' ? STARS_WORD_WIDTH : STARS_TAB_WIDTH;
+  // The word in brackets is wider than the word by the room the brackets take at its sides.
+  const bracketRoom =
+    look.bracket === undefined ? 0 : look.bracket.word.pad[1] + look.bracket.word.pad[3];
+  const markWidth = look.tab.kind === 'word' ? STARS_WORD_WIDTH + bracketRoom : STARS_TAB_WIDTH;
   return {
     type: 'group',
     id: 'stars',
@@ -109,6 +115,7 @@ export function stars(look: SetLook): StyleNode {
     children: [
       starsMark(look),
       setText({
+        outline: look.outline,
         id: 'stars-value',
         role: 'numbers',
         text: '{token.stars}',

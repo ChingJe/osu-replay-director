@@ -15,6 +15,12 @@ export class Tests {
   readonly vars: Record<string, string> = {};
   readonly #names = new Map<string, string>();
 
+  /** A variable of the pack under `name` that holds `expression`: the expression to write where it is used. */
+  named(name: string, expression: string): string {
+    this.vars[name] = expression;
+    return `var(--${name})`;
+  }
+
   /** The expression to write where `expression` (a test) is used. */
   use(expression: string): string {
     if (expression.length <= INLINE_CHARS) return expression;

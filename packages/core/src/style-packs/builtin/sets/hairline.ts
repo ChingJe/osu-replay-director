@@ -14,6 +14,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
   theme: HAIRLINE_THEME,
   fitSpacing: 0.2,
   shadow: null,
+  outline: null,
   slant: 0,
   ramp: { label: 12, secondary: 20, primary: 28 },
   backing: { kind: 'rule', noun: 'a thin rule', thickness: 1, colour: 'alpha(var(--ink), 0.45)' },

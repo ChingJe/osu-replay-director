@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
-import { find, setDrawing, state } from './set-pack-draw.ts';
+import { find, leftOf, setDrawing, state } from './set-pack-draw.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
@@ -20,14 +20,19 @@ describe('the keys', () => {
     it(`keep a five-digit count in its column in the ${tokens.id} set`, () => {
       const { draw } = setDrawing(tokens);
       const keys = draw('keys', state('normal', { values: { 'k1.count': 12345 } }));
-      const count = find<TextFrame>(keys, 'count-1')!;
+      const count = {
+        ...find<TextFrame>(keys, 'count-1')!,
+        x: leftOf(keys, 'count-1')!,
+      };
       const { width, inset } = tokens.keys.count;
       expect(count.text).toBe('12345');
       expect(count.textWidth).toBeLessThanOrEqual(width - inset);
       // It is right-aligned, so the column's left edge is where a long count ends up.
       const unit = find<TextFrame>(keys, 'speed-unit-1');
       if (unit !== undefined) {
-        expect(count.x - count.textWidth).toBeGreaterThanOrEqual(unit.x + unit.textWidth);
+        expect(count.x - count.textWidth).toBeGreaterThanOrEqual(
+          leftOf(keys, 'speed-unit-1')! + unit.textWidth,
+        );
       }
     });
   }
@@ -226,7 +231,11 @@ function leaderboardRow(
     },
   });
   const row = (find<GroupFrame>(draw('leaderboard', board), 'rows')!.children as GroupFrame[])[0]!;
-  return (id: string) => find<TextFrame>(row.children, id)!;
+  // A text in a group of the row is in the row's coordinates, as one that stands in the row is.
+  return (id: string): TextFrame => ({
+    ...find<TextFrame>(row.children, id)!,
+    x: leftOf(row.children, id)!,
+  });
 }
 
 /** The left and right edge of a text in the row's own coordinates. */
@@ -287,7 +296,14 @@ describe('the total score of a leaderboard row', () => {
  * The least room, in px, a name has in each set before its pp: the Arcade's names are not
  * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
  */
-const ROOM: Record<LookId, number> = { arc: 112, block: 96, hairline: 120, arcade: 140, riso: 114 };
+const ROOM: Record<LookId, number> = {
+  arc: 112,
+  block: 96,
+  hairline: 120,
+  arcade: 140,
+  riso: 114,
+  visor: 118,
+};
 
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -373,6 +389,11 @@ describe('the grade on the corner of a row’s picture', () => {
   }
 });
 
+/** Whether the mods of a row are one text of the row's own (the sets with no plate for them), not text on a plate. */
+function modsInRow(tokens: SetTokens): boolean {
+  return tokens.leaderboard.shape.kind === 'lines' || tokens.leaderboard.shape.kind === 'bracket';
+}
+
 describe('the mods of a leaderboard row', () => {
   // The most a row can plausibly carry: six mods (twelve characters), more than a play has.
   const LONG = 'HDHRDTFLSOPF';
@@ -380,6 +401,7 @@ describe('the mods of a leaderboard row', () => {
   function room(tokens: SetTokens): number {
     const shape = tokens.leaderboard.shape;
     if (shape.kind === 'lines') return shape.fromRight.pp - shape.fromRight.mods - 4;
+    if (shape.kind === 'bracket') return shape.modsText.room;
     if (shape.kind === 'slabs') return shape.mods.width - 2 * shape.mods.lean;
     return shape.mods.width - 6;
   }
@@ -390,7 +412,7 @@ describe('the mods of a leaderboard row', () => {
     ] as const) {
       it(`shrinks a long combination evenly to a floor, then ends it with an ellipsis, in the ${tokens.id} set, ${label}`, () => {
         const mods = leaderboardRow(tokens, { mods: LONG }, measurer);
-        const frame = tokens.leaderboard.shape.kind === 'lines' ? mods('mods') : mods('mods-text');
+        const frame = modsInRow(tokens) ? mods('mods') : mods('mods-text');
         // Not squeezed below the floor: what does not fit there is cut and marked.
         expect(frame.text).not.toBe(LONG);
         expect(frame.text.endsWith('…')).toBe(true);
@@ -408,7 +430,7 @@ describe('the mods of a leaderboard row', () => {
       it(`writes up to three mods whole, squeezed in width only, in the ${tokens.id} set, ${label}`, () => {
         for (const combination of ['HD', 'HDDT', 'HDDTHR']) {
           const frame = (
-            tokens.leaderboard.shape.kind === 'lines'
+            modsInRow(tokens)
               ? leaderboardRow(tokens, { mods: combination }, measurer)('mods')
               : leaderboardRow(tokens, { mods: combination }, measurer)('mods-text')
           ) as TextFrame;
@@ -422,7 +444,7 @@ describe('the mods of a leaderboard row', () => {
 
     it(`leaves a short combination at full size in the ${tokens.id} set`, () => {
       const at = leaderboardRow(tokens, { mods: 'HD' });
-      const frame = tokens.leaderboard.shape.kind === 'lines' ? at('mods') : at('mods-text');
+      const frame = modsInRow(tokens) ? at('mods') : at('mods-text');
       expect(frame.text).toBe('HD');
       expect(frame.shrink).toBe(1);
     });

@@ -1,7 +1,7 @@
 /**
- * The text box problems of the five thumbnails the font matrix (`thumbnail-font-matrix.test.ts`)
+ * The text box problems of the thumbnails of the sets the font matrix (`thumbnail-font-matrix.test.ts`)
  * finds, as `set | tier | rule | text | other text`, measured with the real widths of the shipped
- * fonts. They are listed, not fixed: a person can put any of the five fonts on any role, and the
+ * fonts. They are listed, not fixed: a person can put any of the shipped fonts on any role, and the
  * layouts of the sets are drawn for their own fonts. Fixing one deletes its line, and a line that
  * is not found any more fails the check.
  *
@@ -29,20 +29,28 @@ export const KNOWN: readonly string[] = [
   'arc | extreme | same-row | grade | caption-accent',
   'arc | extreme | same-row | grade | caption-plain',
   'arc | extreme | squashed | title | ',
+  'arc | extreme | stacked | grade | caption-accent',
   'arc | ordinary | same-row | combo-text | grade',
+  'arc | ordinary | squashed | title | ',
   'arcade | extreme | same-row | combo-text | grade',
   'arcade | extreme | same-row | grade | acc',
   'arcade | extreme | same-row | grade | caption-accent',
   'arcade | extreme | same-row | grade | caption-plain',
   'arcade | extreme | squashed | title | ',
+  'arcade | extreme | stacked | grade | caption-accent',
+  'arcade | extreme | stacked | grade | caption-plain',
   'arcade | ordinary | same-row | combo-text | grade',
+  'arcade | ordinary | squashed | title | ',
   'block | extreme | squashed | title | ',
   'block | ordinary | squashed | title | ',
   'hairline | extreme | same-row | combo-text | grade',
   'hairline | extreme | same-row | grade | caption-accent',
   'hairline | extreme | same-row | grade | caption-plain',
   'hairline | extreme | squashed | title | ',
+  'hairline | extreme | stacked | grade | caption-accent',
+  'hairline | extreme | stacked | grade | caption-plain',
   'hairline | ordinary | same-row | combo-text | grade',
+  'hairline | ordinary | squashed | title | ',
   'riso | extreme | same-row | combo-text | grade',
   'riso | extreme | same-row | combo-text | grade-ink',
   'riso | extreme | same-row | grade | acc',
@@ -53,11 +61,22 @@ export const KNOWN: readonly string[] = [
   'riso | extreme | same-row | grade-ink | caption-plain',
   'riso | extreme | same-row | grade-ink | grade',
   'riso | extreme | squashed | title | ',
+  'riso | extreme | stacked | grade | caption-accent',
   'riso | extreme | stacked | grade-ink | caption-accent',
   'riso | extreme | stacked | grade-ink | caption-plain',
   'riso | ordinary | same-row | combo-text | grade',
   'riso | ordinary | same-row | combo-text | grade-ink',
   'riso | ordinary | same-row | grade-ink | grade',
+  'riso | ordinary | squashed | title | ',
+  'visor | extreme | same-row | combo-text | grade',
+  'visor | extreme | same-row | grade | caption-accent',
+  'visor | extreme | same-row | grade | caption-plain',
+  'visor | extreme | squashed | grade | ',
+  'visor | extreme | squashed | title | ',
+  'visor | extreme | stacked | grade | caption-accent',
+  'visor | extreme | stacked | grade | caption-plain',
+  'visor | ordinary | same-row | combo-text | grade',
+  'visor | ordinary | squashed | title | ',
 ];
 
 /** See `KNOWN`. */
@@ -70,4 +89,8 @@ export const OWN_KNOWN: readonly string[] = [
   'riso | extreme | same-row | grade-ink | grade',
   'riso | extreme | squashed | title | ',
   'riso | ordinary | same-row | grade-ink | grade',
+  'visor | extreme | squashed | title | ',
+  'visor | extreme | stacked | grade | caption-accent',
+  'visor | extreme | stacked | grade | caption-plain',
+  'visor | ordinary | squashed | title | ',
 ];

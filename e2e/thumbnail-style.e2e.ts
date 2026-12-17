@@ -12,6 +12,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { StoredLayoutPreset, ThumbnailDesign } from '@ord/core';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { thumbnailPackFile } from './thumbnail-pack.ts';
@@ -327,13 +328,7 @@ describe('a pack of a thumbnail', () => {
       await page
         .locator('[data-thumb="styles"] [data-style^="builtin:"]')
         .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style)),
-    ).toEqual([
-      ARC_ID,
-      BLOCK_ID,
-      'builtin:thumbnail.hairline',
-      'builtin:thumbnail.arcade',
-      'builtin:thumbnail.riso',
-    ]);
+    ).toEqual(LOOK_IDS.map((look) => `builtin:thumbnail.${look}`));
     // Block: its options at their defaults, the layer and the fields still there.
     await page.click(STYLE_TILE(BLOCK_ID));
     const block = thumbnailOf(

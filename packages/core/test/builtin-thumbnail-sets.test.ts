@@ -1,5 +1,5 @@
 /**
- * The five thumbnail styles of the sets of styles (Arc, Block, Hairline, Arcade, Riso): what they are,
+ * The thumbnail styles of the sets of styles (one for each look): what they are,
  * the frame tree each draws for each result of a play (a full combo, misses, misses with slider
  * breaks, slider breaks only) and each kind of data (a replay with the website's data, a replay
  * without it, a beatmap alone), and the odd cases (a failed play, Auto, no place, no picture, no
@@ -167,14 +167,15 @@ describe('the big grade of the sets', () => {
 });
 
 describe('the country code of the sets', () => {
-  it('is under the picture in Hairline, which has no plate, and on its foot in the others', () => {
+  it('is under the picture in Hairline, which has no plate, and in Visor, which says so, and on its foot in the others', () => {
     for (const set of SETS) {
       const frame = thumbnailFrame(set, {}, played(0, 0), { avatar: true });
       const picture = find(frame, 'avatar')!;
       const country = find(frame, 'country') ?? find(frame, 'country-lean');
       expect(country).toBeDefined();
       const top = (country as { y: number }).y;
-      if (set === THUMBNAIL_BY_LOOK.hairline) expect(top).toBeGreaterThanOrEqual(picture.y + 150);
+      if (set === THUMBNAIL_BY_LOOK.hairline || set === THUMBNAIL_BY_LOOK.visor)
+        expect(top).toBeGreaterThanOrEqual(picture.y + 150);
       else expect(top).toBeLessThan(picture.y + 150);
     }
   });

@@ -24,7 +24,27 @@ const SQUEEZED_TO_FIT =
 const NAME_SHRUNK_TO_FIT =
   'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
 
+/** For the caption row under the grade, drawn in a font whose line box is much taller than its letters. */
+const CAPTION_BOX_TALLER =
+  'Real fonts only: with a long mod list the box of the caption row reaches up into the box of the grade above it, by less than the empty room this font leaves above its capitals (0.29 of the size), so the letters of the two do not overlap.';
+
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:thumbnail', ['visor'], {
+    rule: 'stacked',
+    a: 'grade',
+    b: 'caption-plain',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: CAPTION_BOX_TALLER,
+  }),
+  ...allow('builtin:thumbnail', ['visor'], {
+    rule: 'stacked',
+    a: 'grade',
+    b: 'caption-accent',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: CAPTION_BOX_TALLER,
+  }),
   ...allow('builtin:results', ['riso'], {
     rule: 'same-row',
     a: 'grade-letter-ink',
@@ -118,7 +138,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['block'], {
+  ...allow('builtin:thumbnail', ['block', 'visor'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],

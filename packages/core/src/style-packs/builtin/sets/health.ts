@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperPlate } from './paper.ts';
+import { scaleBars } from './scale-health.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
@@ -183,11 +184,13 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     description:
       shape.kind === 'curve'
         ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
-        : shape.kind === 'frame'
-          ? shape.off === undefined
-            ? 'Two bars in frames that shorten from the outside towards the profile picture.'
-            : 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
-          : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
+        : shape.kind === 'scale'
+          ? 'A scale of ticks each side of the profile picture with the health as a band along it.'
+          : shape.kind === 'frame'
+            ? shape.off === undefined
+              ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+              : 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
+            : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
       ...fillOption,
@@ -218,6 +221,13 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             lit: 'round(clamp(var(--shown), 0, 1) * var(--chips))',
           }
         : {}),
+      ...(shape.kind === 'scale'
+        ? {
+            level: 'clamp(var(--shown), 0, 1)',
+            frameWidth: 'box.width / 2 - var(--gap) / 2',
+            fillWidth: 'var(--frameWidth)',
+          }
+        : {}),
       ...(shape.kind === 'frame'
         ? {
             level: 'clamp(var(--shown), 0, 1)',
@@ -244,7 +254,9 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             ? curveBars(shape, track)
             : shape.kind === 'frame'
               ? frameBars(tokens, shape, track)
-              : chipBars(shape, track),
+              : shape.kind === 'scale'
+                ? scaleBars(shape, track)
+                : chipBars(shape, track),
       },
     ],
   });

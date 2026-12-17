@@ -15,7 +15,7 @@ export {
   placed,
   strut,
 } from './common.ts';
-export type { PartContext } from './common.ts';
+export type { CardTextSpec, PartContext } from './common.ts';
 export { facts } from './facts.ts';
 export type { Fact } from './facts.ts';
 export { gradeFrame } from './grade-frame.ts';

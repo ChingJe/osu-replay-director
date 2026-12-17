@@ -1,7 +1,7 @@
-/** How a module of a set is backed: a plate, a rule or a plate of paper. */
+/** How a module of a set is backed: a plate, a rule, a plate of paper or corner brackets. */
 
 /** What stands under a module of the bottom row (a counter, the hit error panel). */
-export type Backing = BackingPlate | BackingRule | BackingPaper;
+export type Backing = BackingPlate | BackingRule | BackingPaper | BackingBracket;
 
 /**
  * A plate in the surface colour that leans with the set's slant, with a rule in the accent along
@@ -26,4 +26,13 @@ export interface BackingPaper {
   readonly kind: 'paper';
   readonly noun: string;
   readonly off: number;
+}
+
+/** No plate: corner brackets round the module's box, `arm` px long and `stroke` px thick, in `colour`. */
+export interface BackingBracket {
+  readonly kind: 'bracket';
+  readonly noun: string;
+  readonly arm: number;
+  readonly stroke: number;
+  readonly colour: string;
 }

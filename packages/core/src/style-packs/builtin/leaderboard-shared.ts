@@ -51,7 +51,7 @@ export const ROW_MODS_SHOWN = "var(--showMods) and item.mods != ''";
 export const NAME_TEXT = '{ellipsis(item.name, 16)}';
 
 /** The least a name is shrunk to, as a share of its size. */
-const NAME_MIN_SHRINK = 0.4;
+export const NAME_MIN_SHRINK = 0.4;
 
 /**
  * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
@@ -87,16 +87,19 @@ export function endsBefore(node: string, gap: number | string = TEXT_GAP) {
 const LONG_VALUE_SHARE = 0.33;
 
 /** The characters of a score of nine digits with its separators: a longer value is drawn smaller. */
-const FULL_SIZE_CHARACTERS = 11;
+export const FULL_SIZE_CHARACTERS = 11;
 
 /**
  * The most a row's value is wide, for a row whose texts have `room` px (an expression): the room,
  * so a value of up to nine digits is drawn at its size whatever the font, and a longer one (a
  * score of ten digits) a third of it, which leaves the name beside it, at its least size, room.
+ * With `reserve` px (a number or an expression) the value leaves that much of the room to the
+ * texts beside it, for a row so narrow that a value as wide as its room would leave them none.
  */
-export function valueLimit(room: string): string {
+export function valueLimit(room: string, reserve: number | string = 0): string {
   const length = 'length(thousands(var(--byPp) ? item.pp ?? 0 : item.score))';
-  return `max(8, (${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1))`;
+  const share = `(${room}) * (${length} > ${FULL_SIZE_CHARACTERS} ? ${LONG_VALUE_SHARE} : 1)`;
+  return `max(8, ${reserve === 0 ? share : `min(${share}, (${room}) - (${reserve}))`})`;
 }
 
 /**

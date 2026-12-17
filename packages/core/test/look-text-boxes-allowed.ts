@@ -145,7 +145,7 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The title of the best scores and the label of this play run into each other in the heading row.',
   }),
-  ...allow('builtin:thumbnail', ['hairline'], {
+  ...allow('builtin:thumbnail', ['hairline', 'visor'], {
     rule: 'same-row',
     a: 'grade',
     b: 'caption-plain',
@@ -153,7 +153,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
   }),
-  ...allow('builtin:thumbnail', ['hairline'], {
+  ...allow('builtin:thumbnail', ['hairline', 'visor'], {
     rule: 'same-row',
     a: 'grade',
     b: 'caption-plain',
@@ -162,7 +162,7 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
   }),
-  ...allow('builtin:thumbnail', ['hairline'], {
+  ...allow('builtin:thumbnail', ['hairline', 'visor'], {
     rule: 'same-row',
     a: 'grade',
     b: 'caption-accent',
@@ -171,7 +171,7 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso', 'visor'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],
@@ -192,7 +192,7 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso', 'visor'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],

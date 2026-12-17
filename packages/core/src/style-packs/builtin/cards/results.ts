@@ -8,7 +8,9 @@
  */
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { brackets } from '../bracket-draw.ts';
 import { inkRect, textInk } from '../paper-draw.ts';
+import type { BracketFrame, TickBars } from './card-bracket-tokens.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
@@ -172,6 +174,50 @@ function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
   ];
 }
 
+/** The meter of one attribute as ticks, the first ones lit as far as the attribute reaches. */
+function tickBars(
+  ticks: TickBars,
+  spec: {
+    readonly field: string;
+    readonly bar: { readonly colour: string; readonly full: number };
+    readonly x: number;
+    readonly fill: string;
+  },
+): StyleNode {
+  const { field, bar, x, fill } = spec;
+  const lit = `round(clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${ticks.count} * ${fill})`;
+  return {
+    type: 'repeat',
+    id: `diff-${field}-ticks`,
+    count: ticks.count,
+    max: ticks.count,
+    x,
+    y: 92 + ticks.drop,
+    width: ticks.width,
+    height: ticks.tick.height,
+    item: {
+      type: 'rect',
+      id: `diff-${field}-tick`,
+      x: `index * ${ticks.tick.pitch}`,
+      width: ticks.tick.width,
+      height: ticks.tick.height,
+      fill: `index < ${lit} ? ${bar.colour} : alpha(${bar.colour}, ${ticks.unlit})`,
+    },
+  };
+}
+
+/** Corner brackets round a picture `side` px square. */
+function pictureFrame(frame: BracketFrame, side: number): StyleNode {
+  return brackets('cursor-frame', {
+    x: -frame.reach,
+    y: -frame.reach,
+    width: side + 2 * frame.reach,
+    height: side + 2 * frame.reach,
+    arm: frame.arm,
+    stroke: frame.stroke,
+  });
+}
+
 /** The stars on their plate, and the four small bars of the difficulty, at the top right. */
 function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
@@ -223,33 +269,40 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               'translate',
             ),
           ]),
-      {
-        type: 'rect',
-        id: `diff-${field}-track`,
-        x,
-        y: 92,
-        width: 146,
-        height: 10,
-        radius: paper?.results.meters.radius ?? 5,
-        fill: paper?.results.meters.track ?? `alpha(${bar.colour}, 0.22)`,
-      } satisfies StyleNode,
-      {
-        type: 'rect',
-        id: `diff-${field}-fill`,
-        x,
-        y: 92,
-        width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
-        height: 10,
-        radius: paper?.results.meters.radius ?? 5,
-        fill: bar.colour,
-      } satisfies StyleNode,
+      ...(tokens.bracket?.ticks === undefined
+        ? []
+        : [tickBars(tokens.bracket.ticks, { field, bar, x, fill })]),
+      ...(tokens.bracket?.ticks !== undefined
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: `diff-${field}-track`,
+              x,
+              y: 92,
+              width: 146,
+              height: 10,
+              radius: paper?.results.meters.radius ?? 5,
+              fill: paper?.results.meters.track ?? `alpha(${bar.colour}, 0.22)`,
+            } satisfies StyleNode,
+            {
+              type: 'rect',
+              id: `diff-${field}-fill`,
+              x,
+              y: 92,
+              width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
+              height: 10,
+              radius: paper?.results.meters.radius ?? 5,
+              fill: bar.colour,
+            } satisfies StyleNode,
+          ]),
     ];
   });
   return placed(
     'difficulty',
     { x: 0, y: 0 },
     [
-      ...(tokens.label.kind === 'outline'
+      ...(tokens.label.kind === 'outline' || tokens.label.kind === 'bracket'
         ? [
             plainStars(context, {
               id: 'rating',
@@ -257,6 +310,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               y: 62,
               size: 38,
               counting: '★ {beatmap.stars.text}',
+              ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.results }),
             }),
           ]
         : starsPlate(context, tokens)),
@@ -303,6 +357,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         ],
         fill: ACCENT,
       },
+      ...(tokens.bracket === undefined ? [] : [pictureFrame(tokens.bracket.picture, 84)]),
     ],
   };
   return placed(
@@ -319,6 +374,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
           tokens.paper === undefined
             ? undefined
             : { ...tokens.paper.results.avatar, ink: tokens.paper.secondInk },
+          tokens.bracket?.picture,
         ),
         {
           visible: `not (${AUTO_CURSOR})`,

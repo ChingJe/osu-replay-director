@@ -16,6 +16,7 @@ export const RISO_TOKENS: SetTokens = {
   theme: RISO_THEME,
   fitSpacing: 0.14,
   shadow: null,
+  outline: null,
   slant: 0,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'paper', noun: 'a paper plate', off: 4 },

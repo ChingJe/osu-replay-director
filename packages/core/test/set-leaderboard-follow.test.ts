@@ -1,5 +1,5 @@
 /**
- * The leaderboards of the five sets (Arc, Block, Hairline, Arcade, Riso) follow the play: the options
+ * The leaderboards of the sets follow the play: the options
  * that say how, the fixed top rows of before when the list is asked to stay at the top, and the
  * window when it follows (where the rows stand, how the top of the list fades, the break below the
  * last score the website gave, the footer and the plates under the window, a rank of three digits).
@@ -150,14 +150,17 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
     it('has the footer under the window, whatever height it has', () => {
       const footerOf = (at: PackState): TextFrame =>
         find<TextFrame>(draw('leaderboard', at), 'footer')!;
-      expect(footerOf(following(40, 25)).y).toBeCloseTo(8 * rowHeight + footer / 2, 5);
+      // The footer's text stands at the middle of its room unless the set says where it stands.
+      const shape = tokens.leaderboard.shape;
+      const footerMiddle = 'footerY' in shape ? shape.footerY : footer / 2;
+      expect(footerOf(following(40, 25)).y).toBeCloseTo(8 * rowHeight + footerMiddle, 5);
       // Fewer scores than rows: the window is as high as the list (the scores and the play’s row).
-      expect(footerOf(following(3, 3)).y).toBeCloseTo(4 * rowHeight + footer / 2, 5);
+      expect(footerOf(following(3, 3)).y).toBeCloseTo(4 * rowHeight + footerMiddle, 5);
       // The break takes a row too: the list is a row higher than the rows `take` gives it.
-      expect(footerOf(following(5, 5, {}, false)).y).toBeCloseTo(7 * rowHeight + footer / 2, 5);
+      expect(footerOf(following(5, 5, {}, false)).y).toBeCloseTo(7 * rowHeight + footerMiddle, 5);
       // The first rows of before are as they were.
       const top = state('normal', { params: { listMode: 'top', rows: 6 } });
-      expect(footerOf(top).y).toBeCloseTo(6 * rowHeight + footer / 2, 5);
+      expect(footerOf(top).y).toBeCloseTo(6 * rowHeight + footerMiddle, 5);
     });
 
     it('puts what is under the rows, where the set has a plate, under the window too', () => {
@@ -166,7 +169,12 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
     });
 
     it('squeezes a rank of three digits into the room of the rank, and leaves one of two digits', () => {
-      const { size, maxWidth, tightWidth } = tokens.leaderboard.shape.rank;
+      const { size, maxWidth } = tokens.leaderboard.shape.rank;
+      // A set with no narrower room for three digits squeezes them into the room of the rank.
+      const tightWidth =
+        'tightWidth' in tokens.leaderboard.shape.rank
+          ? tokens.leaderboard.shape.rank.tightWidth!
+          : maxWidth;
       // A measurer in which two digits of the rank’s size fit its room and three do not.
       const glyph = (maxWidth * 5) / 12 / size;
       const measurer: TextMeasurer = {
@@ -191,7 +199,7 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
       const three = rankOf(100, 100, 12);
       expect(three.text).toBe('101');
       expect(three.textWidth).toBeCloseTo(tightWidth, 5);
-      expect(tightWidth).toBeLessThan(maxWidth);
+      expect(tightWidth).toBeLessThanOrEqual(maxWidth);
       const two = rankOf(40, 25, 8);
       expect(two.text).toBe('26');
       expect(two.textWidth).toBeLessThan(maxWidth);

@@ -29,6 +29,7 @@ export const FONT_IDS = [
   'saira-semi-condensed',
   'nunito',
   'newsreader',
+  'jetbrains-mono',
 ] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
@@ -287,6 +288,34 @@ export const RISO_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Visor set of styles: no plates, a teal phosphor accent on a near-black green,
+ * JetBrains Mono for everything, labels in widely spaced capitals, no rounding and no theme
+ * shadows (the set's own packs edge their text with a thin dark outline).
+ */
+export const VISOR_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'visor',
+  accent: '#3ee8c4',
+  colours: Object.freeze({
+    text: '#e6fff8',
+    muted: '#8fb9b0',
+    surface: '#03120f',
+    surfaceAlpha: 0,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: SET_JUDGEMENT,
+  }),
+  fonts: Object.freeze({
+    display: 'jetbrains-mono',
+    body: 'jetbrains-mono',
+    numbers: 'jetbrains-mono',
+  }),
+  plate: 'none',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.16, uppercaseLabels: true }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The ids of the built-in themes, in the order a list of them is shown. */
 export const BUILTIN_THEME_IDS = ['classic', 'director', ...LOOK_IDS] as const;
 export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
@@ -306,6 +335,7 @@ export const BUILTIN_THEMES: Readonly<Record<BuiltinThemeId, Readonly<ComponentT
     hairline: HAIRLINE_THEME,
     arcade: ARCADE_THEME,
     riso: RISO_THEME,
+    visor: VISOR_THEME,
   });
 
 /** What the built-in themes are called, English, as a list of them shows. */
@@ -317,6 +347,7 @@ export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Obj
   hairline: 'Hairline',
   arcade: 'Arcade',
   riso: 'Riso',
+  visor: 'Visor',
 });
 
 /** Whether `id` is the id of a built-in theme. */

@@ -1,5 +1,5 @@
 /**
- * The reading strain in the strain graphs of the five sets: Arc draws it as a third area with
+ * The reading strain in the strain graphs of the sets: Arc draws it as a third area with
  * its own legend entry, the sets with bars as the top segment of every bar, in the colour of the
  * `reading` option, and `showReading` takes it away again.
  */

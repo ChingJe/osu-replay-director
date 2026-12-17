@@ -50,6 +50,7 @@ const BOUND: Readonly<Record<FontId, number>> = {
   nunito: 0.04,
   newsreader: 0.02,
   'saira-semi-condensed': 0.06,
+  'jetbrains-mono': 0.03,
 };
 
 /**

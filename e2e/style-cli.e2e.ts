@@ -310,29 +310,33 @@ describe('the picture --style-preview writes', () => {
     await wholeLikeTheStudio(check, all);
   }, 600_000);
 
-  it('is the built-in picture for every style of a folder made from the Riso look', async () => {
-    const riso = path.join(work, 'riso');
-    const made = await run(['--style-new', riso, '--from', 'riso']);
-    expect(ownLines(made.err)).toEqual([]);
-    expect(made.code).toBe(0);
-    const sound = await run(['--style-check', riso]);
-    expect(sound.code).toBe(0);
-    expect(sound.out).toContain('is sound');
+  it.each(['riso', 'visor'])(
+    'is the built-in picture for every style of a folder made from the %s look',
+    async (name) => {
+      const folder = path.join(work, name);
+      const made = await run(['--style-new', folder, '--from', name]);
+      expect(ownLines(made.err)).toEqual([]);
+      expect(made.code).toBe(0);
+      const sound = await run(['--style-check', folder]);
+      expect(sound.code).toBe(0);
+      expect(sound.out).toContain('is sound');
 
-    const pictures = path.join(work, 'riso-pictures');
-    const drawn = await run(['--style-preview', riso, '--out', pictures]);
-    expect(drawn.code).toBe(0);
-    // Every style the folder draws (its elements, the three cards and the thumbnail), in the
-    // state with ordinary data and in the one with long names, where the style has them.
-    const { check, compared } = await sameAsStudio(riso, pictures, 'every style', [
-      'ordinary',
-      'long-names',
-    ]);
-    // The 12 elements of the layout preset, 3 cards and the thumbnail.
-    expect((await readdir(path.join(riso, 'styles'))).length).toBeGreaterThanOrEqual(12);
-    expect(compared.size).toBeGreaterThanOrEqual(12 + 3 + 1);
-    await wholeLikeTheStudio(check, pictures);
-  }, 900_000);
+      const pictures = path.join(work, `${name}-pictures`);
+      const drawn = await run(['--style-preview', folder, '--out', pictures]);
+      expect(drawn.code).toBe(0);
+      // Every style the folder draws (its elements, the three cards and the thumbnail), in the
+      // state with ordinary data and in the one with long names, where the style has them.
+      const { check, compared } = await sameAsStudio(folder, pictures, 'every style', [
+        'ordinary',
+        'long-names',
+      ]);
+      // The 12 elements of the layout preset, 3 cards and the thumbnail.
+      expect((await readdir(path.join(folder, 'styles'))).length).toBeGreaterThanOrEqual(12);
+      expect(compared.size).toBeGreaterThanOrEqual(12 + 3 + 1);
+      await wholeLikeTheStudio(check, pictures);
+    },
+    900_000,
+  );
 });
 
 describe('packing and the display', () => {

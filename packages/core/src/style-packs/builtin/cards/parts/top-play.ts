@@ -6,6 +6,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { brackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
@@ -159,6 +160,7 @@ function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
     case 'block':
       return 'theme.surfaceSolid';
     case 'dash':
+    case 'brackets':
       return ACCENT;
     case 'slanted':
       return inkOn(ACCENT);
@@ -236,6 +238,18 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
           height: 2,
           fill: ACCENT,
         },
+      ];
+    case 'brackets':
+      return [
+        brackets(`${id}-frame`, {
+          x: -4,
+          y: 1,
+          width: width + 8,
+          height: height - 3,
+          arm: 8,
+          stroke: 2,
+          visible: 'item.live',
+        }),
       ];
     case 'slanted':
       return [

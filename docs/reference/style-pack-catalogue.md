@@ -16,7 +16,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
-- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 
@@ -409,7 +409,7 @@ keyframes they start.
 | `theme.display` | `font` | - | The font of titles. |
 | `theme.body` | `font` | - | The font of running text. |
 | `theme.numbers` | `font` | - | The font of numbers. |
-| `theme.displayFont` | `text` | - | The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito` or `newsreader`. For a style that sets text by what a font needs, with `match()`. Needs `formatVersion` 3. |
+| `theme.displayFont` | `text` | - | The name of the theme’s title font: `inter`, `outfit`, `saira-semi-condensed`, `nunito`, `newsreader` or `jetbrains-mono`. For a style that sets text by what a font needs, with `match()`. Needs `formatVersion` 3. |
 | `theme.bodyFont` | `text` | - | The name of the theme’s running-text font (see `theme.displayFont`). Needs `formatVersion` 3. |
 | `theme.numbersFont` | `text` | - | The name of the theme’s number font (see `theme.displayFont`). Needs `formatVersion` 3. |
 

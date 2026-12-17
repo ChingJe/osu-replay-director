@@ -9,6 +9,7 @@
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY } from '../shared.ts';
+import { bracketBadge, bracketMark } from './bracket-mods.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace, SET_BOXES } from './geometry.ts';
 import { modIconsGroup } from './mod-icons.ts';
@@ -151,7 +152,9 @@ function rule(
 
 /** The gap between two icons: the one between two badges, and for the line style the space a rule has either side. */
 function iconGap(tokens: SetTokens): number {
-  return tokens.mods.shape.kind === 'line' ? tokens.mods.padding : tokens.mods.gap;
+  const { shape } = tokens.mods;
+  if (shape.kind === 'bracket') return shape.iconGap;
+  return shape.kind === 'line' ? tokens.mods.padding : tokens.mods.gap;
 }
 
 /**
@@ -166,6 +169,7 @@ function shadowWidth(tokens: SetTokens): number {
 /** The mark of one mod on its plate, or as writing with a rule before it: a group as wide as its acronym. */
 function mark(tokens: SetTokens, suffix: string): StyleNode {
   const { shape } = tokens.mods;
+  if (shape.kind === 'bracket') return bracketMark(tokens, shape, suffix);
   if (shape.kind === 'line') {
     const { padding } = tokens.mods;
     const space = ruleSpace(padding);
@@ -210,7 +214,13 @@ function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
   const room = block ? look.padding : 0;
   // A line style sets the speed off with a rule, as it does the mods from each other.
   const line = shape.kind === 'line' ? shape : null;
-  const space = line === null ? null : ruleSpace(look.lead);
+  // A bracket style has no rule: the speed stands the lead after the last mark.
+  const space =
+    shape.kind === 'bracket'
+      ? { rule: 0, text: look.lead }
+      : line === null
+        ? null
+        : ruleSpace(look.lead);
   return {
     type: 'group',
     id: `speed${suffix}`,
@@ -311,6 +321,7 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
  */
 function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
   const { shape, icons } = tokens.mods;
+  if (shape.kind === 'bracket') return bracketBadge(tokens, shape, height);
   if (shape.kind === 'plate') {
     // The plate is as wide as the room the badge takes in the row, so the gaps are the marks' own
     // (a text's plate is as wide as its letters and would hang over into the gap).

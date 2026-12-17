@@ -9,6 +9,7 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
+import type { ThumbnailBracket } from './thumbnail-bracket.ts';
 
 /** The theme's text colour, its muted one and its surface without the opacity a plate gives it. */
 const TEXT = 'theme.text';
@@ -107,8 +108,9 @@ export interface SetLook {
   readonly spacing: number;
   /** The title's own spacing (Hairline sets its title closed). */
   readonly titleSpacing: number;
-  /** Whether the labels and the caption are in capitals; whether the title is. */
+  /** Whether the labels are in capitals; whether the caption is; whether the title is. */
   readonly upper: boolean;
+  readonly captionUpper: boolean;
   readonly titleUpper: boolean;
   /** The shares of the picture's light that stay, in the upper and lower half. */
   readonly topBright: number;
@@ -139,6 +141,9 @@ export interface SetLook {
     readonly fill: string | null;
     readonly ink: string;
     readonly radius?: number;
+    readonly weight?: number;
+    /** The code stands under the picture instead of on its foot, whether or not it has a plate. */
+    readonly below?: boolean;
   };
   /**
    * The name's plate: its fill, the bar at its left (its width is kept clear of the name), how far
@@ -159,12 +164,18 @@ export interface SetLook {
   /** The block behind the pp and the unit it is written with. */
   readonly ppPlate: string | null;
   readonly ppUnit: string;
+  /** What follows the BPM's number on its label. */
+  readonly bpmUnit: string;
   /** The block behind a full combo's result (Block). */
   readonly fcPlate: string | null;
   /** How far the caption is raised, px: Hairline's serif accent words give the line a taller box in a browser. */
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */
   readonly captionAccentPlain: boolean;
+  /** The edge round every text (a dark line that keeps it readable on any picture); null for none. */
+  readonly outline: LookBorder | null;
+  /** The look is drawn in corner brackets (`thumbnail-bracket.ts`); the other looks leave this out. */
+  readonly bracket?: ThumbnailBracket;
   /** The look is printed on paper (`thumbnail-paper.ts`); the other looks leave this out. */
   readonly paper?: ThumbnailPaper;
 }
@@ -211,6 +222,7 @@ const ARC_LOOK: SetLook = {
   spacing: 0,
   titleSpacing: 0,
   upper: false,
+  captionUpper: false,
   titleUpper: false,
   topBright: 0.92,
   lowBright: 0.42,
@@ -236,9 +248,11 @@ const ARC_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'pp',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 const BLOCK_LOOK: SetLook = {
@@ -256,6 +270,7 @@ const BLOCK_LOOK: SetLook = {
   spacing: 0.06,
   titleSpacing: 0.06,
   upper: true,
+  captionUpper: true,
   titleUpper: true,
   topBright: 0.9,
   lowBright: 0.3,
@@ -279,9 +294,11 @@ const BLOCK_LOOK: SetLook = {
   rankPlate: 'var(--accent)',
   ppPlate: SURFACE,
   ppUnit: 'PP',
+  bpmUnit: 'bpm',
   fcPlate: 'var(--accent)',
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 const HAIRLINE_LOOK: SetLook = {
@@ -299,6 +316,7 @@ const HAIRLINE_LOOK: SetLook = {
   spacing: 0.2,
   titleSpacing: 0,
   upper: true,
+  captionUpper: true,
   titleUpper: false,
   topBright: 0.85,
   lowBright: 0.3,
@@ -330,9 +348,11 @@ const HAIRLINE_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'PP',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 8,
   captionAccentPlain: true,
+  outline: null,
 };
 
 const ARCADE_LOOK: SetLook = {
@@ -350,6 +370,7 @@ const ARCADE_LOOK: SetLook = {
   spacing: 0.02,
   titleSpacing: 0.02,
   upper: false,
+  captionUpper: false,
   titleUpper: false,
   topBright: 0.9,
   lowBright: 0.32,
@@ -369,9 +390,11 @@ const ARCADE_LOOK: SetLook = {
   rankPlate: null,
   ppPlate: null,
   ppUnit: 'pp',
+  bpmUnit: 'bpm',
   fcPlate: null,
   captionLift: 0,
   captionAccentPlain: false,
+  outline: null,
 };
 
 /** Riso: Arc's layout printed on paper, with the second ink beside the plates (`thumbnail-paper.ts`). */
@@ -421,6 +444,47 @@ const RISO_LOOK: SetLook = {
   },
 };
 
+/** Visor: Hairline's layout in dark plates and corner brackets, with a dark edge round every text. */
+const VISOR_PLATE = `alpha(${SURFACE}, 0.78)`;
+const VISOR_LOOK: SetLook = {
+  ...HAIRLINE_LOOK,
+  id: 'visor',
+  name: 'Visor',
+  description:
+    'Monospaced type with a dark edge on the picture, corner brackets round the labels, the picture and the grade, and a teal accent.',
+  displayItalic: false,
+  spacing: 0,
+  captionUpper: false,
+  weight: { big: 700, mid: 700, title: 700, name: 700, pill: 600, caption: 600 },
+  rule: { height: 2, colour: 'theme.accent' },
+  pill: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: TEXT },
+  country: { fill: `alpha(${SURFACE}, 0.85)`, ink: TEXT, radius: 0, weight: 600, below: true },
+  ppUnit: 'pp',
+  bpmUnit: ' bpm',
+  nameBox: { fill: VISOR_PLATE, bar: null, lean: 0, reserve: 6 },
+  mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: 'theme.accent', weight: 600 },
+  outline: { width: 1, colour: SURFACE },
+  bracket: {
+    ticks: {
+      count: 63,
+      pitch: 20,
+      every: 5,
+      above: 6,
+      rise: 4,
+      long: 14,
+      short: 8,
+      colour: 'alpha(theme.accent, 0.7)',
+    },
+    label: { arm: 12, stroke: 2 },
+    mod: { arm: 8, stroke: 2 },
+    word: { arm: 8, stroke: 2, pad: [6, 10, 6, 10] },
+    name: { arm: 14, stroke: 2 },
+    avatar: { reach: 10, arm: 28, stroke: 3 },
+    grade: { x: 48, y: 334, width: 230, height: 300, arm: 34, stroke: 3 },
+    shade: 'alpha(#000000, 0.3)',
+  },
+};
+
 /** What sets each look's thumbnail apart, by look id: the type makes a missing look an error. */
 export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   arc: ARC_LOOK,
@@ -428,4 +492,5 @@ export const THUMBNAIL_LOOKS: Readonly<Record<LookId, SetLook>> = {
   hairline: HAIRLINE_LOOK,
   arcade: ARCADE_LOOK,
   riso: RISO_LOOK,
+  visor: VISOR_LOOK,
 };

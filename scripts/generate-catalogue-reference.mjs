@@ -36,7 +36,7 @@ const catalogue = await import(
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
-const { FORMAT_VERSION_3, STYLE_PACK_FORMAT_VERSION } = await import(
+const { FONT_SINCE, FORMAT_VERSION_3, STYLE_PACK_FORMAT_VERSION } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
 );
 const { FOLLOW_SINCE } = await import(
@@ -193,10 +193,14 @@ function versionsSection() {
     `\`follow\` of a leaderboard pack with the values it opens (${followValues.map(code).join(', ')}) and the fields of \`follow.rows\``,
   ]);
   // Version 3 added no name a pack reads: it opened properties of the text node, which the JSON
-  // schema describes.
+  // schema describes, and the fonts of `FONT_SINCE`.
+  const fonts = Object.entries(FONT_SINCE).filter(([, since]) => since === FORMAT_VERSION_3);
   added.set(FORMAT_VERSION_3, [
     ...(added.get(FORMAT_VERSION_3) ?? []),
-    'the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text and `slant` of its `plate`; a pack of this version needs osu-replay-director 0.3.0 or later',
+    ...(fonts.length === 0
+      ? []
+      : [`the font${fonts.length === 1 ? '' : 's'} ${fonts.map(([id]) => code(id)).join(', ')}`]),
+    'the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later',
   ]);
   return [
     '## Format versions',

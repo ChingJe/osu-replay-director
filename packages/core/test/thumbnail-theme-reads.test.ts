@@ -314,6 +314,66 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#rank-text',
     ],
   },
+  visor: {
+    text: [
+      'text#result-text',
+      'text#stars-value',
+      'text#pp-text',
+      'text#combo-text',
+      'text#diff-text',
+      'text#bpm-text',
+      'text#title',
+      'text#grade',
+      'text#acc',
+      'text#country-text',
+      'text#name',
+      'text#caption-plain',
+    ],
+    muted: ['text#stars-word'],
+    surface: [
+      'rect#combo-plate',
+      'rect#diff-plate',
+      'rect#bpm-plate',
+      'rect#country-plate',
+      'rect#name-plate',
+      'rect#mod-plate',
+    ],
+    display: [
+      'text#title',
+      'text#name',
+      'group#caption',
+      'group#caption-parts',
+      'text#caption-accent',
+    ],
+    body: [
+      'group#stars-word-tag',
+      'text#stars-word',
+      'text#combo-text',
+      'text#diff-text',
+      'text#bpm-text',
+      'text#country-text',
+      'text#mod-text',
+      'group#caption',
+      'group#caption-parts',
+      'group#caption-part',
+      'rect#caption-space',
+      'text#caption-plain',
+    ],
+    numbers: [
+      'group#result',
+      'rect#result-rule',
+      'text#result-text',
+      'text#stars-value',
+      'group#pp',
+      'rect#pp-rule',
+      'text#pp-text',
+      'text#grade',
+      'text#acc',
+      'group#rank',
+      'rect#rank-rule',
+      'text#rank-text',
+    ],
+  },
 };
 
 describe('the sets’ thumbnails read the text, muted and surface colours and the three fonts of their theme', () => {
@@ -325,11 +385,11 @@ describe('the sets’ thumbnails read the text, muted and surface colours and th
     }
   }
 
-  it('read the muted colour in Hairline alone', () => {
+  it('read the muted colour in Hairline and Visor alone', () => {
     const readers = (Object.keys(MANIFESTS) as SetName[]).filter(
       (set) => nodesChangedBy(set, 'muted').length > 0,
     );
-    expect(readers).toEqual(['hairline']);
+    expect(readers).toEqual(['hairline', 'visor']);
   });
 
   it('draw the avatar initial in the avatar’s own font, whatever fonts the theme has', () => {

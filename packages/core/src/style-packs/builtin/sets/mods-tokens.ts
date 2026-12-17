@@ -13,7 +13,7 @@ export interface ModsTokens {
   readonly gap: number;
   /** The room at each side of an acronym inside its plate (the lean of a slanted plate comes on top). */
   readonly padding: number;
-  readonly shape: ModsPlate | ModsLine;
+  readonly shape: ModsPlate | ModsLine | ModsBracket;
   readonly speed: ModsSpeed;
   /** What a mod is when the clip chose a skin: the icon's height and the badge of a mod without one. */
   readonly icons: ModsIcons;
@@ -35,6 +35,29 @@ export interface ModsPlate {
 export interface ModsLine {
   readonly kind: 'line';
   readonly rule: string;
+}
+
+/**
+ * A mark that is the acronym in corner brackets (`arm` px long, from `top` down, `height` high),
+ * `side` px of room each side of the letters, which are `letterWidth` of their size wide. Marks
+ * are `gap` apart and, in the row of icons, `iconGap`; the brackets, the letters and the badge of
+ * a mod without an icon are in the colour of its kind: the first of `kinds` that lists the mod's
+ * acronym, `neutral` for no mod and `other` for a mod none lists. The badge's brackets have an
+ * arm of `badgeArm`.
+ */
+export interface ModsBracket {
+  readonly kind: 'bracket';
+  readonly arm: number;
+  readonly top: number;
+  readonly height: number;
+  readonly side: number;
+  readonly letterWidth: number;
+  readonly gap: number;
+  readonly iconGap: number;
+  readonly badgeArm: number;
+  readonly kinds: readonly { readonly mods: readonly string[]; readonly colour: string }[];
+  readonly neutral: string;
+  readonly other: string;
 }
 
 /**

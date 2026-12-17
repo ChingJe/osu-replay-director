@@ -37,6 +37,7 @@ const FAMILY: Readonly<Record<string, string>> = {
   'saira-semi-condensed': 'Saira Semi Condensed',
   nunito: 'Nunito',
   newsreader: 'Newsreader',
+  'jetbrains-mono': 'JetBrains Mono',
 };
 
 describe('the shipped fonts', () => {

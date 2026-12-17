@@ -1,7 +1,7 @@
 /**
- * The text boxes of the five thumbnails with every font of the theme in each of its three roles,
+ * The text boxes of the thumbnails of the sets with every font of the theme in each of its three roles,
  * measured with the real widths of the shipped fonts (`test-support/font-measurer.ts`): for each
- * set, each role (`display`, `body`, `numbers`) in each of the five fonts with the other roles as
+ * set, each role (`display`, `body`, `numbers`) in each of the shipped fonts with the other roles as
  * the set's own theme has them, and the three roles in one font. The thumbnails read the fonts of
  * their theme, so a person can put any font on any text; where a text then overlaps another,
  * leaves its backing or is cut, the problem is listed in `thumbnail-font-matrix-known.ts` (one
