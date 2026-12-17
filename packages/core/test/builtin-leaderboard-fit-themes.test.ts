@@ -246,12 +246,9 @@ describe('the Showcase leaderboards in every theme and font', () => {
                       differing.push(label);
                     }
                   }
-                  // Wherever the name is above its least size, the gap is kept; a text with no
-                  // width left (the second line of the last card of a list in a wide face) has no
-                  // gap to keep.
+                  // Wherever the name is above its least size, the gap is kept.
                   for (const one of rowsOf(found.frame).flatMap(clearances)) {
-                    const drawn = one.text.right - one.text.left > 1e-6;
-                    if (drawn && one.text.shrink > 0.4 + 1e-6 && one.clear < GAP - 1e-3) {
+                    if (one.text.shrink > 0.4 + 1e-6 && one.clear < GAP - 1e-3) {
                       tight.push(`${label}: ${one.what} ${one.clear.toFixed(2)}`);
                     }
                   }
