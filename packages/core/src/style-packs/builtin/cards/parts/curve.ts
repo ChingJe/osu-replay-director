@@ -166,3 +166,38 @@ export function revealed(
     children: [...children],
   };
 }
+
+/**
+ * The plays per month as a stepped line: for each month a flat run from its own place to the
+ * next month's, drawn with positive points only (the polygon stands where its first point is).
+ * The list is a variable of the pack so that its length can be read.
+ */
+export function stepSeries(context: PartContext, spec: SeriesSpec): StyleNode {
+  const { width, height } = spec;
+  const series = context.tests.named('series', `bins(${spec.list}, 200)`);
+  const level = `${num(height)} - item.y * ${num(height)}`;
+  return {
+    type: 'repeat',
+    id: `${spec.id}-steps`,
+    each: `slice(${series}, 0, length(${series}) - 1)`,
+    max: 200,
+    item: {
+      type: 'polygon',
+      id: `${spec.id}-step`,
+      each: `slice(${series}, index + 1, index + 2)`,
+      pointX: `item.x * ${num(width)}`,
+      pointY: level,
+      before: [
+        [`item.x * ${num(width)}`, level],
+        ['first.x', level],
+      ],
+      close: 'none',
+      stroke: {
+        width: context.tokens.bracket?.steps.width ?? 2,
+        colour: spec.colour,
+        cap: 'butt',
+        join: 'miter',
+      },
+    },
+  };
+}

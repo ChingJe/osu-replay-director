@@ -7,6 +7,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { inkCopy, rectInk } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
+import { brackets } from '../../bracket-draw.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
@@ -195,6 +196,77 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
         inside(style.ring, true),
       ];
       break;
+    case 'reticle': {
+      const { bracket } = tokens;
+      if (bracket === undefined) return unhandled('grade', 'reticle' as never);
+      // A square picture in long brackets, a ring of ticks round the letter.
+      const { reticle, frame: line } = bracket.grade;
+      outer = radius + style.ring;
+      const side = outer * 2;
+      frame = [
+        {
+          type: 'group',
+          id: `${id}-inside`,
+          x: 0,
+          y: 0,
+          width: side,
+          height: side,
+          clip: true,
+          radius: 0,
+          children: picture(id, side, false),
+        },
+        {
+          type: 'ellipse',
+          id: 'reticle',
+          x: outer - reticle.radius,
+          y: outer - reticle.radius,
+          width: 2 * reticle.radius,
+          height: 2 * reticle.radius,
+          fill: 'alpha(#000000, 0)',
+          stroke: { width: 2, colour: 'alpha(theme.accent, 0.85)', align: 'inside' },
+        },
+        {
+          type: 'repeat',
+          id: 'reticle-ticks',
+          count: reticle.ticks,
+          max: reticle.ticks,
+          x: outer,
+          y: outer,
+          width: 0,
+          height: 0,
+          item: {
+            type: 'group',
+            id: 'reticle-tick',
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            rotate: `index * ${360 / reticle.ticks}`,
+            origin: [0, 0],
+            children: [
+              {
+                type: 'rect',
+                id: 'reticle-mark',
+                x: -1,
+                y: -(reticle.radius + 14),
+                width: 2,
+                height: `mod(index, ${reticle.ticks / 4}) == 0 ? ${reticle.long} : ${reticle.short}`,
+                fill: 'theme.accent',
+              },
+            ],
+          },
+        },
+        brackets(`${id}-frame`, {
+          x: -line.reach,
+          y: -line.reach,
+          width: side + 2 * line.reach,
+          height: side + 2 * line.reach,
+          arm: line.arm,
+          stroke: line.stroke,
+        }),
+      ];
+      break;
+    }
     default:
       return unhandled('grade', style.kind);
   }
@@ -206,7 +278,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
     y: cy,
     align: 'center',
     valign: 'middle',
-    size: `${num(radius)} * (${LETTER_SIZE})`,
+    size: `${num(style.kind === 'reticle' ? (tokens.bracket?.grade.letterSize ?? radius) : radius)} * (${LETTER_SIZE})`,
     weight: 900,
     colour: paper === undefined ? 'play.grade.colour' : 'theme.accent',
     font: 'display',

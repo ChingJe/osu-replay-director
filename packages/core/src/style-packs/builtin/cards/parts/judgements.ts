@@ -6,6 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
+import { cornerBrackets } from '../../bracket-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
@@ -33,7 +34,7 @@ const COUNT_TEXTS = [
 ];
 
 /** The space between two cells, by the look. */
-const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8 } as const;
+const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8, brackets: 0 } as const;
 
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
@@ -92,7 +93,10 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       weight,
       colour,
       flat: true,
-      ...(style.kind === 'tile' || style.kind === 'rules' || style.kind === 'shadowed'
+      ...(style.kind === 'tile' ||
+      style.kind === 'rules' ||
+      style.kind === 'brackets' ||
+      style.kind === 'shadowed'
         ? { caption: true }
         : {}),
     });
@@ -159,6 +163,16 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
         count('index > 0 ? 16 : 0', 26, 46, 'theme.text', cell - 16 - 6, 'left'),
       ];
       break;
+    case 'brackets': {
+      const frame = context.tokens.bracket?.counts;
+      if (frame === undefined) return unhandled('judgements', 'brackets' as never);
+      children = [
+        name(frame.x, 0, 17, KIND_COLOUR, 500),
+        count(frame.x, 26, 46, 'theme.text', cell - frame.x - 6, 'left'),
+        ...cornerBrackets(`${spec.id}-br`, frame),
+      ];
+      break;
+    }
     case 'shadowed': {
       const shape = (shift: number): (number | string)[][] => [
         [slant + shift, shift],

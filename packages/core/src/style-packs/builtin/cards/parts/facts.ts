@@ -51,8 +51,9 @@ export interface FactsSpec {
 const BETWEEN_PIECES = 8;
 
 /** The space either side of a separator, by the kind of separator. */
-const AROUND: Readonly<Record<'rules' | 'square' | 'slash', number>> = {
+const AROUND: Readonly<Record<'rules' | 'square' | 'slash' | 'dots', number>> = {
   rules: 26,
+  dots: 26,
   square: 22,
   slash: 18,
 };
@@ -60,9 +61,7 @@ const AROUND: Readonly<Record<'rules' | 'square' | 'slash', number>> = {
 /** The row of facts of `spec`. */
 export function facts(context: PartContext, spec: FactsSpec): StyleNode {
   const style = context.tokens.facts;
-  if (style.kind !== 'rules' && style.kind !== 'square' && style.kind !== 'slash') {
-    return unhandled('facts', style.kind as never);
-  }
+
   const { size } = spec;
   const children: StyleNode[] = [];
   spec.facts.forEach((fact, at) => {
@@ -83,6 +82,18 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           width: 1,
           height: size + style.extra,
           fill: RULE_COLOUR,
+          opacity: fade,
+        });
+      } else if (style.kind === 'dots') {
+        const side = context.tokens.bracket?.dots.side ?? 6;
+        children.push({
+          type: 'ellipse',
+          id,
+          visible,
+          y: num(size / 2),
+          width: side,
+          height: side,
+          fill: ACCENT,
           opacity: fade,
         });
       } else if (style.kind === 'square') {

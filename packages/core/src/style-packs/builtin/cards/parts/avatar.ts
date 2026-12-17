@@ -5,11 +5,13 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { brackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
+import type { BracketFrame } from '../card-bracket-tokens.ts';
 
 /** The frame of paper round a picture (see `avatar`). */
 export interface PaperFrame {
@@ -25,6 +27,8 @@ export function avatar(
   size: number,
   /** A frame of paper: how far it reaches past the picture, how far the second ink is in from it, and its colour. */
   paper?: PaperFrame,
+  /** The brackets a look with them draws round the picture, when not its card's own size of them. */
+  bracketFrame?: BracketFrame,
 ): StyleNode[] {
   const { tokens } = context;
   const style = tokens.avatar;
@@ -49,6 +53,10 @@ export function avatar(
     });
   switch (style.kind) {
     case 'rounded':
+    case 'bracket': {
+      const frame = bracketFrame ?? tokens.bracket?.avatar;
+      if (style.kind === 'bracket' && frame === undefined)
+        return unhandled('avatar', 'bracket' as never);
       return [
         {
           type: 'rect',
@@ -80,7 +88,20 @@ export function avatar(
           fill: tone,
         },
         initial(),
+        ...(style.kind === 'bracket' && frame !== undefined
+          ? [
+              brackets(`${id}-frame`, {
+                x: -frame.reach,
+                y: -frame.reach,
+                width: size + 2 * frame.reach,
+                height: size + 2 * frame.reach,
+                arm: frame.arm,
+                stroke: frame.stroke,
+              }),
+            ]
+          : []),
       ];
+    }
     case 'framed': {
       if (paper !== undefined) return paperFramedAvatar(id, size, paper, tone, initial());
       const frame = 6;

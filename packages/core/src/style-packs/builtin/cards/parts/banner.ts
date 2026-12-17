@@ -7,6 +7,7 @@
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import type { StyleNode } from '../../../types.ts';
+import { brackets, cornerBrackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -143,6 +144,73 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
           corner: 'top-left',
         }),
       ]);
+    }
+    case 'frame': {
+      const { bracket } = tokens;
+      if (bracket === undefined) return unhandled('banner', 'frame' as never);
+      const { reach, arm, stroke } = bracket.banner;
+      if (fill) {
+        // The picture alone, with the brackets at the corners of the box it backs.
+        return around([
+          {
+            type: 'group',
+            id,
+            x: 0,
+            y: 0,
+            height,
+            clip: true,
+            ...motions.wipe(width, spec.wipe),
+            children: picture,
+          },
+          ...cornerBrackets(`${id}-frame`, { arm, stroke }),
+        ]);
+      }
+      // The group reaches above the picture, as the line style's does, and the brackets stand
+      // round the group's whole box, fading in as the picture is wiped in.
+      const above = 20;
+      const top = Number(spec.y) - above;
+      const high = (height as number) + above;
+      return {
+        type: 'group',
+        id: `${id}-framed`,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        children: [
+          {
+            type: 'group',
+            id,
+            x: spec.x,
+            y: num(top),
+            height: high,
+            clip: true,
+            ...motions.wipe(width, spec.wipe),
+            children: [
+              {
+                type: 'group',
+                id: `${id}-at`,
+                x: 0,
+                y: above,
+                width: 0,
+                height: 0,
+                children: picture,
+              },
+            ],
+          },
+          {
+            ...brackets(`${id}-frame`, {
+              x: spec.x - reach,
+              y: top - reach,
+              width: width + 2 * reach,
+              height: high + 2 * reach,
+              arm,
+              stroke,
+            }),
+            opacity: motions.progress(spec.wipe),
+          },
+        ],
+      };
     }
     case 'lines': {
       if (fill) {

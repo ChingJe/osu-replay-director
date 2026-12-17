@@ -10,7 +10,8 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import { RISO_INKS } from '../riso-inks.ts';
-import { ACCENT } from './expr.ts';
+import { ACCENT, RULE_COLOUR } from './expr.ts';
+import type { CardBracket } from './card-bracket-tokens.ts';
 import type { BlockBarInks, CardPaper } from './card-paper-tokens.ts';
 import {
   ARC_THEME,
@@ -18,6 +19,7 @@ import {
   BLOCK_THEME,
   HAIRLINE_THEME,
   RISO_THEME,
+  VISOR_THEME,
 } from '../../../theme/theme.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 
@@ -46,9 +48,10 @@ export interface BannerTokens {
   /**
    * `plate`: a plate with rounded upper corners (`radiusCap` of the card) and a rule `rule` px
    * high at its foot; `cut`: a plate with its upper left corner cut `cut` px; `lines`: no plate,
-   * the picture between a line over it and a line under it.
+   * the picture between a line over it and a line under it; `frame`: the picture alone with
+   * corner brackets round it.
    */
-  readonly kind: 'plate' | 'cut' | 'lines';
+  readonly kind: 'plate' | 'cut' | 'lines' | 'frame';
   readonly rule: number;
   readonly cut: number;
   /** The tint over the picture: a colour expression. */
@@ -57,8 +60,8 @@ export interface BannerTokens {
 
 /** The panel under a banner. */
 export interface PanelTokens {
-  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot. */
-  readonly kind: 'plate' | 'cut' | 'lines';
+  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners. */
+  readonly kind: 'plate' | 'cut' | 'lines' | 'corners';
   readonly cut: number;
 }
 
@@ -67,9 +70,9 @@ export interface AvatarTokens {
   /**
    * `rounded`: a square with rounded corners (at most `radiusCap`) and a hard shadow `drop` px
    * below it; `framed`: a black frame and a bar of the accent colour under it; `ring`: a disc in
-   * a ring of the accent colour on a hard shadow.
+   * a ring of the accent colour on a hard shadow; `bracket`: a square in corner brackets.
    */
-  readonly kind: 'rounded' | 'framed' | 'ring';
+  readonly kind: 'rounded' | 'framed' | 'ring' | 'bracket';
   readonly radiusCap: number;
   readonly drop: number;
 }
@@ -78,9 +81,10 @@ export interface AvatarTokens {
 export interface LabelTokens {
   /**
    * `slanted`: a parallelogram that leans by `slant` times the text's size; `square`: a plain
-   * block; `outline`: a 1 px outline round the text (a large one is a line under it).
+   * block; `outline`: a 1 px outline round the text (a large one is a line under it);
+   * `bracket`: the text in corner brackets, in the accent.
    */
-  readonly kind: 'slanted' | 'square' | 'outline';
+  readonly kind: 'slanted' | 'square' | 'outline' | 'bracket';
   readonly slant: number;
   /** The hard shadow under a large label, px (0: none). */
   readonly bigShadow: number;
@@ -97,8 +101,8 @@ export interface ModTokens {
 
 /** The rows of facts ("98.41% accuracy | 84,231 plays"). */
 export interface FactTokens {
-  /** `rules`: a 1 px line `extra` px higher than the figures; `square`: an accent square; `slash`: an accent slash. */
-  readonly kind: 'rules' | 'square' | 'slash';
+  /** `rules`: a 1 px line `extra` px higher than the figures; `square`: an accent square; `slash`: an accent slash; `dots`: an accent dot. */
+  readonly kind: 'rules' | 'square' | 'slash' | 'dots';
   readonly extra: number;
 }
 
@@ -132,6 +136,8 @@ export interface CurveTokens {
   readonly peak: 'accent' | 'white';
   /** The marker of the highest month is drawn (a dot at the top of a line or an area). */
   readonly dot: boolean;
+  /** `steps`: the plays per month are drawn as a stepped line, whatever the other charts are. */
+  readonly plays?: 'steps';
 }
 
 /** The four counts of the judgements (300, 100, 50, Miss). */
@@ -139,9 +145,9 @@ export interface JudgementTokens {
   /**
    * `slanted`: parallelograms in the judgement's colour; `tile`: surface blocks with the label
    * in the colour; `rules`: figures between thin vertical lines; `shadowed`: slanted surface
-   * blocks on a hard shadow with a bar of the colour on top.
+   * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in corner brackets.
    */
-  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed';
+  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed' | 'brackets';
   readonly slant: number;
 }
 
@@ -150,9 +156,10 @@ export interface GradeTokens {
   /**
    * `ring`: a circle with a light ring `ring` px wide on a shadow; `square`: a square with a
    * black frame and an accent bar; `thin`: a circle with thin lines round it; `thick`: a circle
-   * in a thick ring of the accent colour on a hard shadow.
+   * in a thick ring of the accent colour on a hard shadow; `reticle`: a square in brackets with a
+   * ring of ticks round the letter.
    */
-  readonly kind: 'ring' | 'square' | 'thin' | 'thick';
+  readonly kind: 'ring' | 'square' | 'thin' | 'thick' | 'reticle';
   readonly ring: number;
 }
 
@@ -194,6 +201,8 @@ export interface CardTokens {
   /** The corner radius is the theme's, at most this. */
   readonly radiusCap: number;
   readonly textShadow: HardShadow | null;
+  /** The colour of the thin lines of the card. */
+  readonly rule: string;
   readonly banner: BannerTokens;
   readonly panel: PanelTokens;
   readonly avatar: AvatarTokens;
@@ -217,6 +226,12 @@ export interface CardTokens {
   readonly displayItalic: boolean;
   /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
   readonly weights: { readonly display: number | null; readonly numbers: number | null };
+  /** When given, every text of a font is written at that weight, whatever the part says. */
+  readonly flatWeights?: {
+    readonly display: number;
+    readonly numbers: number;
+    readonly body: number;
+  };
   /**
    * The advance widths of the look's number font at the weight its figures are drawn in, as a
    * share of the text's size: the widest digit (what a rank is estimated by when no overlap may
@@ -250,6 +265,8 @@ export interface CardTokens {
   readonly ascents: { readonly display: number; readonly body: number };
   /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
+  /** What the look adds to draw in corner brackets; the other looks leave this out. */
+  readonly bracket?: CardBracket;
 }
 
 /** The advance widths a figure is estimated from; see `CardTokens.figures`. */
@@ -273,6 +290,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   background: CARD_BACKGROUND,
   radiusCap: 14,
   textShadow: { x: 0, y: 2, alpha: 0.55 },
+  rule: RULE_COLOUR,
   banner: { kind: 'plate', rule: 5, cut: 0, tint: 'alpha(theme.surfaceSolid, 0.58)' },
   panel: { kind: 'plate', cut: 0 },
   avatar: { kind: 'rounded', radiusCap: 12, drop: 3 },
@@ -313,6 +331,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: null,
+  rule: RULE_COLOUR,
   banner: PLATE_BANNER,
   panel: { kind: 'plate', cut: 0 },
   avatar: { kind: 'framed', radiusCap: 0, drop: 0 },
@@ -368,6 +387,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: null,
+  rule: RULE_COLOUR,
   banner: { kind: 'lines', rule: 1, cut: 0, tint: 'alpha(#000000, 0.3)' },
   panel: { kind: 'lines', cut: 0 },
   avatar: { kind: 'rounded', radiusCap: 0, drop: 0 },
@@ -408,6 +428,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   background: FLAT_BACKGROUND,
   radiusCap: 0,
   textShadow: { x: 3, y: 3, alpha: 1 },
+  rule: RULE_COLOUR,
   banner: { kind: 'cut', rule: 8, cut: 32, tint: 'alpha(#000000, 0.5)' },
   panel: { kind: 'cut', cut: 32 },
   avatar: { kind: 'ring', radiusCap: 0, drop: 4 },
@@ -532,6 +553,86 @@ const RISO_CARD_TOKENS: CardTokens = {
   paper: RISO_CARD_PAPER,
 };
 
+const VISOR_BRACKET: CardBracket = {
+  banner: { reach: 12, arm: 30, stroke: 3 },
+  avatar: { reach: 12, arm: 28, stroke: 3 },
+  label: { arm: 8, stroke: 2, pad: 12, size: 22, weight: 600 },
+  scoreTag: { arm: 8, stroke: 2, pad: [4, 10, 4, 10], content: 31 },
+  bigLabel: { arm: 12, stroke: 2, pad: [8, 22, 8, 22], content: 63 },
+  caption: { arm: 8, stroke: 2, pad: [4, 10, 4, 10] },
+  panel: { arm: 24, stroke: 3 },
+  steps: { width: 2 },
+  dots: { side: 6 },
+  rule: 'alpha(theme.accent, 0.16)',
+  picture: { reach: 6, arm: 16, stroke: 2 },
+  thumb: { reach: 8, arm: 18, stroke: 2 },
+  chips: {
+    results: { arm: 10, stroke: 2, pad: [6, 16, 6, 16], content: 46, size: 38, mix: 0.55 },
+    beatmap: { arm: 14, stroke: 3, pad: [6, 20, 6, 20], content: 70, size: 54, mix: 0.55 },
+  },
+  ticks: {
+    count: 10,
+    width: 146,
+    tick: { pitch: 15, width: 11, height: 6 },
+    drop: 2,
+    unlit: 0.22,
+  },
+  thinBars: { track: 'alpha(theme.accent, 0.16)', fill: 'theme.accent', y: 52, height: 4 },
+  grade: {
+    frame: { reach: 14, arm: 64, stroke: 3 },
+    reticle: { radius: 232, ticks: 24, long: 26, short: 14 },
+    letterSize: 330,
+    letterWeight: 700,
+  },
+  counts: { arm: 8, stroke: 2, colour: 'alpha(theme.accent, 0.85)', x: 14 },
+  dark: '#03120f',
+};
+
+/** Visor: figures and corner brackets straight on the background, in a monospaced face. */
+const VISOR_CARD_TOKENS: CardTokens = {
+  id: 'visor',
+  name: 'Visor',
+  description:
+    'Figures in corner brackets, tick scales and a teal phosphor, straight on the background.',
+  theme: VISOR_THEME,
+  fitSpacing: 0.16,
+  background: FLAT_BACKGROUND,
+  radiusCap: 0,
+  textShadow: null,
+  rule: 'alpha(theme.accent, 0.16)',
+  banner: { kind: 'frame', rule: 0, cut: 0, tint: 'alpha(#000000, 0.3)' },
+  panel: { kind: 'corners', cut: 0 },
+  avatar: { kind: 'bracket', radiusCap: 0, drop: 0 },
+  label: { kind: 'bracket', slant: 0, bigShadow: 0, country: 'surface' },
+  mod: { kind: 'outline', radiusCap: 0 },
+  facts: { kind: 'dots', extra: 0 },
+  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
+  curve: {
+    kind: 'line',
+    lineWidth: 1.5,
+    fill: 0,
+    bins: 0,
+    shadow: 0,
+    colour: 'accent',
+    peak: 'accent',
+    dot: true,
+    plays: 'steps',
+  },
+  judgements: { kind: 'brackets', slant: 0 },
+  grade: { kind: 'reticle', ring: 18 },
+  topPlay: { kind: 'dash', bar: 0 },
+  skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
+  sizes: { name: 84, rank: 112 },
+  displayItalic: false,
+  captions: true,
+  weights: { display: null, numbers: null },
+  flatWeights: { display: 700, numbers: 600, body: 500 },
+  figures: { digit: 0.66, average: 0.54, comma: 0.27 },
+  nameGlyph: 0.48,
+  ascents: { display: 0.92, body: 1 },
+  bracket: VISOR_BRACKET,
+};
+
 /** The looks of the cards, in the order their packs are listed. */
 export const CARD_LOOKS: readonly CardTokens[] = [
   ARC_CARD_TOKENS,
@@ -539,4 +640,5 @@ export const CARD_LOOKS: readonly CardTokens[] = [
   HAIRLINE_CARD_TOKENS,
   ARCADE_CARD_TOKENS,
   RISO_CARD_TOKENS,
+  VISOR_CARD_TOKENS,
 ];

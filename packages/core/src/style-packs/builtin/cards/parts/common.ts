@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { cornerBrackets } from '../../bracket-draw.ts';
 import { textInk } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
@@ -106,6 +107,8 @@ export interface CardTextSpec {
 
 /** The weight of a text: a heavy one in the display or numbers font takes the look's own weight. */
 function heavyWeight(context: PartContext, spec: CardTextSpec): number {
+  const { flatWeights } = context.tokens;
+  if (flatWeights !== undefined) return flatWeights[spec.font ?? 'body'];
   const own =
     spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
   return own !== null && spec.weight >= 800 ? own : spec.weight;
@@ -205,12 +208,40 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
 }
 
 /**
+ * A caption in a look with corner brackets: the text in a group that hugs it and carries its
+ * place, the entrance and the visibility; the brackets are shapes of that group.
+ */
+function bracketedCaption(context: PartContext, spec: CardTextSpec): StyleNode {
+  const tag = context.tokens.bracket!.caption;
+  const [top, right, bottom, left] = tag.pad;
+  const { x, y, visible, opacity, translate, ...text } = cardText(context, spec);
+  const size = typeof spec.size === 'number' ? spec.size : 20;
+  return {
+    type: 'group',
+    id: `${spec.id}-tag`,
+    hug: true,
+    padding: [0, right, 0, 0],
+    ...(x === undefined ? {} : { x }),
+    ...(y === undefined ? {} : { y }),
+    ...(visible === undefined ? {} : { visible }),
+    ...(opacity === undefined ? {} : { opacity }),
+    ...(translate === undefined ? {} : { translate }),
+    children: [
+      strut(`${spec.id}-strut`, 0, Math.round(size * 1.35) + top + bottom),
+      { ...text, x: left, y: top + Math.round(size * 0.675), valign: 'middle' },
+      ...cornerBrackets(`${spec.id}-br`, tag),
+    ],
+  };
+}
+
+/**
  * A caption that is a tag in a look on paper: the text on a plate of the accent, `side` px of
  * plate either side of it and `height` high, with the second ink's copy of the plate slipped
  * beside it and drawn first. Other looks draw the caption as `spec` says.
  */
 export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
-  const { paper } = context.tokens;
+  const { paper, bracket } = context.tokens;
+  if (bracket !== undefined) return [bracketedCaption(context, spec)];
   if (paper === undefined) return [cardText(context, spec)];
   const { side, height, off } = paper.results.tag;
   const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };

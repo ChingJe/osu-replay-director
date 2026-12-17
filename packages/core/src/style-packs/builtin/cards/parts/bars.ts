@@ -312,6 +312,7 @@ function blockBar({
 function thinBar({ context, spec, progress, share, differs }: BarParts): StyleNode[] {
   const { motions } = context;
   const lift = 22;
+  const own = context.tokens.bracket?.thinBars;
   return [
     cardText(context, {
       id: `${spec.id}-name`,
@@ -358,15 +359,15 @@ function thinBar({ context, spec, progress, share, differs }: BarParts): StyleNo
       y: lift + 32,
       width: spec.width,
       height: 1,
-      fill: RULE_COLOUR,
+      fill: own?.track ?? RULE_COLOUR,
     },
     {
       type: 'rect',
       id: `${spec.id}-fill`,
-      y: lift + 31,
+      y: own?.y ?? lift + 31,
       width: `${num(spec.width)} * ${share(spec.value)} * ${progress}`,
-      height: 3,
-      fill: 'theme.text',
+      height: own?.height ?? 3,
+      fill: own?.fill ?? 'theme.text',
     },
     {
       type: 'rect',

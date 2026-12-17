@@ -19,7 +19,7 @@ import {
   strainChart,
   topPlayRow,
 } from './parts/index.ts';
-import type { Fact, PartContext } from './parts/index.ts';
+import type { CardTextSpec, Fact, PartContext } from './parts/index.ts';
 
 /**
  * The test of the layout with the best scores, and of there being a difficulty to draw: the
@@ -54,7 +54,7 @@ function chartTitle(
   },
 ): StyleNode {
   const printed = context.tokens.paper?.results.chart.title;
-  return cardText(context, {
+  const title: CardTextSpec = {
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     text: spec.text,
@@ -66,7 +66,10 @@ function chartTitle(
     flat: true,
     caption: true,
     ...(printed === undefined ? {} : { fitsSpacing: true }),
-  });
+  };
+  return context.tokens.bracket === undefined
+    ? cardText(context, title)
+    : captionTag(context, title)[0]!;
 }
 
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
