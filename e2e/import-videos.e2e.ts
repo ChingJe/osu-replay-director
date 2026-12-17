@@ -179,15 +179,11 @@ describeWithFfmpeg('importing a beatmap video', () => {
       row,
     );
     expect((await effectivePrefs(page)).library).toMatchObject({ importBeatmapVideos: false });
-    // The playback setting that puts the video in a new project.
+    // The playback setting that puts the video in a new project is on without being touched.
     await page.click('[data-category="playback"]');
     const use = '[data-setting="beatmap-video"] [data-switch="beatmapVideo"]';
     await page.waitForSelector(use);
-    await page.click(use);
-    await page.waitForFunction(
-      (selector) => document.querySelector(selector)?.getAttribute('aria-checked') === 'true',
-      use,
-    );
+    expect(await page.getAttribute(use, 'aria-checked')).toBe('true');
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
   });

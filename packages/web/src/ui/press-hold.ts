@@ -1,0 +1,52 @@
+/** What a panel asks of a hold. */
+export interface PressHold {
+  /** Whether the panel is to be left as it is: a press that began inside it is going on or was only just let go. */
+  held(): boolean;
+}
+
+/**
+ * Holds a panel's redraw while a pointer press that began inside `root` goes on. A press that
+ * blurs a text field commits the field, and the commit redraws the panel before the button is let
+ * go: the element the press began on is gone, the release lands on its successor and the browser
+ * sends no click, so the first press on a button right after typing does nothing.
+ *
+ * The hold ends when the pointer is let go, the press is cancelled or the window loses focus, but
+ * only one task later: the click of the press (a touch tap's may come after the release) is
+ * delivered first. `released` is called then, for the panel to draw what it held back.
+ */
+export function holdWhilePressed(root: HTMLElement, released: () => void): PressHold {
+  let down = false;
+  let held = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  root.addEventListener(
+    'pointerdown',
+    () => {
+      if (down) return;
+      down = true;
+      held = true;
+      clearTimeout(timer);
+      const watch = new AbortController();
+      const end = (): void => {
+        if (!down) return;
+        down = false;
+        watch.abort();
+        timer = setTimeout(() => {
+          held = false;
+          released();
+        }, 0);
+      };
+      const options = { capture: true, signal: watch.signal };
+      document.addEventListener('pointerup', end, options);
+      document.addEventListener('pointercancel', end, options);
+      // A release outside the window may never be told: a move with no button down ends the press.
+      document.addEventListener(
+        'pointermove',
+        (event) => (event.buttons === 0 ? end() : undefined),
+        options,
+      );
+      window.addEventListener('blur', end, { signal: watch.signal });
+    },
+    true,
+  );
+  return { held: () => held };
+}

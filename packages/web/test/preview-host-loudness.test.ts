@@ -146,3 +146,40 @@ describe('a preview host that has no sound', () => {
     expect(loudness.reading).toEqual({ state: 'measuring', progress: null });
   });
 });
+
+describe('a preview host that was given up while it measured', () => {
+  it('says nothing of a measure that fails because its files were closed', async () => {
+    sound.gate = gate();
+    const { host } = setUp();
+    const measuring = gate();
+    const fake = {
+      analyze: () => measuring.promise,
+      refreshLoudness: () => measuring.promise,
+      dispose: () => {},
+    };
+    (host as unknown as { mix: unknown }).mix = fake;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    host.analyzeLoudness();
+    host.dispose();
+    measuring.reject(new Error('The file was closed.'));
+    await quietFor(20);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it('still says that a measure failed when the host is not given up', async () => {
+    sound.gate = gate();
+    const { host } = setUp();
+    const measuring = gate();
+    (host as unknown as { mix: unknown }).mix = {
+      analyze: () => measuring.promise,
+      refreshLoudness: () => measuring.promise,
+      dispose: () => {},
+    };
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    host.analyzeLoudness();
+    measuring.reject(new Error('The file was closed.'));
+    await quietFor(20);
+    expect(logged).toHaveBeenCalledTimes(1);
+    host.dispose();
+  });
+});

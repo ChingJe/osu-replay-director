@@ -94,7 +94,7 @@ describe('the Inspector of a skin element', () => {
       page,
       (saved) =>
         elementClipsOf(saved.project.timeline).find((clip) => clip.id === element!.id)
-          ?.ignoreBeatmapSkin === true,
+          ?.ignoreBeatmapSkin === false,
     );
     // Nothing else changed: the other skin element, the gameplay clip, the game sound.
     expect(JSON.stringify(await clipNow(other!.id))).toBe(before);

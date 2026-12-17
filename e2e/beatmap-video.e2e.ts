@@ -32,7 +32,7 @@ import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, untilFileRead } from './media-panel.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { previewPixels } from './preview-rig.ts';
-import { effectivePrefs, flushSaves, savedPrefs, savedProject } from './saved.ts';
+import { effectivePrefs, flushSaves, savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { ffmpeg, makeVideo, SEGMENT_MS, VIDEO_MS } from './test-videos.ts';
@@ -222,8 +222,19 @@ function darkRed([r, g, b]: readonly number[]): boolean {
 }
 
 describeWithFfmpeg('the beatmap video', () => {
-  it('is off by default, and a new project has no video clip', async () => {
-    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: false });
+  it('is on by default, and a player who turns it off gets a new project with no video clip', async () => {
+    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: true });
+    await page.click('#settings-button');
+    await page.click('[data-category="playback"]');
+    await page.click('[data-setting="beatmap-video"] [data-switch="beatmapVideo"]');
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-setting="beatmap-video"] [data-switch="beatmapVideo"]')
+          ?.getAttribute('aria-checked') === 'false',
+    );
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
     await openStudio('off');
     await flushSaves(page);
     const timeline = (await savedProject(page)).project.timeline;
@@ -322,7 +333,7 @@ describeWithFfmpeg('the beatmap video', () => {
       (selector) => document.querySelector(selector)?.getAttribute('aria-checked') === 'true',
       switchSelector,
     );
-    expect(((await savedPrefs(page)).playback as Record<string, unknown>).beatmapVideo).toBe(true);
+    expect((await effectivePrefs(page)).playback).toMatchObject({ beatmapVideo: true });
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
   });

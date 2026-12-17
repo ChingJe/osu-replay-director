@@ -573,6 +573,8 @@ export class PreviewHost {
     const mix = this.mix;
     if (mix === null || this.disposed) return;
     (again ? mix.analyze() : mix.refreshLoudness()).catch((error: unknown) => {
+      // A host that was given up has closed the files the measure read.
+      if (this.disposed) return;
       console.error('The preview could not measure the loudness:', error);
     });
   }

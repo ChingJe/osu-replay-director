@@ -26,7 +26,9 @@ const SKIN = {
 
 describe("the Playback settings that ignore the beatmap's parts", () => {
   it("leaves out the beatmap's colours only when they are ignored", () => {
-    expect(playedBeatmapColours(COLOURS, DEFAULT_PLAYBACK_PREFS)).toBe(COLOURS);
+    expect(
+      playedBeatmapColours(COLOURS, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapColours: false }),
+    ).toBe(COLOURS);
     expect(
       playedBeatmapColours(COLOURS, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapColours: true }),
     ).toEqual({ combo: [], sliderBorder: null, sliderTrackOverride: null });
@@ -62,7 +64,9 @@ describe("the Playback settings that ignore the beatmap's parts", () => {
   });
 
   it("leaves out the beatmap's skin elements only when they are ignored", () => {
-    expect(playedSkinFolder(MANIFEST, DEFAULT_PLAYBACK_PREFS)).toBe(MANIFEST);
+    expect(
+      playedSkinFolder(MANIFEST, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapSkin: false }),
+    ).toBe(MANIFEST);
     expect(
       playedSkinFolder(MANIFEST, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapSkin: true }),
     ).toBeNull();

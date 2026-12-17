@@ -36,8 +36,21 @@ const COMMAND_MS = 240_000;
 let launched: LaunchedApp;
 let work: string;
 
-/** Runs the application's own executable with `args`, on the folders of the running one. */
-function run(
+/**
+ * Runs the application's own executable with `args`, on the folders of the running one. The start
+ * lines are in the log file only: a run's console output holds nothing of them.
+ */
+async function run(
+  args: string[],
+  change: (env: Record<string, string>) => void = () => {},
+): Promise<{ code: number | null; out: string; err: string }> {
+  const result = await spawnRun(args, change);
+  expect(result.out).not.toContain('Startup +');
+  expect(result.err).not.toContain('Startup +');
+  return result;
+}
+
+function spawnRun(
   args: string[],
   change: (env: Record<string, string>) => void = () => {},
 ): Promise<{ code: number | null; out: string; err: string }> {
@@ -192,6 +205,12 @@ describe('the style commands beside the open application', () => {
     expect(preview.omitted).toBe(0);
     expect(ours.sort()).toEqual([...preview.errors].sort());
   }, 300_000);
+
+  it('prints its usage and ends with 0 on --help', async () => {
+    const help = await run(['--help']);
+    expect(help.code).toBe(0);
+    expect(help.out).toContain('Usage: osu-replay-director');
+  }, 120_000);
 
   it('refuses a missing folder and wrong arguments with 2', async () => {
     expect((await run(['--style-check', path.join(work, 'nothing-here')])).code).toBe(2);

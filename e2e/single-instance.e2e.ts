@@ -4,6 +4,8 @@
 // and overwrite each other's library state. The second process is the app's own executable with
 // the same environment as the first.
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
@@ -48,6 +50,19 @@ function startSecond(extraArgs: string[] = []): Promise<{ code: number | null; o
   });
 }
 
+/** The lines of the application's log so far. */
+async function logLines(): Promise<string[]> {
+  const folder = await launched.app.evaluate(({ app }) => app.getPath('logs'));
+  const text = await readFile(path.join(folder, 'ord.log'), 'utf8').catch(() => '');
+  return text.split('\n').filter((line) => line !== '');
+}
+
+/** The milliseconds a "Startup" line of the log says, and its text. */
+function startupStep(line: string): { ms: number; step: string } | null {
+  const found = /Startup \+(\d+) ms: (.*)$/.exec(line);
+  return found === null ? null : { ms: Number(found[1]), step: found[2]! };
+}
+
 /** What the first instance's windows are like. */
 function windowState(): Promise<{ count: number; minimized: boolean; visible: boolean }> {
   return launched.app.evaluate(({ BrowserWindow }) => {
@@ -71,6 +86,28 @@ afterAll(async () => {
 });
 
 describe('a second instance', () => {
+  it('finds the steps of the first start in the log, in order, with no unhandled rejection', async () => {
+    const started = await untilValue(
+      logLines,
+      (lines) => lines.some((line) => line.includes('Startup') && line.includes('page loaded')),
+      { timeoutMs: 30_000 },
+    );
+    const steps = started.flatMap((line) => startupStep(line) ?? []);
+    const order = [
+      'main script running',
+      'single-instance lock taken',
+      'ready',
+      'window created and shown',
+    ].map((step) => steps.findIndex((entry) => entry.step === step));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(steps.some((entry) => entry.step.startsWith('page loaded'))).toBe(true);
+    const times = steps.map((entry) => entry.ms);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    // A load of the page that was refused is a line of its own, never an unhandled rejection.
+    expect(started.filter((line) => line.includes('Unhandled promise rejection'))).toEqual([]);
+  });
+
   it('ends by itself and leaves the first one running with its one window', async () => {
     const before = await windowState();
     expect(before.count).toBe(1);
@@ -80,6 +117,9 @@ describe('a second instance', () => {
     // The first one still answers.
     const info = await launched.page.evaluate(() => window.ord!.invoke('app.info', {}));
     expect(info.ok).toBe(true);
+    // One line in the log says why it ended.
+    const held = (await logLines()).filter((line) => line.includes('held by another instance'));
+    expect(held).toHaveLength(1);
   });
 
   it('does not end when it has folders of its own: only the same folders count', async () => {

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAppLog } from '../src/app/app-log.ts';
+import { createStartupTimeline } from '../src/app/startup-timeline.ts';
 
 let folder: string;
 
@@ -25,6 +26,21 @@ describe('the application log', () => {
     log.flush();
     expect(await text()).toMatch(/ INFO {2}Export 01234567: started/);
     expect(console.log).toHaveBeenCalledWith('Export 01234567: started');
+  });
+
+  it('writes the start lines to the file only, so that a command-line run prints what it always did', async () => {
+    const console = sink();
+    const timeline = createStartupTimeline(createAppLog(folder, console), () => 5);
+    timeline.mark('ready');
+    timeline.problem('page failed to load');
+    expect(console.log).not.toHaveBeenCalled();
+    expect(console.warn).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+    const log = createAppLog(folder, console);
+    log.flush();
+    const file = await text();
+    expect(file).toMatch(/ INFO {2}Startup \+5 ms: ready/);
+    expect(file).toMatch(/ WARN {2}Startup \+5 ms: page failed to load/);
   });
 
   it('leaves plain information on the console, as before', async () => {

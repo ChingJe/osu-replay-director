@@ -2,7 +2,7 @@
  * A list the user has open in a select of the inspector stays open when the panel is drawn again
  * (the playhead moved, files arrived, a skin loaded), on a stand-in document: the real inspector
  * with a clip panel that has one Select. It closes when the clip selected has no such select any
- * more, or its options changed.
+ * more, or its options changed. The panel is not drawn again while a press that began in it goes on.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playfieldClipsOf } from '@ord/core/edit';
@@ -172,5 +172,47 @@ describe('a select of the inspector whose panel is drawn again while its list is
     expect(opened.signal!.aborted).toBe(true);
     expect(select(made)).not.toBeNull();
     expect(isOpen(made)).toBe(false);
+  });
+});
+
+describe('an inspector whose panel has a button pressed', () => {
+  it('is not drawn again while the press goes on, so that the release lands on the same button', () => {
+    const { made, clock } = inspector();
+    const before = select(made);
+    body(made).dispatch('pointerdown');
+    expect(documentListeners.some((entry) => entry.type === 'pointerup')).toBe(true);
+    clock.playhead = 300;
+    made.update();
+    made.redraw();
+    expect(select(made)).toBe(before);
+  });
+
+  it('is drawn again once the press is let go and its click had its turn', () => {
+    vi.useFakeTimers();
+    try {
+      const { made, clock } = inspector();
+      const before = select(made);
+      body(made).dispatch('pointerdown');
+      clock.playhead = 300;
+      made.update();
+      expect(select(made)).toBe(before);
+      for (const entry of documentListeners)
+        if (entry.type === 'pointerup' && entry.signal?.aborted !== true)
+          entry.listener({ buttons: 0 });
+      // The release itself draws nothing: the click comes first.
+      expect(select(made)).toBe(before);
+      vi.runAllTimers();
+      expect(select(made)).not.toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is drawn again as the playhead moves when no press is going on', () => {
+    const { made, clock } = inspector();
+    const before = select(made);
+    clock.playhead = 300;
+    made.update();
+    expect(select(made)).not.toBe(before);
   });
 });

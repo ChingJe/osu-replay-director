@@ -50,6 +50,7 @@ import {
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
+  DEFAULT_PLAYFIELD_SEED,
   withClipSkins,
   withStoryboardSkins,
 } from '@ord/core/edit';
@@ -342,7 +343,7 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
       rules: null,
       tracks: null,
       // A time line that fails its check is made again from the look it had.
-      seed: storedPlayfieldSeed(kept.timeline, playfieldSeed(DEFAULT_PREFS)),
+      seed: storedPlayfieldSeed(kept.timeline, DEFAULT_PLAYFIELD_SEED),
       auto: readAuto((stored as Record<string, unknown>).auto),
       notice: null,
     };
@@ -352,6 +353,7 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
     kept: null,
     rules: null,
     tracks: null,
+    // A project that starts afresh (none stored, or the file cannot be used) is a new one: the settings.
     seed: playfieldSeed(DEFAULT_PREFS),
     auto: null,
     notice:
