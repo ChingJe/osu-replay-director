@@ -354,6 +354,7 @@ export class PreviewMix {
       }
       await this.fillWindows(current.media, needs);
     } catch (error) {
+      if (this.disposed) return;
       console.warn('The preview could not read ahead in a media file:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);
     } finally {
@@ -444,6 +445,15 @@ export class PreviewMix {
 
   /** The mixing of the plan from video `ms` on (looping when `loop` is given and the start is inside it), handed to the worker. */
   async begin(ms: number, mode: FeedStart['mode'], loop: MixLoop | null): Promise<void> {
+    try {
+      await this.mixFrom(ms, mode, loop);
+    } catch (error) {
+      // A mix that was given up has closed the files its reads were still in.
+      if (!this.disposed) throw error;
+    }
+  }
+
+  private async mixFrom(ms: number, mode: FeedStart['mode'], loop: MixLoop | null): Promise<void> {
     const gen = ++this.generation;
     // The windows ahead are topped up for the mixing that is made now, not the one it replaces.
     this.current = null;
@@ -590,8 +600,7 @@ export class PreviewMix {
     this.feeding = id;
     this.tracker.sent(key, id);
     void feedMeasure(this.feedHost, id, plan, media).catch((error: unknown) => {
-      // A measure given up (the mix was disposed of and its files closed, or another measure took
-      // its place) has nothing to report: its reads end in an error that is no failure.
+      // Disposing of the mix closes the files under reads still in flight, so they reject.
       if (!this.feedHost.isFeeding(id)) return;
       console.error('The preview could not measure the loudness:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);

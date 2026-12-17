@@ -291,6 +291,74 @@ describe('the windows the worker holds of a long media sound', () => {
   });
 });
 
+describe('a mix that is given up while it reads', () => {
+  it('ends a mixing without an error when its files are closed under the read of windows', async () => {
+    const gate = deferred();
+    reset();
+    decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+    decoding.readGate = gate.promise;
+    const { mix } = setUp();
+    const begun = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await flush();
+    mix.dispose();
+    gate.reject(new Error('The file was closed.'));
+    await expect(begun).resolves.toBeUndefined();
+  });
+
+  it('ends a mixing without an error when its media sounds cannot be opened any more', async () => {
+    const slow = deferred();
+    reset();
+    decoding.mediaWaits.push(slow.promise);
+    const { mix } = setUp();
+    const begun = mix.begin(0, 'seek', null);
+    await flush();
+    mix.dispose();
+    slow.reject(new Error('The file was closed.'));
+    await expect(begun).resolves.toBeUndefined();
+  });
+
+  it('still fails a mixing whose read fails while the mix is not given up', async () => {
+    const gate = deferred();
+    reset();
+    decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+    decoding.readGate = gate.promise;
+    const { mix } = setUp();
+    const begun = mix.begin(0, 'seek', null);
+    const failed = expect(begun).rejects.toThrow('The file was closed.');
+    await decoded('song', 'hit');
+    await flush();
+    gate.reject(new Error('The file was closed.'));
+    await failed;
+  });
+
+  it('does not warn of a read ahead that fails because the mix was given up', async () => {
+    reset();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const gate = deferred();
+      const { mix } = setUp();
+      decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+      const begun = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await begun;
+      await flush();
+      decoding.readGate = gate.promise;
+      decoding.at = 1000;
+      vi.advanceTimersByTime(1000);
+      await flush();
+      mix.dispose();
+      gate.reject(new Error('The file was closed.'));
+      await flush();
+      expect(warned).not.toHaveBeenCalled();
+    } finally {
+      warned.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('the windows of media sounds while the sound plays', () => {
   it('are topped up for the lap a loop turns back to, and for the plan being played, together', async () => {
     reset();
@@ -448,6 +516,45 @@ describe('the measure of a mix that reads many windows', () => {
       expect(logged.mock.calls[0]![1]).toMatchObject({
         message: 'The file is shorter than it was.',
       });
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('says nothing of the loudness it could not work out because the mix was given up meanwhile', async () => {
+    const gate = deferred();
+    reset();
+    decoding.keyGate = gate.promise;
+    const { mix } = setUp({ normalize: -14 });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const begun = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await begun;
+      await flush();
+      mix.dispose();
+      gate.reject(new Error('The file was closed.'));
+      await flush();
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('still says that the loudness could not be worked out when the mix is not given up', async () => {
+    const gate = deferred();
+    reset();
+    decoding.keyGate = gate.promise;
+    const { mix } = setUp({ normalize: -14 });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const begun = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await begun;
+      await flush();
+      gate.reject(new Error('The file is shorter than it was.'));
+      await flush();
+      expect(logged).toHaveBeenCalledTimes(1);
     } finally {
       logged.mockRestore();
     }
