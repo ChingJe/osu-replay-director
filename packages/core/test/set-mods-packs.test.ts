@@ -20,7 +20,10 @@ import type { PackState } from './set-pack-states.ts';
 const PACKS = checkedPacks().filter(({ manifest }) => manifest.type === 'mods');
 const BOX = SET_BOXES.mods;
 
-/** The looks whose marks are not a text with a plate of its own: writing alone (Hairline, Visor) or a group of polygons (Facet). */
+/**
+ * The looks whose marks are not a text with a plate of its own: writing alone (Hairline, Visor) or a
+ * group of polygons (Facet).
+ */
 const PLATE_IN_GROUP = ['builtin:mods.hairline', 'builtin:mods.visor', 'builtin:mods.facet'];
 
 /** A mod of the play without an icon, and one the skin has an icon for. */

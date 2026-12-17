@@ -14,6 +14,8 @@ export const CUT_COLOURS = {
   dark: '#30264d',
   light: '#d9cbff',
   raised: '#2c2342',
+  /** The unplayed part of the accent's layer and the spent part of a bar: between the plate and the outline. */
+  dim: '#4a3d6a',
 } as const;
 
 /** The ink on a plate in the accent: dark when the accent is light enough to need it. */

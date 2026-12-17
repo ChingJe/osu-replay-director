@@ -53,6 +53,13 @@ export const PLAIN = {
   muted: { ink: 'muted', printing: 'plain' },
 } as const satisfies PictureInks;
 
+/**
+ * The size a caption plate is worked out for when its text's size is an expression, and the plate's
+ * height as a share of the size.
+ */
+const CAPTION_SIZE = 20;
+const CAPTION_PLATE_HEIGHT = 1.6;
+
 /** A text of a card. Sizes are px of the 1920 × 1080 frame. */
 export interface CardTextSpec {
   readonly id: string;
@@ -228,8 +235,8 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
   if (bracket !== undefined) return [bracketedCaption(context, spec)];
   if (captionPlate !== undefined) {
     // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
-    const size = typeof spec.size === 'number' ? spec.size : 20;
-    const height = Math.round(size * 1.6);
+    const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
+    const height = Math.round(size * CAPTION_PLATE_HEIGHT);
     const { x, y, visible, ...text } = spec;
     return [
       cutChip(`${spec.id}-plate`, {

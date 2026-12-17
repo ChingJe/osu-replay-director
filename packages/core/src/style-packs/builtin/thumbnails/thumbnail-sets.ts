@@ -43,8 +43,16 @@ const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
-/** What a lower-case letter of the pp's unit takes, in sizes of the text: the widest of the measurers (Outfit and Nunito are about 0.6). */
+/**
+ * What a lower-case letter of the pp's unit takes, in sizes of the text: the widest of the measurers
+ * (Outfit and Nunito are about 0.6).
+ */
 const PP_UNIT_ADVANCE = 0.65;
+/**
+ * How far the pp's smaller unit stands below the number's baseline, as a share of the size they differ
+ * by (the unit sits on the same baseline).
+ */
+const PP_UNIT_DROP = 0.22;
 
 /**
  * The room the difficulty label has: it is centred on the thumbnail and this wide with its
@@ -172,7 +180,7 @@ function pp(look: SetLook): StyleNode {
             role: 'numbers',
             text: look.ppUnit,
             x: 0,
-            y: 55 + Math.round((110 - unitSize) * 0.22 * 10) / 10,
+            y: 55 + Math.round((110 - unitSize) * PP_UNIT_DROP * 10) / 10,
             size: unitSize,
             weight: look.weight.mid,
             colour: look.ink,

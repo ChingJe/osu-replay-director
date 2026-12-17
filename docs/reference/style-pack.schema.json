@@ -609,7 +609,7 @@
         },
         "clip": {
           "$ref": "#/$defs/bool",
-          "description": "Cut what the group's children draw outside the group's box (with the group's radius). The box is the group's own, after its rotate and scale: a group turned by 45 degrees clips to the turned square. To clip a picture to a diamond, make a square group as wide as the diamond's side divided by the square root of 2 (rounded down), rotate 45 with origin [\"50%\", \"50%\"] and clip true, and inside it a child group as large as the picture, offset so that its centre is the clip's centre, with rotate -45 and the same origin: the picture is straight again and only the diamond of it shows."
+          "description": "Cut what the group's children draw outside the group's box (with the group's radius). The box is the group's own, after its rotate and scale: a group turned by 45 degrees clips to the turned square. To clip a picture to a diamond, make a square group as wide as the diamond's width from corner to corner divided by the square root of 2 (rounded down), rotate 45 with origin [\"50%\", \"50%\"] and clip true, and inside it a child group as large as the picture, offset so that its centre is the clip's centre, with rotate -45 and the same origin: the picture is straight again and only the diamond of it shows."
         },
         "radius": {
           "$ref": "#/$defs/radius"

@@ -2,7 +2,8 @@
  * The star rating of a look without plates: the number in the text colour, so that it reads at
  * every star colour (the colours of the high ratings are dark), with a line under it in the
  * colour of the stars. The line is as wide as the final text (an invisible copy), so it does not
- * grow while the number counts up.
+ * grow while the number counts up. `cutStars` is the rating of a look with chips: the number and a
+ * diamond on a plate in the colour of the stars with two cut corners.
  */
 
 import type { StyleNode } from '../../../types.ts';
@@ -37,7 +38,7 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
       font: 'numbers',
       flat: true,
     });
-  const width = 420;
+  const width = ROW_WIDTH;
   const chip = context.tokens.bracket === undefined ? undefined : spec.chip;
   if (chip !== undefined) {
     // A chip filled with a dark mix of the rating's colour, in brackets, round the number.
@@ -109,6 +110,11 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
   };
 }
 
+/** The width of the row a rating is right-aligned in: wider than any rating. */
+const ROW_WIDTH = 420;
+/** How far the chip reaches either side of the diamond and the number, as a share of the number's size. */
+const CHIP_PAD = 0.45;
+
 export interface CutStarsSpec {
   readonly id: string;
   /** The right edge of the chip, and its top. */
@@ -148,7 +154,7 @@ export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
       font: 'numbers',
       flat: true,
     });
-  const width = 420;
+  const width = ROW_WIDTH;
   return {
     type: 'group',
     id: `${spec.id}-row`,
@@ -161,7 +167,7 @@ export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
       cutChip(spec.id, {
         height,
         cut,
-        pad: Math.round(spec.size * 0.45),
+        pad: Math.round(spec.size * CHIP_PAD),
         fill: 'beatmap.stars.colour',
         children: [
           {

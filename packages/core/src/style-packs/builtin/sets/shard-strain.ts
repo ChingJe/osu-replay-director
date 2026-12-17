@@ -4,14 +4,10 @@ import type { StyleNode, StyleParam } from '../../types.ts';
 import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES } from './geometry.ts';
-import { barMath } from './bar-math.ts';
+import { HEIGHT, barMath } from './bar-math.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainShard } from './strain-token-types.ts';
-
-/** The graph's height in the pack's own pixels (see `fit.ts`). */
-const HEIGHT = SET_BOXES.strainGraph.height;
 
 /** One entry of the legend: a diamond in the skill's colour and its name. */
 function key(

@@ -51,7 +51,7 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:playerCard.hairline, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:playerCard.riso, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
-  'builtin:playerCard.facet, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1088.3, 307.5] is shrunk to 0.50',
+  'builtin:playerCard.facet, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1075.3, 306.4] is shrunk to 0.52',
   'builtin:results.arcade, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
   ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
     (state) =>
@@ -77,7 +77,7 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   ],
   facet: [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1088.3, 307.5] is shrunk to 0.50',
+    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1075.3, 306.4] is shrunk to 0.52',
   ],
   'no-hud': [
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 261.5] to [1129.3, 309.8] is shrunk to 0.53',

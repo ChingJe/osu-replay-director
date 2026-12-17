@@ -4,7 +4,8 @@ import type { SetTokens } from './token-types.ts';
 
 /**
  * Facet: plates with two cut corners and a thin outline in violet-black, a lilac accent, a round
- * geometric face in capitals, diamonds for the stars and pointed bars, and no shadows.
+ * geometric face, diamonds for the stars and pointed bars, and no shadows. Only the captions on plates
+ * are in capitals.
  */
 export const FACET_TOKENS: SetTokens = {
   id: 'facet',
@@ -139,7 +140,7 @@ export const FACET_TOKENS: SetTokens = {
       },
       playhead: { width: 2, inset: 4, diamond: 5 },
       back: { played: CUT_COLOURS.light, unplayed: '#3a3150' },
-      front: { played: 'theme.accent', unplayed: '#4a3d6a' },
+      front: { played: 'theme.accent', unplayed: CUT_COLOURS.dim },
       playheadFill: CUT_COLOURS.light,
       diamondFill: 'theme.accent',
     },
@@ -172,7 +173,7 @@ export const FACET_TOKENS: SetTokens = {
     mark: '#ffffff',
     mean: '#ffffff',
     track: CUT_COLOURS.raised,
-    spent: '#4a3d6a',
+    spent: CUT_COLOURS.dim,
     rest: CUT_COLOURS.raised,
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },

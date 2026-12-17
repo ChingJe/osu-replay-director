@@ -34,8 +34,6 @@ export interface SeriesSpec {
    * `fill`, `off` px right and down of where they stand, named `<id>-ink` and `<id>-bar-ink`.
    */
   readonly ink?: { readonly fill: string; readonly off: number };
-  /** The columns have the pointed top the look gives a series that stands alone (not stacked on another). */
-  readonly pointed?: boolean;
 }
 
 /** The area and line of a series (or its columns, or its line alone, by the look). */
@@ -94,7 +92,7 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
           ? num(height)
           : `round(${num(height)} - (${spec.base}) * ${num(height)})`;
       const { ink } = spec;
-      const point = spec.pointed === true ? style.shard : undefined;
+      const point = style.shard;
       const wide = `(${columnWidth})`;
       const high = `(${bottom} - ${top})`;
       const bar =

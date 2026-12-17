@@ -108,6 +108,15 @@ function sizerNodes(context: PartContext, spec: LabelSpec, height: number): Styl
 }
 
 /**
+ * How far the plate of a label with cut corners reaches beyond its text, and how deep its corners are
+ * cut, as shares of the text's size (a large label has less of both).
+ */
+const CUT_SIDE = 0.5;
+const CUT_SIDE_BIG = 0.3;
+const CUT_CORNER = 0.4;
+const CUT_CORNER_BIG = 0.3;
+
+/**
  * How far a label's plate reaches beyond its text on each side, px: the label's width is the
  * text's plus twice this (for a text laid out beside it that has to know the room that is left).
  */
@@ -123,7 +132,7 @@ export function labelSide(
       return Math.round(spec.size * 0.6);
     case 'cut':
       // A large label (the pp) keeps the column's room for the line that follows it.
-      return Math.round(spec.size * (spec.big === true ? 0.3 : 0.5));
+      return Math.round(spec.size * (spec.big === true ? CUT_SIDE_BIG : CUT_SIDE));
     case 'outline':
       return spec.scoreTag === true || spec.big === true ? 0 : Math.round(spec.size * 0.5);
     case 'bracket':
@@ -228,7 +237,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       // The tag is a raised plate; the others are the colour the part asks for, and a large label
       // has the accent in its upper left cut.
       const tag = spec.scoreTag === true;
-      const cut = Math.round(size * (spec.big === true ? 0.3 : 0.4));
+      const cut = Math.round(size * (spec.big === true ? CUT_CORNER_BIG : CUT_CORNER));
       return cutChip(spec.id, {
         visible: `${spec.value} != null`,
         height,

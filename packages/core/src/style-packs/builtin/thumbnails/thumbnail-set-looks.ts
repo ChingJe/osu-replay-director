@@ -43,7 +43,10 @@ export interface LookPlate {
   readonly border: LookBorder | null;
   readonly radius: number;
   readonly lean: number;
-  /** How far its top left and bottom right corners are cut (a plate with cut corners is drawn as a cap, a body and a cap); left out: not cut. */
+  /**
+   * How far its top left and bottom right corners are cut (a plate with cut corners is drawn as a cap,
+   * a body and a cap); left out: not cut.
+   */
   readonly cut?: number;
 }
 
@@ -172,7 +175,10 @@ export interface SetLook {
     readonly bar: LookBorder | null;
     readonly lean: number;
     readonly reserve?: number;
-    /** The plate has its lower right corner cut by this much and a line round it, and the bar is a triangle in the upper left corner. */
+    /**
+     * The plate has its lower right corner cut by this much and a line round it, and the bar is a
+     * triangle in the upper left corner.
+     */
     readonly cut?: number;
   };
   /** A mod's plate; `weight` is the badge text's (800 when left out). */
@@ -184,13 +190,15 @@ export interface SetLook {
   /** The block behind the pp and the unit it is written with. */
   readonly ppPlate: string | null;
   readonly ppUnit: string;
-  /** The pp's unit is a text of its own at this share of the number's size; left out: the unit is part of the number's text. */
+  /**
+   * The pp's unit is a text of its own at this share of the number's size; left out: the unit is part
+   * of the number's text.
+   */
   readonly ppUnitSize?: number;
   /** What follows the BPM's number on its label. */
   readonly bpmUnit: string;
   /** The block behind a full combo's result (Block). */
   readonly fcPlate: string | null;
-  /** The block behind the result has its top left and bottom right corners cut by this much. */
   /** How far the caption is raised, px: Hairline's serif accent words give the line a taller box in a browser. */
   readonly captionLift: number;
   /** Whether the caption's accent words leave the set's spacing and capitals (Hairline's serif italics). */

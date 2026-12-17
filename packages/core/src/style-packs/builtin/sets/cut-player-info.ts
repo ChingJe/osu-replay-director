@@ -144,7 +144,10 @@ function rankRow(
   };
 }
 
-/** The two ranks on plates beside the picture: the country rank with its tag to the left, the global rank with a globe to the right. */
+/**
+ * The two ranks on plates beside the picture: the country rank with its tag to the left, the global
+ * rank with a globe to the right.
+ */
 export function cutRanks(tokens: SetTokens, shape: PlayerCut): StyleNode[] {
   const { rank } = shape;
   const number = (id: string, text: string, maxWidth: number): StyleNode =>

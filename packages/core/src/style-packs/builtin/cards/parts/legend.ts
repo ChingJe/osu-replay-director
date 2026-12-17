@@ -18,10 +18,12 @@ export interface LegendSpec {
 /** The id part of an entry's name (`speed + reading`: `speed-reading`). */
 const slug = (name: string): string => name.replaceAll(' + ', '-');
 
-/** The mark before a name: a rectangle, or a diamond in a look that has them. */
+/**
+ * The mark before a name: a rectangle, or a diamond in a look that has them. `diamondId` is the
+ * id of a diamond's polygon (a node id is at most 32 characters, so it is not `id` and a suffix).
+ */
 function swatch(
   id: string,
-  /** The id of a diamond's polygon (ids are at most 32 characters). */
   diamondId: string,
   spec: { y: number; width: number; height: number; radius: number; diamond?: true } | undefined,
   fill: string,

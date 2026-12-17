@@ -63,7 +63,12 @@ export interface BannerTokens {
 
 /** The panel under a banner. */
 export interface PanelTokens {
-  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot; `corners`: no fill, brackets at its two lower corners; `outlined`: solid, the upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper left cut. */
+  /**
+   * `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a
+   * line at its foot; `corners`: no fill, brackets at its two lower corners; `outlined`: solid, the
+   * upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper
+   * left cut.
+   */
   readonly kind: 'plate' | 'cut' | 'lines' | 'corners' | 'outlined';
   readonly cut: number;
 }
@@ -146,7 +151,7 @@ export interface CurveTokens {
   readonly dot: boolean;
   /** `steps`: the plays per month are drawn as a stepped line, whatever the other charts are. */
   readonly plays?: 'steps';
-  /** The depth of the pointed top of a column that stands alone (not stacked on another series), px; none: flat. */
+  /** The depth of the pointed top of a column, px; none: flat. */
   readonly shard?: number;
 }
 
@@ -200,7 +205,10 @@ export interface SkillTokens {
 
 /** A heading of a list or a figure ("Top plays", "This map") on a raised plate with two cut corners. */
 export interface CaptionPlateTokens {
-  /** How far the corners are cut, how much plate there is either side of the text, and the plate's and text's colours. */
+  /**
+   * How far the corners are cut, how much plate there is either side of the text, and the plate's and
+   * text's colours.
+   */
   readonly cut: number;
   readonly side: number;
   readonly fill: string;

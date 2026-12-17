@@ -69,7 +69,6 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
     height,
     colour: tokenColour(curveStyle.colour),
     fill: curveStyle.fill,
-    pointed: true,
   };
   const playsSeries =
     curveStyle.plays === 'steps' ? [stepSeries(context, series)] : inkedSeries(context, series);
@@ -279,7 +278,6 @@ function failedSeries(context: PartContext, spec: StrainSpec): StyleNode[] {
       height,
       colour,
       fill: 0.3,
-      pointed: true,
     });
   const half = (name: string, from: string, wide: string, colour: string): StyleNode => ({
     type: 'group',
@@ -356,7 +354,6 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
                 height,
                 colour: layer.colour,
                 fill: layer.fill,
-                pointed: true,
               }),
             ),
           ],

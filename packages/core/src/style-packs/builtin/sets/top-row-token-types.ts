@@ -1,4 +1,7 @@
-/** The tokens of the top row (stars, bpm, score, accuracy): the numbers' size and the shapes they stand in. Part of `SetTokens`. */
+/**
+ * The tokens of the top row (stars, bpm, score, accuracy): the numbers' size and the shapes they stand
+ * in. Part of `SetTokens`.
+ */
 
 import type { TopRowPaper } from './paper-token-types.ts';
 

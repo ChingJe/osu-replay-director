@@ -23,7 +23,10 @@ export interface KeysTokens {
   readonly speedSize: number;
   readonly speedWeight: number;
   readonly speedRight: number;
-  /** Where the unit of the speed starts when it is a small label after the number (null: it is part of the number's text). */
+  /**
+   * Where the unit of the speed starts when it is a small label after the number (null: it is part of
+   * the number's text).
+   */
   readonly speedUnit: { readonly x: number } | null;
   /**
    * The key's bar, which lights while the key is down: where it is and how large. Null: the
@@ -127,9 +130,10 @@ export interface KeysChips {
 
 /**
  * The trail is a row of triangles `tick` px wide pointing at the key (as high as the trail's
- * blocks, their point on the middle line), one for each press at the place where it began; the speed and the count stand on one plate that starts at `plate.x`
- * from the box's left edge, `plate.width` wide, with its top left and bottom right corners cut
- * `plate.cut` px and a thin outline.
+ * blocks, their point on the middle line), one for each press at the place where it began; the
+ * speed and the count stand on one plate that starts at `plate.x` from the box's left edge,
+ * `plate.width` wide, with its top left and bottom right corners cut `plate.cut` px and a thin
+ * outline.
  */
 export interface KeysCut {
   readonly kind: 'cut';
