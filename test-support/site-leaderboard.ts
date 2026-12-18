@@ -1,5 +1,5 @@
 // The made-up online data of the manual site pictures: one beatmap's website record and its
-// global leaderboard. No name can be a real osu! account, no score id is a real one, and no
+// global leaderboard. No name can be a real osu! account, no id is within the range osu! hands out, and no
 // player has a picture, so the app draws its letter tiles.
 import type { OsuBeatmap, OsuLeaderboard, OsuScore } from '../packages/core/src/index.ts';
 
@@ -27,10 +27,15 @@ export function isPossibleOsuUsername(name: string): boolean {
   return /^[A-Za-z0-9 _[\]-]{2,15}$/.test(name);
 }
 
-/** Ids of the made-up website records; far from any real id range the app would meet. */
-const BEATMAP_ID = 900_000_001;
-const FIRST_SCORE_ID = 900_100_001;
-const FIRST_USER_ID = 900_200_001;
+/**
+ * Ids of the made-up records, above 9 trillion: far beyond the ids osu! has given out, so none
+ * of them names a real beatmap, score or player. The row shape needs them; they stay safe
+ * integers.
+ */
+export const SITE_ID_FLOOR = 9_000_000_000_000;
+const BEATMAP_ID = SITE_ID_FLOOR + 1;
+const FIRST_SCORE_ID = SITE_ID_FLOOR + 1_000;
+const FIRST_USER_ID = SITE_ID_FLOOR + 2_000;
 
 /** Share of the best play's pp and accuracy of each row, best first. */
 const ROWS = [

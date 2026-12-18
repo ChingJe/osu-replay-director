@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isPossibleOsuUsername,
+  SITE_ID_FLOOR,
   SITE_LEADERBOARD_NAMES,
   siteBeatmap,
   siteLeaderboard,
@@ -62,10 +63,17 @@ describe('the made-up leaderboard rows', () => {
     }
   });
 
-  it('carry score ids that are synthetic and different', () => {
+  it('carry different score ids above the floor of made-up ids', () => {
     const ids = board.scores.map((score) => score.scoreId);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(Math.min(...ids)).toBeGreaterThan(900_000_000);
+    expect(Math.min(...ids)).toBeGreaterThanOrEqual(SITE_ID_FLOOR);
+    expect(Number.isSafeInteger(Math.max(...ids))).toBe(true);
+  });
+
+  it('give the user and the beatmap made-up ids too', () => {
+    expect(board.beatmapId).toBeGreaterThanOrEqual(SITE_ID_FLOOR);
+    for (const score of board.scores)
+      expect(score.user.userId).toBeGreaterThanOrEqual(SITE_ID_FLOOR);
   });
 
   it('belong to the made-up record of the beatmap, which carries the real hash and combo', () => {
