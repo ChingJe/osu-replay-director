@@ -2,7 +2,7 @@
  * Just enough of a document for the tests that build the inspector's rows: elements with
  * attributes, `data-*`, classes, children, listeners, the `disabled` and `hidden` flags, and
  * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists, `contains`,
- * the element that has the focus, and a fixed box for an element's size and place. It is installed
+ * `matches` with `:not(...)`, the element that has the focus, and a fixed box for an element's size and place. It is installed
  * as the global `document` with `installFakeDom()`; it checks nothing about what the markup
  * means, only what the code under test reads and writes.
  */
@@ -16,7 +16,10 @@ const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLo
 
 /** Whether `element` matches one compound selector (`button`, `.x`, `[data-a="b"]`, joined). */
 function matchesCompound(element: FakeElement, compound: string): boolean {
-  const parts = compound.match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
+  const excluded = [...compound.matchAll(/:not\(([^)]*)\)/g)].map((found) => found[1]!);
+  if (excluded.some((inner) => matchesCompound(element, inner))) return false;
+  const parts =
+    compound.replace(/:not\([^)]*\)/g, '').match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
   return parts.every((part) => {
     if (part === '*') return true;
     if (part.startsWith('.')) return element.classList.contains(part.slice(1));
@@ -135,6 +138,9 @@ export class FakeElement {
   hasAttribute(name: string): boolean {
     return this.attributes.has(name);
   }
+  getAttributeNames(): string[] {
+    return [...this.attributes.keys()];
+  }
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
@@ -205,6 +211,16 @@ export class FakeElement {
   }
   focus(): void {
     FakeElement.focused = this;
+  }
+  get parentElement(): FakeElement | null {
+    return this.parent;
+  }
+  /** Whether it is still in a parent; one replaced out of its parent is not. */
+  get isConnected(): boolean {
+    return this.parent !== null;
+  }
+  matches(selector: string): boolean {
+    return matches(this, selector);
   }
   /** This element or the nearest of its parents that matches `selector`; null when none does. */
   closest(selector: string): FakeElement | null {
