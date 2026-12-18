@@ -101,8 +101,11 @@ interface BeatStep {
  */
 const BEAT_COUNTS = [0, 1, 2, 3, 4, 5, 6];
 
+/** The values that count the beats: they differ from one beat of a measure to the next. */
+const COUNTING_VALUES = ['beat.index', 'beat.inMeasure'];
+
 /** The values that change from one step of the beat to the next. */
-const STEPPED_VALUES = new Set(['beat.phase', 'beat.index', 'beat.inMeasure', 'kiai']);
+const STEPPED_VALUES = new Set(['beat.phase', 'kiai', ...COUNTING_VALUES]);
 
 /**
  * The shapes of an element of the HUD drawn outside its box, in each state the preview draws that
@@ -121,7 +124,7 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   // A style that reads none of the stepped values is drawn the same at every step of the beat.
   const pulses = program.values.some((name) => STEPPED_VALUES.has(name));
   // What reads the beat's index or its place in the measure is looked at on beats of each kind.
-  const counted = program.values.some((name) => name === 'beat.index' || name === 'beat.inMeasure');
+  const counted = program.values.some((name) => COUNTING_VALUES.includes(name));
   const steps: BeatStep[] = pulses
     ? beatSteps().flatMap((step): BeatStep[] =>
         counted ? BEAT_COUNTS.map((index) => ({ ...step, index })) : [{ ...step, index: null }],
