@@ -79,6 +79,8 @@ export class FakeElement {
   hidden = false;
   tabIndex = 0;
   inert = false;
+  /** False once the element, or what holds it, is replaced out of its parent. */
+  isConnected = true;
   disabled = false;
   innerHTML = '';
 
@@ -156,17 +158,24 @@ export class FakeElement {
         continue;
       }
       node.parent = this;
+      node.isConnected = true;
       this.children.push(node);
     }
   }
   prepend(...nodes: FakeElement[]): void {
-    for (const node of nodes) node.parent = this;
+    for (const node of nodes) {
+      node.parent = this;
+      node.isConnected = true;
+    }
     this.children.unshift(...nodes);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     if (FakeElement.focused !== null && this.contains(FakeElement.focused))
       FakeElement.focused = null;
-    for (const child of this.children) child.parent = null;
+    for (const child of this.children) {
+      child.parent = null;
+      child.isConnected = false;
+    }
     this.children.length = 0;
     this.text = '';
     this.append(...nodes);
@@ -179,7 +188,9 @@ export class FakeElement {
       FakeElement.focused = null;
     parent.children[parent.children.indexOf(this)] = node;
     node.parent = parent;
+    node.isConnected = true;
     this.parent = null;
+    this.isConnected = false;
   }
   cloneNode(): FakeElement {
     const copy = new FakeElement(this.tagName);
@@ -214,10 +225,6 @@ export class FakeElement {
   }
   get parentElement(): FakeElement | null {
     return this.parent;
-  }
-  /** Whether it is still in a parent; one replaced out of its parent is not. */
-  get isConnected(): boolean {
-    return this.parent !== null;
   }
   matches(selector: string): boolean {
     return matches(this, selector);
