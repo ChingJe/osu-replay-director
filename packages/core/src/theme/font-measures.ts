@@ -31,14 +31,16 @@ function keyOf(face: FontFace): FaceKey {
 
 /**
  * The widest digit (what a figure is estimated by when nothing may overlap it), the average digit
- * and the comma. Nunito has digits of one width at both weights; Outfit's widest is the zero.
+ * and the comma, to two places. Nunito has digits of one width at both weights; Outfit's widest is
+ * the zero.
  */
-const FIGURE_WIDTHS: Readonly<Partial<Record<FaceKey, FigureWidths>>> = {
-  'nunito 800': { digit: 0.6, average: 0.6, comma: 0.27 },
+export const FIGURE_WIDTHS: Readonly<Partial<Record<FaceKey, FigureWidths>>> = {
+  'nunito 800': { digit: 0.6, average: 0.6, comma: 0.26 },
   'nunito 900': { digit: 0.6, average: 0.6, comma: 0.27 },
   'saira-semi-condensed 800': { digit: 0.59, average: 0.54, comma: 0.29 },
   'outfit 300': { digit: 0.66, average: 0.54, comma: 0.27 },
-  'outfit 800': { digit: 0.68, average: 0.57, comma: 0.29 },
+  'outfit 800': { digit: 0.67, average: 0.56, comma: 0.29 },
+  'outfit 900': { digit: 0.68, average: 0.57, comma: 0.29 },
   'jetbrains-mono 600': { digit: 0.6, average: 0.6, comma: 0.6 },
 };
 

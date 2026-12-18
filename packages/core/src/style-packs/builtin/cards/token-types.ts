@@ -8,6 +8,7 @@
  * of the parts it draws differently.
  */
 
+import type { FigureWidths } from '../../../theme/font-measures.ts';
 import type { LookId } from '../../../theme/looks.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { BracketLine, BracketTag } from '../bracket-draw.ts';
@@ -431,6 +432,12 @@ export interface CardTokens {
     readonly numbers: number;
     readonly body: number;
   };
+  /**
+   * The widths of the figures, which counts, scores and ranks are sized by: the numbers face's
+   * (`theme/font-measures.ts`), or widths measured for the look's own figures.
+   */
+  readonly figures:
+    { readonly kind: 'face' } | { readonly kind: 'own'; readonly widths: FigureWidths };
   /**
    * The average letter of a name, which the share of the name and the rank on the player card is
    * worked out from: the display face's (`theme/font-measures.ts`), or a share measured for the

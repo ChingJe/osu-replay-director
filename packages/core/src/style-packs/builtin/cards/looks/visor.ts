@@ -117,6 +117,7 @@ export const VISOR_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: null, numbers: null },
   flatWeights: { display: 700, numbers: 600, body: 500 },
+  figures: { kind: 'face' },
   nameGlyph: { kind: 'face' },
   paper: { kind: 'none' },
   starChip: { kind: 'text' },

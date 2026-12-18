@@ -49,6 +49,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: null, numbers: null },
+  figures: { kind: 'face' },
   nameGlyph: { kind: 'own', share: ARCADE_NAME_GLYPH },
   paper: { kind: 'none' },
   starChip: { kind: 'text' },
