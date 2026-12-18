@@ -232,6 +232,38 @@ function isRuntimeSwitch(argument: string): boolean {
 }
 
 /**
+ * The arguments to start the application again with, from `argv` (`process.argv`): the runtime's
+ * switches (Chromium's, such as `--user-data-dir`) and, when Electron runs the application from
+ * its folder, that folder's path; never the application's own arguments (a command, its options
+ * and values, files), which would make the new start do the same job again.
+ */
+export function relaunchArguments(argv: readonly string[], defaultApp: boolean): string[] {
+  const own = new Set(['--export', '--json', '--help', ...STYLE_FLAGS]);
+  const values = new Set<string>(VALUE_OPTIONS.map((name) => `--${name}`));
+  const kept: string[] = [];
+  let appPathSeen = !defaultApp;
+  const args = argv.slice(1);
+  for (let index = 0; index < args.length; index++) {
+    const argument = args[index] as string;
+    if (!argument.startsWith('-')) {
+      if (!appPathSeen) {
+        kept.push(argument);
+        appPathSeen = true;
+      }
+      continue;
+    }
+    const name = flagName(argument);
+    if (own.has(name)) continue;
+    if (values.has(name)) {
+      if (!argument.includes('=')) index++;
+      continue;
+    }
+    kept.push(argument);
+  }
+  return kept;
+}
+
+/**
  * The application's own arguments in `argv` (`process.argv`): those after the executable, or,
  * when Electron runs the application from its folder (`process.defaultApp`), those after the
  * application's path, which runtime switches may precede (`electron --inspect=0 . --export …`).

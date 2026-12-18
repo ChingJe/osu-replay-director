@@ -35,7 +35,13 @@ import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
-import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
+import {
+  CLI_EXIT_CODES,
+  CLI_USAGE,
+  applicationArguments,
+  parseCliArgs,
+  relaunchArguments,
+} from './cli/cli.ts';
 import type * as StyleCommands from './cli/style-commands.ts';
 import type { StyleCommand } from './cli/cli.ts';
 import { styleCommandOf } from './cli/style-run.ts';
@@ -183,11 +189,38 @@ if (!isPrimaryInstance) {
     app.quit();
   }
 }
+/** Set once a second start came while this instance can show no window; see `restartIfAsked`. */
+let restartAsked = false;
+/** Whether the window was closed and the application is quitting. */
+let ending = false;
 const secondInstance = createSecondInstance({
   mainWindow: () => mainWindow,
+  noWindowBecause: () => {
+    if (command.kind === 'export') return 'command-line';
+    return ending ? 'ending' : 'starting';
+  },
+  restartWhenEnded: () => {
+    restartAsked = true;
+  },
+  screens: () => ({
+    all: screen.getAllDisplays().map((display) => display.bounds),
+    primary: screen.getPrimaryDisplay().bounds,
+  }),
   background: backgroundWindows,
   log: (message) => appLog.write('info', message),
 });
+/**
+ * Starts the application again when a second start was refused for lack of a window. Called
+ * when this process is about to end (its services are closed by then), with the lock given up
+ * first so that the new process can take it.
+ */
+function restartIfAsked(): void {
+  if (!restartAsked) return;
+  restartAsked = false;
+  app.releaseSingleInstanceLock();
+  app.relaunch({ args: relaunchArguments(process.argv, process.defaultApp === true) });
+}
+app.on('will-quit', restartIfAsked);
 app.on('second-instance', (_event, argv) => secondInstance.requested(argv));
 
 // Recent Chromium versions no longer fall back to software WebGL by
@@ -411,6 +444,7 @@ function createWindow(): BrowserWindow {
   loadMainPage(window.webContents, pages.main, startupTimeline);
   window.on('closed', () => {
     mainWindow = null;
+    ending = true;
     // The hidden render window must not keep the application running.
     if (!cliExport) app.quit();
   });
@@ -536,11 +570,15 @@ async function runCommandLine(
   process.on(
     'SIGINT',
     interruptListener(run, () => {
-      void closeServices(started).finally(() => app.exit(CLI_EXIT_CODES.cancelled));
+      void closeServices(started).finally(() => {
+        restartIfAsked();
+        app.exit(CLI_EXIT_CODES.cancelled);
+      });
     }),
   );
   const code = await run.run();
   await closeServices(started);
+  restartIfAsked();
   app.exit(code);
 }
 

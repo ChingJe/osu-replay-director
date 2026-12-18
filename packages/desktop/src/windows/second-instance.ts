@@ -1,9 +1,11 @@
 /**
  * What the running instance does when the user starts the application again: bring the main
- * window to the front, or remember the request when the window does not exist yet and do it as
- * soon as it does. Each case writes one line to the log, so that a launch that seemed to do
+ * window to the front, remember the request when the window is still being made, or make the
+ * application start again when this instance will never show a window (it is ending, or it is a
+ * command-line run). Each case writes one line to the log, so that a launch that seemed to do
  * nothing shows what happened to it. The second process itself ends on its own (main.ts).
  */
+import type { ScreenRect } from './background-windows.ts';
 
 /** The part of Electron's `BrowserWindow` the hand-over uses. */
 export interface WindowToRaise {
@@ -15,11 +17,28 @@ export interface WindowToRaise {
   restore(): void;
   moveTop(): void;
   focus(): void;
+  getBounds(): ScreenRect;
+  setPosition(x: number, y: number): void;
 }
+
+/** Why a missing main window is missing. */
+export type NoWindowReason =
+  /** The instance is starting: the window will be made. */
+  | 'starting'
+  /** The instance is quitting: its window is closed and no other will be made. */
+  | 'ending'
+  /** A command-line run, which never makes a window. */
+  | 'command-line';
 
 export interface SecondInstanceOptions {
   /** The main window, or null when there is none (not made yet, or closed). */
   mainWindow: () => WindowToRaise | null;
+  /** Why there is no window, asked only when `mainWindow` gives none. */
+  noWindowBecause: () => NoWindowReason;
+  /** Starts the application again once this instance has ended; called at most once. */
+  restartWhenEnded: () => void;
+  /** The screens, as bounds, and the primary one. */
+  screens: () => { all: readonly ScreenRect[]; primary: ScreenRect };
   /**
    * Test runs on a desktop keep their windows out of the person's way: a hidden window is then
    * shown without the focus, and a window that is already shown is left where it is (it may be
@@ -37,9 +56,31 @@ export interface SecondInstance {
   windowCreated(): void;
 }
 
+/** Whether `window` overlaps `screen` at all. */
+function overlaps(window: ScreenRect, screen: ScreenRect): boolean {
+  return (
+    window.x < screen.x + screen.width &&
+    window.x + window.width > screen.x &&
+    window.y < screen.y + screen.height &&
+    window.y + window.height > screen.y
+  );
+}
+
+/**
+ * Where to put a window of `size` that is on no screen: its top-left corner so that it is
+ * centred on `primary`, but never above or left of the screen's own corner.
+ */
+export function centredOn(primary: ScreenRect, size: ScreenRect): { x: number; y: number } {
+  return {
+    x: Math.round(primary.x + Math.max(0, (primary.width - size.width) / 2)),
+    y: Math.round(primary.y + Math.max(0, (primary.height - size.height) / 2)),
+  };
+}
+
 export function createSecondInstance(options: SecondInstanceOptions): SecondInstance {
-  const { mainWindow, background, log } = options;
+  const { mainWindow, noWindowBecause, restartWhenEnded, screens, background, log } = options;
   let pending = false;
+  let restartAsked = false;
 
   /** Brings `window` forward and says what had to be done. */
   function raise(window: WindowToRaise): string {
@@ -59,10 +100,26 @@ export function createSecondInstance(options: SecondInstanceOptions): SecondInst
       window.show();
       done.push('shown');
     }
+    const { all, primary } = screens();
+    const bounds = window.getBounds();
+    if (all.length > 0 && !all.some((screen) => overlaps(bounds, screen))) {
+      const at = centredOn(primary, bounds);
+      window.setPosition(at.x, at.y);
+      done.push('moved onto the main screen');
+    }
     window.moveTop();
     window.focus();
     done.push('brought forward');
     return done.join(', ');
+  }
+
+  function restartLine(reason: Exclude<NoWindowReason, 'starting'>): string {
+    const why = reason === 'ending' ? 'this instance is ending' : 'this is a command-line run';
+    if (restartAsked)
+      return `Second instance started: ${why}; the application already restarts when it ends`;
+    restartAsked = true;
+    restartWhenEnded();
+    return `Second instance started: ${why}, no window will be shown by it; the application starts again when it has ended`;
   }
 
   return {
@@ -72,12 +129,17 @@ export function createSecondInstance(options: SecondInstanceOptions): SecondInst
         return;
       }
       const window = mainWindow();
-      if (window === null || window.isDestroyed()) {
+      if (window !== null && !window.isDestroyed()) {
+        log(`Second instance started: the window was ${raise(window)}`);
+        return;
+      }
+      const reason = noWindowBecause();
+      if (reason === 'starting') {
         pending = true;
         log('Second instance started: there is no window yet, it is shown once it exists');
         return;
       }
-      log(`Second instance started: the window was ${raise(window)}`);
+      log(restartLine(reason));
     },
     windowCreated() {
       if (!pending) return;

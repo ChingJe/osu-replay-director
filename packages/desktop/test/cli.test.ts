@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CLI_USAGE, applicationArguments, parseCliArgs } from '../src/cli/cli.ts';
+import {
+  CLI_USAGE,
+  applicationArguments,
+  parseCliArgs,
+  relaunchArguments,
+} from '../src/cli/cli.ts';
 
 const cwd = path.resolve('/work');
 const parse = (...argv: string[]) => parseCliArgs(argv, cwd);
@@ -185,5 +190,31 @@ describe('applicationArguments', () => {
       ),
     ).toEqual(['--export']);
     expect(applicationArguments(['electron', '--no-sandbox'], true)).toEqual([]);
+  });
+});
+
+describe('relaunchArguments', () => {
+  it('keeps the runtime switches and drops the application own arguments', () => {
+    const argv = [
+      '/app/osu-replay-director',
+      '--user-data-dir=/data',
+      '--export',
+      'a.osr',
+      '--out',
+      'videos',
+      '--fps=60',
+      '--mute-audio',
+      '--json',
+    ];
+    expect(relaunchArguments(argv, false)).toEqual(['--user-data-dir=/data', '--mute-audio']);
+  });
+
+  it('keeps the folder of the application when Electron runs it from there', () => {
+    const argv = ['electron', '--ozone-platform=x11', '/repo/desktop', '--export', 'a.osr'];
+    expect(relaunchArguments(argv, true)).toEqual(['--ozone-platform=x11', '/repo/desktop']);
+  });
+
+  it('gives nothing for a plain start', () => {
+    expect(relaunchArguments(['/app/osu-replay-director'], false)).toEqual([]);
   });
 });
