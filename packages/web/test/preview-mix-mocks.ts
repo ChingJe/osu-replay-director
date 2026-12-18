@@ -34,6 +34,8 @@ export const decoding = {
   } | null,
   /** The length of the plans, video ms. */
   durationMs: 1000,
+  /** How many times `ready` was called, counted before it waits for `readGate`. */
+  readsBegun: 0,
   /** What `ready` was asked for: the plans (by the video time they start at), and whether it may let go of windows. */
   readyCalls: [] as { starts: number[]; froms: number[]; trim: boolean | undefined }[],
   /** Where the sound is, video ms. */
@@ -113,6 +115,7 @@ export const mediaSourcesModule = {
         },
         trim?: boolean,
       ) => {
+        decoding.readsBegun++;
         await decoding.readGate;
         if (decoding.readFails !== null) throw new decoding.SoundError(decoding.readFails);
         decoding.readyCalls.push({

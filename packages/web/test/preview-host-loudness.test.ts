@@ -1,12 +1,13 @@
 /**
  * The preview host and the shared loudness reading: a host that was replaced before its sound
- * came up (or failed to) must not write over the reading of the host that replaced it. The
- * picture, the sound and the project are fakes.
+ * came up (or failed to) must not write over the reading of the host that replaced it, nor tell
+ * of a measure that failed after it was given up. The picture, the sound, the mix, the transport
+ * and the project are fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
-import { quietFor } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 
 const sound = vi.hoisted(() => ({
   /** Settles the sound the host asks for: a rejection is a computer with no audio output. */
@@ -37,11 +38,39 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
       sound.madeAt = volume;
       sound.asked();
       await sound.gate!.promise;
-      return { dispose: () => {} };
+      return { dispose: () => {}, setVolume: () => {} };
     },
   },
 }));
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
+const mixing = vi.hoisted(() => ({
+  /** The mix the host made last; null before it made one. */
+  made: null as { dispose(): void } | null,
+  /** What a measure of the mix settles with. */
+  measure: null as Promise<void> | null,
+}));
+vi.mock('../src/studio/preview/preview-mix.ts', () => ({
+  PreviewMix: class {
+    readonly gain = 1;
+    readonly gainKnown = true;
+    constructor() {
+      mixing.made = this;
+    }
+    analyze = () => mixing.measure!;
+    refreshLoudness = () => mixing.measure!;
+    targetChanged(): void {}
+    dispose(): void {}
+  },
+}));
+vi.mock('../src/studio/preview/preview-transport.ts', () => ({
+  PreviewTransport: class {
+    readonly playing = false;
+    readonly waitingForGain = false;
+    invalidate(): void {}
+    pause(): void {}
+    dispose(): void {}
+  },
+}));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
 
@@ -148,16 +177,22 @@ describe('a preview host that has no sound', () => {
 });
 
 describe('a preview host that was given up while it measured', () => {
-  it('says nothing of a measure that fails because its files were closed', async () => {
+  /** A host shown until it has made its mix, whose measures settle with `measuring`. */
+  async function measuringHost() {
     sound.gate = gate();
-    const { host } = setUp();
+    sound.asked = () => {};
+    mixing.made = null;
     const measuring = gate();
-    const fake = {
-      analyze: () => measuring.promise,
-      refreshLoudness: () => measuring.promise,
-      dispose: () => {},
-    };
-    (host as unknown as { mix: unknown }).mix = fake;
+    mixing.measure = measuring.promise;
+    const made = setUp();
+    made.host.setVisible(true);
+    sound.gate.resolve();
+    await until(() => mixing.made !== null, { what: 'the host made its mix' });
+    return { ...made, measuring };
+  }
+
+  it('says nothing of a measure that fails because its files were closed', async () => {
+    const { host, measuring } = await measuringHost();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     host.analyzeLoudness();
     host.dispose();
@@ -167,18 +202,11 @@ describe('a preview host that was given up while it measured', () => {
   });
 
   it('still says that a measure failed when the host is not given up', async () => {
-    sound.gate = gate();
-    const { host } = setUp();
-    const measuring = gate();
-    (host as unknown as { mix: unknown }).mix = {
-      analyze: () => measuring.promise,
-      refreshLoudness: () => measuring.promise,
-      dispose: () => {},
-    };
+    const { host, measuring } = await measuringHost();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     host.analyzeLoudness();
     measuring.reject(new Error('The file was closed.'));
-    await quietFor(20);
+    await until(() => logged.mock.calls.length > 0, { what: 'the failure was told' });
     expect(logged).toHaveBeenCalledTimes(1);
     host.dispose();
   });

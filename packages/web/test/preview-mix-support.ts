@@ -188,6 +188,7 @@ export function reset(): void {
   decoding.sparse = null;
   decoding.durationMs = 1000;
   decoding.readyCalls.length = 0;
+  decoding.readsBegun = 0;
   decoding.at = 0;
   decoding.closed = 0;
   decoding.problems = [];
