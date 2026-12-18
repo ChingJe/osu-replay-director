@@ -10,6 +10,7 @@ import {
   dimmedPart,
   setBoardRoot,
   ppRoom,
+  rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
@@ -40,137 +41,127 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
     setLabel(tokens, { shrink: 'both', ...spec, colour: spec.colour ?? muted, fitsSpacing: true });
-  return {
-    type: 'group',
-    id: 'content',
-    x: row.left,
-    y: 'var(--contentTop)',
-    width: 'var(--contentWidth)',
-    height: row.height,
-    scale: 'var(--shrink)',
-    origin: [0, 0],
-    children: [
-      dimmedPart([
-        {
-          type: 'rect',
-          id: 'mark',
-          visible: 'item.live',
-          x: shape.dash.x,
-          y: (row.height - shape.dash.height) / 2,
-          width: shape.dash.width,
-          height: shape.dash.height,
-          fill: 'theme.accent',
+  return rowContent(tokens, [
+    dimmedPart([
+      {
+        type: 'rect',
+        id: 'mark',
+        visible: 'item.live',
+        x: shape.dash.x,
+        y: (row.height - shape.dash.height) / 2,
+        width: shape.dash.width,
+        height: shape.dash.height,
+        fill: 'theme.accent',
+      },
+      setText(tokens, {
+        id: 'rank',
+        text: '{item.rank.text}',
+        x: shape.rank.x,
+        y: row.height / 2,
+        align: 'center',
+        size: shape.rank.size,
+        weight: 400,
+        colour: ink,
+        // The rank is fainter than the rest of its row: half, as the other rows show, so that
+        // its own share is what is left of half after the row's (nothing when they are whole).
+        opacity: `item.live ? 1 : min(1, 0.5 / (var(--${OTHER_ROWS_KEY}) / 100))`,
+        maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
+        ...displayFace(tokens),
+      }),
+      setText(tokens, {
+        id: 'name',
+        text: NAME_TEXT,
+        x: shape.nameX,
+        y: upper,
+        size: shape.nameSize,
+        weight: shape.nameWeight,
+        colour: ink,
+        // The name ends before the pp, which is at most four digits wide.
+        ...nameFit(
+          `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
+        ),
+      }),
+      {
+        type: 'group',
+        id: 'details',
+        x: shape.nameX,
+        width: `var(--contentWidth) - ${shape.nameX}`,
+        layout: { direction: 'row', gap: detailsGap, align: 'start' },
+        children: [
+          small({
+            id: 'score',
+            text: TOTAL_SCORE,
+            y: lower,
+            maxWidth: texts * 0.31,
+          }),
+          small({
+            id: 'combo',
+            text: "{thousands(item.combo.max) + 'x'}",
+            y: lower,
+            maxWidth: texts * 0.36,
+          }),
+          small({
+            id: 'misses',
+            visible: 'item.count.miss > 0',
+            text: '{item.count.miss} miss',
+            y: lower,
+            colour: 'theme.accent',
+            maxWidth: texts * 0.33,
+          }),
+        ],
+      },
+      setText(tokens, {
+        id: 'pp',
+        // The play's row writes the gliding pp of the pp element.
+        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
+        x: right(shape.fromRight.pp),
+        y: upper,
+        align: 'right',
+        size: shape.ppSize,
+        weight: tokens.numberWeight,
+        colour: ink,
+        tabular: true,
+      }),
+      small({
+        id: 'accuracy',
+        text: '{item.accuracy.text}%',
+        x: right(shape.fromRight.pp),
+        y: lower,
+        align: 'right',
+      }),
+      modIconsGroup({
+        x: right(HAIRLINE_MODS_COLUMN),
+        y: 0,
+        column: HAIRLINE_MODS_COLUMN,
+        height: row.height,
+        badge: {
+          fill: 'alpha(theme.text, 0.14)',
+          text: (spec) =>
+            setText(tokens, {
+              ...spec,
+              align: 'center',
+              size: 10,
+              weight: 800,
+              shrink: 'both',
+              colour: inkMuted(tokens),
+            }),
         },
-        setText(tokens, {
-          id: 'rank',
-          text: '{item.rank.text}',
-          x: shape.rank.x,
-          y: row.height / 2,
-          align: 'center',
-          size: shape.rank.size,
-          weight: 400,
-          colour: ink,
-          // The rank is fainter than the rest of its row: half, as the other rows show, so that
-          // its own share is what is left of half after the row's (nothing when they are whole).
-          opacity: `item.live ? 1 : min(1, 0.5 / (var(--${OTHER_ROWS_KEY}) / 100))`,
-          maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
-          ...displayFace(tokens),
-        }),
-        setText(tokens, {
-          id: 'name',
-          text: NAME_TEXT,
-          x: shape.nameX,
-          y: upper,
-          size: shape.nameSize,
-          weight: shape.nameWeight,
-          colour: ink,
-          // The name ends before the pp, which is at most four digits wide.
-          ...nameFit(
-            `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
-          ),
-        }),
-        {
-          type: 'group',
-          id: 'details',
-          x: shape.nameX,
-          width: `var(--contentWidth) - ${shape.nameX}`,
-          layout: { direction: 'row', gap: detailsGap, align: 'start' },
-          children: [
-            small({
-              id: 'score',
-              text: TOTAL_SCORE,
-              y: lower,
-              maxWidth: texts * 0.31,
-            }),
-            small({
-              id: 'combo',
-              text: "{thousands(item.combo.max) + 'x'}",
-              y: lower,
-              maxWidth: texts * 0.36,
-            }),
-            small({
-              id: 'misses',
-              visible: 'item.count.miss > 0',
-              text: '{item.count.miss} miss',
-              y: lower,
-              colour: 'theme.accent',
-              maxWidth: texts * 0.33,
-            }),
-          ],
-        },
-        setText(tokens, {
-          id: 'pp',
-          // The play's row writes the gliding pp of the pp element.
-          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
-          x: right(shape.fromRight.pp),
-          y: upper,
-          align: 'right',
-          size: shape.ppSize,
-          weight: tokens.numberWeight,
-          colour: ink,
-          tabular: true,
-        }),
-        small({
-          id: 'accuracy',
-          text: '{item.accuracy.text}%',
-          x: right(shape.fromRight.pp),
-          y: lower,
-          align: 'right',
-        }),
-        modIconsGroup({
-          x: right(HAIRLINE_MODS_COLUMN),
-          y: 0,
-          column: HAIRLINE_MODS_COLUMN,
-          height: row.height,
-          badge: {
-            fill: 'alpha(theme.text, 0.14)',
-            text: (spec) =>
-              setText(tokens, {
-                ...spec,
-                align: 'center',
-                size: 10,
-                weight: 800,
-                shrink: 'both',
-                colour: inkMuted(tokens),
-              }),
-          },
-        }),
-        small({
-          id: 'mods',
-          visible: "item.mods != '' and item.hasModIcons != true",
-          text: '{item.mods}',
-          x: right(shape.fromRight.mods),
-          y: row.height / 2,
-          align: 'right',
-          // The mods stand between the pp column's right edge and the content's, squeezed in width to fit (a long combination is squeezed down to the floor, then cut with an ellipsis, so that its letters keep their height).
-          maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
-          shrink: 'x',
-          minShrink: MODS_TEXT_FLOOR,
-          overflow: 'ellipsis',
-        }),
-      ]),
-    ],
-  };
+      }),
+      small({
+        id: 'mods',
+        visible: "item.mods != '' and item.hasModIcons != true",
+        text: '{item.mods}',
+        x: right(shape.fromRight.mods),
+        y: row.height / 2,
+        align: 'right',
+        // The mods stand between the pp column's right edge and the content's, squeezed in width to fit (a long combination is squeezed down to the floor, then cut with an ellipsis, so that its letters keep their height).
+        maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
+        shrink: 'x',
+        minShrink: MODS_TEXT_FLOOR,
+        overflow: 'ellipsis',
+      }),
+    ]),
+  ]);
 }
 
 /**

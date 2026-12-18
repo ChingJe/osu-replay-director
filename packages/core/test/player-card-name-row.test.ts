@@ -12,6 +12,7 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { CHECKED_LOOKS, OFFLINE, ONLINE, byId, cardFrame } from './card-fixtures.ts';
+import { lookFigures } from '../src/style-packs/builtin/cards/look-faces.ts';
 
 const CARDS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'playerCard');
 const MEASURERS: readonly [string, TextMeasurer][] = [
@@ -102,7 +103,7 @@ describe('the name and the rank of the player card', () => {
       // drawn rank in `e2e/look-checks.e2e.ts`.
       const rankLeft = (frame: FrameNode[]): number => {
         if (measurerName === 'fixed-width') return left(frame, 'global-rank');
-        const { digit, comma } = tokens.figures;
+        const { digit, comma } = lookFigures(tokens);
         const length = text(frame, 'global-rank').text.length;
         const ems = length * digit - Math.floor(Math.max(length - 1, 0) / 4) * (digit - comma);
         return 1584 - ems * tokens.sizes.rank * rankShare(frame);

@@ -285,7 +285,12 @@ describe('the title of the beatmap card', () => {
           const look = CHECKED_LOOKS.find((entry) => manifest.id.endsWith(`.${entry.tokens.id}`))!;
           // The paper frame of a paper look stands 10 px above the banner.
           const top =
-            banner.y - (look.tokens.banner.kind === 'lines' ? 14 : look.tokens.paper ? 10 : 0);
+            banner.y -
+            (look.tokens.banner.kind === 'lines'
+              ? 14
+              : look.tokens.paper.kind === 'paper'
+                ? 10
+                : 0);
           const bottom = panel.y + panel.height;
           expect(Math.abs((top + bottom) / 2 - 540), text).toBeLessThanOrEqual(1);
         }

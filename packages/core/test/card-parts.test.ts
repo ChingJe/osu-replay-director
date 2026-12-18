@@ -25,7 +25,8 @@ import { strut } from '../src/style-packs/builtin/cards/parts/common.ts';
 import { areaSeries, revealed } from '../src/style-packs/builtin/cards/parts/curve.ts';
 import { modColour } from '../src/style-packs/builtin/cards/parts/mods.ts';
 import { ACCENT_PARAM } from '../src/style-packs/builtin/shared.ts';
-import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
+import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/looks/arc.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { StyleNode } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -85,7 +86,7 @@ const PARTS: Record<string, (context: PartContext) => StyleNode[]> = {
       unfold: { delay: 0, duration: 500 },
     }),
   ],
-  avatar: (context) => avatar(context, 'avatar', 160),
+  avatar: (context) => avatar(context, 'avatar', 160, { kind: 'none' }),
   label: (context) => [
     label(context, {
       id: 'tag',

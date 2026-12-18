@@ -235,7 +235,7 @@ function pp(look: SetLook): StyleNode {
         width: 0,
         height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
       },
-      ...(paper === undefined
+      ...(paper.kind === 'none'
         ? [text, ...unit, fcText]
         : [...ppOnPaper(paper, text, 'pp'), ...ppOnPaper(paper, fcText, 'fc')]),
     ],
@@ -245,7 +245,7 @@ function pp(look: SetLook): StyleNode {
 /** The three labels on the rule: the combo, the difficulty and the BPM. */
 function pills(look: SetLook): StyleNode[] {
   const { pill, paper } = look;
-  const padX = paper === undefined ? 20 + (pill.border?.width ?? 0) : paper.pill.padX;
+  const padX = paper.kind === 'none' ? 20 + (pill.border?.width ?? 0) : paper.pill.padX;
   const label = (
     id: string,
     expression: string,
@@ -258,7 +258,7 @@ function pills(look: SetLook): StyleNode[] {
       plate: pill,
       padX,
       height: 52,
-      ...(paper === undefined
+      ...(paper.kind === 'none'
         ? {}
         : { ink: { id: `${id}-plate-ink`, off: paper.pill.off, fill: paper.secondInk } }),
       children: [
@@ -276,7 +276,7 @@ function pills(look: SetLook): StyleNode[] {
           upper: look.upper,
           ...(extra === undefined ? {} : { extra }),
         }),
-        ...(look.bracket === undefined
+        ...(look.bracket.kind === 'none'
           ? []
           : cornerBrackets(`${id}-br`, { ...look.bracket.label, padLeft: padX, height: 52 })),
       ],
@@ -298,9 +298,9 @@ function pills(look: SetLook): StyleNode[] {
     fill: look.rule.colour,
   };
   return [
-    ...(paper === undefined ? [] : [ruleInk(paper, rule)]),
+    ...(paper.kind === 'none' ? [] : [ruleInk(paper, rule)]),
     rule,
-    ...(look.bracket === undefined
+    ...(look.bracket.kind === 'none'
       ? []
       : [ruleTicks(look.bracket, { x: rule.x as number, y: rule.y as number })]),
     row(
@@ -431,7 +431,7 @@ function accuracy(look: SetLook): StyleNode[] {
 /** The plate behind the player's name, with the bar at its left; the plate of paper has the second ink beside it. */
 function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
   const place = { x: 718, y: 398, width: 470, height: 72 };
-  if (look.paper !== undefined) return namePlateOnPaper(look.paper, place);
+  if (look.paper.kind === 'paper') return namePlateOnPaper(look.paper, place);
   const visible = 'token.player != null';
   const plate: StyleNode[] =
     name.cut !== undefined
@@ -499,7 +499,7 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
             },
           ];
   const frame: StyleNode[] =
-    look.bracket === undefined
+    look.bracket.kind === 'none'
       ? []
       : [brackets('name-br', { ...place, ...look.bracket.name, visible })];
   return [...plate, ...bar, ...frame];
@@ -521,8 +521,8 @@ function player(look: SetLook): StyleNode[] {
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
       ...(face.cut === undefined ? {} : { cut: face.cut }),
-      ...(paper === undefined ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
-      ...(look.bracket === undefined
+      ...(paper.kind === 'none' ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
+      ...(look.bracket.kind === 'none'
         ? {}
         : { over: [avatarBrackets(look.bracket.avatar, AVATAR_SIZE)] }),
     }),

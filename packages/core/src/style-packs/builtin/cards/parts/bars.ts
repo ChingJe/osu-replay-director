@@ -225,7 +225,7 @@ function blockBar(
       flat: true,
       caption: true,
     }),
-    ...(paper === undefined
+    ...(paper.kind === 'none'
       ? []
       : [
           inkRect(

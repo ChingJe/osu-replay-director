@@ -9,7 +9,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
   avatar,
@@ -17,9 +17,7 @@ import {
   baselineAt,
   cardText,
   facts,
-  label,
   modChips,
-  modChipsWidth,
   panel,
   panelShadow,
   placed,
@@ -29,11 +27,10 @@ import {
 } from './parts/index.ts';
 import type { PanelRow, PanelSpec, PaperFrame, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
+import { nameBlock, OFFLINE_CHIPS, standing } from './player-name.ts';
 import type { CardTokens } from './token-types.ts';
 
 const AVATAR = 164;
-/** The left edge of the name, past the avatar. */
-const NAME_X = 526;
 
 const COVER = 'var(--cover) ? (player.cover ?? beatmap.background) : beatmap.background';
 const HAS_BADGES = "var(--badges) and (player.badges.text ?? '0') != '0'";
@@ -47,228 +44,6 @@ const PLAYER_FACTS = [
 ] as const;
 const FACT_TESTS = PLAYER_FACTS.map(({ field }) => `player.${field}.text != null`);
 const HAS_FACTS = `var(--facts) and ${anyOf(FACT_TESTS)}`;
-
-/**
- * The row of the name and the global rank on the card with the osu! API: from the name's start to
- * the banner's right edge, less the country label that follows the name and the gap before it.
- */
-const COUNTRY_LABEL = 110;
-const COUNTRY_GAP = 30;
-const ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_LABEL - COUNTRY_GAP;
-/** The least share the rank is drawn at, however long the name. */
-const RANK_FLOOR = 0.6;
-/** The room of the name on the card without the API: the mods stand to the right of it. */
-const OFFLINE_ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_GAP;
-/** The row of mod chips on the card without the API; the name leaves the room the chips are estimated to take. */
-const OFFLINE_CHIPS = { size: 40, width: 600 } as const;
-
-/**
- * What the name and the rank are estimated to take of their row, px, as expressions: a name is
- * its characters at the look's average letter, the rank is its digits and `#` at the average
- * digit of the look's numbers font (for the share) or at the widest digit (for the room the name
- * is left: no digits may overlap it) and its commas at the comma's width (one after every three
- * digits), at the rank's full size.
- */
-function estimates(
-  context: PartContext,
-  tokens: CardTokens,
-): { name: string; rank: string; widest: string } {
-  const { digit, average, comma } = tokens.figures;
-  const length = "length(player.globalRank.text ?? '')";
-  const commas = `floor(max(${length} - 1, 0) / 4)`;
-  const ems = (width: number): string =>
-    `(${length} * ${num(width)} - ${commas} * ${num(width - comma)}) * ${tokens.sizes.rank}`;
-  return {
-    name: context.tests.use(
-      `length(player.name ?? '') * ${num(tokens.nameGlyph * tokens.sizes.name)}`,
-    ),
-    rank: context.tests.use(ems(average)),
-    widest: context.tests.use(ems(digit)),
-  };
-}
-
-/**
- * The share the rank is drawn at, with the name: both are made smaller by the same share when
- * the estimates of the two together are wider than their row, down to the floor for the rank.
- */
-function rankShare(context: PartContext, tokens: CardTokens): string {
-  const { name, rank } = estimates(context, tokens);
-  return context.tests.use(`clamp(${ROW_ROOM} / max(1, ${name} + ${rank}), ${RANK_FLOOR}, 1)`);
-}
-
-/**
- * How wide the name may be: what the rank, at the share it is drawn at and with its widest
- * digits, leaves of the row. The name is made smaller to fit, never cut, so it cannot reach the
- * rank, whatever digits the rank has or shows while it counts up.
- */
-function nameRoom(context: PartContext, tokens: CardTokens): string {
-  const { widest } = estimates(context, tokens);
-  return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
-}
-
-/**
- * How much wider than its estimate the rank may come out before it is made smaller: a share of
- * the estimate and a part of the rank's size (the `#` is wider than a digit in some fonts: Block's
- * numbers font is 0.048 of the size over at one digit and 1.1 % over at seven). Measured over
- * every digit count from 1 to 9 in each look's own fonts the rank stays at least a hundredth of
- * its size under this, so the rank is made smaller only for a wider font than the look's own.
- */
-export const RANK_SLACK = { share: 1.01, size: 0.06 } as const;
-
-/** How wide the rank may be: the room the name's share was worked out leaving it, and a little more. */
-function rankRoom(context: PartContext, tokens: CardTokens): string {
-  const { widest } = estimates(context, tokens);
-  const room = `(${widest} * ${RANK_SLACK.share} + ${num(RANK_SLACK.size * tokens.sizes.rank)})`;
-  return context.tests.use(`${room} * ${rankShare(context, tokens)}`);
-}
-
-/** How wide the name of the card without the API may be: the row less the width its mod chips are estimated to take. */
-function offlineNameRoom(context: PartContext): string {
-  return context.tests.use(`${OFFLINE_ROW_ROOM} - ${modChipsWidth(OFFLINE_CHIPS)}`);
-}
-
-/** The name, with the country code after it, and the ranks under it. */
-function nameBlock(
-  context: PartContext,
-  tokens: CardTokens,
-  y: number,
-  online: boolean,
-): StyleNode {
-  const { motions } = context;
-  // The two cards have names of their own: a pack's node ids are unique.
-  const k = online ? '' : 'off-';
-  const size = tokens.sizes.name;
-  const row: StyleNode[] = [
-    cardText(context, {
-      id: `${k}name`,
-      text: '{player.name}',
-      size,
-      weight: 900,
-      colour: 'theme.text',
-      onPicture: PRINTED.ink,
-      font: 'display',
-      evenFit: online ? nameRoom(context, tokens) : offlineNameRoom(context),
-    }),
-  ];
-  if (online) {
-    row.push({
-      ...label(context, {
-        id: `${k}country`,
-        value: 'player.country.text',
-        size: 24,
-        weight: 800,
-        fill: tokens.inks.country.fill,
-        ink: tokens.inks.country.ink,
-      }),
-      y: Math.round(size * 0.37),
-    });
-  }
-  const second: StyleNode[] = online
-    ? [
-        cardText(context, {
-          id: `${k}country-rank`,
-          text: '{player.countryRank.text}',
-          size: 32,
-          weight: 700,
-          colour: 'theme.text',
-          onPicture: PRINTED.ink,
-        }),
-        cardText(context, {
-          id: `${k}country-name`,
-          text: '{player.countryName.text}',
-          size: 32,
-          weight: 700,
-          colour: 'theme.muted',
-          onPicture: PRINTED.muted,
-        }),
-      ]
-    : [
-        cardText(context, {
-          id: `${k}played-label`,
-          visible: 'player.playedAt.text != null',
-          text: 'played',
-          size: 32,
-          weight: 700,
-          colour: 'theme.muted',
-          onPicture: PRINTED.muted,
-        }),
-        cardText(context, {
-          id: `${k}played-at`,
-          text: '{player.playedAt.text}',
-          size: 32,
-          weight: 700,
-          colour: 'theme.text',
-          onPicture: PRINTED.ink,
-        }),
-      ];
-  return placed(
-    `${k}name-block`,
-    { x: NAME_X, y },
-    [
-      {
-        type: 'group',
-        id: `${k}name-row`,
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        layout: { direction: 'row', gap: 20 },
-        children: row,
-      },
-      {
-        type: 'group',
-        id: `${k}second-row`,
-        x: 0,
-        y: 102,
-        width: 0,
-        height: 0,
-        layout: { direction: 'row', gap: 12 },
-        children: second,
-      },
-    ],
-    { motion: motions.from(-40, 0, { delay: 240, duration: 520 }) },
-  );
-}
-
-/** The global rank and the total pp at the right of the banner. */
-function standing(context: PartContext, tokens: CardTokens, y: number): StyleNode {
-  const { motions } = context;
-  return placed(
-    'standing',
-    { x: 0, y },
-    [
-      cardText(context, {
-        id: 'global-rank',
-        text: motions.count('player.globalRank.text', { delay: 300, duration: 1100 }),
-        x: BANNER_RIGHT,
-        y: 22,
-        align: 'right',
-        size: `${tokens.sizes.rank} * ${rankShare(context, tokens)}`,
-        weight: 900,
-        colour: 'theme.text',
-        onPicture: PRINTED.ink,
-        font: 'numbers',
-        // The name was left the room of the rank's estimate; digits much wider than it says (a
-        // wider font than the look was made for) make the rank smaller instead of running into
-        // the name.
-        evenFit: rankRoom(context, tokens),
-      }),
-      cardText(context, {
-        id: 'total-pp',
-        text: motions.count('player.pp.text', { delay: 300, duration: 1100 }),
-        x: BANNER_RIGHT - 2,
-        y: 138,
-        align: 'right',
-        size: 42,
-        weight: 900,
-        colour: 'theme.text',
-        onPicture: PRINTED.ink,
-        font: 'numbers',
-      }),
-    ],
-    { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
-  );
-}
 
 /** The badges row: the count, the pictures of the first six, and what the chart is of. */
 function badgesRow(context: PartContext): PanelRow {
@@ -448,9 +223,11 @@ function factsRow(context: PartContext): PanelRow {
 }
 
 /** The frame of paper round the player's picture, for a look on paper. */
-function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
+function avatarFrame(tokens: CardTokens): PaperFrame {
   const { paper } = tokens;
-  return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
+  return paper.kind === 'none'
+    ? paper
+    : { kind: 'paper', ...paper.player.avatar, ink: paper.secondInk };
 }
 
 /** Where the panel under a banner ending at `bottom` starts: below it, by the look's gap. */
@@ -461,7 +238,7 @@ function panelTop(tokens: CardTokens, bottom: number): number {
 /** The second ink's copy of the panel, for a look on paper; drawn before the panel. */
 function panelShadowOf(context: PartContext, spec: PanelSpec): StyleNode[] {
   const { paper } = context.tokens;
-  return paper === undefined
+  return paper.kind === 'none'
     ? []
     : [panelShadow(context, spec, { ...paper.player.panelShadow, ink: paper.secondInk })];
 }
@@ -516,7 +293,7 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
 function nowPlayingRow(context: PartContext): StyleNode {
   const { motions } = context;
   // The caption and the beatmap's names stand on one baseline, however each is shrunk.
-  const nowPlaying = baselineAt(context, 'body', 32);
+  const nowPlaying = baselineAt(context, 32, 700);
   return placed(
     'now-playing-row',
     { x: 0, y: 0, width: WIDTH, height: 78 },

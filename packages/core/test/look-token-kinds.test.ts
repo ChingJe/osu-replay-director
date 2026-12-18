@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   CaptionTagTokens,
+  CardTokens,
   GradeTokens,
   JudgementTokens,
   LabelTokens,
@@ -13,6 +14,7 @@ import type {
   TopPlayTokens,
 } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { BracketChip } from '../src/style-packs/builtin/cards/card-bracket-tokens.ts';
+import type { SetLook } from '../src/style-packs/builtin/thumbnails/thumbnail-set-looks.ts';
 import type { Backing } from '../src/style-packs/builtin/sets/backing-token-types.ts';
 import type { HealthPaperFrame } from '../src/style-packs/builtin/sets/health-token-types.ts';
 
@@ -45,6 +47,18 @@ describe('a token kind that draws on paper', () => {
     const chips: ModTokens = { kind: 'paperChip', radiusCap: 0 };
     expect([counts.kind, chips.kind]).toEqual(['paperTile', 'paperChip']);
   });
+
+  it('needs what a card look on paper adds', () => {
+    // @ts-expect-error: a card look on paper names its second ink and the paper of each card.
+    const paper: CardTokens['paper'] = { kind: 'paper', secondInk: '#2f5bea' };
+    expect(paper.kind).toBe('paper');
+  });
+
+  it('needs what a thumbnail look on paper adds', () => {
+    // @ts-expect-error: a thumbnail on paper names its second ink and the paper of its plates.
+    const paper: SetLook['paper'] = { kind: 'paper', secondInk: '#2f5bea' };
+    expect(paper.kind).toBe('paper');
+  });
 });
 
 describe('a token kind that draws in brackets', () => {
@@ -65,5 +79,25 @@ describe('a token kind that draws in brackets', () => {
     // @ts-expect-error: a chip of the rating's colour names the dark it mixes it into.
     const mixed: BracketChip = { ...shape, kind: 'mix', fill: '#3f3cb8', ink: '#ffd966' };
     expect([own.kind, mixed.kind]).toEqual(['own', 'mix']);
+  });
+
+  it('needs the brackets of a card look in brackets', () => {
+    // @ts-expect-error: a card look in brackets names those of its pictures and its star chips.
+    const bracket: CardTokens['bracket'] = { kind: 'bracket' };
+    expect(bracket.kind).toBe('bracket');
+  });
+
+  it('needs the brackets of a thumbnail look in brackets', () => {
+    // @ts-expect-error: a thumbnail in brackets names its ticks, its shade and its brackets.
+    const bracket: SetLook['bracket'] = { kind: 'bracket' };
+    expect(bracket.kind).toBe('bracket');
+  });
+});
+
+describe('the star chip of a card look', () => {
+  it('needs the cut of a cut chip', () => {
+    // @ts-expect-error: a cut star chip names its cut.
+    const chip: CardTokens['starChip'] = { kind: 'cut' };
+    expect(chip.kind).toBe('cut');
   });
 });

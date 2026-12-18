@@ -9,6 +9,7 @@ import { inkRect } from '../../paper-draw.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { cutPlate } from '../../cut-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
+import { lookFigures } from '../look-faces.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -48,7 +49,7 @@ const GAP = {
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
   const style = context.tokens.judgements;
-  const figures = context.tokens.figures;
+  const figures = lookFigures(context.tokens);
   const longest = context.tests.use(`max(1, ${COUNT_TEXTS.map(lengthOf).join(', ')})`);
   const cells = 4;
   const gap = GAP[style.kind];

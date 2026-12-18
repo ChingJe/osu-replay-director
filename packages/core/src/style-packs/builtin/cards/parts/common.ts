@@ -10,6 +10,7 @@ import { cutChip } from '../../cut-draw.ts';
 import { textInk } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
+import { lookAscent, lookWeight } from '../look-faces.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
 import type { CardTokens } from '../token-types.ts';
@@ -113,15 +114,6 @@ export interface CardTextSpec {
   readonly extra?: Readonly<Record<string, unknown>>;
 }
 
-/** The weight of a text: a heavy one in the display or numbers font takes the look's own weight. */
-function heavyWeight(context: PartContext, spec: CardTextSpec): number {
-  const { flatWeights } = context.tokens;
-  if (flatWeights !== undefined) return flatWeights[spec.font ?? 'body'];
-  const own =
-    spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
-  return own !== null && spec.weight >= 800 ? own : spec.weight;
-}
-
 /** The space between the lines of a title that wraps, as a share of its size. */
 const TITLE_LINE_HEIGHT = 1.05;
 
@@ -161,7 +153,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
   const { paper } = context.tokens;
   const picture =
-    paper === undefined || spec.onPicture === undefined
+    paper.kind === 'none' || spec.onPicture === undefined
       ? null
       : {
           colour: paper.picture[spec.onPicture.ink],
@@ -182,7 +174,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     valign: spec.valign ?? 'top',
     font: `theme.${spec.font ?? 'body'}`,
     size: spec.size,
-    weight: heavyWeight(context, spec),
+    weight: lookWeight(context.tokens, spec.font ?? 'body', spec.weight),
     colour: picture === null ? spec.colour : picture.colour,
     ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
       ? { italic: true }
@@ -222,58 +214,66 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
  */
 export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
   const captionPlate = context.tokens.captionTag;
-  if (captionPlate.kind === 'text') return [cardText(context, spec)];
-  if (captionPlate.kind === 'bracket') {
-    const size = typeof spec.size === 'number' ? spec.size : 20;
-    return [bracketTag(cardText(context, spec), captionPlate.tag, size)];
+  switch (captionPlate.kind) {
+    case 'text':
+      return [cardText(context, spec)];
+    case 'bracket': {
+      const size = typeof spec.size === 'number' ? spec.size : 20;
+      return [bracketTag(cardText(context, spec), captionPlate.tag, size)];
+    }
+    case 'plate': {
+      // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
+      const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
+      const height = Math.round(size * CAPTION_PLATE_HEIGHT);
+      const { x, y, visible, ...text } = spec;
+      return [
+        cutChip(`${spec.id}-plate`, {
+          height,
+          cut: captionPlate.cut,
+          pad: captionPlate.side,
+          fill: captionPlate.fill,
+          ...(visible === undefined ? {} : { visible }),
+          ...(x === undefined ? {} : { x }),
+          ...(y === undefined ? {} : { y }),
+          children: [
+            cardText(context, {
+              ...text,
+              y: height / 2,
+              valign: 'middle',
+              colour: captionPlate.ink,
+              extra: { ...text.extra, textEdge: 'cap' },
+            }),
+          ],
+        }),
+      ];
+    }
+    case 'paper': {
+      const { side, height, off, secondInk } = captionPlate;
+      const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
+      const text = cardText(context, {
+        ...spec,
+        x: ((spec.x as number | undefined) ?? 0) + side,
+        y: ((spec.y as number | undefined) ?? 0) + height / 2,
+        valign: 'middle',
+        colour: 'theme.text',
+        extra: { ...spec.extra, textEdge: 'cap', plate },
+      });
+      return [textInk(text, secondInk, off, 'translate'), text];
+    }
+    default:
+      return unhandled('caption tag', captionPlate);
   }
-  if (captionPlate.kind === 'plate') {
-    // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
-    const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
-    const height = Math.round(size * CAPTION_PLATE_HEIGHT);
-    const { x, y, visible, ...text } = spec;
-    return [
-      cutChip(`${spec.id}-plate`, {
-        height,
-        cut: captionPlate.cut,
-        pad: captionPlate.side,
-        fill: captionPlate.fill,
-        ...(visible === undefined ? {} : { visible }),
-        ...(x === undefined ? {} : { x }),
-        ...(y === undefined ? {} : { y }),
-        children: [
-          cardText(context, {
-            ...text,
-            y: height / 2,
-            valign: 'middle',
-            colour: captionPlate.ink,
-            extra: { ...text.extra, textEdge: 'cap' },
-          }),
-        ],
-      }),
-    ];
-  }
-  const { side, height, off, secondInk } = captionPlate;
-  const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
-  const text = cardText(context, {
-    ...spec,
-    x: ((spec.x as number | undefined) ?? 0) + side,
-    y: ((spec.y as number | undefined) ?? 0) + height / 2,
-    valign: 'middle',
-    colour: 'theme.text',
-    extra: { ...spec.extra, textEdge: 'cap', plate },
-  });
-  return [textInk(text, secondInk, off, 'translate'), text];
 }
 
 /**
- * Where the baseline of a text of `size` px stands, measured from the top of the line it is
- * set in: the `y` of a text with `valign: 'baseline'` that sits where the same text set from
- * its top would. Texts of a row that shrink by different amounts share a baseline when each is
- * placed this way, where set from the top the smaller one would hang higher than its neighbour.
+ * Where the baseline of a body text of `size` px written at `weight` stands, measured from the
+ * top of the line it is set in: the `y` of a text with `valign: 'baseline'` that sits where the
+ * same text set from its top would. Texts of a row that shrink by different amounts share a
+ * baseline when each is placed this way, where set from the top the smaller one would hang higher
+ * than its neighbour.
  */
-export function baselineAt(context: PartContext, font: 'display' | 'body', size: number): number {
-  return Math.round(size * context.tokens.ascents[font]);
+export function baselineAt(context: PartContext, size: number, weight: number): number {
+  return Math.round(size * lookAscent(context.tokens, weight));
 }
 
 /** A node that is nothing but a width and a height: a box a hugging group keeps open. */

@@ -10,7 +10,7 @@
  */
 
 import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
-import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
+import type { AssetType, FontId, FontRole, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { colourControls } from './colour-pair.ts';
 import { whenDone } from './when-done.ts';
 import { el } from '../dom.ts';
@@ -188,7 +188,7 @@ const NO_ROLE_COLOURS: RoleColours = {
   surface: '#14171f',
 };
 
-export const FONT_LABELS: Readonly<Record<string, string>> = {
+export const FONT_LABELS: Readonly<Record<FontId | FontRole, string>> = {
   display: 'Theme display',
   body: 'Theme body',
   numbers: 'Theme numbers',
@@ -199,6 +199,11 @@ export const FONT_LABELS: Readonly<Record<string, string>> = {
   newsreader: 'Newsreader',
   'jetbrains-mono': 'JetBrains Mono',
 };
+
+/** The theme's fonts by role, then the fonts the program has, by name. */
+function fontOptions(): { value: string; label: string }[] {
+  return [...FONT_ROLES, ...FONT_IDS].map((font) => ({ value: font, label: FONT_LABELS[font] }));
+}
 
 /** How the form chooses files of the library (`asset` options). */
 export interface FileChooser {
@@ -400,10 +405,7 @@ function control(
         label: spec.label,
         name,
         small: true,
-        options: [...FONT_ROLES, ...FONT_IDS].map((font) => ({
-          value: font,
-          label: FONT_LABELS[font] ?? font,
-        })),
+        options: fontOptions(),
         value: blank ? null : (value as string),
         onChange,
       }).element;
@@ -412,10 +414,12 @@ function control(
         label: spec.label,
         name,
         small: true,
-        options: [...FONT_ROLES, ...FONT_IDS, ...spec.packFonts].map((font) => ({
-          value: font,
-          label: FONT_LABELS[font] ?? font,
-        })),
+        // A pack's own font is shown by its id; the pack validator rejects a font id that is also
+        // one of the program's.
+        options: [
+          ...fontOptions(),
+          ...spec.packFonts.map((font) => ({ value: font, label: font })),
+        ],
         value: blank ? null : (value as string),
         onChange,
       }).element;

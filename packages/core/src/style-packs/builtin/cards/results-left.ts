@@ -239,7 +239,7 @@ export function bestScores(context: PartContext): StyleNode {
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // On paper the list stands on a plate of paper with the second ink beside it.
-      ...(paper === undefined
+      ...(paper.kind === 'none'
         ? []
         : [
             inkRect('best-ink', paper.results.list, paper.secondInk, paper.results.list.off),

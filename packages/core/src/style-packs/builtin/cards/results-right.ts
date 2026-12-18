@@ -6,6 +6,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { ACCENT, fitSize, lengthOf, inkOn, num } from './expr.ts';
+import { lookFigures } from './look-faces.ts';
 import {
   cardText,
   gradeFrame,
@@ -87,7 +88,7 @@ export function rightColumn(context: PartContext): StyleNode {
   });
   // The two halves of the combo line share the column's width.
   const comboSize = fitSize(40, 360, {
-    widths: context.tokens.figures,
+    widths: lookFigures(context.tokens),
     lengths: [lengthOf('play.maxCombo.text'), lengthOf('beatmap.maxCombo.text')],
     // "/ " at the widest digit; the room is the column less the 10 px gap between the texts.
     line: { chars: 2 },
@@ -95,7 +96,7 @@ export function rightColumn(context: PartContext): StyleNode {
   // The FC pp stands after the pp label in the same line and must end at the card's margin: what
   // the label leaves of the column, the label's width estimated like a figure's plus its plate.
   const ppLength = lengthOf('play.pp.text');
-  const { digit, comma } = context.tokens.figures;
+  const { digit, comma } = lookFigures(context.tokens);
   const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
   const trail = context.tokens.results.ppTrail;
   const fcRoom = `${num(CARD_MARGIN - RIGHT_X - trail.gap)} - ${ppLabelWidth}`;
@@ -130,7 +131,7 @@ export function rightColumn(context: PartContext): StyleNode {
           ink: context.tokens.inks.scoreTag.ink,
           caption: true,
           scoreTag: true,
-          ...(paper === undefined
+          ...(paper.kind === 'none'
             ? {}
             : { printedInk: { fill: paper.secondInk, off: paper.results.scoreTag.off } }),
         }),
@@ -140,7 +141,7 @@ export function rightColumn(context: PartContext): StyleNode {
           y: 40,
           // The column ends at the card's edge; a score of ten digits would run over it.
           size: fitSize(64, 400, {
-            widths: context.tokens.figures,
+            widths: lookFigures(context.tokens),
             lengths: [lengthOf('play.score.text')],
           }),
           weight: 900,
@@ -209,7 +210,7 @@ export function rightColumn(context: PartContext): StyleNode {
               ACCENT,
               'play.failedAt == null and play.pp != null',
               'play.pp.text',
-              paper === undefined
+              paper.kind === 'none'
                 ? undefined
                 : { fill: paper.secondInk, off: paper.results.ppLabel.off },
             ),

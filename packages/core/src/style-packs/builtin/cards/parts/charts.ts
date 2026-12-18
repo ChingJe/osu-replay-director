@@ -15,7 +15,7 @@ import type { PartContext } from './common.ts';
 /** A series, with the second ink's copy before it in a look on paper. */
 function inkedSeries(context: PartContext, spec: SeriesSpec): StyleNode[] {
   const { paper } = context.tokens;
-  return paper === undefined
+  return paper.kind === 'none'
     ? [areaSeries(context, spec)]
     : [
         areaSeries(context, {

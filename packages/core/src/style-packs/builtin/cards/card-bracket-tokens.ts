@@ -73,6 +73,7 @@ export type BracketCounts = BracketLine & { readonly colour: string; readonly x:
 
 /** What the look adds to draw the pictures and the star ratings in brackets. */
 export interface CardBracket {
+  readonly kind: 'bracket';
   readonly picture: BracketFrame;
   readonly thumb: BracketFrame;
   readonly chips: { readonly results: BracketChip; readonly beatmap: BracketChip };

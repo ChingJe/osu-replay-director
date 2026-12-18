@@ -4,7 +4,8 @@
  * accent colour every card shares.
  */
 
-import type { CardTokens, FigureWidths } from './token-types.ts';
+import type { FigureWidths } from '../../../theme/font-measures.ts';
+import type { CardTokens } from './token-types.ts';
 
 /** A number as an expression reads it: no exponent, a negative one in brackets, rounded to 0.01. */
 export function num(value: number): string {
@@ -16,7 +17,7 @@ export function num(value: number): string {
 
 /** What {@link fitSize} fits. */
 export interface FitSpec {
-  /** The widths of the look's number font (`CardTokens.figures`). */
+  /** The widths of the look's number font (`lookFigures`). */
   readonly widths: FigureWidths;
   /**
    * Expressions of the lengths (in characters) of the texts to fit: the widest one decides, or
