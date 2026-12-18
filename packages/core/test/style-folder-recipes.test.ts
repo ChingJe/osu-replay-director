@@ -122,7 +122,8 @@ describe('the recipes of the guide', () => {
   it('keep the frame round the plate and the mark at its bottom edge as the name grows', () => {
     const of = recipe('A frame and a mark');
     const sizes: number[] = [];
-    for (const name of ['Ann', 'AVeryLongNameOk']) {
+    // The last name is wider than the name's maxWidth.
+    for (const name of ['Ann', 'AVeryLongNameOk', 'W'.repeat(60)]) {
       const nodes = drawn(of, { 'player.name': name });
       const frame = node(nodes, 'frame', 'group');
       const plate = node(nodes, 'frame-plate', 'group');
@@ -131,11 +132,20 @@ describe('the recipes of the guide', () => {
       const text = node(nodes, 'frame-name', 'text');
       expect(plate.width).toBeCloseTo(text.textWidth + 20);
       expect([edge.width, edge.height]).toEqual([plate.width + 6, plate.height + 6]);
+      const notch = node(nodes, 'frame-notch', 'polygon');
       expect(mark.y).toBe(frame.height);
-      expect(frame.x + frame.width).toBeLessThanOrEqual(of.box.width);
+      expect(frame.x).toBeGreaterThanOrEqual(0);
+      expect(frame.x + frame.width, name).toBeLessThanOrEqual(of.box.width);
+      const notchX = frame.x + mark.x + notch.x;
+      const notchY = frame.y + mark.y + notch.y;
+      for (let at = 0; at < notch.points.length; at += 2) {
+        expect(notchX + notch.points[at]!, name).toBeLessThanOrEqual(of.box.width);
+        expect(notchY + notch.points[at + 1]!, name).toBeLessThanOrEqual(of.box.height);
+      }
       sizes.push(frame.width);
     }
     expect(sizes[1]).toBeGreaterThan(sizes[0]!);
+    expect(sizes[2]).toBeGreaterThan(sizes[1]!);
   });
 
   it('tell a look folder, and only a look folder, where its mods element goes', () => {
