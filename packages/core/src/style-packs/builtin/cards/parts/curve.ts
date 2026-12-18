@@ -104,9 +104,10 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
         height: `${bottom} - ${top}`,
         fill: ink === undefined ? spec.colour : ink.fill,
       };
-      // A pointed column is a rectangle under a triangle that is the same on every column: the
-      // triangles are one picture and the rectangles another, where a polygon of the whole column
-      // would be a picture of its own for every height.
+      // A pointed column is a rectangle under a triangle. Every column as high as the tip has the
+      // same triangle, so those triangles are one picture and the rectangles another, where a
+      // polygon of the whole column would be a picture of its own for every height; a column
+      // shorter than the tip is all triangle, as high as it is.
       const pointed = point !== undefined && ink === undefined;
       const parts: StyleNode[] = pointed
         ? [
