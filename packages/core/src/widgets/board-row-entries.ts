@@ -14,7 +14,7 @@
 import type { OsuScore } from '../api-osu.ts';
 import { changedRateAcronyms } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
-import { rowEntries } from '../scores/row-entries.ts';
+import { NO_VALUE, rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
 import { gradeOfAccuracy } from '../scores/score-rows.ts';
 import { rowIdOfAdded, rowIdOfScore, modsOfText } from './board-rows.ts';
@@ -27,7 +27,8 @@ import type { LeaderboardOrder, LeaderboardRow, LeaderboardSource } from './widg
  * A website score's value in the leaderboard's order; null for a score the board leaves out.
  * By score a play is compared with scores of its own client: a stable play with stable's
  * (legacy) total, which a score set only in lazer lacks (stable's own leaderboard shows no such
- * score), and a lazer play with the standardised total.
+ * score), and a lazer play with the standardised total. A score the website gives no pp for has
+ * 0 pp here, which only fills its figure: it is ranked below every score with pp (`rankingValue`).
  */
 export function scoreValue(
   score: OsuScore,
@@ -36,6 +37,14 @@ export function scoreValue(
 ): number | null {
   if (order === 'pp') return score.pp ?? 0;
   return stablePlay ? score.legacyTotalScore : score.totalScore;
+}
+
+/**
+ * What a row is ranked by in `order`: its value there, or {@link NO_VALUE} for a row that has no
+ * pp in a board by pp (it stands below every row that has pp, whichever source it is from).
+ */
+export function rankingValue(row: LeaderboardRow, order: LeaderboardOrder): number {
+  return order === 'pp' && row.pp === null ? NO_VALUE : row.score;
 }
 
 /**
@@ -227,7 +236,7 @@ export function boardRowEntries(source: LeaderboardSource, stablePlay: boolean):
     starts,
     edits,
     (start, edit: RowEdit) => typedRow(start, edit, order),
-    (row) => row.score,
+    (row) => rankingValue(row, order),
   );
   return entries.map((entry) => {
     const replaySource = found.get(entry.id);

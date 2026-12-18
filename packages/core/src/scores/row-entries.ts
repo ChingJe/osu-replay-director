@@ -13,6 +13,12 @@
 import type { RowId } from './score-rows.ts';
 import { partitionPoint } from '../math.ts';
 
+/**
+ * The value of a row that has none to be ranked by (a score the website gives no pp for, in a
+ * list ranked by pp). Such a row stands below every row that has a value, and no play passes it.
+ */
+export const NO_VALUE = Number.NEGATIVE_INFINITY;
+
 /** A row before anything typed for it: what it is, and the values it starts with. */
 export interface RowStart<R, O extends string> {
   readonly id: RowId;
@@ -79,14 +85,18 @@ export function rowEntries<R, E extends { shown?: boolean; grade?: unknown }, O 
       gradeFollowsAccuracy: start.gradeFollowsAccuracy && edit?.grade === undefined,
     };
   });
-  // A stable sort: equal values stay in the order they were given in.
-  return entries.sort((a, b) => value(b.row) - value(a.row));
+  // A stable sort: equal values stay in the order they were given in. (Not a difference: two
+  // rows with no value would give NaN.)
+  const order = (a: number, b: number): number => (a === b ? 0 : a < b ? 1 : -1);
+  return entries.sort((a, b) => order(value(a.row), value(b.row)));
 }
 
 /**
  * Where a play of `value` goes among `rows` (best first, as {@link rowEntries} orders them): how
  * many rows rank above it. A row of a source that shows the same value does (a tie does not
- * overtake); a row the user added that shows the same value does not.
+ * overtake); a row the user added that shows the same value does not. The rows with no value
+ * ({@link NO_VALUE}) are last: the play is above them only where it beats a row that has one, and
+ * otherwise is below them all.
  */
 export function placeAmongRows<R>(
   rows: readonly R[],
@@ -94,11 +104,13 @@ export function placeAmongRows<R>(
   valueOfRow: (row: R) => number,
   isAdded: (row: R) => boolean,
 ): number {
-  return partitionPoint(rows.length, (index) => {
+  const above = partitionPoint(rows.length, (index) => {
     const row = rows[index]!;
     const other = valueOfRow(row);
     return other > value || (other === value && !isAdded(row));
   });
+  const valued = partitionPoint(rows.length, (index) => valueOfRow(rows[index]!) !== NO_VALUE);
+  return above < valued ? above : rows.length;
 }
 
 /**
