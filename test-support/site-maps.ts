@@ -190,15 +190,29 @@ export function readSiteMaps(folder: string = siteMapsFolder()): SiteMaps {
     if (twin !== index) fail(folder, `sets[${index}] has the archive or title of sets[${twin}]`);
   }
   const shots = record(folder, manifest.shots, 'shots');
-  const play = choiceOf(folder, shots.play, sets, 'shots.play');
-  if (play.set.lengthSeconds < MIN_PLAY_SECONDS) {
-    fail(folder, `the play set must last at least ${MIN_PLAY_SECONDS} s`);
-  }
-  return { sets, play, detail: choiceOf(folder, shots.detail, sets, 'shots.detail') };
+  return {
+    sets,
+    play: choiceOf(folder, shots.play, sets, 'shots.play'),
+    detail: choiceOf(folder, shots.detail, sets, 'shots.detail'),
+  };
 }
 
-/** Shortest play map: the pictures mark In at 6 s and Out at 24 s, and need room after Out. */
+/**
+ * Shortest played difficulty, by its last hit object (`checkSiteMapArchives`): the pictures mark
+ * In at 6 s and Out at 24 s, and need room after Out.
+ */
 const MIN_PLAY_SECONDS = 30;
+
+/** The start time of the last hit object of a `.osu` file, in seconds; 0 when it has none. */
+function lastHitObjectSeconds(osu: string): number {
+  const section = /^\[HitObjects\][^\n]*\n([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(osu)?.[1] ?? '';
+  let last = 0;
+  for (const line of section.split(/\r?\n/)) {
+    const time = Number(line.split(',')[2]);
+    if (Number.isFinite(time) && time > last) last = time;
+  }
+  return last / 1000;
+}
 
 /**
  * Checks, in the archives, every difficulty a picture selects or makes an Auto replay of: its
@@ -215,8 +229,14 @@ export async function checkSiteMapArchives(maps: SiteMaps): Promise<void> {
     let osu: string;
     try {
       osu = (await readArchiveFile(set.archive, difficulty.file)).toString('utf8');
-    } catch {
-      fail(folder, `${difficulty.file} is not in ${path.basename(set.archive)}`);
+    } catch (error) {
+      if (error instanceof ArchiveFileMissing) {
+        fail(folder, `${difficulty.file} is not in ${path.basename(set.archive)}`);
+      }
+      fail(
+        folder,
+        `${difficulty.file} cannot be read from ${path.basename(set.archive)} (${(error as Error).message})`,
+      );
     }
     const version = /^Version:(.*)$/m.exec(osu)?.[1]?.trim();
     if (version !== difficulty.name) {
@@ -224,6 +244,15 @@ export async function checkSiteMapArchives(maps: SiteMaps): Promise<void> {
         folder,
         `${difficulty.file} in ${path.basename(set.archive)} has the version "${version}", not "${difficulty.name}"`,
       );
+    }
+    if (set === maps.play.set && difficulty === maps.play.difficulty) {
+      const seconds = lastHitObjectSeconds(osu);
+      if (seconds < MIN_PLAY_SECONDS) {
+        fail(
+          folder,
+          `the played difficulty ends its last hit object at ${seconds.toFixed(1)} s; it must last at least ${MIN_PLAY_SECONDS} s`,
+        );
+      }
     }
   };
   for (const { set, difficulty } of [maps.play, maps.detail]) await check(set, difficulty);
@@ -242,6 +271,9 @@ const MAX_READ_BYTES = 64 * 1024 * 1024;
 /** The most entries an archive may list before it is refused as not a beatmap set. */
 const MAX_ENTRIES = 10_000;
 
+/** The archive holds no file of the name asked for (as opposed to an archive that cannot be read). */
+export class ArchiveFileMissing extends Error {}
+
 /** The bytes of the file `name` inside the zip archive `archive`. */
 export async function readArchiveFile(archive: string, name: string): Promise<Buffer> {
   const refused: Refuse = (problem) => new OrdError('INVALID_ARCHIVE', problem);
@@ -250,7 +282,8 @@ export async function readArchiveFile(archive: string, name: string): Promise<Bu
     const entry = (await listEntries(zip, MAX_ENTRIES, refused)).find(
       (candidate) => String(candidate.fileName) === name,
     );
-    if (entry === undefined) throw new Error(`${name} is not in ${path.basename(archive)}`);
+    if (entry === undefined)
+      throw new ArchiveFileMissing(`${name} is not in ${path.basename(archive)}`);
     return await readEntryBytes(zip, entry, MAX_READ_BYTES, refused);
   } finally {
     zip.close();

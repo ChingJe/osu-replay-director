@@ -82,13 +82,18 @@ async function writeManifest(text: string): Promise<void> {
 beforeAll(async () => {
   folder = await mkdtemp(path.join(os.tmpdir(), 'ord-site-maps-'));
   await mkdir(path.join(folder, 'sets'));
-  const osu = (version: string) => `[Metadata]\nVersion:${version}\n`;
+  const osu = (version: string, lastMs = 60_000) =>
+    `[Metadata]\nVersion:${version}\n\n[HitObjects]\n100,100,1000,1,0,0:0:0:0:\n200,100,${lastMs},1,0,0:0:0:0:\n`;
   await writeFile(
     path.join(folder, 'sets', 'a.osz'),
     makeZip([
       { name: 'Hard.osu', data: osu('Hard') },
       { name: 'Easy.osu', data: osu('Easy') },
     ]),
+  );
+  await writeFile(
+    path.join(folder, 'sets', 'short.osz'),
+    makeZip([{ name: 'Hard.osu', data: osu('Hard', 20_000) }]),
   );
   await writeFile(
     path.join(folder, 'sets', 'b.osz'),
@@ -190,11 +195,6 @@ describe('the site maps manifest reader', () => {
       (m: Draft) => (m.sets[0]!.file = path.join(os.tmpdir(), 'a.osz')),
       /leaves the folder/,
     ],
-    [
-      'a play map shorter than 30 seconds',
-      (m: Draft) => (m.sets[0]!.lengthSeconds = 29),
-      /play set must last at least 30 s/,
-    ],
     ['a missing length', (m: Draft) => (m.sets[1]!.lengthSeconds = 0), /lengthSeconds/],
     ['no sets', (m: Draft) => (m.sets = []), /sets is empty/],
     ['another version', (m: Draft) => (m.version = 2), /version/],
@@ -265,6 +265,33 @@ describe('checking the archives of the picked difficulties', () => {
     );
   });
 
+  it('refuses a played difficulty that ends before 30 seconds, whatever its set holds', async () => {
+    await writeManifest(
+      manifestWith((m) => {
+        m.sets[0]!.file = 'sets/short.osz';
+        m.shots.play.file = 'sets/short.osz';
+        m.sets[0]!.lengthSeconds = 300;
+        m.sets[0]!.autoReplays = [];
+      }),
+    );
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
+      /last hit object at 20\.0 s; it must last at least 30 s/,
+    );
+  });
+
+  it('keeps the cause of an archive that cannot be read', async () => {
+    await writeFile(path.join(folder, 'sets', 'broken.osz'), 'not a zip');
+    await writeManifest(
+      manifestWith((m) => {
+        m.sets[1]!.file = 'sets/broken.osz';
+        m.shots.detail.file = 'sets/broken.osz';
+      }),
+    );
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
+      /cannot be read from broken\.osz \(.+\)/,
+    );
+  });
+
   it('refuses an Auto replay of a difficulty that differs too', async () => {
     await writeManifest(
       manifestWith((m) => {
@@ -279,7 +306,7 @@ describe('checking the archives of the picked difficulties', () => {
 describe('reading a file out of a set archive', () => {
   it('answers the bytes of the named file', async () => {
     const bytes = await readArchiveFile(path.join(folder, 'sets', 'a.osz'), 'Hard.osu');
-    expect(bytes.toString('utf8')).toBe('[Metadata]\nVersion:Hard\n');
+    expect(bytes.toString('utf8')).toContain('Version:Hard');
   });
 
   it('rejects a file that is not in the archive', async () => {
