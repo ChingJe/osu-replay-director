@@ -73,6 +73,18 @@ async function nativeKey(
   await spacedBy(KEY_GAP_MS);
 }
 
+/** Sets how far a pinch may scale the main window's page (Electron's own limits are 1 and 1). */
+async function setPinchLimits(app: LaunchedApp, min: number, max: number): Promise<void> {
+  await app.app.evaluate(
+    async ({ BrowserWindow }, { low, high }) => {
+      const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed());
+      const main = windows.find((window) => window.isVisible()) ?? windows[0]!;
+      await main.webContents.setVisualZoomLevelLimits(low, high);
+    },
+    { low: min, high: max },
+  );
+}
+
 describe('the window’s keys in a normal run', () => {
   it('leave reloading, closing, zooming, the menu bar and the developer tools alone', async () => {
     launched = await launchApp();
@@ -140,14 +152,17 @@ describe('a pinch gesture in a normal run', () => {
     const scale = (): Promise<number> => page.evaluate(() => window.visualViewport?.scale ?? 1);
     expect(await scale()).toBe(1);
     const session = await page.context().newCDPSession(page);
-    await session.send('Input.synthesizePinchGesture', {
-      x: 400,
-      y: 300,
-      scaleFactor: 2.5,
-    });
+    const pinch = (): Promise<unknown> =>
+      session.send('Input.synthesizePinchGesture', { x: 400, y: 300, scaleFactor: 2.5 });
+    await pinch();
     await quietFor(KEY_GAP_MS);
     expect(await scale()).toBe(1);
     expect((await windowState(launched)).zoom).toBe(1);
+    // The same gesture does scale the page once zooming is allowed, so the check above cannot
+    // pass merely because the gesture never reaches the page.
+    await setPinchLimits(launched, 1, 3);
+    await pinch();
+    await expect.poll(scale, { timeout: 10_000 }).toBeGreaterThan(1);
   });
 });
 
