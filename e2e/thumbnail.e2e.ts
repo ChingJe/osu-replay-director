@@ -645,6 +645,45 @@ describe('the thumbnail workspace', () => {
     await page.locator(typed).blur();
     await savedProjectWhen(page, (saved) => !JSON.stringify(saved.project).includes('Typed Again'));
   });
+  it('keeps the focus on the list that Tab went to from a value just typed', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const typed = '[data-thumb-manual="player"]';
+    await page.fill(typed, 'Typed With Keys');
+    // The panel is drawn again for the value stored as the field is left, before Enter.
+    await page.keyboard.press('Tab');
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Typed With Keys'),
+    );
+    await nextFrames(page, 6);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.thumb-insp .menu--listbox.is-open');
+    await page.keyboard.press('Escape');
+    await page.fill(typed, '');
+    await page.locator(typed).blur();
+    await savedProjectWhen(
+      page,
+      (saved) => !JSON.stringify(saved.project).includes('Typed With Keys'),
+    );
+  });
+  it('keeps the focus on the box that Shift+Tab went to from its field just typed in', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const box = '[data-thumb-from-source="status"]';
+    const typed = '[data-thumb-manual="status"]';
+    await page.uncheck(box);
+    await page.fill(typed, 'Typed Status');
+    await page.keyboard.press('Shift+Tab');
+    await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes('Typed Status'));
+    await nextFrames(page, 6);
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-thumb-from-source')),
+    ).toBe('status');
+    await page.keyboard.press('Space');
+    await savedProjectWhen(
+      page,
+      (saved) => !JSON.stringify(saved.project).includes('Typed Status'),
+    );
+    expect(await page.isChecked(box)).toBe(true);
+  });
   it('frames the avatar’s own picture on the canvas: the wheel zooms it and Shift+drag moves it', async () => {
     const folder = path.join(launched.tempDir, 'pictures');
     await mkdir(folder, { recursive: true });

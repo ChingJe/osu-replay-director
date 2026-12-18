@@ -34,6 +34,7 @@ import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { holdWhilePressed } from '../ui/press-hold.ts';
+import { keepingFocus } from '../ui/keep-focus.ts';
 import type { PressHold } from '../ui/press-hold.ts';
 import type { ToastKind } from '../messages.ts';
 import { ThumbnailCanvas } from './canvas-view.ts';
@@ -532,55 +533,52 @@ export class ThumbnailWorkspace {
     }
     this.panelStale = false;
     this.drawTabs();
+    keepingFocus(this.body, () => this.body.replaceChildren(...this.panelContent()));
+  }
+
+  /** The panel's content for the tab and the layer shown (not the YouTube tab's). */
+  private panelContent(): HTMLElement[] {
     const { state } = this.config;
     if (this.tab === 'data') {
-      this.body.replaceChildren(
-        ...dataContent({
-          sourceLabel: () => this.sources.data?.label ?? null,
-          // As drawn: the status follows the values typed in.
-          values: () => (this.sources.data === null ? null : this.scene().data.values),
-          fields: () => state.project.thumbnail.fields,
-          setField: (token, source) => {
-            const fields = { ...state.committed.thumbnail.fields };
-            if (source === undefined) delete fields[token];
-            else fields[token] = source;
-            this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
-          },
-          player: () => state.project.thumbnail.player,
-          setPlayer: (player, label) => {
-            const next = { ...state.committed.thumbnail };
-            if (player === undefined) delete next.player;
-            else next.player = player;
-            this.commit(next, label);
-          },
-          sourceValues: () => this.sources.data?.facts.values ?? null,
-          files: libraryFileChooser(this.config.toast),
-          toast: (message) => this.config.toast(message, 'error'),
-          boardRows: () => this.config.styleRows.board(thumbnailBoardInput(this.styleHost())),
-        }),
-      );
-      return;
+      return dataContent({
+        sourceLabel: () => this.sources.data?.label ?? null,
+        // As drawn: the status follows the values typed in.
+        values: () => (this.sources.data === null ? null : this.scene().data.values),
+        fields: () => state.project.thumbnail.fields,
+        setField: (token, source) => {
+          const fields = { ...state.committed.thumbnail.fields };
+          if (source === undefined) delete fields[token];
+          else fields[token] = source;
+          this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
+        },
+        player: () => state.project.thumbnail.player,
+        setPlayer: (player, label) => {
+          const next = { ...state.committed.thumbnail };
+          if (player === undefined) delete next.player;
+          else next.player = player;
+          this.commit(next, label);
+        },
+        sourceValues: () => this.sources.data?.facts.values ?? null,
+        files: libraryFileChooser(this.config.toast),
+        toast: (message) => this.config.toast(message, 'error'),
+        boardRows: () => this.config.styleRows.board(thumbnailBoardInput(this.styleHost())),
+      });
     }
     if (this.selected === STYLE_LAYER) {
-      this.body.replaceChildren(
-        ...styleContent(this.styleInput(), this.config.styleRows, this.styleName()),
-      );
-      return;
+      return styleContent(this.styleInput(), this.config.styleRows, this.styleName());
     }
-    this.body.replaceChildren(
-      ...propertiesContent({
-        element: () => findElement(state.project.thumbnail, this.selected),
-        current: (id) => findElement(state.committed.thumbnail, id),
-        data: () => this.scene().data,
-        undrawn: (id) => this.scene().undrawn.get(id) ?? null,
-        accent: () => state.project.thumbnail.theme.accent,
-        preview: (id, change) => this.preview(id, change),
-        finish: (label) => state.finish(label),
-        commit: (id, change, label) => this.change(id, change, label),
-        act: (action) => this.act(action),
-        pickPicture: () => this.pickPicture(),
-      }),
-    );
+    return propertiesContent({
+      element: () => findElement(state.project.thumbnail, this.selected),
+      current: (id) => findElement(state.committed.thumbnail, id),
+      data: () => this.scene().data,
+      undrawn: (id) => this.scene().undrawn.get(id) ?? null,
+      accent: () => state.project.thumbnail.theme.accent,
+      preview: (id, change) => this.preview(id, change),
+      finish: (label) => state.finish(label),
+      commit: (id, change, label) => this.change(id, change, label),
+      act: (action) => this.act(action),
+      pickPicture: () => this.pickPicture(),
+    });
   }
 
   /** The data shown, under the canvas: its source and a few of its values. */

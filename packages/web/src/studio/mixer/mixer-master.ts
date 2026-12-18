@@ -10,6 +10,9 @@ import { el } from '../../dom.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { numberField } from '../../ui/options-form.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
+import { holdWhilePressed } from '../../ui/press-hold.ts';
+import type { PressHold } from '../../ui/press-hold.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { LoudnessReading } from '../preview/loudness-status.ts';
 import { Fader } from './fader.ts';
@@ -63,6 +66,8 @@ export class MasterStrip {
   private result: { text: HTMLElement; analyze: HTMLButtonElement } | null = null;
   /** The master the loudness section was drawn for. */
   private drawn = '';
+  /** Holds the drawing of the Loudness section back while a control of it is pressed. */
+  private readonly press: PressHold;
 
   constructor(state: StudioState, source: LoudnessSource) {
     this.state = state;
@@ -91,6 +96,7 @@ export class MasterStrip {
       this.box.element,
     ]);
     this.loudness = el('div', { class: 'mx-loudness', attrs: { 'data-mixer': 'loudness' } });
+    this.press = holdWhilePressed(this.loudness, () => this.update());
     this.element = el('div', { class: 'mx-master', attrs: { 'data-mixer-master': '' } }, [
       el('div', { class: 'mx-strip mx-strip--master' }, [
         el('div', { class: 'mx-strip__head' }, [
@@ -129,9 +135,9 @@ export class MasterStrip {
     this.element.toggleAttribute('data-normalized', master.normalize);
     this.fader.update();
     const key = JSON.stringify([master.normalize, master.targetLufs]);
-    if (key !== this.drawn) {
+    if (key !== this.drawn && !this.press.held()) {
       this.drawn = key;
-      this.drawLoudness(master);
+      keepingFocus(this.loudness, () => this.drawLoudness(master));
     }
     this.showResult();
   }

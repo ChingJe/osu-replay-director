@@ -371,6 +371,32 @@ const HEAVY_MODS = variant(
 );
 
 /**
+ * The heavy set with the most misses a play is given here, at the last place a leaderboard of the
+ * website has (the hundredth): a long caption for a thumbnail (the place, the mods and the misses),
+ * the longest of the extreme data, beside the big grade, an A as the best a play with misses gets.
+ * The beatmap has an object for each 300 and each miss.
+ */
+const LONG_CAPTION = variant(
+  'long-caption',
+  'the heavy set of mods with 999 misses at the hundredth place of the leaderboard, graded A',
+  scene({
+    play: {
+      grade: 'A',
+      accuracy: 9_999 / 10_998,
+      mods: HEAVY_MODS_LIST,
+      counts: { count300: 9_999, count100: 0, count50: 0, countMiss: 999 },
+    },
+    beatmap: {
+      maxCombo: 10_998,
+      online: { ...BASE.beatmap.online!, maxCombo: 10_998 },
+    },
+    online: { leaderboardRank: 100 },
+  }),
+  {},
+  { surfaces: ['thumbnail'] },
+);
+
+/**
  * Every mod of the osu!standard ruleset, which is more than a play can have (lazer allows far
  * fewer together; 30 here) and under the most the style packs' list of a play's mods holds (32): the widest row
  * the mods element is asked to draw, with the speed written after it.
@@ -648,6 +674,7 @@ export const EXTREME_VARIANTS: readonly ExtremeVariant[] = [
   CJK,
   BIG_NUMBERS,
   HEAVY_MODS,
+  LONG_CAPTION,
   { ...EVERY_MOD_VARIANT, elements: ['mods'] },
   { ...EVERY_MOD_ICONS, elements: ['mods'] },
   OFFLINE_SIX_MODS,

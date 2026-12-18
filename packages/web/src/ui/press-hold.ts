@@ -2,6 +2,11 @@
 export interface PressHold {
   /** Whether the panel is to be left as it is: a press that began inside it is going on or was only just let go. */
   held(): boolean;
+  /**
+   * Whether the press being held began on an element that matches `selector` (or inside one). A
+   * second pointer put down while one is held does not change where the press began.
+   */
+  heldOn(selector: string): boolean;
 }
 
 /**
@@ -11,19 +16,24 @@ export interface PressHold {
  * sends no click, so the first press on a button right after typing does nothing.
  *
  * The hold ends when the pointer is let go, the press is cancelled or the window loses focus, but
- * only one task later: the click of the press (a touch tap's may come after the release) is
- * delivered first. `released` is called then, for the panel to draw what it held back.
+ * only one task later, after the click a mouse sends with its release. `released` is called then,
+ * for the panel to draw what it held back. On touch the order is not fixed: the tap's mouse press,
+ * release and click come in one task of their own, which may run before or after the hold ends. A
+ * redraw made on the next frame cannot fall inside the tap; one made at once when the field is
+ * left can, once the hold has ended.
  */
 export function holdWhilePressed(root: HTMLElement, released: () => void): PressHold {
   let down = false;
   let held = false;
+  let began: EventTarget | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   root.addEventListener(
     'pointerdown',
-    () => {
+    (event) => {
       if (down) return;
       down = true;
       held = true;
+      began = event.target;
       clearTimeout(timer);
       const watch = new AbortController();
       const end = (): void => {
@@ -48,5 +58,8 @@ export function holdWhilePressed(root: HTMLElement, released: () => void): Press
     },
     true,
   );
-  return { held: () => held };
+  return {
+    held: () => held,
+    heldOn: (selector) => held && (began as Element | null)?.closest?.(selector) != null,
+  };
 }

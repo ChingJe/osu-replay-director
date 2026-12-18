@@ -21,6 +21,7 @@ import { STYLE_PACK_FORMAT_VERSION } from '../style-packs/types.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
 import { sceneText } from '../scenes/scene-data.ts';
+import { thumbnailData } from '../thumbnail/thumbnail-data.ts';
 import type { SceneField } from '../scenes/scene-data.ts';
 import { SCENE_GENERAL_VALUES } from '../style-packs/scene-names.ts';
 import type { Value } from '../style-packs/run/values.ts';
@@ -33,7 +34,8 @@ import { statesOf } from './card-states.ts';
 import { placingLines, RECIPES, recipeLines } from './guide-recipes.ts';
 import type { Recipe } from './guide-recipes.ts';
 import { PACK_STATES } from './hud-states.ts';
-import { CARD_PICKED, hudPreviewValues, noDataNames } from './preview-cases.ts';
+import { CARD_PICKED, THUMBNAIL_PICKED, hudPreviewValues, noDataNames } from './preview-cases.ts';
+import { thumbnailStates } from './thumbnail-states.ts';
 import {
   GUIDE_FILE_NAME,
   LAYOUT_FILE_NAME,
@@ -375,6 +377,7 @@ const CARD_TABLE_FIELDS: readonly SceneField[] = [
   'play.maxCombo',
   'play.pp',
   'play.grade',
+  'play.mods',
 ];
 
 /** The table of the made-up play a card is drawn with, one column for each state. */
@@ -398,6 +401,14 @@ function cardPreviewTable(): string {
       ...shown.map(([, state]) => cell(sceneText(state.data, field))),
     ]),
   );
+}
+
+/** The caption the thumbnail writes in the state of the previews `name`, as written (no braces). */
+function thumbnailCaption(name: string): string {
+  const from = THUMBNAIL_PICKED.find(([, to]) => to === name)?.[0];
+  const state = thumbnailStates().find((entry) => entry.name === from);
+  if (state === undefined) throw new Error(`No thumbnail state is previewed as ${name}`);
+  return (thumbnailData(state.facts, {}).values.caption ?? '').replace(/[{}]/g, '');
 }
 
 /** The option keys the states set when a style has an option of that key. */
@@ -441,7 +452,8 @@ function previewDataLines(): string[] {
     '',
     `- ${code('no-data')} for a card is the play without the osu! API: the player’s and the beatmap’s website data (ranks, pp of the profile, play counts, status, best scores) has no value; what the replay and the pp calculation give is there.`,
     `- ${code('start')} is the moment the card comes in (time 0 of the card) and ${code('ordinary')} the moment it has settled.`,
-    `- The thumbnail is drawn from the facts of the same kinds of play: ${code('ordinary')}, ${code('no-data')} (the beatmap alone), ${code('long-names')}, ${code('big-numbers')}, ${code('cjk-names')} and ${code('failed')}.`,
+    `- Of the cards, only the results card is drawn in ${code('heavy-mods')}, as its row of mods stands on the grade: eight mods that can be played together, with a speed of their own written after DT, under the grade S.`,
+    `- The thumbnail is drawn from the facts of the same kinds of play: ${code('ordinary')}, ${code('no-data')} (the beatmap alone), ${code('long-names')}, ${code('big-numbers')}, ${code('cjk-names')}, ${code('heavy-mods')}, ${code('long-caption')} and ${code('failed')}. The caption beside the big grade is ${code(thumbnailCaption('heavy-mods'))} in ${code('heavy-mods')} and ${code(thumbnailCaption('long-caption'))} in ${code('long-caption')}, the same mods with 999 misses under the grade A: a long caption, the longest of the extreme data.`,
     '',
   ];
 }

@@ -14,6 +14,8 @@ import { ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
+import { holdWhilePressed } from '../../ui/press-hold.ts';
+import type { PressHold } from '../../ui/press-hold.ts';
 import { icon } from '../../ui/icons.ts';
 import { bin } from './bin.ts';
 import { addBeatmapVideo } from '../media/beatmap-video.ts';
@@ -78,12 +80,24 @@ export class LibraryPanel {
   private selectedRow: string | null = null;
   /** The Layouts tab (its content, and what it does). */
   readonly layouts: LayoutsTab;
+  /** Holds the drawing back while a button of the panel is pressed. */
+  private readonly press: PressHold;
+  /** A drawing was held back by `press`. */
+  private heldBack = false;
 
   constructor(config: LibraryConfig) {
     this.config = config;
     this.tabs = el('div', { class: 'studio-panel__head studio-tabs', attrs: { role: 'tablist' } });
     this.body = el('div', { class: 'studio-panel__body', attrs: { 'data-studio': 'library' } });
     this.element = el('section', { class: 'studio-panel studio-lib' }, [this.tabs, this.body]);
+    // Drawn on the release only when a drawing was held back: one at every release would replace
+    // the row just clicked (its focus falls to the page) and, at the cancel a drag sends, the row
+    // being dragged.
+    this.press = holdWhilePressed(this.element, () => {
+      if (!this.heldBack) return;
+      this.heldBack = false;
+      this.update();
+    });
     this.layouts = new LayoutsTab({ ...config, changed: () => this.update() });
     this.media = new MediaTab({
       state: config.state,
@@ -155,8 +169,12 @@ export class LibraryPanel {
     this.layouts.dispose();
   }
 
-  /** Draws it again for the state as it is (not while a name is being typed). */
+  /** Draws it again for the state as it is (not while a name is being typed or a button pressed). */
   update(): void {
+    if (this.press.held()) {
+      this.heldBack = true;
+      return;
+    }
     if (this.body.querySelector('input:focus') !== null) return;
     // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
     const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');
