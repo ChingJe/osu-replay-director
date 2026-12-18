@@ -453,9 +453,9 @@ function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
   return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
 }
 
-/** Where the panel under a banner ending at `bottom` starts: below it, by the look's paper gap if it has one. */
+/** Where the panel under a banner ending at `bottom` starts: below it, by the look's gap. */
 function panelTop(tokens: CardTokens, bottom: number): number {
-  return bottom + (tokens.paper?.player.panelGap ?? 0);
+  return bottom + tokens.panel.gap;
 }
 
 /** The second ink's copy of the panel, for a look on paper; drawn before the panel. */

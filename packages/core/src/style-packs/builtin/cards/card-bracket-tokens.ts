@@ -68,16 +68,9 @@ export interface LabelBrackets {
 /** The brackets round each count of the judgements, in `colour`, the figures `x` px in from them. */
 export type BracketCounts = BracketLine & { readonly colour: string; readonly x: number };
 
-/** What the look adds to draw the pictures, the star ratings and the bars of the results in brackets. */
+/** What the look adds to draw the pictures and the star ratings in brackets. */
 export interface CardBracket {
   readonly picture: BracketFrame;
   readonly thumb: BracketFrame;
   readonly chips: { readonly results: BracketChip; readonly beatmap: BracketChip };
-  readonly ticks: TickBars;
-  readonly thinBars: {
-    readonly track: string;
-    readonly fill: string;
-    readonly y: number;
-    readonly height: number;
-  };
 }

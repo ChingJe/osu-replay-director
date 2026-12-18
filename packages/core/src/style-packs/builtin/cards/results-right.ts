@@ -20,11 +20,8 @@ import type { PartContext } from './parts/index.ts';
 
 const DANGER = 'theme.judgement.miss';
 const RIGHT_X = 1490;
-/** The right margin of the card, and the space between the pp label and the text after it. */
+/** The right margin of the card. */
 const CARD_MARGIN = 1840;
-const PP_GAP = 22;
-/** The size of the texts after the pp label. */
-const TRAIL_SIZE = 30;
 /** The size of the pp label. */
 const PP_SIZE = 48;
 
@@ -100,7 +97,7 @@ export function rightColumn(context: PartContext): StyleNode {
   const ppLength = lengthOf('play.pp.text');
   const { digit, comma } = context.tokens.figures;
   const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
-  const trail = context.tokens.paper?.ppTrail ?? { size: TRAIL_SIZE, gap: PP_GAP };
+  const trail = context.tokens.results.ppTrail;
   const fcRoom = `${num(CARD_MARGIN - RIGHT_X - trail.gap)} - ${ppLabelWidth}`;
   // The full-combo pp: after the label, or, for a pp too wide to leave it room, under the label.
   const wide =

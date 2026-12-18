@@ -121,6 +121,8 @@ export interface CutStarsSpec {
   readonly size: number;
   /** The text the number counts up to its final form from (a template with the count). */
   readonly counting: string;
+  /** How far the chip's corners are cut, px. */
+  readonly cut: number;
 }
 
 /** The share of the number's size the diamond is wide, and the room between them. */
@@ -135,7 +137,7 @@ const CHIP_SHARE = 1.45;
  * the final text so that it does not grow while the number counts up.
  */
 export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
-  const { cut } = context.tokens.starChip ?? { cut: 0 };
+  const { cut } = spec;
   const height = Math.round(spec.size * CHIP_SHARE);
   const side = Math.round(spec.size * DIAMOND_SHARE);
   const numberX = side + Math.round(spec.size * DIAMOND_GAP);

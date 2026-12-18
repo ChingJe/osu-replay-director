@@ -92,11 +92,9 @@ describe('the panel under the banner of the player card of a look on paper', () 
     return panel.y - PAPER.player.panelShadow.off - (above.y + above.node.height);
   };
 
-  it('stands the paper gap below the banner, with and without website data', () => {
-    expect(PAPER.player.panelGap).toBeGreaterThan(0);
-    expect(gapOf(settled(ONLINE), 'banner', 'panel-shadow')).toBe(PAPER.player.panelGap);
-    expect(gapOf(settled(OFFLINE), 'banner-offline', 'panel-offline-shadow')).toBe(
-      PAPER.player.panelGap,
-    );
+  it('stands the panel gap below the banner, with and without website data', () => {
+    expect(RISO.panel.gap).toBeGreaterThan(0);
+    expect(gapOf(settled(ONLINE), 'banner', 'panel-shadow')).toBe(RISO.panel.gap);
+    expect(gapOf(settled(OFFLINE), 'banner-offline', 'panel-offline-shadow')).toBe(RISO.panel.gap);
   });
 });

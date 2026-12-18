@@ -5,7 +5,14 @@ import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
 import type { CardPaper } from './card-paper-tokens.ts';
-import type { CardBackground, CardInks, CardTokens, ChartTokens } from './token-types.ts';
+import type {
+  BarTokens,
+  CardBackground,
+  CardInks,
+  CardTokens,
+  ChartTokens,
+  ResultsTokens,
+} from './token-types.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -44,6 +51,12 @@ const PLAIN_CHART: ChartTokens = {
   },
 };
 
+/** The results' meters and the texts after the pp label, as most looks draw them. */
+const PLAIN_RESULTS: ResultsTokens = {
+  meters: { kind: 'tint', radius: 5, alpha: 0.22 },
+  ppTrail: { size: 30, gap: 22 },
+};
+
 const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
 
 /** Arc: the information laid out as a banner over a panel, in the colours of the theme. */
@@ -58,12 +71,12 @@ export const ARC_CARD_TOKENS: CardTokens = {
   textShadow: { x: 0, y: 2, alpha: 0.55 },
   rule: RULE_COLOUR,
   banner: { kind: 'plate', rule: 5, cut: 0, tint: 'alpha(theme.surfaceSolid, 0.58)' },
-  panel: { kind: 'plate', cut: 0 },
+  panel: { kind: 'plate', cut: 0, gap: 0 },
   avatar: { kind: 'rounded', radiusCap: 12, drop: 3 },
   label: { kind: 'slanted', slant: 0.35, bigShadow: 0 },
   mod: { kind: 'chip', radiusCap: 6 },
   facts: { kind: 'rules', extra: 0 },
-  bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64, inks: null },
+  bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64 },
   curve: {
     kind: 'area',
     lineWidth: 3,
@@ -81,6 +94,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
   chart: PLAIN_CHART,
+  results: PLAIN_RESULTS,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: false,
@@ -89,6 +103,24 @@ export const ARC_CARD_TOKENS: CardTokens = {
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
 };
+
+/** Block's bars, which the looks built on its shapes start from. */
+const BLOCK_BARS = {
+  kind: 'block',
+  height: 44,
+  radiusCap: 0,
+  labelWidth: 60,
+  inks: {
+    label: 'mix(theme.surfaceSolid, theme.text, 0.1)',
+    name: null,
+    track: '#000000',
+    fill: 'theme.text',
+    base: ACCENT,
+    detail: 'theme.surfaceSolid',
+    figureBlock: ACCENT,
+    figure: null,
+  },
+} satisfies BarTokens;
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
 const BLOCK_CARD_TOKENS: CardTokens = {
@@ -102,27 +134,12 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   textShadow: null,
   rule: RULE_COLOUR,
   banner: PLATE_BANNER,
-  panel: { kind: 'plate', cut: 0 },
+  panel: { kind: 'plate', cut: 0, gap: 0 },
   avatar: { kind: 'framed', radiusCap: 0, drop: 0 },
   label: { kind: 'square', slant: 0, bigShadow: 0 },
   mod: { kind: 'chip', radiusCap: 0 },
   facts: { kind: 'square', extra: 0 },
-  bars: {
-    kind: 'block',
-    height: 44,
-    radiusCap: 0,
-    labelWidth: 60,
-    inks: {
-      label: 'mix(theme.surfaceSolid, theme.text, 0.1)',
-      name: null,
-      track: '#000000',
-      fill: 'theme.text',
-      base: ACCENT,
-      detail: 'theme.surfaceSolid',
-      figureBlock: ACCENT,
-      figure: null,
-    },
-  },
+  bars: BLOCK_BARS,
   curve: {
     kind: 'columns',
     lineWidth: 0,
@@ -140,6 +157,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   inks: { ...PLAIN_INKS, country: { fill: 'theme.text', ink: 'theme.surfaceSolid' } },
   captionTag: { kind: 'text' },
   chart: PLAIN_CHART,
+  results: PLAIN_RESULTS,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -161,12 +179,18 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   textShadow: null,
   rule: RULE_COLOUR,
   banner: { kind: 'lines', rule: 1, cut: 0, tint: 'alpha(#000000, 0.3)' },
-  panel: { kind: 'lines', cut: 0 },
+  panel: { kind: 'lines', cut: 0, gap: 0 },
   avatar: { kind: 'rounded', radiusCap: 0, drop: 0 },
   label: { kind: 'outline', slant: 0, bigShadow: 0 },
   mod: { kind: 'outline', radiusCap: 0 },
   facts: { kind: 'rules', extra: 6 },
-  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
+  bars: {
+    kind: 'thin',
+    height: 40,
+    radiusCap: 0,
+    labelWidth: 0,
+    line: { track: RULE_COLOUR, fill: 'theme.text', y: 53, height: 3 },
+  },
   curve: {
     kind: 'line',
     lineWidth: 1.5,
@@ -184,6 +208,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
   chart: PLAIN_CHART,
+  results: PLAIN_RESULTS,
   sizes: { name: 84, rank: 112 },
   displayItalic: true,
   captions: true,
@@ -205,12 +230,12 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   textShadow: { x: 3, y: 3, alpha: 1 },
   rule: RULE_COLOUR,
   banner: { kind: 'cut', rule: 8, cut: 32, tint: 'alpha(#000000, 0.5)' },
-  panel: { kind: 'cut', cut: 32 },
+  panel: { kind: 'cut', cut: 32, gap: 0 },
   avatar: { kind: 'ring', radiusCap: 0, drop: 4 },
   label: { kind: 'slanted', slant: 0.4, bigShadow: 5 },
   mod: { kind: 'slanted', radiusCap: 0 },
   facts: { kind: 'slash', extra: 0 },
-  bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64, inks: null },
+  bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64 },
   curve: {
     kind: 'columns',
     lineWidth: 0,
@@ -228,6 +253,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
   chart: PLAIN_CHART,
+  results: PLAIN_RESULTS,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -238,39 +264,23 @@ const ARCADE_CARD_TOKENS: CardTokens = {
 };
 
 const RISO_CARD_PAPER: CardPaper = {
-  ppTrail: { size: 26, gap: 14 },
   secondInk: RISO_INKS.secondInk,
   picture: RISO_INKS.picture,
   shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },
-  bannerTint: 'alpha(#0f2236, 0.74)',
   columns: { off: 3 },
   player: {
     frame: { reach: 10, ink: { x: 6, y: -4 } },
     avatar: { frame: 8, off: 8 },
     panelShadow: { off: 8 },
-    panelGap: 14,
   },
   beatmap: {
     frame: { reach: 10, ink: { x: -4, y: -4 } },
     thumb: { frame: 6 },
-    bars: {
-      off: 4,
-      inks: {
-        label: RISO_INKS.secondInk,
-        name: 'theme.surfaceSolid',
-        track: 'theme.surfaceSolid',
-        fill: ACCENT,
-        base: 'theme.text',
-        detail: 'theme.text',
-        figureBlock: RISO_INKS.secondInk,
-        figure: 'theme.surfaceSolid',
-      },
-    },
+    bars: { off: 4 },
     panel: { off: 8 },
   },
   results: {
     stars: { off: 4 },
-    meters: { off: 3, radius: 0, track: 'theme.surfaceSolid' },
     avatar: { frame: 8, off: 6 },
     list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
     counts: { off: 4, namePadding: 5 },
@@ -297,6 +307,22 @@ const RISO_CARD_TOKENS: CardTokens = {
   figures: { digit: 0.6, average: 0.6, comma: 0.27 },
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
+  banner: { ...PLATE_BANNER, tint: 'alpha(#0f2236, 0.74)' },
+  // The panel stands below the banner, so the foot of the banner's frame and its second ink show.
+  panel: { kind: 'plate', cut: 0, gap: 14 },
+  bars: {
+    ...BLOCK_BARS,
+    inks: {
+      label: RISO_INKS.secondInk,
+      name: 'theme.surfaceSolid',
+      track: 'theme.surfaceSolid',
+      fill: ACCENT,
+      base: 'theme.text',
+      detail: 'theme.text',
+      figureBlock: RISO_INKS.secondInk,
+      figure: 'theme.surfaceSolid',
+    },
+  },
   curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent' },
   topPlay: {
     kind: 'paper',
@@ -319,6 +345,16 @@ const RISO_CARD_TOKENS: CardTokens = {
     stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
   captionTag: { kind: 'paper', side: 10, height: 30, off: 3, secondInk: RISO_INKS.secondInk },
+  results: {
+    meters: {
+      kind: 'paper',
+      radius: 0,
+      track: 'theme.surfaceSolid',
+      off: 3,
+      secondInk: RISO_INKS.secondInk,
+    },
+    ppTrail: { size: 26, gap: 14 },
+  },
   chart: {
     kind: 'paper',
     off: 4,
@@ -368,14 +404,6 @@ const VISOR_BRACKET: CardBracket = {
       dark: '#03120f',
     },
   },
-  ticks: {
-    count: 10,
-    width: 146,
-    tick: { pitch: 15, width: 11, height: 6 },
-    drop: 2,
-    unlit: 0.22,
-  },
-  thinBars: { track: 'alpha(theme.accent, 0.16)', fill: 'theme.accent', y: 52, height: 4 },
 };
 
 /** Visor: figures and corner brackets straight on the background, in a monospaced face. */
@@ -397,7 +425,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
     tint: 'alpha(#000000, 0.3)',
     frame: { reach: 12, arm: 30, stroke: 3 },
   },
-  panel: { kind: 'corners', cut: 0, corners: { arm: 24, stroke: 3 } },
+  panel: { kind: 'corners', cut: 0, gap: 0, corners: { arm: 24, stroke: 3 } },
   avatar: { kind: 'bracket', radiusCap: 0, drop: 0, frame: { reach: 12, arm: 28, stroke: 3 } },
   label: {
     kind: 'bracket',
@@ -409,7 +437,13 @@ const VISOR_CARD_TOKENS: CardTokens = {
   },
   mod: { kind: 'bracket', radiusCap: 0, arm: 8, stroke: 2 },
   facts: { kind: 'dots', extra: 0, side: 6 },
-  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
+  bars: {
+    kind: 'thin',
+    height: 40,
+    radiusCap: 0,
+    labelWidth: 0,
+    line: { track: 'alpha(theme.accent, 0.16)', fill: 'theme.accent', y: 52, height: 4 },
+  },
   curve: {
     kind: 'line',
     lineWidth: 1.5,
@@ -440,6 +474,17 @@ const VISOR_CARD_TOKENS: CardTokens = {
   inks: PLAIN_INKS,
   captionTag: { kind: 'bracket', tag: { arm: 8, stroke: 2, pad: [4, 10, 4, 10] } },
   chart: PLAIN_CHART,
+  results: {
+    ...PLAIN_RESULTS,
+    meters: {
+      kind: 'ticks',
+      count: 10,
+      width: 146,
+      tick: { pitch: 15, width: 11, height: 6 },
+      drop: 2,
+      unlit: 0.22,
+    },
+  },
   sizes: { name: 72, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -460,15 +505,12 @@ const FACET_CARD_TOKENS: CardTokens = {
   theme: FACET_THEME,
   fitSpacing: 0.1,
   background: { blur: 32, dim: 0.82, colour: '#0d0918' },
-  panel: { kind: 'outlined', cut: 26 },
+  panel: { kind: 'outlined', cut: 26, gap: 0 },
   // The name has what the rank's widest digits and the country code leave of the row; at 76 a name
   // of ten letters does not fit whole in it beside a six-digit rank in the real font.
   sizes: { name: 72, rank: 100 },
   avatar: { kind: 'cut', radiusCap: 0, drop: 0 },
-  bars: {
-    ...BLOCK_CARD_TOKENS.bars,
-    inks: { ...BLOCK_CARD_TOKENS.bars.inks!, track: CUT_COLOURS.raised },
-  },
+  bars: { ...BLOCK_BARS, inks: { ...BLOCK_BARS.inks, track: CUT_COLOURS.raised } },
   curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent', shard: 5 },
   skills: {
     aim: 'accent',

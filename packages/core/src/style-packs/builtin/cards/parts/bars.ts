@@ -6,8 +6,9 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
+import type { BlockBarInks } from '../card-paper-tokens.ts';
 import type { BarTokens } from '../token-types.ts';
-import { RULE_COLOUR, ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
+import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -76,13 +77,13 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
     case 'fill':
       return fillBar(parts);
     case 'block':
-      return blockBar(parts);
+      return blockBar(parts, style.inks);
     case 'thin':
-      return thinBar(parts);
+      return thinBar(parts, style.line);
     case 'chips':
       return chipsBar(parts);
     default:
-      return unhandled('bars', style.kind);
+      return unhandled('bars', style);
   }
 }
 
@@ -189,22 +190,15 @@ function fillBar({
 }
 
 /** A label block, a black track with a white fill, and the figure on an accent block. */
-function blockBar({
-  context,
-  spec,
-  style,
-  progress,
-  share,
-  differs,
-  height,
-}: BarParts): StyleNode[] {
+function blockBar(
+  { context, spec, style, progress, share, differs, height }: BarParts,
+  inks: BlockBarInks,
+): StyleNode[] {
   const { motions, tokens } = context;
   const { paper } = tokens;
   const figure = 96;
   const track = spec.width - style.labelWidth - figure;
   const inner = track - 8;
-  const inks = paper?.beatmap.bars.inks ?? style.inks;
-  if (inks === null) throw new RangeError("A block bar needs its inks in the look's tokens");
   const ink = {
     ...inks,
     name: inks.name ?? spec.colour,
@@ -309,10 +303,12 @@ function blockBar({
 }
 
 /** The name over a hairline track with a thin fill; the figure large and light at the right. */
-function thinBar({ context, spec, progress, share, differs }: BarParts): StyleNode[] {
+function thinBar(
+  { context, spec, progress, share, differs }: BarParts,
+  line: Extract<BarTokens, { kind: 'thin' }>['line'],
+): StyleNode[] {
   const { motions } = context;
   const lift = 22;
-  const own = context.tokens.bracket?.thinBars;
   return [
     cardText(context, {
       id: `${spec.id}-name`,
@@ -359,15 +355,15 @@ function thinBar({ context, spec, progress, share, differs }: BarParts): StyleNo
       y: lift + 32,
       width: spec.width,
       height: 1,
-      fill: own?.track ?? RULE_COLOUR,
+      fill: line.track,
     },
     {
       type: 'rect',
       id: `${spec.id}-fill`,
-      y: own?.y ?? lift + 31,
+      y: line.y,
       width: `${num(spec.width)} * ${share(spec.value)} * ${progress}`,
-      height: own?.height ?? 3,
-      fill: own?.fill ?? 'theme.text',
+      height: line.height,
+      fill: line.fill,
     },
     {
       type: 'rect',

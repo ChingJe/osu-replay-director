@@ -17,6 +17,7 @@ import type {
   CardBracket,
   LabelBrackets,
   ReticleGrade,
+  TickBars,
 } from './card-bracket-tokens.ts';
 import type { BlockBarInks, CardPaper, TopPlayPaper } from './card-paper-tokens.ts';
 
@@ -65,12 +66,15 @@ interface PlainPanel {
    */
   readonly kind: 'plate' | 'cut' | 'lines' | 'outlined';
   readonly cut: number;
+  /** How far below the banner the panel starts, px. */
+  readonly gap: number;
 }
 
 /** The panel with no fill and the brackets `corners` at its two lower corners. */
 interface CornersPanel {
   readonly kind: 'corners';
   readonly cut: number;
+  readonly gap: number;
   readonly corners: BracketLine;
 }
 
@@ -107,6 +111,28 @@ interface PlainLabel {
   readonly slant: number;
   /** The hard shadow under a large label, px (0: none). */
   readonly bigShadow: number;
+}
+
+/**
+ * The four small difficulty meters of the results: `tint`: a track in the meter's colour at `alpha`
+ * under its fill, both with corners of `radius`; `paper`: the track in `track` on paper with the
+ * second ink `off` px beside it; `ticks`: a row of ticks in the meter's colour (`TickBars`).
+ */
+type MeterTokens =
+  | { readonly kind: 'tint'; readonly radius: number; readonly alpha: number }
+  | {
+      readonly kind: 'paper';
+      readonly radius: number;
+      readonly track: string;
+      readonly off: number;
+      readonly secondInk: string;
+    }
+  | ({ readonly kind: 'ticks' } & TickBars);
+
+/** What the results card alone draws: the difficulty meters, and the size of the texts after the pp label and the gap before them. */
+export interface ResultsTokens {
+  readonly meters: MeterTokens;
+  readonly ppTrail: { readonly size: number; readonly gap: number };
 }
 
 /** A plate and what is written on it: colour expressions. */
@@ -146,19 +172,29 @@ export type FactTokens =
   | { readonly kind: 'rules' | 'square' | 'slash'; readonly extra: number }
   | { readonly kind: 'dots'; readonly extra: number; readonly side: number };
 
-/** The CS, AR, OD and HP bars. */
-export interface BarTokens {
-  /**
-   * `fill`: a label, then a rounded track with a coloured fill and a white tick for the base value;
-   * `block`: a label block, a black track with a white fill and a block with the figure;
-   * `thin`: the label over a hairline track with a thin fill; `chips`: twenty slanted chips.
-   */
-  readonly kind: 'fill' | 'block' | 'thin' | 'chips';
+/**
+ * The CS, AR, OD and HP bars: `fill`: a label, then a rounded track with a coloured fill and a
+ * white tick for the base value; `block`: a label block, a black track with a white fill and a
+ * block with the figure, in `inks`; `thin`: the label over a hairline track with a thin fill
+ * (`line`); `chips`: twenty slanted chips.
+ */
+export type BarTokens =
+  | (BarShape & { readonly kind: 'fill' | 'chips' })
+  | (BarShape & { readonly kind: 'block'; readonly inks: BlockBarInks })
+  | (BarShape & { readonly kind: 'thin'; readonly line: ThinBarLine });
+
+interface BarShape {
   readonly height: number;
   readonly radiusCap: number;
   readonly labelWidth: number;
-  /** The colours of the `block` kind; null for the others. */
-  readonly inks: BlockBarInks | null;
+}
+
+/** The hairline track of a thin bar and its fill: their colours, and the fill's top (px from the bar's) and height. */
+interface ThinBarLine {
+  readonly track: string;
+  readonly fill: string;
+  readonly y: number;
+  readonly height: number;
 }
 
 /** The line charts (plays per month, difficulty over time). */
@@ -360,6 +396,7 @@ export interface CardTokens {
   readonly inks: CardInks;
   readonly captionTag: CaptionTagTokens;
   readonly chart: ChartTokens;
+  readonly results: ResultsTokens;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
   /**

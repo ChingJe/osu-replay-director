@@ -515,6 +515,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             y: 0,
             size: STARS_SIZE,
             counting: counted,
+            cut: tokens.starChip.cut,
           })
         : plain
           ? plainStars(context, {

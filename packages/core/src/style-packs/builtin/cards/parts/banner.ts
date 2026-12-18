@@ -89,7 +89,7 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       width,
       height,
       radius: upper,
-      fill: tokens.paper?.bannerTint ?? style.tint,
+      fill: style.tint,
     },
   ];
   // What holds the banner and what is drawn over it: a group as large as the box a banner that
