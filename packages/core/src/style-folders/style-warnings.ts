@@ -94,8 +94,15 @@ interface BeatStep {
   readonly index: number | null;
 }
 
-/** The beats a style that counts them is looked at on: one of each place in a measure of four. */
-const BEAT_COUNTS = [0, 1, 2, 3];
+/**
+ * The beats a style that counts them is looked at on: each place in a measure of up to 7/4, a
+ * chosen limit, the longest measure the editor of osu! lists
+ * (https://osu.ppy.sh/wiki/en/Music_theory/Time_signature). Longer measures are not looked at.
+ */
+const BEAT_COUNTS = [0, 1, 2, 3, 4, 5, 6];
+
+/** The values that change from one step of the beat to the next. */
+const STEPPED_VALUES = new Set(['beat.phase', 'beat.index', 'beat.inMeasure', 'kiai']);
 
 /**
  * The shapes of an element of the HUD drawn outside its box, in each state the preview draws that
@@ -111,8 +118,8 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   const box = manifest.box;
   const still = new Map<string, Stray>();
   const beat = new Map<string, Stray>();
-  // A style that reads no value of the beat and not kiai is drawn the same at every step of it.
-  const pulses = program.values.some((name) => name.startsWith('beat.') || name === 'kiai');
+  // A style that reads none of the stepped values is drawn the same at every step of the beat.
+  const pulses = program.values.some((name) => STEPPED_VALUES.has(name));
   // What reads the beat's index or its place in the measure is looked at on beats of each kind.
   const counted = program.values.some((name) => name === 'beat.index' || name === 'beat.inMeasure');
   const steps: BeatStep[] = pulses
@@ -147,7 +154,7 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
       const values: Record<string, Value> = { 'beat.phase': phase, kiai };
       if (index !== null) {
         values['beat.index'] = index;
-        values['beat.inMeasure'] = index % BEAT_COUNTS.length;
+        values['beat.inMeasure'] = index;
       }
       look(
         hudFrame(program, manifest, request, values),
