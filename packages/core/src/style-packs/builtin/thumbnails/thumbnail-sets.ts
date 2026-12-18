@@ -389,6 +389,8 @@ function title(look: SetLook): StyleNode {
   return { ...node, ...titleY('display', TITLE_TOP, TITLE_SIZE, PLAYER_TOP - TITLE_GAP) };
 }
 
+/** Where the big grade's letters start. */
+const GRADE_X = 60;
 /** The width of the column the big grade has: from its left edge to the widest accuracy (100.00%) at its right. */
 const GRADE_COLUMN = 250;
 /** The width of two letters or more: narrower, so that they keep a gap to the accuracy (a letter has its own room in the column). */
@@ -406,7 +408,7 @@ function gradeEnd(look: SetLook): number {
       ? block.x + block.width
       : block.x + block.width / 2 + diamond.side / 2;
   }
-  const letters = 60 + Math.max(GRADE_COLUMN, pairWidth ?? GRADE_COLUMN_PAIR);
+  const letters = GRADE_X + Math.max(GRADE_COLUMN, pairWidth ?? GRADE_COLUMN_PAIR);
   const frame = look.bracket === undefined ? 0 : look.bracket.grade.x + look.bracket.grade.width;
   return Math.max(letters + (look.paper?.grade.off ?? 0), frame);
 }
@@ -422,7 +424,7 @@ function grade(look: SetLook): StyleNode[] {
       role: 'numbers',
       visible,
       text: '{token.grade}',
-      x: 60,
+      x: GRADE_X,
       y: 465,
       // Two letters may have a size of their own, the one that fills their column (see the look).
       size:
