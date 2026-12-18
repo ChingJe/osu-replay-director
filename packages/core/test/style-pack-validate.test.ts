@@ -601,6 +601,18 @@ describe('nodes', () => {
     );
     expectProblem(only({ type: 'text', text: 'a', weight: 950 }), 'root[0].weight', '100–900');
     expectProblem(only({ type: 'rect', id: 'Bad Id' }), 'root[0].id', 'lower-case');
+  });
+
+  it('says every rule of a node id, the length of 32 characters among them', () => {
+    const rule =
+      'an id is 1 to 32 characters: lower-case letters (a to z), digits and dashes, starting with a letter, and no two nodes of a style have the same one';
+    expect(problems(only({ type: 'rect', id: 'a'.repeat(32) }))).toEqual([]);
+    expect(problems(only({ type: 'rect', id: 'a'.repeat(33) }))).toEqual([
+      `root[0].id: is not a node id (this one is 33): ${rule}`,
+    ]);
+    expect(problems(only({ type: 'rect', id: 'Bad Id' }))).toEqual([
+      `root[0].id: is not a node id: ${rule}`,
+    ]);
     expectProblem(
       packWith(
         (p) =>
@@ -610,7 +622,7 @@ describe('nodes', () => {
           ]),
       ),
       'root[1].id',
-      'used by another node',
+      'used by another node: an id is',
     );
   });
 

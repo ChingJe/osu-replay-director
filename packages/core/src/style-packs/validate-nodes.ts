@@ -140,7 +140,11 @@ const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   pointY: 'number',
 });
 
-const NODE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** The longest a node's id may be, characters. */
+const NODE_ID_CHARS = 32;
+const NODE_ID = new RegExp(`^[a-z][a-z0-9-]{0,${NODE_ID_CHARS - 1}}$`);
+/** What an id must be, as the check says it. */
+const NODE_ID_RULE = `an id is 1 to ${NODE_ID_CHARS} characters: lower-case letters (a to z), digits and dashes, starting with a letter, and no two nodes of a style have the same one`;
 
 /** The running totals of one frame's budget. */
 interface Budget {
@@ -243,13 +247,14 @@ function checkNode(
 function checkId(context: PackContext, id: unknown, path: string, budget: Budget): void {
   if (id === undefined) return;
   if (typeof id !== 'string' || !NODE_ID.test(id)) {
-    context.report(
-      `${path}.id`,
-      'must be lower-case letters, digits and dashes, starting with a letter',
-    );
+    const long =
+      typeof id === 'string' && id.length > NODE_ID_CHARS ? ` (this one is ${id.length})` : '';
+    context.report(`${path}.id`, `is not a node id${long}: ${NODE_ID_RULE}`);
     return;
   }
-  if (budget.ids.has(id)) context.report(`${path}.id`, `"${id}" is used by another node`);
+  if (budget.ids.has(id)) {
+    context.report(`${path}.id`, `"${id}" is used by another node: ${NODE_ID_RULE}`);
+  }
   budget.ids.add(id);
 }
 
