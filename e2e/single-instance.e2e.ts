@@ -133,6 +133,29 @@ describe('a second instance', () => {
     }
   });
 
+  it('shows a hidden first window, and both processes write a line saying what happened', async () => {
+    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    expect(await windowState()).toMatchObject({ visible: false, minimized: false });
+    const heldBefore = (await logLines()).filter((line) =>
+      line.includes('held by another instance'),
+    ).length;
+    const second = await startSecond();
+    expect(second.code).toBe(0);
+    const shown = await untilValue(windowState, (state) => state.visible, { timeoutMs: 10_000 });
+    expect(shown).toMatchObject({ count: 1, visible: true, minimized: false });
+    const lines = await untilValue(
+      logLines,
+      (all) => all.some((line) => line.includes('Second instance started: the window was')),
+      { timeoutMs: 10_000 },
+    );
+    expect(lines.filter((line) => line.includes('held by another instance'))).toHaveLength(
+      heldBefore + 1,
+    );
+    expect(lines.some((line) => /Second instance started: the window was shown/.test(line))).toBe(
+      true,
+    );
+  });
+
   // On a desktop the tests run with windows kept out of the way and never focused (the switch
   // that also keeps the app from raising its window), so only the virtual display shows it. It
   // has no window manager that could minimize a window, so the window says it is minimized and

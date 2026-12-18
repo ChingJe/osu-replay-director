@@ -60,6 +60,7 @@ import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { createSecondInstance } from './windows/second-instance.ts';
 import {
   BOOT_BACKGROUND_FILE,
   DEFAULT_BOOT_BACKGROUND,
@@ -182,12 +183,12 @@ if (!isPrimaryInstance) {
     app.quit();
   }
 }
-app.on('second-instance', (_event, argv) => {
-  if (!mainWindow || argv.includes('--export')) return;
-  if (backgroundWindows) return;
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.focus();
+const secondInstance = createSecondInstance({
+  mainWindow: () => mainWindow,
+  background: backgroundWindows,
+  log: (message) => appLog.write('info', message),
 });
+app.on('second-instance', (_event, argv) => secondInstance.requested(argv));
 
 // Recent Chromium versions no longer fall back to software WebGL by
 // themselves when no usable GPU is found (virtual machines, WSL, test
@@ -675,6 +676,7 @@ app
     }
     // The window is shown while the services are built, with the loading page.
     mainWindow = createWindow();
+    secondInstance.windowCreated();
     const building = startServices();
     starting = building;
     await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
