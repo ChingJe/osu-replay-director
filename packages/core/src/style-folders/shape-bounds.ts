@@ -120,8 +120,8 @@ export const OUTSIDE_TOLERANCE = 0.01;
 /**
  * The shapes of `frame` drawn outside `box` (a pack's size, from the origin), one line each with
  * how far out; empty when none is. `tolerance` (px) is float noise that does not count.
+ * @internal The checks of the built-in looks list what they find with it.
  */
-/** @internal The checks of the built-in looks list what they find with it. */
 export function strays(
   box: { readonly width: number; readonly height: number },
   frame: readonly FrameNode[],
