@@ -33,8 +33,11 @@ export type NoWindowReason =
 export interface SecondInstanceOptions {
   /** The main window, or null when there is none (not made yet, or closed). */
   mainWindow: () => WindowToRaise | null;
-  /** Why there is no window, asked only when `mainWindow` gives none. */
-  noWindowBecause: () => NoWindowReason;
+  /**
+   * Why this instance will not show a window any more (it is quitting, or it is a command-line
+   * run), or null when it will: asked first, so that a window that is about to go is not raised.
+   */
+  leavingBecause: () => Exclude<NoWindowReason, 'starting'> | null;
   /** Starts the application again once this instance has ended; called at most once. */
   restartWhenEnded: () => void;
   /** The screens, as bounds, and the primary one. */
@@ -78,7 +81,7 @@ export function centredOn(primary: ScreenRect, size: ScreenRect): { x: number; y
 }
 
 export function createSecondInstance(options: SecondInstanceOptions): SecondInstance {
-  const { mainWindow, noWindowBecause, restartWhenEnded, screens, background, log } = options;
+  const { mainWindow, leavingBecause, restartWhenEnded, screens, background, log } = options;
   let pending = false;
   let restartAsked = false;
 
@@ -128,18 +131,18 @@ export function createSecondInstance(options: SecondInstanceOptions): SecondInst
         log('Second instance started with --export: nothing to show, it ends by itself');
         return;
       }
+      const leaving = leavingBecause();
+      if (leaving !== null) {
+        log(restartLine(leaving));
+        return;
+      }
       const window = mainWindow();
       if (window !== null && !window.isDestroyed()) {
         log(`Second instance started: the window was ${raise(window)}`);
         return;
       }
-      const reason = noWindowBecause();
-      if (reason === 'starting') {
-        pending = true;
-        log('Second instance started: there is no window yet, it is shown once it exists');
-        return;
-      }
-      log(restartLine(reason));
+      pending = true;
+      log('Second instance started: there is no window yet, it is shown once it exists');
     },
     windowCreated() {
       if (!pending) return;

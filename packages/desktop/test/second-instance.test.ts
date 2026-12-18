@@ -47,7 +47,7 @@ function setup(
   let current: WindowToRaise | null = made?.window ?? null;
   const second = createSecondInstance({
     mainWindow: () => current,
-    noWindowBecause: () => reason,
+    leavingBecause: () => (reason === 'starting' ? null : reason),
     restartWhenEnded: () => void restarts.push('restart'),
     screens: () => ({ all: [SCREEN], primary: SCREEN }),
     background,
@@ -113,7 +113,7 @@ describe('a second instance', () => {
     const { window } = fakeWindow({ visible: true, minimized: false, destroyed: true });
     const second = createSecondInstance({
       mainWindow: () => window,
-      noWindowBecause: () => 'starting',
+      leavingBecause: () => null,
       restartWhenEnded: () => undefined,
       screens: () => ({ all: [SCREEN], primary: SCREEN }),
       background: false,
@@ -189,6 +189,20 @@ describe('a second instance', () => {
     starting.second.requested([]);
     expect(shown.restarts).toEqual([]);
     expect(starting.restarts).toEqual([]);
+  });
+});
+
+describe('a second instance while the instance is leaving', () => {
+  it('asks for a restart instead of raising a window that is about to go', () => {
+    const { second, calls, restarts, lines } = setup(
+      false,
+      { visible: true, minimized: true },
+      'ending',
+    );
+    second.requested([]);
+    expect(calls).toEqual([]);
+    expect(restarts).toEqual(['restart']);
+    expect(lines[0]).toContain('this instance is ending');
   });
 });
 

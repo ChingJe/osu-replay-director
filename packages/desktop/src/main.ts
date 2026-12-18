@@ -120,16 +120,22 @@ const devTools = devToolsEnabled(process.argv, devServer);
 if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
 const preload = path.join(here, 'preload.cjs');
 
+/** Set once a second start came while this instance can show no window; see `restartIfAsked`. */
+let restartAsked = false;
+/** Whether the application is quitting (its window was closed or a quit was accepted). */
+let ending = false;
+/** Whether this process is past the point where a restart is looked at (`will-quit`, or `leave`). */
+let leaving = false;
 const command = parseCliArgs(
   applicationArguments(process.argv, process.defaultApp === true),
   process.cwd(),
 );
 if (command.kind === 'help') {
   process.stdout.write(CLI_USAGE);
-  app.exit(CLI_EXIT_CODES.ok);
+  leave(CLI_EXIT_CODES.ok);
 } else if (command.kind === 'error') {
   process.stderr.write(`${command.message}\nSee --help.\n`);
-  app.exit(CLI_EXIT_CODES.usage);
+  leave(CLI_EXIT_CODES.usage);
 }
 
 /**
@@ -155,7 +161,7 @@ if (styleCommand !== null && process.platform === 'linux') {
         ? 'There is no display to draw on: run --style-preview under xvfb-run (xvfb-run -a osu-replay-director --style-preview ...).\n'
         : 'There is no display: start the program with --ozone-platform=headless as its first argument (osu-replay-director --ozone-platform=headless --style-check <folder>), or run it under xvfb-run.\n',
     );
-    app.exit(CLI_EXIT_CODES.usage);
+    leave(CLI_EXIT_CODES.usage);
   }
 }
 
@@ -184,23 +190,21 @@ startupTimeline.mark(
 if (!isPrimaryInstance) {
   if (command.kind === 'export') {
     process.stderr.write('osu-replay-director is running; close it to export from here.\n');
-    app.exit(CLI_EXIT_CODES.failed);
+    leave(CLI_EXIT_CODES.failed);
   } else {
     app.quit();
   }
 }
-/** Set once a second start came while this instance can show no window; see `restartIfAsked`. */
-let restartAsked = false;
-/** Whether the window was closed and the application is quitting. */
-let ending = false;
 const secondInstance = createSecondInstance({
   mainWindow: () => mainWindow,
-  noWindowBecause: () => {
+  leavingBecause: () => {
     if (command.kind === 'export') return 'command-line';
-    return ending ? 'ending' : 'starting';
+    return ending ? 'ending' : null;
   },
   restartWhenEnded: () => {
     restartAsked = true;
+    // After the quit's last step nothing else will look at the request.
+    if (leaving) restartIfAsked();
   },
   screens: () => ({
     all: screen.getAllDisplays().map((display) => display.bounds),
@@ -220,7 +224,19 @@ function restartIfAsked(): void {
   app.releaseSingleInstanceLock();
   app.relaunch({ args: relaunchArguments(process.argv, process.defaultApp === true) });
 }
-app.on('will-quit', restartIfAsked);
+app.on('will-quit', () => {
+  leaving = true;
+  restartIfAsked();
+});
+/**
+ * Ends the process with `code`. `app.exit` skips `will-quit`, so a restart asked for is made
+ * here; every exit of the main process goes through this.
+ */
+function leave(code: number): void {
+  leaving = true;
+  restartIfAsked();
+  app.exit(code);
+}
 app.on('second-instance', (_event, argv) => secondInstance.requested(argv));
 
 // Recent Chromium versions no longer fall back to software WebGL by
@@ -475,13 +491,14 @@ app.on('before-quit', (event) => {
     // like any others, once they exist.
     if (starting !== null) {
       event.preventDefault();
+      ending = true;
       if (!quitWaiting) {
         quitWaiting = true;
         quitWhenStarted(starting, {
           boundMs: QUIT_WAIT_MS,
           started: () => services !== null,
           quit: () => app.quit(),
-          exit: (code) => app.exit(code),
+          exit: leave,
         });
       }
     }
@@ -503,6 +520,7 @@ app.on('before-quit', (event) => {
       // A second quit request during the close question must not close the services twice.
       if (shuttingDown) return;
       shuttingDown = true;
+      ending = true;
       void closeServices(started).finally(() => {
         servicesClosed = true;
         app.quit();
@@ -571,15 +589,13 @@ async function runCommandLine(
     'SIGINT',
     interruptListener(run, () => {
       void closeServices(started).finally(() => {
-        restartIfAsked();
-        app.exit(CLI_EXIT_CODES.cancelled);
+        leave(CLI_EXIT_CODES.cancelled);
       });
     }),
   );
   const code = await run.run();
   await closeServices(started);
-  restartIfAsked();
-  app.exit(code);
+  leave(code);
 }
 
 /** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
@@ -686,7 +702,7 @@ app
         devServer,
         appVersion: app.getVersion(),
         scratch: scratch as string,
-        exit: (code) => app.exit(code),
+        exit: leave,
       });
       return;
     }
@@ -730,6 +746,6 @@ app
         command.kind === 'export' || styleCommand !== null || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
-      exit: (code) => app.exit(code),
+      exit: leave,
     }),
   );
