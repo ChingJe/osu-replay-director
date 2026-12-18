@@ -198,6 +198,8 @@ export class BoardPool {
   private changes = 0;
   /** The boards whose players' pictures are fetched ({@link setPictured}). */
   private pictured: readonly Readonly<BoardQuery>[] = [];
+  /** Whether the pool was made of an export job ({@link seed}), which tells no boards by query. */
+  private seededFromJob = false;
   /** {@link knownPlayers}, until the next change. */
   private players: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
@@ -513,11 +515,15 @@ export class BoardPool {
    */
   private knownPlayers(): ReadonlyMap<string, number> {
     if (this.players !== null) return this.players;
-    // The play's player first, then the others by user id, so that where two share a name the
-    // same one is taken whatever the order the answers came in.
-    const others = this.knownScores(this.pictured)
+    // A job keeps the scores of exactly the boards that were shown, so a pool made of one has them all.
+    const shown = this.seededFromJob
+      ? [...this.seeded.values()].flatMap((board) => board.scores ?? [])
+      : this.knownScores(this.pictured);
+    const others = shown
       .map((score) => ({ name: score.user.username, userId: score.user.userId }))
       .sort((a, b) => a.userId - b.userId);
+    // The play's player first, then the others by user id, so that where two share a name the
+    // same one is taken whatever the order the answers came in.
     this.players = playersByName([
       ...(this.play?.player === undefined ? [] : [this.play.player]),
       ...others,
@@ -559,6 +565,7 @@ export class BoardPool {
    */
   seed(boards: readonly ExportBoard[], local: Readonly<ExportLocal> | null = null): void {
     this.seeded.clear();
+    this.seededFromJob = true;
     this.localRows = local === null ? null : [...local.rows];
     for (const board of boards) {
       this.seeded.set(`${board.filter}|${String(board.order)}`, {

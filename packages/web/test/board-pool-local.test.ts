@@ -211,24 +211,26 @@ describe('the players a library replay’s row can show the picture of', () => {
       score.user.username = name;
       return score;
     };
-    const pool = poolOf(bridge);
-    pool.setPlay({ client: 'lazer', hasPp: true });
-    // Two players whose names differ only by case, answered in an order of no meaning.
-    pool.record([], [named(9, 'Same'), named(4, 'SAME')]);
-    await pool.ensure([BOTH]);
-    pool.setPictured([BOTH]);
-    const own = boardRows(pool.boardFor(BOTH)!, { client: 'lazer' }).find(
-      (entry) => entry.origin === 'local',
-    )!;
-    expect(own.row.pictureOf).toBe(4);
-    const other = poolOf(bridge);
-    other.record([], [named(4, 'SAME'), named(9, 'Same')]);
-    await other.ensure([BOTH]);
-    other.setPictured([BOTH]);
-    expect(
-      boardRows(other.boardFor(BOTH)!, { client: 'lazer' }).find((e) => e.origin === 'local')!.row
-        .pictureOf,
-    ).toBe(4);
+    const pictureWith = async (
+      answer: OsuScore[],
+      player?: { userId: number; name: string },
+    ): Promise<number | undefined> => {
+      const pool = poolOf(bridge);
+      pool.setPlay({ client: 'lazer', hasPp: true, ...(player === undefined ? {} : { player }) });
+      pool.record([], answer);
+      await pool.ensure([BOTH]);
+      pool.setPictured([BOTH]);
+      return boardRows(pool.boardFor(BOTH)!, { client: 'lazer' }).find(
+        (entry) => entry.origin === 'local',
+      )!.row.pictureOf;
+    };
+    // Two players whose names differ only by case, answered in either order.
+    expect(await pictureWith([named(9, 'Same'), named(4, 'SAME')])).toBe(4);
+    expect(await pictureWith([named(4, 'SAME'), named(9, 'Same')])).toBe(4);
+    // The play's player is before them, though their id is the higher.
+    const own = { userId: 9, name: 'Same' };
+    expect(await pictureWith([named(4, 'SAME')], own)).toBe(9);
+    expect(await pictureWith([named(4, 'SAME'), named(9, 'Same')], own)).toBe(9);
   });
 });
 
@@ -533,6 +535,7 @@ describe('the replays as an export job keeps them', () => {
     const preview = poolOf(bridge, { playedId: `imported:${hash(2)}` });
     const queries = [DEFAULT_BOARD_QUERY, BOTH, LOCAL];
     await preview.ensure(queries);
+    preview.setPictured(queries);
     const boards = preview.exported(queries);
     const local = preview.exportedLocal(queries);
     // The job travels as JSON.
@@ -572,8 +575,8 @@ describe('the replays as an export job keeps them', () => {
 
     const drawn = new BoardPool(BEATMAP, [], 'lazer');
     drawn.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
+    // What a video is made of: the pool a job seeds, which is told no boards are shown.
     drawn.seed(job.boards, job.local);
-    drawn.setPictured(queries);
     const pictures = (pool: BoardPool) =>
       boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })
         .filter((entry) => entry.origin === 'local')
