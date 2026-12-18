@@ -97,7 +97,10 @@ async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promi
   return files;
 }
 
-/** Answers the osu! API channels in the main process with a made-up, unconnected API client. */
+/**
+ * Answers every `osuApi.*` channel in the main process with a made-up API client that is never
+ * connected to a real account and knows no beatmap, score, player or picture.
+ */
 async function fakeApi(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
     type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -121,7 +124,20 @@ async function fakeApi(app: ElectronApplication): Promise<void> {
         case 'osuApi.connect':
           clientId = (request as { clientId: number }).clientId;
           return { ok: true, value: status() };
+        case 'osuApi.disconnect':
+          clientId = null;
+          return { ok: true, value: status() };
+        // The website knows nothing of the pictured beatmaps: no online row, picture or error.
+        case 'osuApi.beatmap':
+        case 'osuApi.cachedLeaderboard':
+          return { ok: true, value: null };
+        case 'osuApi.pictures':
+          return { ok: true, value: (request as { urls: string[] }).urls.map(() => null) };
         default:
+          // Every other data channel is refused; none reaches the real handler.
+          if (String(channel).startsWith('osuApi.')) {
+            return { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } };
+          }
           return original(event, channel, request);
       }
     });
