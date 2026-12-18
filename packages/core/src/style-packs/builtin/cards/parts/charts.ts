@@ -294,10 +294,18 @@ function strainLayers(context: PartContext, stacked: boolean): StrainLayer[] {
   ]);
 }
 
-/** The test that shows a layer: not for a failed play's own chart, and when it has its data. */
-function layerVisible(failed: boolean, own: string | undefined): { visible?: string } {
-  const tests = [...(failed ? ['play.failedAt == null'] : []), ...(own === undefined ? [] : [own])];
-  return tests.length === 0 ? {} : { visible: tests.join(' and ') };
+/**
+ * The test that shows a layer: not for a failed play's own chart, and when it has its data. The
+ * layer's own test is put in parentheses next to the other, since a merged layer's test is an `or`,
+ * which binds looser than `and`.
+ *
+ * @internal Exported for its test.
+ */
+export function layerVisible(failed: boolean, own: string | undefined): { visible?: string } {
+  if (!failed) return own === undefined ? {} : { visible: own };
+  return {
+    visible: own === undefined ? 'play.failedAt == null' : `play.failedAt == null and (${own})`,
+  };
 }
 
 /** The line at the place a failed play stopped. */

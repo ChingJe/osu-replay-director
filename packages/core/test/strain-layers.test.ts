@@ -4,8 +4,30 @@
  * test that hides it.
  */
 import { describe, expect, it } from 'vitest';
-import { mergedLayers } from '../src/style-packs/builtin/cards/parts/charts.ts';
+import { layerVisible, mergedLayers } from '../src/style-packs/builtin/cards/parts/charts.ts';
+import { parseExpression } from '../src/style-packs/expression.ts';
+import type { Expr } from '../src/style-packs/expression.ts';
 import type { StrainLayer } from '../src/style-packs/builtin/cards/parts/charts.ts';
+
+/** The value of the small expressions of this test (`and`, `or`, `==`, names and `null`), where the names of the play have the values given. */
+function valueOf(expr: Expr, values: Readonly<Record<string, unknown>>): unknown {
+  switch (expr.kind) {
+    case 'null':
+      return null;
+    case 'name':
+      return values[expr.name];
+    case 'binary': {
+      const left = valueOf(expr.left, values);
+      const right = valueOf(expr.right, values);
+      if (expr.op === 'and') return left === true && right === true;
+      if (expr.op === 'or') return left === true || right === true;
+      if (expr.op === '==') return left === right;
+      throw new Error(`The test does not read ${expr.op}.`);
+    }
+    default:
+      throw new Error(`The test does not read ${expr.kind}.`);
+  }
+}
 
 const UPPER: StrainLayer = { value: 'a + b', base: 'a', colour: '#fff', fill: 0.55 };
 const LOWER: StrainLayer = { value: 'a', colour: '#fff', fill: 0.4 };
@@ -57,5 +79,32 @@ describe('merging the layers of the strain chart', () => {
     expect(merged[0]).toMatchObject({ value: 'a + b + c' });
     expect(merged[0]!.base).toBeUndefined();
     expect(merged[0]!.visible).toBeUndefined();
+  });
+
+  it('shows a merged layer on a failed play’s own chart only when the play did not fail', () => {
+    const [merged] = mergedLayers([
+      { ...UPPER, visible: 'has.b' },
+      { ...LOWER, visible: 'has.a' },
+    ]);
+    const { visible } = layerVisible(true, merged!.visible);
+    expect(visible).toBe('play.failedAt == null and ((has.b) or (has.a))');
+    const shown = (failedAt: number | null, b: boolean, a: boolean): unknown =>
+      valueOf(parseExpression(visible!), { 'play.failedAt': failedAt, 'has.b': b, 'has.a': a });
+    // A play that failed shows neither part, whichever of them has its data.
+    for (const [b, a] of [
+      [true, false],
+      [false, true],
+      [true, true],
+    ] as const) {
+      expect(shown(1500, b, a), `failed, b ${b}, a ${a}`).toBe(false);
+      expect(shown(null, b, a), `not failed, b ${b}, a ${a}`).toBe(true);
+    }
+    expect(shown(null, false, false)).toBe(false);
+  });
+
+  it('puts no failure test on the layers of a play that is not a failed one’s own chart', () => {
+    expect(layerVisible(false, undefined)).toEqual({});
+    expect(layerVisible(false, 'has.a')).toEqual({ visible: 'has.a' });
+    expect(layerVisible(true, undefined)).toEqual({ visible: 'play.failedAt == null' });
   });
 });
