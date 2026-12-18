@@ -4,8 +4,8 @@ import type { CardTokens } from '../token-types.ts';
 import { FLAT_BACKGROUND, PLAIN_CHART, PLAIN_INKS, PLAIN_RESULTS } from './plain.ts';
 
 /**
- * Arcade's names were measured at 0.56 in Nunito 900, Arc's at 0.55; Arcade keeps its own value
- * so its cards don't change.
+ * The average letter of Arcade's names, measured at 0.56 in Nunito 900; Arc's, in the same face,
+ * was measured at 0.55.
  */
 const ARCADE_NAME_GLYPH = 0.56;
 

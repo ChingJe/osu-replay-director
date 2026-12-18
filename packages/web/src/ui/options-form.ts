@@ -414,7 +414,8 @@ function control(
         label: spec.label,
         name,
         small: true,
-        // A pack's own font is shown by its id, which cannot be one of the program's.
+        // A pack's own font is shown by its id; the pack validator rejects a font id that is also
+        // one of the program's.
         options: [
           ...fontOptions(),
           ...spec.packFonts.map((font) => ({ value: font, label: font })),

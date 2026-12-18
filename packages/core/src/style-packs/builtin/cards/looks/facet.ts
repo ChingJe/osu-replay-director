@@ -5,10 +5,7 @@ import type { CardTokens } from '../token-types.ts';
 import { BLOCK_BARS, BLOCK_CARD_TOKENS } from './block.ts';
 import { PLAIN_INKS } from './plain.ts';
 
-/**
- * Facet's figures were measured in Outfit 900, a little wider than the 800 it draws them in; Facet
- * keeps those widths so its cards don't change.
- */
+/** Facet's figures use Outfit 900's widths, although it draws them in 800. */
 const FACET_FIGURES = figureWidths({ font: 'outfit', weight: 900, italic: false });
 
 /** Facet: cut plates with a thin facet outline and a lilac accent. */

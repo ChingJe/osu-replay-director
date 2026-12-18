@@ -34,10 +34,7 @@ const RISO_CARD_PAPER: CardPaper = {
   },
 };
 
-/**
- * Riso's figures were measured in Nunito 900, whose comma is a little wider than the 800 it draws
- * them in; Riso keeps those widths so its cards don't change.
- */
+/** Riso's figures use Nunito 900's widths, although it draws them in 800. */
 const RISO_FIGURES = figureWidths({ font: 'nunito', weight: 900, italic: false });
 
 /**
