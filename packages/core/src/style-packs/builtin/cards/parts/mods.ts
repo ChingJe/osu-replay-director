@@ -93,7 +93,6 @@ const ICON_SHARE = 1.6;
  */
 export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] {
   const style = context.tokens.mod;
-  const { paper } = context.tokens;
   const rowHeight = Math.round(spec.size * 1.4);
   const size = context.tests.use(
     `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges))))`,
@@ -130,19 +129,20 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
     let item: StyleNode;
     switch (style.kind) {
       case 'chip':
+      case 'paperChip':
         item = chip(`${size} * 0.4`, [
-          ...(paper === undefined
-            ? []
-            : [
+          ...(style.kind === 'paperChip'
+            ? [
                 inkRect(
                   `${id}-ink`,
                   { width: '100%', height: '100%' },
-                  paper.secondInk,
-                  paper.results.chips.off,
+                  style.secondInk,
+                  style.off,
                   {},
                   'translate',
                 ),
-              ]),
+              ]
+            : []),
           {
             type: 'rect',
             id: `${id}-plate`,

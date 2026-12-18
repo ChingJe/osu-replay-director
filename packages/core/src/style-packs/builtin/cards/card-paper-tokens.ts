@@ -68,12 +68,9 @@ export interface ResultsCardPaper {
     readonly height: number;
     readonly off: number;
   };
-  /** The four counts: the second ink's offset and the room round the name on its plate. */
-  readonly counts: { readonly off: number; readonly namePadding: number };
   /** The grade's frame: the second ink's offset, for the frame and for the letter. */
   readonly grade: { readonly off: number };
-  /** The chips of the mods, the "Score" tag and the pp label: the second ink's offset. */
-  readonly chips: { readonly off: number };
+  /** The "Score" tag and the pp label: the second ink's offset. */
   readonly scoreTag: { readonly off: number };
   readonly ppLabel: { readonly off: number };
 }
@@ -99,6 +96,24 @@ export interface TopPlayPaper {
     readonly padding: readonly [number, number];
     readonly height: number;
   };
+}
+
+/**
+ * The four counts of the judgements on paper (`JudgementTokens.kind` `paperTile`): the second ink
+ * `off` px right and down of each tile, and the name written in `nameInk` on a plate of the
+ * judgement's colour with `namePadding` px round it.
+ */
+export interface PaperCounts {
+  readonly secondInk: string;
+  readonly off: number;
+  readonly nameInk: string;
+  readonly namePadding: number;
+}
+
+/** The chips of the mods on paper (`ModTokens.kind` `paperChip`): the second ink `off` px right and down of each. */
+export interface PaperChips {
+  readonly secondInk: string;
+  readonly off: number;
 }
 
 /** What a card look on paper adds to its plain tokens. */

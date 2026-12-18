@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type {
   CaptionTagTokens,
   GradeTokens,
+  JudgementTokens,
   LabelTokens,
+  ModTokens,
   TopPlayTokens,
 } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { Backing } from '../src/style-packs/builtin/sets/backing-token-types.ts';
@@ -26,6 +28,14 @@ describe('a token kind that draws on paper', () => {
     // @ts-expect-error: the paper row of the best scores names its second ink, its row and its mods.
     const row: TopPlayTokens = { kind: 'paper', bar: 0 };
     expect(row.kind).toBe('paper');
+  });
+
+  it('needs the second ink of the counts and of the chips', () => {
+    // @ts-expect-error: the paper tiles of the counts name their second ink and the name's plate.
+    const counts: JudgementTokens = { kind: 'paperTile', slant: 0 };
+    // @ts-expect-error: the paper chips of the mods name their second ink.
+    const chips: ModTokens = { kind: 'paperChip', radiusCap: 0 };
+    expect([counts.kind, chips.kind]).toEqual(['paperTile', 'paperChip']);
   });
 });
 

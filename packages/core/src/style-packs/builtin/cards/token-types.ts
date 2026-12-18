@@ -19,7 +19,13 @@ import type {
   ReticleGrade,
   TickBars,
 } from './card-bracket-tokens.ts';
-import type { BlockBarInks, CardPaper, TopPlayPaper } from './card-paper-tokens.ts';
+import type {
+  BlockBarInks,
+  CardPaper,
+  PaperChips,
+  PaperCounts,
+  TopPlayPaper,
+} from './card-paper-tokens.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
 export interface CardBackground {
@@ -156,11 +162,13 @@ export interface CardInks {
 
 /**
  * The mods of the play: `chip`: a plate in the colour of the kind (rounded at most `radiusCap`);
- * `outline`: its colour as an outline and as the text; `slanted`: a parallelogram; `bracket`: the
- * text in the colour of the kind between corner brackets.
+ * `paperChip`: that plate on paper with the second ink beside it (`PaperChips`); `outline`: its
+ * colour as an outline and as the text; `slanted`: a parallelogram; `bracket`: the text in the
+ * colour of the kind between corner brackets.
  */
 export type ModTokens =
   | { readonly kind: 'chip' | 'outline' | 'slanted'; readonly radiusCap: number }
+  | ({ readonly kind: 'paperChip'; readonly radiusCap: number } & PaperChips)
   | ({ readonly kind: 'bracket'; readonly radiusCap: number } & BracketLine);
 
 /**
@@ -221,12 +229,14 @@ export interface CurveTokens {
 /** The four counts of the judgements (300, 100, 50, Miss). */
 export type JudgementTokens =
   | PlainJudgements
-  | (Omit<PlainJudgements, 'kind'> & { readonly kind: 'brackets'; readonly counts: BracketCounts });
+  | (Omit<PlainJudgements, 'kind'> & { readonly kind: 'brackets'; readonly counts: BracketCounts })
+  | (Omit<PlainJudgements, 'kind'> & { readonly kind: 'paperTile' } & PaperCounts);
 
 interface PlainJudgements {
   /**
    * `slanted`: parallelograms in the judgement's colour; `tile`: surface blocks with the label
-   * in the colour; `rules`: figures between thin vertical lines; `shadowed`: slanted surface
+   * in the colour; `paperTile`: those blocks on paper with the label on a plate of the colour
+   * (`PaperCounts`); `rules`: figures between thin vertical lines; `shadowed`: slanted surface
    * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in the corner
    * brackets `counts`; `cut`: tiles with two corners cut and an outline.
    */

@@ -35,7 +35,15 @@ const COUNT_TEXTS = [
 ];
 
 /** The space between two cells, by the look. */
-const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8, brackets: 0, cut: 4 } as const;
+const GAP = {
+  slanted: 8,
+  tile: 4,
+  paperTile: 4,
+  rules: 0,
+  shadowed: 8,
+  brackets: 0,
+  cut: 4,
+} as const;
 
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
@@ -95,6 +103,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       colour,
       flat: true,
       ...(style.kind === 'tile' ||
+      style.kind === 'paperTile' ||
       style.kind === 'rules' ||
       style.kind === 'brackets' ||
       style.kind === 'shadowed' ||
@@ -121,35 +130,25 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
         count(cell - 20, 32, 36, inkOn(KIND_COLOUR), cell - 20 - 6),
       ];
       break;
-    case 'tile': {
-      const { paper } = context.tokens;
-      // On paper the tile has the second ink beside it and the name on a plate of its colour.
+    case 'tile':
       children = [
-        ...(paper === undefined
-          ? []
-          : [
-              inkRect(
-                `${spec.id}-ink`,
-                { width: cell, height },
-                paper.secondInk,
-                paper.results.counts.off,
-              ),
-            ]),
         { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
-        paper === undefined
-          ? name(12, 6, 18, KIND_COLOUR)
-          : {
-              ...name(12, 6, 18, 'theme.text'),
-              plate: {
-                fill: KIND_COLOUR,
-                radius: 0,
-                padding: [paper.results.counts.namePadding, 0],
-              },
-            },
+        name(12, 6, 18, KIND_COLOUR),
         count(cell - 12, 32, 36, 'theme.text', cell - 12 - 6),
       ];
       break;
-    }
+    case 'paperTile':
+      // The tile has the second ink beside it and the name on a plate of the judgement's colour.
+      children = [
+        inkRect(`${spec.id}-ink`, { width: cell, height }, style.secondInk, style.off),
+        { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
+        {
+          ...name(12, 6, 18, style.nameInk),
+          plate: { fill: KIND_COLOUR, radius: 0, padding: [style.namePadding, 0] },
+        },
+        count(cell - 12, 32, 36, 'theme.text', cell - 12 - 6),
+      ];
+      break;
     case 'cut':
       children = [
         cutPlate(`${spec.id}-plate`, {
