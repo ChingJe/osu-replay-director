@@ -20,6 +20,21 @@ import { BEATMAP_VALUES, WEBSITE_VALUES, played, thumbnailStates } from './thumb
 
 const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
+/**
+ * How wide a long caption is drawn beside the grade, by the grade's right edge: its letters'
+ * column (60 + 250), Riso's second ink 12 px right of it, Block's block (40 + 250) and Facet's
+ * diamond (300 px on the block's middle, 165).
+ */
+const BESIDE_GRADE: Readonly<Record<string, number>> = {
+  'builtin:thumbnail.arc': 612,
+  'builtin:thumbnail.block': 652,
+  'builtin:thumbnail.hairline': 612,
+  'builtin:thumbnail.arcade': 612,
+  'builtin:thumbnail.riso': 588,
+  'builtin:thumbnail.visor': 612,
+  'builtin:thumbnail.facet': 602,
+};
+
 describe('the thumbnail styles of the sets', () => {
   it('are built-in thumbnail styles named after their looks, with the accent to choose and the board data', () => {
     expect(SETS.map((set) => [set.id, set.name])).toEqual(
@@ -263,9 +278,9 @@ describe('what each set writes of how the play went', () => {
       expect(widest('#2 {FL} FC'), set.id).toBeLessThan(widest(long));
       expect(widest('#2 {FL} FC'), set.id).toBe(widest('#2 {FL} FC', ''));
       // Without a grade the caption has the width of the thumbnail less its margins; beside one,
-      // the room the grade leaves (see the caption's test against the grade).
+      // twice what lies between the middle (640) and 24 px right of the grade's edge.
       expect(widest(long, ''), set.id).toBeCloseTo(1200, 3);
-      expect(widest(long), set.id).toBeLessThan(1200);
+      expect(widest(long), set.id).toBeCloseTo(BESIDE_GRADE[set.id]!, 3);
     }
   });
 });
