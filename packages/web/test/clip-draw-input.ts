@@ -1,5 +1,5 @@
 /**
- * A model of what it takes to draw one clip at one moment (`clipDrawInput`): the clip's look as it
+ * A model of what it takes to draw one clip at one moment (`clipDrawInputs`): the clip's look as it
  * is resolved, the frame plan's layer for it, the theme, the skin and gameplay look of a
  * playfield, what decides the place the play takes on a leaderboard, and the clip's own sound with
  * its levels. It is written for `clip-independence.test.ts`, which edits one of two clips and
@@ -68,13 +68,15 @@ export interface ClipDrawInput {
   } | null;
 }
 
-/** The layer of clip `id` in the frame at `frameTime` (the side of a dissolve counts), or null. */
-function layerOf(
+/**
+ * The layers of the frame at `frameTime` (the sides of a dissolve count): what the frame plan
+ * draws then, for every clip at once.
+ */
+export function layersAt(
   timeline: Readonly<EditTimeline>,
   sources: DrawSources,
-  id: string,
   frameTime: number,
-): ClipLayer | null {
+): readonly ClipLayer[] {
   const plan = framePlanAt(
     {
       timeline: timeline as EditTimeline,
@@ -87,7 +89,7 @@ function layerOf(
     frameTime,
     frameTime,
   );
-  return clipLayers(plan.layers).find((layer) => layer.clipId === id) ?? null;
+  return clipLayers(plan.layers);
 }
 
 /** The style and resolved options a styled clip is drawn with; null when the type has no style. */
@@ -102,13 +104,15 @@ function lookOf(
   return { styleId: style.id, options };
 }
 
-/** The input to draw `clip`, a clip of `timeline`, at video time `frameTime`. */
-export function clipDrawInput(
+/**
+ * The inputs to draw `clip` in each of `frames`, the layers of a frame each ({@link layersAt}).
+ * Only the layer differs from one frame to the next.
+ */
+export function clipDrawInputs(
   clip: Readonly<AnyClip>,
-  timeline: Readonly<EditTimeline>,
+  frames: readonly (readonly ClipLayer[])[],
   sources: DrawSources,
-  frameTime: number,
-): ClipDrawInput {
+): ClipDrawInput[] {
   let look: ReturnType<typeof lookOf> = null;
   let owner: BoardOwner | null = null;
   if (clip.kind === 'element') {
@@ -123,9 +127,7 @@ export function clipDrawInput(
     clip.kind === 'song' ||
     clip.kind === 'media' ||
     clip.kind === 'storyboardAudio';
-  return {
-    owner: ownerOf(clip),
-    layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
+  const rest: Omit<ClipDrawInput, 'owner' | 'layer'> = {
     look,
     theme:
       clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
@@ -151,6 +153,11 @@ export function clipDrawInput(
         }
       : null,
   };
+  return frames.map((layers) => ({
+    owner: ownerOf(clip),
+    layer: isSound ? null : (layers.find((layer) => layer.clipId === clip.id) ?? null),
+    ...rest,
+  }));
 }
 
 /**

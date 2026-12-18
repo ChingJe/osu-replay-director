@@ -18,10 +18,11 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
 import {
   PLATFORMS,
+  buildRequest,
   distConfig,
+  distOptions,
   hostPlatform,
   repoLayout,
   stagedPackageJson,
@@ -29,13 +30,7 @@ import {
 import { desktopDir, root, run, runNpm } from './lib.mjs';
 import { testHookBuilds } from './test-hooks-marker.mjs';
 
-const { values } = parseArgs({
-  options: {
-    dir: { type: 'boolean', default: false },
-    'skip-build': { type: 'boolean', default: false },
-    'allow-test-hooks': { type: 'boolean', default: false },
-  },
-});
+const options = distOptions(process.argv.slice(2));
 
 const platform = hostPlatform();
 if (platform === null) {
@@ -64,7 +59,7 @@ async function require(file, what) {
   }
 }
 
-if (!values['skip-build']) {
+if (!options.skipBuild) {
   for (const args of [['run', 'build', '--workspaces', '--if-present']]) {
     const code = await runNpm(args, { cwd: root });
     if (code !== 0) process.exit(code);
@@ -79,7 +74,7 @@ if (!values['skip-build']) {
 
 // A release package must not hold the test-only code (the audio capture and the test hook).
 const withHooks = testHookBuilds([layout.webDist, layout.desktopDist]);
-if (withHooks.length > 0 && !values['allow-test-hooks']) {
+if (withHooks.length > 0 && !options.allowTestHooks) {
   console.error(
     `Refusing to package builds made with ORD_TEST_HOOKS=1: ${withHooks.join(', ')}\n` +
       'Build again without the variable (npm run build), or pass --allow-test-hooks for a package that is only for testing.',
@@ -114,7 +109,7 @@ await rm(outDir, { recursive: true, force: true });
 const electronExecutable = createRequire(path.join(desktopDir, 'package.json'))('electron');
 const electronDist = path.dirname(electronExecutable);
 
-const { Platform, build } = await import('electron-builder');
+const builder = await import('electron-builder');
 const config = distConfig({
   root,
   platform,
@@ -124,15 +119,10 @@ const config = distConfig({
   electronVersion,
   electronDist,
 });
-await build({
-  targets: Platform[info.builder].createTarget(),
-  config,
-  publish: 'never',
-  ...(values.dir ? { dir: true } : {}),
-});
+await builder.build(buildRequest({ platform, dir: options.dir, config }, builder));
 
-if (values.dir) {
-  console.log(`Unpacked into ${outDir}`);
+if (options.dir) {
+  console.log(`Unpacked into ${path.join(outDir, `${platform}-unpacked`)}`);
   process.exit(0);
 }
 
