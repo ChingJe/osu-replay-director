@@ -224,6 +224,19 @@ describe('a group that hugs its children', () => {
     expect(group.children[1]).toMatchObject({ x: 10, y: 4 });
   });
 
+  it('counts the numbers of a child with one share from the padded box, not the content', () => {
+    const group = groupOf({
+      hug: true,
+      padding: [0, 0, 0, 40],
+      children: [
+        { type: 'rect', x: 0, y: 0, width: 4, height: '100%', fill: '#ffffff' },
+        rect(0, 0, 100, 20),
+      ],
+    });
+    expect(group.children[0]).toMatchObject({ x: 0, height: 20 });
+    expect(group.children[1]).toMatchObject({ x: 40 });
+  });
+
   it('lets a backdrop have an animation and an offset of its own in shares', () => {
     const manifest = packWith({
       keyframes: { fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } } },
