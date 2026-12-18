@@ -3,19 +3,21 @@
 // `site/public/screenshots/<name>.png`; a name without a step, or a step without a `<Shot>`, fails.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots`).
 //
-// The pictures are public, so nothing of this computer or of anyone else may be in them: the app
-// starts on temporary data folders with no osu! installation, and the beatmaps, their pictures
-// and sounds, the replay and the player's name are all made up here (a title, an artist, a
-// difficulty name and a player that name nothing real). The osu! API is answered by a fake: no
-// request leaves the machine and no real key is typed.
+// The pictures are public, so nothing of this computer or of any player may be in them: the app
+// starts on temporary data folders with no osu! installation. Every picture that shows a beatmap
+// shows the real ranked sets of Featured Artists that the site maps manifest names
+// (`test-support/site-maps.ts`); the run fails when the manifest or a set is missing, it never
+// falls back to made-up beatmaps. The replays are Auto's, made here, under the player name
+// "Auto". The osu! API is answered by a fake that is never connected to an account: no request
+// leaves the machine, no real key is typed, and the pictures show no online scores or avatars.
 import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
-import { osuFile } from '../test-support/osu-file.ts';
-import { makeFakeLibrary } from './fake-library.ts';
+import { parseBeatmap, processBeatmap } from '../packages/core/src/index.ts';
+import { readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
+import type { SiteMap, SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
@@ -26,7 +28,6 @@ import { savedClipIdsOfType } from './studio-elements.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
-import { clickTrackWav } from './synthetic-map.ts';
 
 const enabled = process.env.ORD_SITE_SHOTS !== undefined && process.env.ORD_SITE_SHOTS !== '';
 
@@ -59,53 +60,41 @@ async function shotNames(): Promise<string[]> {
   return names;
 }
 
-/** The made-up song of the pictures: about 45 seconds of circles and sliders, a break, a spinner. */
-function showcaseMap(): { osu: string; objects: number; combo: number } {
-  const hitObjects: string[] = [];
-  let objects = 0;
-  let combo = 0;
-  const point = (k: number): { x: number; y: number } => ({
-    x: Math.round(256 + 190 * Math.sin(k * 0.7)),
-    y: Math.round(192 + 120 * Math.sin(k * 0.45 + 1)),
-  });
-  let k = 0;
-  for (let time = 1000; time <= 45_000; time += 500, k++) {
-    // A break, then a spinner in front of it.
-    if (time >= 26_000 && time < 29_500) continue;
-    if (time === 24_000) {
-      hitObjects.push('256,192,24000,12,0,25500,0:0:0:0:');
-      objects++;
-      combo++;
-      time += 1000;
-      continue;
+/** The player name of the replays: Auto's own, not a person's. */
+const AUTO_PLAYER = 'Auto';
+
+/**
+ * Writes an Auto replay file into `folder` for every difficulty that the manifest gives an Auto
+ * replay, and returns the files.
+ */
+async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promise<string[]> {
+  await mkdir(folder, { recursive: true });
+  const files: string[] = [];
+  for (const [index, set] of sets.entries()) {
+    for (const name of set.autoReplays) {
+      const difficulty = set.difficulties.find((candidate) => candidate.name === name)!;
+      const bytes = await readArchiveFile(set.archive, difficulty.file);
+      const osu = bytes.toString('utf8');
+      // The replay names the file by its MD5; a file that does not survive the text round trip
+      // would get a replay that matches nothing.
+      if (!Buffer.from(osu, 'utf8').equals(bytes)) {
+        throw new Error(`${difficulty.file} is not valid UTF-8 text`);
+      }
+      const beatmap = processBeatmap(parseBeatmap(osu));
+      const file = path.join(folder, `auto-${index}-${files.length}.osr`);
+      await writeFile(
+        file,
+        autoReplayFile(osu, {
+          playerName: AUTO_PLAYER,
+          objects: beatmap.hitObjects.length,
+          maxCombo: beatmap.maxCombo,
+          timestamp: Date.UTC(2026, 0, 15, 12),
+        }),
+      );
+      files.push(file);
     }
-    const { x, y } = point(k);
-    const newCombo = k % 4 === 0 ? 4 : 0;
-    if (k % 7 === 6) {
-      const toX = x < 256 ? x + 140 : x - 140;
-      hitObjects.push(`${x},${y},${time},${2 | newCombo},0,L|${toX}:${y},1,140`);
-      combo += 2;
-      time += 500;
-    } else {
-      hitObjects.push(`${x},${y},${time},${1 | newCombo},0,0:0:0:0:`);
-      combo++;
-    }
-    objects++;
   }
-  const osu = osuFile({
-    general: { AudioFilename: 'song.wav', AudioLeadIn: 0, Mode: 0, PreviewTime: 1000 },
-    metadata: {
-      Title: 'Example Song',
-      Artist: 'Example Artist',
-      Creator: 'Demo Mapper',
-      Version: 'Normal',
-    },
-    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
-    events: ['2,26000,29500'],
-    timingPoints: ['0,500,4,1,0,70,1,0'],
-    hitObjects,
-  });
-  return { osu, objects, combo };
+  return files;
 }
 
 /** Answers the osu! API channels in the main process with a made-up, unconnected API client. */
@@ -141,6 +130,7 @@ async function fakeApi(app: ElectronApplication): Promise<void> {
 
 let launched: LaunchedApp;
 let page: Page;
+let maps: SiteMaps;
 const shown = new Set<string>();
 
 /** A rectangle of the page, in CSS pixels. */
@@ -222,6 +212,36 @@ async function calm(): Promise<void> {
   });
 }
 
+/**
+ * Selects `set` in the library and then `difficulty` of it. The list only holds the rows in view,
+ * so the search narrows it to the set first, and is cleared again afterwards.
+ */
+async function selectInLibrary(choice: SiteMapChoice): Promise<void> {
+  await page.fill('#library-search', choice.set.title);
+  await page.locator('#beatmap-sets [data-set-id]', { hasText: choice.set.title }).first().click();
+  await page.locator('#detail [data-md5]', { hasText: choice.difficulty.name }).click();
+  await page.fill('#library-search', '');
+  await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`);
+  // Back in the full list, scrolled to the selected set (a row that is out of view is not drawn).
+  const reached = await page.evaluate(async () => {
+    const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
+    const frames = () =>
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (let top = 0; top < list.scrollHeight; top += list.clientHeight / 2) {
+      list.scrollTop = top;
+      await frames();
+      const row = list.querySelector('[data-set-id][aria-selected="true"]');
+      if (row !== null) {
+        row.scrollIntoView({ block: 'center' });
+        return true;
+      }
+    }
+    return false;
+  });
+  expect(reached).toBe(true);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
 /** Opens a category of the settings. */
 async function openSettings(category: string): Promise<void> {
   await page.click('#settings-button');
@@ -229,10 +249,11 @@ async function openSettings(category: string): Promise<void> {
 }
 
 describe.skipIf(!enabled)('the pictures of the manual site', () => {
-  const map = showcaseMap();
   const steps: Record<string, () => Promise<void>> = {};
 
   beforeAll(async () => {
+    // Before the app starts: without the real sets there is nothing to take pictures of.
+    maps = readSiteMaps();
     launched = await launchApp();
     page = launched.page;
     await page.setViewportSize(WINDOW);
@@ -337,43 +358,25 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
 
   steps['library-overview'] = async () => {
     const folder = path.join(launched.tempDir, 'picked');
-    const library = await makeFakeLibrary(folder, 24);
-    const showcase = path.join(folder, 'Example Artist - Example Song.osz');
-    await writeFile(
-      showcase,
-      makeZip([
-        { name: 'Example Artist - Example Song (Demo Mapper) [Normal].osu', data: map.osu },
-        { name: 'song.wav', data: clickTrackWav(48_000), deflate: true },
-      ]),
-    );
-    const replay = path.join(folder, 'demo.osr');
-    await writeFile(
-      replay,
-      autoReplayFile(map.osu, {
-        playerName: 'Demo Player',
-        objects: map.objects,
-        maxCombo: map.combo,
-        timestamp: Date.UTC(2026, 0, 15, 12),
-      }),
-    );
-    const result = await importFiles(page, [
-      ...library.sets.map((set) => set.archive),
-      showcase,
-      ...library.replays,
-      replay,
-    ]);
+    const replays = await writeAutoReplays(maps.sets, folder);
+    const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
     expect(result.ok).toBe(true);
-    await page.waitForSelector('#beatmap-sets[data-count="25"]', { timeout: 60_000 });
-    // The second set of the list has several difficulties and replays.
-    await page.locator('#beatmap-sets [data-set-id]', { hasText: 'Dawn Echo 3' }).click();
-    await page.locator('#detail [data-md5]', { hasText: 'Insane' }).click();
+    await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`, {
+      timeout: 120_000,
+    });
+    // The list's header shows a progress while the star ratings of the new sets are computed.
+    await page.waitForFunction(() => !document.body.innerText.includes('Computing '), undefined, {
+      timeout: 120_000,
+    });
+    // A set with several difficulties and an Auto replay of the selected one.
+    await selectInLibrary(maps.detail);
     await page.waitForSelector('#detail [data-replay]');
     await settle(['#beatmap-sets', '#detail']);
     await save('library-overview');
   };
 
   steps['playback-overview'] = async () => {
-    await page.locator('#beatmap-sets [data-set-id]', { hasText: 'Example Song' }).click();
+    await selectInLibrary(maps.play);
     await page.waitForSelector('#detail [data-replay] [data-action="play-replay"]');
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
@@ -381,7 +384,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.keyboard.press('Space');
     await waitForPlayback(page, (now) => !now.playing);
     await page.keyboard.press('Home');
-    // Seven seconds in, then a few frames on, to a moment between two hits (a hit makes the
+    // Eight seconds in, then a few frames on, to a moment between two hits (a hit makes the
     // combo number pop for a moment).
     for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
     for (let i = 0; i < 17; i++) await page.keyboard.press('Period');
