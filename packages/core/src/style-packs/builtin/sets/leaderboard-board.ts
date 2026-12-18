@@ -124,6 +124,25 @@ export function boardVars(tokens: SetTokens): Record<string, string> {
 }
 
 /**
+ * The group a row's content is drawn in: the width the box leaves it, in the middle of the row's
+ * height, and shrunk about its top left corner when the rows are (`boardVars`).
+ */
+export function rowContent(tokens: SetTokens, children: StyleNode[]): StyleNode {
+  const { row } = tokens.leaderboard;
+  return {
+    type: 'group',
+    id: 'content',
+    x: row.left,
+    y: 'var(--contentTop)',
+    width: 'var(--contentWidth)',
+    height: row.height,
+    scale: 'var(--shrink)',
+    origin: [0, 0],
+    children,
+  };
+}
+
+/**
  * The rows: the first rows of the list (the `List` option's fixed top), one group for each that
  * glides to its place when a rank changes, and the window onto the whole list that follows the
  * play. `rowChildren` is what a row holds; `dots` places the dots of the break in the window.

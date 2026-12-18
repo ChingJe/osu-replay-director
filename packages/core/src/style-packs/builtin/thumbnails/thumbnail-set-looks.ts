@@ -215,10 +215,10 @@ export interface SetLook {
   readonly captionAccentPlain: boolean;
   /** The edge round every text (a dark line that keeps it readable on any picture); null for none. */
   readonly outline: LookBorder | null;
-  /** The look is drawn in corner brackets (`thumbnail-bracket.ts`); the other looks leave this out. */
-  readonly bracket?: ThumbnailBracket;
-  /** The look is printed on paper (`thumbnail-paper.ts`); the other looks leave this out. */
-  readonly paper?: ThumbnailPaper;
+  /** The look is drawn in corner brackets (`thumbnail-bracket.ts`), or not (`none`). */
+  readonly bracket: { readonly kind: 'none' } | ThumbnailBracket;
+  /** The look is printed on paper (`thumbnail-paper.ts`), or not (`none`). */
+  readonly paper: { readonly kind: 'none' } | ThumbnailPaper;
 }
 
 /**
@@ -228,6 +228,7 @@ export interface SetLook {
  * shadow of the second ink are the look's own fields.
  */
 export interface ThumbnailPaper {
+  readonly kind: 'paper';
   readonly secondInk: string;
   /** The pp and the pp of a full combo: their plates' padding and the second ink's offset. */
   readonly pp: { readonly off: number; readonly padding: readonly [number, number] };
@@ -300,6 +301,8 @@ const ARC_LOOK: SetLook = {
   captionLift: 0,
   captionAccentPlain: false,
   outline: null,
+  bracket: { kind: 'none' },
+  paper: { kind: 'none' },
 };
 
 const BLOCK_LOOK: SetLook = {
@@ -352,6 +355,8 @@ const BLOCK_LOOK: SetLook = {
   captionLift: 0,
   captionAccentPlain: false,
   outline: null,
+  bracket: { kind: 'none' },
+  paper: { kind: 'none' },
 };
 
 const HAIRLINE_LOOK: SetLook = {
@@ -412,6 +417,8 @@ const HAIRLINE_LOOK: SetLook = {
   captionLift: 8,
   captionAccentPlain: true,
   outline: null,
+  bracket: { kind: 'none' },
+  paper: { kind: 'none' },
 };
 
 const ARCADE_LOOK: SetLook = {
@@ -454,6 +461,8 @@ const ARCADE_LOOK: SetLook = {
   captionLift: 0,
   captionAccentPlain: false,
   outline: null,
+  bracket: { kind: 'none' },
+  paper: { kind: 'none' },
 };
 
 /** Riso: Arc's layout printed on paper, with the second ink beside the plates (`thumbnail-paper.ts`). */
@@ -499,6 +508,7 @@ const RISO_LOOK: SetLook = {
   miss: { ink: RISO_INKS.miss, plate: null },
   sliderBreak: { ink: RISO_INKS.picture.muted, plate: null },
   paper: {
+    kind: 'paper',
     secondInk: RISO_INKS.secondInk,
     pp: { off: 8, padding: [26, 10] },
     fc: { off: 5, padding: [12, 4] },
@@ -539,6 +549,7 @@ const VISOR_LOOK: SetLook = {
   mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: 'theme.accent', weight: 600 },
   outline: { width: 1, colour: SURFACE },
   bracket: {
+    kind: 'bracket',
     ticks: {
       count: 63,
       pitch: 20,

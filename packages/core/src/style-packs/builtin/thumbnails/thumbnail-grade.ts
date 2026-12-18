@@ -56,8 +56,9 @@ export function gradeEnd(look: SetLook): { readonly edge: number; readonly reach
     return { edge: plate.x + plate.width, reach: plate.reach };
   }
   const letters = GRADE_X + Math.max(GRADE_COLUMN, pairColumn(look));
-  const frame = look.bracket === undefined ? 0 : look.bracket.grade.x + look.bracket.grade.width;
-  return { edge: Math.max(letters + (look.paper?.grade.off ?? 0), frame), reach: 0 };
+  const frame = look.bracket.kind === 'none' ? 0 : look.bracket.grade.x + look.bracket.grade.width;
+  const ink = look.paper.kind === 'none' ? 0 : look.paper.grade.off;
+  return { edge: Math.max(letters + ink, frame), reach: 0 };
 }
 
 /** The big grade, on a block of its own in Block. */
@@ -87,8 +88,8 @@ export function grade(look: SetLook): StyleNode[] {
         shrink: 'both',
       },
     });
-    if (look.bracket !== undefined) return [letters, gradeBrackets(look.bracket)];
-    return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
+    if (look.bracket.kind === 'bracket') return [letters, gradeBrackets(look.bracket)];
+    return look.paper.kind === 'none' ? [letters] : gradeOnPaper(look.paper, letters);
   }
   const { diamond } = block;
   const plate = plateBox(block);

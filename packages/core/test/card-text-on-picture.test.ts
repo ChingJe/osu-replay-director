@@ -9,7 +9,8 @@ import { Motions } from '../src/style-packs/builtin/cards/motion.ts';
 import { PLAIN, PRINTED, cardText } from '../src/style-packs/builtin/cards/parts/common.ts';
 import type { PartContext } from '../src/style-packs/builtin/cards/parts/common.ts';
 import { Tests } from '../src/style-packs/builtin/cards/tests.ts';
-import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
+import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/looks/arc.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 
 const RISO = CARD_LOOKS.find((look) => look.id === 'riso')!;
@@ -21,7 +22,7 @@ function contextOf(tokens: CardTokens): PartContext {
 const TEXT = { id: 'name', text: '{player.name}', size: 40, weight: 700 } as const;
 
 describe('text on the picture of a card', () => {
-  const paper = RISO.paper!;
+  const paper = RISO.paper.kind === 'paper' ? RISO.paper : expect.unreachable();
 
   it('is written in the picture inks, with the second ink beside it when printed', () => {
     const ink = cardText(contextOf(RISO), {

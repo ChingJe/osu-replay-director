@@ -19,20 +19,25 @@ const CUT_FRAME = 6;
 /** The cut of a frame is this share of its side, to whole pixels: it grows with the picture. */
 const CUT_SHARE = 0.15;
 
-/** The frame of paper round a picture (see `avatar`). */
-export interface PaperFrame {
-  readonly frame: number;
-  readonly off: number;
-  readonly ink: string;
-}
+/**
+ * The frame of paper round a picture (see `avatar`): how far it reaches past the picture, how far
+ * the second ink is in from it, and its colour; `none` for a look not on paper.
+ */
+export type PaperFrame =
+  | { readonly kind: 'none' }
+  | {
+      readonly kind: 'paper';
+      readonly frame: number;
+      readonly off: number;
+      readonly ink: string;
+    };
 
 /** The nodes of the picture, `size` px square, at the origin of their group. */
 export function avatar(
   context: PartContext,
   id: string,
   size: number,
-  /** A frame of paper: how far it reaches past the picture, how far the second ink is in from it, and its colour. */
-  paper?: PaperFrame,
+  paper: PaperFrame,
   /** The brackets a look with them draws round the picture, when not its card's own size of them. */
   bracketFrame?: BracketFrame,
 ): StyleNode[] {
@@ -151,7 +156,7 @@ export function avatar(
       ];
     }
     case 'framed': {
-      if (paper !== undefined) return paperFramedAvatar(id, size, paper, tone, initial());
+      if (paper.kind === 'paper') return paperFramedAvatar(id, size, paper, tone, initial());
       const frame = 6;
       const bar = 10;
       return [
@@ -257,7 +262,7 @@ export function avatar(
 function paperFramedAvatar(
   id: string,
   size: number,
-  paper: PaperFrame,
+  paper: Extract<PaperFrame, { readonly kind: 'paper' }>,
   tone: string,
   initial: StyleNode,
 ): StyleNode[] {

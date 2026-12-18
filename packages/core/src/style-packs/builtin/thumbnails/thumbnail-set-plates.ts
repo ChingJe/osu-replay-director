@@ -310,8 +310,9 @@ export function halves(look: SetLook): StyleNode[] {
           width: 1280,
           height: 268,
           fill:
-            look.bracket?.shade ??
-            'linear-gradient(180deg, #0000008c 0%, #00000040 55%, #00000059 100%)',
+            look.bracket.kind === 'none'
+              ? 'linear-gradient(180deg, #0000008c 0%, #00000040 55%, #00000059 100%)'
+              : look.bracket.shade,
         },
       ],
     },

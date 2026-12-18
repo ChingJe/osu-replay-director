@@ -12,6 +12,7 @@ import {
   boardVars,
   dimmedPart,
   setBoardRoot,
+  rowContent,
 } from './leaderboard-board.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { paperLabel, paperNumber } from './paper.ts';
@@ -71,7 +72,6 @@ function picture(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
 
 /** One row's content at full size. */
 function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
-  const { row } = tokens.leaderboard;
   const { plate, rank, name, pp, details, mods } = shape;
   const { secondInk } = shape;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
@@ -79,195 +79,185 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
   const detailsRoom = `var(--contentWidth) - ${details.right} - var(--nameX)`;
   const modsY = mods.y;
   const outline = { width: 1.5, colour: 'theme.text' };
-  return {
-    type: 'group',
-    id: 'content',
-    x: row.left,
-    y: 'var(--contentTop)',
-    width: 'var(--contentWidth)',
-    height: row.height,
-    scale: 'var(--shrink)',
-    origin: [0, 0],
-    children: [
-      dimmedPart([
-        {
-          type: 'group',
-          id: 'plate-live',
-          visible: 'item.live',
-          children: [
-            inkRect(
-              'plate-ink',
-              {
-                y: plate.y,
-                width: `var(--contentWidth) - ${plate.off}`,
-                height: plate.height - plate.off,
-              },
-              secondInk,
-              plate.off,
-            ),
-            rect('plate-live-paper', {
+  return rowContent(tokens, [
+    dimmedPart([
+      {
+        type: 'group',
+        id: 'plate-live',
+        visible: 'item.live',
+        children: [
+          inkRect(
+            'plate-ink',
+            {
               y: plate.y,
               width: `var(--contentWidth) - ${plate.off}`,
               height: plate.height - plate.off,
-              fill: 'theme.accent',
-            }),
-          ],
-        },
-        rect('plate-flat', {
-          visible: 'not item.live',
-          y: plate.y,
-          width: 'var(--contentWidth)',
-          height: plate.height,
-          fill: shape.flat,
-        }),
-        paperNumber(tokens, {
-          id: 'rank',
-          text: '{item.rank.text}',
-          x: rank.x,
-          y: rank.y,
-          align: 'center',
-          font: 'theme.display',
-          size: rank.size,
-          colour: `${ink}${secondInk}`,
-          maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
-          shrink: 'both',
-        }),
-        picture(tokens, shape),
-        body(tokens, {
-          id: 'name',
-          text: NAME_TEXT,
-          x: 'var(--nameX)',
-          y: name.y,
-          size: name.size,
-          weight: name.weight,
-          ...nameFit(`var(--contentWidth) - ${name.keepRight} - var(--nameX)`),
-        }),
-        paperNumber(tokens, {
-          id: 'pp',
-          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
-          x: right(pp.right),
-          y: name.y,
-          align: 'right',
-          size: pp.size,
-          tabular: true,
-        }),
-        {
-          type: 'group',
-          id: 'details',
-          x: 'var(--nameX)',
-          y: details.y,
-          width: detailsRoom,
-          height: 16,
-          layout: { direction: 'row', gap: details.gap, align: 'start' },
-          children: [
-            body(tokens, {
-              id: 'score',
-              text: TOTAL_SCORE,
-              y: 0,
-              size: details.size,
-              weight: name.weight,
-              colour: `${ink}theme.muted`,
-              maxWidth: `(${detailsRoom}) * ${details.scoreShare}`,
-              shrink: 'both',
-            }),
-            body(tokens, {
-              id: 'dot',
-              text: '·',
-              y: 0,
-              size: details.size,
-              weight: name.weight,
-              colour: `${ink}theme.muted`,
-            }),
-            body(tokens, {
-              id: 'combo',
-              text: "{thousands(item.combo.max) + 'x'}",
-              y: 0,
-              size: details.size,
-              weight: name.weight,
-              colour: `${ink}theme.muted`,
-              maxWidth: `(${detailsRoom}) * ${details.comboShare}`,
-              shrink: 'both',
-            }),
-            {
-              ...body(tokens, {
-                id: 'misses',
-                text: '{item.count.miss}×',
-                visible: 'item.count.miss > 0',
-                y: 0,
-                size: details.size,
-                weight: name.weight,
-              }),
-              plate: { fill: 'theme.judgement.miss', padding: [3, 1] },
             },
-          ],
-        },
-        body(tokens, {
-          id: 'accuracy',
-          text: '{item.accuracy.text}%',
-          x: right(pp.right),
-          y: details.y,
-          align: 'right',
-          size: details.size,
-          weight: name.weight,
-          colour: `${ink}theme.muted`,
-          tabular: true,
-        }),
-        {
-          ...modIconsGroup({
-            x: right(mods.fromRight),
-            y: modsY,
-            column: mods.width,
-            height: mods.height,
-            badge: {
-              plate: (spec) =>
-                rect(spec.id, {
-                  width: spec.width,
-                  height: spec.height,
-                  fill: 'alpha(theme.surface, 0)',
-                  stroke: outline,
-                }),
-              text: (spec) =>
-                paperNumber(tokens, {
-                  ...spec,
-                  align: 'center',
-                  size: mods.size,
-                  shrink: 'both',
-                }),
-            },
+            secondInk,
+            plate.off,
+          ),
+          rect('plate-live-paper', {
+            y: plate.y,
+            width: `var(--contentWidth) - ${plate.off}`,
+            height: plate.height - plate.off,
+            fill: 'theme.accent',
           }),
-        },
-        {
-          type: 'group',
-          id: 'mods',
-          visible: "item.mods != '' and item.hasModIcons != true",
+        ],
+      },
+      rect('plate-flat', {
+        visible: 'not item.live',
+        y: plate.y,
+        width: 'var(--contentWidth)',
+        height: plate.height,
+        fill: shape.flat,
+      }),
+      paperNumber(tokens, {
+        id: 'rank',
+        text: '{item.rank.text}',
+        x: rank.x,
+        y: rank.y,
+        align: 'center',
+        font: 'theme.display',
+        size: rank.size,
+        colour: `${ink}${secondInk}`,
+        maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
+        shrink: 'both',
+      }),
+      picture(tokens, shape),
+      body(tokens, {
+        id: 'name',
+        text: NAME_TEXT,
+        x: 'var(--nameX)',
+        y: name.y,
+        size: name.size,
+        weight: name.weight,
+        ...nameFit(`var(--contentWidth) - ${name.keepRight} - var(--nameX)`),
+      }),
+      paperNumber(tokens, {
+        id: 'pp',
+        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+        x: right(pp.right),
+        y: name.y,
+        align: 'right',
+        size: pp.size,
+        tabular: true,
+      }),
+      {
+        type: 'group',
+        id: 'details',
+        x: 'var(--nameX)',
+        y: details.y,
+        width: detailsRoom,
+        height: 16,
+        layout: { direction: 'row', gap: details.gap, align: 'start' },
+        children: [
+          body(tokens, {
+            id: 'score',
+            text: TOTAL_SCORE,
+            y: 0,
+            size: details.size,
+            weight: name.weight,
+            colour: `${ink}theme.muted`,
+            maxWidth: `(${detailsRoom}) * ${details.scoreShare}`,
+            shrink: 'both',
+          }),
+          body(tokens, {
+            id: 'dot',
+            text: '·',
+            y: 0,
+            size: details.size,
+            weight: name.weight,
+            colour: `${ink}theme.muted`,
+          }),
+          body(tokens, {
+            id: 'combo',
+            text: "{thousands(item.combo.max) + 'x'}",
+            y: 0,
+            size: details.size,
+            weight: name.weight,
+            colour: `${ink}theme.muted`,
+            maxWidth: `(${detailsRoom}) * ${details.comboShare}`,
+            shrink: 'both',
+          }),
+          {
+            ...body(tokens, {
+              id: 'misses',
+              text: '{item.count.miss}×',
+              visible: 'item.count.miss > 0',
+              y: 0,
+              size: details.size,
+              weight: name.weight,
+            }),
+            plate: { fill: 'theme.judgement.miss', padding: [3, 1] },
+          },
+        ],
+      },
+      body(tokens, {
+        id: 'accuracy',
+        text: '{item.accuracy.text}%',
+        x: right(pp.right),
+        y: details.y,
+        align: 'right',
+        size: details.size,
+        weight: name.weight,
+        colour: `${ink}theme.muted`,
+        tabular: true,
+      }),
+      {
+        ...modIconsGroup({
           x: right(mods.fromRight),
           y: modsY,
-          width: mods.width,
+          column: mods.width,
           height: mods.height,
-          children: [
-            rect('mods-plate', {
-              width: mods.width,
-              height: mods.height,
-              fill: 'alpha(theme.surface, 0)',
-              stroke: outline,
-            }),
-            paperNumber(tokens, {
-              id: 'mods-text',
-              text: '{item.mods}',
-              x: mods.width / 2,
-              y: mods.height / 2 + 0.5,
-              align: 'center',
-              size: mods.size,
-              maxWidth: mods.width - 6,
-              shrink: 'x',
-              minShrink: MODS_TEXT_FLOOR,
-              overflow: 'ellipsis',
-            }),
-          ],
-        },
-      ]),
-    ],
-  };
+          badge: {
+            plate: (spec) =>
+              rect(spec.id, {
+                width: spec.width,
+                height: spec.height,
+                fill: 'alpha(theme.surface, 0)',
+                stroke: outline,
+              }),
+            text: (spec) =>
+              paperNumber(tokens, {
+                ...spec,
+                align: 'center',
+                size: mods.size,
+                shrink: 'both',
+              }),
+          },
+        }),
+      },
+      {
+        type: 'group',
+        id: 'mods',
+        visible: "item.mods != '' and item.hasModIcons != true",
+        x: right(mods.fromRight),
+        y: modsY,
+        width: mods.width,
+        height: mods.height,
+        children: [
+          rect('mods-plate', {
+            width: mods.width,
+            height: mods.height,
+            fill: 'alpha(theme.surface, 0)',
+            stroke: outline,
+          }),
+          paperNumber(tokens, {
+            id: 'mods-text',
+            text: '{item.mods}',
+            x: mods.width / 2,
+            y: mods.height / 2 + 0.5,
+            align: 'center',
+            size: mods.size,
+            maxWidth: mods.width - 6,
+            shrink: 'x',
+            minShrink: MODS_TEXT_FLOOR,
+            overflow: 'ellipsis',
+          }),
+        ],
+      },
+    ]),
+  ]);
 }
 
 /**

@@ -101,7 +101,7 @@ function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; lo
 /** Whether the card pack `id` (`builtin:<kind>.<look>`) is of a look printed on paper. */
 function paperLook(id: string): boolean {
   const look = id.slice(id.lastIndexOf('.') + 1);
-  return CARD_LOOKS.find((tokens) => tokens.id === look)?.paper !== undefined;
+  return CARD_LOOKS.find((tokens) => tokens.id === look)?.paper.kind === 'paper';
 }
 
 describe('the new cards as packs', () => {

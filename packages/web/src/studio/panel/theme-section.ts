@@ -130,7 +130,7 @@ function fontControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
     label: model.item.label,
     name: `theme-${model.item.id}`,
     small: true,
-    options: FONT_IDS.map((font) => ({ value: font, label: FONT_LABELS[font] ?? font })),
+    options: FONT_IDS.map((font) => ({ value: font, label: FONT_LABELS[font] })),
     value: model.value as string | null,
     emptyLabel: 'Mixed',
     onChange: (font) => {
