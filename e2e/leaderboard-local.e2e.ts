@@ -6,6 +6,7 @@
 // keeps the replays' values and draws a frame with them. What a board lists, ranks and edits is
 // proved by the unit tests of the board pool and the widgets.
 import { mkdir, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, savedElementClips as presetElementClips } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
@@ -15,7 +16,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
-import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import {
   PLAYER_ID,
@@ -53,6 +54,8 @@ const COLOURS: readonly Rgba[] = [
   [0, 255, 255, 255],
   [255, 128, 0, 255],
 ];
+/** How far a channel of a pixel of the encoded video may be from the colour it was drawn in. */
+const VIDEO_TOLERANCE = 48;
 const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
 /** The Showcase preset's leaderboard box in the 1920x1080 frame: its look draws the pictures. */
 const SHOWCASE = 'builtin:showcase';
@@ -232,6 +235,35 @@ async function colourCounts(colours: readonly Rgba[]): Promise<number[]> {
       wanted: colours.map(([r, g, b]) => [r, g, b] as const),
     },
   );
+}
+
+/**
+ * How many pixels of the leaderboard's box in the frame at `seconds` of the 1280 x 720 video `file`
+ * are near `colour`: a video is lossy, so a channel may be off by as much as `VIDEO_TOLERANCE`.
+ */
+function videoColourCount(file: string, seconds: number, colour: Rgba): number {
+  const scale = 1280 / 1920;
+  const box = [BOARD.width, BOARD.height, BOARD.x, BOARD.y].map((value) =>
+    Math.round(value * scale),
+  );
+  const result = spawnSync(
+    FFMPEG,
+    [
+      ...['-v', 'error', '-ss', String(seconds), '-i', file, '-frames:v', '1'],
+      ...['-vf', `crop=${box.join(':')}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+    ],
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${String(result.stderr)}`);
+  const pixels = result.stdout;
+  let count = 0;
+  for (let at = 0; at + 2 < pixels.length; at += 3) {
+    const near = [0, 1, 2].every(
+      (channel) => Math.abs(pixels[at + channel]! - colour[channel]!) <= VIDEO_TOLERANCE,
+    );
+    if (near) count++;
+  }
+  return count;
 }
 
 /** The requests for a leaderboard of the website made so far (the cache's and the website's). */
@@ -416,17 +448,15 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     expect(local.online.avatars.map((avatar) => avatar.userId)).toContain(RIVAL_B);
     const pictured = await runExport(page, quickJob(local, out, 'pictured', range));
     expect(pictured.error).toBeNull();
-    // The same job without that one picture: the replay named like them has initials, nothing else changes.
+    // The same job without that one picture: the replay named like them has initials.
     const initials = structuredClone(local) as ExportJob;
     initials.online.avatars = initials.online.avatars.filter((avatar) => avatar.userId !== RIVAL_B);
     const lacking = await runExport(page, quickJob(initials, out, 'initials', range));
     expect(lacking.error).toBeNull();
-    const [withPicture, without] = [
-      await drawnFrameHashes(page, pictured),
-      await drawnFrameHashes(page, lacking),
-    ];
-    expect(withPicture.length).toBeGreaterThan(0);
-    expect(withPicture.length).toBe(without.length);
-    expect(withPicture.filter((hash, at) => hash !== without[at]).length).toBeGreaterThan(0);
+    // The picture is one colour: its pixels in the leaderboard's box, a frame into the range.
+    const pixelsOfPicture = (item: typeof pictured): number =>
+      videoColourCount(path.join(out, item.fileName ?? ''), 1.3, COLOURS[RIVAL_B - 1]!);
+    expect(pixelsOfPicture(pictured)).toBeGreaterThan(100);
+    expect(pixelsOfPicture(lacking)).toBeLessThan(20);
   });
 });
