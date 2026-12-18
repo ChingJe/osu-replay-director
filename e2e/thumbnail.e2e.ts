@@ -665,6 +665,25 @@ describe('the thumbnail workspace', () => {
       (saved) => !JSON.stringify(saved.project).includes('Typed With Keys'),
     );
   });
+  it('keeps the focus on the box that Shift+Tab went to from its field just typed in', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const box = '[data-thumb-from-source="status"]';
+    const typed = '[data-thumb-manual="status"]';
+    await page.uncheck(box);
+    await page.fill(typed, 'Typed Status');
+    await page.keyboard.press('Shift+Tab');
+    await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes('Typed Status'));
+    await nextFrames(page, 6);
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-thumb-from-source')),
+    ).toBe('status');
+    await page.keyboard.press('Space');
+    await savedProjectWhen(
+      page,
+      (saved) => !JSON.stringify(saved.project).includes('Typed Status'),
+    );
+    expect(await page.isChecked(box)).toBe(true);
+  });
   it('frames the avatar’s own picture on the canvas: the wheel zooms it and Shift+drag moves it', async () => {
     const folder = path.join(launched.tempDir, 'pictures');
     await mkdir(folder, { recursive: true });

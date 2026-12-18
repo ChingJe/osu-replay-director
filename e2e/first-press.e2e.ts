@@ -4,8 +4,9 @@
 // while the panel gets the frames it draws in, as a person's press lasts) nor from the keyboard
 // (Tab or Shift+Tab leaves the field, the panel draws, then Enter is pressed). Covered: the row
 // of the settings, the inspector, the Loudness section of the mixer, the library beside the
-// monitor (its Media and Layouts tabs, after a level typed in the mixer) and the track headers of
-// the timeline. The thumbnail panel's are in `thumbnail.e2e.ts`.
+// monitor (its Media and Layouts tabs, after a level typed in the mixer; a row its click selected
+// keeps the focus) and the track headers of the timeline. The thumbnail panel's are in
+// `thumbnail.e2e.ts`.
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
@@ -214,6 +215,17 @@ describe('the studio', () => {
       );
       await page.keyboard.press('Enter');
       await savedWhen(page, (timeline) => timeline.audio[0]!.volumeDb === 0);
+    });
+
+    it('keeps the focus on the Elements row a click selected, for the keys that follow', async () => {
+      await page.click('.studio-lib [data-tab="elements"]');
+      const row = '.studio-lib [data-add-custom="text"]';
+      await page.click(row);
+      await nextFrames(page, 6);
+      expect(await page.getAttribute(row, 'data-selected')).toBe('true');
+      expect(
+        await page.evaluate(() => document.activeElement?.getAttribute('data-add-custom')),
+      ).toBe('text');
     });
   });
 
