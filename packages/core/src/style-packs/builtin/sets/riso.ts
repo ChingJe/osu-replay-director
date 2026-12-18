@@ -160,13 +160,14 @@ export const RISO_TOKENS: SetTokens = {
     dangerAt: 30,
     trackAlpha: 1,
     shape: {
-      kind: 'frame',
+      kind: 'paperFrame',
       y: 8,
       height: 18,
       edge: 0,
       inset: { x: 3, y: 3 },
       gap: 120,
-      paper: { off: 4, secondInk: SECOND_INK },
+      off: 4,
+      secondInk: SECOND_INK,
     },
   },
   strainGraph: {

@@ -11,7 +11,8 @@ export interface HealthTokens {
   readonly dangerAt: number;
   /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
   readonly trackAlpha: number;
-  readonly shape: HealthCurve | HealthFrame | HealthChips | HealthScale | HealthHex;
+  readonly shape:
+    HealthCurve | HealthFrame | HealthPaperFrame | HealthChips | HealthScale | HealthHex;
 }
 
 /** Two lines along a curve with round ends, as thick as the option says. */
@@ -50,8 +51,12 @@ export interface HealthFrame {
   readonly inset: { readonly x: number; readonly y: number };
   /** The default gap in the middle. */
   readonly gap: number;
-  /** A paper frame: the second ink stands `off` px beside each frame, which is that much narrower. */
-  readonly paper?: PaperInk & { readonly off: number };
+}
+
+/** The frames of `HealthFrame` on paper: the second ink stands `off` px beside each frame, which is that much narrower. */
+export interface HealthPaperFrame extends Omit<HealthFrame, 'kind'>, PaperInk {
+  readonly kind: 'paperFrame';
+  readonly off: number;
 }
 
 /**

@@ -13,15 +13,22 @@ import type {
   TopPlayTokens,
 } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { Backing } from '../src/style-packs/builtin/sets/backing-token-types.ts';
-import type { HealthFrame } from '../src/style-packs/builtin/sets/health-token-types.ts';
+import type { HealthPaperFrame } from '../src/style-packs/builtin/sets/health-token-types.ts';
 
 describe('a token kind that draws on paper', () => {
   it('needs the second ink of the set', () => {
     // @ts-expect-error: a paper backing names its second ink.
     const backing: Backing = { kind: 'paper', noun: 'a paper plate', off: 4 };
-    // @ts-expect-error: the paper frame of the health names its second ink.
-    const health: HealthFrame['paper'] = { off: 4 };
-    expect([backing.kind, health?.off]).toEqual(['paper', 4]);
+    // @ts-expect-error: the paper frame of the health names its second ink and its offset.
+    const health: HealthPaperFrame = {
+      kind: 'paperFrame',
+      y: 8,
+      height: 18,
+      edge: 0,
+      inset: { x: 3, y: 3 },
+      gap: 120,
+    };
+    expect([backing.kind, health.kind]).toEqual(['paper', 'paperFrame']);
   });
 
   it('needs the plates of the best scores', () => {
