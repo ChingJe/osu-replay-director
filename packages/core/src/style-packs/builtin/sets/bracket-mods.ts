@@ -43,7 +43,7 @@ export function bracketMark(tokens: SetTokens, shape: ModsBracket, suffix: strin
         hug: true,
         // A text is measured with its shadow's distance added to its width: the room after it is
         // that much less, so the brackets are as far from the last letter as from the first.
-        padding: [0, shape.side - shadowWidth(tokens), 0, 0],
+        padding: [0, Math.max(0, shape.side - shadowWidth(tokens)), 0, 0],
         children: [
           {
             type: 'rect',
