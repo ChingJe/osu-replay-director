@@ -10,7 +10,7 @@ import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { cardText } from '../src/style-packs/builtin/cards/parts/common.ts';
 import type { PartContext } from '../src/style-packs/builtin/cards/parts/common.ts';
-import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/tokens.ts';
+import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/looks/arc.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
