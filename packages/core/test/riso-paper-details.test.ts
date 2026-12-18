@@ -5,9 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { Motions } from '../src/style-packs/builtin/cards/motion.ts';
-import { topPlayRow } from '../src/style-packs/builtin/cards/parts/top-play.ts';
-import { Tests } from '../src/style-packs/builtin/cards/tests.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { RISO_TOKENS } from '../src/style-packs/builtin/sets/riso.ts';
 import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
@@ -80,18 +77,5 @@ describe('the dividers of the hit error counts on paper', () => {
     expect(find<RectFrame>(both, 'divider-3')!.width).toBe(
       find<RectFrame>(both, 'divider-1')!.width,
     );
-  });
-});
-
-describe('the top plays of a look with the paper row kind', () => {
-  it('say so when the look has no paper tokens', () => {
-    const { paper: _paper, ...withoutPaper } = RISO;
-    const context = { tokens: withoutPaper, motions: new Motions(), tests: new Tests() };
-    expect(() => topPlayRow(context, { id: 'row', width: 360, height: 52 })).toThrow(
-      /printed on paper, but the look has no paper tokens/,
-    );
-    expect(() =>
-      topPlayRow({ ...context, tokens: RISO }, { id: 'row', width: 360, height: 52 }),
-    ).not.toThrow();
   });
 });

@@ -26,7 +26,7 @@ import { areaSeries, revealed } from '../src/style-packs/builtin/cards/parts/cur
 import { modColour } from '../src/style-packs/builtin/cards/parts/mods.ts';
 import { ACCENT_PARAM } from '../src/style-packs/builtin/shared.ts';
 import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
-import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { StyleNode } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';

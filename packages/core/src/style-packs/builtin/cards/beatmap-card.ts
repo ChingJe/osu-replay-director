@@ -28,7 +28,7 @@ import {
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM, CLEAR } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 const RIGHT = BANNER_RIGHT;
 
@@ -501,7 +501,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               flat: true,
               extra: {
                 plate: {
-                  fill: tokens.paper?.beatmap.stars.fill ?? 'beatmap.stars.colour',
+                  fill: tokens.inks.stars.fill,
                   radius: cornerRadius(tokens, 10),
                   padding: [STARS_PADDING, 4],
                 },
@@ -515,6 +515,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             y: 0,
             size: STARS_SIZE,
             counting: counted,
+            cut: tokens.starChip.cut,
           })
         : plain
           ? plainStars(context, {
@@ -533,7 +534,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               align: 'right',
               size: STARS_SIZE,
               weight: 900,
-              colour: tokens.paper?.beatmap.stars.ink ?? 'beatmap.stars.textColour',
+              colour: tokens.inks.stars.ink,
               font: 'numbers',
               flat: true,
             }),

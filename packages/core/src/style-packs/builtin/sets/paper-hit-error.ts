@@ -13,8 +13,8 @@ import type { HitErrorPaper } from './paper-token-types.ts';
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 
 /** The plate under the panel's contents, `shape.off` px short of the box either way. */
-export function paperHitErrorPlate(tokens: SetTokens, shape: HitErrorPaper): StyleNode {
-  return paperPlate(tokens, 'plate', {
+export function paperHitErrorPlate(shape: HitErrorPaper): StyleNode {
+  return paperPlate(shape, 'plate', {
     width: `box.width - ${shape.off}`,
     height: `box.height - ${shape.off}`,
     off: shape.off,
@@ -95,7 +95,7 @@ export function paperCountParts(
         shrink: 'both',
         fitsSpacing: true,
       }),
-      plate: { fill: spec.id === 'break' ? shape.neutral : spec.colour, padding: [3, 1] },
+      plate: { fill: spec.colour, padding: [3, 1] },
     },
     paperNumber(tokens, {
       id: `${spec.id}-value`,

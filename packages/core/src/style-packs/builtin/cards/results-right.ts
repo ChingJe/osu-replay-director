@@ -20,11 +20,8 @@ import type { PartContext } from './parts/index.ts';
 
 const DANGER = 'theme.judgement.miss';
 const RIGHT_X = 1490;
-/** The right margin of the card, and the space between the pp label and the text after it. */
+/** The right margin of the card. */
 const CARD_MARGIN = 1840;
-const PP_GAP = 22;
-/** The size of the texts after the pp label. */
-const TRAIL_SIZE = 30;
 /** The size of the pp label. */
 const PP_SIZE = 48;
 
@@ -71,6 +68,7 @@ export function rightColumn(context: PartContext): StyleNode {
     fill: string,
     visible: string,
     sizer?: string,
+    printedInk?: { readonly fill: string; readonly off: number },
   ): StyleNode => ({
     ...label(context, {
       id,
@@ -83,9 +81,7 @@ export function rightColumn(context: PartContext): StyleNode {
       height: 1.32,
       big: true,
       ...(sizer === undefined ? {} : { sizer }),
-      ...(paper === undefined || id !== 'pp-label'
-        ? {}
-        : { printedInk: { fill: paper.secondInk, off: paper.results.ppLabel.off } }),
+      ...(printedInk === undefined ? {} : { printedInk }),
     }),
     visible,
   });
@@ -101,7 +97,7 @@ export function rightColumn(context: PartContext): StyleNode {
   const ppLength = lengthOf('play.pp.text');
   const { digit, comma } = context.tokens.figures;
   const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
-  const trail = context.tokens.paper?.ppTrail ?? { size: TRAIL_SIZE, gap: PP_GAP };
+  const trail = context.tokens.results.ppTrail;
   const fcRoom = `${num(CARD_MARGIN - RIGHT_X - trail.gap)} - ${ppLabelWidth}`;
   // The full-combo pp: after the label, or, for a pp too wide to leave it room, under the label.
   const wide =
@@ -130,8 +126,8 @@ export function rightColumn(context: PartContext): StyleNode {
           value: "'Score'",
           size: 22,
           weight: 800,
-          fill: paper === undefined ? 'theme.text' : 'theme.accent',
-          ink: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
+          fill: context.tokens.inks.scoreTag.fill,
+          ink: context.tokens.inks.scoreTag.ink,
           caption: true,
           scoreTag: true,
           ...(paper === undefined
@@ -213,6 +209,9 @@ export function rightColumn(context: PartContext): StyleNode {
               ACCENT,
               'play.failedAt == null and play.pp != null',
               'play.pp.text',
+              paper === undefined
+                ? undefined
+                : { fill: paper.secondInk, off: paper.results.ppLabel.off },
             ),
             ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
             fullCombo('pp-fc', { y: 10, beside: true }),

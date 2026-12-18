@@ -1,7 +1,7 @@
 /**
  * What the paper looks draw with, for the HUD sets, the cards and the thumbnail alike: a plate of
  * paper with the second ink slipped `off` px beside it, and the second ink's copy of a rectangle,
- * a node or a text on a plate. A look that has no second ink never calls these.
+ * a node or a text on a plate.
  */
 
 import type { StyleNode } from '../types.ts';

@@ -4,7 +4,7 @@
  * accent colour every card shares.
  */
 
-import type { CardTokens, FigureWidths } from './tokens.ts';
+import type { CardTokens, FigureWidths } from './token-types.ts';
 
 /** A number as an expression reads it: no exponent, a negative one in brackets, rounded to 0.01. */
 export function num(value: number): string {

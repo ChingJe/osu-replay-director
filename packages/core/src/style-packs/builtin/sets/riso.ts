@@ -19,7 +19,7 @@ export const RISO_TOKENS: SetTokens = {
   outline: null,
   slant: 0,
   ramp: { label: 13, secondary: 20, primary: 28 },
-  backing: { kind: 'paper', noun: 'a paper plate', off: 4 },
+  backing: { kind: 'paper', noun: 'a paper plate', off: 4, secondInk: SECOND_INK },
   ink: null,
   numberWeight: 900,
   primaryWeight: 900,
@@ -29,6 +29,7 @@ export const RISO_TOKENS: SetTokens = {
     middle: 18,
     shape: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       off: 4,
       star: { radius: 9, slot: 18, gap: 6 },
       unit: { size: 11, gap: 5, drop: 2 },
@@ -47,6 +48,7 @@ export const RISO_TOKENS: SetTokens = {
     labelInk: 0,
     bar: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       off: 4,
       ur: {
         panel: { value: 12.5, label: 13 },
@@ -65,7 +67,6 @@ export const RISO_TOKENS: SetTokens = {
         labelDrop: 0.5,
         rule: { y: 33, height: 18, width: 1, colour: 'alpha(theme.text, 0.22)' },
       },
-      neutral: '#c9ced4',
     },
   },
   keys: {
@@ -79,6 +80,7 @@ export const RISO_TOKENS: SetTokens = {
     count: { x: 190, width: 90, size: 18, lift: 0, labelDrop: null, inset: 12 },
     shape: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       off: 4,
       natural: 280,
       plate: { y: 2, height: 42 },
@@ -113,6 +115,7 @@ export const RISO_TOKENS: SetTokens = {
     nameWeight: 700,
     shape: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       frame: 4,
       frameOff: 3,
       chip: { off: 3, padX: 10 },
@@ -138,6 +141,7 @@ export const RISO_TOKENS: SetTokens = {
     lower: 32,
     shape: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       flat: RISO_INKS.flat,
       plate: { y: 3, height: 40, off: 3 },
       rank: { x: 15, y: 23, size: 21, maxWidth: 28, tightWidth: 22 },
@@ -155,11 +159,21 @@ export const RISO_TOKENS: SetTokens = {
     danger: SECOND_INK,
     dangerAt: 30,
     trackAlpha: 1,
-    shape: { kind: 'frame', y: 8, height: 18, edge: 0, inset: { x: 3, y: 3 }, gap: 120, off: 4 },
+    shape: {
+      kind: 'paperFrame',
+      y: 8,
+      height: 18,
+      edge: 0,
+      inset: { x: 3, y: 3 },
+      gap: 120,
+      off: 4,
+      secondInk: SECOND_INK,
+    },
   },
   strainGraph: {
     shape: {
       kind: 'paper',
+      secondInk: SECOND_INK,
       off: 4,
       aim: 'accent',
       speed: SECOND_INK,
@@ -217,9 +231,5 @@ export const RISO_TOKENS: SetTokens = {
     spent: RISO_INKS.flat,
     rest: RISO_INKS.flat,
     plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
-    paper: {
-      secondInk: SECOND_INK,
-      flat: RISO_INKS.flat,
-    },
   },
 };

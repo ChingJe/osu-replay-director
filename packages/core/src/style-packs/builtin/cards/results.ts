@@ -29,7 +29,7 @@ import type { PartContext } from './parts/index.ts';
 import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
 import { ACCENT_PARAM } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 /**
  * The line under the name for a card with player data: each piece that is known is written, so
@@ -157,6 +157,7 @@ function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
         y: 54,
         size: 38,
         counting: '{beatmap.stars.text}',
+        cut: tokens.starChip.cut,
       }),
     ];
   }
@@ -233,7 +234,7 @@ function pictureFrame(frame: BracketFrame, side: number): StyleNode {
 /** The stars on their plate, and the four small bars of the difficulty, at the top right. */
 function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
-  const { paper } = tokens;
+  const { meters } = tokens.results;
   // The bars are listed CS, AR, OD, HP here.
   const order = ['cs', 'ar', 'od', 'hp'] as const;
   const bars = order.flatMap((field, at) => {
@@ -269,23 +270,20 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         ],
       } satisfies StyleNode,
       // On paper the meter's track is a plate of paper with the second ink beside it.
-      ...(paper === undefined
-        ? []
-        : [
+      ...(meters.kind === 'paper'
+        ? [
             inkRect(
               `diff-${field}-ink`,
               { x, y: 92, width: 146, height: 10 },
-              paper.secondInk,
-              paper.results.meters.off,
-              { radius: paper.results.meters.radius },
+              meters.secondInk,
+              meters.off,
+              { radius: meters.radius },
               'translate',
             ),
-          ]),
-      ...(tokens.bracket?.ticks === undefined
-        ? []
-        : [tickBars(tokens.bracket.ticks, { field, bar, x, fill })]),
-      ...(tokens.bracket?.ticks !== undefined
-        ? []
+          ]
+        : []),
+      ...(meters.kind === 'ticks'
+        ? [tickBars(meters, { field, bar, x, fill })]
         : [
             {
               type: 'rect',
@@ -294,8 +292,9 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               y: 92,
               width: 146,
               height: 10,
-              radius: paper?.results.meters.radius ?? 5,
-              fill: paper?.results.meters.track ?? `alpha(${bar.colour}, 0.22)`,
+              radius: meters.radius,
+              fill:
+                meters.kind === 'paper' ? meters.track : `alpha(${bar.colour}, ${meters.alpha})`,
             } satisfies StyleNode,
             {
               type: 'rect',
@@ -304,7 +303,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               y: 92,
               width: `146 * clamp(beatmap.${field} / ${bar.full}, 0, 1) * ${fill}`,
               height: 10,
-              radius: paper?.results.meters.radius ?? 5,
+              radius: meters.radius,
               fill: bar.colour,
             } satisfies StyleNode,
           ]),

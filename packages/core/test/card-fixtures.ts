@@ -5,7 +5,7 @@
  */
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
-import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';

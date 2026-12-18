@@ -10,7 +10,7 @@ import { PLAIN, PRINTED, cardText } from '../src/style-packs/builtin/cards/parts
 import type { PartContext } from '../src/style-packs/builtin/cards/parts/common.ts';
 import { Tests } from '../src/style-packs/builtin/cards/tests.ts';
 import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
-import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 
 const RISO = CARD_LOOKS.find((look) => look.id === 'riso')!;
 

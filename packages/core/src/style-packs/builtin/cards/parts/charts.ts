@@ -70,8 +70,11 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
     colour: tokenColour(curveStyle.colour),
     fill: curveStyle.fill,
   };
+  const { plays } = curveStyle;
   const playsSeries =
-    curveStyle.plays === 'steps' ? [stepSeries(context, series)] : inkedSeries(context, series);
+    plays?.kind === 'steps'
+      ? [stepSeries(context, series, plays.width)]
+      : inkedSeries(context, series);
   return [
     {
       type: 'repeat',

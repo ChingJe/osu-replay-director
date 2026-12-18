@@ -39,9 +39,8 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
       flat: true,
     });
   const width = ROW_WIDTH;
-  const chip = context.tokens.bracket === undefined ? undefined : spec.chip;
+  const { chip } = spec;
   if (chip !== undefined) {
-    // A chip filled with a dark mix of the rating's colour, in brackets, round the number.
     const [top, right, bottom, left] = chip.pad;
     const inside = (node: StyleNode): StyleNode => ({ ...node, x: left, y: top, size: chip.size });
     return {
@@ -65,15 +64,17 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
               width: '100%',
               height: '100%',
               fill:
-                chip.own?.fill ??
-                `mix(beatmap.stars.colour, ${context.tokens.bracket?.dark ?? '#000000'}, ${chip.mix})`,
+                chip.kind === 'own'
+                  ? chip.fill
+                  : `mix(beatmap.stars.colour, ${chip.dark}, ${chip.mix})`,
             },
             strut(`${spec.id}-strut`, 0, chip.content + top + bottom),
             inside(text('sizer', '★ {beatmap.stars.text}', CLEAR)),
-            inside(text('number', spec.counting, chip.own?.ink ?? 'theme.text')),
+            inside(text('number', spec.counting, chip.kind === 'own' ? chip.ink : 'theme.text')),
             ...cornerBrackets(`${spec.id}-br`, {
-              ...chip,
-              ...(chip.own === undefined ? {} : { colour: chip.own.ink }),
+              arm: chip.arm,
+              stroke: chip.stroke,
+              ...(chip.kind === 'own' ? { colour: chip.ink } : {}),
             }),
           ],
         },
@@ -123,6 +124,8 @@ export interface CutStarsSpec {
   readonly size: number;
   /** The text the number counts up to its final form from (a template with the count). */
   readonly counting: string;
+  /** How far the chip's corners are cut, px. */
+  readonly cut: number;
 }
 
 /** The share of the number's size the diamond is wide, and the room between them. */
@@ -137,7 +140,7 @@ const CHIP_SHARE = 1.45;
  * the final text so that it does not grow while the number counts up.
  */
 export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
-  const { cut } = context.tokens.starChip ?? { cut: 0 };
+  const { cut } = spec;
   const height = Math.round(spec.size * CHIP_SHARE);
   const side = Math.round(spec.size * DIAMOND_SHARE);
   const numberX = side + Math.round(spec.size * DIAMOND_GAP);

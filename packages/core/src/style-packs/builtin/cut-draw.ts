@@ -1,8 +1,7 @@
 /**
  * The shapes of a look of cut corners: a plate with two cut corners and a thin outline, the accent
  * triangle in a cut corner, a diamond, and a plate that hugs its text (a cap, a hugging body and
- * a cap, because a polygon cannot take the width of what stands on it). A look that has no cut
- * corners never calls these.
+ * a cap, because a polygon cannot take the width of what stands on it).
  */
 
 import type { StyleNode } from '../types.ts';

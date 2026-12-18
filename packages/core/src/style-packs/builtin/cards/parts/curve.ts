@@ -208,7 +208,7 @@ export function revealed(
  * across and then a rise or fall. The list is a variable of the pack so that its length can be
  * read.
  */
-export function stepSeries(context: PartContext, spec: SeriesSpec): StyleNode {
+export function stepSeries(context: PartContext, spec: SeriesSpec, lineWidth: number): StyleNode {
   const { width, height } = spec;
   const series = context.tests.named('series', `bins(${spec.list}, 200)`);
   return {
@@ -220,7 +220,7 @@ export function stepSeries(context: PartContext, spec: SeriesSpec): StyleNode {
     pointY: `${num(height)} - item.y * ${num(height)}`,
     close: 'none',
     stroke: {
-      width: context.tokens.bracket?.steps.width ?? 2,
+      width: lineWidth,
       colour: spec.colour,
       cap: 'butt',
       join: 'miter',

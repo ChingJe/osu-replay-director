@@ -12,7 +12,7 @@ import { CUT_COLOURS } from '../../cut-draw.ts';
 import { tickHeight } from '../../tick-scale.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { cardText, bracketTokens, unhandled } from './common.ts';
+import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface GradeFrameSpec {
@@ -256,9 +256,8 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       ];
       break;
     case 'reticle': {
-      const bracket = bracketTokens('grade', tokens);
       // A square picture in long brackets, a ring of ticks round the letter.
-      const { reticle, frame: line, tag } = bracket.grade;
+      const { reticle, frame: line, tag } = style;
       outer = radius + style.ring;
       const side = outer * 2;
       frame = [
@@ -337,7 +336,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       break;
     }
     default:
-      return unhandled('grade', style.kind);
+      return unhandled('grade', style);
   }
   const thick = style.kind === 'thick';
   const letter = cardText(context, {
@@ -347,9 +346,9 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
     y: cy,
     align: 'center',
     valign: 'middle',
-    size: `${num(style.kind === 'reticle' ? (tokens.bracket?.grade.letterSize ?? radius) : radius)} * (${LETTER_SIZE})`,
+    size: `${num(style.kind === 'reticle' ? style.letterSize : radius)} * (${LETTER_SIZE})`,
     weight: 900,
-    colour: paper === undefined ? 'play.grade.colour' : 'theme.accent',
+    colour: tokens.inks.gradeLetter,
     font: 'display',
     // The letter of the thick frame leans and stands on a heavier hard shadow.
     ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),

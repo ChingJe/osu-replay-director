@@ -59,7 +59,7 @@ function counterRoot(
   // whole backing and runs the width of the box.
   const under: StyleNode[] =
     backing.kind === 'paper'
-      ? [{ ...paperPlate(tokens, 'plate', { width, height, off }), ...spec.plate }]
+      ? [{ ...paperPlate(backing, 'plate', { width, height, off }), ...spec.plate }]
       : backing.kind === 'plate'
         ? [
             {

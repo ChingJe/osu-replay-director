@@ -11,7 +11,6 @@ import { ACCENT } from './expr.ts';
 import {
   captionTag,
   cardText,
-  chartLook,
   chartPlate,
   facts,
   legend,
@@ -54,29 +53,30 @@ function chartTitle(
     readonly visible?: string;
   },
 ): StyleNode {
-  const printed = chartLook(context.tokens)?.title;
+  const { chart } = context.tokens;
   const title: CardTextSpec = {
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     text: spec.text,
     x: 80,
     y: spec.y,
-    size: printed?.size ?? 20,
-    weight: printed?.weight ?? 700,
-    colour: printed?.colour ?? (printed === undefined ? 'theme.muted' : 'theme.text'),
+    size: chart.title.size,
+    weight: chart.title.weight,
+    colour: chart.title.colour,
     flat: true,
     caption: true,
-    ...(printed === undefined ? {} : { fitsSpacing: true }),
+    ...(chart.kind === 'plain' ? {} : { fitsSpacing: true }),
   };
-  return context.tokens.bracket === undefined
-    ? cardText(context, title)
-    : captionTag(context, title)[0]!;
+  return context.tokens.captionTag.kind === 'bracket'
+    ? captionTag(context, title)[0]!
+    : cardText(context, title);
 }
 
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
 export function leftWithScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const plate = chartLook(context.tokens)?.scores;
+  const { chart } = context.tokens;
+  const plate = chart.scores;
   const caption = (id: string, text: string, y: number, fit?: number): StyleNode[] =>
     captionTag(context, {
       id,
@@ -99,15 +99,15 @@ export function leftWithScores(context: PartContext): StyleNode {
         'left-difficulty',
         { x: 0, y: 0 },
         [
-          ...(plate === undefined ? [] : chartPlate(context, plate, 'legend')),
+          ...(chart.kind === 'plain' ? [] : chartPlate(chart, chart.scores, 'legend')),
           chartTitle(context, {
             id: 'difficulty-title',
             text: 'Difficulty',
-            y: plate?.titleY ?? 330,
+            y: plate.titleY,
           }),
           placed(
             'difficulty-chart',
-            { x: 80, y: plate?.chartY ?? 372 },
+            { x: 80, y: plate.chartY },
             strainChart(context, {
               id: 'skills',
               width: 320,
@@ -117,7 +117,7 @@ export function leftWithScores(context: PartContext): StyleNode {
               axis: false,
             }),
           ),
-          placed('difficulty-legend', { x: 80, y: plate?.keyY ?? 536 }, [
+          placed('difficulty-legend', { x: 80, y: plate.keyY }, [
             legend(context, { id: 'legend', width: 320 }),
           ]),
         ],
@@ -277,7 +277,8 @@ export function bestScores(context: PartContext): StyleNode {
 /** The left column of the other layout: the difficulty (where a failed play stopped) and a row of figures. */
 export function leftWithGraph(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const plate = chartLook(context.tokens)?.graph;
+  const { chart } = context.tokens;
+  const plate = chart.graph;
   const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
   const figures: Fact[] = [
     {
@@ -369,12 +370,12 @@ export function leftWithGraph(context: PartContext): StyleNode {
         'graph-difficulty',
         { x: 0, y: 0 },
         [
-          ...(plate === undefined ? [] : chartPlate(context, plate, 'graph-key')),
+          ...(chart.kind === 'plain' ? [] : chartPlate(chart, chart.graph, 'graph-key')),
           chartTitle(context, {
             id: 'graph-title',
             visible: 'play.failedAt == null',
             text: 'Difficulty',
-            y: plate?.titleY ?? 380,
+            y: plate.titleY,
           }),
           cardText(context, {
             id: 'failed-title',
@@ -400,13 +401,13 @@ export function leftWithGraph(context: PartContext): StyleNode {
           }),
           placed(
             'graph-legend',
-            { x: 440, y: plate?.keyY ?? 384 },
+            { x: 440, y: plate.keyY },
             [legend(context, { id: 'graph-key', width: 320 })],
             { visible: 'play.failedAt == null' },
           ),
           placed(
             'graph-chart',
-            { x: 80, y: plate?.chartY ?? 446 },
+            { x: 80, y: plate.chartY },
             strainChart(context, {
               id: 'graph',
               width: 680,

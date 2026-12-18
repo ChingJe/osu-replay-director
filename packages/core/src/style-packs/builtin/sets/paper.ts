@@ -1,6 +1,6 @@
 /**
- * What the paper sets draw with: the plates of `paper-draw.ts` in the set's second ink, and the
- * text and chips that go with them. A set that has no paper palette cannot draw these.
+ * What the paper sets draw with: the plates of `paper-draw.ts` in the second ink of the part
+ * they are drawn for, and the text and chips that go with them.
  */
 
 import type { StyleNode } from '../../types.ts';
@@ -8,18 +8,11 @@ import { inkRect, plate, rect } from '../paper-draw.ts';
 import type { PaperPlateSpec } from '../paper-draw.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
-import type { PaperPalette } from './paper-token-types.ts';
+import type { PaperInk } from './paper-token-types.ts';
 
-/** The paper palette of the set; a set that has none cannot draw a paper plate. */
-export function paperPalette(tokens: SetTokens): PaperPalette {
-  const { paper } = tokens.palette;
-  if (paper === undefined) throw new Error(`The ${tokens.id} set has no paper to draw on`);
-  return paper;
-}
-
-/** A plate of paper in the set's second ink (see `plate`). */
-export function paperPlate(tokens: SetTokens, id: string, spec: PaperPlateSpec): StyleNode {
-  return plate(paperPalette(tokens).secondInk, id, spec);
+/** A plate of paper in the part's second ink (see `plate`). */
+export function paperPlate(paper: PaperInk, id: string, spec: PaperPlateSpec): StyleNode {
+  return plate(paper.secondInk, id, spec);
 }
 
 /** A number of a paper set: its numbers' font and weight, in the text colour unless `colour`. */
@@ -45,7 +38,7 @@ export function paperLabel(
  * strut that holds the chip `height` high.
  */
 export function paperChip(
-  tokens: SetTokens,
+  paper: PaperInk,
   id: string,
   spec: {
     readonly height: number;
@@ -57,7 +50,7 @@ export function paperChip(
     readonly y?: number;
   },
 ): StyleNode {
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = paper;
   return {
     type: 'group',
     id,

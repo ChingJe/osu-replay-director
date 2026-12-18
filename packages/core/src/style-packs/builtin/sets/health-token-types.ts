@@ -1,5 +1,7 @@
 /** The tokens of the health element: its colours and the shape of its bars. Part of `SetTokens`. */
 
+import type { PaperInk } from './paper-token-types.ts';
+
 /** The health element: its bars' default colours, and how they are drawn (`shape`). */
 export interface HealthTokens {
   /** The colour of the bar: a role of the theme (the option's default), or the set's ink. */
@@ -9,7 +11,8 @@ export interface HealthTokens {
   readonly dangerAt: number;
   /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
   readonly trackAlpha: number;
-  readonly shape: HealthCurve | HealthFrame | HealthChips | HealthScale | HealthHex;
+  readonly shape:
+    HealthCurve | HealthFrame | HealthPaperFrame | HealthChips | HealthScale | HealthHex;
 }
 
 /** Two lines along a curve with round ends, as thick as the option says. */
@@ -48,8 +51,12 @@ export interface HealthFrame {
   readonly inset: { readonly x: number; readonly y: number };
   /** The default gap in the middle. */
   readonly gap: number;
-  /** A paper frame: the second ink stands this many px beside each frame, which is that much narrower. */
-  readonly off?: number;
+}
+
+/** The frames of `HealthFrame` on paper: the second ink stands `off` px beside each frame, which is that much narrower. */
+export interface HealthPaperFrame extends Omit<HealthFrame, 'kind'>, PaperInk {
+  readonly kind: 'paperFrame';
+  readonly off: number;
 }
 
 /**

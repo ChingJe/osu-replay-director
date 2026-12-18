@@ -29,7 +29,7 @@ import {
 } from './parts/index.ts';
 import type { PanelRow, PanelSpec, PaperFrame, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 const AVATAR = 164;
 /** The left edge of the name, past the avatar. */
@@ -157,13 +157,8 @@ function nameBlock(
         value: 'player.country.text',
         size: 24,
         weight: 800,
-        // Block writes the code on the text colour; the others on the surface; paper on its second ink.
-        fill:
-          tokens.paper?.secondInk ??
-          (tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)'),
-        ink:
-          tokens.paper?.picture.ink ??
-          (tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text'),
+        fill: tokens.inks.country.fill,
+        ink: tokens.inks.country.ink,
       }),
       y: Math.round(size * 0.37),
     });
@@ -458,9 +453,9 @@ function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
   return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
 }
 
-/** Where the panel under a banner ending at `bottom` starts: below it, by the look's paper gap if it has one. */
+/** Where the panel under a banner ending at `bottom` starts: below it, by the look's gap. */
 function panelTop(tokens: CardTokens, bottom: number): number {
-  return bottom + (tokens.paper?.player.panelGap ?? 0);
+  return bottom + tokens.panel.gap;
 }
 
 /** The second ink's copy of the panel, for a look on paper; drawn before the panel. */
@@ -568,8 +563,7 @@ function nowPlayingRow(context: PartContext): StyleNode {
             valign: 'baseline',
             size: 32,
             weight: 700,
-            // On paper the version is written in the second ink, as the card's other tags are.
-            colour: context.tokens.paper?.secondInk ?? ACCENT,
+            colour: context.tokens.inks.version,
             cut: 220,
           }),
           cardText(context, {

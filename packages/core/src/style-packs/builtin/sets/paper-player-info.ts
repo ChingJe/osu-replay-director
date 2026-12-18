@@ -2,7 +2,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { standInPicture } from '../shared.ts';
-import { paperChip, paperLabel, paperNumber, paperPalette } from './paper.ts';
+import { paperChip, paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PlayerPaper } from './paper-token-types.ts';
@@ -11,7 +11,7 @@ import type { PlayerPaper } from './paper-token-types.ts';
 export function paperAvatarChildren(tokens: SetTokens, shape: PlayerPaper): StyleNode[] {
   const { avatar, initialSize, initialWeight } = tokens.playerInfo;
   const { frame, frameOff } = shape;
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = shape;
   const side = avatar.side + 2 * frame;
   const picture = standInPicture({
     avatar: 'player.avatar',
@@ -77,8 +77,8 @@ export function paperPlayerNodes(
 ): StyleNode[] {
   const { off, padX } = shape.chip;
   const { name, rank, tag, globe } = shape;
-  const { secondInk } = paperPalette(tokens);
-  const nameChip = paperChip(tokens, 'name-chip', {
+  const { secondInk } = shape;
+  const nameChip = paperChip(shape, 'name-chip', {
     height: name.height,
     padX,
     off,
@@ -104,7 +104,7 @@ export function paperPlayerNodes(
     }),
     letterSpacing: `theme.letterSpacing * ${tag.size} * ${tag.spacingShare}`,
   };
-  const tagChip = paperChip(tokens, 'country', {
+  const tagChip = paperChip(shape, 'country', {
     height: tag.height,
     padX: tag.padX,
     off: 0,
@@ -121,7 +121,7 @@ export function paperPlayerNodes(
     padding: [0, 0, 0, 0],
     children,
   });
-  const countryChip = paperChip(tokens, 'country-chip', {
+  const countryChip = paperChip(shape, 'country-chip', {
     height: rank.height,
     padX: shape.chip.padX - 1,
     off,
@@ -165,7 +165,7 @@ export function paperPlayerNodes(
       },
     ],
   };
-  const globalChip = paperChip(tokens, 'global-chip', {
+  const globalChip = paperChip(shape, 'global-chip', {
     height: rank.height,
     padX: shape.chip.padX - 1,
     off,
