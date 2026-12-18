@@ -282,7 +282,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#country-text',
       'rect#name-plate',
     ],
-    display: ['text#title', 'text#name'],
+    display: ['text#title'],
     body: [
       'text#combo-text',
       'text#diff-text',
