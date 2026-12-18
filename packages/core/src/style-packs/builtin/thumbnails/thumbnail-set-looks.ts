@@ -8,6 +8,7 @@
  */
 
 import type { LookId } from '../../../theme/looks.ts';
+import type { FontRole } from '../../../theme/theme.ts';
 import { CUT_COLOURS } from '../cut-draw.ts';
 import { RISO_INKS } from '../riso-inks.ts';
 import type { ThumbnailBracket } from './thumbnail-bracket.ts';
@@ -18,6 +19,10 @@ const MUTED = 'theme.muted';
 const SURFACE = 'theme.surfaceSolid';
 /** The light lilac of Facet's full combo and grade, and its hard shadow under text on a picture. */
 const LIGHT = CUT_COLOURS.light;
+/** The player's name drawn straight on the picture: the display font, in the theme's text colour. */
+const NAME_ON_PICTURE = { role: 'display', ink: TEXT } as const;
+const ARC_SHADOW = { x: 0, y: 2, blur: 12, colour: 'alpha(#000000, 0.6)' };
+const ARCADE_SHADOW = { x: 4, y: 4, blur: 0, colour: '#000000' };
 const HARD_SHADOW = { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.55)' };
 
 /** A text's shadow: where it falls, how soft it is and its colour (an expression). */
@@ -168,9 +173,14 @@ export interface SetLook {
   };
   /**
    * The name's plate: its fill, the bar at its left (its width is kept clear of the name), how far
-   * it leans, and the width kept clear at the left when it has no bar (`reserve`).
+   * it leans, and the width kept clear at the left when it has no bar (`reserve`). The name's own
+   * text is set in the font of `role`, which also decides where its line sits, in `ink` and with
+   * `shadow`.
    */
   readonly nameBox: {
+    readonly role: FontRole;
+    readonly ink: string;
+    readonly shadow: LookShadow | null;
     readonly fill: string | null;
     readonly bar: LookBorder | null;
     readonly lean: number;
@@ -257,7 +267,7 @@ const ARC_LOOK: SetLook = {
   titleUpper: false,
   topBright: 0.92,
   lowBright: 0.42,
-  shadow: { x: 0, y: 2, blur: 12, colour: 'alpha(#000000, 0.6)' },
+  shadow: ARC_SHADOW,
   numberShadow: { x: 0, y: 2, blur: 12, colour: 'alpha(#000000, 0.6)' },
   tab: { kind: 'arrow', fill: SURFACE, ink: 'var(--accent)' },
   stars: 'var(--accent)',
@@ -272,7 +282,13 @@ const ARC_LOOK: SetLook = {
   grade: { colour: '#d8dde4', block: null, pairSize: null },
   avatar: { radius: 10, ring: null },
   country: { fill: TEXT, ink: SURFACE },
-  nameBox: { fill: `alpha(${SURFACE}, 0.72)`, bar: { width: 6, colour: 'var(--accent)' }, lean: 0 },
+  nameBox: {
+    ...NAME_ON_PICTURE,
+    shadow: ARC_SHADOW,
+    fill: `alpha(${SURFACE}, 0.72)`,
+    bar: { width: 6, colour: 'var(--accent)' },
+    lean: 0,
+  },
   mod: { fill: '#e8c23a', border: null, radius: 6, lean: 0, ink: SURFACE },
   miss: { ink: '#ff5a6a', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
@@ -318,7 +334,13 @@ const BLOCK_LOOK: SetLook = {
   },
   avatar: { radius: 0, ring: { width: 4, colour: SURFACE } },
   country: { fill: 'var(--accent)', ink: SURFACE },
-  nameBox: { fill: SURFACE, bar: { width: 10, colour: 'var(--accent)' }, lean: 0 },
+  nameBox: {
+    ...NAME_ON_PICTURE,
+    shadow: null,
+    fill: SURFACE,
+    bar: { width: 10, colour: 'var(--accent)' },
+    lean: 0,
+  },
   mod: { ...PLATE_NONE, fill: TEXT, ink: SURFACE },
   miss: { ink: SURFACE, plate: '#ff3b30' },
   sliderBreak: { ink: SURFACE, plate: TEXT },
@@ -366,7 +388,13 @@ const HAIRLINE_LOOK: SetLook = {
   grade: { colour: TEXT, block: null, pairSize: null },
   avatar: { radius: 0, ring: null },
   country: { fill: null, ink: TEXT },
-  nameBox: { fill: null, bar: { width: 1, colour: 'var(--accent)' }, lean: 0 },
+  nameBox: {
+    ...NAME_ON_PICTURE,
+    shadow: null,
+    fill: null,
+    bar: { width: 1, colour: 'var(--accent)' },
+    lean: 0,
+  },
   mod: {
     fill: null,
     border: { width: 1, colour: `alpha(${TEXT}, 0.7)` },
@@ -405,7 +433,7 @@ const ARCADE_LOOK: SetLook = {
   titleUpper: false,
   topBright: 0.9,
   lowBright: 0.32,
-  shadow: { x: 4, y: 4, blur: 0, colour: '#000000' },
+  shadow: ARCADE_SHADOW,
   numberShadow: { x: 4, y: 4, blur: 0, colour: '#000000' },
   tab: { kind: 'trapezoid', fill: SURFACE, ink: 'var(--accent)' },
   stars: 'var(--accent)',
@@ -414,7 +442,7 @@ const ARCADE_LOOK: SetLook = {
   grade: { colour: 'var(--accent)', block: null, pairSize: 172 },
   avatar: { radius: 75, ring: { width: 6, colour: 'var(--accent)' } },
   country: { fill: SURFACE, ink: 'var(--accent)' },
-  nameBox: { fill: SURFACE, bar: null, lean: 14 },
+  nameBox: { ...NAME_ON_PICTURE, shadow: ARCADE_SHADOW, fill: SURFACE, bar: null, lean: 14 },
   mod: { ...PLATE_NONE, fill: 'var(--accent)', lean: 14, ink: SURFACE },
   miss: { ink: '#ff5a6a', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
@@ -458,7 +486,15 @@ const RISO_LOOK: SetLook = {
   grade: { colour: 'theme.accent', block: null, pairSize: 280, pairWidth: 214 },
   avatar: { radius: 0, ring: null },
   country: { fill: RISO_INKS.secondInk, ink: SURFACE, radius: 0 },
-  nameBox: { fill: SURFACE, bar: null, lean: 0, reserve: 6 },
+  nameBox: {
+    role: 'body',
+    ink: TEXT,
+    shadow: null,
+    fill: SURFACE,
+    bar: null,
+    lean: 0,
+    reserve: 6,
+  },
   mod: { fill: 'theme.accent', border: null, radius: 0, lean: 0, ink: TEXT, weight: 900 },
   miss: { ink: RISO_INKS.miss, plate: null },
   sliderBreak: { ink: RISO_INKS.picture.muted, plate: null },
@@ -492,7 +528,14 @@ const VISOR_LOOK: SetLook = {
   country: { fill: `alpha(${SURFACE}, 0.85)`, ink: TEXT, radius: 0, weight: 600, below: true },
   ppUnit: 'pp',
   bpmUnit: ' bpm',
-  nameBox: { fill: VISOR_PLATE, bar: null, lean: 0, reserve: 6 },
+  nameBox: {
+    ...NAME_ON_PICTURE,
+    shadow: null,
+    fill: VISOR_PLATE,
+    bar: null,
+    lean: 0,
+    reserve: 6,
+  },
   mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: 'theme.accent', weight: 600 },
   outline: { width: 1, colour: SURFACE },
   bracket: {
@@ -557,6 +600,8 @@ const FACET_LOOK: SetLook = {
   },
   avatar: { radius: 0, ring: { width: 4, colour: SURFACE }, cut: 22 },
   nameBox: {
+    ...NAME_ON_PICTURE,
+    shadow: HARD_SHADOW,
     fill: SURFACE,
     bar: { width: 10, colour: 'var(--accent)' },
     lean: 0,

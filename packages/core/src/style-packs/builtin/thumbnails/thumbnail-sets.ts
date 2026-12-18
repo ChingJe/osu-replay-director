@@ -564,18 +564,11 @@ function player(look: SetLook): StyleNode[] {
       y: 434,
       size: 46,
       weight: look.weight.name,
-      colour: paper === undefined ? look.ink : 'theme.text',
-      role: 'display',
+      colour: name.ink,
+      role: name.role,
       italic: look.displayItalic,
-      shadow: paper === undefined ? look.shadow : null,
-      extra: {
-        maxWidth: 470 - barWidth - 22 - 14,
-        shrink: 'both',
-        minShrink: 0.4,
-        // On paper the name is set in the body font; its line is still placed by the display
-        // font's vertical offset (`role`).
-        ...(paper === undefined ? {} : { font: 'theme.body' }),
-      },
+      shadow: name.shadow,
+      extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
     }),
     ...modsRows(look),
   ];
