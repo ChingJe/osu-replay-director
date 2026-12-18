@@ -466,9 +466,9 @@ export class ProjectHost {
 
   /**
    * What of the project the playback is loaded with: the look of its first drawn playfield clip
-   * and its intro skip. It is known before the playback loads (a stored
-   * project's time line is read, a new project starts with its seed) and is the state's once
-   * there is one.
+   * and its intro skip. It is known before the playback loads (a stored project's time line is
+   * read, a new project starts with its seed; before either, it is what new projects start with)
+   * and is the state's once there is one.
    */
   get look(): ProjectLook {
     if (this.current !== null) {
