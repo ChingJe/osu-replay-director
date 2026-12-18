@@ -16,6 +16,9 @@ import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseBeatmap, processBeatmap } from '../packages/core/src/index.ts';
+import type { OsuBeatmap, OsuLeaderboard } from '../packages/core/src/index.ts';
+import { md5Hex } from '../test-support/hashes.ts';
+import { siteBeatmap, siteLeaderboard } from '../test-support/site-leaderboard.ts';
 import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
 import type { SiteMap, SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
@@ -97,12 +100,37 @@ async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promi
   return files;
 }
 
+/** The website's record and leaderboard of the played difficulty, made up around its real facts. */
+async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
+  const { set, difficulty } = sets.play;
+  const bytes = await readArchiveFile(set.archive, difficulty.file);
+  const beatmap = processBeatmap(parseBeatmap(bytes.toString('utf8')));
+  const facts = {
+    md5: md5Hex(bytes),
+    version: difficulty.name,
+    title: set.title,
+    artist: set.artist,
+    creator: set.creator,
+    objects: beatmap.hitObjects.length,
+    maxCombo: beatmap.maxCombo,
+    stars: difficulty.stars,
+  };
+  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, Date.now()) };
+}
+
+/** What the fake website knows: the played beatmap and its leaderboard (see `site-leaderboard.ts`). */
+interface FakeOnline {
+  beatmap: OsuBeatmap;
+  leaderboard: OsuLeaderboard;
+}
+
 /**
  * Answers every `osuApi.*` channel in the main process with a made-up API client that is never
- * connected to a real account and knows no beatmap, score, player or picture.
+ * connected to a real account and knows one beatmap and its leaderboard of made-up players; no
+ * other beatmap, score, player or picture exists for it.
  */
-async function fakeApi(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ ipcMain }) => {
+async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<void> {
+  await app.evaluate(({ ipcMain }, known) => {
     type Handler = (event: unknown, ...args: unknown[]) => unknown;
     const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
       ._invokeHandlers;
@@ -116,6 +144,22 @@ async function fakeApi(app: ElectronApplication): Promise<void> {
       keychain: 'the system keychain',
       checkedAt: clientId === null ? null : Date.now(),
     });
+    /** The leaderboard rows with exactly the mods asked for, at most `limit`. */
+    const leaderboardFor = (request: { beatmapId: number; mods: string[]; limit: number }) => {
+      if (request.beatmapId !== known.leaderboard.beatmapId) return null;
+      const wanted = [...request.mods].sort().join();
+      const scores = known.leaderboard.scores
+        .filter(
+          (score) =>
+            request.mods.length === 0 ||
+            score.mods
+              .map((mod) => mod.acronym)
+              .sort()
+              .join() === wanted,
+        )
+        .slice(0, request.limit);
+      return { ...known.leaderboard, mods: request.mods, scores };
+    };
     handlers.set('ord:invoke', (event, channel, request) => {
       switch (String(channel)) {
         case 'osuApi.status':
@@ -127,10 +171,25 @@ async function fakeApi(app: ElectronApplication): Promise<void> {
         case 'osuApi.disconnect':
           clientId = null;
           return { ok: true, value: status() };
-        // The website knows nothing of the pictured beatmaps: no online row, picture or error.
         case 'osuApi.beatmap':
+          return {
+            ok: true,
+            value: (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
+          };
         case 'osuApi.cachedLeaderboard':
-          return { ok: true, value: null };
+          return {
+            ok: true,
+            value: leaderboardFor(request as { beatmapId: number; mods: string[]; limit: number }),
+          };
+        case 'osuApi.leaderboard': {
+          const board = leaderboardFor(
+            request as { beatmapId: number; mods: string[]; limit: number },
+          );
+          return board === null
+            ? { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } }
+            : { ok: true, value: board };
+        }
+        // No player has a picture: the app draws its letter tiles.
         case 'osuApi.pictures':
           return { ok: true, value: (request as { urls: string[] }).urls.map(() => null) };
         default:
@@ -141,7 +200,7 @@ async function fakeApi(app: ElectronApplication): Promise<void> {
           return original(event, channel, request);
       }
     });
-  });
+  }, online);
 }
 
 let launched: LaunchedApp;
@@ -289,7 +348,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     launched = await launchApp();
     page = launched.page;
     await page.setViewportSize(WINDOW);
-    await fakeApi(launched.app);
+    await fakeApi(launched.app, await playedOnline(maps));
   }, 300_000);
 
   afterEach(async () => {
