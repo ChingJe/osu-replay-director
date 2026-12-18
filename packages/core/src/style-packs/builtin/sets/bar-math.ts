@@ -1,11 +1,8 @@
 /** The expressions a chart of bars is drawn by: shared by the strain graphs that cut the strain into bars. */
 
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES } from './geometry.ts';
+import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import type { StrainBars } from './strain-token-types.ts';
-
-/** The graph's height in the pack's own pixels (see `fit.ts`). */
-export const HEIGHT = SET_BOXES.strainGraph.height;
 
 /**
  * The expressions the bars of a chart are drawn by: where the chart is and how wide a bar is, how

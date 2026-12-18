@@ -7,12 +7,10 @@ import type { StyleNode, StyleParam } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { tickRow } from '../tick-scale.ts';
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES } from './geometry.ts';
+import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import { setLabel } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainLines } from './strain-token-types.ts';
-
-const HEIGHT = SET_BOXES.strainGraph.height;
 
 type Skill = 'aim' | 'speed' | 'reading';
 

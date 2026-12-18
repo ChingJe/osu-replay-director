@@ -3,13 +3,11 @@
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
-import { SET_BOXES } from './geometry.ts';
+import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import { paperLabel, paperPlate } from './paper.ts';
 import { rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainPaper } from './paper-token-types.ts';
-
-const HEIGHT = SET_BOXES.strainGraph.height;
 
 /** The share of the graph's height the reading has to reach somewhere to be outlined. */
 const READING_OUTLINE_MIN = 0.02;
