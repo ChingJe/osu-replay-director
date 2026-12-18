@@ -1,0 +1,138 @@
+/**
+ * What a project host reports of a new project before it has started (`startLookOf`): the seed,
+ * the intro skip and the thumbnail the project then starts with (`startNewProject`), from the same
+ * settings, chosen layout preset, layout presets and skins.
+ */
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  CLASSIC_THEME,
+  builtinSceneLooks,
+  classicThemeWithAccent,
+  newThumbnailDesign,
+} from '@ord/core';
+import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset } from '@ord/core';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
+import { startNewProject } from '../src/layout-presets/project-start.ts';
+import { startLookOf } from '../src/layout-presets/start-seed.ts';
+import type { StartLook } from '../src/layout-presets/start-seed.ts';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { forgetLayoutPreset, rememberLayoutPreset } from '../src/prefs/prefs-store.ts';
+import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
+import { openProject } from '../src/project/project.ts';
+
+const SCENES = builtinSceneLooks();
+
+/** Settings that are not the defaults where a start look reads them. */
+const PREFS = {
+  ...DEFAULT_PREFS,
+  skinId: 'imported:settings',
+  playback: { ...DEFAULT_PREFS.playback, skipIntro: !DEFAULT_PREFS.playback.skipIntro },
+  export: { ...DEFAULT_PREFS.export, accent: '#00ff00' },
+};
+
+const SKINS = [
+  { id: 'imported:some', name: 'Some Skin', builtin: false, readOnly: false },
+] as unknown as SkinInfo[];
+
+function stored(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
+  return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };
+}
+
+/** Every part, with a skin part the library has and a thumbnail of its own. */
+const SAMPLE: StoredLayoutPreset = { id: '1', modifiedAt: 0, layoutPreset: sampleLayoutPreset() };
+/** Tracks alone: the default thumbnail and the settings' skin. */
+const PLAIN = stored('2', 'Plain', { tracks: DEFAULT_PRESET_TRACKS });
+/** A skin part of a skin the library lacks. */
+const MISSING_SKIN = stored('3', 'Missing skin', {
+  tracks: DEFAULT_PRESET_TRACKS,
+  skin: { ...sampleLayoutPreset().parts.skin!, name: 'Not there' },
+});
+/** A layout preset of an older version that has only a theme, which the thumbnail is given. */
+const THEME_ONLY: StoredLayoutPreset = {
+  id: '4',
+  modifiedAt: 0,
+  layoutPreset: newLayoutPreset(
+    'Colours',
+    { theme: { ...CLASSIC_THEME, accent: '#12ab34', baseId: 'director' } },
+    '0.2.2',
+    null,
+  ),
+};
+/** A thumbnail of its own in the classic theme, which follows the settings' accent. */
+const CLASSIC_THUMBNAIL = stored('5', 'Classic thumbnail', {
+  tracks: DEFAULT_PRESET_TRACKS,
+  thumb: { ...newThumbnailDesign(), theme: structuredClone(CLASSIC_THEME) },
+});
+const PRESETS = [SAMPLE, PLAIN, MISSING_SKIN, THEME_ONLY, CLASSIC_THUMBNAIL];
+
+const choiceOf = (preset: StoredLayoutPreset): SelectedLayoutPreset => ({
+  id: `layoutPreset:${preset.id}`,
+  name: preset.layoutPreset.manifest.name,
+});
+
+/** What a new project made now starts with, with `selected` chosen and the library's skins `skins`. */
+async function started(
+  selected: SelectedLayoutPreset | null,
+  skins: readonly SkinInfo[],
+): Promise<StartLook> {
+  if (selected === null) forgetLayoutPreset();
+  else rememberLayoutPreset(selected);
+  const made = await startNewProject(
+    openProject(SCENES),
+    { scenes: SCENES, autoPlay: false, prefs: PREFS },
+    {
+      source: async (id) => PRESETS.find((preset) => preset.id === id)?.layoutPreset ?? null,
+      skins: async () => skins,
+    },
+  );
+  return { seed: made.seed, skipIntro: made.look.skipIntro, thumbnail: made.look.thumbnail };
+}
+
+beforeEach(() => {
+  forgetLayoutPreset();
+});
+
+describe('the look a new project starts with, before it has started', () => {
+  it('is what the project starts with, for every choice', async () => {
+    const choices: (SelectedLayoutPreset | null)[] = [
+      null,
+      ...BUILTIN_LAYOUT_PRESETS.map((preset) => ({ id: preset.id, name: preset.name })),
+      ...PRESETS.map(choiceOf),
+    ];
+    for (const selected of choices) {
+      const made = await started(selected, SKINS);
+      expect(startLookOf(PREFS, selected, PRESETS, SKINS), selected?.name ?? 'none').toEqual(made);
+    }
+  });
+
+  it('has the intro skip and the thumbnail of the layout preset chosen, not the settings’', async () => {
+    const look = startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, SKINS);
+    expect(look.seed.look.skinId).toBe('imported:some');
+    expect(look.skipIntro).toBe(SAMPLE.layoutPreset.parts.skin!.gameplay.skipIntro);
+    expect(look.skipIntro).not.toBe(PREFS.playback.skipIntro);
+    expect(look.thumbnail.layers).toEqual(SAMPLE.layoutPreset.parts.thumb!.layers);
+  });
+
+  it('has a thumbnail of the classic theme in the settings’ accent', () => {
+    const look = startLookOf(PREFS, choiceOf(CLASSIC_THUMBNAIL), PRESETS, SKINS);
+    expect(look.thumbnail.theme).toEqual(classicThemeWithAccent(PREFS.export.accent));
+  });
+
+  it('is the settings’ with the default thumbnail until the layout presets are read', async () => {
+    const look = startLookOf(PREFS, choiceOf(SAMPLE), null, SKINS);
+    expect(look).toEqual(await started(null, SKINS));
+    expect(look.seed).toEqual(playfieldSeed(PREFS));
+    expect(look.skipIntro).toBe(PREFS.playback.skipIntro);
+  });
+
+  it('has the settings’ skin and the thumbnail without skins of its mod icons until the skins are read', async () => {
+    const look = startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, null);
+    expect(look.seed).toEqual(playfieldSeed(PREFS));
+    expect(look.skipIntro).toBe(PREFS.playback.skipIntro);
+    expect(look.thumbnail).toEqual((await started(choiceOf(SAMPLE), [])).thumbnail);
+  });
+});

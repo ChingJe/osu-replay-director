@@ -41,7 +41,8 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { projectLookOf, sameLook } from '../../project/load-look.ts';
 import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
-import { playfieldSeed } from '../../prefs/gameplay-look.ts';
+import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
+import type { StartLook } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
 import { marksThrough, openProject, projectOf, projectPlay } from '../../project/project.ts';
@@ -190,6 +191,8 @@ export class ProjectHost {
   private readonly describe: () => PlayDescription;
   /** What a clip put on a video that has none starts with: what a new project starts with. */
   private readonly startSeed: () => PlayfieldSeed;
+  /** What the project is reported with until it has started: what a new project starts with now. */
+  private readonly startLook: () => StartLook;
   /** Whether {@link opened} is the project as it started (`begin`), not the one made before. */
   private begun = false;
   private readonly listeners = new Set<() => void>();
@@ -242,9 +245,11 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
-    startSeed: () => PlayfieldSeed = () => playfieldSeed(loadPrefs()),
+    startSeed: () => PlayfieldSeed = () => startSeedOf(loadPrefs(), null, null, null),
+    startLook: () => StartLook = () => startLookOf(loadPrefs(), null, null, null),
   ) {
     this.startSeed = startSeed;
+    this.startLook = startLook;
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
@@ -466,28 +471,25 @@ export class ProjectHost {
 
   /**
    * What of the project the playback is loaded with: the look of its first drawn playfield clip
-   * and its intro skip. It is known before the playback loads (a stored project's time line is
-   * read, a new project starts with its seed; before either, it is what new projects start with)
-   * and is the state's once there is one.
+   * and its intro skip; the state's once there is one, and known before the playback loads.
    */
   get look(): ProjectLook {
-    if (this.current !== null) {
-      const { timeline, skipIntro } = this.current.project;
-      return projectLookOf(timeline, skipIntro);
-    }
-    const { opened } = this;
-    // Until it has started, a new project has no seed of its own: it takes what new projects
-    // start with now.
-    const seed =
-      opened.kept !== null
-        ? storedPlayfieldSeed(opened.kept.timeline, opened.seed)
-        : this.begun
-          ? opened.seed
-          : this.startSeed();
-    return {
-      primary: seed.look,
-      skipIntro: opened.look.skipIntro,
-    };
+    const project = this.current?.project;
+    if (project !== undefined) return projectLookOf(project.timeline, project.skipIntro);
+    const { seed, skipIntro } = this.opening();
+    return { primary: seed.look, skipIntro };
+  }
+
+  /**
+   * What the project is before the playback has loaded: the project as it started (a stored
+   * project's time line is read, a new project starts with its seed), and until it has (a stored
+   * project is not read yet) what new projects start with now.
+   */
+  private opening(): StartLook {
+    if (!this.begun) return this.startLook();
+    const { kept, seed, look } = this.opened;
+    const started = kept === null ? seed : storedPlayfieldSeed(kept.timeline, seed);
+    return { seed: started, skipIntro: look.skipIntro, thumbnail: look.thumbnail };
   }
 
   /** How the project's Auto play is played, once it is read; null for a replay's (and before). */
@@ -500,10 +502,9 @@ export class ProjectHost {
     return this.ident.id;
   }
 
-  /** The look the video is drawn with: the state's project once there is one. */
+  /** The look the video is drawn with: the state's project once there is one, no time line before. */
   get video(): ProjectVideo {
-    if (this.current !== null) return this.current.project;
-    return { ...this.opened.look, timeline: null };
+    return this.current?.project ?? { timeline: null };
   }
 
   /**
@@ -516,7 +517,7 @@ export class ProjectHost {
 
   /** `boardQueries`, without the boards of the cards `drawsPlace` says draw no place. */
   boardQueriesFor(drawsPlace?: CardPlaceJudge): BoardQuery[] {
-    const thumbnail = this.current?.project.thumbnail ?? this.opened.look.thumbnail;
+    const thumbnail = this.current?.project.thumbnail ?? this.opening().thumbnail;
     return projectBoardQueries(
       this.video.timeline ?? { video: [] },
       thumbnail,

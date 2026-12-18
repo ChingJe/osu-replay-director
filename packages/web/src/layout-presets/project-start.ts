@@ -12,12 +12,20 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
+  newThumbnailDesign,
   thumbnailWithSetValues,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
 import { withSkinIds } from '@ord/core/edit';
-import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
+import type {
+  ComponentTheme,
+  LayoutPreset,
+  LayoutPresetParts,
+  SkinInfo,
+  StoredLayoutPreset,
+  ThumbnailDesign,
+} from '@ord/core';
 import {
   lookFromParts,
   missingElementSkinNotice,
@@ -26,7 +34,7 @@ import {
   skinFromPartsOf,
   withModIconSkins,
 } from './layout-preset-look.ts';
-import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
+import { layoutPresetIdOf, layoutPresetKey, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
@@ -56,6 +64,21 @@ function defaultStart(inputs: StartInputs, notice: string | null): Start {
   return { look: defaultLook(inputs.scenes), rules: null, tracks: null, notice };
 }
 
+/** What a holder of a theme takes of a layout preset of version 1 (see `legacyThemePaste`). */
+function themedBy(
+  parts: Readonly<LayoutPresetParts>,
+): <T extends { theme: ComponentTheme }>(holder: T) => T {
+  const theme = legacyThemePaste(parts)?.theme;
+  return (holder) => (theme === undefined ? holder : { ...holder, theme: structuredClone(theme) });
+}
+
+/** The thumbnail a layout preset's parts give a new project: its own, else the default one themed. */
+function thumbnailOfParts(parts: Readonly<LayoutPresetParts>): ThumbnailDesign {
+  return (
+    lookFromParts(parts).thumbnail ?? thumbnailWithSetValues(themedBy(parts)(newThumbnailDesign()))
+  );
+}
+
 /**
  * What a layout preset's parts give a new project; the parts it lacks stay the default look's. A
  * theme that a layout preset of version 1 has for parts it lacks (see `LayoutPresetParts.theme`)
@@ -69,16 +92,12 @@ function startFromLayoutPreset(
   const { parts } = layoutPreset;
   const theme = legacyThemePaste(parts)?.theme;
   const base = defaultLook(inputs.scenes);
-  const themed = <T extends { theme: ComponentTheme }>(holder: T): T =>
-    theme === undefined ? holder : { ...holder, theme: structuredClone(theme) };
-  const made = lookFromParts(parts);
+  const themed = themedBy(parts);
   return {
     look: {
       ...base,
-      ...made,
-      ...(parts.thumb === undefined
-        ? { thumbnail: thumbnailWithSetValues(themed(base.thumbnail)) }
-        : {}),
+      ...lookFromParts(parts),
+      thumbnail: thumbnailOfParts(parts),
       scenes:
         parts.scenes !== undefined
           ? structuredClone(parts.scenes)
@@ -154,6 +173,30 @@ async function startOf(
   return layoutPreset === null
     ? gone('The layout preset')
     : { start: startFromLayoutPreset(selected.id, layoutPreset, inputs), gone: false };
+}
+
+/**
+ * The thumbnail a new project starts with, as {@link startNewProject} gives it, when `selected` is
+ * the layout preset chosen for new projects (null: none) and `presets` are the user's (null: not
+ * read yet, so a layout preset of the user's gives the default design). The mod icons take the skins
+ * of `skins` (null: not read, the skin names are dropped) and the classic theme the accent
+ * `accent`.
+ */
+export function startThumbnailOf(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+  skins: readonly SkinInfo[] | null,
+  accent: string,
+): ThumbnailDesign {
+  let thumbnail = newThumbnailDesign();
+  if (selected !== null && layoutPresetIdOf(selected.id) === null) {
+    thumbnail = layoutPresetLook(selected.id)?.thumbnail ?? thumbnail;
+  } else if (selected !== null) {
+    const chosen = presets?.find((stored) => layoutPresetKey(stored.id) === selected.id);
+    if (chosen !== undefined) thumbnail = thumbnailOfParts(chosen.layoutPreset.parts);
+  }
+  const iconed = withModIconSkins({ thumbnail }, skins).thumbnail!;
+  return withFollowedAccent({ thumb: iconed }, accent).thumb!;
 }
 
 /** Where a new project starts from besides the choice: a layout preset given for it. */
