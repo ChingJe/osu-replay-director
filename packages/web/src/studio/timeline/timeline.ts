@@ -225,6 +225,7 @@ export class StudioTimeline {
     this.waveStore = parts.waveStore;
     this.cleanup = parts.cleanup;
     this.press = holdWhilePressed(this.grid, () => {
+      this.headPressed = false;
       if (!this.heldBack) return;
       this.heldBack = false;
       this.render();

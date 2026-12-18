@@ -82,13 +82,22 @@ export class LibraryPanel {
   readonly layouts: LayoutsTab;
   /** Holds the drawing back while a button of the panel is pressed. */
   private readonly press: PressHold;
+  /** A drawing was held back by `press`. */
+  private heldBack = false;
 
   constructor(config: LibraryConfig) {
     this.config = config;
     this.tabs = el('div', { class: 'studio-panel__head studio-tabs', attrs: { role: 'tablist' } });
     this.body = el('div', { class: 'studio-panel__body', attrs: { 'data-studio': 'library' } });
     this.element = el('section', { class: 'studio-panel studio-lib' }, [this.tabs, this.body]);
-    this.press = holdWhilePressed(this.element, () => this.update());
+    // Drawn on the release only when a drawing was held back: one at every release would replace
+    // the row just clicked (its focus falls to the page) and, at the cancel a drag sends, the row
+    // being dragged.
+    this.press = holdWhilePressed(this.element, () => {
+      if (!this.heldBack) return;
+      this.heldBack = false;
+      this.update();
+    });
     this.layouts = new LayoutsTab({ ...config, changed: () => this.update() });
     this.media = new MediaTab({
       state: config.state,
@@ -162,7 +171,11 @@ export class LibraryPanel {
 
   /** Draws it again for the state as it is (not while a name is being typed or a button pressed). */
   update(): void {
-    if (this.press.held() || this.body.querySelector('input:focus') !== null) return;
+    if (this.press.held()) {
+      this.heldBack = true;
+      return;
+    }
+    if (this.body.querySelector('input:focus') !== null) return;
     // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
     const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');
     const foldId = folding && this.body.contains(folding) ? folding.dataset.binFold : undefined;
