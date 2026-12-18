@@ -183,6 +183,39 @@ describe('the scene data of the preview', () => {
     expect(scenes).toHaveBeenCalledTimes(1);
   });
 
+  it('are taken again when the boards change after they were made: a card shows the new place', async () => {
+    const feed = boardFeed();
+    const first = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host, scenes } = await started(['gameplay', 'scene'], first, feed);
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(host.sceneData()).toBe(first.data);
+    // The cache made new data for the boards that came; the same data while they did not change.
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(host.sceneData()).toBe(first.data);
+    const second = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    scenes.mockImplementation(async () => second);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(host.sceneData()).toBe(second.data);
+    expect(screen.synced.at(-1)).toMatchObject({ data: second.data });
+  });
+
+  it('are not asked for by a change of the boards before a frame needed them', async () => {
+    const feed = boardFeed();
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed);
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).not.toHaveBeenCalled();
+  });
+
   it('is not asked for once the host is gone', async () => {
     const { host, scenes } = await started(['gameplay', 'scene']);
     vi.useFakeTimers();

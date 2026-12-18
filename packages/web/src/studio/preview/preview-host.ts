@@ -461,6 +461,7 @@ export class PreviewHost {
       // Rows that have no picture to wait for (a library replay's) arrive with the boards alone.
       const stopBoards =
         feed?.onBoardsChange(() => {
+          this.askScenes(true);
           if (!transport.playing || transport.waitingForGain) transport.invalidate();
         }) ?? (() => {});
       this.unsubscribeMedia = () => {
@@ -665,14 +666,18 @@ export class PreviewHost {
     this.preparing = null;
   }
 
-  /** Asks for the scene data when a frame first shows a scene or a failure effect, or `prepareScenes` has. */
-  private askScenes(): void {
-    if (this.asking || this.scenes !== null) return;
+  /**
+   * Asks for the scene data when a frame first shows a scene or a failure effect, or `prepareScenes`
+   * has. With `again`, asks for it once it was made: the cache gives new data when the boards it
+   * shows were made of other answers, and the same data while they were not.
+   */
+  private askScenes(again = false): void {
+    if (this.asking || (this.scenes !== null) !== again) return;
     this.asking = true;
     void this.config.scenes().then(
       (made) => {
         this.asking = false;
-        if (made === null || this.disposed) return;
+        if (made === null || this.disposed || made.data === this.scenes?.data) return;
         this.scenes = {
           data: made.data,
           dataFor: made.dataFor,

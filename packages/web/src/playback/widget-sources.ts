@@ -428,6 +428,7 @@ export class WidgetFeed {
       for (const listener of [...this.boardListeners]) listener();
     });
     this.pictured = play.queries;
+    play.pool.setPictured(play.queries);
     this.tellIfIncomplete(play.queries);
   }
 
@@ -481,6 +482,7 @@ export class WidgetFeed {
     // shown shows (and brings) its own players' pictures even when no request was needed.
     const other = queryKeys(queries) !== queryKeys(this.pictured);
     this.pictured = queries;
+    pool.setPictured(queries);
     const before = pool.version;
     await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();

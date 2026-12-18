@@ -56,6 +56,18 @@ const QUICK_WARM_SECONDS = 1.5;
 /** The number the next renderer's owner name for the memory it reserves gets. */
 let nextOwner = 0;
 
+/** A number for each scene data object made, so that views made from other data have other keys. */
+const dataTokens = new WeakMap<object, number>();
+let madeTokens = 0;
+function dataToken(data: object): number {
+  let token = dataTokens.get(data);
+  if (token === undefined) {
+    token = ++madeTokens;
+    dataTokens.set(data, token);
+  }
+  return token;
+}
+
 /** What of the project the picture is drawn from. */
 export interface PreviewProject {
   readonly timeline: EditTimeline;
@@ -192,8 +204,13 @@ export class PreviewRenderer {
     if (scenes !== null) this.makeViews(project, scenes);
   }
 
-  /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(kind: SceneKind, look: SceneChoice, own: CardChanges): string {
+  /** What a view is made from: a pack of another version (the same id), or other scene data, makes another view. */
+  private viewKey(
+    kind: SceneKind,
+    look: SceneChoice,
+    own: CardChanges,
+    scenes: PreviewScenes | null,
+  ): string {
     return JSON.stringify([
       kind,
       look.styleId,
@@ -203,12 +220,13 @@ export class PreviewRenderer {
       scenePackOf(look.styleId)?.sha256 ?? null,
       own.player ?? null,
       own.topPlays ?? null,
+      scenes === null ? null : dataToken(scenes.data),
     ]);
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
     for (const { kind, look, own } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, own);
+      const key = this.viewKey(kind, look, own, scenes);
       makeOnce(
         this.making,
         key,
@@ -292,7 +310,7 @@ export class PreviewRenderer {
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
     for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, own);
+      const key = this.viewKey(kind, look, own, scenes);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);

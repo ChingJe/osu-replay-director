@@ -196,6 +196,8 @@ export class BoardPool {
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
+  /** The boards whose players' pictures are fetched ({@link setPictured}). */
+  private pictured: readonly Readonly<BoardQuery>[] = [];
   /** {@link knownPlayers}, until the next change. */
   private players: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
@@ -493,16 +495,32 @@ export class BoardPool {
   }
 
   /**
-   * The players the play knows on the website, by name: its own player and the players of every
-   * score loaded for it (the website's boards and the ones a job kept); the pictures of these are
-   * the ones that are downloaded, so a library replay of one of them can show it without a request.
+   * Names the boards the widgets show, whose players' pictures are fetched (see
+   * {@link knownScores}). A library replay shows the picture of a player only among those.
+   */
+  setPictured(queries: readonly Readonly<BoardQuery>[]): void {
+    const keys = (list: readonly Readonly<BoardQuery>[]) =>
+      list.map(boardQueryKey).sort().join('|');
+    if (keys(queries) === keys(this.pictured)) return;
+    this.pictured = queries;
+    this.changed();
+  }
+
+  /**
+   * The players the play knows on the website, by name: its own player and the players of the
+   * boards shown ({@link setPictured}), the ones whose pictures are downloaded, so that a library
+   * replay of one of them can show it without a request.
    */
   private knownPlayers(): ReadonlyMap<string, number> {
-    this.players ??= playersByName([
+    if (this.players !== null) return this.players;
+    // The play's player first, then the others by user id, so that where two share a name the
+    // same one is taken whatever the order the answers came in.
+    const others = this.knownScores(this.pictured)
+      .map((score) => ({ name: score.user.username, userId: score.user.userId }))
+      .sort((a, b) => a.userId - b.userId);
+    this.players = playersByName([
       ...(this.play?.player === undefined ? [] : [this.play.player]),
-      ...[...this.answers.values(), ...[...this.seeded.values()].map((board) => board.scores)]
-        .flatMap((scores) => scores ?? [])
-        .map((score) => ({ name: score.user.username, userId: score.user.userId })),
+      ...others,
     ]);
     return this.players;
   }

@@ -93,10 +93,10 @@ function bridgeOf(lists: ReplayInfo[], failing = false) {
         return { ok: true, value: null } as IpcResult<never>;
       }
       if (channel === 'osuApi.leaderboard') {
-        return {
-          ok: true,
-          value: { beatmapId: 42, mods: [], scores: WEBSITE },
-        } as IpcResult<never>;
+        // A request with mods lists another player, as the website lists other scores for them.
+        const mods = (request as { mods?: string[] }).mods ?? [];
+        const scores = mods.length > 0 ? [website(3, 90, 700_000)] : WEBSITE;
+        return { ok: true, value: { beatmapId: 42, mods, scores } } as IpcResult<never>;
       }
       return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
     },
@@ -142,6 +142,7 @@ describe('the players a library replay’s row can show the picture of', () => {
     const pool = poolOf(bridge);
     pool.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
     await pool.ensure([query]);
+    pool.setPictured([query]);
     return boardRows(pool.boardFor(query)!, { client: 'lazer' }).find(
       (entry) => entry.origin === 'local',
     )?.row.pictureOf;
@@ -169,11 +170,65 @@ describe('the players a library replay’s row can show the picture of', () => {
     const { bridge } = bridgeOf([replay(1, { playerName: 'web 1' })]);
     const pool = poolOf(bridge);
     await pool.ensure([LOCAL]);
+    pool.setPictured([LOCAL]);
     const before = boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf;
     expect(before).toBeUndefined();
     // Another clip's board brings the website's scores in.
     await pool.ensure([DEFAULT_BOARD_QUERY]);
+    pool.setPictured([LOCAL, DEFAULT_BOARD_QUERY]);
     expect(boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf).toBe(1);
+  });
+
+  it('are only those of the boards whose pictures are fetched: a player of another request is not one', async () => {
+    const dt: BoardQuery = {
+      ...DEFAULT_BOARD_QUERY,
+      mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT' }),
+    };
+    const { bridge } = bridgeOf([
+      replay(1, { playerName: 'Web 3' }),
+      replay(2, { playerName: 'Web 1' }),
+    ]);
+    const pool = poolOf(bridge);
+    // Both boards are answered; only the global one is shown, so only its players have pictures.
+    await pool.ensure([BOTH, dt]);
+    pool.setPictured([BOTH]);
+    const pictures = () =>
+      Object.fromEntries(
+        boardRows(pool.boardFor(BOTH)!, { client: 'lazer' })
+          .filter((entry) => entry.origin === 'local')
+          .map((entry) => [entry.row.username, entry.row.pictureOf]),
+      );
+    expect(pictures()).toEqual({ 'Web 3': undefined, 'Web 1': 1 });
+    // Once the board of the other request is shown too, its players have theirs.
+    pool.setPictured([BOTH, dt]);
+    expect(pictures()).toEqual({ 'Web 3': 3, 'Web 1': 1 });
+  });
+
+  it('give the play’s player a name first, then the lowest user id, whatever the order of the answers', async () => {
+    const { bridge } = bridgeOf([replay(1, { playerName: 'sAmE' })]);
+    const named = (id: number, name: string): OsuScore => {
+      const score = website(id, 100 + id, 1_000 + id);
+      score.user.username = name;
+      return score;
+    };
+    const pool = poolOf(bridge);
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    // Two players whose names differ only by case, answered in an order of no meaning.
+    pool.record([], [named(9, 'Same'), named(4, 'SAME')]);
+    await pool.ensure([BOTH]);
+    pool.setPictured([BOTH]);
+    const own = boardRows(pool.boardFor(BOTH)!, { client: 'lazer' }).find(
+      (entry) => entry.origin === 'local',
+    )!;
+    expect(own.row.pictureOf).toBe(4);
+    const other = poolOf(bridge);
+    other.record([], [named(4, 'SAME'), named(9, 'Same')]);
+    await other.ensure([BOTH]);
+    other.setPictured([BOTH]);
+    expect(
+      boardRows(other.boardFor(BOTH)!, { client: 'lazer' }).find((e) => e.origin === 'local')!.row
+        .pictureOf,
+    ).toBe(4);
   });
 });
 
@@ -507,6 +562,7 @@ describe('the replays as an export job keeps them', () => {
     preview.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
     const queries = [DEFAULT_BOARD_QUERY, LOCAL];
     await preview.ensure(queries);
+    preview.setPictured(queries);
     const job = JSON.parse(
       JSON.stringify({
         boards: preview.exported(queries),
@@ -517,6 +573,7 @@ describe('the replays as an export job keeps them', () => {
     const drawn = new BoardPool(BEATMAP, [], 'lazer');
     drawn.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
     drawn.seed(job.boards, job.local);
+    drawn.setPictured(queries);
     const pictures = (pool: BoardPool) =>
       boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })
         .filter((entry) => entry.origin === 'local')
