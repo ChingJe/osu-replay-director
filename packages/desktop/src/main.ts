@@ -45,7 +45,7 @@ import {
 import type * as StyleCommands from './cli/style-commands.ts';
 import type { StyleCommand } from './cli/cli.ts';
 import { styleCommandOf } from './cli/style-run.ts';
-import { scratchPath } from './cli/style-scratch.ts';
+import { scratchPath, sweepStaleScratch } from './cli/style-scratch.ts';
 import { CliExport, interruptListener } from './cli/cli-export.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
 import {
@@ -715,6 +715,8 @@ app
     // The window is shown while the services are built, with the loading page.
     mainWindow = createWindow();
     secondInstance.windowCreated();
+    // The scratch folders style commands leave behind are removed by whichever start comes next.
+    sweepStaleScratch();
     const building = startServices();
     starting = building;
     await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
