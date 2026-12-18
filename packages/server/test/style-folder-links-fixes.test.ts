@@ -120,7 +120,7 @@ describe('a save made while a version is put back', () => {
     expect(await text('style.json')).toBe(saved);
   });
 
-  it('keeps a picture saved after the fresh read, and says unsaved', async () => {
+  it('keeps a picture saved after the fresh read, and answers unsaved or done', async () => {
     const first = await twoVersions();
     const extra = path.join(folder(), 'images', 'extra.png');
     const directory = drafts.directory.bind(drafts);

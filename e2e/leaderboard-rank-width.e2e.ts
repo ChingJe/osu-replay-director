@@ -162,8 +162,8 @@ describe('the rank of a built-in leaderboard', () => {
     for (const look of LOOK_IDS) {
       expect(styles, look).toContain(`builtin:leaderboard.${look}`);
     }
-    // The leaderboards that belong to no look are these three, and each has its rank texts like
-    // the look's own (checked in the loop below).
+    // The leaderboards that belong to no look are the ones of `RANK_STYLES_OF_NO_LOOK`, and each
+    // has its rank texts like the look's own (checked in the loop below).
     const withoutLook = [...styles].filter(
       (style) => !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`),
     );

@@ -44,10 +44,12 @@ const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
 /**
- * What a letter of the pp's unit takes, in sizes of the text: the widest of the bundled fonts at
- * the weight and the size the unit is drawn in, as the renderer measures a `p` (Newsreader, whose
- * optical size widens it with the size; the others are between 0.52 and 0.60, Outfit, which the
- * look that has a unit of its own draws it in, a little under 0.6). A theme may choose any of them.
+ * What a letter of the pp's unit takes, in sizes of the text: the widest advance of a letter in
+ * any bundled font, at the weight and size the unit is drawn in, as the renderer measures it. A
+ * theme may choose any bundled font, so the room is that of the widest. Only the look that sets
+ * `ppUnitSize` has a unit of its own, and the number holds for the size and weight that look draws
+ * it in; another size or weight has to be measured again. The measurer counts the distance of the
+ * text's shadow in its width, so the unit's room adds it.
  */
 const PP_UNIT_ADVANCE = 0.631;
 /**
