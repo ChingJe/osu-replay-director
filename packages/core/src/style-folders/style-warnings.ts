@@ -87,6 +87,13 @@ function beatWords(phase: number, kiai: boolean, index: number | null): string {
   return `${where}${counted}${kiai ? ' in kiai' : ''}`;
 }
 
+/** One place in the beat a style is drawn at; `index` is null for a style that does not count beats. */
+interface BeatStep {
+  readonly phase: number;
+  readonly kiai: boolean;
+  readonly index: number | null;
+}
+
 /** The beats a style that counts them is looked at on: one of each place in a measure of four. */
 const BEAT_COUNTS = [0, 1, 2, 3];
 
@@ -108,8 +115,8 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   const pulses = program.values.some((name) => name.startsWith('beat.') || name === 'kiai');
   // What reads the beat's index or its place in the measure is looked at on beats of each kind.
   const counted = program.values.some((name) => name === 'beat.index' || name === 'beat.inMeasure');
-  const steps = pulses
-    ? beatSteps().flatMap((step) =>
+  const steps: BeatStep[] = pulses
+    ? beatSteps().flatMap((step): BeatStep[] =>
         counted ? BEAT_COUNTS.map((index) => ({ ...step, index })) : [{ ...step, index: null }],
       )
     : [];
