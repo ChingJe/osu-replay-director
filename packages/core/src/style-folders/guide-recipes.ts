@@ -32,6 +32,7 @@ const NUMBER_AND_UNIT: Recipe = {
   title: 'A number with a smaller unit after it, against the right edge',
   text: [
     `A text has one size, so a big number and a small unit are two texts. Put them in a group with a ${code('layout')} row and ${code('align: "end"')}: the row measures both as drawn, so the number ends where the unit starts, whatever the number’s width, the font or the unit’s letter spacing, and the pair ends at the group’s right edge. Both texts have ${code('valign: "baseline"')} and the same ${code('y')}, so they stand on one line. No width has to be guessed.`,
+    `Do not give the number ${code('tabular: true')} here: with some fonts a number with tabular figures may reach into the unit’s slot.`,
   ],
   type: 'pp',
   box: { width: 240, height: 64 },
@@ -155,7 +156,8 @@ const CUT_CORNERS: Recipe = {
 const DIAMOND: Recipe = {
   title: 'A picture clipped to a diamond',
   text: [
-    `A group with ${code('clip')} cuts to its own box after its ${code('rotate')}, so a square group turned by 45 degrees clips to a diamond. For a diamond 120 pixels from corner to corner, the square’s side is 120 divided by the square root of 2, rounded down: 84. Inside it, a group turned back by -45 degrees about the same middle holds the picture straight; it is placed so that its middle is the square’s middle (x = (84 − 214) / 2, y = (84 − 120) / 2), and it is at least 120 by 120, so that the picture fills the whole diamond. Each ${code('origin')} is ${code('["50%", "50%"]')}, the middle of the node’s own box. The square at 18, 18 puts the diamond in the box from 0 to 120.`,
+    `A group with ${code('clip')} cuts to its own box after its ${code('rotate')}, so a square group turned by 45 degrees clips to a diamond. For a diamond 120 pixels from corner to corner, the square’s side is 120 divided by the square root of 2, rounded down: 84. Inside it, a group turned back by -45 degrees about the same middle holds the picture straight; it is placed so that its middle is the square’s middle (x = (84 − 214) / 2, y = (84 − 120) / 2), and it is at least 120 by 120, so that the picture fills the whole diamond. It is 214 wide, the width of a 16:9 picture 120 high (120 × 16 / 9, rounded up), the shape of most backgrounds. Both groups turn about the middle of their own box, which is where a node without an ${code('origin')} turns. The square at 18, 18 puts the diamond in the box from 0 to 120.`,
+    `The previews do not draw the beatmap’s background, so there the diamond is empty; the video shows it.`,
   ],
   type: 'playerInfo',
   box: { width: 120, height: 120 },
@@ -169,7 +171,6 @@ const DIAMOND: Recipe = {
         width: 84,
         height: 84,
         rotate: 45,
-        origin: ['50%', '50%'],
         clip: true,
         children: [
           {
@@ -180,7 +181,6 @@ const DIAMOND: Recipe = {
             width: 214,
             height: 120,
             rotate: -45,
-            origin: ['50%', '50%'],
             children: [
               {
                 type: 'image',
@@ -347,10 +347,10 @@ export function placingLines(): string[] {
   return [
     '## Placing things',
     '',
-    `- **Shares.** ${code('"50%"')} written alone as a node’s ${code('x')}, ${code('y')}, ${code('width')} or ${code('height')} is a share of the parent’s box (in ${code('origin')}, of the node’s own box). Inside an expression ${code('%')} is only a unit (${code('50%')} is 0.5), so ${code('"100% - 8"')} is 1 − 8 = −7 pixels (as a height it draws nothing) and ${code('"100% + 8"')} is 9 pixels. To be a few pixels from a share, put the share on a group and the offset on a child of it (see Recipes). ${code('box.width')} and ${code('box.height')} are the style’s box, not the parent’s.`,
-    `- **Rows and columns.** In a group with ${code('layout')}, the layout sets each child’s ${code('x')} (its ${code('y')} in a column): an ${code('x')} written on a child does nothing, and its ${code('y')} stays as written. A text takes as much room as it draws; any other child takes its ${code('width')} (${code('height')} in a column), so a group in a row needs a ${code('width')} or ${code('hug')}, and a polygon a ${code('width')}, or they take no room and the next child is drawn over them. ${code('gap')} may be below 0.`,
-    `- **Groups that hug.** A group with ${code('hug')} keeps its children where they are written and grows its box round them by its ${code('padding')}: the padding at the left and the top moves the box’s corner out, it does not move the children in. A child placed or sized by a share is measured from that box, padding included, so ${code('x: 0')} on it is the box’s left edge, while on any other child it is where the children start. ${code('translate')}, ${code('scale')} and ${code('rotate')} are not measured.`,
-    `- **Polygons.** The points are pixels from the polygon’s ${code('x')} and ${code('y')}; a share there is a plain number (${code('"100%"')} is 1). Keep them at 0 or more, drawing to the right and down, and move the shape with ${code('x')}, ${code('y')} or ${code('translate')}. Its ${code('stroke')} is centred on the line, so half of it is outside the points: to keep a line of 2 pixels inside a box, keep the points 1 pixel in from its edges. A shape such as a diamond is written out as its points every time (${code('[[5, 0], [10, 5], [5, 10], [0, 5]]')}).`,
+    `- **Shares.** ${code('"50%"')} written alone as a node’s ${code('x')}, ${code('y')}, ${code('width')} or ${code('height')}, or as one of these in a step of its ${code('keyframes')}, is a share of the parent’s box (in ${code('origin')}, of the node’s own box). Inside an expression ${code('%')} is only a unit (${code('50%')} is 0.5), so ${code('"100% - 8"')} is 1 − 8 = −7 pixels (as a height it draws nothing) and ${code('"100% + 8"')} is 9 pixels. To be a few pixels from a share, put the share on a group and the offset on a child of it (see Recipes). ${code('box.width')} and ${code('box.height')} are the style’s box, not the parent’s.`,
+    `- **Rows and columns.** In a group with ${code('layout')}, the layout sets each child’s ${code('x')} (its ${code('y')} in a column): an ${code('x')} written on a child does nothing, and its ${code('y')} stays as written. The one exception is a group with ${code('hug')}, ${code('centerX')} or ${code('centerY')}: a child of it whose ${code('x')}, ${code('y')}, ${code('width')} or ${code('height')} is a share takes no slot, and is placed by its own ${code('x')} and ${code('y')} in the group’s box. A text takes as much room as it draws; any other child takes its ${code('width')} (${code('height')} in a column), so a group in a row needs a ${code('width')} or ${code('hug')}, and a polygon a ${code('width')}, or they take no room and the next child is drawn over them. ${code('gap')} may be below 0.`,
+    `- **Groups that hug.** A group with ${code('hug')} keeps its children where they are written, measured from its own ${code('x')} and ${code('y')}, and grows its box round them: the box starts ${code('padding')} left of where the children reach furthest left and above where they reach highest, so the padding moves the box’s corner out, it does not move the children in. A child placed or sized by a share is measured from that box, padding included, so ${code('x: 0')} on it is the box’s left edge, while on any other child it is the group’s own ${code('x')}. ${code('translate')}, ${code('scale')} and ${code('rotate')} are not measured.`,
+    `- **Polygons.** The points are pixels from the polygon’s ${code('x')} and ${code('y')}; a share there is a plain number (${code('"100%"')} is 1). Points below 0 are drawn where they are written, left of or above the polygon’s ${code('x')} and ${code('y')}: in a row that is outside the slot the polygon’s ${code('width')} gives it, over the child before it. So keep the points at 0 or more and move the shape with ${code('x')}, ${code('y')} or ${code('translate')}. Its ${code('stroke')} is centred on the line, so half of it is outside the points, and more at a sharp corner: the default ${code('join')}, ${code('"miter"')}, runs the line out to a point, half its width divided by sin(a / 2) past a corner of angle a (1.4 times half the width at a right angle, twice at 60 degrees). To keep a line of 2 pixels inside a box, give it ${code('join: "round"')} or ${code('"bevel"')} and keep the points 1 pixel in from the box’s edges, or keep a mitred line’s points further in. A shape such as a diamond is written out as its points every time (${code('[[5, 0], [10, 5], [5, 10], [0, 5]]')}).`,
     `- **Lines through a list.** A polygon with ${code('each')} draws a point for each item; ${code('stepped')} (format version 3) draws it as steps. In ${code('before')} and ${code('after')}, ${code('first')} and ${code('last')} are the line’s first and last points in pixels, and ${code('item')} is the item of the repeat round the polygon, if there is one. A list can be built only in a variable or in ${code('each')}, so to take the ${code('length()')} of a ${code('slice()')}, put the slice in a variable.`,
     `- **Strokes.** A rectangle’s, an ellipse’s and a picture’s ${code('stroke')} is ${code('{ width, colour, align }')}, ${code('align')} saying where it sits on the edge; a polygon’s is ${code('{ width, colour, cap, join }')}, centred on the line; a text plate’s is ${code('plate.stroke')}, ${code('{ width, colour }')}, inside the plate.`,
     `- **Clipping.** A group with ${code('clip')} cuts everything outside its box, also a copy of a plate drawn a few pixels off it (a shadow, a second colour printed out of register): make the clipping box large enough for the copy.`,

@@ -504,7 +504,7 @@ export function guideText(kind: GuideKind): string {
       ? `6. Install it: in the application, open the Layouts tab and choose ${code('Import layout preset…')}, then pick the ${code('.ordlayout')} file.`
       : `6. Install it: in the studio select an element (or card) of the style’s type, choose ${code('+')} next to ${code('Style')} and pick the ${code('.ordstyle')} file.`,
     '',
-    `Each line ${code('--style-preview')} prints about a text names the state, then the rule the text breaks, then the texts:`,
+    `Each line ${code('--style-preview')} prints about a text reads ${code('style, state: rule: text: what was measured')}: the style and the state it was drawn in, the rule the text breaks, then the text by its id (or two texts, ${code('a and b')}) and the sizes that break the rule:`,
     '',
     table(
       ['Rule', 'What it means'],

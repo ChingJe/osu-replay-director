@@ -649,7 +649,7 @@
           "description": "As centerX, for the middle of the box's height."
         },
         "layout": {
-          "description": "Lays the children out one after another along a row or a column, gap apart (gap may be below 0, to overlap them). The layout sets each child's x in a row (y in a column), so an x written on a child is not used; the other coordinate stays as written. A text takes the width it draws; any other child takes its width (height in a column), so a group needs a width or hug, and a polygon a width, or it takes no room.",
+          "description": "Lays the children out one after another along a row or a column, gap apart (gap may be below 0, to overlap them). The layout sets each child's x in a row (y in a column), so an x written on a child is not used (except on a child placed or sized by a share in a group with hug, centerX or centerY, which takes no slot); the other coordinate stays as written. A text takes the room it draws (its width in a row, its height in a column); any other child takes its width (height in a column), so a group needs a width or hug, and a polygon a width, or it takes no room.",
           "type": "object",
           "additionalProperties": false,
           "required": ["direction"],
@@ -940,7 +940,7 @@
           "$ref": "#/$defs/num"
         },
         "points": {
-          "description": "The points, [x, y] each, in pixels from the polygon's x and y. A share is a plain number here (\"100%\" is 1), so a polygon does not follow the size of its parent. Keep the points at 0 or more and move the shape with x, y or translate. A stroke is centred on the line, so half of it lies outside the points.",
+          "description": "The points, [x, y] each, in pixels from the polygon's x and y. A share is a plain number here (\"100%\" is 1), so a polygon does not follow the size of its parent. Points below 0 are drawn left of or above x and y, in a row outside the polygon's slot: keep the points at 0 or more and move the shape with x, y or translate. A stroke is centred on the line, so half of it lies outside the points, more at a sharp corner with the default miter join.",
           "type": "array",
           "minItems": 2,
           "maxItems": 64,
