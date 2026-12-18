@@ -96,6 +96,39 @@ describe('the warnings of a style', () => {
     expect(drawn).toHaveBeenCalledTimes(states(pulsing) * (beatSteps().length + 1));
   });
 
+  it('look at a style that counts the beats on beats of each kind', () => {
+    // A plate 280 wide in a box 300 wide, moved 20 px right on every other beat. The states of the
+    // check sit on even beats, so only the steps find where it goes.
+    const plate = { ...PULSE, scale: 1, x: 'mod(beat.index, 2) * 20 + 10' };
+    const messages = warningsOf(packWith({ root: [plate] }));
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(
+      'the rect "plate" moves past the right edge of the style\'s box (300 × 80) with the beat: at its largest (at the start of a beat on beat.index 1 in the state "start") it is drawn 10 px outside',
+    );
+  });
+
+  it('give both warnings for a shape out at every step in one state and at some steps in another', () => {
+    // Low health: always 20 px out on the right. Otherwise it moves right with the beat and is out
+    // for the second half of the beat only.
+    const plate = {
+      ...PULSE,
+      scale: 1,
+      x: 'hp < 0.5 ? 40 : 10 + (beat.phase ?? 0) * 40',
+    };
+    const messages = warningsOf(packWith({ root: [plate] }));
+    expect(messages).toHaveLength(2);
+    expect(messages).toContainEqual(
+      expect.stringContaining(
+        'is drawn 20 px past the right edge of the style\'s box (300 × 80) in the state "low-health"',
+      ),
+    );
+    expect(messages).toContainEqual(
+      expect.stringContaining(
+        "moves past the right edge of the style's box (300 × 80) with the beat",
+      ),
+    );
+  });
+
   it('tell shapes with no id apart, and give the farthest out of those that share a name', () => {
     // Rects with no id: the first is inside, the others 3 and 5 px past the right edge.
     const rect = (x: number) => ({

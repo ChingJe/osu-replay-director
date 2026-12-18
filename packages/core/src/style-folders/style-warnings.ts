@@ -80,10 +80,14 @@ function nameOf(shape: Bounds): string {
 }
 
 /** Where in the beat a pulse was looked at, in words. */
-function beatWords(phase: number, kiai: boolean): string {
+function beatWords(phase: number, kiai: boolean, index: number | null): string {
   const where = phase === 0 ? 'at the start of a beat' : `at beat.phase ${shown(phase)}`;
-  return `${where}${kiai ? ' in kiai' : ''}`;
+  const counted = index === null ? '' : ` on beat.index ${index}`;
+  return `${where}${counted}${kiai ? ' in kiai' : ''}`;
 }
+
+/** The beats a style that counts them is looked at on: one of each place in a measure of four. */
+const BEAT_COUNTS = [0, 1, 2, 3];
 
 /**
  * The shapes of an element of the HUD drawn outside its box, in each state the preview draws that
@@ -99,9 +103,15 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   const box = manifest.box;
   const still = new Map<string, Stray>();
   const beat = new Map<string, Stray>();
-  // A style that reads neither value is drawn the same at every step of the beat.
-  const pulses = program.values.includes('beat.phase') || program.values.includes('kiai');
-  const steps = pulses ? beatSteps() : [];
+  // A style that reads no value of the beat and not kiai is drawn the same at every step of it.
+  const pulses = program.values.some((name) => name.startsWith('beat.') || name === 'kiai');
+  // What reads the beat's index or its place in the measure is looked at on beats of each kind.
+  const counted = program.values.some((name) => name === 'beat.index' || name === 'beat.inMeasure');
+  const steps = pulses
+    ? beatSteps().flatMap((step) =>
+        counted ? BEAT_COUNTS.map((index) => ({ ...step, index })) : [{ ...step, index: null }],
+      )
+    : [];
   for (const entry of cases) {
     const request = entry.request as HudRequest;
     const state = `in the state "${entry.state}"`;
@@ -125,9 +135,16 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
         }
       }
     };
-    for (const { phase, kiai } of steps) {
-      const values = { 'beat.phase': phase, kiai };
-      look(hudFrame(program, manifest, request, values), `${beatWords(phase, kiai)} ${state}`);
+    for (const { phase, kiai, index } of steps) {
+      const values: Record<string, Value> = { 'beat.phase': phase, kiai };
+      if (index !== null) {
+        values['beat.index'] = index;
+        values['beat.inMeasure'] = index % BEAT_COUNTS.length;
+      }
+      look(
+        hudFrame(program, manifest, request, values),
+        `${beatWords(phase, kiai, index)} ${state}`,
+      );
     }
     // The state as it is comes last: where it ties with a step, the step says where in the beat.
     look(hudFrame(program, manifest, request), state);
@@ -151,8 +168,7 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
       message: `${nameOf(shape)} is drawn ${shown(by)} px past the ${edge} edge of the style's box (${size}) ${when}, where it can cover what is next to it${line}. Move it in or make it smaller by ${shown(by)} px or more`,
     });
   }
-  for (const [key, { shape, by, edge, when }] of beat) {
-    if (still.has(key)) continue;
+  for (const { shape, by, edge, when } of beat.values()) {
     const scaled = Math.abs(shape.scale - 1) > 0.0005 ? `scale ${shown(shape.scale)}, ` : '';
     warnings.push({
       path: null,
