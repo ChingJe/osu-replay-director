@@ -214,48 +214,55 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
  */
 export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
   const captionPlate = context.tokens.captionTag;
-  if (captionPlate.kind === 'text') return [cardText(context, spec)];
-  if (captionPlate.kind === 'bracket') {
-    const size = typeof spec.size === 'number' ? spec.size : 20;
-    return [bracketTag(cardText(context, spec), captionPlate.tag, size)];
+  switch (captionPlate.kind) {
+    case 'text':
+      return [cardText(context, spec)];
+    case 'bracket': {
+      const size = typeof spec.size === 'number' ? spec.size : 20;
+      return [bracketTag(cardText(context, spec), captionPlate.tag, size)];
+    }
+    case 'plate': {
+      // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
+      const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
+      const height = Math.round(size * CAPTION_PLATE_HEIGHT);
+      const { x, y, visible, ...text } = spec;
+      return [
+        cutChip(`${spec.id}-plate`, {
+          height,
+          cut: captionPlate.cut,
+          pad: captionPlate.side,
+          fill: captionPlate.fill,
+          ...(visible === undefined ? {} : { visible }),
+          ...(x === undefined ? {} : { x }),
+          ...(y === undefined ? {} : { y }),
+          children: [
+            cardText(context, {
+              ...text,
+              y: height / 2,
+              valign: 'middle',
+              colour: captionPlate.ink,
+              extra: { ...text.extra, textEdge: 'cap' },
+            }),
+          ],
+        }),
+      ];
+    }
+    case 'paper': {
+      const { side, height, off, secondInk } = captionPlate;
+      const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
+      const text = cardText(context, {
+        ...spec,
+        x: ((spec.x as number | undefined) ?? 0) + side,
+        y: ((spec.y as number | undefined) ?? 0) + height / 2,
+        valign: 'middle',
+        colour: 'theme.text',
+        extra: { ...spec.extra, textEdge: 'cap', plate },
+      });
+      return [textInk(text, secondInk, off, 'translate'), text];
+    }
+    default:
+      return unhandled('caption tag', captionPlate);
   }
-  if (captionPlate.kind === 'plate') {
-    // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
-    const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
-    const height = Math.round(size * CAPTION_PLATE_HEIGHT);
-    const { x, y, visible, ...text } = spec;
-    return [
-      cutChip(`${spec.id}-plate`, {
-        height,
-        cut: captionPlate.cut,
-        pad: captionPlate.side,
-        fill: captionPlate.fill,
-        ...(visible === undefined ? {} : { visible }),
-        ...(x === undefined ? {} : { x }),
-        ...(y === undefined ? {} : { y }),
-        children: [
-          cardText(context, {
-            ...text,
-            y: height / 2,
-            valign: 'middle',
-            colour: captionPlate.ink,
-            extra: { ...text.extra, textEdge: 'cap' },
-          }),
-        ],
-      }),
-    ];
-  }
-  const { side, height, off, secondInk } = captionPlate;
-  const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };
-  const text = cardText(context, {
-    ...spec,
-    x: ((spec.x as number | undefined) ?? 0) + side,
-    y: ((spec.y as number | undefined) ?? 0) + height / 2,
-    valign: 'middle',
-    colour: 'theme.text',
-    extra: { ...spec.extra, textEdge: 'cap', plate },
-  });
-  return [textInk(text, secondInk, off, 'translate'), text];
 }
 
 /**
