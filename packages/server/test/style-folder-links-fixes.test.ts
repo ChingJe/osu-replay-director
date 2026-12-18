@@ -86,23 +86,31 @@ describe('a save made while a version is put back', () => {
   it('is not written over when style.json is saved after the fresh read, and becomes a version', async () => {
     const first = await twoVersions();
     const saved = (await text('style.json')).replace('1.0.2', '1.0.3');
-    // The save lands when the files of the version are taken from the drafts, after the fresh read.
+    const picture = path.join(folder(), 'images', 'frame.png');
+    // The save starts when the files of the version are taken from the drafts, after the fresh
+    // read; whether the write sees it depends on how far the save has got by then.
     const directory = drafts.directory.bind(drafts);
+    const saves: Promise<void>[] = [];
     let armed = true;
     drafts.directory = (sha256: string) => {
       if (armed) {
         armed = false;
-        void writeFile(path.join(folder(), 'style.json'), saved);
+        saves.push(writeFile(path.join(folder(), 'style.json'), saved));
       }
       return directory(sha256);
     };
-    // Let the save land before the write looks: the draft files are read after this call.
     const answer = await service.useVersion(first.link, 1, false);
-    expect(answer.status === 'unsaved' || answer.status === 'done').toBe(true);
-    if (answer.status === 'done') {
-      // The save landed after the write had finished; it is then read as a new version.
+    // Read only once the save has been written whole (it empties the file before it writes).
+    await Promise.all(saves);
+    expect(saves).toHaveLength(1);
+    if (answer.status === 'unsaved') {
+      // The write saw the save, or its start, and left style.json as the person has it.
       expect(await text('style.json')).toBe(saved);
     } else {
+      // The write came first and put the version back (its picture is the first version's); the
+      // save then landed over it.
+      expect(answer.status).toBe('done');
+      expect(new Uint8Array(await readFile(picture))).toEqual(packPicture());
       expect(await text('style.json')).toBe(saved);
     }
     await reach(
@@ -112,19 +120,22 @@ describe('a save made while a version is put back', () => {
     expect(await text('style.json')).toBe(saved);
   });
 
-  it('keeps a picture saved after the fresh read, and says unsaved', async () => {
+  it('keeps a picture saved after the fresh read, and answers unsaved or done', async () => {
     const first = await twoVersions();
     const extra = path.join(folder(), 'images', 'extra.png');
     const directory = drafts.directory.bind(drafts);
+    const saves: Promise<void>[] = [];
     drafts.directory = (sha256: string) => {
       // Only the first call, the one that reads the files of the version to write.
       drafts.directory = directory;
-      void writeFile(extra, packPicture(12));
+      saves.push(writeFile(extra, packPicture(12)));
       return directory(sha256);
     };
     const answer = await service.useVersion(first.link, 1, false);
+    await Promise.all(saves);
+    expect(saves).toHaveLength(1);
     expect(['unsaved', 'done']).toContain(answer.status);
-    expect(await readdir(path.join(folder(), 'images'))).toContain('extra.png');
+    expect(new Uint8Array(await readFile(extra))).toEqual(packPicture(12));
   });
 
   it('answers that nothing was written when the page leaves the project first', async () => {

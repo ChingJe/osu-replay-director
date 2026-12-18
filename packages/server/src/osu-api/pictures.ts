@@ -149,6 +149,8 @@ export class PictureStore {
   private downloadedBytes = 0;
   private active = 0;
   private readonly waiting: (() => void)[] = [];
+  /** Picture files being written, by file name. */
+  private readonly writing = new Map<string, Promise<void>>();
   /** Settles once no pruning is under way. */
   private pruning: Promise<void> = Promise.resolve();
 
@@ -301,6 +303,24 @@ export class PictureStore {
     }
   }
 
+  /**
+   * Writes the file of `picture` unless a download of the same bytes is writing it already, and
+   * resolves when that write has ended: pictures are named by their bytes, and several addresses
+   * (a default avatar) can lead to the same ones. Each write waits for the one before it on
+   * the same file, and on Windows a rename can wait for a program holding the file open.
+   */
+  private keep(picture: KeptPicture, bytes: Uint8Array): Promise<void> {
+    const name = pictureFileName(picture);
+    const running = this.writing.get(name);
+    if (running !== undefined) return running;
+    const write = (async () => {
+      await mkdir(this.folder, { recursive: true });
+      await writeFileAtomic(path.join(this.folder, name), bytes);
+    })().finally(() => this.writing.delete(name));
+    this.writing.set(name, write);
+    return write;
+  }
+
   /** Downloads, checks and keeps the picture at `url`; null when the host has none there. */
   private async fetchPicture(url: string): Promise<KeptPicture | null> {
     // One time limit for the picture, whatever redirects lead to it.
@@ -331,10 +351,7 @@ export class PictureStore {
       this.downloadedBytes += bytes.length;
       const { type } = await checkImage(bytes);
       const picture = { sha256: createHash('sha256').update(bytes).digest('hex'), type };
-      if (!(await this.has(picture))) {
-        await mkdir(this.folder, { recursive: true });
-        await writeFileAtomic(path.join(this.folder, pictureFileName(picture)), bytes);
-      }
+      if (!(await this.has(picture))) await this.keep(picture, bytes);
       return picture;
     }
   }

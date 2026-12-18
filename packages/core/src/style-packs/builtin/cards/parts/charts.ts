@@ -226,7 +226,7 @@ export interface StrainSpec extends ChartSpec {
   readonly axis?: boolean;
 }
 
-interface StrainLayer {
+export interface StrainLayer {
   value: string;
   base?: string;
   colour: string;
@@ -235,11 +235,16 @@ interface StrainLayer {
 }
 
 /**
- * Layers of one colour that lie on each other are one layer: it is as high as the highest and
- * rests where the lowest does, and shows when the lowest does (the layer a play may lack lies on
- * the ones it always has).
+ * Layers of one colour that lie on each other (listed topmost first) are one layer: it is as
+ * high as the highest and rests where the lowest does. It shows wherever either of the two would
+ * show, whichever of them has the test: a layer without a `visible` test always shows, so the
+ * merged one does too, and two tests are joined with `or`. (What a test hides is a skill the
+ * play lacks, whose values are zero, so the merged layer has no height there.) Its fill is the
+ * larger of the two, so that neither part is fainter than it was alone.
+ *
+ * @internal Exported for its test.
  */
-function mergedLayers(layers: readonly StrainLayer[]): StrainLayer[] {
+export function mergedLayers(layers: readonly StrainLayer[]): StrainLayer[] {
   const merged: StrainLayer[] = [];
   for (const layer of layers) {
     const above = merged.at(-1);
@@ -247,12 +252,16 @@ function mergedLayers(layers: readonly StrainLayer[]): StrainLayer[] {
       merged.push(layer);
       continue;
     }
+    const visible =
+      above.visible === undefined || layer.visible === undefined
+        ? undefined
+        : `(${above.visible}) or (${layer.visible})`;
     merged[merged.length - 1] = {
       value: above.value,
       colour: above.colour,
-      fill: above.fill,
+      fill: Math.max(above.fill, layer.fill),
       ...(layer.base === undefined ? {} : { base: layer.base }),
-      ...(layer.visible === undefined ? {} : { visible: layer.visible }),
+      ...(visible === undefined ? {} : { visible }),
     };
   }
   return merged;
@@ -285,10 +294,18 @@ function strainLayers(context: PartContext, stacked: boolean): StrainLayer[] {
   ]);
 }
 
-/** The test that shows a layer: not for a failed play's own chart, and when it has its data. */
-function layerVisible(failed: boolean, own: string | undefined): { visible?: string } {
-  const tests = [...(failed ? ['play.failedAt == null'] : []), ...(own === undefined ? [] : [own])];
-  return tests.length === 0 ? {} : { visible: tests.join(' and ') };
+/**
+ * The test that shows a layer: not for a failed play's own chart, and when it has its data. The
+ * layer's own test is put in parentheses next to the other, since a merged layer's test is an `or`,
+ * which binds looser than `and`.
+ *
+ * @internal Exported for its test.
+ */
+export function layerVisible(failed: boolean, own: string | undefined): { visible?: string } {
+  if (!failed) return own === undefined ? {} : { visible: own };
+  return {
+    visible: own === undefined ? 'play.failedAt == null' : `play.failedAt == null and (${own})`,
+  };
 }
 
 /** The line at the place a failed play stopped. */

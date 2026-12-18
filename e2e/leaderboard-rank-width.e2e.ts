@@ -25,7 +25,7 @@ interface TextTheme {
   readonly uppercase: boolean;
 }
 
-/** The leaderboards of no look that have a text for the rank (the ids are those of the manifests). */
+/** The leaderboards that belong to no look (their ids are those of the manifests); each has texts for the rank. */
 const RANK_STYLES_OF_NO_LOOK = [
   'builtin:leaderboard.avatar',
   'builtin:leaderboard.classic',
@@ -162,8 +162,8 @@ describe('the rank of a built-in leaderboard', () => {
     for (const look of LOOK_IDS) {
       expect(styles, look).toContain(`builtin:leaderboard.${look}`);
     }
-    // The leaderboards that belong to no look: the card writes its rank in the line under the name,
-    // so it has no text of the kind.
+    // The leaderboards that belong to no look are the ones of `RANK_STYLES_OF_NO_LOOK`, and each
+    // has its rank texts like the look's own (checked in the loop below).
     const withoutLook = [...styles].filter(
       (style) => !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`),
     );

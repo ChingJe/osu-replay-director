@@ -103,6 +103,38 @@ describe('the Facet look', () => {
     expect(named('builtin:results.block', 'legend-speed-name')).toHaveLength(1);
   });
 
+  it('names the entries of the difficulty chart’s key and colours them like the chart', () => {
+    const text = (nodeId: string): unknown => named('builtin:results.facet', nodeId)[0]?.text;
+    expect(text('legend-aim-name')).toBe('aim');
+    expect(text('legend-speed-reading-name')).toBe('speed + reading');
+    expect(text('legend-flashlight-name')).toBe('flashlight');
+    // Flashlight has the colour of speed and reading too, but is listed only for a play that has it.
+    const fill = (nodeId: string): unknown => named('builtin:results.facet', nodeId)[0]?.fill;
+    expect(fill('legend-flashlight-diamond')).toBe(fill('legend-speed-reading-diamond'));
+    expect(fill('legend-aim-diamond')).not.toBe(fill('legend-speed-reading-diamond'));
+    expect(named('builtin:results.facet', 'legend-flashlight')[0]!.visible).toBe(
+      'beatmap.strainCurve.flashlight',
+    );
+    expect(named('builtin:results.facet', 'legend-aim')[0]!.visible).toBeUndefined();
+  });
+
+  it('draws the trail of each key as chevrons of one fixed depth, whatever the length of a press', () => {
+    const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === 'builtin:keys.facet')!;
+    const blocks = [...nodesOf(pack.manifest.root)].filter(
+      (node) => node.type === 'polygon' && String(node.visible).startsWith('item.key =='),
+    );
+    expect(blocks).toHaveLength(2);
+    for (const block of blocks) {
+      // The points hold numbers alone: the press's length moves and widens nothing but the node.
+      expect(block.points, String(block.visible)).toEqual([
+        [0, 0],
+        [14, 10],
+        [0, 20],
+      ]);
+      expect(block.width).toBeUndefined();
+    }
+  });
+
   it('frames the difficulty chart of the results card, and the other looks do not', () => {
     expect(named('builtin:results.facet', 'legend-frame').length).toBeGreaterThan(0);
     expect(named('builtin:results.block', 'legend-frame')).toHaveLength(0);

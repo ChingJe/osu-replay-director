@@ -1,16 +1,63 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir, rm, utimes } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
 import { resolveOrdUrl } from '../../src/ord-url.ts';
 import { PictureStore } from '../../src/osu-api/pictures.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
+import type { CacheEntry, CacheKind } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeClock, flush } from './fake-clock.ts';
 import { FakeWebsite } from './fake-website.ts';
 import type { Answer } from './fake-website.ts';
 import { nextTurn, quietFor, until } from '../../../../test-support/timing.ts';
+
+/**
+ * What the tests of a shared write watch and steer: the targets of the atomic writes made, in
+ * order; an error the next writes fail with; and a hold on the looks for a picture's file (the
+ * first thing each download does after its answer), which keeps every look from ending until
+ * `lookLimit` of them have been made, so that all of those downloads decide to write before any
+ * write can have begun.
+ */
+const written = vi.hoisted(() => ({
+  targets: [] as string[],
+  failure: null as Error | null,
+  lookLimit: 0,
+  looks: 0,
+  openLooks: () => {},
+  looksOpen: Promise.resolve(),
+}));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...original,
+    utimes: async (...args: Parameters<typeof original.utimes>) => {
+      // Looks at a picture file are `utimes` calls; the result is known before the hold begins.
+      const held = written.lookLimit > 0 && String(args[0]).endsWith('.png');
+      const outcome = await original.utimes(...args).then(
+        () => null,
+        (error: unknown) => ({ error }),
+      );
+      if (held && ++written.looks >= written.lookLimit) written.openLooks();
+      if (held) await written.looksOpen;
+      if (outcome !== null) throw outcome.error;
+    },
+  };
+});
+
+vi.mock('../../src/fs/atomic-write.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../src/fs/atomic-write.ts')>();
+  return {
+    ...original,
+    writeFileAtomic: async (...args: Parameters<typeof original.writeFileAtomic>) => {
+      written.targets.push(args[0]);
+      if (written.failure !== null) throw written.failure;
+      return original.writeFileAtomic(...args);
+    },
+  };
+});
 
 const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
 const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
@@ -23,11 +70,29 @@ let clock: FakeClock;
 let cache: ApiCache;
 let logs: string[];
 
+/**
+ * An API cache that keeps its entries in memory. The tests of many downloads use it so that the
+ * time they take does not depend on how fast the disk writes a cache file for each download
+ * (a virus scanner on Windows can hold each new file for a second).
+ */
+class MemoryCache extends ApiCache {
+  private readonly entries = new Map<string, unknown>();
+
+  override async get<T>(kind: CacheKind, key: string): Promise<CacheEntry<T> | null> {
+    const name = `${kind}:${key}`;
+    return this.entries.has(name) ? { value: this.entries.get(name) as T, storedAt: 0 } : null;
+  }
+
+  override async set(kind: CacheKind, key: string, value: unknown): Promise<void> {
+    this.entries.set(`${kind}:${key}`, value);
+  }
+}
+
 function store(limits: Partial<ConstructorParameters<typeof PictureStore>[0]> = {}): PictureStore {
   return new PictureStore({
+    cache,
     ...limits,
     folder,
-    cache,
     fetch: website.fetch,
     log: (message) => logs.push(message),
   });
@@ -50,6 +115,10 @@ beforeEach(async () => {
   clock = new FakeClock();
   cache = new ApiCache({ folder: path.join(root, 'osu-api'), now: clock.now });
   logs = [];
+  written.targets.length = 0;
+  written.failure = null;
+  written.lookLimit = 0;
+  written.looks = 0;
 });
 
 afterEach(() => removeTempRoot(root));
@@ -225,7 +294,7 @@ describe('PictureStore', () => {
       expect(await store().download([address]), String(index)).toEqual([null]);
     }
     // Nothing is kept, and failures are tried again next time.
-    await expect(readdir(folder)).rejects.toThrow();
+    expect(await readdir(folder).catch(() => [])).toEqual([]);
     website.on('GET https://a.ppy.sh/5.png', picture());
     expect(await store().download(['https://a.ppy.sh/5.png'])).toEqual([SHA256]);
     expect(logs.length).toBe(cases.length);
@@ -260,20 +329,69 @@ describe('PictureStore', () => {
         return picture();
       });
     }
-    const pictures = store();
+    const pictures = store({ cache: new MemoryCache({ folder }) });
     const first = pictures.download(addresses);
     const second = pictures.download(addresses.slice(0, 3));
+    const allAsked = (): boolean => pictureRequests().length === addresses.length;
     // Each time as many as may are under way (or all were asked for), they are let finish.
-    for (let turn = 0; turn < 5000; turn++) {
+    while (!allAsked() || running > 0) {
+      await until(() => running === 8 || allAsked(), {
+        what: 'Eight downloads under way, or every address asked for',
+      });
+      for (const release of releases.splice(0)) release();
       await nextTurn();
-      const all = pictureRequests().length === addresses.length;
-      if (all && running === 0) break;
-      if (running === 8 || all) for (const release of releases.splice(0)) release();
     }
     expect(await first).toEqual(addresses.map(() => SHA256));
     expect(await second).toEqual([SHA256, SHA256, SHA256]);
     expect(most).toBe(8);
     expect(pictureRequests()).toHaveLength(addresses.length);
+  });
+
+  /**
+   * Eight addresses that answer with the same picture; a download of them is under way, and every
+   * one of its eight downloads has found no file for the picture and goes on to write it.
+   */
+  async function eightToWrite(): Promise<{
+    addresses: string[];
+    pictures: PictureStore;
+    all: Promise<(string | null)[]>;
+  }> {
+    const addresses = Array.from({ length: 8 }, (_, n) => `https://a.ppy.sh/${6400000 + n}?1.png`);
+    for (const address of addresses) website.on(`GET ${address}`, picture());
+    written.lookLimit = addresses.length;
+    written.looksOpen = new Promise<void>((resolve) => {
+      written.openLooks = resolve;
+    });
+    const pictures = store({ cache: new MemoryCache({ folder }) });
+    const all = pictures.download(addresses);
+    await until(() => written.looks === addresses.length, {
+      what: 'Every download to have looked for the picture’s file',
+    });
+    return { addresses, pictures, all };
+  }
+
+  const filesWritten = (): string[] =>
+    written.targets.filter((target) => path.dirname(target) === folder);
+
+  it('writes the file of a picture once when downloads of the same bytes meet at the write', async () => {
+    const { all } = await eightToWrite();
+    expect(await all).toEqual(Array.from({ length: 8 }, () => SHA256));
+    expect(filesWritten()).toEqual([path.join(folder, `${SHA256}.png`)]);
+  });
+
+  it('gives null to every download waiting for a write that fails, and writes the file again later', async () => {
+    written.failure = new Error('the disk is full');
+    const { addresses, pictures, all } = await eightToWrite();
+    expect(await all).toEqual(addresses.map(() => null));
+    expect(filesWritten()).toHaveLength(1);
+    expect(logs).toHaveLength(addresses.length);
+    expect(await readdir(folder).catch(() => [])).toEqual([]);
+    // Nothing was remembered of the failed ones: the same bytes are fetched and written again.
+    written.failure = null;
+    written.lookLimit = 0;
+    expect(await pictures.download([addresses[0]!])).toEqual([SHA256]);
+    expect(filesWritten()).toHaveLength(2);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
   });
 
   it('never runs more than eight downloads, whenever a newcomer comes', async () => {
@@ -323,7 +441,11 @@ describe('PictureStore', () => {
   it('downloads a leaderboard of avatars at the default limit without waiting', async () => {
     const addresses = Array.from({ length: 69 }, (_, n) => `https://a.ppy.sh/${6300000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());
-    const pictures = store({ now: clock.now, sleep: clock.sleep });
+    const pictures = store({
+      cache: new MemoryCache({ folder }),
+      now: clock.now,
+      sleep: clock.sleep,
+    });
     const hashes = await pictures.download(addresses);
     expect(hashes).toEqual(addresses.map(() => SHA256));
     expect(clock.sleepers).toBe(0);
@@ -332,21 +454,28 @@ describe('PictureStore', () => {
   it('spreads more pictures than a set limit over the minutes and loses none', async () => {
     const addresses = Array.from({ length: 69 }, (_, n) => `https://a.ppy.sh/${6100000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());
-    const pictures = store({ now: clock.now, sleep: clock.sleep, maxPerMinute: 60 });
+    const pictures = store({
+      cache: new MemoryCache({ folder }),
+      now: clock.now,
+      sleep: clock.sleep,
+      maxPerMinute: 60,
+    });
     let done = false;
     const all = pictures.download(addresses).then((hashes) => {
       done = true;
       return hashes;
     });
     await flush();
-    await until(() => pictureRequests().length === 60);
-    // Sixty started at once; the rest wait for the minute to pass.
-    expect(pictureRequests().length).toBeLessThanOrEqual(60);
-    expect(pictureRequests().length).toBeGreaterThan(0);
+    // Sixty start at once; the other nine wait for the minute to pass, eight of them holding the
+    // eight places of downloads under way.
+    await until(() => pictureRequests().length === 60 && clock.sleepers === 8, {
+      what: 'Sixty downloads started and the others waiting for the minute',
+    });
     await clock.advance(30_000);
     // The pictures waiting for the minute must not go out early.
     await quietFor(50);
     expect(done).toBe(false);
+    expect(pictureRequests()).toHaveLength(60);
     await clock.advance(31_000);
     const hashes = await all;
     expect(hashes).toEqual(addresses.map(() => SHA256));

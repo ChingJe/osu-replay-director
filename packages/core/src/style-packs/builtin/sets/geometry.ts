@@ -60,6 +60,9 @@ export const LAYOUT_BOXES = {
   keys: { x: 1604, y: 396, width: 296, height: 104 },
 } as const satisfies Record<SetElementType, SetBox>;
 
+/** The strain graph's natural height, the height its packs draw at (see `fit.ts`). */
+export const STRAIN_GRAPH_HEIGHT = SET_BOXES.strainGraph.height;
+
 /** The element types of a set, in the order of `SET_BOXES`. */
 export const SET_ELEMENT_TYPES = Object.keys(SET_BOXES) as readonly SetElementType[];
 

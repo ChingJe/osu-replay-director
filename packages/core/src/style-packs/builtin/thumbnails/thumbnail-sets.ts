@@ -44,10 +44,14 @@ const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
 /**
- * What a lower-case letter of the pp's unit takes, in sizes of the text: the widest of the measurers
- * (Outfit and Nunito are about 0.6).
+ * What a letter of the pp's unit takes, in sizes of the text: the widest advance of a letter in
+ * any bundled font, at the weight and size the unit is drawn in, as the renderer measures it. A
+ * theme may choose any bundled font, so the room is that of the widest. Only the look that sets
+ * `ppUnitSize` has a unit of its own, and the number holds for the size and weight that look draws
+ * it in; another size or weight has to be measured again. The measurer counts the distance of the
+ * text's shadow in its width, so the unit's room adds it.
  */
-const PP_UNIT_ADVANCE = 0.65;
+const PP_UNIT_ADVANCE = 0.631;
 /**
  * How far the pp's smaller unit stands below the number's baseline, as a share of the size they differ
  * by (the unit sits on the same baseline).
@@ -153,8 +157,11 @@ function pp(look: SetLook): StyleNode {
   // A unit of its own is a text at the right end on the number's baseline; the number ends before it.
   const unitSize =
     look.ppUnitSize === undefined ? null : Math.round(110 * look.ppUnitSize * 10) / 10;
+  // The renderer counts the distance of a text's shadow in its width.
+  const shadow =
+    look.numberShadow === null ? 0 : Math.hypot(look.numberShadow.x, look.numberShadow.y);
   const unitWidth =
-    unitSize === null ? 0 : Math.ceil(unitSize * look.ppUnit.length * PP_UNIT_ADVANCE);
+    unitSize === null ? 0 : Math.ceil(unitSize * look.ppUnit.length * PP_UNIT_ADVANCE + shadow);
   const text = setText({
     outline: look.outline,
     id: 'pp-text',
