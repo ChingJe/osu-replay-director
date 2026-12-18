@@ -360,8 +360,12 @@ describe('parameters', () => {
 });
 
 describe('expressions in a pack', () => {
+  // The latest version: a share read as pixels is refused from version 3 on.
   const rootWith = (props: Json) =>
-    packWith((p) => (p.root = [{ type: 'rect', width: 10, height: 10, ...props }]));
+    packWith((p) => {
+      p.formatVersion = STYLE_PACK_FORMAT_VERSION;
+      p.root = [{ type: 'rect', width: 10, height: 10, ...props }];
+    });
 
   it('refuses names the pack cannot read, with the element rule', () => {
     expectProblem(rootWith({ x: 'nonsense' }), 'root[0].x', 'not a value a style pack can read');
@@ -424,7 +428,78 @@ describe('expressions in a pack', () => {
       'not a number value',
     );
     expectProblem(rootWith({ x: 'var(--nothing)' }), 'root[0].x', 'not a parameter or a variable');
-    expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', 'cannot read');
+    expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', '"=", which is not an operator');
+  });
+
+  it('says a share works only as the whole value of a geometry property, and what to write', () => {
+    const inside = (share: string, number: number, of: string) =>
+      `uses "${share}" inside an expression, where it is the number ${number} and not a share of ${of}: a share only works as the whole value.`;
+    expect(
+      problems(rootWith({ x: '100% - 8', height: '100% - 8', origin: ['50% - 4', 0] })),
+    ).toEqual([
+      `root[0].height: ${inside('100%', 1, "the parent's box")} Write the size in pixels (at the root, box.width and box.height are the parent's: "box.width - 16"), or size a group in pixels and give its child "100%"`,
+      `root[0].x: ${inside('100%', 1, "the parent's box")} Put the share on a group and the pixels on a child (the group's x "100%", the child's x -8)`,
+      `root[0].origin[0]: ${inside('50%', 0.5, "the node's own box")} Write the origin in pixels`,
+    ]);
+    expectProblem(
+      rootWith({ y: '100% - 8' }),
+      'root[0].y',
+      '(the group\'s y "100%", the child\'s y -8)',
+    );
+    expectProblem(rootWith({ x: "client == 'stable' ? 50% : 0" }), 'root[0].x', '"50%" inside');
+    expectProblem(rootWith({ width: 'max(100% + 8, 0)' }), 'root[0].width', '"100%" inside');
+    expect(
+      problems(
+        rootWith({ x: '50%', y: '-25%', width: 'box.width * 50%', height: 'lerp(0, 8, 50%)' }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('finds a share read as pixels through a variable, a match or pick and a product', () => {
+    const withVars = (props: Json, vars: Record<string, string>) =>
+      packWith((p) => {
+        p.formatVersion = STYLE_PACK_FORMAT_VERSION;
+        p.vars = vars;
+        p.root = [{ type: 'rect', width: 10, height: 10, ...props }];
+      });
+    expectProblem(
+      withVars({ width: 'var(--inner)' }, { inner: 'var(--full) - 16', full: '100%' }),
+      'root[0].width',
+      /uses "100%" \(in var\(--full\)\) inside an expression/,
+    );
+    expectProblem(
+      withVars({ width: 'var(--w)' }, { w: '100%' }),
+      'root[0].width',
+      /uses "100%" \(in var\(--w\)\) inside an expression/,
+    );
+    expectProblem(
+      rootWith({ y: "match(client, 'stable', 25%, 'lazer', 0, 8)" }),
+      'root[0].y',
+      '"25%" inside',
+    );
+    expectProblem(
+      rootWith({ y: "match(client, 'stable', 0, 'lazer', 8, 75% - 4)" }),
+      'root[0].y',
+      '"75%" inside',
+    );
+    expectProblem(rootWith({ x: 'pick(combo, 0, 50% - 4)' }), 'root[0].x', '"50%" inside');
+    expectProblem(rootWith({ width: '100% * 2 - 8' }), 'root[0].width', '"100%" inside');
+    expectProblem(rootWith({ width: '8 + 2 * 50%' }), 'root[0].width', '"50%" inside');
+    expectProblem(rootWith({ x: '100% / 2 - 8' }), 'root[0].x', '"100%" inside');
+    // A share that scales pixels, alone or in a sum, and a match that picks by a share, are sound.
+    expect(
+      problems(
+        withVars(
+          { width: 'var(--half) - 8', x: 'match(50%, 0.5, 8, 0)' },
+          { half: 'box.width * 50%' },
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      problems(rootWith({ width: '300 * 50%', height: '50% * 300', x: '-(50% * 300)' })),
+    ).toEqual([]);
+    expect(problems(withVars({ width: 'var(--t) * 300' }, { t: '50%' }))).toEqual([]);
+    expect(problems(rootWith({ width: 'clamp(beat.phase ?? 0, 0%, 100%) * 300' }))).toEqual([]);
   });
 
   it('accepts the functions of the language', () => {
@@ -588,7 +663,11 @@ describe('keyword properties that read an enum parameter', () => {
 });
 
 describe('nodes', () => {
-  const only = (node: Json) => packWith((p) => (p.root = [node]));
+  const only = (node: Json) =>
+    packWith((p) => {
+      p.formatVersion = STYLE_PACK_FORMAT_VERSION;
+      p.root = [node];
+    });
 
   it('refuses unknown properties and types and checks keyword values', () => {
     expectProblem(only({ type: 'blob' }), 'root[0].type', 'must be one of');
@@ -601,6 +680,18 @@ describe('nodes', () => {
     );
     expectProblem(only({ type: 'text', text: 'a', weight: 950 }), 'root[0].weight', '100–900');
     expectProblem(only({ type: 'rect', id: 'Bad Id' }), 'root[0].id', 'lower-case');
+  });
+
+  it('says every rule of a node id, the length of 32 characters among them', () => {
+    const rule =
+      'an id is 1 to 32 characters: lower-case letters (a to z), digits and dashes, starting with a letter, and no two nodes of a style have the same one';
+    expect(problems(only({ type: 'rect', id: 'a'.repeat(32) }))).toEqual([]);
+    expect(problems(only({ type: 'rect', id: 'a'.repeat(33) }))).toEqual([
+      `root[0].id: is not a node id (this one is 33): ${rule}`,
+    ]);
+    expect(problems(only({ type: 'rect', id: 'Bad Id' }))).toEqual([
+      `root[0].id: is not a node id: ${rule}`,
+    ]);
     expectProblem(
       packWith(
         (p) =>
@@ -610,7 +701,7 @@ describe('nodes', () => {
           ]),
       ),
       'root[1].id',
-      'used by another node',
+      'used by another node: an id is',
     );
   });
 
@@ -715,6 +806,22 @@ describe('nodes', () => {
       'root[0].pointX',
       'only used with each',
     );
+  });
+
+  it('says a polygon point is pixels when it is written as a share', () => {
+    const shareMessage =
+      'root[0].points[1][0]: uses "100%", which is the number 1 here: a polygon\'s points are pixels, not shares of a box. Write the pixels, or follow the pack\'s box with box.width and box.height ("box.width - 8")';
+    const polygon = (x: unknown) =>
+      only({
+        type: 'polygon',
+        points: [
+          [0, 0],
+          [x, 10],
+        ],
+      });
+    expect(problems(polygon('100%'))).toEqual([shareMessage]);
+    expectProblem(polygon('50% - 8'), 'root[0].points[1][0]', '"50%", which is the number 0.5');
+    expect(problems(polygon('box.width * 50%'))).toEqual([]);
   });
 
   it('checks the polygon of a list in a strain graph, and its list rule', () => {

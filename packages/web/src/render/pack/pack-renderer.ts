@@ -18,6 +18,7 @@ import {
   colourOfHex,
   compilePack,
   evaluateFrame,
+  paramValues,
   referenceScale,
   themeValues,
 } from '@ord/core';
@@ -29,7 +30,6 @@ import type {
   PackProgram,
   Value,
 } from '@ord/core';
-import { paramValues } from './pack-params.ts';
 import { packResources } from './pack-resources.ts';
 import type { PackResources, PackSource } from './pack-resources.ts';
 import { PackTextMeasurer } from './pack-text.ts';

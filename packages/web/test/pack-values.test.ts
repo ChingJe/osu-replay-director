@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, classicThemeWithAccent, themeValues } from '@ord/core';
+import { CLASSIC_THEME, classicThemeWithAccent, paramValues, themeValues } from '@ord/core';
 import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
 import type {
   HitWindows,
@@ -10,7 +10,6 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { paramValues } from '../src/render/pack/pack-params.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import type { HudState } from '../src/render/types.ts';
 

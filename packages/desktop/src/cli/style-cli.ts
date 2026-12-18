@@ -6,7 +6,7 @@
  */
 
 import path from 'node:path';
-import { newFolder } from '@ord/core/style-commands';
+import { newFolder, styleWarnings } from '@ord/core/style-commands';
 import {
   OrdError,
   checkStyleTarget,
@@ -18,6 +18,7 @@ import {
 import type { FolderProblem, StyleCheck } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
+import { previewInputs } from './style-preview-job.ts';
 
 export interface StyleIo {
   stdout(line: string): void;
@@ -83,17 +84,49 @@ function targetProblem(error: unknown): string | null {
     : null;
 }
 
+/** The file a warning of the style at `key` (as `previewInputs` names it) is put on. */
+function warnedFile(target: string, check: StyleCheck, key: string): string {
+  switch (check.kind) {
+    case 'style folder':
+      return 'style.json';
+    case 'look folder':
+      return `${key}/style.json`;
+    case 'style file':
+      return path.basename(target);
+    case 'layout file':
+      return `${path.basename(target)}: ${key}`;
+  }
+}
+
+/**
+ * What the styles that passed are warned of (see core's `styleWarnings`): only the styles the
+ * target holds, not the built-in ones a look names.
+ */
+function stylesWarnings(target: string, check: StyleCheck): FolderProblem[] {
+  if (check.folder === undefined) return [];
+  return previewInputs(check.folder)
+    .filter((input) => input.held)
+    .flatMap((input) =>
+      styleWarnings(input).map((warning) => ({
+        file: warnedFile(target, check, input.key),
+        path: warning.path,
+        message: warning.message,
+      })),
+    );
+}
+
 /** `--style-check`: 0 when sound, 1 with problems, 2 when the target cannot be read. */
 export async function runStyleCheck(command: Of<'style-check'>, io: StyleIo): Promise<number> {
   let check: StyleCheck;
   try {
-    check = await checkStyleTarget(command.target);
+    check = await checkStyleTarget(command.target, true);
   } catch (error) {
     const message = targetProblem(error);
     if (message === null) throw error;
     io.stderr(`${command.target}: ${message}`);
     return CLI_EXIT_CODES.usage;
   }
+  check.warnings = [...(check.warnings ?? []), ...stylesWarnings(command.target, check)];
   return reportCheck(command.target, check, command.json, io)
     ? CLI_EXIT_CODES.ok
     : CLI_EXIT_CODES.failed;

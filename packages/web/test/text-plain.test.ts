@@ -13,13 +13,13 @@ import {
   tokensFor,
   validateStylePack,
 } from '@ord/core';
-import { BOARD_DATA_KEYS } from '@ord/core';
+import { BOARD_DATA_KEYS, paramValues } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import type { ElementLook } from '@ord/core/edit';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { liveTemplates, paramValues } from '../src/render/pack/pack-params.ts';
+import { liveTemplates } from '../src/render/pack/pack-params.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { computeLayout } from '../src/render/layout.ts';

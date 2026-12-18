@@ -119,6 +119,21 @@ function presses(now: number): Item[] {
 
 export const TIME = 10_000;
 
+/** How many places in a beat a pulse with the beat is looked at. */
+const BEAT_STEPS = 20;
+
+/**
+ * Where in the beat a pulse with the beat is looked at, in kiai and out of it: the start of the
+ * beat, where a pulse is largest, and every twentieth of it after.
+ */
+export function beatSteps(): { phase: number; kiai: boolean }[] {
+  const steps: { phase: number; kiai: boolean }[] = [];
+  for (const kiai of [false, true]) {
+    for (let step = 0; step < BEAT_STEPS; step++) steps.push({ phase: step / BEAT_STEPS, kiai });
+  }
+  return steps;
+}
+
 /** The values of a play in the middle, all of them present. */
 export function middle(): Record<string, Value> {
   return {

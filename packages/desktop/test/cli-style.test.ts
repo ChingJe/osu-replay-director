@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLI_USAGE, parseCliArgs } from '../src/cli/cli.ts';
-import { guideText, newFolder } from '@ord/core/style-commands';
+import { builtinLookNames, guideText, newFolder } from '@ord/core/style-commands';
+import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
 import { checkStyleTarget } from '@ord/server';
 import { runStyleCheck, runStyleNew, runStylePack } from '../src/cli/style-cli.ts';
 import { previewPlan } from '../src/cli/style-preview-job.ts';
@@ -172,6 +173,30 @@ describe('the commands', () => {
     out.length = 0;
     expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
     expect(out.join('\n')).toContain('is sound: look folder');
+    expect(out.filter((line) => line.startsWith('Warning'))).toEqual([]);
+  });
+
+  it('writes every built-in look as a folder that passes, with only the known warnings', async () => {
+    for (const name of builtinLookNames()) {
+      const folder = path.join(root, name);
+      expect(await runStyleNew({ kind: 'style-new', folder, from: name, json: false }, io)).toBe(0);
+      // Each style of the folder is a built-in pack under the id of the folder's namespace.
+      const expected: string[] = [];
+      const files = await readdir(folder, { recursive: true });
+      for (const file of files.filter((entry) => path.basename(entry) === 'style.json')) {
+        const { id } = JSON.parse(await readFile(path.join(folder, file), 'utf8')) as {
+          id: string;
+        };
+        const pack = id.replace(/^mine:/, 'builtin:');
+        for (const known of KNOWN_STYLE_WARNINGS.filter((entry) => entry.pack === pack)) {
+          expected.push(`Warning: ${file.split(path.sep).join('/')}: ${known.message}`);
+        }
+      }
+      out.length = 0;
+      expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+      const warnings = out.filter((line) => line.startsWith('Warning'));
+      expect({ name, warnings: warnings.sort() }).toEqual({ name, warnings: expected.sort() });
+    }
   });
 
   it('warns, and still passes and packs, a look named as a built-in look; a $schema path of before is accepted', async () => {
@@ -226,6 +251,47 @@ describe('the commands', () => {
       ),
     ).toBe(2);
     expect(err.join('\n')).toContain('is not a built-in look');
+  });
+
+  it('warns of a shape drawn outside the box, and still passes', async () => {
+    const folder = path.join(root, 'ruled');
+    expect(
+      await runStyleNew(
+        { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
+        io,
+      ),
+    ).toBe(0);
+    const file = path.join(folder, 'style.json');
+    const manifest = JSON.parse(await readFile(file, 'utf8')) as {
+      box: { width: number; height: number };
+      root: unknown[];
+    };
+    const { width, height } = manifest.box;
+    // A line along the bottom edge: half of its 4 px is below the box.
+    manifest.root.push({
+      type: 'polygon',
+      id: 'rule',
+      points: [
+        [2, height],
+        [width - 2, height],
+      ],
+      close: 'none',
+      stroke: { width: 4, colour: '#ffffff' },
+    });
+    await writeFile(file, JSON.stringify(manifest));
+    out.length = 0;
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+    const warnings = out.filter((line) => line.startsWith('Warning: '));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(
+      /^Warning: style\.json: the polygon "rule" is drawn 2 px past the bottom edge of the style's box/,
+    );
+    out.length = 0;
+    expect(await runStyleCheck({ kind: 'style-check', target: folder, json: true }, io)).toBe(0);
+    expect(JSON.parse(out[0]!)).toMatchObject({
+      ok: true,
+      warnings: [{ file: 'style.json', path: null, text: warnings[0]!.slice('Warning: '.length) }],
+    });
   });
 
   it('exits 1 with every problem, as data with --json, and 2 for a path that is not there', async () => {

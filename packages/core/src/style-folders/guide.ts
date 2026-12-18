@@ -12,6 +12,7 @@
 import { copyData } from '../field-checks.ts';
 import { builtinLookNamesForText } from '../layout-presets/builtin-layout-presets.ts';
 import { STYLE_PACK_LIMIT_INFO } from '../styles/style-pack-limits.ts';
+import { OPERATORS_TEXT } from '../style-packs/catalogue-functions.ts';
 import { validateStylePack } from '../style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
 import { LAYOUT_BOXES } from '../style-packs/builtin/sets/geometry.ts';
@@ -29,6 +30,8 @@ import { BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY } from '../widgets/board-query.t
 import { DEFAULT_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from '../widgets/leaderboard-size.ts';
 import { statesOf } from './card-states.ts';
+import { placingLines, RECIPES, recipeLines } from './guide-recipes.ts';
+import type { Recipe } from './guide-recipes.ts';
 import { PACK_STATES } from './hud-states.ts';
 import { CARD_PICKED, hudPreviewValues, noDataNames } from './preview-cases.ts';
 import {
@@ -156,12 +159,25 @@ export function minimalCard(): Json {
   };
 }
 
+/** The style a recipe is checked and drawn in: the smallest style, of the recipe's type and box. */
+export function recipeStyle(recipe: Recipe): Json {
+  return {
+    ...minimalStyle(),
+    id: `mine:${recipe.type}.recipe`,
+    type: recipe.type,
+    name: 'Recipe',
+    box: { ...recipe.box, resize: 'scale' },
+    ...copyData(recipe.parts),
+  };
+}
+
 /** Throws when an example of the page is not one the check accepts. */
 function checkExamples(): void {
   const examples: [Json, string[]][] = [
     [minimalStyle(), ['style.json']],
     [styleWithParts(), ['style.json', 'images/badge.png']],
     [minimalCard(), ['style.json']],
+    ...RECIPES.map((recipe): [Json, string[]] => [recipeStyle(recipe), ['style.json']]),
   ];
   for (const [example, files] of examples) {
     const result = validateStylePack(example, files);
@@ -438,7 +454,7 @@ function expressionLines(): string[] {
     '',
     `In a ${code('text')}, what is in braces is an expression and the rest is written as it is (${code("'{combo}x'")}). Any other property that takes a value may be a whole expression, written without braces (${code("'box.width - 16'")}).`,
     '',
-    `- Operators, from the loosest to the tightest: ${code('a ? b : c')}, ${code('??')} (the left side, or the right one when the left has no value), ${code('or')}, ${code('and')}, ${code('==')} ${code('!=')}, ${code('<')} ${code('<=')} ${code('>')} ${code('>=')}, ${code('+')} ${code('-')}, ${code('*')} ${code('/')}, then ${code('not')} and the minus sign. Parentheses group. A binary ${code('-')} needs a space on each side (${code('a - b')}), because names may hold a hyphen. ${code('+')} also joins texts.`,
+    `- ${OPERATORS_TEXT} The same list opens Functions in ${code(VALUES_FILE_NAME)}.`,
     `- Literals: numbers, with a unit if wanted (${code('300ms')}, ${code('2s')}, ${code('90deg')}, ${code('50%')} is 0.5), texts in single quotes (${code("'none'")}), colours (${code('#rrggbb')}), ${code('true')}, ${code('false')} and ${code('null')}.`,
     `- ${code('var(--name)')} reads an option (${code('params')}) or a variable (${code('vars')}); ${code('theme.*')} reads the theme; the functions are listed in ${code(VALUES_FILE_NAME)}.`,
     `- Types are checked: both sides of ${code('??')} must be of one type, and so must the two branches of ${code('? :')}; a condition, ${code('and')}, ${code('or')} and ${code('not')} take booleans; ${code('+')} never turns a number into text (write it as text with ${code('fixed')}, ${code('thousands')} or ${code('pad')}). ${code("{combo ?? 'none'}")} is refused with ${code('uses "??" on number and text')}; write ${code("{fixed(combo, 0) ?? 'none'}")}.`,
@@ -487,6 +503,28 @@ export function guideText(kind: GuideKind): string {
     kind === 'look'
       ? `6. Install it: in the application, open the Layouts tab and choose ${code('Import layout preset…')}, then pick the ${code('.ordlayout')} file.`
       : `6. Install it: in the studio select an element (or card) of the style’s type, choose ${code('+')} next to ${code('Style')} and pick the ${code('.ordstyle')} file.`,
+    '',
+    `Each line ${code('--style-preview')} prints about a text reads ${code('style, state: rule: text: what was measured')}: the style and the state it was drawn in, the rule the text breaks, then the text by its id (or two texts, ${code('a and b')}) and the sizes that break the rule:`,
+    '',
+    table(
+      ['Rule', 'What it means'],
+      [
+        [code('same-row'), 'Two texts on one line overlap.'],
+        [code('stacked'), 'Two texts one above the other overlap.'],
+        [code('outside-pack'), 'A text reaches out of the style’s box.'],
+        [code('clipped'), 'A text reaches out of a group with `clip` that holds it.'],
+        [
+          code('outside-backing'),
+          'A text drawn on a rectangle (a plate, a panel) reaches out of it; a text’s own plate counts too.',
+        ],
+        [
+          code('squashed'),
+          'A text is shrunk to fit its `maxWidth` below 0.55 of its width, and below its own `minShrink`.',
+        ],
+      ],
+    ),
+    '',
+    'An overlap that is meant (a letter printed over a copy of itself) is listed too, and nothing in a style marks it as meant: look at the picture. Only texts are judged: a frame or a shape that stays where it is while the text it should hold grows is seen in the picture alone. The pictures a play downloads (the beatmap’s background, the player’s avatar and the like) are not drawn in the previews: a node that shows one is empty there.',
     '',
     'The commands work while the application is open, and touch nothing of the application: not its library, not its settings, not this folder (only `--style-pack` and `--style-preview` write, and only the file or the folder they are told to).',
     '',
@@ -613,6 +651,8 @@ export function guideText(kind: GuideKind): string {
   }
   lines.push(
     ...expressionLines(),
+    ...placingLines(),
+    ...recipeLines(kind, (recipe) => JSON.stringify(recipe.parts, null, 2)),
     ...previewDataLines(),
     '## The mistakes made most',
     '',

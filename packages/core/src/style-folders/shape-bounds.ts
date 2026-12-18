@@ -3,9 +3,9 @@
  * turning and scaling (about its origin) and its parents' do to its box, and the stroke of a line
  * that runs half a stroke outside it. Text is left out: its width is the font's.
  */
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
-import { IDENTITY, compose, corners, own } from '../../../test-support/frame-affine.ts';
-import type { Map2 } from '../../../test-support/frame-affine.ts';
+import type { FrameNode } from '../style-packs/run/frame-types.ts';
+import { IDENTITY, compose, corners, own } from './frame-affine.ts';
+import type { Map2 } from './frame-affine.ts';
 
 export interface Bounds {
   readonly id: string | null;
@@ -14,6 +14,10 @@ export interface Bounds {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  /** How much the node is scaled in the frame, by the larger of its two axes. */
+  readonly scale: number;
+  /** How far the line of a polygon reaches past its points, px of the frame (0 without a line). */
+  readonly reach: number;
 }
 
 /**
@@ -53,6 +57,7 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
     if (node.type === 'text') continue;
     let points: [number, number][];
     let grow = 0;
+    const scale = Math.max(Math.hypot(map.a, map.b), Math.hypot(map.c, map.d));
     if (node.type === 'polygon') {
       points = [];
       for (let at = 0; at < node.points.length; at += 2) {
@@ -60,7 +65,6 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
       }
       // A line is centred on its path, so half its width is outside the points; the stroke is
       // scaled with the node (by the larger of the two axes, which bounds a stretched one).
-      const scale = Math.max(Math.hypot(map.a, map.b), Math.hypot(map.c, map.d));
       grow = node.stroke === null ? 0 : (node.stroke.width / 2) * scale;
     } else {
       points = [
@@ -79,28 +83,52 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
       y0: y0 - grow,
       x1: x1 + grow,
       y1: y1 + grow,
+      scale,
+      reach: grow,
     });
   }
   return found;
 }
 
+/** A side of a box. */
+export type Edge = 'left' | 'top' | 'right' | 'bottom';
+
+/**
+ * How far `shape` reaches out of `box` (a pack's size, from the origin), px, and past which edge
+ * it reaches farthest; 0 or less when it is inside.
+ */
+export function outsideBy(
+  box: { readonly width: number; readonly height: number },
+  shape: Bounds,
+): { by: number; edge: Edge } {
+  const sides: [Edge, number][] = [
+    ['left', -shape.x0],
+    ['top', -shape.y0],
+    ['right', shape.x1 - box.width],
+    ['bottom', shape.y1 - box.height],
+  ];
+  let [edge, by] = sides[0]!;
+  for (const [side, out] of sides) {
+    if (out > by) [edge, by] = [side, out];
+  }
+  return { by, edge };
+}
+
+/** How far out a shape may be before it is outside: float noise does not count, px. */
+export const OUTSIDE_TOLERANCE = 0.01;
+
 /**
  * The shapes of `frame` drawn outside `box` (a pack's size, from the origin), one line each with
  * how far out; empty when none is. `tolerance` (px) is float noise that does not count.
+ * @internal The checks of the built-in looks list what they find with it.
  */
 export function strays(
   box: { readonly width: number; readonly height: number },
   frame: readonly FrameNode[],
-  tolerance = 0.01,
+  tolerance = OUTSIDE_TOLERANCE,
 ): string[] {
   return shapeBounds(frame)
-    .filter(
-      (shape) =>
-        shape.x0 < -tolerance ||
-        shape.y0 < -tolerance ||
-        shape.x1 > box.width + tolerance ||
-        shape.y1 > box.height + tolerance,
-    )
+    .filter((shape) => outsideBy(box, shape).by > tolerance)
     .map(
       (shape) =>
         `${shape.type}#${shape.id ?? '-'} [${shape.x0.toFixed(2)}, ${shape.y0.toFixed(2)}] to [${shape.x1.toFixed(2)}, ${shape.y1.toFixed(2)}] in ${box.width}x${box.height}`,

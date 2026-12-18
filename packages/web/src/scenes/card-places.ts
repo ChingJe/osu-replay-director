@@ -10,11 +10,10 @@
  * is there before any board is loaded.
  */
 
-import { PlaceCheck, resolveStoredOptions, resolveStyle } from '@ord/core';
+import { PlaceCheck, paramValues, resolveStoredOptions, resolveStyle } from '@ord/core';
 import type { CardPlaceJudge, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { paramValues } from '../render/pack/pack-params.ts';
 import { scenePackOf } from './create-scene-view.ts';
 
 const check = new PlaceCheck();

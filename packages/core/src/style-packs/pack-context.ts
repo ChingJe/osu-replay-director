@@ -31,6 +31,8 @@ export interface StylePackError {
 
 export class PackContext {
   readonly errors: StylePackError[] = [];
+  /** What a pack's version lets through that a later version refuses (see `refuseSince`). */
+  readonly warnings: StylePackError[] = [];
   readonly usage: Usage = newUsage();
   /** Every expression of the pack, compiled, by the path of the property it is in. */
   readonly compiled = new Map<string, Expr | TemplatePart[]>();
@@ -70,6 +72,23 @@ export class PackContext {
 
   report(path: string, message: string): void {
     this.errors.push({ path, message });
+  }
+
+  /**
+   * A refusal that holds from format version `since` on. An installed pack is checked again at
+   * every load, so a pack written for an earlier version, which was accepted then, must keep
+   * loading and drawing as it did: for it the same finding is a warning (which `--style-check`
+   * lists), with a note that raising `formatVersion` to `since` makes it an error.
+   */
+  refuseSince(path: string, message: string, since: number): void {
+    if (this.formatVersion === null || this.formatVersion >= since) {
+      this.report(path, message);
+      return;
+    }
+    this.warnings.push({
+      path,
+      message: `${message}. This pack says formatVersion ${this.formatVersion}, so it is drawn as it always was and this is only a warning; at formatVersion ${since} it is an error`,
+    });
   }
 
   /**

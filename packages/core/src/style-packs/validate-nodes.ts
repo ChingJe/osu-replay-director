@@ -120,10 +120,10 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
 
 /** The properties whose value is one kind of literal or expression. */
 const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
-  x: 'geometry',
-  y: 'geometry',
-  width: 'geometry',
-  height: 'geometry',
+  x: 'place',
+  y: 'place',
+  width: 'size',
+  height: 'size',
   opacity: 'number',
   visible: 'boolean',
   colour: 'fill',
@@ -136,11 +136,15 @@ const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   uppercase: 'boolean',
   tabular: 'boolean',
   maxWidth: 'number',
-  pointX: 'number',
-  pointY: 'number',
+  pointX: 'point',
+  pointY: 'point',
 });
 
-const NODE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+/** The longest a node's id may be, characters. */
+const NODE_ID_CHARS = 32;
+const NODE_ID = new RegExp(`^[a-z][a-z0-9-]{0,${NODE_ID_CHARS - 1}}$`);
+/** What an id must be, as the check says it. */
+const NODE_ID_RULE = `an id is 1 to ${NODE_ID_CHARS} characters: lower-case letters (a to z), digits and dashes, starting with a letter, and no two nodes of a style have the same one`;
 
 /** The running totals of one frame's budget. */
 interface Budget {
@@ -148,7 +152,23 @@ interface Budget {
   /** The images written with a `blur`: each costs a filter pass. */
   blurred: number;
   ids: Set<string>;
+  /** How many repeats the node being checked is inside. */
+  repeatDepth: number;
+  /** The repeats that are inside no other repeat: what draws the most shapes is among them. */
+  repeats: RepeatCost[];
 }
+
+/** What one repeat draws at most. */
+interface RepeatCost {
+  path: string;
+  id: string | null;
+  max: number;
+  /** The shapes one item draws at most. */
+  each: number;
+}
+
+/** How many of the heaviest repeats a message about too many shapes names. */
+const HEAVIEST_NAMED = 3;
 
 /** What a node is checked in: the scope of its expressions and how deep it is. */
 interface Place {
@@ -162,7 +182,7 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report('root', 'must be a list of at least one node');
     return 0;
   }
-  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set() };
+  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set(), repeatDepth: 0, repeats: [] };
   const place: Place = { scope: context.scope(), depth: 1 };
   let primitives = 0;
   root.forEach((node, index) => {
@@ -181,10 +201,24 @@ export function checkRoot(context: PackContext, root: unknown): number {
   if (primitives > STYLE_PACK_LIMITS.primitives) {
     context.report(
       'root',
-      `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}`,
+      `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}${heaviest(budget.repeats)}`,
     );
   }
   return primitives;
+}
+
+/** The repeats that draw the most shapes, and how to draw fewer; empty when there are none. */
+function heaviest(repeats: readonly RepeatCost[]): string {
+  const named = [...repeats]
+    .sort((a, b) => b.max * b.each - a.max * a.each)
+    .slice(0, HEAVIEST_NAMED)
+    .map((repeat) => {
+      const name = repeat.id === null ? 'the repeat' : `the repeat "${repeat.id}"`;
+      const each = repeat.each === 1 ? '1 shape' : `${repeat.each} shapes`;
+      return `${name} at ${repeat.path} (${repeat.max * repeat.each} shapes: max ${repeat.max} items of ${each})`;
+    });
+  if (named.length === 0) return '';
+  return `; the most are drawn by ${named.join(', ')}. Lower a repeat's max or draw fewer shapes in each of its items`;
 }
 
 /** Checks one node and what is under it; returns the shapes it draws at most. */
@@ -243,13 +277,14 @@ function checkNode(
 function checkId(context: PackContext, id: unknown, path: string, budget: Budget): void {
   if (id === undefined) return;
   if (typeof id !== 'string' || !NODE_ID.test(id)) {
-    context.report(
-      `${path}.id`,
-      'must be lower-case letters, digits and dashes, starting with a letter',
-    );
+    const long =
+      typeof id === 'string' && id.length > NODE_ID_CHARS ? ` (this one is ${id.length})` : '';
+    context.report(`${path}.id`, `is not a node id${long}: ${NODE_ID_RULE}`);
     return;
   }
-  if (budget.ids.has(id)) context.report(`${path}.id`, `"${id}" is used by another node`);
+  if (budget.ids.has(id)) {
+    context.report(`${path}.id`, `"${id}" is used by another node: ${NODE_ID_RULE}`);
+  }
   budget.ids.add(id);
 }
 
@@ -461,7 +496,13 @@ function checkRepeat(
   };
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
   const blurredBefore = budget.blurred;
+  budget.repeatDepth++;
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
+  budget.repeatDepth--;
+  if (budget.repeatDepth === 0) {
+    const id = typeof node.id === 'string' ? node.id : null;
+    budget.repeats.push({ path, id, max: times, each: items });
+  }
   // Every item of the repeat has its own blur filter.
   budget.blurred = blurredBefore + (budget.blurred - blurredBefore) * times;
   return times * items;
@@ -606,7 +647,7 @@ function checkExtraPoints(
       return;
     }
     point.forEach((entry: unknown, axis) => {
-      checkValue(context, `${path}[${index}][${axis}]`, entry, 'number', scope);
+      checkValue(context, `${path}[${index}][${axis}]`, entry, 'point', scope);
     });
   });
 }
@@ -678,7 +719,7 @@ function checkPolygon(
           return;
         }
         point.forEach((entry: unknown, axis) => {
-          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'number', scope);
+          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'point', scope);
         });
       });
     }
@@ -691,7 +732,7 @@ function checkPolygon(
     };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');
-      else checkValue(context, `${path}.${axis}`, node[axis], 'number', inner);
+      else checkValue(context, `${path}.${axis}`, node[axis], 'point', inner);
     }
     if (Object.hasOwn(node, 'untilX')) {
       checkValue(context, `${path}.untilX`, node.untilX, 'number', scope);

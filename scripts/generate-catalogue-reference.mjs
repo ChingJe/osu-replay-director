@@ -410,6 +410,8 @@ function functionsSection() {
   return [
     '## Functions',
     '',
+    `${functions.OPERATORS_TEXT} A number with ${code('%')} is a fraction (${code('50%')} is 0.5): only ${code('"50%"')} written alone as the ${code('x')}, ${code('y')}, ${code('width')} or ${code('height')} of a node, or of a step of its keyframes, is a share of the parent’s box (in ${code('origin')}, of the node’s own), so ${code('"100% - 8"')} is 1 − 8 = −7.`,
+    '',
     'An argument marked `?` may be left out, `...` may repeat. A function called with a missing',
     'argument gives no value.',
     '',

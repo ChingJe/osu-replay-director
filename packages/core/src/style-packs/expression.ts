@@ -75,6 +75,31 @@ const OPERATORS = [
 ];
 const WORD_OPERATORS = new Set(['and', 'or', 'not']);
 
+/** The operators there are, as a message about a character that is none lists them. */
+const OPERATOR_LIST =
+  '+, - (with a space on each side), *, /, ==, !=, <, <=, >, >=, and, or, not, ?? and a ? b : c';
+
+/** What to write for a remainder: `%` after a number is a share of it. */
+const REMAINDER =
+  'for a remainder write mod(a, b): % after a number makes a share of it (50% is 0.5)';
+
+/** Characters that look like an operator of another language, and what to write instead. */
+const NOT_OPERATORS: Readonly<Record<string, string>> = {
+  '%': REMAINDER,
+  '=': 'to compare write ==',
+  '!': 'write not, or != to compare',
+  '&': 'write and',
+  '|': 'write or',
+  '^': 'there is no power: multiply the number by itself',
+};
+
+/** Why `character` cannot be read, and what to write instead when it looks like an operator. */
+function unreadable(character: string): string {
+  const instead = NOT_OPERATORS[character];
+  if (instead === undefined) return `has a character it cannot read: ${JSON.stringify(character)}`;
+  return `has "${character}", which is not an operator (${instead}); the operators are ${OPERATOR_LIST}`;
+}
+
 function unitValue(value: number, unit: Unit | null): number {
   if (unit === 's') return value * 1000;
   if (unit === '%') return value / 100;
@@ -137,7 +162,7 @@ function tokenize(source: string): Token[] {
     } else {
       const op = OPERATORS.find((candidate) => rest.startsWith(candidate));
       if (op === undefined) {
-        throw new ExpressionError(`has a character it cannot read: ${JSON.stringify(rest[0])}`);
+        throw new ExpressionError(unreadable(rest[0]!));
       }
       length = op.length;
       token = { type: 'op', value: op, spaceBefore, spaceAfter: false };
@@ -181,7 +206,10 @@ class Parser {
   parseAll(): Expr {
     const expr = this.#ternary();
     if (this.#peek.type !== 'end') {
-      throw new ExpressionError(`has something unexpected: "${this.#peek.value}"`);
+      const before = this.#tokens[this.#at - 1];
+      // `10% 3` is a share of 10 followed by a 3: most likely a remainder.
+      const share = before?.type === 'num' && before.unit === '%' ? ` (${REMAINDER})` : '';
+      throw new ExpressionError(`has something unexpected: "${this.#peek.value}"${share}`);
     }
     return expr;
   }

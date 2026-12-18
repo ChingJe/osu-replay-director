@@ -14,14 +14,136 @@ import { fits } from './check-expression.ts';
 import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { FOLLOW_ANCHORS } from './follow-names.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
+import type { Expr } from './expression.ts';
 import type { PackContext } from './pack-context.ts';
 import { FORMAT_VERSION_3 } from './types.ts';
 
 /** A whole geometry value as a share of the parent's box: `"50%"`. */
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
 
-/** A property kind: the type an expression must give, and whether a literal of it is allowed. */
-export type PropKind = 'number' | 'geometry' | 'boolean' | 'colour' | 'fill' | 'text';
+/** What a whole share of a geometry property is of: the parent's box, or the node's own (`origin`). */
+type ShareKind = 'place' | 'size' | 'origin';
+
+/**
+ * A property kind: the type an expression must give, and whether a literal of it is allowed.
+ * `place` (x, y), `size` (width, height) and `origin` are a number of pixels or a whole share
+ * (`"50%"`); `point` is a number of pixels of a polygon's point, where a share is not read.
+ */
+export type PropKind = 'number' | ShareKind | 'point' | 'boolean' | 'colour' | 'fill' | 'text';
+
+/** The functions whose result is in the unit of their arguments (and `lerp`, of its first two). */
+const SAME_UNIT: ReadonlySet<string> = new Set([
+  'min',
+  'max',
+  'clamp',
+  'abs',
+  'round',
+  'floor',
+  'ceil',
+]);
+
+/** A share found where its number is read as pixels, and the variable it was found in. */
+interface ShareAsPixels {
+  readonly share: string;
+  readonly variable: string | null;
+}
+
+/** Whether `expr` is a plain number (`2`, `-0.5`), with no unit and nothing read. */
+function plainNumber(expr: Expr): boolean {
+  if (expr.kind === 'unary') return expr.op === '-' && plainNumber(expr.arg);
+  return expr.kind === 'num' && expr.unit === null;
+}
+
+/** The arguments of the call `expr` whose value can be its result. */
+function resultArgs(expr: Extract<Expr, { kind: 'call' }>): readonly Expr[] {
+  const { name, args } = expr;
+  if (SAME_UNIT.has(name)) return args;
+  if (name === 'lerp') return args.slice(0, 2);
+  if (name === 'pick') return args.slice(1);
+  // match(subject, key, result, ..., otherwise): the results and the last argument.
+  if (name === 'match')
+    return args.filter((_, at) => at > 0 && (at % 2 === 0 || at === args.length - 1));
+  return [];
+}
+
+/**
+ * A `%` number of `expr` that gives the result as pixels (`100%` in `100% - 8`, or in
+ * `100% * 2 - 8`), as written; null when there is none. A variable is followed to its own
+ * expression (`variables`), and the share is told with the innermost variable that holds it. A
+ * share times or over a plain number is read as pixels only inside a sum: on its own
+ * (`50% * 300`) it scales a number of pixels, as `box.width * 50%` does, and so does a share
+ * that is a fraction (the `t` of `lerp`). Known limit: `300 * 50% - 8` (142 px) is flagged.
+ */
+function shareAsPixels(
+  expr: Expr,
+  variables: (name: string) => Expr | undefined,
+): ShareAsPixels | null {
+  const followed = new Set<string>();
+  const find = (part: Expr, variable: string | null, inSum: boolean): ShareAsPixels | null => {
+    switch (part.kind) {
+      case 'num':
+        return part.unit === '%'
+          ? { share: `${Number((part.value * 100).toPrecision(12))}%`, variable }
+          : null;
+      case 'var': {
+        // Each variable once in and once out of a sum: what it finds does not depend on the way in.
+        const key = `${inSum}:${part.name}`;
+        const own = followed.has(key) ? undefined : variables(part.name);
+        followed.add(key);
+        return own === undefined ? null : find(own, part.name, inSum);
+      }
+      case 'unary':
+        return part.op === '-' ? find(part.arg, variable, inSum) : null;
+      case 'binary':
+        switch (part.op) {
+          case '+':
+          case '-':
+            return find(part.left, variable, true) ?? find(part.right, variable, true);
+          case '??':
+            return find(part.left, variable, inSum) ?? find(part.right, variable, inSum);
+          case '*':
+            if (!inSum) return null;
+            if (plainNumber(part.left)) return find(part.right, variable, inSum);
+            return plainNumber(part.right) ? find(part.left, variable, inSum) : null;
+          case '/':
+            return inSum && plainNumber(part.right) ? find(part.left, variable, inSum) : null;
+          default:
+            return null;
+        }
+      case 'cond':
+        return find(part.then, variable, inSum) ?? find(part.otherwise, variable, inSum);
+      case 'call':
+        for (const arg of resultArgs(part)) {
+          const found = find(arg, variable, inSum);
+          if (found !== null) return found;
+        }
+        return null;
+      default:
+        return null;
+    }
+  };
+  return find(expr, null, false);
+}
+
+/** Why a share is not read where it is written, and what to write instead. */
+function shareMessage(
+  kind: ShareKind | 'point',
+  property: string,
+  { share, variable }: ShareAsPixels,
+): string {
+  const number = Number.parseFloat(share) / 100;
+  const uses = `uses "${share}"${variable === null ? '' : ` (in var(--${variable}))`}`;
+  switch (kind) {
+    case 'point':
+      return `${uses}, which is the number ${number} here: a polygon's points are pixels, not shares of a box. Write the pixels, or follow the pack's box with box.width and box.height ("box.width - 8")`;
+    case 'origin':
+      return `${uses} inside an expression, where it is the number ${number} and not a share of the node's own box: a share only works as the whole value. Write the origin in pixels`;
+    case 'size':
+      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Write the size in pixels (at the root, box.width and box.height are the parent's: "box.width - 16"), or size a group in pixels and give its child "100%"`;
+    case 'place':
+      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group's ${property} "100%", the child's ${property} -8)`;
+  }
+}
 
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -35,10 +157,12 @@ export function checkValue(
   kind: PropKind,
   scope: ExprScope,
 ): void {
-  const wanted: ExprType = kind === 'geometry' ? 'number' : kind === 'fill' ? 'gradient' : kind;
-  if (kind === 'number' || kind === 'geometry') {
+  const shared = kind === 'place' || kind === 'size' || kind === 'origin';
+  const wanted: ExprType =
+    shared || kind === 'point' ? 'number' : kind === 'fill' ? 'gradient' : kind;
+  if (wanted === 'number') {
     if (finite(value)) return;
-    if (kind === 'geometry' && typeof value === 'string' && PERCENT.test(value)) return;
+    if (shared && typeof value === 'string' && PERCENT.test(value)) return;
   } else if (kind === 'boolean') {
     if (typeof value === 'boolean') return;
   }
@@ -52,6 +176,17 @@ export function checkValue(
       path,
       `is ${type}, where ${wanted === 'gradient' ? 'a colour or gradient' : wanted} is wanted`,
     );
+    return;
+  }
+  if (type !== null && (shared || kind === 'point')) {
+    const share = shareAsPixels(
+      context.compiled.get(path) as Expr,
+      (name) => context.compiled.get(`vars.${name}`) as Expr | undefined,
+    );
+    const property = path.slice(path.lastIndexOf('.') + 1);
+    if (share !== null) {
+      context.refuseSince(path, shareMessage(kind, property, share), FORMAT_VERSION_3);
+    }
   }
 }
 
@@ -85,7 +220,7 @@ export function checkOrigin(
     return;
   }
   value.forEach((entry, index) => {
-    checkValue(context, `${path}[${index}]`, entry, 'geometry', scope);
+    checkValue(context, `${path}[${index}]`, entry, 'origin', scope);
   });
 }
 

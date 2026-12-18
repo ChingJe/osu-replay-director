@@ -1,5 +1,5 @@
 /**
- * The checker of where a pack's shapes are drawn (`set-pack-bounds.ts`), on frames made by hand
+ * The checker of where a pack's shapes are drawn (`shape-bounds.ts`), on frames made by hand
  * with boxes worked out on paper: turning and scaling about an origin, parents' transforms, the
  * stroke of a line, and a shape found outside its pack's box.
  */
@@ -11,7 +11,7 @@ import type {
   PolygonFrame,
   RectFrame,
 } from '../src/style-packs/run/frame-types.ts';
-import { shapeBounds, strays } from './set-pack-bounds.ts';
+import { shapeBounds, strays } from '../src/style-folders/shape-bounds.ts';
 
 const BASE: Omit<FrameBase, 'x' | 'y' | 'width' | 'height'> = {
   id: null,

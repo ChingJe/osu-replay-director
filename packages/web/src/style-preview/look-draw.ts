@@ -6,15 +6,8 @@
 // they draw the same.
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import {
-  PackPlayData,
-  PlaceTimeline,
-  REFERENCE_FRAME,
-  sceneClock,
-  sceneTimingOf,
-  sceneValues,
-} from '@ord/core';
-import { momentsOf } from '@ord/core/style-commands';
+import { REFERENCE_FRAME, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
+import { hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
 import { sceneFill } from '../scenes/scene-pack-view.ts';
@@ -81,23 +74,11 @@ export function fillOf(
     return [sceneFill(sceneValues(request.data), sceneClock(timing, time, request.length)), time];
   }
   if (request.surface === 'hud') {
-    const timeline =
-      request.places === null
-        ? null
-        : new PlaceTimeline(request.places.map(([time, place, known]) => ({ time, place, known })));
     return [
       (scope) => {
         scope.values = new Map(Object.entries(request.values));
         scope.time = request.time;
-        scope.play = new PackPlayData(
-          1,
-          new Map(Object.entries(request.events)),
-          new Map(Object.entries(request.tracks)),
-          null,
-          new Map(),
-          new Map(),
-          timeline === null ? null : () => timeline,
-        );
+        scope.play = hudPlay(request);
       },
       request.time,
     ];
