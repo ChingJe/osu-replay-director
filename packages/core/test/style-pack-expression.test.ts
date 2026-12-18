@@ -97,6 +97,21 @@ describe('the expression parser', () => {
     }
   });
 
+  it('says what to write for a % or = that is not an operator, and lists the operators', () => {
+    const operators =
+      'the operators are +, - (with a space on each side), *, /, ==, !=, <, <=, >, >=, and, or, not, ?? and a ? b : c';
+    expect(() => parseExpression('combo % 2')).toThrow(
+      `has "%", which is not an operator (for a remainder write mod(a, b): % after a number makes a share of it (50% is 0.5)); ${operators}`,
+    );
+    expect(() => parseExpression('combo = 3')).toThrow(
+      `has "=", which is not an operator (to compare write ==); ${operators}`,
+    );
+    expect(() => parseExpression('10% 3')).toThrow(
+      'has something unexpected: "3" (for a remainder write mod(a, b): % after a number makes a share of it (50% is 0.5))',
+    );
+    expect(() => parseExpression('1 @ 2')).toThrow('has a character it cannot read: "@"');
+  });
+
   it('applies the character, token and nesting limits', () => {
     expect(() => parseExpression('1'.repeat(513))).toThrow(/512/);
     expect(() => parseExpression(Array(101).fill('1').join(' + '))).toThrow(/200 tokens/);

@@ -424,7 +424,7 @@ describe('expressions in a pack', () => {
       'not a number value',
     );
     expectProblem(rootWith({ x: 'var(--nothing)' }), 'root[0].x', 'not a parameter or a variable');
-    expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', 'cannot read');
+    expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', '"=", which is not an operator');
   });
 
   it('accepts the functions of the language', () => {
