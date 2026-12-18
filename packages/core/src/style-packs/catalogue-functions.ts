@@ -35,6 +35,13 @@ export const EASING_CALLS = [
   'in-out-back',
 ] as const;
 
+/**
+ * The operators of the expression language, as Markdown: `GUIDE.md` and the Functions section of
+ * the generated reference both print this.
+ */
+export const OPERATORS_TEXT =
+  'Operators, from the loosest to the tightest: `a ? b : c`, `??` (the left side, or the right one when the left has no value), `or`, `and`, `==` `!=`, `<` `<=` `>` `>=`, `+` `-`, `*` `/`, then `not` and the minus sign. Parentheses group. A binary `-` needs a space on each side (`a - b`), because names may hold a hyphen; `+` also joins texts. There are no others: the remainder is `mod(a, b)`, not `a % b`; a comparison is `==`, not `=`; and `and`, `or` and `not` take the place of `&&`, `||` and `!`.';
+
 /** The largest overshoot a back curve call may ask for (`out-back(s)`). */
 export const BACK_OVERSHOOT_MAX = 10;
 

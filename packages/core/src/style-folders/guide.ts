@@ -12,6 +12,7 @@
 import { copyData } from '../field-checks.ts';
 import { builtinLookNamesForText } from '../layout-presets/builtin-layout-presets.ts';
 import { STYLE_PACK_LIMIT_INFO } from '../styles/style-pack-limits.ts';
+import { OPERATORS_TEXT } from '../style-packs/catalogue-functions.ts';
 import { validateStylePack } from '../style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
 import { LAYOUT_BOXES } from '../style-packs/builtin/sets/geometry.ts';
@@ -453,7 +454,7 @@ function expressionLines(): string[] {
     '',
     `In a ${code('text')}, what is in braces is an expression and the rest is written as it is (${code("'{combo}x'")}). Any other property that takes a value may be a whole expression, written without braces (${code("'box.width - 16'")}).`,
     '',
-    `- Operators, from the loosest to the tightest: ${code('a ? b : c')}, ${code('??')} (the left side, or the right one when the left has no value), ${code('or')}, ${code('and')}, ${code('==')} ${code('!=')}, ${code('<')} ${code('<=')} ${code('>')} ${code('>=')}, ${code('+')} ${code('-')}, ${code('*')} ${code('/')}, then ${code('not')} and the minus sign. Parentheses group. A binary ${code('-')} needs a space on each side (${code('a - b')}), because names may hold a hyphen. ${code('+')} also joins texts. There is no other: no ${code('%')} (the remainder is ${code('mod(a, b)')}), no ${code('=')} (compare with ${code('==')}), and ${code('and')}, ${code('or')} and ${code('not')} in place of ${code('&&')}, ${code('||')} and ${code('!')}. The same list opens Functions in ${code(VALUES_FILE_NAME)}.`,
+    `- ${OPERATORS_TEXT} The same list opens Functions in ${code(VALUES_FILE_NAME)}.`,
     `- Literals: numbers, with a unit if wanted (${code('300ms')}, ${code('2s')}, ${code('90deg')}, ${code('50%')} is 0.5), texts in single quotes (${code("'none'")}), colours (${code('#rrggbb')}), ${code('true')}, ${code('false')} and ${code('null')}.`,
     `- ${code('var(--name)')} reads an option (${code('params')}) or a variable (${code('vars')}); ${code('theme.*')} reads the theme; the functions are listed in ${code(VALUES_FILE_NAME)}.`,
     `- Types are checked: both sides of ${code('??')} must be of one type, and so must the two branches of ${code('? :')}; a condition, ${code('and')}, ${code('or')} and ${code('not')} take booleans; ${code('+')} never turns a number into text (write it as text with ${code('fixed')}, ${code('thousands')} or ${code('pad')}). ${code("{combo ?? 'none'}")} is refused with ${code('uses "??" on number and text')}; write ${code("{fixed(combo, 0) ?? 'none'}")}.`,
