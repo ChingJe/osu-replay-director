@@ -4,22 +4,22 @@
 import type { OsuBeatmap, OsuLeaderboard, OsuScore } from '../packages/core/src/index.ts';
 
 /**
- * The players of the leaderboard. Each is longer than osu! allows (15 characters) or holds a
- * character osu! names cannot contain, so no real player can be named by one.
+ * The players of the leaderboard. Each holds a character osu! names cannot contain (and is short
+ * enough to be drawn whole), so no real player can be named by one.
  */
 export const SITE_LEADERBOARD_NAMES: readonly string[] = [
-  'Aurora Borealis Fan!',
-  'Night.Owl.Studio',
-  'Velvet Thunder Club',
-  'moonlight & rain',
-  'Paper Lantern Co.',
-  'Copper Kettle Duo',
-  'Quiet Harbor Crew#',
-  'Marble Staircase+',
-  'Lazy Sunday Riders',
-  'Crimson Fox Society',
-  'Pocket Comet Team',
-  'Amber Hour (band)',
+  'Aurora Fan!',
+  'Night.Owl',
+  'Velvet Club#',
+  'moon & rain',
+  'Lantern Co.',
+  'Kettle Duo!',
+  'Harbor Crew#',
+  'Marble+Stairs',
+  'Sunday Riders!',
+  'Fox Society.',
+  'Comet Team!',
+  'Amber (band)',
 ];
 
 /** What osu! allows in a username: 2–15 of letters, digits, space, `-`, `_`, `[` and `]`. */
