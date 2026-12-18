@@ -17,16 +17,11 @@ import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { brackets, cornerBrackets } from '../bracket-draw.ts';
 import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../cut-draw.ts';
-import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
+import { avatarBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
-import {
-  avatarFrame,
-  gradeOnPaper,
-  namePlateOnPaper,
-  ppOnPaper,
-  ruleInk,
-} from './thumbnail-paper.ts';
+import { avatarFrame, namePlateOnPaper, ppOnPaper, ruleInk } from './thumbnail-paper.ts';
 import { MODS_SIZE_PARAM, modsRows } from './thumbnail-set-mods.ts';
+import { grade, gradeEnd } from './thumbnail-grade.ts';
 
 const PARAMS: StyleParam[] = [ACCENT_PARAM, MODS_SIZE_PARAM];
 
@@ -389,106 +384,6 @@ function title(look: SetLook): StyleNode {
   return { ...node, ...titleY('display', TITLE_TOP, TITLE_SIZE, PLAYER_TOP - TITLE_GAP) };
 }
 
-/** Where the big grade's letters start. */
-const GRADE_X = 60;
-/** The width of the column the big grade has: from its left edge to the widest accuracy (100.00%) at its right. */
-const GRADE_COLUMN = 250;
-/** The width of two letters or more: narrower, so that they keep a gap to the accuracy (a letter has its own room in the column). */
-const GRADE_COLUMN_PAIR = 226;
-
-/**
- * The right edge of what the big grade may take: the column of its letters (and the second ink's
- * copy of them, the brackets round them), or its block.
- */
-function gradeEnd(look: SetLook): number {
-  const { block, pairWidth } = look.grade;
-  if (block !== null) {
-    const { diamond } = block;
-    return diamond === undefined
-      ? block.x + block.width
-      : block.x + block.width / 2 + diamond.side / 2;
-  }
-  const letters = GRADE_X + Math.max(GRADE_COLUMN, pairWidth ?? GRADE_COLUMN_PAIR);
-  const frame = look.bracket === undefined ? 0 : look.bracket.grade.x + look.bracket.grade.width;
-  return Math.max(letters + (look.paper?.grade.off ?? 0), frame);
-}
-
-/** The big grade, on a block of its own in Block. */
-function grade(look: SetLook): StyleNode[] {
-  const { block } = look.grade;
-  const visible = 'token.grade != null';
-  if (block === null) {
-    const letters = setText({
-      outline: look.outline,
-      id: 'grade',
-      role: 'numbers',
-      visible,
-      text: '{token.grade}',
-      x: GRADE_X,
-      y: 465,
-      // Two letters may have a size of their own, the one that fills their column (see the look).
-      size:
-        look.grade.pairSize === null
-          ? 330
-          : `match(length(token.grade), 1, 330, ${look.grade.pairSize})`,
-      weight: look.weight.big,
-      colour: look.grade.colour,
-      shadow: look.shadow,
-      // A grade of two letters is shrunk to the column left of the accuracy, never under it.
-      extra: {
-        maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${look.grade.pairWidth ?? GRADE_COLUMN_PAIR})`,
-        shrink: 'both',
-      },
-    });
-    if (look.bracket !== undefined) return [letters, gradeBrackets(look.bracket)];
-    return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
-  }
-  const { diamond } = block;
-  return [
-    diamond === undefined
-      ? {
-          type: 'rect',
-          id: 'grade-plate',
-          visible,
-          x: block.x,
-          y: block.y,
-          width: block.width,
-          height: block.height,
-          fill: block.fill,
-        }
-      : {
-          type: 'polygon',
-          id: 'grade-plate',
-          visible,
-          x: block.x + block.width / 2 - diamond.side / 2,
-          y: block.y + block.height / 2 - diamond.side / 2,
-          points: [
-            [diamond.side / 2, 0],
-            [diamond.side, diamond.side / 2],
-            [diamond.side / 2, diamond.side],
-            [0, diamond.side / 2],
-          ],
-          fill: block.fill,
-          stroke: { width: diamond.line, colour: diamond.colour, join: 'miter' },
-        },
-    setText({
-      outline: look.outline,
-      id: 'grade',
-      role: 'numbers',
-      visible,
-      text: '{token.grade}',
-      x: block.x + block.width / 2,
-      y: block.y + block.height / 2,
-      size: block.size,
-      weight: look.weight.big,
-      colour: look.grade.colour,
-      align: 'center',
-      // Two letters are shrunk to fit the block (with a margin), not drawn over its edges.
-      extra: { maxWidth: block.width - 24, shrink: 'both' },
-    }),
-  ];
-}
-
 /** The accuracy and, under it, the place on the leaderboard. */
 function accuracy(look: SetLook): StyleNode[] {
   const plated = look.rankPlate !== null;
@@ -689,7 +584,7 @@ function player(look: SetLook): StyleNode[] {
 /** The middle of the thumbnail, which the caption is centred on, and the most the caption takes. */
 const CAPTION_MIDDLE = 640;
 const CAPTION_WIDTH = 1200;
-/** The space between the grade and a caption beside it. */
+/** The space between the grade's edge and a caption beside it; a line round the grade stands in it. */
 const CAPTION_GRADE_GAP = 24;
 
 /**
@@ -698,7 +593,8 @@ const CAPTION_GRADE_GAP = 24;
  * than into the grade.
  */
 function captionRoom(look: SetLook): string {
-  const beside = 2 * (CAPTION_MIDDLE - gradeEnd(look) - CAPTION_GRADE_GAP);
+  const { edge, reach } = gradeEnd(look);
+  const beside = 2 * (CAPTION_MIDDLE - edge - Math.max(CAPTION_GRADE_GAP, reach));
   return `token.grade == null ? ${CAPTION_WIDTH} : ${Math.min(CAPTION_WIDTH, beside)}`;
 }
 
