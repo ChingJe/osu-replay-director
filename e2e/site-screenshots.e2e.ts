@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseBeatmap, processBeatmap } from '../packages/core/src/index.ts';
-import { readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
+import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
 import type { SiteMap, SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -228,14 +228,29 @@ async function calm(): Promise<void> {
   });
 }
 
+/** Waits for `locator` to match, then fails with a clear message unless it matches one element. */
+async function exactlyOne(locator: Locator, what: string): Promise<void> {
+  await locator.first().waitFor();
+  const count = await locator.count();
+  if (count !== 1) throw new Error(`Expected one ${what} in the library, found ${count}`);
+}
+
 /**
  * Selects `set` in the library and then `difficulty` of it. The list only holds the rows in view,
  * so the search narrows it to the set first, and is cleared again afterwards.
  */
 async function selectInLibrary(choice: SiteMapChoice): Promise<void> {
   await page.fill('#library-search', choice.set.title);
-  await page.locator('#beatmap-sets [data-set-id]', { hasText: choice.set.title }).first().click();
-  await page.locator('#detail [data-md5]', { hasText: choice.difficulty.name }).click();
+  const row = page.locator('#beatmap-sets .library-set').filter({
+    has: page.locator('.library-set__title').getByText(choice.set.title, { exact: true }),
+  });
+  await exactlyOne(row, `set row "${choice.set.title}"`);
+  await row.click();
+  const difficulty = page.locator('#detail [data-md5]').filter({
+    has: page.locator('.difficulty-row__name').getByText(choice.difficulty.name, { exact: true }),
+  });
+  await exactlyOne(difficulty, `difficulty row "${choice.difficulty.name}"`);
+  await difficulty.click();
   await page.fill('#library-search', '');
   await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`);
   // Back in the full list, scrolled to the selected set (a row that is out of view is not drawn).
@@ -270,6 +285,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   beforeAll(async () => {
     // Before the app starts: without the real sets there is nothing to take pictures of.
     maps = readSiteMaps();
+    await checkSiteMapArchives(maps);
     launched = await launchApp();
     page = launched.page;
     await page.setViewportSize(WINDOW);
