@@ -114,22 +114,6 @@ export interface ResultsCardPaper {
     readonly height: number;
     readonly off: number;
   };
-  /**
-   * The play's own row in the list of best scores: a plate of `fill` with the second ink `off` px
-   * right and down of it; the text of the lit row is in `live`, the grade of the others in `grade`.
-   */
-  readonly row: {
-    readonly off: number;
-    readonly fill: string;
-    readonly live: string;
-    readonly grade: string;
-  };
-  /** The mods of a row: the gap between them and the plate each is written on. */
-  readonly rowMods: {
-    readonly gap: number;
-    readonly padding: readonly [number, number];
-    readonly height: number;
-  };
   /** The four counts: the second ink's offset and the room round the name on its plate. */
   readonly counts: { readonly off: number; readonly namePadding: number };
   /** The grade's frame: the second ink's offset, for the frame and for the letter. */
@@ -138,6 +122,29 @@ export interface ResultsCardPaper {
   readonly chips: { readonly off: number };
   readonly scoreTag: { readonly off: number };
   readonly ppLabel: { readonly off: number };
+}
+
+/**
+ * The best scores of the results printed on paper: the play's own row is a plate of `row.fill`
+ * with the second ink `row.off` px right and down of it; the text of that row is in `row.live`,
+ * the grade of the others in `row.grade`; the mods of a row are `mods.gap` apart, each on a
+ * plate `mods.height` high with `mods.padding` round its text.
+ */
+export interface TopPlayPaper {
+  readonly kind: 'paper';
+  readonly bar: number;
+  readonly secondInk: string;
+  readonly row: {
+    readonly off: number;
+    readonly fill: string;
+    readonly live: string;
+    readonly grade: string;
+  };
+  readonly mods: {
+    readonly gap: number;
+    readonly padding: readonly [number, number];
+    readonly height: number;
+  };
 }
 
 /** What a card look on paper adds to its plain tokens. */

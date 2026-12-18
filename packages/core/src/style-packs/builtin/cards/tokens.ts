@@ -272,8 +272,6 @@ const RISO_CARD_PAPER: CardPaper = {
       },
     },
     list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
-    row: { off: 3, fill: 'theme.accent', live: 'theme.text', grade: RISO_INKS.secondInk },
-    rowMods: { gap: 8, padding: [3, 0], height: 20 },
     counts: { off: 4, namePadding: 5 },
     grade: { off: 10 },
     chips: { off: 3 },
@@ -299,7 +297,13 @@ const RISO_CARD_TOKENS: CardTokens = {
   nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
   curve: { ...BLOCK_CARD_TOKENS.curve, colour: 'accent' },
-  topPlay: { kind: 'paper', bar: 0 },
+  topPlay: {
+    kind: 'paper',
+    bar: 0,
+    secondInk: RISO_INKS.secondInk,
+    row: { off: 3, fill: 'theme.accent', live: 'theme.text', grade: RISO_INKS.secondInk },
+    mods: { gap: 8, padding: [3, 0], height: 20 },
+  },
   skills: {
     aim: 'accent',
     speed: RISO_INKS.secondInk,

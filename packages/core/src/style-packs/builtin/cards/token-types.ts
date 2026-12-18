@@ -12,7 +12,12 @@ import type { LookId } from '../../../theme/looks.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { BracketLine } from '../bracket-draw.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
-import type { BlockBarInks, CardPaper, ResultsCardPaper } from './card-paper-tokens.ts';
+import type {
+  BlockBarInks,
+  CardPaper,
+  ResultsCardPaper,
+  TopPlayPaper,
+} from './card-paper-tokens.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
 export interface CardBackground {
@@ -179,19 +184,20 @@ export interface GradeTokens {
   readonly ring: number;
 }
 
-/** The row of the player's best scores that stands for this play. */
-export interface TopPlayTokens {
-  /**
-   * `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block,
-   * this one in the text colour; `dash`: a short accent line before the row; `brackets`: corner
-   * brackets round the row; `slanted`: slanted
-   * blocks, this one in the accent; `paper`: this row alone on a plate of paper with the second
-   * ink beside it (`ResultsCardPaper.row`; needs the look's paper tokens); `cut`: this row alone on a
-   * raised plate with two cut corners and an outline.
-   */
-  readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'paper' | 'cut';
-  readonly bar: number;
-}
+/**
+ * The row of the player's best scores that stands for this play: `tint`: a tint of the accent
+ * under the row and a bar at its left; `block`: every row a block, this one in the text colour;
+ * `dash`: a short accent line before the row; `brackets`: corner brackets round the row;
+ * `slanted`: slanted blocks, this one in the accent; `paper`: this row alone on a plate of paper
+ * with the second ink beside it (`TopPlayPaper`); `cut`: this row alone on a raised plate with
+ * two cut corners and an outline.
+ */
+export type TopPlayTokens =
+  | {
+      readonly kind: 'tint' | 'block' | 'dash' | 'brackets' | 'slanted' | 'cut';
+      readonly bar: number;
+    }
+  | TopPlayPaper;
 
 /** The colours the skills are drawn in on the results' difficulty chart. */
 export interface SkillTokens {

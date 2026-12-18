@@ -13,7 +13,6 @@ import { ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import { modColour } from './mods.ts';
-import type { CardPaper } from '../card-paper-tokens.ts';
 import type { TopPlayTokens } from '../token-types.ts';
 
 export interface TopPlayRowSpec {
@@ -57,6 +56,9 @@ const MOD_ICON_HEIGHT = 22;
 const MOD_ICONS_ON_PLATE = 4;
 const MOD_ICONS_OFF_PLATE = 5;
 
+/** The gap between the mods of a row, unless the look prints them on plates of paper. */
+const MOD_GAP = 4;
+
 /**
  * The mods of a row, hugged so that the text after them follows their width. `visible` says
  * which rows the box is for; with `icons` the box is the one of a row that has an icon for some
@@ -74,8 +76,8 @@ function modBox(
   icons = false,
   onPlate = false,
 ): StyleNode {
-  const paper =
-    context.tokens.topPlay.kind === 'paper' ? paperTokens(context).results.rowMods : undefined;
+  const style = context.tokens.topPlay;
+  const paper = style.kind === 'paper' ? style.mods : undefined;
   const text = (extra?: string): StyleNode =>
     cardText(context, {
       id: `${id}-mod-${name}${icons ? '-icons' : ''}`,
@@ -117,7 +119,7 @@ function modBox(
         id: `${id}-mods-${name}${icons ? '-icons' : ''}`,
         each: 'slice(online.topPlays.mods, item.modStart, item.modEnd)',
         max: icons ? (onPlate ? MOD_ICONS_ON_PLATE : MOD_ICONS_OFF_PLATE) : 8,
-        layout: { direction: 'row', gap: paper?.gap ?? 4 },
+        layout: { direction: 'row', gap: paper === undefined ? MOD_GAP : paper.gap },
         x: 0,
         y: 0,
         width: 0,
@@ -146,17 +148,9 @@ function modBox(
   };
 }
 
-/** The paper tokens of a look whose top plays are printed on paper (`TopPlayTokens.kind` `paper`). */
-function paperTokens(context: PartContext): CardPaper {
-  const { paper } = context.tokens;
-  if (paper === undefined) {
-    throw new RangeError('The top plays are printed on paper, but the look has no paper tokens');
-  }
-  return paper;
-}
-
 /** What the text of the lit row is written in. */
-function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
+function litInk(style: TopPlayTokens): string {
+  const { kind } = style;
   switch (kind) {
     case 'tint':
     case 'cut':
@@ -169,7 +163,7 @@ function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
     case 'slanted':
       return inkOn(ACCENT);
     case 'paper':
-      return paperTokens(context).results.row.live;
+      return style.row.live;
     default:
       return unhandled('top plays', kind);
   }
@@ -178,8 +172,9 @@ function litInk(context: PartContext, kind: TopPlayTokens['kind']): string {
 /** What stands behind a row: the lit row's tint and bar, or a plate for every row, by the look. */
 function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] {
   const style = context.tokens.topPlay;
+  const { kind } = style;
   const { id, width, height } = spec;
-  switch (style.kind) {
+  switch (kind) {
     case 'tint':
       return [
         {
@@ -233,7 +228,7 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
     case 'paper': {
       // Only the row of this play has a plate, in the accent with the second ink beside it.
       if (spec.live !== true) return [];
-      const { secondInk, results } = paperTokens(context);
+      const { secondInk, row } = style;
       const plate = {
         type: 'rect',
         id: `${id}-plate`,
@@ -241,10 +236,7 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
         width: width + 12,
         height: height - 6,
       } satisfies StyleNode;
-      return [
-        inkRect(`${id}-ink`, plate, secondInk, results.row.off),
-        { ...plate, fill: results.row.fill },
-      ];
+      return [inkRect(`${id}-ink`, plate, secondInk, row.off), { ...plate, fill: row.fill }];
     }
     case 'dash':
       return [
@@ -287,7 +279,7 @@ function rowBackground(context: PartContext, spec: TopPlayRowSpec): StyleNode[] 
         },
       ];
     default:
-      return unhandled('top plays', style.kind);
+      return unhandled('top plays', kind);
   }
 }
 
@@ -302,14 +294,14 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const thumbY = (height - THUMB.height) / 2;
   const small = cornerRadius(tokens, 5);
   // What the lit row's text is written in, and whether the row is a plate it is written on.
-  const live = litInk(context, style.kind);
+  const live = litInk(style);
   const onPlate = style.kind === 'block' || style.kind === 'slanted' || style.kind === 'paper';
   const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
   const background = rowBackground(context, spec);
   const gradeColour = !onPlate
     ? 'item.grade.colour'
     : style.kind === 'paper'
-      ? text(paperTokens(context).results.row.grade)
+      ? text(style.row.grade)
       : text('item.grade.colour');
   return {
     type: 'group',
