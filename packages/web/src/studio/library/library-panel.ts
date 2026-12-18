@@ -14,6 +14,8 @@ import { ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
+import { holdWhilePressed } from '../../ui/press-hold.ts';
+import type { PressHold } from '../../ui/press-hold.ts';
 import { icon } from '../../ui/icons.ts';
 import { bin } from './bin.ts';
 import { addBeatmapVideo } from '../media/beatmap-video.ts';
@@ -78,12 +80,15 @@ export class LibraryPanel {
   private selectedRow: string | null = null;
   /** The Layouts tab (its content, and what it does). */
   readonly layouts: LayoutsTab;
+  /** Holds the drawing back while a button of the panel is pressed. */
+  private readonly press: PressHold;
 
   constructor(config: LibraryConfig) {
     this.config = config;
     this.tabs = el('div', { class: 'studio-panel__head studio-tabs', attrs: { role: 'tablist' } });
     this.body = el('div', { class: 'studio-panel__body', attrs: { 'data-studio': 'library' } });
     this.element = el('section', { class: 'studio-panel studio-lib' }, [this.tabs, this.body]);
+    this.press = holdWhilePressed(this.element, () => this.update());
     this.layouts = new LayoutsTab({ ...config, changed: () => this.update() });
     this.media = new MediaTab({
       state: config.state,
@@ -155,9 +160,9 @@ export class LibraryPanel {
     this.layouts.dispose();
   }
 
-  /** Draws it again for the state as it is (not while a name is being typed). */
+  /** Draws it again for the state as it is (not while a name is being typed or a button pressed). */
   update(): void {
-    if (this.body.querySelector('input:focus') !== null) return;
+    if (this.press.held() || this.body.querySelector('input:focus') !== null) return;
     // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
     const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');
     const foldId = folding && this.body.contains(folding) ? folding.dataset.binFold : undefined;

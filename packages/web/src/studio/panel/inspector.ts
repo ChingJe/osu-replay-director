@@ -27,6 +27,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { isScrubbing } from '../../ui/number-scrub.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
 import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
@@ -254,7 +255,7 @@ export class Inspector {
     // Its text goes to the field drawn in its place, not to the project: losing the focus because
     // it is taken out of the page is no commit.
     if (typing !== null) typing.dataset.replaced = '';
-    this.draw();
+    keepingFocus(this.body, () => this.draw());
     if (typing !== null) keepTyping(typing, this.body);
   }
 

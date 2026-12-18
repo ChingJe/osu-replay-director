@@ -59,6 +59,9 @@ import { type MarkerKindsPref, MarkerLaneControl } from './marker-lane-control.t
 import { onLookChange } from '../../ui/look-change.ts';
 import { captureTimelineView, restoreTimelineView } from './timeline-view.ts';
 import type { TimelineViewHost, TimelineViewState } from './timeline-view.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
+import { holdWhilePressed } from '../../ui/press-hold.ts';
+import type { PressHold } from '../../ui/press-hold.ts';
 
 export interface StudioTimelineConfig {
   readonly state: StudioState;
@@ -146,6 +149,12 @@ export class StudioTimeline {
   private marks: LaneMarks | null = null;
   private readonly markerLane: MarkerLaneControl;
   private readonly cleanup: AbortController;
+  /** Holds the drawing back while a button of a track's or group's header is pressed. */
+  private readonly press: PressHold;
+  /** Whether the press going on began on a button of a header (not a grip, which drags). */
+  private headPressed = false;
+  /** A drawing was held back by `press`. */
+  private heldBack = false;
 
   constructor(config: StudioTimelineConfig) {
     this.config = config;
@@ -215,6 +224,18 @@ export class StudioTimeline {
     this.menus = parts.menus;
     this.waveStore = parts.waveStore;
     this.cleanup = parts.cleanup;
+    this.press = holdWhilePressed(this.grid, () => {
+      if (!this.heldBack) return;
+      this.heldBack = false;
+      this.render();
+    });
+    this.grid.addEventListener(
+      'pointerdown',
+      (event) => {
+        this.headPressed = (event.target as Element).closest('.tl-head button') !== null;
+      },
+      { capture: true, signal: this.cleanup.signal },
+    );
     // The waveforms are drawn in the colours of the theme and the mode: drawn again when they change.
     onLookChange(() => this.drawWaves(), this.cleanup.signal);
     // Shift going down or up changes what the razor's line crosses, with the pointer still.
@@ -601,6 +622,10 @@ export class StudioTimeline {
   }
 
   private render(): void {
+    if (this.press.held() && this.headPressed && this.drag === null) {
+      this.heldBack = true;
+      return;
+    }
     // The tracks' height as the user chose it (see the toolbar's menu).
     const compact = this.config.density.compact();
     setCompactRows(compact);
@@ -616,13 +641,15 @@ export class StudioTimeline {
     this.hoverTargets.clear();
     const rows = renderRows(model);
     keepRows(rows, this.grid);
-    placeChildren(this.grid, [
-      ...rows,
-      this.playheadView.line,
-      this.guideLine,
-      this.cutLines.element,
-      this.dropLine,
-    ]);
+    keepingFocus(this.grid, () =>
+      placeChildren(this.grid, [
+        ...rows,
+        this.playheadView.line,
+        this.guideLine,
+        this.cutLines.element,
+        this.dropLine,
+      ]),
+    );
     this.rendering = false;
     this.playheadView.place(scrollLeft);
     this.updateTools();

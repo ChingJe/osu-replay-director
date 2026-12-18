@@ -92,7 +92,8 @@ export function mediaPictureControl(ctx: SettingsContext): HTMLElement {
       const { min, max } = PICTURE_SECONDS_LIMITS;
       const pictureSeconds = Math.round(Math.min(max, Math.max(min, entered)) * 10) / 10;
       setMedia(ctx, { pictureSeconds });
-      ctx.refreshRow('media-picture-length');
+      // Drawn once the focus has gone where Tab sends it: the row then gives it back there.
+      setTimeout(() => ctx.refreshRow('media-picture-length'));
     },
   });
 }
