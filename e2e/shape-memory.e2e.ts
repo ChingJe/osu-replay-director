@@ -123,7 +123,10 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
       // The extreme data set may take more; the cards as they are in a video fit the ceiling.
       const ordinary = rows.filter((row) => row.surface === 'card' && row.tier === 'ordinary');
       expect(ordinary.length).toBeGreaterThan(0);
-      expect(Math.max(...ordinary.map((row) => row.bytes))).toBeLessThanOrEqual(CARD_CEILING_BYTES);
+      const over = ordinary
+        .filter((row) => row.bytes > CARD_CEILING_BYTES)
+        .map((row) => `${row.pack} ${row.where}: ${mib(row.bytes)} MiB`);
+      expect(over, `ordinary cards over ${mib(CARD_CEILING_BYTES)} MiB at ${name}`).toEqual([]);
     }, 900_000);
   }
 });
@@ -170,18 +173,21 @@ describe('the pictures of a card while its elements enter', () => {
           .join('; ')}`,
       );
       expect(rows.length).toBeGreaterThan(0);
-      for (const row of rows) {
-        expect(row.made, row.look).toBeGreaterThan(0);
-        // A card draws the pictures of its distinct shapes once and a few more for the sizes a
-        // popping group passes through (the density ladder: about three each). Measured: 1 to 23
-        // pictures, the results cards (whose grade circle pops) the most. Drawn at the density of
-        // every frame instead, the results cards made 67 to 101 (the other cards are the same as
-        // now), so the bound sits between the two.
-        expect(
-          row.made,
-          `${row.look}: pictures drawn over ${row.frames} frames`,
-        ).toBeLessThanOrEqual(MOST_PICTURES_OF_AN_ENTRANCE);
-      }
+      expect(
+        rows.filter((row) => row.made === 0).map((row) => row.look),
+        'looks whose entrance draws no picture',
+      ).toEqual([]);
+      // A card draws the pictures of its distinct shapes once and a few more for the sizes a
+      // popping group passes through (the density ladder: about three each). Measured: 1 to 23
+      // pictures, the results cards (whose grade circle pops) the most. Drawn at the density of
+      // every frame instead, the results cards made 67 to 101 (the other cards are the same as
+      // now), so the bound sits between the two.
+      expect(
+        rows
+          .filter((row) => row.made > MOST_PICTURES_OF_AN_ENTRANCE)
+          .map((row) => `${row.look}: ${row.made} pictures over ${row.frames} frames`),
+        `looks drawing more than ${MOST_PICTURES_OF_AN_ENTRANCE} pictures over their entrance`,
+      ).toEqual([]);
     }, 900_000);
   }
 });
