@@ -69,46 +69,52 @@ function resultArgs(expr: Extract<Expr, { kind: 'call' }>): readonly Expr[] {
 /**
  * A `%` number of `expr` that gives the result as pixels (`100%` in `100% - 8`, or in
  * `100% * 2 - 8`), as written; null when there is none. A variable is followed to its own
- * expression (`variables`). A share that scales something (`box.width * 50%`) or is a fraction
- * (the `t` of `lerp`) is a sound use and is not one.
+ * expression (`variables`), and the share is told with the innermost variable that holds it. A
+ * share times or over a plain number is read as pixels only inside a sum: on its own
+ * (`50% * 300`) it scales a number of pixels, as `box.width * 50%` does, and so does a share
+ * that is a fraction (the `t` of `lerp`). Known limit: `300 * 50% - 8` (142 px) is flagged.
  */
 function shareAsPixels(
   expr: Expr,
   variables: (name: string) => Expr | undefined,
 ): ShareAsPixels | null {
   const followed = new Set<string>();
-  const find = (part: Expr, variable: string | null): ShareAsPixels | null => {
+  const find = (part: Expr, variable: string | null, inSum: boolean): ShareAsPixels | null => {
     switch (part.kind) {
       case 'num':
         return part.unit === '%'
           ? { share: `${Number((part.value * 100).toPrecision(12))}%`, variable }
           : null;
       case 'var': {
-        const own = followed.has(part.name) ? undefined : variables(part.name);
-        followed.add(part.name);
-        return own === undefined ? null : find(own, variable ?? part.name);
+        // Each variable once in and once out of a sum: what it finds does not depend on the way in.
+        const key = `${inSum}:${part.name}`;
+        const own = followed.has(key) ? undefined : variables(part.name);
+        followed.add(key);
+        return own === undefined ? null : find(own, part.name, inSum);
       }
       case 'unary':
-        return part.op === '-' ? find(part.arg, variable) : null;
+        return part.op === '-' ? find(part.arg, variable, inSum) : null;
       case 'binary':
         switch (part.op) {
           case '+':
           case '-':
+            return find(part.left, variable, true) ?? find(part.right, variable, true);
           case '??':
-            return find(part.left, variable) ?? find(part.right, variable);
+            return find(part.left, variable, inSum) ?? find(part.right, variable, inSum);
           case '*':
-            if (plainNumber(part.left)) return find(part.right, variable);
-            return plainNumber(part.right) ? find(part.left, variable) : null;
+            if (!inSum) return null;
+            if (plainNumber(part.left)) return find(part.right, variable, inSum);
+            return plainNumber(part.right) ? find(part.left, variable, inSum) : null;
           case '/':
-            return plainNumber(part.right) ? find(part.left, variable) : null;
+            return inSum && plainNumber(part.right) ? find(part.left, variable, inSum) : null;
           default:
             return null;
         }
       case 'cond':
-        return find(part.then, variable) ?? find(part.otherwise, variable);
+        return find(part.then, variable, inSum) ?? find(part.otherwise, variable, inSum);
       case 'call':
         for (const arg of resultArgs(part)) {
-          const found = find(arg, variable);
+          const found = find(arg, variable, inSum);
           if (found !== null) return found;
         }
         return null;
@@ -116,11 +122,15 @@ function shareAsPixels(
         return null;
     }
   };
-  return find(expr, null);
+  return find(expr, null, false);
 }
 
 /** Why a share is not read where it is written, and what to write instead. */
-function shareMessage(kind: ShareKind | 'point', { share, variable }: ShareAsPixels): string {
+function shareMessage(
+  kind: ShareKind | 'point',
+  property: string,
+  { share, variable }: ShareAsPixels,
+): string {
   const number = Number.parseFloat(share) / 100;
   const uses = `uses "${share}"${variable === null ? '' : ` (in var(--${variable}))`}`;
   switch (kind) {
@@ -129,9 +139,9 @@ function shareMessage(kind: ShareKind | 'point', { share, variable }: ShareAsPix
     case 'origin':
       return `${uses} inside an expression, where it is the number ${number} and not a share of the node's own box: a share only works as the whole value. Write the origin in pixels`;
     case 'size':
-      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Write the size in pixels; at the root, box.width and box.height are the parent's ("box.width - 16")`;
+      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Write the size in pixels (at the root, box.width and box.height are the parent's: "box.width - 16"), or size a group in pixels and give its child "100%"`;
     case 'place':
-      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group's x "100%", the child's x -8)`;
+      return `${uses} inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group's ${property} "100%", the child's ${property} -8)`;
   }
 }
 
@@ -173,7 +183,8 @@ export function checkValue(
       context.compiled.get(path) as Expr,
       (name) => context.compiled.get(`vars.${name}`) as Expr | undefined,
     );
-    if (share !== null) context.report(path, shareMessage(kind, share));
+    const property = path.slice(path.lastIndexOf('.') + 1);
+    if (share !== null) context.report(path, shareMessage(kind, property, share));
   }
 }
 

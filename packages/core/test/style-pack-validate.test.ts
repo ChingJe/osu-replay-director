@@ -433,10 +433,15 @@ describe('expressions in a pack', () => {
     expect(
       problems(rootWith({ x: '100% - 8', height: '100% - 8', origin: ['50% - 4', 0] })),
     ).toEqual([
-      `root[0].height: ${inside('100%', 1, "the parent's box")} Write the size in pixels; at the root, box.width and box.height are the parent's ("box.width - 16")`,
+      `root[0].height: ${inside('100%', 1, "the parent's box")} Write the size in pixels (at the root, box.width and box.height are the parent's: "box.width - 16"), or size a group in pixels and give its child "100%"`,
       `root[0].x: ${inside('100%', 1, "the parent's box")} Put the share on a group and the pixels on a child (the group's x "100%", the child's x -8)`,
       `root[0].origin[0]: ${inside('50%', 0.5, "the node's own box")} Write the origin in pixels`,
     ]);
+    expectProblem(
+      rootWith({ y: '100% - 8' }),
+      'root[0].y',
+      '(the group\'s y "100%", the child\'s y -8)',
+    );
     expectProblem(rootWith({ x: "client == 'stable' ? 50% : 0" }), 'root[0].x', '"50%" inside');
     expectProblem(rootWith({ width: 'max(100% + 8, 0)' }), 'root[0].width', '"100%" inside');
     expect(
@@ -455,7 +460,12 @@ describe('expressions in a pack', () => {
     expectProblem(
       withVars({ width: 'var(--inner)' }, { inner: 'var(--full) - 16', full: '100%' }),
       'root[0].width',
-      /uses "100%" \(in var\(--inner\)\) inside an expression/,
+      /uses "100%" \(in var\(--full\)\) inside an expression/,
+    );
+    expectProblem(
+      withVars({ width: 'var(--w)' }, { w: '100%' }),
+      'root[0].width',
+      /uses "100%" \(in var\(--w\)\) inside an expression/,
     );
     expectProblem(
       rootWith({ y: "match(client, 'stable', 25%, 'lazer', 0, 8)" }),
@@ -471,7 +481,7 @@ describe('expressions in a pack', () => {
     expectProblem(rootWith({ width: '100% * 2 - 8' }), 'root[0].width', '"100%" inside');
     expectProblem(rootWith({ width: '8 + 2 * 50%' }), 'root[0].width', '"50%" inside');
     expectProblem(rootWith({ x: '100% / 2 - 8' }), 'root[0].x', '"100%" inside');
-    // A share that scales a size in pixels, and a match that picks by a share, are sound.
+    // A share that scales pixels, alone or in a sum, and a match that picks by a share, are sound.
     expect(
       problems(
         withVars(
@@ -480,6 +490,11 @@ describe('expressions in a pack', () => {
         ),
       ),
     ).toEqual([]);
+    expect(
+      problems(rootWith({ width: '300 * 50%', height: '50% * 300', x: '-(50% * 300)' })),
+    ).toEqual([]);
+    expect(problems(withVars({ width: 'var(--t) * 300' }, { t: '50%' }))).toEqual([]);
+    expect(problems(rootWith({ width: 'clamp(beat.phase ?? 0, 0%, 100%) * 300' }))).toEqual([]);
   });
 
   it('accepts the functions of the language', () => {

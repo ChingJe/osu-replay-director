@@ -49,6 +49,13 @@ describe('the layout of a pack frame', () => {
     expect(offset!.children[0]).toMatchObject({ x: -8 });
   });
 
+  it('reads a share times a plain number as that part of the number', () => {
+    const manifest = packWith({
+      root: [{ type: 'rect', width: '50% * 300', height: '300 * 50%', fill: '#ffffff' }],
+    });
+    expect(only(frameOf(manifest), 'rect')).toMatchObject({ width: 150, height: 150 });
+  });
+
   it('turns and scales about the origin, by default the middle of the box', () => {
     const manifest = packWith({
       root: [
