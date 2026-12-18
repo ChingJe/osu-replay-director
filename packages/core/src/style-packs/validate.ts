@@ -464,6 +464,14 @@ export function packReads(manifest: StylePackManifest): StyleReads {
   return reads;
 }
 
+/**
+ * What the checks find in `manifest` that its format version lets through (see
+ * `PackContext.refuseSince`). The files beside the manifest are not there to compare.
+ */
+export function packWarnings(manifest: StylePackManifest): readonly StylePackError[] {
+  return checkedPack(manifest as unknown as Record<string, unknown>, [], {}).warnings;
+}
+
 /** Runs every check of a pack on `json`; the context holds the problems and what the pack reads. */
 function checkedPack(
   json: Record<string, unknown>,

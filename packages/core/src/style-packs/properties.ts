@@ -184,7 +184,9 @@ export function checkValue(
       (name) => context.compiled.get(`vars.${name}`) as Expr | undefined,
     );
     const property = path.slice(path.lastIndexOf('.') + 1);
-    if (share !== null) context.report(path, shareMessage(kind, property, share));
+    if (share !== null) {
+      context.refuseSince(path, shareMessage(kind, property, share), FORMAT_VERSION_3);
+    }
   }
 }
 

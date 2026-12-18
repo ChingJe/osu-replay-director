@@ -13,6 +13,7 @@ import type { FrameNode } from '../style-packs/run/frame-types.ts';
 import { evaluateFrame } from '../style-packs/run/frame.ts';
 import { paramValues } from '../style-packs/run/param-values.ts';
 import { compilePack } from '../style-packs/run/program.ts';
+import { packWarnings } from '../style-packs/validate.ts';
 import type { PackProgram } from '../style-packs/run/program.ts';
 import { themeValues } from '../style-packs/run/theme-values.ts';
 import { colourOfHex } from '../style-packs/run/values.ts';
@@ -180,6 +181,8 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
 
 /** What the check warns of in the style `input` (as the preview draws it). */
 export function styleWarnings(input: PreviewStyleInput): StyleWarning[] {
-  const type = input.manifest.type;
-  return isSceneType(type) || isThumbnailType(type) ? [] : shapesOutside(input);
+  const { manifest } = input;
+  const found = packWarnings(manifest).map(({ path, message }) => ({ path, message }));
+  const type = manifest.type;
+  return isSceneType(type) || isThumbnailType(type) ? found : [...found, ...shapesOutside(input)];
 }

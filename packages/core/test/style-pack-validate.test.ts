@@ -360,8 +360,12 @@ describe('parameters', () => {
 });
 
 describe('expressions in a pack', () => {
+  // The latest version: a share read as pixels is refused from version 3 on.
   const rootWith = (props: Json) =>
-    packWith((p) => (p.root = [{ type: 'rect', width: 10, height: 10, ...props }]));
+    packWith((p) => {
+      p.formatVersion = STYLE_PACK_FORMAT_VERSION;
+      p.root = [{ type: 'rect', width: 10, height: 10, ...props }];
+    });
 
   it('refuses names the pack cannot read, with the element rule', () => {
     expectProblem(rootWith({ x: 'nonsense' }), 'root[0].x', 'not a value a style pack can read');
@@ -454,6 +458,7 @@ describe('expressions in a pack', () => {
   it('finds a share read as pixels through a variable, a match or pick and a product', () => {
     const withVars = (props: Json, vars: Record<string, string>) =>
       packWith((p) => {
+        p.formatVersion = STYLE_PACK_FORMAT_VERSION;
         p.vars = vars;
         p.root = [{ type: 'rect', width: 10, height: 10, ...props }];
       });
@@ -658,7 +663,11 @@ describe('keyword properties that read an enum parameter', () => {
 });
 
 describe('nodes', () => {
-  const only = (node: Json) => packWith((p) => (p.root = [node]));
+  const only = (node: Json) =>
+    packWith((p) => {
+      p.formatVersion = STYLE_PACK_FORMAT_VERSION;
+      p.root = [node];
+    });
 
   it('refuses unknown properties and types and checks keyword values', () => {
     expectProblem(only({ type: 'blob' }), 'root[0].type', 'must be one of');
