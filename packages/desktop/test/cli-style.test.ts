@@ -3,7 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLI_USAGE, parseCliArgs } from '../src/cli/cli.ts';
-import { guideText, newFolder } from '@ord/core/style-commands';
+import { builtinLookNames, guideText, newFolder } from '@ord/core/style-commands';
+import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
 import { checkStyleTarget } from '@ord/server';
 import { runStyleCheck, runStyleNew, runStylePack } from '../src/cli/style-cli.ts';
 import { previewPlan } from '../src/cli/style-preview-job.ts';
@@ -173,6 +174,29 @@ describe('the commands', () => {
     expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
     expect(out.join('\n')).toContain('is sound: look folder');
     expect(out.filter((line) => line.startsWith('Warning'))).toEqual([]);
+  });
+
+  it('writes every built-in look as a folder that passes, with only the known warnings', async () => {
+    for (const name of builtinLookNames()) {
+      const folder = path.join(root, name);
+      expect(await runStyleNew({ kind: 'style-new', folder, from: name, json: false }, io)).toBe(0);
+      // Each style of the folder is a built-in pack under the id of the folder's namespace.
+      const expected: string[] = [];
+      const files = await readdir(folder, { recursive: true });
+      for (const file of files.filter((entry) => path.basename(entry) === 'style.json')) {
+        const { id } = JSON.parse(await readFile(path.join(folder, file), 'utf8')) as {
+          id: string;
+        };
+        const pack = id.replace(/^mine:/, 'builtin:');
+        for (const known of KNOWN_STYLE_WARNINGS.filter((entry) => entry.pack === pack)) {
+          expected.push(`Warning: ${file.split(path.sep).join('/')}: ${known.message}`);
+        }
+      }
+      out.length = 0;
+      expect(await runStyleCheck({ kind: 'style-check', target: folder, json: false }, io)).toBe(0);
+      const warnings = out.filter((line) => line.startsWith('Warning'));
+      expect({ name, warnings: warnings.sort() }).toEqual({ name, warnings: expected.sort() });
+    }
   });
 
   it('warns, and still passes and packs, a look named as a built-in look; a $schema path of before is accepted', async () => {
