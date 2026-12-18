@@ -188,6 +188,7 @@ export class BoardPool {
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
+  private readonly listeners = new Set<() => void>();
 
   /**
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
@@ -227,6 +228,16 @@ export class BoardPool {
   private changed(): void {
     this.boards.clear();
     this.changes++;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /**
+   * Calls `listener` whenever {@link version} changes, after the boards are made again (so a
+   * board asked for in it is the new one). Returns the function that stops it.
+   */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */

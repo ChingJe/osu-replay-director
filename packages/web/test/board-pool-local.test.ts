@@ -135,6 +135,25 @@ function listed(pool: BoardPool, query: BoardQuery): string[] {
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('the boards of a pool changing', () => {
+  it('is told to a listener when the library’s replays come, and not when nothing new did', async () => {
+    const { bridge } = bridgeOf([replay(1), replay(2)]);
+    const pool = poolOf(bridge);
+    const changed = vi.fn();
+    const stop = pool.onChange(changed);
+    await pool.ensure([LOCAL]);
+    expect(changed).toHaveBeenCalled();
+    const told = changed.mock.calls.length;
+    // The same replays again make no other board.
+    await pool.ensure([LOCAL]);
+    expect(changed).toHaveBeenCalledTimes(told);
+    // A listener that stopped is not told any more.
+    stop();
+    pool.record(['HD'], WEBSITE);
+    expect(changed).toHaveBeenCalledTimes(told);
+  });
+});
+
 describe('a board of local replays', () => {
   it('asks the website for nothing and reads the library once, for every clip that lists them', async () => {
     const { bridge, calls } = bridgeOf([replay(1), replay(2)]);

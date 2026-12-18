@@ -129,6 +129,36 @@ async function chooseScoresFrom(from: 'website' | 'local' | 'both'): Promise<voi
   );
 }
 
+/** The picture of the studio's preview once it is the video's own frame (drawn in full). */
+async function previewHash(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
+    timeout: 30_000,
+  });
+  return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+}
+
+/** Waits for the preview to be exactly at frame `index`. */
+function previewAtFrame(index: number): Promise<unknown> {
+  return page.waitForFunction(
+    (wanted) => {
+      const status = window.__ordTestPreview?.status();
+      return status?.frame === wanted && status.exact;
+    },
+    index,
+    { timeout: 30_000 },
+  );
+}
+
+/** The picture of the frame on show, drawn again from the project: the playhead goes away and back. */
+async function drawnAgain(): Promise<string> {
+  const frame = await page.evaluate(() => window.__ordTestPreview!.status().frame);
+  await page.evaluate((index) => window.__ordTestPreview!.seekFrame(index + 12), frame);
+  await previewAtFrame(frame + 12);
+  await page.evaluate((index) => window.__ordTestPreview!.seekFrame(index), frame);
+  await previewAtFrame(frame);
+  return previewHash();
+}
+
 /** The requests for a leaderboard of the website made so far (the cache's and the website's). */
 async function websiteRequests(): Promise<number> {
   return (await onlineAsks(launched)).filter((channel) => channel.endsWith('eaderboard')).length;
@@ -163,6 +193,21 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
       '1 request',
     );
+  });
+
+  it('draws the replays’ rows at once when it is switched to Local while paused, with no play or seek', async () => {
+    const website = await previewHash();
+    await chooseScoresFrom('local');
+    await untilValue(listedNames, (names) => names.length === LOCAL.length);
+    await untilValue(playbackNames, (names) => names.length === LOCAL.length);
+    expect(await page.evaluate(() => window.__ordTestPreview!.status().playing)).toBe(false);
+    // What the preview shows is what drawing the frame again from the same boards gives: the
+    // picture was not left as it was before the replays were read. (A replay has no picture to
+    // wait for, which is what made the paused frame stand still before.)
+    const shown = await previewHash();
+    expect(await drawnAgain()).toBe(shown);
+    // And it is not the website's picture: the rows changed.
+    expect(shown).not.toBe(website);
   });
 
   it('lists the other replays of the difficulty when it is Local: none of the website, no request', async () => {
