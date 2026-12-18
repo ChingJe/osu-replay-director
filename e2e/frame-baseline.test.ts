@@ -17,6 +17,7 @@ import {
   isIdleTail,
   openedClipsProblem,
   parseExtraSpans,
+  parsePlayback,
   parseShorter,
   pictureFrames,
   readCases,
@@ -295,6 +296,43 @@ describe('readCases and a play screen', () => {
     );
     expect(() => read({ cutAtMs: 5000, at: [] })).toThrow(/no moment to pause at/);
     expect(() => read({ cutAtMs: 5000, secondSkin: 'builtin:flat', at: [1000] })).not.toThrow();
+  });
+});
+
+describe('the playback settings a run stores before each case', () => {
+  it('are none when not given, and the settings given as values the app keeps', () => {
+    expect(parsePlayback(undefined)).toBeNull();
+    expect(parsePlayback('{}')).toEqual({});
+    expect(parsePlayback('{"beatmapVideo":false,"ignoreBeatmapSkin":true}')).toEqual({
+      beatmapVideo: false,
+      ignoreBeatmapSkin: true,
+    });
+    expect(parsePlayback('{"backgroundDim":50,"cursorSize":1.5,"audioOffsetMs":-20}')).toEqual({
+      backgroundDim: 50,
+      cursorSize: 1.5,
+      audioOffsetMs: -20,
+    });
+  });
+
+  it('refuses what is not such an object, saying which settings there are', () => {
+    for (const bad of [
+      '',
+      '{beatmapVideo:false}',
+      '[]',
+      'null',
+      'false',
+      '{"beatmapVideo":"no"}',
+      '{"beatmapVideo":0}',
+      '{"beatmapvideo":false}',
+      '{"backgroundDim":"50"}',
+      '{"backgroundDim":true}',
+      '{"backgroundDim":500}',
+      '{"cursorSize":0}',
+    ]) {
+      expect(() => parsePlayback(bad), bad).toThrow(
+        /^ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for .*beatmapVideo.* and a number .* for .*backgroundDim/,
+      );
+    }
   });
 });
 

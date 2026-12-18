@@ -57,7 +57,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -135,7 +135,7 @@ group#avatar 544,396 150x150
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -218,7 +218,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -298,7 +298,7 @@ group#avatar 544,396 150x150
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -382,7 +382,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -463,7 +463,7 @@ group#avatar 544,396 150x150
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -546,7 +546,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -626,7 +626,7 @@ group#avatar 544,396 150x150
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -739,7 +739,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -816,7 +816,7 @@ group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Auto" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Auto" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
@@ -885,7 +885,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
@@ -968,7 +968,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
@@ -1039,7 +1039,7 @@ group#country 584,528 44.64x34
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
 rect#name-plate-ink 724,404 470x72 fill #2f5bea
 rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,407.32 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #1d1b18
+text#name 746,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #1d1b18
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea

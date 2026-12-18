@@ -208,6 +208,32 @@ describe('an inspector whose panel has a button pressed', () => {
     }
   });
 
+  it('is not drawn again for a release when it is pressed again before that release’s click had its turn', () => {
+    vi.useFakeTimers();
+    try {
+      const { made, clock } = inspector();
+      const before = select(made);
+      const release = (): void => {
+        for (const entry of documentListeners)
+          if (entry.type === 'pointerup' && entry.signal?.aborted !== true)
+            entry.listener({ buttons: 0 });
+      };
+      body(made).dispatch('pointerdown');
+      clock.playhead = 300;
+      made.update();
+      release();
+      body(made).dispatch('pointerdown');
+      vi.runAllTimers();
+      expect(select(made)).toBe(before);
+      // The second press is let go: the panel catches up once its click had its turn.
+      release();
+      vi.runAllTimers();
+      expect(select(made)).not.toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is drawn again as the playhead moves when no press is going on', () => {
     const { made, clock } = inspector();
     const before = select(made);

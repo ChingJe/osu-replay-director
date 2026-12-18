@@ -18,6 +18,7 @@ import {
   setUp,
   untilMicrotasks,
 } from './preview-mix-support.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 vi.mock(
   '../src/export/audio/mix-key.ts',
@@ -346,8 +347,11 @@ describe('a mix that is given up while it reads', () => {
       await flush();
       decoding.readGate = gate.promise;
       decoding.at = 1000;
+      const readsBefore = decoding.readsBegun;
       vi.advanceTimersByTime(1000);
       await flush();
+      // The read ahead is under way, waiting for its file.
+      expect(decoding.readsBegun).toBe(readsBefore + 1);
       mix.dispose();
       gate.reject(new Error('The file was closed.'));
       await flush();
@@ -516,6 +520,39 @@ describe('the measure of a mix that reads many windows', () => {
       expect(logged.mock.calls[0]![1]).toMatchObject({
         message: 'The file is shorter than it was.',
       });
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('says nothing of a stretch it could not read for a measure a newer one took the place of, and tells the newer one’s', async () => {
+    const older = deferred();
+    const newer = deferred();
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    decoding.readGate = older.promise;
+    const { mix, measured, current, project, status } = setUp({ normalize: -14 });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await measureOnce(mix);
+      await flush();
+      expect(decoding.readsBegun).toBe(1);
+      // The sound changes while the first measure reads its first stretch: a second one is sent.
+      decoding.readGate = newer.promise;
+      decoding.tag = 'b';
+      current.project = { ...project, timeline: newTimeline() };
+      await measureOnce(mix);
+      expect(measured.filter((plan) => plan !== null)).toHaveLength(2);
+      // The reads of both fail, one after the other: the first measure's is no longer wanted, the
+      // second's is.
+      older.reject(new Error('The older read failed.'));
+      await untilMicrotasks(() => decoding.readsBegun === 2);
+      newer.reject(new Error('The newer read failed.'));
+      await untilMicrotasks(() => status.reading.state === 'failed');
+      await flush();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]![1]).toMatchObject({ message: 'The newer read failed.' });
     } finally {
       logged.mockRestore();
     }

@@ -157,9 +157,28 @@ export interface LeaderboardBracket {
   readonly detailsFree: number;
   readonly nameFree: number;
   readonly modsColumn: number;
+  /**
+   * The mods written as text when no skin has icons for them: their size, the room they have and
+   * the least they are squeezed to (a share of their width) before they end with an ellipsis.
+   */
   readonly modsText: { readonly size: number; readonly room: number; readonly least: number };
+  /** The badge of a mod a skin has no icon for: its plate's colour and its letters'. */
+  readonly modBadge: {
+    readonly fill: string;
+    readonly size: number;
+    readonly weight: number;
+    readonly ink: string;
+  };
+  /** How far the unit of the pp stands below the number's middle line. */
+  readonly ppUnitDrop: number;
   readonly arm: number;
+  /** How thick the brackets' line is. */
+  readonly stroke: number;
   readonly frameMargin: number;
+  /** How far the brackets' top and bottom stand inside the row. */
+  readonly frameInset: { readonly top: number; readonly bottom: number };
+  /** The rule at the foot of each row: its thickness and colour. */
+  readonly rule: { readonly height: number; readonly colour: string };
   readonly footerY: number;
   readonly footerSize: number;
 }

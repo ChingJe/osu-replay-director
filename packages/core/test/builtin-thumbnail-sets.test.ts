@@ -20,6 +20,21 @@ import { BEATMAP_VALUES, WEBSITE_VALUES, played, thumbnailStates } from './thumb
 
 const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOOK[id]);
 
+/**
+ * How wide a long caption is drawn beside the grade, by the grade's right edge: its letters'
+ * column (60 + 250), Riso's second ink 12 px right of it, Block's block (40 + 250) and Facet's
+ * diamond (300 px on the block's middle, 165).
+ */
+const BESIDE_GRADE: Readonly<Record<string, number>> = {
+  'builtin:thumbnail.arc': 612,
+  'builtin:thumbnail.block': 652,
+  'builtin:thumbnail.hairline': 612,
+  'builtin:thumbnail.arcade': 612,
+  'builtin:thumbnail.riso': 588,
+  'builtin:thumbnail.visor': 612,
+  'builtin:thumbnail.facet': 602,
+};
+
 describe('the thumbnail styles of the sets', () => {
   it('are built-in thumbnail styles named after their looks, with the accent to choose and the board data', () => {
     expect(SETS.map((set) => [set.id, set.name])).toEqual(
@@ -244,17 +259,28 @@ describe('what each set writes of how the play went', () => {
     }
   });
 
-  it('shrinks a caption that is measured wider than 1200 to 1200, and leaves a short one alone', () => {
+  it('shrinks a caption that is measured wider than its room to it, and leaves a short one alone', () => {
     for (const set of SETS) {
-      const widest = (typed: string) => {
+      const widest = (typed: string, grade = 'S') => {
         const row = find(
-          thumbnailFrame(set, {}, played(0, 0), {}, { caption: { kind: 'manual', value: typed } }),
+          thumbnailFrame(
+            set,
+            {},
+            played(0, 0, { ...WEBSITE_VALUES, grade }),
+            {},
+            { caption: { kind: 'manual', value: typed } },
+          ),
           'caption',
         ) as { width: number; scaleX: number };
         return row.width * row.scaleX;
       };
-      expect(widest('#2 {FL} FC'), set.id).toBeLessThan(1200);
-      expect(widest('a {very} long sentence '.repeat(4)), set.id).toBeCloseTo(1200, 3);
+      const long = 'a {very} long sentence '.repeat(4);
+      expect(widest('#2 {FL} FC'), set.id).toBeLessThan(widest(long));
+      expect(widest('#2 {FL} FC'), set.id).toBe(widest('#2 {FL} FC', ''));
+      // Without a grade the caption has the width of the thumbnail less its margins; beside one,
+      // twice what lies between the middle (640) and 24 px right of the grade's edge.
+      expect(widest(long, ''), set.id).toBeCloseTo(1200, 3);
+      expect(widest(long), set.id).toBeCloseTo(BESIDE_GRADE[set.id]!, 3);
     }
   });
 });

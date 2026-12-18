@@ -4,11 +4,14 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { brackets } from '../bracket-draw.ts';
+import { brackets, cornerBrackets } from '../bracket-draw.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
-import { setText } from './tokens.ts';
+import { SET_BOXES } from './geometry.ts';
+import { setText, shadowWidth } from './tokens.ts';
 import type { ModsBracket } from './mods-tokens.ts';
 import type { SetTokens } from './token-types.ts';
+
+const HEIGHT = SET_BOXES.mods.height;
 
 /** The colour of a mod's kind, as an expression of the mod's acronym `acronym`. */
 function modColour(shape: ModsBracket, acronym: string): string {
@@ -18,13 +21,11 @@ function modColour(shape: ModsBracket, acronym: string): string {
   return `match(${acronym}, 'NM', ${shape.neutral}, ${listed.join(', ')}, ${shape.other})`;
 }
 
-/** How wide a mark is: its letters and the room at either side. */
-function bracketWidth(tokens: SetTokens, shape: ModsBracket): string {
-  const letters = Math.round(tokens.mods.size * shape.letterWidth * 100) / 100;
-  return `${letters} * length(item.acronym) + ${2 * shape.side}`;
-}
-
-/** The mark of one mod: a strut as wide as the mark and the gap before it, the brackets and the letters. */
+/**
+ * The mark of one mod: a strut as high as the row and as wide as the gap before the mark, then
+ * the letters in a group that hugs them with the room at either side, the brackets placed on the
+ * group's box, so that they stand round the letters as measured in any font.
+ */
 export function bracketMark(tokens: SetTokens, shape: ModsBracket, suffix: string): StyleNode {
   const before = `(index > 0 ? ${shape.gap} : 0)`;
   const colour = modColour(shape, 'item.acronym');
@@ -33,33 +34,38 @@ export function bracketMark(tokens: SetTokens, shape: ModsBracket, suffix: strin
     id: `mod${suffix}`,
     hug: true,
     children: [
+      { type: 'rect', id: `mod-strut${suffix}`, x: 0, y: 0, width: before, height: HEIGHT },
       {
-        type: 'rect',
-        id: `mod-strut${suffix}`,
-        x: 0,
-        y: 0,
-        width: `${bracketWidth(tokens, shape)} + ${before}`,
-        height: 40,
-      },
-      brackets(`mod-frame${suffix}`, {
-        x: `index > 0 ? ${shape.gap} : 0`,
+        type: 'group',
+        id: `mod-frame${suffix}`,
+        x: before,
         y: shape.top,
-        width: bracketWidth(tokens, shape),
-        height: shape.height,
-        arm: shape.arm,
-        stroke: 2,
-        colour,
-      }),
-      setText(tokens, {
-        id: `mod-text${suffix}`,
-        text: '{item.acronym}',
-        x: `${before} + ${shape.side}`,
-        y: 20,
-        size: tokens.mods.size,
-        weight: tokens.mods.weight,
-        colour,
-        letterSpacing: 0,
-      }),
+        hug: true,
+        // A text is measured with its shadow's distance added to its width: the room after it is
+        // that much less, so the brackets are as far from the last letter as from the first.
+        padding: [0, Math.max(0, shape.side - shadowWidth(tokens)), 0, 0],
+        children: [
+          {
+            type: 'rect',
+            id: `mod-box${suffix}`,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: shape.height,
+          },
+          setText(tokens, {
+            id: `mod-text${suffix}`,
+            text: '{item.acronym}',
+            x: shape.side,
+            y: HEIGHT / 2 - shape.top,
+            size: tokens.mods.size,
+            weight: tokens.mods.weight,
+            colour,
+            letterSpacing: 0,
+          }),
+          ...cornerBrackets(`mod-frame${suffix}`, { arm: shape.arm, stroke: shape.stroke, colour }),
+        ],
+      },
     ],
   };
 }
@@ -69,7 +75,7 @@ export function bracketBadge(tokens: SetTokens, shape: ModsBracket, height: numb
   const colour = modColour(shape, 'item.acronym');
   return {
     plate: ({ id, width }) =>
-      brackets(id, { width, height, arm: shape.badgeArm, stroke: 2, colour }),
+      brackets(id, { width, height, arm: shape.badgeArm, stroke: shape.stroke, colour }),
     text: (spec) =>
       setText(tokens, {
         ...spec,

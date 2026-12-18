@@ -8,6 +8,11 @@ import { sceneStyleTiming } from '@ord/core';
 import type { ExportJob, FrameRate, PlayExtent } from '@ord/core';
 import { clipEnd } from '../packages/core/src/edit/clips.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
+import {
+  DEFAULT_PLAYBACK_PREFS,
+  parsePlaybackPrefs,
+} from '../packages/web/src/prefs/export-prefs.ts';
+import type { PlaybackPrefs } from '../packages/web/src/prefs/export-prefs.ts';
 import { LOCAL_DIR } from '../test-support/local-data.ts';
 
 /** The folder of the baselines and of the case list. */
@@ -338,6 +343,36 @@ export function parseShorter(text: string | undefined): Map<string, number> {
     lost.set(id, count);
   }
   return lost;
+}
+
+/**
+ * The playback settings stored in the app before each case's project is made (`ORD_FRAME_PLAYBACK`):
+ * a JSON object of playback settings, each a value the app keeps (`true` or `false` for an on/off
+ * setting, a number in its range for a numeric one); null when it is not set.
+ */
+export function parsePlayback(text: string | undefined): Partial<PlaybackPrefs> | null {
+  if (text === undefined) return null;
+  const names = Object.keys(DEFAULT_PLAYBACK_PREFS);
+  const ofType = (type: string): string[] =>
+    names.filter((name) => typeof DEFAULT_PLAYBACK_PREFS[name as keyof PlaybackPrefs] === type);
+  const wanted = `ORD_FRAME_PLAYBACK wants a JSON object of playback settings, true or false for ${ofType('boolean').join(', ')} and a number in the range the app keeps for ${ofType('number').join(', ')}, such as {"beatmapVideo":false,"backgroundDim":50}`;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(`${wanted}; got "${text}", which is not JSON`);
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`${wanted}; got ${text}`);
+  }
+  for (const [name, value] of Object.entries(parsed)) {
+    if (!names.includes(name)) throw new Error(`${wanted}; "${name}" is not one of them`);
+    // The app replaces a value it does not keep with the default, so such a run would change nothing.
+    if (parsePlaybackPrefs({ [name]: value })[name as keyof PlaybackPrefs] !== value) {
+      throw new Error(`${wanted}; "${name}" is ${JSON.stringify(value)}`);
+    }
+  }
+  return parsed as Partial<PlaybackPrefs>;
 }
 
 /**

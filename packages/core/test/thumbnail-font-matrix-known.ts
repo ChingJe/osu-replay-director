@@ -21,24 +21,21 @@
  * row left is a grade and an accuracy whose boxes overlap in width by a few pixels; the side
  * bearings of the letters are not known to the measurer, so it cannot say they do not touch.
  *
+ * JetBrains Mono gives every letter 0.6 of the size and kerns nothing, so the measurer has its
+ * widths exactly. As the display font it shrinks the long title of the ordinary data to about half
+ * (the `ordinary | squashed | title` rows; the node lets it go to 0.35).
+ *
  * The widths ignore kerning and positioning rules and take side bearings as 0, so a borderline case
  * can be missed or invented; the check of the renderer's own fonts is the reference.
  */
 export const KNOWN: readonly string[] = [
   'arc | extreme | same-row | combo-text | grade',
-  'arc | extreme | same-row | grade | caption-accent',
-  'arc | extreme | same-row | grade | caption-plain',
   'arc | extreme | squashed | title | ',
-  'arc | extreme | stacked | grade | caption-accent',
   'arc | ordinary | same-row | combo-text | grade',
   'arc | ordinary | squashed | title | ',
   'arcade | extreme | same-row | combo-text | grade',
   'arcade | extreme | same-row | grade | acc',
-  'arcade | extreme | same-row | grade | caption-accent',
-  'arcade | extreme | same-row | grade | caption-plain',
   'arcade | extreme | squashed | title | ',
-  'arcade | extreme | stacked | grade | caption-accent',
-  'arcade | extreme | stacked | grade | caption-plain',
   'arcade | ordinary | same-row | combo-text | grade',
   'arcade | ordinary | squashed | title | ',
   'block | extreme | squashed | title | ',
@@ -46,37 +43,22 @@ export const KNOWN: readonly string[] = [
   'facet | extreme | squashed | title | ',
   'facet | ordinary | squashed | title | ',
   'hairline | extreme | same-row | combo-text | grade',
-  'hairline | extreme | same-row | grade | caption-accent',
-  'hairline | extreme | same-row | grade | caption-plain',
   'hairline | extreme | squashed | title | ',
-  'hairline | extreme | stacked | grade | caption-accent',
-  'hairline | extreme | stacked | grade | caption-plain',
   'hairline | ordinary | same-row | combo-text | grade',
   'hairline | ordinary | squashed | title | ',
   'riso | extreme | same-row | combo-text | grade',
   'riso | extreme | same-row | combo-text | grade-ink',
   'riso | extreme | same-row | grade | acc',
-  'riso | extreme | same-row | grade | caption-accent',
-  'riso | extreme | same-row | grade | caption-plain',
   'riso | extreme | same-row | grade-ink | acc',
-  'riso | extreme | same-row | grade-ink | caption-accent',
-  'riso | extreme | same-row | grade-ink | caption-plain',
   'riso | extreme | same-row | grade-ink | grade',
   'riso | extreme | squashed | title | ',
-  'riso | extreme | stacked | grade | caption-accent',
-  'riso | extreme | stacked | grade-ink | caption-accent',
-  'riso | extreme | stacked | grade-ink | caption-plain',
   'riso | ordinary | same-row | combo-text | grade',
   'riso | ordinary | same-row | combo-text | grade-ink',
   'riso | ordinary | same-row | grade-ink | grade',
   'riso | ordinary | squashed | title | ',
   'visor | extreme | same-row | combo-text | grade',
-  'visor | extreme | same-row | grade | caption-accent',
-  'visor | extreme | same-row | grade | caption-plain',
   'visor | extreme | squashed | grade | ',
   'visor | extreme | squashed | title | ',
-  'visor | extreme | stacked | grade | caption-accent',
-  'visor | extreme | stacked | grade | caption-plain',
   'visor | ordinary | same-row | combo-text | grade',
   'visor | ordinary | squashed | title | ',
 ];
@@ -93,7 +75,5 @@ export const OWN_KNOWN: readonly string[] = [
   'riso | extreme | squashed | title | ',
   'riso | ordinary | same-row | grade-ink | grade',
   'visor | extreme | squashed | title | ',
-  'visor | extreme | stacked | grade | caption-accent',
-  'visor | extreme | stacked | grade | caption-plain',
   'visor | ordinary | squashed | title | ',
 ];

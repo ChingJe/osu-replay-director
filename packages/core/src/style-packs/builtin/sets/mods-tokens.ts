@@ -49,20 +49,20 @@ export interface ModsLine {
 }
 
 /**
- * A mark that is the acronym in corner brackets (`arm` px long, from `top` down, `height` high),
- * `side` px of room each side of the letters, which are `letterWidth` of their size wide. Marks
- * are `gap` apart and, in the row of icons, `iconGap`; the brackets, the letters and the badge of
- * a mod without an icon are in the colour of its kind: the first of `kinds` that lists the mod's
+ * A mark that is the acronym in corner brackets (`arm` px long, `stroke` px thick, from `top`
+ * down, `height` high), `side` px of room each side of the letters as measured. Marks are `gap`
+ * apart and, in the row of icons, `iconGap`; the brackets, the letters and the badge of a mod
+ * without an icon are in the colour of its kind: the first of `kinds` that lists the mod's
  * acronym, `neutral` for no mod and `other` for a mod none lists. The badge's brackets have an
  * arm of `badgeArm`.
  */
 export interface ModsBracket {
   readonly kind: 'bracket';
   readonly arm: number;
+  readonly stroke: number;
   readonly top: number;
   readonly height: number;
   readonly side: number;
-  readonly letterWidth: number;
   readonly gap: number;
   readonly iconGap: number;
   readonly badgeArm: number;
