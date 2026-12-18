@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
-import { RANK_SLACK } from '../src/style-packs/builtin/cards/player-card.ts';
+import { RANK_SLACK } from '../src/style-packs/builtin/cards/player-name.ts';
 import { CHECKED_LOOKS } from './card-fixtures.ts';
 
 /** `digits` of the digit `digit` written the way the rank is: after the `#`, a comma every three digits. */
