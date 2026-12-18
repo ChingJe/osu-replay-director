@@ -10,15 +10,15 @@ import type { Expr } from '../src/style-packs/expression.ts';
 import type { StrainLayer } from '../src/style-packs/builtin/cards/parts/charts.ts';
 
 /** The value of the small expressions of this test (`and`, `or`, `==`, names and `null`), where the names of the play have the values given. */
-function valueOf(expr: Expr, values: Readonly<Record<string, unknown>>): unknown {
+function resultOf(expr: Expr, values: Readonly<Record<string, unknown>>): unknown {
   switch (expr.kind) {
     case 'null':
       return null;
     case 'name':
       return values[expr.name];
     case 'binary': {
-      const left = valueOf(expr.left, values);
-      const right = valueOf(expr.right, values);
+      const left = resultOf(expr.left, values);
+      const right = resultOf(expr.right, values);
       if (expr.op === 'and') return left === true && right === true;
       if (expr.op === 'or') return left === true || right === true;
       if (expr.op === '==') return left === right;
@@ -89,7 +89,7 @@ describe('merging the layers of the strain chart', () => {
     const { visible } = layerVisible(true, merged!.visible);
     expect(visible).toBe('play.failedAt == null and ((has.b) or (has.a))');
     const shown = (failedAt: number | null, b: boolean, a: boolean): unknown =>
-      valueOf(parseExpression(visible!), { 'play.failedAt': failedAt, 'has.b': b, 'has.a': a });
+      resultOf(parseExpression(visible!), { 'play.failedAt': failedAt, 'has.b': b, 'has.a': a });
     // A play that failed shows neither part, whichever of them has its data.
     for (const [b, a] of [
       [true, false],
