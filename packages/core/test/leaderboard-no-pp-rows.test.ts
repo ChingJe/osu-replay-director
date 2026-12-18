@@ -61,10 +61,7 @@ describe('a score without pp on a board ranked by pp', () => {
     const { board, rank, after } = standing(source, 445);
     expect(rank).toBe(99);
     // The 441 pp score is 100th, and the score without pp is the 101st: off a board of 100.
-    expect(after.map((row) => `${row.username}:${row.rank}`)).toEqual([
-      'P98:100',
-      'Unknown:101',
-    ]);
+    expect(after.map((row) => `${row.username}:${row.rank}`)).toEqual(['P98:100', 'Unknown:101']);
     expect(board.rows).toHaveLength(101);
   });
 
