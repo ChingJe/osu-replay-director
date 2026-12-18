@@ -149,10 +149,11 @@ export class StudioTimeline {
   private marks: LaneMarks | null = null;
   private readonly markerLane: MarkerLaneControl;
   private readonly cleanup: AbortController;
-  /** Holds the drawing back while a button of a track's or group's header is pressed. */
+  /**
+   * Holds the drawing back while a button of a track's or group's header is pressed (a press on its
+   * grip is not held: it drags).
+   */
   private readonly press: PressHold;
-  /** Whether the press going on began on a button of a header (not a grip, which drags). */
-  private headPressed = false;
   /** A drawing was held back by `press`. */
   private heldBack = false;
 
@@ -225,18 +226,10 @@ export class StudioTimeline {
     this.waveStore = parts.waveStore;
     this.cleanup = parts.cleanup;
     this.press = holdWhilePressed(this.grid, () => {
-      this.headPressed = false;
       if (!this.heldBack) return;
       this.heldBack = false;
       this.render();
     });
-    this.grid.addEventListener(
-      'pointerdown',
-      (event) => {
-        this.headPressed = (event.target as Element).closest('.tl-head button') !== null;
-      },
-      { capture: true, signal: this.cleanup.signal },
-    );
     // The waveforms are drawn in the colours of the theme and the mode: drawn again when they change.
     onLookChange(() => this.drawWaves(), this.cleanup.signal);
     // Shift going down or up changes what the razor's line crosses, with the pointer still.
@@ -623,7 +616,7 @@ export class StudioTimeline {
   }
 
   private render(): void {
-    if (this.press.held() && this.headPressed && this.drag === null) {
+    if (this.press.heldOn('.tl-head button') && this.drag === null) {
       this.heldBack = true;
       return;
     }

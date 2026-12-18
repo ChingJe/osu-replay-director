@@ -2,6 +2,11 @@
 export interface PressHold {
   /** Whether the panel is to be left as it is: a press that began inside it is going on or was only just let go. */
   held(): boolean;
+  /**
+   * Whether the press being held began on an element that matches `selector` (or inside one). A
+   * second pointer put down while one is held does not change where the press began.
+   */
+  heldOn(selector: string): boolean;
 }
 
 /**
@@ -20,13 +25,15 @@ export interface PressHold {
 export function holdWhilePressed(root: HTMLElement, released: () => void): PressHold {
   let down = false;
   let held = false;
+  let began: EventTarget | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   root.addEventListener(
     'pointerdown',
-    () => {
+    (event) => {
       if (down) return;
       down = true;
       held = true;
+      began = event.target;
       clearTimeout(timer);
       const watch = new AbortController();
       const end = (): void => {
@@ -51,5 +58,8 @@ export function holdWhilePressed(root: HTMLElement, released: () => void): Press
     },
     true,
   );
-  return { held: () => held };
+  return {
+    held: () => held,
+    heldOn: (selector) => held && (began as Element | null)?.closest?.(selector) != null,
+  };
 }
