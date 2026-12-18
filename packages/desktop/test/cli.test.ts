@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CLI_USAGE, applicationArguments, parseCliArgs } from '../src/cli/cli.ts';
+import {
+  CLI_USAGE,
+  applicationArguments,
+  parseCliArgs,
+  relaunchArguments,
+} from '../src/cli/cli.ts';
 
 const cwd = path.resolve('/work');
 const parse = (...argv: string[]) => parseCliArgs(argv, cwd);
@@ -185,5 +190,51 @@ describe('applicationArguments', () => {
       ),
     ).toEqual(['--export']);
     expect(applicationArguments(['electron', '--no-sandbox'], true)).toEqual([]);
+  });
+});
+
+describe('relaunchArguments', () => {
+  const program = '/app/osu-replay-director';
+
+  it('keeps the runtime and launcher switches', () => {
+    const argv = [
+      program,
+      '--user-data-dir=/data',
+      '--mute-audio',
+      '--ozone-platform=x11',
+      '--no-sandbox',
+      '--remote-debugging-port=0',
+    ];
+    expect(relaunchArguments(argv, false)).toEqual(argv.slice(1));
+  });
+
+  it('keeps a settings folder with spaces in it as one argument', () => {
+    const argv = [program, '--user-data-dir=/my data/with spaces'];
+    expect(relaunchArguments(argv, false)).toEqual(['--user-data-dir=/my data/with spaces']);
+  });
+
+  it('drops a switch it does not know', () => {
+    expect(relaunchArguments([program, '--surprise', '--other=1', '--mute-audio'], false)).toEqual([
+      '--mute-audio',
+    ]);
+  });
+
+  it('drops an export with its options, values and files', () => {
+    const argv = [program, '--export', 'a.osr', '--out', 'videos', '--fps=60', '--json'];
+    expect(relaunchArguments(argv, false)).toEqual([]);
+  });
+
+  it('drops a style command and a file the system passed', () => {
+    expect(relaunchArguments([program, '--style-check', '/looks/a'], false)).toEqual([]);
+    expect(relaunchArguments([program, '/replays/a.osr'], false)).toEqual([]);
+  });
+
+  it('keeps the folder of the application when Electron runs it from there', () => {
+    const argv = ['electron', '--ozone-platform=x11', '/repo/desktop', '--export', 'a.osr'];
+    expect(relaunchArguments(argv, true)).toEqual(['--ozone-platform=x11', '/repo/desktop']);
+  });
+
+  it('gives nothing for a plain start', () => {
+    expect(relaunchArguments([program], false)).toEqual([]);
   });
 });

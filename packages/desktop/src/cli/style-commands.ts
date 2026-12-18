@@ -12,12 +12,7 @@ import type { StyleCommand } from './cli.ts';
 import { runStyleCheck, runStyleNew, runStylePack } from './style-cli.ts';
 import type { StyleIo } from './style-cli.ts';
 import { runStylePreview } from './style-preview.ts';
-import {
-  removeAfterExit,
-  removeScratch,
-  removeScratchNow,
-  sweepStaleScratch,
-} from './style-scratch.ts';
+import { removeScratch, removeScratchNow, sweepStaleScratch } from './style-scratch.ts';
 import type { StyleHost } from './style-run.ts';
 
 /**
@@ -64,7 +59,6 @@ export async function runStyleCommand(command: StyleCommand, host: StyleHost): P
   sweepStaleScratch();
   const onSignal = (signal: NodeJS.Signals): void => {
     removeScratchNow(host.scratch);
-    if (host.removeScratch === undefined) removeAfterExit(host.scratch);
     host.exit(signal === 'SIGINT' ? 130 : 143);
   };
   process.once('SIGINT', onSignal);
@@ -97,8 +91,5 @@ export async function runStyleCommand(command: StyleCommand, host: StyleHost): P
   } catch {
     // Never decides the result.
   }
-  // Chromium's own processes write their files (caches, network state) while the application
-  // shuts down, after the folder was removed: a small process removes what they leave.
-  if (host.removeScratch === undefined) removeAfterExit(host.scratch);
   host.exit(code);
 }

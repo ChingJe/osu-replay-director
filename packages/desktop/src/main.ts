@@ -35,11 +35,17 @@ import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
-import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
+import {
+  CLI_EXIT_CODES,
+  CLI_USAGE,
+  applicationArguments,
+  parseCliArgs,
+  relaunchArguments,
+} from './cli/cli.ts';
 import type * as StyleCommands from './cli/style-commands.ts';
 import type { StyleCommand } from './cli/cli.ts';
 import { styleCommandOf } from './cli/style-run.ts';
-import { scratchPath } from './cli/style-scratch.ts';
+import { scratchPath, sweepStaleScratch } from './cli/style-scratch.ts';
 import { CliExport, interruptListener } from './cli/cli-export.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
 import {
@@ -60,6 +66,7 @@ import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { createSecondInstance } from './windows/second-instance.ts';
 import {
   BOOT_BACKGROUND_FILE,
   DEFAULT_BOOT_BACKGROUND,
@@ -113,16 +120,22 @@ const devTools = devToolsEnabled(process.argv, devServer);
 if (process.platform === 'win32') app.setAppUserModelId(APP_USER_MODEL_ID);
 const preload = path.join(here, 'preload.cjs');
 
+/** Set once a second start came while this instance can show no window; see `restartIfAsked`. */
+let restartAsked = false;
+/** Whether the application is quitting (its window was closed or a quit was accepted). */
+let ending = false;
+/** Whether this process is past the point where a restart is looked at (`will-quit`, or `leave`). */
+let leaving = false;
 const command = parseCliArgs(
   applicationArguments(process.argv, process.defaultApp === true),
   process.cwd(),
 );
 if (command.kind === 'help') {
   process.stdout.write(CLI_USAGE);
-  app.exit(CLI_EXIT_CODES.ok);
+  leave(CLI_EXIT_CODES.ok);
 } else if (command.kind === 'error') {
   process.stderr.write(`${command.message}\nSee --help.\n`);
-  app.exit(CLI_EXIT_CODES.usage);
+  leave(CLI_EXIT_CODES.usage);
 }
 
 /**
@@ -148,7 +161,7 @@ if (styleCommand !== null && process.platform === 'linux') {
         ? 'There is no display to draw on: run --style-preview under xvfb-run (xvfb-run -a osu-replay-director --style-preview ...).\n'
         : 'There is no display: start the program with --ozone-platform=headless as its first argument (osu-replay-director --ozone-platform=headless --style-check <folder>), or run it under xvfb-run.\n',
     );
-    app.exit(CLI_EXIT_CODES.usage);
+    leave(CLI_EXIT_CODES.usage);
   }
 }
 
@@ -177,17 +190,54 @@ startupTimeline.mark(
 if (!isPrimaryInstance) {
   if (command.kind === 'export') {
     process.stderr.write('osu-replay-director is running; close it to export from here.\n');
-    app.exit(CLI_EXIT_CODES.failed);
+    leave(CLI_EXIT_CODES.failed);
   } else {
     app.quit();
   }
 }
-app.on('second-instance', (_event, argv) => {
-  if (!mainWindow || argv.includes('--export')) return;
-  if (backgroundWindows) return;
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.focus();
+const secondInstance = createSecondInstance({
+  mainWindow: () => mainWindow,
+  leavingBecause: () => {
+    if (command.kind === 'export') return 'command-line';
+    return ending ? 'ending' : null;
+  },
+  restartWhenEnded: () => {
+    restartAsked = true;
+    // After the quit's last step nothing else will look at the request.
+    if (leaving) restartIfAsked();
+  },
+  screens: () => ({
+    all: screen.getAllDisplays().map((display) => display.bounds),
+    primary: screen.getPrimaryDisplay().bounds,
+  }),
+  background: backgroundWindows,
+  log: (message) => appLog.write('info', message),
 });
+/**
+ * Starts the application again when a second start was refused for lack of a window. Called
+ * when this process is about to end (its services are closed by then), with the lock given up
+ * first so that the new process can take it.
+ */
+function restartIfAsked(): void {
+  if (!restartAsked) return;
+  restartAsked = false;
+  app.releaseSingleInstanceLock();
+  app.relaunch({ args: relaunchArguments(process.argv, process.defaultApp === true) });
+}
+app.on('will-quit', () => {
+  leaving = true;
+  restartIfAsked();
+});
+/**
+ * Ends the process with `code`. `app.exit` skips `will-quit`, so a restart asked for is made
+ * here; every exit of the main process goes through this.
+ */
+function leave(code: number): void {
+  leaving = true;
+  restartIfAsked();
+  app.exit(code);
+}
+app.on('second-instance', (_event, argv) => secondInstance.requested(argv));
 
 // Recent Chromium versions no longer fall back to software WebGL by
 // themselves when no usable GPU is found (virtual machines, WSL, test
@@ -410,6 +460,7 @@ function createWindow(): BrowserWindow {
   loadMainPage(window.webContents, pages.main, startupTimeline);
   window.on('closed', () => {
     mainWindow = null;
+    ending = true;
     // The hidden render window must not keep the application running.
     if (!cliExport) app.quit();
   });
@@ -440,13 +491,14 @@ app.on('before-quit', (event) => {
     // like any others, once they exist.
     if (starting !== null) {
       event.preventDefault();
+      ending = true;
       if (!quitWaiting) {
         quitWaiting = true;
         quitWhenStarted(starting, {
           boundMs: QUIT_WAIT_MS,
           started: () => services !== null,
           quit: () => app.quit(),
-          exit: (code) => app.exit(code),
+          exit: leave,
         });
       }
     }
@@ -468,6 +520,7 @@ app.on('before-quit', (event) => {
       // A second quit request during the close question must not close the services twice.
       if (shuttingDown) return;
       shuttingDown = true;
+      ending = true;
       void closeServices(started).finally(() => {
         servicesClosed = true;
         app.quit();
@@ -535,12 +588,14 @@ async function runCommandLine(
   process.on(
     'SIGINT',
     interruptListener(run, () => {
-      void closeServices(started).finally(() => app.exit(CLI_EXIT_CODES.cancelled));
+      void closeServices(started).finally(() => {
+        leave(CLI_EXIT_CODES.cancelled);
+      });
     }),
   );
   const code = await run.run();
   await closeServices(started);
-  app.exit(code);
+  leave(code);
 }
 
 /** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
@@ -647,7 +702,7 @@ app
         devServer,
         appVersion: app.getVersion(),
         scratch: scratch as string,
-        exit: (code) => app.exit(code),
+        exit: leave,
       });
       return;
     }
@@ -675,6 +730,9 @@ app
     }
     // The window is shown while the services are built, with the loading page.
     mainWindow = createWindow();
+    secondInstance.windowCreated();
+    // The scratch folders style commands leave behind are removed by whichever start comes next.
+    sweepStaleScratch();
     const building = startServices();
     starting = building;
     await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
@@ -688,6 +746,6 @@ app
         command.kind === 'export' || styleCommand !== null || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
-      exit: (code) => app.exit(code),
+      exit: leave,
     }),
   );

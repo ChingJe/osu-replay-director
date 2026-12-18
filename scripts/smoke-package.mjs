@@ -4,27 +4,27 @@
 // plays it with Auto, opens the studio and leaves it, and exports a three second part of the
 // video twice, with the built-in encoder and with ffmpeg (when ffmpeg is installed), checking the
 // frames of each file. The windows' consoles are watched: any error, such as a worker that
-// could not load from the application archive, fails the run. Used on what `npm run dist` makes
-// (see scripts/dist.mjs).
+// could not load from the application archive, fails the run. Used on what `npm run dist` makes.
 //
 // Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
 //   --shots   saves a screenshot of the window there
 //   --version also checks that the app reports this version
 //
 // The app gets its own library, cache, settings and video folders (ORD_DATA_DIR, ORD_CACHE_DIR,
-// `--user-data-dir`, and an output folder saved in its settings); none of the user's own is
-// touched. ffmpeg and ffprobe are taken from PATH (ORD_FFMPEG_PATH and ORD_FFPROBE_PATH name
-// others); without ffmpeg the ffmpeg export is skipped and the run says so.
+// Chromium's `--user-data-dir`, which Electron takes for the settings, logs and single-instance
+// lock alike, and an output folder saved in its settings); none of the user's own is touched, and
+// the run proves it (its start-up lines in the log under that folder, a second start handing
+// over). ffmpeg and ffprobe are taken from PATH (ORD_FFMPEG_PATH and ORD_FFPROBE_PATH name
+// others); without ffmpeg the ffmpeg export is skipped and the run says so. No process of the
+// package may be left running after the style commands or after the app is stopped.
 //
-// Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated). It is
-// for CI only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a
-// computer, set the sandbox up as the README's Download section says instead.
-//
-// The app runs with its own temporary library, cache and settings folders and muted audio. On
-// Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
+// Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated), for CI
+// only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a computer,
+// set the sandbox up as the README's Download section says. Audio is muted; on Linux the app
+// gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -195,6 +196,7 @@ const env = {
 };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.ORD_DEV_SERVER_URL;
+await checkNothingLeft(packageDir, 'before the run', check);
 // 2b. The commands on a folder of styles, as an author runs them from the package: make a folder
 // of a look, check it, draw one style of it and pack it. They run beside nothing else here, but
 // they must work with the package's own files (the preview page, the commands' bundle).
@@ -247,6 +249,10 @@ delete env.ORD_DEV_SERVER_URL;
   );
 }
 
+// A style command that started the application again (to clean up after itself, say) would leave
+// a copy running on the user's own settings folder, and the app below would meet its lock.
+await checkNothingLeft(packageDir, 'after the style commands', check);
+
 const app = spawn(
   exe,
   [
@@ -290,10 +296,14 @@ async function stop() {
 
 // One deadline for the whole run, and the same clean-up for an interrupt: a call without a
 // timeout of its own (a page call that never answers) cannot leave the app or the folder behind.
+let abandoned = false;
 async function abandon(reason) {
+  if (abandoned) return;
+  abandoned = true;
   console.error(`The smoke test stopped: ${reason}`);
   if (appOutput !== '') console.error(`--- the app's last output ---\n${appOutput}`);
   await stop();
+  await checkNothingLeft(packageDir, 'after the run was stopped early', check);
   await rm(tempDir, { recursive: true, force: true }).catch(() => {});
   process.exit(1);
 }
@@ -557,6 +567,74 @@ async function userFlow(page, session) {
   }
 }
 
+/** The lines of the log the app keeps in the folder it was given. */
+async function appLogLines() {
+  const text = await readFile(path.join(userData, 'logs', 'ord.log'), 'utf8').catch(() => '');
+  return text.split('\n').filter((line) => line !== '');
+}
+
+/**
+ * The app's own log of its start must be under the folder this run gave it (so its settings, logs
+ * and single-instance lock are all there, not in the user's own); then the same program started
+ * again on that folder must end by itself and leave a line in that log saying it handed over.
+ * False when the start-up lines are not there: the run must not go on.
+ */
+async function checkIsolatedAndHandedOver() {
+  // A control for the leftover check: it must see the app that is running now, or "nothing is
+  // left" would mean nothing (a path form that does not match the system's).
+  check(
+    processesUnder(packageDir).some((entry) => entry.pid === app.pid),
+    'the leftover check sees the running app',
+  );
+  const startLines = await until(
+    'the start-up lines in the log under the given folder',
+    async () => {
+      const lines = await appLogLines();
+      const wanted = ['single-instance lock taken', 'window created and shown'];
+      return wanted.every((step) =>
+        lines.some((line) => /Startup \+\d+ ms: /.test(line) && line.includes(step)),
+      )
+        ? lines
+        : null;
+    },
+  ).catch(() => []);
+  check(
+    startLines.length > 0,
+    `the app's start-up lines are in the log under the folder it was given (${path.join(userData, 'logs', 'ord.log')})`,
+  );
+  if (startLines.length === 0) return false;
+
+  const second = spawn(exe, [`--user-data-dir=${userData}`, '--mute-audio', ...extraArgs], {
+    env,
+    stdio: 'ignore',
+    // Its window would be the first one's: it ends at once and shows none of its own.
+    windowsHide: true,
+  });
+  const code = await new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      endProcess(second.pid, true);
+      resolve('timeout');
+    }, 60_000);
+    second.once('exit', (exitCode) => {
+      clearTimeout(timer);
+      resolve(exitCode);
+    });
+  });
+  check(code === 0, `a second start on the same folder ends by itself (${code})`);
+  const lines = await until('the lines of the second start', async () => {
+    const now = await appLogLines();
+    return now.some((line) => line.includes('Second instance started')) &&
+      now.some((line) => line.includes('held by another instance'))
+      ? now
+      : null;
+  }).catch(() => []);
+  check(
+    lines.length > 0,
+    'the log under the given folder says the second start ended and the first one answered it',
+  );
+  return true;
+}
+
 try {
   const { chromium } = await import('playwright');
   let browser = null;
@@ -590,6 +668,13 @@ try {
         check(true, 'the library screen loads');
       } catch {
         check(false, 'the library screen loads');
+      }
+      try {
+        if (!(await checkIsolatedAndHandedOver())) {
+          await abandon("the app's start-up lines are not in the folder it was given");
+        }
+      } catch (error) {
+        check(false, `the app's own folder and a second start are checked (${error.message})`);
       }
       const info = await page.evaluate(() => window.ord.invoke('app.info', {})).catch(() => null);
       check(
@@ -669,6 +754,7 @@ try {
   );
 } finally {
   await stop();
+  await checkNothingLeft(packageDir, 'after the app is stopped', check);
   const left = await readdir(tempDir).catch(() => []);
   await rm(tempDir, { recursive: true, force: true }).catch(() => {});
   console.log(`temporary folder removed (${left.length} entries)`);

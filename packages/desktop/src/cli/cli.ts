@@ -231,6 +231,43 @@ function isRuntimeSwitch(argument: string): boolean {
   );
 }
 
+/** Chromium and application switches, besides the runtime's, that a start again keeps. */
+const RELAUNCH_SWITCHES: readonly string[] = [
+  '--user-data-dir',
+  '--mute-audio',
+  '--disable-audio-output',
+  '--use-gl',
+  '--use-angle',
+  '--ignore-gpu-blocklist',
+  '--devtools',
+];
+
+/**
+ * The arguments to start the application again with, from `argv` (`process.argv`): the runtime's
+ * switches ({@link isRuntimeSwitch}), the few other switches the application and its launchers
+ * set (`RELAUNCH_SWITCHES`) and, when Electron runs the application from its folder, that
+ * folder's path. Everything else is dropped: the application's own arguments (a command, its
+ * options and values, files) would make the new start do the same job again, and an unknown
+ * switch is not ours to pass on.
+ */
+export function relaunchArguments(argv: readonly string[], defaultApp: boolean): string[] {
+  const kept: string[] = [];
+  let appPathSeen = !defaultApp;
+  for (const argument of argv.slice(1)) {
+    if (!argument.startsWith('-')) {
+      if (!appPathSeen) {
+        kept.push(argument);
+        appPathSeen = true;
+      }
+      continue;
+    }
+    if (isRuntimeSwitch(argument) || RELAUNCH_SWITCHES.includes(flagName(argument))) {
+      kept.push(argument);
+    }
+  }
+  return kept;
+}
+
 /**
  * The application's own arguments in `argv` (`process.argv`): those after the executable, or,
  * when Electron runs the application from its folder (`process.defaultApp`), those after the

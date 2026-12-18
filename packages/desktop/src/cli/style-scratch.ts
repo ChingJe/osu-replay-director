@@ -3,9 +3,11 @@
  * of its own (the command must not use the application's), which is removed when the command
  * ends. Removing it must never decide the command's result: on Windows a file that another
  * process still holds cannot be removed, and that is no reason to fail a command that worked.
+ * What Chromium writes after the command has ended stays until a later command sweeps it
+ * ({@link sweepStaleScratch}). No process is started to do it: a packaged executable cannot run
+ * as a plain Node (its `RunAsNode` fuse is off), so it would start the whole application again.
  */
 
-import { spawn } from 'node:child_process';
 import { readdirSync, rmSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -56,46 +58,6 @@ export async function removeScratch(folder: string, options: RemoveOptions = {})
 export function removeScratchNow(folder: string): void {
   try {
     rmSync(folder, { recursive: true, force: true });
-  } catch {
-    // Left for the next run to sweep.
-  }
-}
-
-/** What the process that finishes the removal runs: waits for `pid` to end, then removes `folder`. */
-const FINISH_REMOVAL = `
-const [pid, folder] = process.argv.slice(1);
-const alive = () => { try { process.kill(Number(pid), 0); return true; } catch { return false; } };
-let tries = 0;
-const step = () => {
-  tries += 1;
-  if (alive() && tries < 80) return setTimeout(step, 250);
-  try { require('node:fs').rmSync(folder, { recursive: true, force: true }); } catch {}
-  let there = true;
-  try { require('node:fs').statSync(folder); } catch { there = false; }
-  if (there && tries < 120) setTimeout(step, 250);
-};
-step();
-`;
-
-/**
- * Chromium's own processes write their files (caches, network state) while the application shuts
- * down, after any removal the application itself can do. A small process of its own, started as
- * the application ends, waits for it to be gone and removes the folder then; it ends by itself
- * after a bounded time and holds nothing of the command (no output, no window).
- */
-export function removeAfterExit(folder: string): void {
-  try {
-    const child = spawn(
-      process.execPath,
-      ['-e', FINISH_REMOVAL, '--', String(process.pid), folder],
-      {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-        env: { ELECTRON_RUN_AS_NODE: '1', PATH: process.env.PATH ?? '' },
-      },
-    );
-    child.unref();
   } catch {
     // Left for the next run to sweep.
   }
