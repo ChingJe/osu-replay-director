@@ -65,7 +65,6 @@ export const RISO_TOKENS: SetTokens = {
         labelDrop: 0.5,
         rule: { y: 33, height: 18, width: 1, colour: 'alpha(theme.text, 0.22)' },
       },
-      neutral: '#c9ced4',
     },
   },
   keys: {

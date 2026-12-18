@@ -62,8 +62,6 @@ export interface HitErrorPaper {
       readonly colour: string;
     };
   };
-  /** The neutral count's label plate (the slider break). */
-  readonly neutral: string;
 }
 
 /**

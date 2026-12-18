@@ -95,7 +95,7 @@ export function paperCountParts(
         shrink: 'both',
         fitsSpacing: true,
       }),
-      plate: { fill: spec.id === 'break' ? shape.neutral : spec.colour, padding: [3, 1] },
+      plate: { fill: spec.colour, padding: [3, 1] },
     },
     paperNumber(tokens, {
       id: `${spec.id}-value`,
