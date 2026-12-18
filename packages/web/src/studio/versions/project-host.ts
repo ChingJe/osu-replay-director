@@ -190,6 +190,8 @@ export class ProjectHost {
   private readonly describe: () => PlayDescription;
   /** What a clip put on a video that has none starts with: what a new project starts with. */
   private readonly startSeed: () => PlayfieldSeed;
+  /** Whether {@link opened} is the project as it started (`begin`), not the one made before. */
+  private begun = false;
   private readonly listeners = new Set<() => void>();
   /** The style folders watched for this project: what they show is what the project is drawn in. */
   readonly links = new StyleLinks(
@@ -459,6 +461,7 @@ export class ProjectHost {
           }
         : opened,
     );
+    this.begun = true;
   }
 
   /**
@@ -473,8 +476,14 @@ export class ProjectHost {
       return projectLookOf(timeline, skipIntro);
     }
     const { opened } = this;
+    // Until it has started, a new project has no seed of its own: it takes what new projects
+    // start with now.
     const seed =
-      opened.kept === null ? opened.seed : storedPlayfieldSeed(opened.kept.timeline, opened.seed);
+      opened.kept !== null
+        ? storedPlayfieldSeed(opened.kept.timeline, opened.seed)
+        : this.begun
+          ? opened.seed
+          : this.startSeed();
     return {
       primary: seed.look,
       skipIntro: opened.look.skipIntro,
