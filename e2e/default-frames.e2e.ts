@@ -21,9 +21,10 @@
 //                                plan's length may be shorter too
 //   ORD_FRAME_CASES=a,b          only these cases (an unknown id is an error)
 //   ORD_FRAME_PLAYBACK='{"ignoreBeatmapSkin":false}'
-//                                Playback settings (JSON object) stored in the app of every case
-//                                before its project is made: a change of a default can be told
-//                                from any other by drawing with the old values stored
+//                                Playback settings (JSON object, on/off and numeric) stored in
+//                                the app of every case before its project is made: a change of a
+//                                default can be told from any other by drawing with the old values
+//                                stored
 //   ORD_FRAME_MIXPLAN=strict     the rest of the mix plan (the song, the fades) must
 //                                be the same too; it is only told otherwise
 //
@@ -68,6 +69,7 @@ import {
   landmarksOf,
   mixPlanFile,
   parseExtraSpans,
+  parsePlayback,
   parseShorter,
   pictureFrames,
   readBaseline,
@@ -114,10 +116,7 @@ const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 /** Playback settings stored before each case's project is made (ORD_FRAME_PLAYBACK). */
-const PLAYBACK: Record<string, boolean> | null =
-  process.env.ORD_FRAME_PLAYBACK === undefined
-    ? null
-    : (JSON.parse(process.env.ORD_FRAME_PLAYBACK) as Record<string, boolean>);
+const PLAYBACK = parsePlayback(process.env.ORD_FRAME_PLAYBACK);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
 /**
  * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each

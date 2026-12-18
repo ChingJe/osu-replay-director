@@ -217,6 +217,30 @@ describe('the style commands beside the open application', () => {
     expect((await run(['--style-check'])).code).toBe(2);
     expect((await run(['--style-preview', path.join(work, 'look'), '--bogus'])).code).toBe(2);
   }, 120_000);
+
+  it('makes no log folder for --help or a wrong argument', async () => {
+    const home = path.join(work, 'fresh-home');
+    await mkdir(home, { recursive: true });
+    // Every place Electron and the application find the user's folders in, on any platform.
+    const inFreshHome = (env: Record<string, string>): void => {
+      for (const name of [
+        'HOME',
+        'USERPROFILE',
+        'APPDATA',
+        'LOCALAPPDATA',
+        'XDG_CONFIG_HOME',
+        'XDG_CACHE_HOME',
+        'XDG_DATA_HOME',
+      ]) {
+        env[name] = home;
+      }
+      env.ORD_USER_DATA_DIR = path.join(home, 'user-data');
+    };
+    expect((await run(['--help'], inFreshHome)).code).toBe(0);
+    expect((await run(['--export', '--bogus'], inFreshHome)).code).toBe(2);
+    const made = await readdir(home, { recursive: true });
+    expect(made.filter((name) => /(^|[\\/])logs$|\.log$/.test(name))).toEqual([]);
+  }, 120_000);
 });
 
 describe('the picture --style-preview writes', () => {
