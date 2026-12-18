@@ -272,7 +272,7 @@ const MAX_READ_BYTES = 64 * 1024 * 1024;
 const MAX_ENTRIES = 10_000;
 
 /** The archive holds no file of the name asked for (as opposed to an archive that cannot be read). */
-export class ArchiveFileMissing extends Error {}
+class ArchiveFileMissing extends Error {}
 
 /** The bytes of the file `name` inside the zip archive `archive`. */
 export async function readArchiveFile(archive: string, name: string): Promise<Buffer> {
