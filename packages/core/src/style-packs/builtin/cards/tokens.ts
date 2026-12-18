@@ -392,16 +392,17 @@ const VISOR_BRACKET: CardBracket = {
   thumb: { reach: 8, arm: 18, stroke: 2 },
   chips: {
     results: {
+      kind: 'own',
       arm: 10,
       stroke: 2,
       pad: [6, 16, 6, 16],
       content: 46,
       size: 38,
-      mix: 0.55,
-      dark: '#03120f',
-      own: { fill: '#3f3cb8', ink: '#ffd966' },
+      fill: '#3f3cb8',
+      ink: '#ffd966',
     },
     beatmap: {
+      kind: 'mix',
       arm: 14,
       stroke: 3,
       pad: [6, 20, 6, 20],

@@ -6,17 +6,20 @@
 
 import type { BracketLine, BracketTag } from '../bracket-draw.ts';
 
-/** A chip filled with the colour of a rating, in brackets, round a figure. */
-export interface BracketChip extends BracketLine {
+/**
+ * A chip in brackets round the figure of a rating: `mix`: filled with `dark` with `mix` of the
+ * rating's colour mixed into it, the figure in the text colour and the brackets in the accent;
+ * `own`: filled with `fill` whatever the rating, the figure and the brackets in `ink`.
+ */
+export type BracketChip =
+  | (BracketChipShape & { readonly kind: 'mix'; readonly mix: number; readonly dark: string })
+  | (BracketChipShape & { readonly kind: 'own'; readonly fill: string; readonly ink: string });
+
+/** What every chip in brackets has: the room round the figure, and the figure's height and size. */
+interface BracketChipShape extends BracketLine {
   readonly pad: readonly [number, number, number, number];
-  /** The height of the figure inside it, and its size. */
   readonly content: number;
   readonly size: number;
-  /** How much of the rating's colour is mixed into `dark`, which fills it. */
-  readonly mix: number;
-  readonly dark: string;
-  /** A fill, the colour of the figure and of the brackets of its own, in place of the rating's. */
-  readonly own?: { readonly fill: string; readonly ink: string };
 }
 
 /** A picture in brackets: how far they stand outside it. */

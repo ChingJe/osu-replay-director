@@ -12,6 +12,7 @@ import type {
   ModTokens,
   TopPlayTokens,
 } from '../src/style-packs/builtin/cards/token-types.ts';
+import type { BracketChip } from '../src/style-packs/builtin/cards/card-bracket-tokens.ts';
 import type { Backing } from '../src/style-packs/builtin/sets/backing-token-types.ts';
 import type { HealthPaperFrame } from '../src/style-packs/builtin/sets/health-token-types.ts';
 
@@ -55,5 +56,14 @@ describe('a token kind that draws in brackets', () => {
     // @ts-expect-error: a caption in brackets names them.
     const caption: CaptionTagTokens = { kind: 'bracket' };
     expect([label.kind, grade.kind, caption.kind]).toEqual(['bracket', 'reticle', 'bracket']);
+  });
+
+  it('needs the colours of its star chip', () => {
+    const shape = { arm: 10, stroke: 2, pad: [6, 16, 6, 16], content: 46, size: 38 } as const;
+    // @ts-expect-error: a chip of its own colours names its fill and its ink.
+    const own: BracketChip = { ...shape, kind: 'own', mix: 0.55, dark: '#03120f' };
+    // @ts-expect-error: a chip of the rating's colour names the dark it mixes it into.
+    const mixed: BracketChip = { ...shape, kind: 'mix', fill: '#3f3cb8', ink: '#ffd966' };
+    expect([own.kind, mixed.kind]).toEqual(['own', 'mix']);
   });
 });

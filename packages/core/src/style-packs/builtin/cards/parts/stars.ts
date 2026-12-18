@@ -39,9 +39,8 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
       flat: true,
     });
   const width = ROW_WIDTH;
-  const chip = context.tokens.bracket === undefined ? undefined : spec.chip;
+  const { chip } = spec;
   if (chip !== undefined) {
-    // A chip filled with a dark mix of the rating's colour, in brackets, round the number.
     const [top, right, bottom, left] = chip.pad;
     const inside = (node: StyleNode): StyleNode => ({ ...node, x: left, y: top, size: chip.size });
     return {
@@ -64,14 +63,18 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
               id: `${spec.id}-plate`,
               width: '100%',
               height: '100%',
-              fill: chip.own?.fill ?? `mix(beatmap.stars.colour, ${chip.dark}, ${chip.mix})`,
+              fill:
+                chip.kind === 'own'
+                  ? chip.fill
+                  : `mix(beatmap.stars.colour, ${chip.dark}, ${chip.mix})`,
             },
             strut(`${spec.id}-strut`, 0, chip.content + top + bottom),
             inside(text('sizer', '★ {beatmap.stars.text}', CLEAR)),
-            inside(text('number', spec.counting, chip.own?.ink ?? 'theme.text')),
+            inside(text('number', spec.counting, chip.kind === 'own' ? chip.ink : 'theme.text')),
             ...cornerBrackets(`${spec.id}-br`, {
-              ...chip,
-              ...(chip.own === undefined ? {} : { colour: chip.own.ink }),
+              arm: chip.arm,
+              stroke: chip.stroke,
+              ...(chip.kind === 'own' ? { colour: chip.ink } : {}),
             }),
           ],
         },
