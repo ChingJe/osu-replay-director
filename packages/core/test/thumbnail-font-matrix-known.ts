@@ -21,6 +21,10 @@
  * row left is a grade and an accuracy whose boxes overlap in width by a few pixels; the side
  * bearings of the letters are not known to the measurer, so it cannot say they do not touch.
  *
+ * JetBrains Mono gives every letter 0.6 of the size and kerns nothing, so the measurer has its
+ * widths exactly. As the display font it shrinks the long title of the ordinary data to about half
+ * (the `ordinary | squashed | title` rows; the node lets it go to 0.35).
+ *
  * The widths ignore kerning and positioning rules and take side bearings as 0, so a borderline case
  * can be missed or invented; the check of the renderer's own fonts is the reference.
  */
