@@ -183,7 +183,7 @@ describe('a second instance', () => {
   });
 
   it('does not ask for a restart while the window exists or is being made', () => {
-    const shown = setup(false, { visible: true, minimized: false }, 'ending');
+    const shown = setup(false, { visible: true, minimized: false }, 'starting');
     shown.second.requested([]);
     const starting = setup(false, null, 'starting');
     starting.second.requested([]);
