@@ -194,19 +194,39 @@ describe('applicationArguments', () => {
 });
 
 describe('relaunchArguments', () => {
-  it('keeps the runtime switches and drops the application own arguments', () => {
+  const program = '/app/osu-replay-director';
+
+  it('keeps the runtime and launcher switches', () => {
     const argv = [
-      '/app/osu-replay-director',
+      program,
       '--user-data-dir=/data',
-      '--export',
-      'a.osr',
-      '--out',
-      'videos',
-      '--fps=60',
       '--mute-audio',
-      '--json',
+      '--ozone-platform=x11',
+      '--no-sandbox',
+      '--remote-debugging-port=0',
     ];
-    expect(relaunchArguments(argv, false)).toEqual(['--user-data-dir=/data', '--mute-audio']);
+    expect(relaunchArguments(argv, false)).toEqual(argv.slice(1));
+  });
+
+  it('keeps a settings folder with spaces in it as one argument', () => {
+    const argv = [program, '--user-data-dir=/my data/with spaces'];
+    expect(relaunchArguments(argv, false)).toEqual(['--user-data-dir=/my data/with spaces']);
+  });
+
+  it('drops a switch it does not know', () => {
+    expect(relaunchArguments([program, '--surprise', '--other=1', '--mute-audio'], false)).toEqual([
+      '--mute-audio',
+    ]);
+  });
+
+  it('drops an export with its options, values and files', () => {
+    const argv = [program, '--export', 'a.osr', '--out', 'videos', '--fps=60', '--json'];
+    expect(relaunchArguments(argv, false)).toEqual([]);
+  });
+
+  it('drops a style command and a file the system passed', () => {
+    expect(relaunchArguments([program, '--style-check', '/looks/a'], false)).toEqual([]);
+    expect(relaunchArguments([program, '/replays/a.osr'], false)).toEqual([]);
   });
 
   it('keeps the folder of the application when Electron runs it from there', () => {
@@ -215,6 +235,6 @@ describe('relaunchArguments', () => {
   });
 
   it('gives nothing for a plain start', () => {
-    expect(relaunchArguments(['/app/osu-replay-director'], false)).toEqual([]);
+    expect(relaunchArguments([program], false)).toEqual([]);
   });
 });
