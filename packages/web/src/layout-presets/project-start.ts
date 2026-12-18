@@ -12,20 +12,11 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
-  newThumbnailDesign,
-  thumbnailWithSetValues,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
 import { withSkinIds } from '@ord/core/edit';
-import type {
-  ComponentTheme,
-  LayoutPreset,
-  LayoutPresetParts,
-  SkinInfo,
-  StoredLayoutPreset,
-  ThumbnailDesign,
-} from '@ord/core';
+import type { LayoutPreset, SkinInfo } from '@ord/core';
 import {
   lookFromParts,
   missingElementSkinNotice,
@@ -34,10 +25,11 @@ import {
   skinFromPartsOf,
   withModIconSkins,
 } from './layout-preset-look.ts';
-import { layoutPresetIdOf, layoutPresetKey, readLayoutPreset } from './layout-preset-library.ts';
+import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
+import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
 import { call } from '../ipc.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
@@ -62,21 +54,6 @@ export interface StartInputs {
 /** The start of a project that starts from the default look, telling `notice` if there is one. */
 function defaultStart(inputs: StartInputs, notice: string | null): Start {
   return { look: defaultLook(inputs.scenes), rules: null, tracks: null, notice };
-}
-
-/** What a holder of a theme takes of a layout preset of version 1 (see `legacyThemePaste`). */
-function themedBy(
-  parts: Readonly<LayoutPresetParts>,
-): <T extends { theme: ComponentTheme }>(holder: T) => T {
-  const theme = legacyThemePaste(parts)?.theme;
-  return (holder) => (theme === undefined ? holder : { ...holder, theme: structuredClone(theme) });
-}
-
-/** The thumbnail a layout preset's parts give a new project: its own, else the default one themed. */
-function thumbnailOfParts(parts: Readonly<LayoutPresetParts>): ThumbnailDesign {
-  return (
-    lookFromParts(parts).thumbnail ?? thumbnailWithSetValues(themedBy(parts)(newThumbnailDesign()))
-  );
 }
 
 /**
@@ -121,7 +98,10 @@ export interface Resolved {
   readonly gone: boolean;
 }
 
-/** The start `selected` gives, once its layout preset (if it names one) has been read. */
+/**
+ * The start `selected` gives, once its layout preset (if it names one) has been read. Before that,
+ * `startThumbnailOf` gives its thumbnail from the same choice: keep the two alike.
+ */
 async function startOf(
   selected: SelectedLayoutPreset,
   inputs: StartInputs,
@@ -173,30 +153,6 @@ async function startOf(
   return layoutPreset === null
     ? gone('The layout preset')
     : { start: startFromLayoutPreset(selected.id, layoutPreset, inputs), gone: false };
-}
-
-/**
- * The thumbnail a new project starts with, as {@link startNewProject} gives it, when `selected` is
- * the layout preset chosen for new projects (null: none) and `presets` are the user's (null: not
- * read yet, so a layout preset of the user's gives the default design). The mod icons take the skins
- * of `skins` (null: not read, the skin names are dropped) and the classic theme the accent
- * `accent`.
- */
-export function startThumbnailOf(
-  selected: SelectedLayoutPreset | null,
-  presets: readonly StoredLayoutPreset[] | null,
-  skins: readonly SkinInfo[] | null,
-  accent: string,
-): ThumbnailDesign {
-  let thumbnail = newThumbnailDesign();
-  if (selected !== null && layoutPresetIdOf(selected.id) === null) {
-    thumbnail = layoutPresetLook(selected.id)?.thumbnail ?? thumbnail;
-  } else if (selected !== null) {
-    const chosen = presets?.find((stored) => layoutPresetKey(stored.id) === selected.id);
-    if (chosen !== undefined) thumbnail = thumbnailOfParts(chosen.layoutPreset.parts);
-  }
-  const iconed = withModIconSkins({ thumbnail }, skins).thumbnail!;
-  return withFollowedAccent({ thumb: iconed }, accent).thumb!;
 }
 
 /** Where a new project starts from besides the choice: a layout preset given for it. */

@@ -14,7 +14,7 @@ import type { Prefs } from '../prefs/prefs.ts';
 import { layoutPresetKey } from './layout-preset-library.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinGiven } from './layout-preset-look.ts';
-import { startThumbnailOf } from './project-start.ts';
+import { startThumbnailOf } from './start-thumbnail.ts';
 
 /** What a new project starts with now, of what is known of it before it has started. */
 export interface StartLook {
