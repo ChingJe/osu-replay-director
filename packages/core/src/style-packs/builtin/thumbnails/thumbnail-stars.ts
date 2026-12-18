@@ -34,7 +34,7 @@ function wordMark(look: SetLook, tab: Extract<StarTab, { kind: 'word' }>): Style
     colour: tab.ink,
     spacing: 0.2,
   });
-  return look.bracket === undefined ? word : bracketTag(word, look.bracket.word, 22);
+  return look.bracket.kind === 'none' ? word : bracketTag(word, look.bracket.word, 22);
 }
 
 /** A block, an arrow or a slanted tab with two chevrons on it. */
@@ -142,7 +142,7 @@ function starsMark(look: SetLook): StyleNode {
 export function stars(look: SetLook): StyleNode {
   // The word in brackets is wider than the word by the room the brackets take at its sides.
   const bracketRoom =
-    look.bracket === undefined ? 0 : look.bracket.word.pad[1] + look.bracket.word.pad[3];
+    look.bracket.kind === 'none' ? 0 : look.bracket.word.pad[1] + look.bracket.word.pad[3];
   const markWidth = look.tab.kind === 'word' ? STARS_WORD_WIDTH + bracketRoom : STARS_TAB_WIDTH;
   return {
     type: 'group',

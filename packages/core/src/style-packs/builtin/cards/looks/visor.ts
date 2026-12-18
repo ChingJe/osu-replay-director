@@ -6,6 +6,7 @@ import { FLAT_BACKGROUND, PLAIN_CHART, PLAIN_INKS, PLAIN_RESULTS } from './plain
 
 /** The pieces Visor alone draws in brackets; its dark is the theme's surface. */
 const VISOR_BRACKET: CardBracket = {
+  kind: 'bracket',
   picture: { reach: 6, arm: 16, stroke: 2 },
   thumb: { reach: 8, arm: 18, stroke: 2 },
   chips: {
@@ -117,5 +118,7 @@ export const VISOR_CARD_TOKENS: CardTokens = {
   weights: { display: null, numbers: null },
   flatWeights: { display: 700, numbers: 600, body: 500 },
   nameGlyph: { kind: 'face' },
+  paper: { kind: 'none' },
+  starChip: { kind: 'text' },
   bracket: VISOR_BRACKET,
 };

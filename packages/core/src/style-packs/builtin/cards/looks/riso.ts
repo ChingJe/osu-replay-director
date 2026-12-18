@@ -7,6 +7,7 @@ import { BLOCK_BARS, BLOCK_CARD_TOKENS } from './block.ts';
 import { PLATE_BANNER } from './plain.ts';
 
 const RISO_CARD_PAPER: CardPaper = {
+  kind: 'paper',
   secondInk: RISO_INKS.secondInk,
   picture: RISO_INKS.picture,
   shadow: { x: 4, y: 4, blur: 0, colour: RISO_INKS.secondInk },

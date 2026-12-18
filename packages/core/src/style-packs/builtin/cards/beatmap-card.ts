@@ -407,7 +407,7 @@ function inTheMiddle(
 /** What stands under the beatmap's picture: a shadow, or on paper a frame with the second ink beside it. */
 function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
   const { paper } = tokens;
-  if (paper === undefined) {
+  if (paper.kind === 'none') {
     return [
       {
         type: 'rect',
@@ -447,7 +447,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const counted = motions.count(
     'beatmap.stars.text',
     { delay: 320, duration: 900 },
-    { before: tokens.starChip === undefined ? '★ ' : '' },
+    { before: tokens.starChip.kind === 'text' ? '★ ' : '' },
   );
   const radius = cornerRadius(tokens, 10);
   const thumb = placed(
@@ -464,7 +464,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
         height: 152,
         radius,
       },
-      ...(tokens.bracket === undefined
+      ...(tokens.bracket.kind === 'none'
         ? []
         : [
             brackets('thumb-frame', {
@@ -485,7 +485,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     [
       // The plate is sized by the final text, kept clear, so that it does not grow while the
       // number counts up.
-      ...(plain || tokens.starChip !== undefined
+      ...(plain || tokens.starChip.kind === 'cut'
         ? []
         : [
             cardText(context, {
@@ -508,7 +508,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               },
             }),
           ]),
-      tokens.starChip !== undefined
+      tokens.starChip.kind === 'cut'
         ? cutStars(context, {
             id: 'rating',
             right: RIGHT - STARS_PADDING,
@@ -524,7 +524,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               y: 0,
               size: STARS_SIZE,
               counting: counted,
-              ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.beatmap }),
+              ...(tokens.bracket.kind === 'none' ? {} : { chip: tokens.bracket.chips.beatmap }),
             })
           : cardText(context, {
               id: 'stars-text',
@@ -582,7 +582,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           gap: 0,
           rows: [barsRow(context), chartRow(context), factsRow(context)],
           unfold: { delay: 500, duration: 520 },
-          ...(tokens.paper === undefined
+          ...(tokens.paper.kind === 'none'
             ? {}
             : { edge: { off: tokens.paper.beatmap.panel.off, ink: tokens.paper.secondInk } }),
         }),
@@ -590,7 +590,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
       { extra: { layout: { direction: 'column', gap: 0 } } },
     ),
     // The frame of paper reaches above the banner's box, and the card is centred with it.
-    ...(tokens.paper === undefined
+    ...(tokens.paper.kind === 'none'
       ? []
       : [
           {

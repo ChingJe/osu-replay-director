@@ -47,4 +47,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   captions: false,
   weights: { display: null, numbers: null },
   nameGlyph: { kind: 'face' },
+  paper: { kind: 'none' },
+  starChip: { kind: 'text' },
+  bracket: { kind: 'none' },
 };

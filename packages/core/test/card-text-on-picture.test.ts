@@ -22,7 +22,7 @@ function contextOf(tokens: CardTokens): PartContext {
 const TEXT = { id: 'name', text: '{player.name}', size: 40, weight: 700 } as const;
 
 describe('text on the picture of a card', () => {
-  const paper = RISO.paper!;
+  const paper = RISO.paper.kind === 'paper' ? RISO.paper : expect.unreachable();
 
   it('is written in the picture inks, with the second ink beside it when printed', () => {
     const ink = cardText(contextOf(RISO), {

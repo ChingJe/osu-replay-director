@@ -149,7 +149,7 @@ function title(context: PartContext): StyleNode {
 /** The star rating on a plate in its colour; a look on paper draws the second ink's copy of the plate first. */
 function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { paper } = tokens;
-  if (tokens.starChip !== undefined) {
+  if (tokens.starChip.kind === 'cut') {
     return [
       cutStars(context, {
         id: 'stars-plate',
@@ -180,7 +180,7 @@ function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
       },
     },
   });
-  if (paper === undefined) return [plate];
+  if (paper.kind === 'none') return [plate];
   return [
     textInk(plate, paper.secondInk, paper.results.stars.off, 'translate', 'stars-ink'),
     plate,
@@ -321,7 +321,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
               y: 62,
               size: 38,
               counting: '★ {beatmap.stars.text}',
-              ...(tokens.bracket === undefined ? {} : { chip: tokens.bracket.chips.results }),
+              ...(tokens.bracket.kind === 'none' ? {} : { chip: tokens.bracket.chips.results }),
             }),
           ]
         : starsPlate(context, tokens)),
@@ -368,7 +368,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         ],
         fill: ACCENT,
       },
-      ...(tokens.bracket === undefined ? [] : [pictureFrame(tokens.bracket.picture, 84)]),
+      ...(tokens.bracket.kind === 'none' ? [] : [pictureFrame(tokens.bracket.picture, 84)]),
     ],
   };
   return placed(
@@ -382,10 +382,10 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
           context,
           'result-avatar',
           84,
-          tokens.paper === undefined
-            ? undefined
-            : { ...tokens.paper.results.avatar, ink: tokens.paper.secondInk },
-          tokens.bracket?.picture,
+          tokens.paper.kind === 'none'
+            ? tokens.paper
+            : { kind: 'paper', ...tokens.paper.results.avatar, ink: tokens.paper.secondInk },
+          tokens.bracket.kind === 'none' ? undefined : tokens.bracket.picture,
         ),
         {
           visible: `not (${AUTO_CURSOR})`,

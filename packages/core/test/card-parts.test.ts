@@ -86,7 +86,7 @@ const PARTS: Record<string, (context: PartContext) => StyleNode[]> = {
       unfold: { delay: 0, duration: 500 },
     }),
   ],
-  avatar: (context) => avatar(context, 'avatar', 160),
+  avatar: (context) => avatar(context, 'avatar', 160, { kind: 'none' }),
   label: (context) => [
     label(context, {
       id: 'tag',

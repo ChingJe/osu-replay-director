@@ -37,10 +37,10 @@ function nameRoom(context: PartContext, spec: MapperRowSpec): string {
 
 /** The width given to the version: what is left of the row after "mapped by" and the name. */
 function versionRoom(context: PartContext, spec: MapperRowSpec): string {
-  const offset = context.tokens.paper?.shadow;
+  const { paper } = context.tokens;
   const shadow = Math.max(
     SHADOW_ROOM,
-    offset === undefined ? 0 : Math.ceil(Math.hypot(offset.x, offset.y)),
+    paper.kind === 'none' ? 0 : Math.ceil(Math.hypot(paper.shadow.x, paper.shadow.y)),
   );
   const mappedBy = Math.ceil(MAPPED_BY_CHARS * NAME_GLYPH * spec.size) + shadow;
   return context.tests.use(`${spec.width - mappedBy - 2 * GAP} - ${nameRoom(context, spec)}`);

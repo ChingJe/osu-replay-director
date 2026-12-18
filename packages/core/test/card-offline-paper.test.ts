@@ -20,7 +20,7 @@ import {
 } from './card-fixtures.ts';
 
 const RISO = CARD_LOOKS.find((look) => look.id === 'riso')!;
-const PAPER = RISO.paper!;
+const PAPER = RISO.paper.kind === 'paper' ? RISO.paper : expect.unreachable();
 const PACK = CARD_MANIFESTS.find((manifest) => manifest.id === 'builtin:playerCard.riso')!;
 
 function settled(data: SceneData): FrameNode[] {

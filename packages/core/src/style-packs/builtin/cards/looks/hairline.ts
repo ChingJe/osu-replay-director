@@ -50,4 +50,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: 400, numbers: 300 },
   nameGlyph: { kind: 'face' },
+  paper: { kind: 'none' },
+  starChip: { kind: 'text' },
+  bracket: { kind: 'none' },
 };

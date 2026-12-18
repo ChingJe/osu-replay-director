@@ -282,7 +282,7 @@ export function playerBannerFrame(
   },
 ): StyleNode | null {
   const { paper } = context.tokens;
-  if (paper === undefined) return null;
+  if (paper.kind === 'none') return null;
   const { reach, ink } = paper.player.frame;
   const wide = place.width + 2 * reach;
   const high = place.height + 2 * reach;
@@ -316,7 +316,7 @@ export function playerBannerFrame(
  */
 export function beatmapBannerFrame(context: PartContext, width: number): StyleNode | null {
   const { paper } = context.tokens;
-  if (paper === undefined) return null;
+  if (paper.kind === 'none') return null;
   const { reach, ink } = paper.beatmap.frame;
   const wide = width + 2 * reach;
   const piece = (id: string, at: number, fill: string): StyleNode[] => [

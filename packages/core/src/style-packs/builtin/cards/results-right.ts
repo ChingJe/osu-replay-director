@@ -131,7 +131,7 @@ export function rightColumn(context: PartContext): StyleNode {
           ink: context.tokens.inks.scoreTag.ink,
           caption: true,
           scoreTag: true,
-          ...(paper === undefined
+          ...(paper.kind === 'none'
             ? {}
             : { printedInk: { fill: paper.secondInk, off: paper.results.scoreTag.off } }),
         }),
@@ -210,7 +210,7 @@ export function rightColumn(context: PartContext): StyleNode {
               ACCENT,
               'play.failedAt == null and play.pp != null',
               'play.pp.text',
-              paper === undefined
+              paper.kind === 'none'
                 ? undefined
                 : { fill: paper.secondInk, off: paper.results.ppLabel.off },
             ),

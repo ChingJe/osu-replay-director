@@ -63,7 +63,7 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
     plate: look.mod,
     padX: scaled(14),
     height: MODS_SIZE,
-    ...(look.paper === undefined
+    ...(look.paper.kind === 'none'
       ? {}
       : { ink: { id: `${id}-ink`, off: look.paper.mod.off, fill: look.paper.secondInk } }),
     children: [
@@ -78,7 +78,7 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
         weight: look.mod.weight ?? 800,
         colour: look.mod.ink,
       }),
-      ...(look.bracket === undefined
+      ...(look.bracket.kind === 'none'
         ? []
         : cornerBrackets(`${id}-br`, {
             ...look.bracket.mod,

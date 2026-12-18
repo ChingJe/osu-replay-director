@@ -117,7 +117,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
         fill: 'theme.surfaceSolid',
       };
       frame =
-        paper === undefined
+        paper.kind === 'none'
           ? [
               // A black frame all round the picture and a bar of the accent colour under it.
               {
@@ -360,7 +360,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
   });
   // On paper the letter has the second ink's copy of it before it.
   const printed =
-    paper === undefined || style.kind !== 'square'
+    paper.kind === 'none' || style.kind !== 'square'
       ? [letter]
       : [inkCopy(letter, paper.results.grade.off, 'position', { colour: paper.secondInk }), letter];
   return [

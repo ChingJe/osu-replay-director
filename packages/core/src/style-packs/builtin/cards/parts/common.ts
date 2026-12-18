@@ -153,7 +153,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
   const { paper } = context.tokens;
   const picture =
-    paper === undefined || spec.onPicture === undefined
+    paper.kind === 'none' || spec.onPicture === undefined
       ? null
       : {
           colour: paper.picture[spec.onPicture.ink],

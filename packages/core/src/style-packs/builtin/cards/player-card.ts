@@ -223,9 +223,11 @@ function factsRow(context: PartContext): PanelRow {
 }
 
 /** The frame of paper round the player's picture, for a look on paper. */
-function avatarFrame(tokens: CardTokens): PaperFrame | undefined {
+function avatarFrame(tokens: CardTokens): PaperFrame {
   const { paper } = tokens;
-  return paper === undefined ? undefined : { ...paper.player.avatar, ink: paper.secondInk };
+  return paper.kind === 'none'
+    ? paper
+    : { kind: 'paper', ...paper.player.avatar, ink: paper.secondInk };
 }
 
 /** Where the panel under a banner ending at `bottom` starts: below it, by the look's gap. */
@@ -236,7 +238,7 @@ function panelTop(tokens: CardTokens, bottom: number): number {
 /** The second ink's copy of the panel, for a look on paper; drawn before the panel. */
 function panelShadowOf(context: PartContext, spec: PanelSpec): StyleNode[] {
   const { paper } = context.tokens;
-  return paper === undefined
+  return paper.kind === 'none'
     ? []
     : [panelShadow(context, spec, { ...paper.player.panelShadow, ink: paper.secondInk })];
 }

@@ -31,7 +31,7 @@ export const FACET_CARD_TOKENS: CardTokens = {
   label: { kind: 'cut', slant: 0, bigShadow: 0 },
   plainFooter: true,
   fcBelow: 5,
-  starChip: { cut: 10 },
+  starChip: { kind: 'cut', cut: 10 },
   chart: {
     kind: 'frame',
     cut: 12,

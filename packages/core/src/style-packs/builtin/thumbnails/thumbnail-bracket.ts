@@ -17,6 +17,7 @@ export interface ThumbnailFrame extends BracketLine {
 
 /** What a thumbnail drawn in corner brackets says beyond a plain one. */
 export interface ThumbnailBracket {
+  readonly kind: 'bracket';
   /** The ticks along the line across: one every `pitch` px, a longer one every `every`th. */
   readonly ticks: {
     readonly count: number;

@@ -56,6 +56,6 @@ describe('the Visor look', () => {
     const look = THUMBNAIL_LOOKS.visor;
     expect(look.outline?.colour).toBe('theme.surfaceSolid');
     expect(look.pill.fill).toContain('theme.surfaceSolid');
-    expect(look.bracket).toBeDefined();
+    expect(look.bracket.kind).toBe('bracket');
   });
 });

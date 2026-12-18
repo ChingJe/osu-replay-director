@@ -118,6 +118,7 @@ export interface PaperChips {
 
 /** What a card look on paper adds to its plain tokens. */
 export interface CardPaper {
+  readonly kind: 'paper';
   readonly secondInk: string;
   /** The inks of text drawn straight on the picture, which is dark whatever the theme's text colour is. */
   readonly picture: { readonly ink: string; readonly muted: string };

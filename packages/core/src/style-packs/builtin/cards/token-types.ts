@@ -309,10 +309,13 @@ export type CaptionTagTokens =
       readonly secondInk: string;
     };
 
-/** The star rating on a chip in its colour with two cut corners (`cut` px) and a diamond before the number. */
-export interface StarChipTokens {
-  readonly cut: number;
-}
+/**
+ * The star rating of the beatmap and results cards: `text`, after a star, on a plate in its colour
+ * or as the look's labels are drawn; `cut`, on a chip in its colour with two cut corners (`cut`
+ * px) and a diamond before the number.
+ */
+export type StarChipTokens =
+  { readonly kind: 'text' } | { readonly kind: 'cut'; readonly cut: number };
 
 /** Where the difficulty chart's title, key and chart stand in a layout of the results: px of the card (the chart's an expression where it moves). */
 interface ChartPlace {
@@ -434,10 +437,9 @@ export interface CardTokens {
    * look's own names.
    */
   readonly nameGlyph: { readonly kind: 'face' } | { readonly kind: 'own'; readonly share: number };
-  /** What the look adds to print on paper; the other looks leave this out. */
-  readonly paper?: CardPaper;
-  /** The look's own plate for the star rating; the others leave this out. */
-  readonly starChip?: StarChipTokens;
-  /** What the look adds to draw in corner brackets; the other looks leave this out. */
-  readonly bracket?: CardBracket;
+  /** What the look adds to print on paper (`paper`), or nothing (`none`). */
+  readonly paper: { readonly kind: 'none' } | CardPaper;
+  readonly starChip: StarChipTokens;
+  /** What the look adds to draw in corner brackets (`bracket`), or nothing (`none`). */
+  readonly bracket: { readonly kind: 'none' } | CardBracket;
 }
