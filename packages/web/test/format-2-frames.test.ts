@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, boardRows as appBoardRows, modIconRef } from '@ord/core';
+import { CLASSIC_THEME, boardRows as appBoardRows, modIconRef, paramValues } from '@ord/core';
 import type {
   ComponentTheme,
   LeaderboardRow,
@@ -25,7 +25,6 @@ import { cardFrame, ONLINE } from '../../core/test/card-fixtures.ts';
 import { outline } from '../../core/test/set-pack-outline.ts';
 import { thumbnailFrame } from '../../core/test/thumbnail-pack-fixtures.ts';
 import { leaderboardRowItems, leaderboardRowMods } from '../src/render/pack/leaderboard-items.ts';
-import { paramValues } from '../src/render/pack/pack-params.ts';
 import { packSourceOf } from '../src/render/pack/installed-packs.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed JSON of the sample file.
