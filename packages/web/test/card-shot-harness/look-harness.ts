@@ -115,6 +115,41 @@ declare global {
 
 useSoftwareTextCanvases();
 
+/** The lightest and heaviest weight of a face: one number, or a variable font's range. */
+function weightsOf(face: FontFace): readonly [number, number] {
+  const [low, high] = face.weight.split(/\s+/).map((value) => {
+    if (value === 'normal') return 400;
+    if (value === 'bold') return 700;
+    return Number(value);
+  });
+  return [low!, high ?? low!];
+}
+
+/**
+ * The faces of `family` the page draws `weight` from: those of the asked slant (the upright ones
+ * when there is no italic), of the weight CSS picks. That is a face holding the weight; else,
+ * asked 400 to 500, a heavier face up to 500, then a lighter, then a heavier; asked less, a lighter
+ * first; asked more, a heavier first; the nearest of each.
+ */
+function drawnFaces(family: string, weight: number, italic: boolean): FontFace[] {
+  const all = [...document.fonts].filter(
+    (face) => face.family.replace(/^["']|["']$/g, '') === family,
+  );
+  const slanted = all.filter((face) => (face.style === 'italic') === italic);
+  const faces = slanted.length > 0 ? slanted : all;
+  const rank = (face: FontFace): number => {
+    const [low, high] = weightsOf(face);
+    if (low <= weight && weight <= high) return 0;
+    const heavier = low > weight;
+    const distance = heavier ? low - weight : weight - high;
+    let order = heavier === weight > 500 ? 1 : 2;
+    if (weight >= 400 && weight <= 500) order = heavier ? (low <= 500 ? 1 : 3) : 2;
+    return order * 10_000 + distance;
+  };
+  const best = Math.min(...faces.map(rank));
+  return faces.filter((face) => rank(face) === best);
+}
+
 function manifestOf(id: string): StylePackManifest {
   const found = BUILTIN_PACKS.find((entry) => entry.manifest.id === id);
   if (found === undefined) throw new Error(`${id} is not a built-in pack`);
@@ -178,6 +213,15 @@ window.__lookChecks = {
       fontStyle: italic ? 'italic' : 'normal',
     });
     await document.fonts.load(fontStringFromTextStyle(style), 'H');
+    // A font whose faces did not load is measured in the next family of its list without a word.
+    const [family] = videoFontFamily(font);
+    const faces = drawnFaces(family!, weight, italic);
+    if (faces.length === 0 || faces.some((face) => face.status !== 'loaded')) {
+      const states = faces.length === 0 ? 'none declared' : faces.map((f) => f.status).join();
+      throw new Error(
+        `The faces of ${family} ${weight}${italic ? ' italic' : ''} did not load: ${states}`,
+      );
+    }
     return texts.map((text) => CanvasTextMetrics.measureText(text, style).width);
   },
   async run(request, options) {
