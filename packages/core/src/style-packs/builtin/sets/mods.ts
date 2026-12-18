@@ -9,6 +9,7 @@
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY } from '../shared.ts';
+import { cutChip, cutPlate } from '../cut-draw.ts';
 import { bracketBadge, bracketMark } from './bracket-mods.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace, SET_BOXES } from './geometry.ts';
@@ -184,6 +185,15 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
       ],
     };
   }
+  if (shape.kind === 'cut') {
+    return cutChip(`mod${suffix}`, {
+      height: HEIGHT,
+      cut: shape.cut,
+      pad: tokens.mods.padding,
+      fill: shape.fill,
+      children: [acronym(tokens, `mod-text${suffix}`, 0)],
+    });
+  }
   const room = sideRoom(tokens);
   return {
     type: 'group',
@@ -210,6 +220,25 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
 /** The speed of the play after the mods: text in the ink or the accent, or on a block in the accent, `height` high. */
 function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
   const { speed: look, shape } = tokens.mods;
+  if (shape.kind === 'cut') {
+    return cutChip(`speed${suffix}`, {
+      visible: 'var(--speedShown)',
+      height,
+      cut: shape.cut,
+      pad: tokens.mods.padding,
+      fill: 'theme.accent',
+      children: [
+        modsText(tokens, {
+          id: `speed-text${suffix}`,
+          text: SPEED_TEXT,
+          x: 0,
+          y: height / 2,
+          weight: look.weight,
+          colour: speedInk(tokens, look),
+        }),
+      ],
+    });
+  }
   const block = look.kind === 'block';
   const room = block ? look.padding : 0;
   // A line style sets the speed off with a rule, as it does the mods from each other.
@@ -322,6 +351,12 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
 function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
   const { shape, icons } = tokens.mods;
   if (shape.kind === 'bracket') return bracketBadge(tokens, shape, height);
+  if (shape.kind === 'cut') {
+    return {
+      plate: ({ id, width }) => cutPlate(id, { width, height, cut: shape.cut, fill: shape.fill }),
+      text: (spec) => modsText(tokens, { ...spec, align: 'center', shrink: 'both' }),
+    };
+  }
   if (shape.kind === 'plate') {
     // The plate is as wide as the room the badge takes in the row, so the gaps are the marks' own
     // (a text's plate is as wide as its letters and would hang over into the gap).

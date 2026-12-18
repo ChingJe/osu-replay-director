@@ -1,4 +1,4 @@
-// Which styles come with a theme: the hundred and two styles of the six sets, and no other.
+// Which styles come with a theme: the hundred and nineteen styles of the seven sets, and no other.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
@@ -52,7 +52,10 @@ const IN_NO_SET = [
   'builtin:health.avatar',
 ];
 
-/** The seventeen kinds that have a style in each of the six sets: thirteen HUD elements, the cards and the thumbnail. */
+/**
+ * The seventeen kinds that have a style in each of the seven sets: thirteen HUD elements, the cards
+ * and the thumbnail.
+ */
 const KINDS = [
   'health',
   'playerInfo',
@@ -74,12 +77,12 @@ const KINDS = [
 ];
 
 describe('themeOfStyle', () => {
-  it('gives each of the hundred and two styles of the six sets the theme of its set', () => {
+  it('gives each of the hundred and nineteen styles of the seven sets the theme of its set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = KINDS.flatMap((kind) =>
       LOOK_IDS.map((set) => [`builtin:${kind}.${set}`, set] as const),
     );
-    expect(expected).toHaveLength(102);
+    expect(expected).toHaveLength(119);
     for (const [id, set] of expected) {
       expect(ids, id).toContain(id);
       expect(themeOfStyle(id), id).toBe(set);
@@ -89,7 +92,7 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(102);
+    expect(sets).toHaveLength(119);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

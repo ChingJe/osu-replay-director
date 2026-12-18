@@ -19,12 +19,13 @@ import { leaderboardLines } from './leaderboard-lines.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
+import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
-import type { LeaderboardBlocks, LeaderboardPlain } from './leaderboard-tokens.ts';
+import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
-type Rows = LeaderboardPlain | LeaderboardBlocks;
+type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
 
 /** The room kept free at each side of the mods' writing inside its plate. */
 const MODS_PADDING = 3;
@@ -137,25 +138,36 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   const plates: StyleNode[] =
     shape.kind === 'plain'
       ? []
-      : [
-          {
-            type: 'rect',
-            id: 'rank-block',
-            y: (row.height - shape.height) / 2,
-            width: shape.rankCell,
-            height: shape.height,
-            fill: `item.live ? theme.accent : ${platePalette(tokens).raised}`,
-          },
-          {
-            type: 'rect',
-            id: 'body-block',
-            x: shape.rankCell,
-            y: (row.height - shape.height) / 2,
-            width: `var(--contentWidth) - ${shape.rankCell}`,
-            height: shape.height,
-            fill: 'item.live ? theme.text : theme.surface',
-          },
-        ];
+      : shape.kind === 'cut'
+        ? [
+            cutPlate('body-block', {
+              y: (row.height - shape.height) / 2,
+              width: 'var(--contentWidth)',
+              height: shape.height,
+              cut: shape.cut,
+              fill: 'item.live ? theme.accent : theme.surface',
+              line: `item.live ? theme.accent : ${CUT_COLOURS.dark}`,
+            }),
+          ]
+        : [
+            {
+              type: 'rect',
+              id: 'rank-block',
+              y: (row.height - shape.height) / 2,
+              width: shape.rankCell,
+              height: shape.height,
+              fill: `item.live ? theme.accent : ${platePalette(tokens).raised}`,
+            },
+            {
+              type: 'rect',
+              id: 'body-block',
+              x: shape.rankCell,
+              y: (row.height - shape.height) / 2,
+              width: `var(--contentWidth) - ${shape.rankCell}`,
+              height: shape.height,
+              fill: 'item.live ? theme.text : theme.surface',
+            },
+          ];
   return {
     type: 'group',
     id: 'content',

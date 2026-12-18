@@ -10,6 +10,7 @@ import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
+import { CUT_COLOURS, cutChip, cutEdge } from '../../cut-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -107,6 +108,15 @@ function sizerNodes(context: PartContext, spec: LabelSpec, height: number): Styl
 }
 
 /**
+ * How far the plate of a label with cut corners reaches beyond its text, and how deep its corners are
+ * cut, as shares of the text's size (a large label has less of both).
+ */
+const CUT_SIDE = 0.5;
+const CUT_SIDE_BIG = 0.3;
+const CUT_CORNER = 0.4;
+const CUT_CORNER_BIG = 0.3;
+
+/**
  * How far a label's plate reaches beyond its text on each side, px: the label's width is the
  * text's plus twice this (for a text laid out beside it that has to know the room that is left).
  */
@@ -120,6 +130,9 @@ export function labelSide(
       return Math.round(spec.size * style.slant);
     case 'square':
       return Math.round(spec.size * 0.6);
+    case 'cut':
+      // A large label (the pp) keeps the column's room for the line that follows it.
+      return Math.round(spec.size * (spec.big === true ? CUT_SIDE_BIG : CUT_SIDE));
     case 'outline':
       return spec.scoreTag === true || spec.big === true ? 0 : Math.round(spec.size * 0.5);
     case 'bracket':
@@ -219,6 +232,26 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
         ],
         side,
       );
+    }
+    case 'cut': {
+      // The tag is a raised plate; the others are the colour the part asks for, and a large label
+      // has the accent in its upper left cut.
+      const tag = spec.scoreTag === true;
+      const cut = Math.round(size * (spec.big === true ? CUT_CORNER_BIG : CUT_CORNER));
+      return cutChip(spec.id, {
+        visible: `${spec.value} != null`,
+        height,
+        cut,
+        pad: labelSide(context, spec),
+        fill: tag ? CUT_COLOURS.raised : spec.fill,
+        children: [
+          ...sizerNodes(context, spec, height),
+          labelText(context, spec, height, { colour: tag ? CUT_COLOURS.light : spec.ink }),
+          ...(spec.big === true
+            ? [cutEdge(`${spec.id}-edge`, { cut, colour: 'theme.text', x: 1 - cut })]
+            : []),
+        ],
+      });
     }
     case 'outline': {
       if (spec.scoreTag === true) {

@@ -95,6 +95,7 @@ const BOXES: Record<StyleName, { x: number; y: number; width: number; height: nu
   arcade: { x: 0, y: 374, width: 304, height: 400 },
   riso: { x: 0, y: 374, width: 304, height: 400 },
   visor: { x: 0, y: 374, width: 304, height: 400 },
+  facet: { x: 0, y: 374, width: 304, height: 400 },
   classic: { x: 16, y: 304, width: 280, height: 216 },
   compact: { x: 16, y: 304, width: 300, height: 230 },
   avatar: { x: 16, y: 304, width: 340, height: 440 },
@@ -583,6 +584,7 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
       arcade: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
       riso: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
       visor: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
+      facet: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
       avatar: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
       compact: { from: MOMENTS.top[0]!, options: { anchor: 'middle' } },
     };

@@ -192,6 +192,13 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
+  ...allow('builtin:thumbnail', ['facet'], {
+    rule: 'squashed',
+    a: 'title',
+    measurers: ['pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: SQUEEZED_TO_FIT,
+  }),
   ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso', 'visor'], {
     rule: 'squashed',
     a: 'title',

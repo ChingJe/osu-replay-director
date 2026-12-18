@@ -6,6 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { bracketTag } from '../../bracket-draw.ts';
+import { cutChip } from '../../cut-draw.ts';
 import { textInk } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
@@ -51,6 +52,13 @@ export const PLAIN = {
   ink: { ink: 'ink', printing: 'plain' },
   muted: { ink: 'muted', printing: 'plain' },
 } as const satisfies PictureInks;
+
+/**
+ * The size a caption plate is worked out for when its text's size is an expression, and the plate's
+ * height as a share of the size.
+ */
+const CAPTION_SIZE = 20;
+const CAPTION_PLATE_HEIGHT = 1.6;
 
 /** A text of a card. Sizes are px of the 1920 × 1080 frame. */
 export interface CardTextSpec {
@@ -223,8 +231,34 @@ function bracketedCaption(context: PartContext, spec: CardTextSpec): StyleNode {
  * beside it and drawn first. Other looks draw the caption as `spec` says.
  */
 export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[] {
-  const { paper, bracket } = context.tokens;
+  const { paper, bracket, captionPlate } = context.tokens;
   if (bracket !== undefined) return [bracketedCaption(context, spec)];
+  if (captionPlate !== undefined) {
+    // A chip with two cut corners that hugs the text: the chip takes the place and visibility.
+    const size = typeof spec.size === 'number' ? spec.size : CAPTION_SIZE;
+    const height = Math.round(size * CAPTION_PLATE_HEIGHT);
+    const { x, y, visible, ...text } = spec;
+    return [
+      cutChip(`${spec.id}-plate`, {
+        height,
+        cut: captionPlate.cut,
+        pad: captionPlate.side,
+        fill: captionPlate.fill,
+        ...(visible === undefined ? {} : { visible }),
+        ...(x === undefined ? {} : { x }),
+        ...(y === undefined ? {} : { y }),
+        children: [
+          cardText(context, {
+            ...text,
+            y: height / 2,
+            valign: 'middle',
+            colour: captionPlate.ink,
+            extra: { ...text.extra, textEdge: 'cap' },
+          }),
+        ],
+      }),
+    ];
+  }
   if (paper === undefined) return [cardText(context, spec)];
   const { side, height, off } = paper.results.tag;
   const plate = { fill: 'theme.accent', radius: 0, padding: [side, 0], height };

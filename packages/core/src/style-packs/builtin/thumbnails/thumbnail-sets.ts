@@ -16,6 +16,7 @@ import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { brackets, cornerBrackets } from '../bracket-draw.ts';
+import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../cut-draw.ts';
 import { avatarBrackets, gradeBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
 import {
@@ -42,6 +43,16 @@ const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
+/**
+ * What a lower-case letter of the pp's unit takes, in sizes of the text: the widest of the measurers
+ * (Outfit and Nunito are about 0.6).
+ */
+const PP_UNIT_ADVANCE = 0.65;
+/**
+ * How far the pp's smaller unit stands below the number's baseline, as a share of the size they differ
+ * by (the unit sits on the same baseline).
+ */
+const PP_UNIT_DROP = 0.22;
 
 /**
  * The room the difficulty label has: it is centred on the thumbnail and this wide with its
@@ -139,12 +150,17 @@ function pp(look: SetLook): StyleNode {
   const fcSize = Math.round(110 * FC_PP_SHARE * 10) / 10;
   const room = PP_RIGHT - padX - STARS_END - PP_GAP - padX;
   const fit = { maxWidth: room, shrink: 'both', minShrink: PP_MIN_SHRINK };
+  // A unit of its own is a text at the right end on the number's baseline; the number ends before it.
+  const unitSize =
+    look.ppUnitSize === undefined ? null : Math.round(110 * look.ppUnitSize * 10) / 10;
+  const unitWidth =
+    unitSize === null ? 0 : Math.ceil(unitSize * look.ppUnit.length * PP_UNIT_ADVANCE);
   const text = setText({
     outline: look.outline,
     id: 'pp-text',
     role: 'numbers',
-    text: `{token.pp}${look.ppUnit}`,
-    x: 0,
+    text: unitSize === null ? `{token.pp}${look.ppUnit}` : '{token.pp}',
+    x: -unitWidth,
     y: 55,
     size: 110,
     weight: look.weight.mid,
@@ -152,8 +168,26 @@ function pp(look: SetLook): StyleNode {
     align: 'right',
     spacing: look.bigSpacing,
     shadow: look.numberShadow,
-    extra: fit,
+    extra: { ...fit, maxWidth: room - unitWidth },
   });
+  const unit =
+    unitSize === null
+      ? []
+      : [
+          setText({
+            outline: look.outline,
+            id: 'pp-unit',
+            role: 'numbers',
+            text: look.ppUnit,
+            x: 0,
+            y: 55 + Math.round((110 - unitSize) * PP_UNIT_DROP * 10) / 10,
+            size: unitSize,
+            weight: look.weight.mid,
+            colour: look.ink,
+            align: 'right',
+            shadow: look.numberShadow,
+          }),
+        ];
   const fcText = setText({
     outline: look.outline,
     id: 'pp-fc',
@@ -200,7 +234,7 @@ function pp(look: SetLook): StyleNode {
         height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
       },
       ...(paper === undefined
-        ? [text, fcText]
+        ? [text, ...unit, fcText]
         : [...ppOnPaper(paper, text, 'pp'), ...ppOnPaper(paper, fcText, 'fc')]),
     ],
   };
@@ -383,17 +417,34 @@ function grade(look: SetLook): StyleNode[] {
     if (look.bracket !== undefined) return [letters, gradeBrackets(look.bracket)];
     return look.paper === undefined ? [letters] : gradeOnPaper(look.paper, letters);
   }
+  const { diamond } = block;
   return [
-    {
-      type: 'rect',
-      id: 'grade-plate',
-      visible,
-      x: block.x,
-      y: block.y,
-      width: block.width,
-      height: block.height,
-      fill: block.fill,
-    },
+    diamond === undefined
+      ? {
+          type: 'rect',
+          id: 'grade-plate',
+          visible,
+          x: block.x,
+          y: block.y,
+          width: block.width,
+          height: block.height,
+          fill: block.fill,
+        }
+      : {
+          type: 'polygon',
+          id: 'grade-plate',
+          visible,
+          x: block.x + block.width / 2 - diamond.side / 2,
+          y: block.y + block.height / 2 - diamond.side / 2,
+          points: [
+            [diamond.side / 2, 0],
+            [diamond.side, diamond.side / 2],
+            [diamond.side / 2, diamond.side],
+            [0, diamond.side / 2],
+          ],
+          fill: block.fill,
+          stroke: { width: diamond.line, colour: diamond.colour, join: 'miter' },
+        },
     setText({
       outline: look.outline,
       id: 'grade',
@@ -462,7 +513,7 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
   if (look.paper !== undefined) return namePlateOnPaper(look.paper, place);
   const visible = 'token.player != null';
   const plate: StyleNode[] =
-    name.lean > 0
+    name.cut !== undefined
       ? [
           {
             type: 'polygon',
@@ -470,33 +521,62 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
             visible,
             x: 718,
             y: 398,
-            points: [
-              [name.lean, 0],
-              [470, 0],
-              [470 - name.lean, 72],
-              [0, 72],
-            ],
+            points: cutPoints(470, 72, name.cut, 'br', CUT_INSET),
             fill: name.fill ?? '#111111',
+            stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
           },
         ]
-      : name.fill === null
-        ? []
-        : [{ type: 'rect', id: 'name-plate', visible, ...place, fill: name.fill }];
+      : name.lean > 0
+        ? [
+            {
+              type: 'polygon',
+              id: 'name-plate',
+              visible,
+              x: 718,
+              y: 398,
+              points: [
+                [name.lean, 0],
+                [470, 0],
+                [470 - name.lean, 72],
+                [0, 72],
+              ],
+              fill: name.fill ?? '#111111',
+            },
+          ]
+        : name.fill === null
+          ? []
+          : [{ type: 'rect', id: 'name-plate', visible, ...place, fill: name.fill }];
   const bar: StyleNode[] =
     name.bar === null
       ? []
-      : [
-          {
-            type: 'rect',
-            id: 'name-bar',
-            visible,
-            x: 718,
-            y: 398,
-            width: name.bar.width,
-            height: 72,
-            fill: name.bar.colour,
-          },
-        ];
+      : name.cut !== undefined
+        ? [
+            {
+              type: 'polygon',
+              id: 'name-bar',
+              visible,
+              x: 718,
+              y: 398,
+              points: [
+                [0, 0],
+                [name.cut + 4, 0],
+                [0, name.cut + 4],
+              ],
+              fill: name.bar.colour,
+            },
+          ]
+        : [
+            {
+              type: 'rect',
+              id: 'name-bar',
+              visible,
+              x: 718,
+              y: 398,
+              width: name.bar.width,
+              height: 72,
+              fill: name.bar.colour,
+            },
+          ];
   const frame: StyleNode[] =
     look.bracket === undefined
       ? []
@@ -519,6 +599,7 @@ function player(look: SetLook): StyleNode[] {
       radius: face.radius,
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
+      ...(face.cut === undefined ? {} : { cut: face.cut }),
       ...(paper === undefined ? {} : { under: avatarFrame(paper, AVATAR_SIZE) }),
       ...(look.bracket === undefined
         ? {}

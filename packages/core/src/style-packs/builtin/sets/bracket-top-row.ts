@@ -4,7 +4,7 @@ import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
-import type { TopRowBracket } from './token-types.ts';
+import type { TopRowBracket } from './top-row-token-types.ts';
 
 /** The middle line of the number: under the label, or in the middle of the box without it. */
 function middle(tokens: SetTokens): string {

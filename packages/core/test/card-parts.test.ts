@@ -280,17 +280,41 @@ describe('the parts of the cards', () => {
           4000,
           tokens.theme,
         );
-        const bars = placedNodes(frame).filter(({ node }) =>
-          /^strain-layer\d-bar$/.test(node.id ?? ''),
+        // A pointed column is a rectangle under a triangle (`-tip`): the part is both together,
+        // and a triangle is as wide and as high as its outline reaches.
+        const placed = placedNodes(frame).filter(({ node }) =>
+          /^strain-layer\d-(bar|tip)$/.test(node.id ?? ''),
         );
+        const sized = ({ node, x, y }: (typeof placed)[number]) => {
+          if (node.type !== 'polygon') return { node, x, y };
+          const reach = (axis: 0 | 1) =>
+            Math.max(...node.points.filter((_, at) => at % 2 === axis));
+          return { node: { ...node, width: reach(0), height: reach(1) }, x, y };
+        };
+        const bars = placed.filter(({ node }) => node.id!.endsWith('-bar')).map(sized);
+        const tips = placed.filter(({ node }) => node.id!.endsWith('-tip')).map(sized);
         const columns = new Map<number, { top: number; bottom: number }[]>();
         const widths = new Set<number>();
         for (const { node, x, y } of bars) {
           for (const edge of [x, y, node.width, node.height])
             expect(Number.isInteger(edge)).toBe(true);
           widths.add(node.width);
-          if (node.height === 0) continue;
-          columns.set(x, [...(columns.get(x) ?? []), { top: y, bottom: y + node.height }]);
+        }
+        for (const { node, x, y } of tips) {
+          for (const edge of [x, y, node.width, node.height])
+            expect(Number.isInteger(edge)).toBe(true);
+          expect(widths.has(node.width)).toBe(true);
+        }
+        // The parts of a column: each layer's rectangle with its triangle, which stands above it.
+        const layerOf = (id: string) => /^strain-layer(\d)/.exec(id)![1]!;
+        for (const { node, x, y } of bars) {
+          const tip = tips.find(
+            (found) => found.x === x && layerOf(found.node.id!) === layerOf(node.id!),
+          );
+          const top = tip === undefined ? y : tip.y;
+          const bottom = Math.max(y + node.height, tip === undefined ? 0 : tip.y + tip.node.height);
+          if (bottom === top) continue;
+          columns.set(x, [...(columns.get(x) ?? []), { top, bottom }]);
         }
         const lefts = [...new Set(bars.map(({ x }) => x))].sort((a, b) => a - b);
         // Every column is as wide, at least two units, and no wider than the room it has: a
@@ -298,18 +322,28 @@ describe('the parts of the cards', () => {
         expect(widths.size).toBe(1);
         const [columnWidth] = widths;
         const gap = tokens.curve.shadow > 0 ? 3 : 2;
-        // Only the narrow skills chart of the results card of the look of squares (Block and Riso,
+        // Only the narrow skills chart of the results card of the look of squares (Block, Riso and Facet,
         // whose columns are the same) has fewer columns than its look: 80, four units apart. The
         // sample play has more sections than any look has columns.
         const count =
-          (tokens.id === 'block' || tokens.id === 'riso') && width === 320 ? 80 : tokens.curve.bins;
+          (tokens.id === 'block' || tokens.id === 'riso' || tokens.id === 'facet') && width === 320
+            ? 80
+            : tokens.curve.bins;
         expect(lefts.length).toBe(count);
         const room = width / count;
         expect(columnWidth).toBeGreaterThanOrEqual(2);
         expect(columnWidth).toBeLessThanOrEqual(room - gap);
         expect(columnWidth).toBeGreaterThan(room - gap - 1);
-        // The four parts of a column, flashlight included.
-        expect(Math.max(...[...columns.values()].map((parts) => parts.length))).toBe(4);
+        // The parts of a column, flashlight included: a layer for each skill, and one for skills
+        // of one colour that lie on each other.
+        const skills = [
+          tokens.skills.flashlight,
+          tokens.skills.reading,
+          tokens.skills.speed,
+          tokens.skills.aim,
+        ];
+        const layers = skills.filter((colour, at) => at === 0 || colour !== skills[at - 1]);
+        expect(Math.max(...[...columns.values()].map((parts) => parts.length))).toBe(layers.length);
         for (const parts of columns.values()) {
           const sorted = parts.sort((a, b) => a.top - b.top);
           // The parts meet without overlapping, down to the baseline.

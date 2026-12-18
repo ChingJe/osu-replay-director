@@ -20,6 +20,12 @@ import type { PackState } from './set-pack-states.ts';
 const PACKS = checkedPacks().filter(({ manifest }) => manifest.type === 'mods');
 const BOX = SET_BOXES.mods;
 
+/**
+ * The looks whose marks are not a text with a plate of its own: writing alone (Hairline, Visor) or a
+ * group of polygons (Facet).
+ */
+const PLATE_IN_GROUP = ['builtin:mods.hairline', 'builtin:mods.visor', 'builtin:mods.facet'];
+
 /** A mod of the play without an icon, and one the skin has an icon for. */
 const plain = (acronym: string): Item => ({ acronym });
 const withIcon = (acronym: string, aspect = 22 / 17): Item => ({
@@ -116,6 +122,7 @@ describe('the mods element', () => {
       'builtin:mods.arcade',
       'builtin:mods.riso',
       'builtin:mods.visor',
+      'builtin:mods.facet',
     ]);
     expect(SET_BOXES.mods).toEqual({ x: 1604, y: 206, width: 296, height: 40 });
     for (const { manifest } of PACKS) {
@@ -397,9 +404,7 @@ describe('the mods element', () => {
     });
 
     it('ends a plate where its mark does, with the shadow on or off', () => {
-      for (const entry of PACKS.filter(
-        ({ manifest }) => !['builtin:mods.hairline', 'builtin:mods.visor'].includes(manifest.id),
-      )) {
+      for (const entry of PACKS.filter(({ manifest }) => !PLATE_IN_GROUP.includes(manifest.id))) {
         for (const shadow of [true, false]) {
           const frame = drawn(entry, {
             mods: [plain('HD'), plain('DT')],
@@ -421,10 +426,24 @@ describe('the mods element', () => {
       }
     });
 
+    it('ends the cut chip of Facet where its mark does, with the shadow on or off', () => {
+      const entry = PACKS.find(({ manifest }) => manifest.id === 'builtin:mods.facet')!;
+      for (const shadow of [true, false]) {
+        const frame = drawn(entry, { mods: [plain('HD'), plain('DT')], params: { shadow } });
+        const marks = placed(frame, byId(/^mod-right-plain$/));
+        const caps = placed(frame, byId(/^mod-right-plain-right$/));
+        expect(marks).toHaveLength(2);
+        for (const [at, mark] of marks.entries()) {
+          const { node, left } = caps[at]!;
+          if (node.type !== 'polygon') throw new Error('the end of a chip is a polygon');
+          const xs = node.points.filter((_, point) => point % 2 === 0);
+          expect(left + Math.max(...xs), `mark ${at} shadow ${shadow}`).toBeCloseTo(mark.right, 6);
+        }
+      }
+    });
+
     it('keeps the gaps of the row without icons round a badge that is first, in the middle or last', () => {
-      for (const entry of PACKS.filter(
-        ({ manifest }) => !['builtin:mods.hairline', 'builtin:mods.visor'].includes(manifest.id),
-      )) {
+      for (const entry of PACKS.filter(({ manifest }) => !PLATE_IN_GROUP.includes(manifest.id))) {
         const mods = ['HD', 'HR', 'DT'];
         const play = { rate: 1.3, normal: 1.5 };
         const plainFrame = drawn(entry, { ...play, mods: mods.map(plain) });

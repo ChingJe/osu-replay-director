@@ -49,9 +49,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
-            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -174,9 +174,9 @@ group#fit 0,0 0x0
         group#content 4,0 332x46
           group#live-frame -4,1 340x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 331,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
-            polygon#live-frame-br 331,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+            polygon#live-frame-tr 331,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+            polygon#live-frame-br 331,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -299,9 +299,9 @@ group#fit 0,0 0x0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
-            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -424,9 +424,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
-            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
@@ -549,9 +549,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
         group#content 4,0 296x46
           group#live-frame -4,1 304x43
             polygon#live-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 origin 0,0
-            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 origin 0,0
+            polygon#live-frame-tr 295,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+            polygon#live-frame-bl 0,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+            polygon#live-frame-br 295,34 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4

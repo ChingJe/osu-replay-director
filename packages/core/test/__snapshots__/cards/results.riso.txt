@@ -1,6 +1,6 @@
 ## with the best scores, 0 (0 ms)
 group#card 0,0 1920x1080
-  group#head 80,38 0x0 opacity 0
+  group#head 80,38 0x0 translate 0,-24 opacity 0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w800 left/top #f1e9da
     group#head-rows 0,54.3 423x61.2
@@ -13,34 +13,34 @@ group#card 0,0 1920x1080
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff3d8b
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
-  group#difficulty 0,0 0x0 opacity 0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+  group#difficulty 0,0 0x0 translate 0,-24 opacity 0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 0x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 0x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 0x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 0x10 fill #6f9bff
-  group#player-row 0,200 0x0 opacity 0
+  group#player-row 0,200 0x0 translate -40,0 opacity 0
     group#player-picture 80,0 84x84
       rect#result-avatar-ink -2,-2 100x100 fill #2f5bea
       rect#result-avatar-frame -8,-8 100x100 fill #eee5d3
@@ -310,18 +310,18 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 opacity 0
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 0
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1 opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -333,7 +333,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "3mo ago · #1" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "642pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -345,7 +345,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #2" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "611pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -356,7 +356,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "598pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -368,7 +368,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "8mo ago · #5" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "571pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -379,7 +379,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "566pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -390,7 +390,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "559pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -402,7 +402,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #8" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "552pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -422,59 +422,59 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 524x524 fill #080a10@0.5
   text#grade-letter-ink 1160,610 0x0 "S" display 356.32 w800 center/middle #2f5bea scale 0.6,0.6 opacity 0 origin 0,0
   text#grade-letter 1150,600 0x0 "S" display 356.32 w800 center/middle #ff3d8b scale 0.6,0.6 opacity 0 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 0
+    group#score-block 1490,312 0x0 translate 40,0 opacity 0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w800 left/top #f1e9da
-    group#combo-row 1490,444 400x50 opacity 0
+    group#combo-row 1490,444 400x50 translate 40,0 opacity 0
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "0x" numbers 40 w800 left/top #f1e9da
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w800 left/top #cdbfaa
-    group#pp-row 1490,512 0x0 opacity 0
+    group#pp-row 1490,512 0x0 translate 40,0 opacity 0
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
         text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
-    group#accuracy-row 1490,610 0x0 opacity 0
+    group#accuracy-row 1490,610 0x0 translate 40,0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f1e9da
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 97x84 opacity 0
+        group#counts-cell 0,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "300" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 101,0 97x84 opacity 0
+        group#counts-cell 101,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "100" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 202,0 97x84 opacity 0
+        group#counts-cell 202,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "50" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 303,0 97x84 opacity 0
+        group#counts-cell 303,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "MISS" body 18 w800 left/top #1d1b18
@@ -484,7 +484,7 @@ group#card 0,0 1920x1080
 
 ## with the best scores, 400 (400 ms)
 group#card 0,0 1920x1080
-  group#head 80,38 0x0 opacity 0.99
+  group#head 80,38 0x0 translate 0,-0.29 opacity 0.99
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w800 left/top #f1e9da
     group#head-rows 0,54.3 423x61.2
@@ -497,34 +497,34 @@ group#card 0,0 1920x1080
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff3d8b
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
-  group#difficulty 0,0 0x0 opacity 0.99
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+  group#difficulty 0,0 0x0 translate 0,-0.29 opacity 0.99
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 24.6x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 19.56x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 0x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 0x10 fill #6f9bff
-  group#player-row 0,200 0x0 opacity 0.49
+  group#player-row 0,200 0x0 translate -20.48,0 opacity 0.49
     group#player-picture 80,0 84x84
       rect#result-avatar-ink -2,-2 100x100 fill #2f5bea
       rect#result-avatar-frame -8,-8 100x100 fill #eee5d3
@@ -794,18 +794,18 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 opacity 0
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 0
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1 opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -817,7 +817,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "3mo ago · #1" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "642pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -829,7 +829,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #2" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "611pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -840,7 +840,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "598pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -852,7 +852,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "8mo ago · #5" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "571pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -863,7 +863,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "566pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -874,7 +874,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "559pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -886,7 +886,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #8" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "552pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -906,59 +906,59 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 524x524 fill #080a10@0.5
   text#grade-letter-ink 1160,610 0x0 "S" display 356.32 w800 center/middle #2f5bea scale 0.6,0.6 opacity 0 origin 0,0
   text#grade-letter 1150,600 0x0 "S" display 356.32 w800 center/middle #ff3d8b scale 0.6,0.6 opacity 0 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 0
+    group#score-block 1490,312 0x0 translate 40,0 opacity 0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w800 left/top #f1e9da
-    group#combo-row 1490,444 400x50 opacity 0
+    group#combo-row 1490,444 400x50 translate 40,0 opacity 0
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "0x" numbers 40 w800 left/top #f1e9da
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w800 left/top #cdbfaa
-    group#pp-row 1490,512 0x0 opacity 0
+    group#pp-row 1490,512 0x0 translate 40,0 opacity 0
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
         text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
-    group#accuracy-row 1490,610 0x0 opacity 0
+    group#accuracy-row 1490,610 0x0 translate 40,0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f1e9da
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 97x84 opacity 0
+        group#counts-cell 0,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "300" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 101,0 97x84 opacity 0
+        group#counts-cell 101,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "100" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 202,0 97x84 opacity 0
+        group#counts-cell 202,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "50" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 303,0 97x84 opacity 0
+        group#counts-cell 303,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "MISS" body 18 w800 left/top #1d1b18
@@ -982,30 +982,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.13x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 134.03x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 121.47x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 75.52x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -1278,18 +1278,18 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 opacity 1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3 opacity 1
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1 opacity 1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 1
+      group#best-rows-row 0,42 368x58 translate -0.16,0 opacity 1
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1301,7 +1301,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "3mo ago · #1" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "642pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,100 368x58 opacity 0.97
+      group#best-rows-row 0,100 368x58 translate -1.11,0 opacity 0.97
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1313,7 +1313,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #2" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "611pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,158 368x58 opacity 0.91
+      group#best-rows-row 0,158 368x58 translate -3.58,0 opacity 0.91
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1324,7 +1324,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "598pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,216 368x58 opacity 0.79
+      group#best-rows-row 0,216 368x58 translate -8.3,0 opacity 0.79
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1336,7 +1336,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "8mo ago · #5" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "571pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,274 368x58 opacity 0.6
+      group#best-rows-row 0,274 368x58 translate -16,0 opacity 0.6
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1347,7 +1347,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "566pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,332 368x58 opacity 0.31
+      group#best-rows-row 0,332 368x58 translate -27.41,0 opacity 0.31
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1358,7 +1358,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "559pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1370,7 +1370,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #8" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "552pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -1390,59 +1390,59 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 524x524 fill #080a10@0.5
   text#grade-letter-ink 1160,610 0x0 "S" display 356.32 w800 center/middle #2f5bea scale 0.75,0.75 opacity 0.78 origin 0,0
   text#grade-letter 1150,600 0x0 "S" display 356.32 w800 center/middle #ff3d8b scale 0.75,0.75 opacity 0.78 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 1
+    group#score-block 1490,312 0x0 translate 0.03,0 opacity 1
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "35,692,716" numbers 64 w800 left/top #f1e9da
-    group#combo-row 1490,444 400x50 opacity 0.96
+    group#combo-row 1490,444 400x50 translate 1.48,0 opacity 0.96
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "660x" numbers 40 w800 left/top #f1e9da
         text#combo-full 90,0 0x0 "/ 1,284x" numbers 40 w800 left/top #cdbfaa
-    group#pp-row 1490,512 0x0 opacity 0.81
+    group#pp-row 1490,512 0x0 translate 7.46,0 opacity 0.81
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "225pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
         text#pp-fc 192,10 0x0 "FC 597pp" body 26 w700 left/top #cdbfaa
-    group#accuracy-row 1490,610 0x0 opacity 0.47
+    group#accuracy-row 1490,610 0x0 translate 21.22,0 opacity 0.47
       text#accuracy 0,0 0x0 "18.46%" numbers 58 w800 left/top #f1e9da
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 97x84 opacity 0
+        group#counts-cell 0,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "300" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 101,0 97x84 opacity 0
+        group#counts-cell 101,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "100" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 202,0 97x84 opacity 0
+        group#counts-cell 202,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "50" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 303,0 97x84 opacity 0
+        group#counts-cell 303,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "MISS" body 18 w800 left/top #1d1b18
@@ -1466,30 +1466,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -1762,12 +1762,12 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -1877,12 +1877,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -1890,7 +1890,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,365,852" numbers 64 w800 left/top #f1e9da
@@ -1902,7 +1902,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "573pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -1950,30 +1950,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -2246,12 +2246,12 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0.98
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,0.25 opacity 0.98
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -2350,7 +2350,7 @@ group#card 0,0 1920x1080
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "548pp" numbers 26 w800 right/middle #1d1b18
     group#best-live 0,0 0x0
-      group#best-live-row 0,216 368x58 opacity 0.05
+      group#best-live-row 0,216 368x58 translate 66.27,0 opacity 0.05
         group#lit 0,0 368x58
           rect#lit-ink -3,3 380x52 fill #2f5bea
           rect#lit-plate -6,0 380x52 fill #ff3d8b
@@ -2375,12 +2375,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -2388,7 +2388,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -2400,7 +2400,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -2448,30 +2448,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -2745,11 +2745,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -2848,7 +2848,7 @@ group#card 0,0 1920x1080
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "548pp" numbers 26 w800 right/middle #1d1b18
     group#best-live 0,0 0x0
-      group#best-live-row 0,216 368x58 opacity 0.5
+      group#best-live-row 0,216 368x58 translate 35,0 opacity 0.5
         group#lit 0,0 368x58
           rect#lit-ink -3,3 380x52 fill #2f5bea
           rect#lit-plate -6,0 380x52 fill #ff3d8b
@@ -2873,12 +2873,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -2886,7 +2886,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -2898,7 +2898,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -2946,30 +2946,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -3243,11 +3243,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -3371,12 +3371,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -3384,7 +3384,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -3396,7 +3396,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -3444,30 +3444,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -3741,11 +3741,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -3869,12 +3869,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -3882,7 +3882,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -3894,7 +3894,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -3942,30 +3942,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -4239,11 +4239,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -4368,12 +4368,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -4381,7 +4381,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -4393,7 +4393,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -4441,30 +4441,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 136.93x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 128.13x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 83.84x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -4737,12 +4737,12 @@ group#card 0,0 1920x1080
           group#legend-reading 254.72,3 65.28x11
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
-    group#rank-block 0,0 0x0 opacity 0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
@@ -4759,7 +4759,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "3mo ago · #1" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "642pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,100 368x58 opacity 1
+      group#best-rows-row 0,100 368x58 translate 0,0 opacity 1
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4771,7 +4771,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #2" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "611pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,158 368x58 opacity 0.99
+      group#best-rows-row 0,158 368x58 translate -0.25,0 opacity 0.99
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4782,7 +4782,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "598pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,216 368x58 opacity 0.96
+      group#best-rows-row 0,216 368x58 translate -1.42,0 opacity 0.96
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4794,7 +4794,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "8mo ago · #4" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "571pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,274 368x58 opacity 0.89
+      group#best-rows-row 0,274 368x58 translate -4.25,0 opacity 0.89
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4805,7 +4805,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "2y ago · #5" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "566pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,332 368x58 opacity 0.76
+      group#best-rows-row 0,332 368x58 translate -9.46,0 opacity 0.76
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4816,7 +4816,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #1d1b18
             text#row-when 23,0 0x0 "3mo ago · #6" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "559pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,390 368x58 opacity 0.56
+      group#best-rows-row 0,390 368x58 translate -17.78,0 opacity 0.56
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4828,7 +4828,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 25,0 0x0 "DT" body 17 w900 left/top #1d1b18
             text#row-when 48,0 0x0 "1y ago · #7" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "552pp" numbers 26 w800 right/middle #1d1b18
-      group#best-rows-row 0,448 368x58 opacity 0.25
+      group#best-rows-row 0,448 368x58 translate -29.93,0 opacity 0.25
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w800 left/middle #2f5bea
           rect#row-blank 40,11 64x36 fill #eee5d3
@@ -4848,15 +4848,15 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 524x524 fill #3c080c@0.75
   text#grade-letter-ink 1160,610 0x0 "F" display 356.32 w800 center/middle #2f5bea scale 0.97,0.97 origin 0,0
   text#grade-letter 1150,600 0x0 "F" display 356.32 w800 center/middle #ff3d8b scale 0.97,0.97 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -4864,41 +4864,41 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "41,095,924" numbers 64 w800 left/top #f1e9da
-    group#combo-row 1490,444 400x50 opacity 1
+    group#combo-row 1490,444 400x50 translate 0.03,0 opacity 1
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "146x" numbers 40 w800 left/top #f1e9da
         text#combo-full 90,0 0x0 "/ 1,284x" numbers 40 w800 left/top #cdbfaa
-    group#pp-row 1490,512 0x0 opacity 0.96
+    group#pp-row 1490,512 0x0 translate 1.48,0 opacity 0.96
       group#pp-line 0,0 0x0
         group#failed-label 0,0 202x63
           rect#failed-label-strut 29,0 0x63 fill none
           rect#failed-label-plate 0,0 202x63 fill #ff6b6b
           text#failed-label-text 29,31.5 0x0 "FAILED" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
         text#failed-at 216,10 0x0 "at 0:58" body 26 w700 left/top #cdbfaa
-    group#accuracy-row 1490,610 0x0 opacity 0.81
+    group#accuracy-row 1490,610 0x0 translate 7.46,0 opacity 0.81
       text#accuracy 0,0 0x0 "38.09%" numbers 58 w800 left/top #f1e9da
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 97x84 opacity 0.18
+        group#counts-cell 0,0 97x84 translate 24.72,0 opacity 0.18
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "300" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "27" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 101,0 97x84 opacity 0
+        group#counts-cell 101,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "100" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 202,0 97x84 opacity 0
+        group#counts-cell 202,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "50" body 18 w800 left/top #1d1b18
           text#counts-count 85,32 0x0 "0" numbers 36 w800 right/top #1d1b18
-        group#counts-cell 303,0 97x84 opacity 0
+        group#counts-cell 303,0 97x84 translate 30,0 opacity 0
           rect#counts-ink 4,4 97x84 fill #2f5bea
           rect#counts-plate 0,0 97x84 fill #eee5d3
           text#counts-name 12,6 0x0 "MISS" body 18 w800 left/top #1d1b18
@@ -4921,30 +4921,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -5218,11 +5218,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
@@ -5331,12 +5331,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -5344,7 +5344,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -5401,30 +5401,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
@@ -5769,12 +5769,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -5782,7 +5782,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -5794,7 +5794,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -5842,30 +5842,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
@@ -6217,12 +6217,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -6230,7 +6230,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -6242,7 +6242,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -6293,25 +6293,25 @@ group#card 0,0 1920x1080
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -6323,11 +6323,11 @@ group#card 0,0 1920x1080
     text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #cdbfaa
   group#left-scores 0,0 0x0
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -6451,12 +6451,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -6464,7 +6464,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -6515,30 +6515,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -6812,11 +6812,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #1" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -6940,12 +6940,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -6953,7 +6953,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -6965,7 +6965,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -7013,30 +7013,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -7310,11 +7310,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #100" body 20 w700 right/top #ff3d8b opacity 0
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -7402,7 +7402,7 @@ group#card 0,0 1920x1080
             text#row-when 48,0 0x0 "8mo ago · #101" body 17 w700 left/top #6f685e
           text#row-pp 368,29 0x0 "552pp" numbers 26 w800 right/middle #1d1b18
     group#best-live 0,0 0x0
-      group#best-live-row 0,390 368x58 opacity 0.5
+      group#best-live-row 0,390 368x58 translate 35,0 opacity 0.5
         group#lit 0,0 368x58
           rect#lit-ink -3,3 380x52 fill #2f5bea
           rect#lit-plate -6,0 380x52 fill #ff3d8b
@@ -7427,12 +7427,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -7440,7 +7440,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -7452,7 +7452,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -7500,30 +7500,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -7797,11 +7797,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #100" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -7914,12 +7914,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -7927,7 +7927,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -7939,7 +7939,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -7987,30 +7987,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -8284,11 +8284,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -8412,12 +8412,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -8425,7 +8425,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -8482,30 +8482,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -8779,7 +8779,7 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
@@ -8830,12 +8830,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -8843,7 +8843,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -8855,7 +8855,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -8903,30 +8903,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
@@ -9180,12 +9180,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -9193,7 +9193,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -9250,30 +9250,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -9547,11 +9547,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     rect#best-ink -12,40 400x472 fill #2f5bea
     rect#best-paper -16,36 400x472 fill #eee5d3
@@ -9660,12 +9660,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -9673,7 +9673,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -9685,7 +9685,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -9733,30 +9733,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -10030,7 +10030,7 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -10154,12 +10154,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -10167,7 +10167,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -10179,7 +10179,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -10227,30 +10227,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -10524,11 +10524,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -10652,12 +10652,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -10665,7 +10665,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -10717,30 +10717,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -11014,11 +11014,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -11142,12 +11142,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -11155,7 +11155,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -11167,7 +11167,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -11215,30 +11215,30 @@ group#card 0,0 1920x1080
           text#mapped-by 458,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 585,26 0x0 "ALongMapperName" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 10.23" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 10.23" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 10.23" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -11512,11 +11512,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -11640,12 +11640,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -11653,7 +11653,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -11665,7 +11665,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -11713,30 +11713,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
@@ -12087,67 +12087,67 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 65.1,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MA" body 17 w900 left/middle #141414
       group#result-mods-chip 101.7,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MB" body 17 w900 left/middle #141414
       group#result-mods-chip 138.3,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MC" body 17 w900 left/middle #141414
       group#result-mods-chip 174.9,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MD" body 17 w900 left/middle #141414
       group#result-mods-chip 211.5,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ME" body 17 w900 left/middle #141414
       group#result-mods-chip 248.1,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MF" body 17 w900 left/middle #141414
       group#result-mods-chip 284.7,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MG" body 17 w900 left/middle #141414
       group#result-mods-chip 321.3,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MH" body 17 w900 left/middle #141414
       group#result-mods-chip 357.9,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MI" body 17 w900 left/middle #141414
       group#result-mods-chip 394.5,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MJ" body 17 w900 left/middle #141414
       group#result-mods-chip 431.1,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MK" body 17 w900 left/middle #141414
       group#result-mods-chip 467.7,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ML" body 17 w900 left/middle #141414
       group#result-mods-chip 504.3,16.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #141414
@@ -12155,7 +12155,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -12167,7 +12167,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -12215,30 +12215,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,236 0x0
@@ -12586,12 +12586,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -12599,7 +12599,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -12611,7 +12611,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -12658,30 +12658,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -12955,11 +12955,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -13083,12 +13083,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -13096,7 +13096,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -13108,7 +13108,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4
@@ -13156,30 +13156,30 @@ group#card 0,0 1920x1080
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #cdbfaa
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f1e9da
   group#difficulty 0,0 0x0
-    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0
+    text#stars-ink 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #000000@0 translate 4,4
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cdbfaa
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f1e9da
-    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea
+    rect#diff-cs-ink 1190,92 146x10 fill #2f5bea translate 3,3
     rect#diff-cs-track 1190,92 146x10 fill #eee5d3
     rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
     group#diff-ar 1356,54 0x0
       text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cdbfaa
       text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f1e9da
-    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea
+    rect#diff-ar-ink 1356,92 146x10 fill #2f5bea translate 3,3
     rect#diff-ar-track 1356,92 146x10 fill #eee5d3
     rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
     group#diff-od 1522,54 0x0
       text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cdbfaa
       text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f1e9da
-    rect#diff-od-ink 1522,92 146x10 fill #2f5bea
+    rect#diff-od-ink 1522,92 146x10 fill #2f5bea translate 3,3
     rect#diff-od-track 1522,92 146x10 fill #eee5d3
     rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
     group#diff-hp 1688,54 0x0
       text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cdbfaa
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f1e9da
-    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea
+    rect#diff-hp-ink 1688,92 146x10 fill #2f5bea translate 3,3
     rect#diff-hp-track 1688,92 146x10 fill #eee5d3
     rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
   group#player-row 0,200 0x0
@@ -13453,11 +13453,11 @@ group#card 0,0 1920x1080
             rect#legend-reading-swatch 0,3 10x8 fill #1d1b18
             text#legend-reading-name 16,0 0x0 "READING" body 11 w800 left/top #1d1b18
     group#rank-block 0,0 0x0
-      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+      text#rank-title-ink 90,615 0x0 "THIS MAP" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
       text#rank-title 90,615 0x0 "THIS MAP" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f1e9da
   group#best-scores 446,330 0x0
-    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1
+    text#best-title-ink 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #000000@0 cap 14 shift 0,1 translate 3,3
     text#best-title 10,15 0x0 "TOP PLAYS" body 20 w700 left/middle #1d1b18 cap 14 shift 0,1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff3d8b
     rect#best-ink -12,40 400x472 fill #2f5bea
@@ -13581,12 +13581,12 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-ink 0,0 72x56 fill #2f5bea
+        rect#result-mods-ink 0,0 72x56 fill #2f5bea translate 3,3
         rect#result-mods-plate 0,0 72x56 fill #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
@@ -13594,7 +13594,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -13,0 96.4x31
         rect#score-tag-strut 13,0 0x31 fill none
-        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea
+        rect#score-tag-ink 0,0 96.4x31 fill #2f5bea translate 3,3
         rect#score-tag-plate 0,0 96.4x31 fill #ff3d8b
         text#score-tag-text 13,15.5 0x0 "SCORE" body 22 w800 left/middle #1d1b18 cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w800 left/top #f1e9da
@@ -13606,7 +13606,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-ink 0,0 178x63 fill #2f5bea
+          rect#pp-label-ink 0,0 178x63 fill #2f5bea translate 4,4
           rect#pp-label-plate 0,0 178x63 fill #ff3d8b
           text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0 cap 33.6 shift 0,2.4
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #eee5d3 cap 33.6 shift 0,2.4

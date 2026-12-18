@@ -1,6 +1,6 @@
 ## with the best scores, 0 (0 ms)
 group#card 0,0 1920x1080
-  group#head 80,38 0x0 opacity 0
+  group#head 80,38 0x0 translate 0,-24 opacity 0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
     group#head-rows 0,54.3 423x61.2
@@ -13,7 +13,7 @@ group#card 0,0 1920x1080
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #a8a59f
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f2efe8
-  group#difficulty 0,0 0x0 opacity 0
+  group#difficulty 0,0 0x0 translate 0,-24 opacity 0
     group#rating-row 714,62 420x0
       group#rating 306,0 114x38
         text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
@@ -39,7 +39,7 @@ group#card 0,0 1920x1080
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f2efe8
     rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
     rect#diff-hp-fill 1688,92 0x10 fill #6f9bff
-  group#player-row 0,200 0x0 opacity 0
+  group#player-row 0,200 0x0 translate -40,0 opacity 0
     group#player-picture 80,0 84x84
       rect#result-avatar-base 0,0 84x84 fill #000000
       image#result-avatar-picture 0,0 84x84 avatar:4242 cover
@@ -66,14 +66,14 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #a8a59f opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff4f1f opacity 0
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -85,7 +85,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "642pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -97,7 +97,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "611pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -108,7 +108,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "598pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -120,7 +120,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "571pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -131,7 +131,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "566pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -142,7 +142,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "559pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -154,7 +154,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -173,7 +173,7 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 572x572 fill #080a10@0.5
     ellipse#grade-line 18,18 572x572 fill #000000@0 stroke 1 #f2efe8
   text#grade-letter 1150,600 0x0 "S" display 388.96 w400 italic center/middle #d5dbe6 scale 0.6,0.6 opacity 0 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
         rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
@@ -184,16 +184,16 @@ group#card 0,0 1920x1080
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 0
+    group#score-block 1490,312 0x0 translate 40,0 opacity 0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
         text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w300 left/top #f2efe8
-    group#combo-row 1490,444 400x50 opacity 0
+    group#combo-row 1490,444 400x50 translate 40,0 opacity 0
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "0x" numbers 40 w300 left/top #f2efe8
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
-    group#pp-row 1490,512 0x0 opacity 0
+    group#pp-row 1490,512 0x0 translate 40,0 opacity 0
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
@@ -201,22 +201,22 @@ group#card 0,0 1920x1080
           text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
-    group#accuracy-row 1490,610 0x0 opacity 0
+    group#accuracy-row 1490,610 0x0 translate 40,0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 100x84 opacity 0
+        group#counts-cell 0,0 100x84 translate 30,0 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
           text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 100,0 100x84 opacity 0
+        group#counts-cell 100,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 200,0 100x84 opacity 0
+        group#counts-cell 200,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 300,0 100x84 opacity 0
+        group#counts-cell 300,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
@@ -225,7 +225,7 @@ group#card 0,0 1920x1080
 
 ## with the best scores, 400 (400 ms)
 group#card 0,0 1920x1080
-  group#head 80,38 0x0 opacity 0.99
+  group#head 80,38 0x0 translate 0,-0.29 opacity 0.99
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
     group#head-rows 0,54.3 423x61.2
@@ -238,7 +238,7 @@ group#card 0,0 1920x1080
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
           text#mapped-by 218,26 0x0 "mapped by" body 26 w700 left/baseline #a8a59f
           text#creator 345,26 0x0 "Kaelin" body 26 w700 left/baseline #f2efe8
-  group#difficulty 0,0 0x0 opacity 0.99
+  group#difficulty 0,0 0x0 translate 0,-0.29 opacity 0.99
     group#rating-row 714,62 420x0
       group#rating 306,0 114x38
         text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
@@ -264,7 +264,7 @@ group#card 0,0 1920x1080
       text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f2efe8
     rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
     rect#diff-hp-fill 1688,92 0x10 fill #6f9bff
-  group#player-row 0,200 0x0 opacity 0.49
+  group#player-row 0,200 0x0 translate -20.48,0 opacity 0.49
     group#player-picture 80,0 84x84
       rect#result-avatar-base 0,0 84x84 fill #000000
       image#result-avatar-picture 0,0 84x84 avatar:4242 cover
@@ -291,14 +291,14 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #a8a59f opacity 0
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff4f1f opacity 0
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -310,7 +310,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "642pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -322,7 +322,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "611pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -333,7 +333,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "598pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -345,7 +345,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "571pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -356,7 +356,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "566pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -367,7 +367,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "559pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -379,7 +379,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -398,7 +398,7 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 572x572 fill #080a10@0.5
     ellipse#grade-line 18,18 572x572 fill #000000@0 stroke 1 #f2efe8
   text#grade-letter 1150,600 0x0 "S" display 388.96 w400 italic center/middle #d5dbe6 scale 0.6,0.6 opacity 0 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
         rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
@@ -409,16 +409,16 @@ group#card 0,0 1920x1080
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 0
+    group#score-block 1490,312 0x0 translate 40,0 opacity 0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
         text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w300 left/top #f2efe8
-    group#combo-row 1490,444 400x50 opacity 0
+    group#combo-row 1490,444 400x50 translate 40,0 opacity 0
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "0x" numbers 40 w300 left/top #f2efe8
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
-    group#pp-row 1490,512 0x0 opacity 0
+    group#pp-row 1490,512 0x0 translate 40,0 opacity 0
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
@@ -426,22 +426,22 @@ group#card 0,0 1920x1080
           text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
-    group#accuracy-row 1490,610 0x0 opacity 0
+    group#accuracy-row 1490,610 0x0 translate 40,0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 100x84 opacity 0
+        group#counts-cell 0,0 100x84 translate 30,0 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
           text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 100,0 100x84 opacity 0
+        group#counts-cell 100,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 200,0 100x84 opacity 0
+        group#counts-cell 200,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 300,0 100x84 opacity 0
+        group#counts-cell 300,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
@@ -516,14 +516,14 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #a8a59f opacity 1
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff4f1f opacity 0
     group#best-rows 0,0 0x0
-      group#best-rows-row 0,42 368x58 opacity 1
+      group#best-rows-row 0,42 368x58 translate -0.16,0 opacity 1
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -535,7 +535,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "642pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,100 368x58 opacity 0.97
+      group#best-rows-row 0,100 368x58 translate -1.11,0 opacity 0.97
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -547,7 +547,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "611pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,158 368x58 opacity 0.91
+      group#best-rows-row 0,158 368x58 translate -3.58,0 opacity 0.91
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -558,7 +558,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "598pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,216 368x58 opacity 0.79
+      group#best-rows-row 0,216 368x58 translate -8.3,0 opacity 0.79
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -570,7 +570,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "571pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,274 368x58 opacity 0.6
+      group#best-rows-row 0,274 368x58 translate -16,0 opacity 0.6
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -581,7 +581,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "566pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,332 368x58 opacity 0.31
+      group#best-rows-row 0,332 368x58 translate -27.41,0 opacity 0.31
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -592,7 +592,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "559pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -604,7 +604,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 translate -40,0 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -623,7 +623,7 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 572x572 fill #080a10@0.5
     ellipse#grade-line 18,18 572x572 fill #000000@0 stroke 1 #f2efe8
   text#grade-letter 1150,600 0x0 "S" display 388.96 w400 italic center/middle #d5dbe6 scale 0.75,0.75 opacity 0.78 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
         rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
@@ -634,16 +634,16 @@ group#card 0,0 1920x1080
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
-    group#score-block 1490,312 0x0 opacity 1
+    group#score-block 1490,312 0x0 translate 0.03,0 opacity 1
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
         text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "35,692,716" numbers 64 w300 left/top #f2efe8
-    group#combo-row 1490,444 400x50 opacity 0.96
+    group#combo-row 1490,444 400x50 translate 1.48,0 opacity 0.96
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "660x" numbers 40 w300 left/top #f2efe8
         text#combo-full 90,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
-    group#pp-row 1490,512 0x0 opacity 0.81
+    group#pp-row 1490,512 0x0 translate 7.46,0 opacity 0.81
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
@@ -651,22 +651,22 @@ group#card 0,0 1920x1080
           text#pp-label-text 0,31.5 0x0 "225pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
-    group#accuracy-row 1490,610 0x0 opacity 0.47
+    group#accuracy-row 1490,610 0x0 translate 21.22,0 opacity 0.47
       text#accuracy 0,0 0x0 "18.46%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 100x84 opacity 0
+        group#counts-cell 0,0 100x84 translate 30,0 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
           text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 100,0 100x84 opacity 0
+        group#counts-cell 100,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 200,0 100x84 opacity 0
+        group#counts-cell 200,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 300,0 100x84 opacity 0
+        group#counts-cell 300,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
@@ -741,7 +741,7 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
@@ -966,7 +966,7 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0.98
+    group#rank-block 0,0 0x0 translate 0,0.25 opacity 0.98
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
@@ -1066,7 +1066,7 @@ group#card 0,0 1920x1080
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "548pp" numbers 26 w300 right/middle #f2efe8
     group#best-live 0,0 0x0
-      group#best-live-row 0,216 368x58 opacity 0.05
+      group#best-live-row 0,216 368x58 translate 66.27,0 opacity 0.05
         group#lit 0,0 368x58
           rect#lit-bar -28,28 16x2 fill #ff4f1f
           text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
@@ -1304,7 +1304,7 @@ group#card 0,0 1920x1080
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "548pp" numbers 26 w300 right/middle #f2efe8
     group#best-live 0,0 0x0
-      group#best-live-row 0,216 368x58 opacity 0.5
+      group#best-live-row 0,216 368x58 translate 35,0 opacity 0.5
         group#lit 0,0 368x58
           rect#lit-bar -28,28 16x2 fill #ff4f1f
           text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
@@ -2157,7 +2157,7 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
-    group#rank-block 0,0 0x0 opacity 0
+    group#rank-block 0,0 0x0 translate 0,16 opacity 0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
       text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
   group#best-scores 446,330 0x0
@@ -2175,7 +2175,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "642pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,100 368x58 opacity 1
+      group#best-rows-row 0,100 368x58 translate 0,0 opacity 1
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #000000
@@ -2187,7 +2187,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "611pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,158 368x58 opacity 0.99
+      group#best-rows-row 0,158 368x58 translate -0.25,0 opacity 0.99
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -2198,7 +2198,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "598pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,216 368x58 opacity 0.96
+      group#best-rows-row 0,216 368x58 translate -1.42,0 opacity 0.96
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -2210,7 +2210,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #4" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "571pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,274 368x58 opacity 0.89
+      group#best-rows-row 0,274 368x58 translate -4.25,0 opacity 0.89
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -2221,7 +2221,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #5" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "566pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,332 368x58 opacity 0.76
+      group#best-rows-row 0,332 368x58 translate -9.46,0 opacity 0.76
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #000000
@@ -2232,7 +2232,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #6" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "559pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,390 368x58 opacity 0.56
+      group#best-rows-row 0,390 368x58 translate -17.78,0 opacity 0.56
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -2244,7 +2244,7 @@ group#card 0,0 1920x1080
                 text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #7" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
-      group#best-rows-row 0,448 368x58 opacity 0.25
+      group#best-rows-row 0,448 368x58 translate -29.93,0 opacity 0.25
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #000000
@@ -2263,7 +2263,7 @@ group#card 0,0 1920x1080
       rect#grade-cover 0,0 572x572 fill #3c080c@0.75
     ellipse#grade-line 18,18 572x572 fill #000000@0 stroke 1 #f2efe8
   text#grade-letter 1150,600 0x0 "F" display 388.96 w400 italic center/middle #ff6b78 scale 0.97,0.97 origin 0,0
-  group#grade-mods 850,848 600x56 opacity 0
+  group#grade-mods 850,848 600x56 translate 0,20 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
         rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
@@ -2279,33 +2279,33 @@ group#card 0,0 1920x1080
         rect#score-tag-strut 0,0 0x31 fill none
         text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "41,095,924" numbers 64 w300 left/top #f2efe8
-    group#combo-row 1490,444 400x50 opacity 1
+    group#combo-row 1490,444 400x50 translate 0.03,0 opacity 1
       group#combo-line 0,0 0x0
         text#combo 0,0 0x0 "146x" numbers 40 w300 left/top #f2efe8
         text#combo-full 90,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
-    group#pp-row 1490,512 0x0 opacity 0.96
+    group#pp-row 1490,512 0x0 translate 1.48,0 opacity 0.96
       group#pp-line 0,0 0x0
         group#failed-label 0,0 144x63
           rect#failed-label-strut 0,0 0x63 fill none
           text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b cap 33.6 shift 0,2.4
           rect#failed-label-line 0,63 144x3 fill #ff6b6b
         text#failed-at 166,10 0x0 "at 0:58" body 30 w700 left/top #a8a59f
-    group#accuracy-row 1490,610 0x0 opacity 0.81
+    group#accuracy-row 1490,610 0x0 translate 7.46,0 opacity 0.81
       text#accuracy 0,0 0x0 "38.09%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
       group#counts 0,0 400x84
-        group#counts-cell 0,0 100x84 opacity 0.18
+        group#counts-cell 0,0 100x84 translate 24.72,0 opacity 0.18
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
           text#counts-count 0,26 0x0 "27" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 100,0 100x84 opacity 0
+        group#counts-cell 100,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 200,0 100x84 opacity 0
+        group#counts-cell 200,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
-        group#counts-cell 300,0 100x84 opacity 0
+        group#counts-cell 300,0 100x84 translate 30,0 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
@@ -3419,7 +3419,7 @@ group#card 0,0 1920x1080
             text#row-when 44,0 0x0 "8mo ago · #101" body 17 w700 left/top #a8a59f
           text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
     group#best-live 0,0 0x0
-      group#best-live-row 0,390 368x58 opacity 0.5
+      group#best-live-row 0,390 368x58 translate 35,0 opacity 0.5
         group#lit 0,0 368x58
           rect#lit-bar -28,28 16x2 fill #ff4f1f
           text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6

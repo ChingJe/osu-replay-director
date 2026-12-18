@@ -211,8 +211,8 @@ with an opacity (`80` is half). A colour picked from the swatch keeps the opacit
 `#rrggbb` makes the colour opaque.
 
 With several clips selected the section edits all of them: a value that differs reads **Mixed**,
-and what you set goes to every one of them in one step. Choosing a style of one of the six sets
-(Arc, Block, Hairline, Arcade, Riso, Visor) also brings that set's theme when the clip's theme has not been
+and what you set goes to every one of them in one step. Choosing a style of one of the seven sets
+(Arc, Block, Hairline, Arcade, Riso, Visor, Facet) also brings that set's theme when the clip's theme has not been
 edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
 video, and each clip keeps its own after that. The thumbnail has a theme of its own too: its
 **Theme** section is in the style's **Properties**, and its **Accent** (in the thumbnail's header)
@@ -234,7 +234,7 @@ a few facts (each can be switched off in the style's options) and, without the o
 Auto or for a player the website does not have, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
 white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
 Whatever data is missing is left out and the card closes up around the rest. The results card has
-the same six looks (Arc, Block, Hairline, Arcade, Riso and Visor), and the card's theme sets its colours.
+the same seven looks (Arc, Block, Hairline, Arcade, Riso, Visor and Facet), and the card's theme sets its colours.
 Its **Credit** option draws a small "made with osu-replay-director" line in the bottom left corner;
 it is on for new cards; a card in a project saved before the option existed has it off. Switch it
 on or off in the card's options.
@@ -300,7 +300,7 @@ change is written to the leaderboards that list the row.
 A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, difficulty, cover, grade, mods, accuracy, combo, pp and date (typed as `2024-02-29`), with the same greyed fields and reset buttons (the built-in cards draw no difficulty, accuracy or combo), and add a score of your own with the **+** button: it starts with this play's grade, mods, accuracy, combo and pp, right below this play, with no difficulty, cover or date until you give it one. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it (the bonus pp, which osu! raises slightly with more scores, is left as it is: the figure is an approximation, by about 2 pp at most); a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes, and the covers of the scores in view are pictures downloaded from the website's picture host. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in each of the last twelve months; what you do not change follows the website.
 
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
-and the Arc, Block, Hairline, Arcade, Riso and Visor styles) can follow the player. With **List**
+and the Arc, Block, Hairline, Arcade, Riso, Visor and Facet styles) can follow the player. With **List**
 set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
 scores (the **Leaderboard size**), and the window scrolls as the player passes scores: the player's row stays at the position
 you choose (**Player position**: bottom, second from the bottom or middle) while there are scores
@@ -312,7 +312,7 @@ than its size ranks the player after the last one, with no dots. **Fixed top** k
 project or a layout preset made with an earlier version opens with the leaderboard following the
 player.
 
-The Arc, Block, Hairline, Arcade, Riso and Visor leaderboards have an **Other rows** option, how strongly the rows
+The Arc, Block, Hairline, Arcade, Riso, Visor and Facet leaderboards have an **Other rows** option, how strongly the rows
 of the other players show next to the player's own (100% leaves them as they are). A new leaderboard
 dims them by its style's default; one saved before the option existed keeps showing them as they were.
 The Arc leaderboard also has **Mods gap**, the space between the pp and the mods column (0 to 20 px).

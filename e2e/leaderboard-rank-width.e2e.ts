@@ -7,6 +7,7 @@
 // to 999 and for the themes the styles come with (the classic and the director themes and the
 // theme of each set).
 import { BUILTIN_PACKS, FONT_IDS } from '@ord/core';
+import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import type { FontId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,6 +24,13 @@ interface TextTheme {
   readonly letterSpacing: number;
   readonly uppercase: boolean;
 }
+
+/** The leaderboards of no look that have a text for the rank (the ids are those of the manifests). */
+const RANK_STYLES_OF_NO_LOOK = [
+  'builtin:leaderboard.avatar',
+  'builtin:leaderboard.classic',
+  'builtin:leaderboard.compact',
+];
 
 /** The themes the styles come with (see `theme/theme.ts`): the fonts and text settings of each. */
 const THEMES: readonly TextTheme[] = [
@@ -149,10 +157,20 @@ afterAll(async () => {
 describe('the rank of a built-in leaderboard', () => {
   it('has a node for each style in each list, with values this check can read', () => {
     const texts = rankTexts();
-    // Nine styles have a text for the rank (the cards write it in the line under the name), one
-    // in the fixed rows and one in the window of each.
-    expect(new Set(texts.map((text) => text.style)).size).toBe(9);
-    expect(texts).toHaveLength(18);
+    // Each look's leaderboard has a text for the rank in the fixed rows and one in the window.
+    const styles = new Set(texts.map((text) => text.style));
+    for (const look of LOOK_IDS) {
+      expect(styles, look).toContain(`builtin:leaderboard.${look}`);
+    }
+    // The leaderboards that belong to no look: the card writes its rank in the line under the name,
+    // so it has no text of the kind.
+    const withoutLook = [...styles].filter(
+      (style) => !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`),
+    );
+    expect(withoutLook.sort()).toEqual(RANK_STYLES_OF_NO_LOOK);
+    for (const style of styles) {
+      expect(texts.filter((text) => text.style === style).length, style).toBe(2);
+    }
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
       expect(Number.isFinite(text.maxWidth), `${text.style} ${text.node}`).toBe(true);
@@ -249,6 +267,6 @@ describe('the rank of a built-in leaderboard', () => {
       lines.push(`${text.style} (room ${text.maxWidth}): ${row.join(', ')}`);
     }
     console.info(`widest two-digit ranks\n${lines.join('\n')}`);
-    expect(lines).toHaveLength(9);
+    expect(lines).toHaveLength(LOOK_IDS.length + RANK_STYLES_OF_NO_LOOK.length);
   });
 });

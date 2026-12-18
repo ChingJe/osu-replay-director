@@ -7,12 +7,12 @@ group#card 0,0 1920x1080
         group#banner 0,0 0x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
-        group#thumb 28,27 250x152 opacity 0
+        group#thumb 28,27 250x152 translate -24,0 opacity 0
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
         rect#thumb-slot-span 0,27 1x152 fill none
-      group#titles 312,22 618.88x182 opacity 0
+      group#titles 312,22 618.88x182 translate -40,0 opacity 0
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 618.88x0 "Velvet Horizon" display 64 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -26,12 +26,12 @@ group#card 0,0 1920x1080
             text#mapped-by 236,28 0x0 "mapped by" body 28 w700 left/baseline #9aa0a6 shadow 0,2 blur 0 #000000@0.55
             text#creator 374,28 0x0 "Kaelin" body 28 w700 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 opacity 0
+        group#stars -300,40 0x0 translate 40,0 opacity 0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w900 right/top #ffd966
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0
+        group#ranked 784,156 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 265,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #4aa3df cap round join round
@@ -43,7 +43,7 @@ group#card 0,0 1920x1080
         rect#panel-plate 0,0 1320x450 fill #16181b
         group#bars-row 0,34 1320x142
           rect#bars-row-strut 0,0 1320x142 fill none
-          group#bar-ar 30,0 0x0 opacity 0
+          group#bar-ar 30,0 0x0 translate -20,0 opacity 0
             text#bar-ar-name 0,21 0x0 "AR" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-ar-track 64,0 526x42 clip
               rect#bar-ar-empty 0,0 526x42 fill #7ee07a@0.22
@@ -52,7 +52,7 @@ group#card 0,0 1920x1080
               text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #f0f0f0 opacity 0
               rect#bar-ar-figure-plate 429,5 91x32 fill #16181b@0.82
               text#bar-ar-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #f0f0f0
-          group#bar-od 660,0 0x0 opacity 0
+          group#bar-od 660,0 0x0 translate -20,0 opacity 0
             text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-od-track 64,0 526x42 clip
               rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
@@ -61,7 +61,7 @@ group#card 0,0 1920x1080
               text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
               rect#bar-od-figure-plate 444,5 76x32 fill #16181b@0.82
               text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #f0f0f0
-          group#bar-cs 30,62 0x0 opacity 0
+          group#bar-cs 30,62 0x0 translate -20,0 opacity 0
             text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-cs-track 64,0 526x42 clip
               rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
@@ -69,7 +69,7 @@ group#card 0,0 1920x1080
               text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #f0f0f0 opacity 0
               rect#bar-cs-figure-plate 459,5 61x32 fill #16181b@0.82
               text#bar-cs-figure 512,21 0x0 "0.0" numbers 24 w900 right/middle #f0f0f0
-          group#bar-hp 660,62 0x0 opacity 0
+          group#bar-hp 660,62 0x0 translate -20,0 opacity 0
             text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-hp-track 64,0 526x42 clip
               rect#bar-hp-empty 0,0 526x42 fill #6f9bff@0.22
@@ -129,12 +129,12 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
         rect#thumb-slot-span 0,27 1x152 fill none
-      group#titles 312,22 618.88x182 opacity 1
+      group#titles 312,22 618.88x182 translate -0.06,0 opacity 1
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 618.88x0 "Velvet Horizon" display 64 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -148,12 +148,12 @@ group#card 0,0 1920x1080
             text#mapped-by 236,28 0x0 "mapped by" body 28 w700 left/baseline #9aa0a6 shadow 0,2 blur 0 #000000@0.55
             text#creator 374,28 0x0 "Kaelin" body 28 w700 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 opacity 1
+        group#stars -300,40 0x0 translate 0.06,0 opacity 1
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w900 right/top #ffd966
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0
+        group#ranked 784,156 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 265,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #4aa3df cap round join round
@@ -165,7 +165,7 @@ group#card 0,0 1920x1080
         rect#panel-plate 0,0 1320x450 fill #16181b
         group#bars-row 0,34 1320x142
           rect#bars-row-strut 0,0 1320x142 fill none
-          group#bar-ar 30,0 0x0 opacity 0.85
+          group#bar-ar 30,0 0x0 translate -3.03,0 opacity 0.85
             text#bar-ar-name 0,21 0x0 "AR" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-ar-track 64,0 526x42 clip
               rect#bar-ar-empty 0,0 526x42 fill #7ee07a@0.22
@@ -174,7 +174,7 @@ group#card 0,0 1920x1080
               text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b opacity 0.35
               rect#bar-ar-figure-plate 429,5 91x32 fill #16181b@0.82
               text#bar-ar-figure 512,21 0x0 "3.61" numbers 24 w900 right/middle #f0f0f0
-          group#bar-od 660,0 0x0 opacity 0.42
+          group#bar-od 660,0 0x0 translate -11.57,0 opacity 0.42
             text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-od-track 64,0 526x42 clip
               rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
@@ -183,7 +183,7 @@ group#card 0,0 1920x1080
               text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
               rect#bar-od-figure-plate 444,5 76x32 fill #16181b@0.82
               text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #f0f0f0
-          group#bar-cs 30,62 0x0 opacity 0
+          group#bar-cs 30,62 0x0 translate -20,0 opacity 0
             text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-cs-track 64,0 526x42 clip
               rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
@@ -191,7 +191,7 @@ group#card 0,0 1920x1080
               text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #f0f0f0 opacity 0
               rect#bar-cs-figure-plate 459,5 61x32 fill #16181b@0.82
               text#bar-cs-figure 512,21 0x0 "0.0" numbers 24 w900 right/middle #f0f0f0
-          group#bar-hp 660,62 0x0 opacity 0
+          group#bar-hp 660,62 0x0 translate -20,0 opacity 0
             text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             group#bar-hp-track 64,0 526x42 clip
               rect#bar-hp-empty 0,0 526x42 fill #6f9bff@0.22
@@ -251,7 +251,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -275,7 +275,7 @@ group#card 0,0 1920x1080
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0.7
+        group#ranked 784,156 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 265,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #4aa3df cap round join round
@@ -373,7 +373,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -495,7 +495,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -618,7 +618,7 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x206 fill #16181b
           image#banner-image 0,0 1320x206 beatmap:background cover
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -741,7 +741,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -846,7 +846,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -951,7 +951,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1058,7 +1058,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1159,7 +1159,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #16181b
           rect#banner-tint 0,0 1320x260 fill #16181b@0.58
-          rect#banner-rule 0,260 1320x5 fill #4aa3df
+          rect#banner-rule 0,260 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x260
         group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1281,7 +1281,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #16181b
           rect#banner-tint 0,0 1320x260 fill #16181b@0.58
-          rect#banner-rule 0,260 1320x5 fill #4aa3df
+          rect#banner-rule 0,260 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x260
         group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1403,7 +1403,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1524,7 +1524,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1645,7 +1645,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1767,7 +1767,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
@@ -1846,7 +1846,7 @@ group#card 0,0 1920x1080
         group#banner 0,0 1320x206 clip
           rect#banner-base 0,0 1320x206 fill #16181b
           rect#banner-tint 0,0 1320x206 fill #16181b@0.58
-          rect#banner-rule 0,206 1320x5 fill #4aa3df
+          rect#banner-rule 0,206 1320x5 fill #4aa3df translate 0,-5
       group#thumb-slot 0,0 1320x206
         group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45

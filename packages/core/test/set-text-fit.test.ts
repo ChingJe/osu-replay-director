@@ -303,6 +303,7 @@ const ROOM: Record<LookId, number> = {
   arcade: 140,
   riso: 114,
   visor: 118,
+  facet: 96,
 };
 
 describe('the names of a leaderboard row', () => {

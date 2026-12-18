@@ -6,7 +6,8 @@
 
 import type { StyleNode } from '../../types.ts';
 import { setLabel, setText } from './tokens.ts';
-import type { HitErrorBracket, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { HitErrorBracket } from './hit-error-token-types.ts';
 
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 

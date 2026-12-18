@@ -316,6 +316,30 @@ export const VISOR_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/** Facet: dark violet plates with two cut corners and a thin facet outline, a lilac accent, Outfit. */
+export const FACET_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'facet',
+  accent: '#a47dff',
+  colours: Object.freeze({
+    text: '#f3efff',
+    muted: '#a49dbb',
+    surface: '#15111f',
+    surfaceAlpha: 1,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: SET_JUDGEMENT,
+  }),
+  fonts: Object.freeze({
+    display: 'outfit',
+    body: 'outfit',
+    numbers: 'outfit',
+  }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.1, uppercaseLabels: true }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The ids of the built-in themes, in the order a list of them is shown. */
 export const BUILTIN_THEME_IDS = ['classic', 'director', ...LOOK_IDS] as const;
 export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
@@ -336,6 +360,7 @@ export const BUILTIN_THEMES: Readonly<Record<BuiltinThemeId, Readonly<ComponentT
     arcade: ARCADE_THEME,
     riso: RISO_THEME,
     visor: VISOR_THEME,
+    facet: FACET_THEME,
   });
 
 /** What the built-in themes are called, English, as a list of them shows. */
@@ -348,6 +373,7 @@ export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Obj
   arcade: 'Arcade',
   riso: 'Riso',
   visor: 'Visor',
+  facet: 'Facet',
 });
 
 /** Whether `id` is the id of a built-in theme. */

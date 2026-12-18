@@ -28,6 +28,7 @@ export interface LeaderboardTokens {
   readonly shape:
     | LeaderboardPlain
     | LeaderboardBlocks
+    | LeaderboardCut
     | LeaderboardLines
     | LeaderboardSlabs
     | LeaderboardPaper
@@ -231,5 +232,17 @@ export interface LeaderboardBlocks extends LeaderboardPictured {
   readonly kind: 'blocks';
   readonly rankCell: number;
   readonly height: number;
+  readonly liveMuted: string;
+}
+
+/**
+ * Each row a plate `height` high with its top left and bottom right corners cut `cut` px; the
+ * play's row is the accent in full (its ink dark, its muted ink `liveMuted`), the others the
+ * surface with a thin outline.
+ */
+export interface LeaderboardCut extends LeaderboardPictured {
+  readonly kind: 'cut';
+  readonly height: number;
+  readonly cut: number;
   readonly liveMuted: string;
 }

@@ -38,7 +38,9 @@ function wordMark(look: SetLook, tab: Extract<StarTab, { kind: 'word' }>): Style
 }
 
 /** A block, an arrow or a slanted tab with two chevrons on it. */
-function chevronTab(tab: Exclude<StarTab, { kind: 'word' } | PaperStarTab>): StyleNode {
+function chevronTab(
+  tab: Exclude<StarTab, { kind: 'word' } | { kind: 'diamond' } | PaperStarTab>,
+): StyleNode {
   const outline = (): StyleNode => {
     if (tab.kind === 'block') {
       return { type: 'rect', id: 'stars-plate', width: 92, height: 64, fill: tab.fill };
@@ -87,11 +89,48 @@ function chevronTab(tab: Exclude<StarTab, { kind: 'word' } | PaperStarTab>): Sty
   };
 }
 
+/** A diamond in the accent with a smaller one cut into it in the surface colour. */
+function diamondTab(tab: Extract<StarTab, { kind: 'diamond' }>): StyleNode {
+  return {
+    type: 'group',
+    id: 'stars-tab',
+    width: STARS_TAB_WIDTH,
+    height: 64,
+    children: [
+      {
+        type: 'polygon',
+        id: 'stars-plate',
+        x: 22,
+        points: [
+          [32, 0],
+          [64, 32],
+          [32, 64],
+          [0, 32],
+        ],
+        fill: tab.fill,
+      },
+      {
+        type: 'polygon',
+        id: 'stars-inner',
+        x: 22,
+        points: [
+          [32, 14],
+          [50, 32],
+          [32, 50],
+          [14, 32],
+        ],
+        stroke: { width: 5, colour: 'theme.surfaceSolid', join: 'miter' },
+      },
+    ],
+  };
+}
+
 /** The mark in front of the rating. */
 function starsMark(look: SetLook): StyleNode {
   const { tab } = look;
   if (tab.kind === 'paper') return paperTab(tab, STARS_TAB_WIDTH);
   if (tab.kind === 'word') return wordMark(look, tab);
+  if (tab.kind === 'diamond') return diamondTab(tab);
   return chevronTab(tab);
 }
 

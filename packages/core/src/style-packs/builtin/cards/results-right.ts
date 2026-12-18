@@ -103,6 +103,23 @@ export function rightColumn(context: PartContext): StyleNode {
   const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
   const trail = context.tokens.paper?.ppTrail ?? { size: TRAIL_SIZE, gap: PP_GAP };
   const fcRoom = `${num(CARD_MARGIN - RIGHT_X - trail.gap)} - ${ppLabelWidth}`;
+  // The full-combo pp: after the label, or, for a pp too wide to leave it room, under the label.
+  const wide =
+    context.tokens.fcBelow === undefined ? null : `${ppLength} > ${context.tokens.fcBelow}`;
+  const fullCombo = (id: string, at: { y: number; beside: boolean }): StyleNode =>
+    cardText(context, {
+      id,
+      visible: `play.failedAt == null and not play.auto and play.pp != null${
+        wide === null ? '' : at.beside ? ` and not (${wide})` : ` and (${wide})`
+      }`,
+      text: "{play.fcPp != null and play.fcPp > play.pp ? 'FC ' + play.fcPp.text : 'FC'}",
+      y: at.y,
+      size: trail.size,
+      weight: 700,
+      colour: 'theme.muted',
+      onPicture: PLAIN.muted,
+      extra: { maxWidth: at.beside ? fcRoom : CARD_MARGIN - RIGHT_X, shrink: 'both' },
+    });
   return placed('right', { x: 0, y: 0 }, [
     placed(
       'score-block',
@@ -178,6 +195,9 @@ export function rightColumn(context: PartContext): StyleNode {
       'pp-row',
       { x: RIGHT_X, y: 512 },
       [
+        ...(wide === null
+          ? []
+          : [fullCombo('pp-fc-below', { y: Math.round(PP_SIZE * 1.32) + 2, beside: false })]),
         {
           type: 'group',
           id: 'pp-line',
@@ -195,17 +215,7 @@ export function rightColumn(context: PartContext): StyleNode {
               'play.pp.text',
             ),
             ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
-            cardText(context, {
-              id: 'pp-fc',
-              visible: 'play.failedAt == null and not play.auto and play.pp != null',
-              text: "{play.fcPp != null and play.fcPp > play.pp ? 'FC ' + play.fcPp.text : 'FC'}",
-              y: 10,
-              size: trail.size,
-              weight: 700,
-              colour: 'theme.muted',
-              onPicture: PLAIN.muted,
-              extra: { maxWidth: fcRoom, shrink: 'both' },
-            }),
+            fullCombo('pp-fc', { y: 10, beside: true }),
             cardText(context, {
               id: 'pp-ss',
               visible: 'play.auto and play.pp != null',
@@ -268,7 +278,7 @@ export function rightColumn(context: PartContext): StyleNode {
       colour: 'theme.muted',
       onPicture: PLAIN.muted,
       flat: true,
-      caption: true,
+      caption: context.tokens.plainFooter !== true,
       extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },
     }),
     // The source line's twin on the left: the same row, size, colour and fade.
@@ -284,7 +294,7 @@ export function rightColumn(context: PartContext): StyleNode {
       colour: 'theme.muted',
       onPicture: PLAIN.muted,
       flat: true,
-      caption: true,
+      caption: context.tokens.plainFooter !== true,
       extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },
     }),
   ]);

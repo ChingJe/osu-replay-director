@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow, textEdge, fitSpacing and endBefore of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon. A pack of this version needs osu-replay-director 0.3.0 or later.",
       "enum": [1, 2, 3]
     },
     "id": {
@@ -608,7 +608,8 @@
           }
         },
         "clip": {
-          "$ref": "#/$defs/bool"
+          "$ref": "#/$defs/bool",
+          "description": "Cut what the group's children draw outside the group's box (with the group's radius). The box is the group's own, after its rotate and scale: a group turned by 45 degrees clips to the turned square. To clip a picture to a diamond, make a square group as wide as the diamond's width from corner to corner divided by the square root of 2 (rounded down), rotate 45 with origin [\"50%\", \"50%\"] and clip true, and inside it a child group as large as the picture, offset so that its centre is the clip's centre, with rotate -45 and the same origin: the picture is straight again and only the diamond of it shows."
         },
         "radius": {
           "$ref": "#/$defs/radius"

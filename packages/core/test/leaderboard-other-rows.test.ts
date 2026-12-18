@@ -18,6 +18,7 @@ const DEFAULTS = {
   arcade: 65,
   riso: 100,
   visor: 60,
+  facet: 70,
 } as const;
 
 describe('the Other rows option', () => {
