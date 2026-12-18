@@ -19,7 +19,8 @@ import {
 import type { SetBox } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
-import { strays } from './set-pack-bounds.ts';
+import { beatSteps } from '../src/style-folders/hud-states.ts';
+import { strays } from '../src/style-folders/shape-bounds.ts';
 import { CHECKED_SETS, PACK_STATES, appliesTo, checkedPacks, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
@@ -252,19 +253,16 @@ describe('the shapes of the packs of the sets', () => {
         for (const state of PACK_STATES.filter(
           (entry) => entry.extreme !== true && appliesTo(manifest, entry),
         )) {
-          for (const kiai of [false, true]) {
-            for (let step = 0; step < 20; step++) {
-              const phase = step / 20;
-              const beat: PackState = {
-                ...state,
-                values: { ...state.values, kiai, 'beat.phase': phase },
-              };
-              for (const after of SHAKE_MOMENTS) {
-                expect(
-                  strays(manifest.box, frameIn(manifest, beat, theme, start + after, events)),
-                  `phase ${phase} kiai ${kiai} ${after} ms in ${state.name}`,
-                ).toEqual([]);
-              }
+          for (const { phase, kiai } of beatSteps()) {
+            const beat: PackState = {
+              ...state,
+              values: { ...state.values, kiai, 'beat.phase': phase },
+            };
+            for (const after of SHAKE_MOMENTS) {
+              expect(
+                strays(manifest.box, frameIn(manifest, beat, theme, start + after, events)),
+                `phase ${phase} kiai ${kiai} ${after} ms in ${state.name}`,
+              ).toEqual([]);
             }
           }
         }

@@ -12,7 +12,7 @@ import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/fr
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
-import { strays } from './set-pack-bounds.ts';
+import { strays } from '../src/style-folders/shape-bounds.ts';
 import { CHECKED_SETS, PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 

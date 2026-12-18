@@ -6,6 +6,8 @@
  */
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
+import { PlaceTimeline } from '../style-packs/run/follow-places.ts';
+import { PackPlayData } from '../style-packs/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../style-packs/run/play-data.ts';
 import type { Value } from '../style-packs/run/values.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -67,4 +69,21 @@ const STILL = 'still';
  */
 export function momentsOf(request: LookRequest): string[] {
   return request.surface === 'card' ? Object.keys(request.times) : [STILL];
+}
+
+/** The play a HUD element's request is drawn in: what happened before it, and its places. */
+export function hudPlay(request: HudRequest): PackPlayData {
+  const timeline =
+    request.places === null
+      ? null
+      : new PlaceTimeline(request.places.map(([time, place, known]) => ({ time, place, known })));
+  return new PackPlayData(
+    1,
+    new Map(Object.entries(request.events)),
+    new Map(Object.entries(request.tracks)),
+    null,
+    new Map(),
+    new Map(),
+    timeline === null ? null : () => timeline,
+  );
 }

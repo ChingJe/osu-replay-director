@@ -2,7 +2,7 @@
  * Where a frame's nodes are drawn: the 2-D maps of a node's place, turn and scale, composed down
  * the tree, as the renderer puts them (a node turns and scales about its origin, and its
  * `translate` moves what is drawn in its parent's pixels without turning or scaling with it).
- * The checks of a frame (`set-pack-bounds.ts`, `frame-text-boxes.ts`) share them.
+ * The checks of a frame (`shape-bounds.ts`, `frame-text-boxes.ts`) share them.
  */
 import type { FrameNode } from '../style-packs/run/frame-types.ts';
 
