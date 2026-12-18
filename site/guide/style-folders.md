@@ -98,12 +98,12 @@ takes up the files as they are now, and your own changes are still yours.
 
 The same work can be done from a terminal, also while the app is open:
 
-| Command                                                             | What it does                                                                                                                |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `--style-new <folder> --from <look or style>`                       | Makes a folder from a built-in look (`arc`, `block`, `hairline`, `arcade`, `riso`, `visor`…) or style (`builtin:combo.arc`) |
-| `--style-check <folder or file>`                                    | Checks it as installing would, and lists every problem with its file                                                        |
-| `--style-preview <folder or file> [--out <folder>] [--only <type>]` | Draws it as pictures, with sample data in several states, and lists texts that overflow or overlap                          |
-| `--style-pack <folder> [--out <file>]`                              | Checks it and writes the `.ordstyle` or `.ordlayout` file                                                                   |
+| Command                                                             | What it does                                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--style-new <folder> --from <look or style>`                       | Makes a folder from a built-in look (`arc`, `block`, `hairline`, `arcade`, `riso`, `visor`, `facet`…) or style (`builtin:combo.arc`) |
+| `--style-check <folder or file>`                                    | Checks it as installing would, and lists every problem with its file                                                                 |
+| `--style-preview <folder or file> [--out <folder>] [--only <type>]` | Draws it as pictures, with sample data in several states, and lists texts that overflow or overlap                                   |
+| `--style-pack <folder> [--out <file>]`                              | Checks it and writes the `.ordstyle` or `.ordlayout` file                                                                            |
 
 Each takes `--json` for an answer a program can read, and ends with 0 when all is well, 1 when there are
 problems and 2 when it could not do it. `--help` says more.

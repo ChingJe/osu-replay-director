@@ -49,6 +49,7 @@ const ROOM_INSET: Record<LookId, number> = {
   arcade: 24,
   riso: 18,
   visor: 30,
+  facet: 18,
 };
 
 /** The nodes of a frame without the plates of the second ink (the ids of a paper look end in `-ink`). */
@@ -151,9 +152,15 @@ describe('the new cards as packs', () => {
         // A frame has as many nodes as the pack draws (the columns of the charts are many); the
         // pack's own limit on the shapes of a frame (2,000) is checked when it is installed.
         // Per look, so that a regression in the lighter ones is still seen.
-        const limit = { arc: 400, hairline: 400, block: 700, arcade: 1100, riso: 1100, visor: 700 }[
-          look(manifest)
-        ];
+        const limit = {
+          arc: 400,
+          hairline: 400,
+          block: 700,
+          arcade: 1100,
+          riso: 1100,
+          visor: 700,
+          facet: 800,
+        }[look(manifest)];
         expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(limit);
         // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
         for (const { node, x, y } of nodes) {
@@ -584,6 +591,7 @@ describe('the results card', () => {
         hairline: { digit: 0.66, comma: 0.27 },
         riso: { digit: 0.6, comma: 0.27 },
         visor: { digit: 0.6, comma: 0.6 },
+        facet: { digit: 0.68, comma: 0.29 },
       }[look(manifest)];
       const { digit, comma } = measured;
       /** The worst case of the look's number font: every digit the widest, in ems. */

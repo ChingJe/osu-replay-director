@@ -15,11 +15,11 @@ group#card 0,0 1920x1080
           rect#banner-base 0,0 1320x206 fill #eee5d3
           rect#banner-tint 0,0 1320x206 fill #0f2236@0.74
       group#thumb-slot 0,0 1320x206
-        group#thumb 28,24 250x152 opacity 0
+        group#thumb 28,24 250x152 translate -24,0 opacity 0
           rect#thumb-ink 0,0 262x164 fill #2f5bea
           rect#thumb-base -6,-6 262x164 fill #eee5d3
         rect#thumb-slot-span 0,24 1x152 fill none
-      group#titles 312,22 618.88x182 opacity 0
+      group#titles 312,22 618.88x182 translate -40,0 opacity 0
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 618.88x0 "Velvet Horizon" display 64 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
@@ -33,12 +33,12 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #cdbfaa shadow 4,4 blur 0 #2f5bea
             text#creator 375.66,28 0x0 "Kaelin" body 28 w700 left/baseline #f1e9da shadow 4,4 blur 0 #2f5bea
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 opacity 0
+        group#stars -300,40 0x0 translate 40,0 opacity 0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w800 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w800 right/top #1d1b18
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0
+        group#ranked 784,156 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 208.98,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff3d8b cap round join round
@@ -51,7 +51,7 @@ group#card 0,0 1920x1080
         rect#panel-plate 0,0 1312x458 fill #eee5d3
         group#bars-row 0,34 1320x142
           rect#bars-row-strut 0,0 1320x142 fill none
-          group#bar-ar 30,0 0x0 opacity 0
+          group#bar-ar 30,0 0x0 translate -20,0 opacity 0
             rect#bar-ar-label 0,0 56x44 fill #2f5bea
             text#bar-ar-name 28,22 0x0 "AR" body 22 w800 center/middle #eee5d3
             rect#bar-ar-ink 64,4 434x44 fill #2f5bea
@@ -61,7 +61,7 @@ group#card 0,0 1920x1080
             text#bar-ar-detail 74,22 0x0 "400 ms" body 22 w800 left/middle #1d1b18 opacity 0
             rect#bar-ar-figure-block 494,0 96x44 fill #2f5bea
             text#bar-ar-figure 542,22 0x0 "0.00" numbers 26 w800 center/middle #eee5d3
-          group#bar-od 660,0 0x0 opacity 0
+          group#bar-od 660,0 0x0 translate -20,0 opacity 0
             rect#bar-od-label 0,0 56x44 fill #2f5bea
             text#bar-od-name 28,22 0x0 "OD" body 22 w800 center/middle #eee5d3
             rect#bar-od-ink 64,4 434x44 fill #2f5bea
@@ -71,7 +71,7 @@ group#card 0,0 1920x1080
             text#bar-od-detail 74,22 0x0 "±21 ms" body 22 w800 left/middle #1d1b18 opacity 0
             rect#bar-od-figure-block 494,0 96x44 fill #2f5bea
             text#bar-od-figure 542,22 0x0 "0.00" numbers 26 w800 center/middle #eee5d3
-          group#bar-cs 30,62 0x0 opacity 0
+          group#bar-cs 30,62 0x0 translate -20,0 opacity 0
             rect#bar-cs-label 0,0 56x44 fill #2f5bea
             text#bar-cs-name 28,22 0x0 "CS" body 22 w800 center/middle #eee5d3
             rect#bar-cs-ink 64,4 434x44 fill #2f5bea
@@ -80,7 +80,7 @@ group#card 0,0 1920x1080
             text#bar-cs-detail 74,22 0x0 "36 px" body 22 w800 left/middle #1d1b18 opacity 0
             rect#bar-cs-figure-block 494,0 96x44 fill #2f5bea
             text#bar-cs-figure 542,22 0x0 "0.0" numbers 26 w800 center/middle #eee5d3
-          group#bar-hp 660,62 0x0 opacity 0
+          group#bar-hp 660,62 0x0 translate -20,0 opacity 0
             rect#bar-hp-label 0,0 56x44 fill #2f5bea
             text#bar-hp-name 28,22 0x0 "HP" body 22 w800 center/middle #eee5d3
             rect#bar-hp-ink 64,4 434x44 fill #2f5bea
@@ -349,7 +349,7 @@ group#card 0,0 1920x1080
           rect#thumb-ink 0,0 262x164 fill #2f5bea
           rect#thumb-base -6,-6 262x164 fill #eee5d3
         rect#thumb-slot-span 0,24 1x152 fill none
-      group#titles 312,22 618.88x182 opacity 1
+      group#titles 312,22 618.88x182 translate -0.06,0 opacity 1
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 618.88x0 "Velvet Horizon" display 64 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
@@ -363,12 +363,12 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #cdbfaa shadow 4,4 blur 0 #2f5bea
             text#creator 375.66,28 0x0 "Kaelin" body 28 w700 left/baseline #f1e9da shadow 4,4 blur 0 #2f5bea
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 opacity 1
+        group#stars -300,40 0x0 translate 0.06,0 opacity 1
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w800 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w800 right/top #1d1b18
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0
+        group#ranked 784,156 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 208.98,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff3d8b cap round join round
@@ -381,7 +381,7 @@ group#card 0,0 1920x1080
         rect#panel-plate 0,0 1312x458 fill #eee5d3
         group#bars-row 0,34 1320x142
           rect#bars-row-strut 0,0 1320x142 fill none
-          group#bar-ar 30,0 0x0 opacity 0.85
+          group#bar-ar 30,0 0x0 translate -3.03,0 opacity 0.85
             rect#bar-ar-label 0,0 56x44 fill #2f5bea
             text#bar-ar-name 28,22 0x0 "AR" body 22 w800 center/middle #eee5d3
             rect#bar-ar-ink 64,4 434x44 fill #2f5bea
@@ -391,7 +391,7 @@ group#card 0,0 1920x1080
             text#bar-ar-detail 74,22 0x0 "400 ms" body 22 w800 left/middle #1d1b18 opacity 0.35
             rect#bar-ar-figure-block 494,0 96x44 fill #2f5bea
             text#bar-ar-figure 542,22 0x0 "3.61" numbers 26 w800 center/middle #eee5d3
-          group#bar-od 660,0 0x0 opacity 0.42
+          group#bar-od 660,0 0x0 translate -11.57,0 opacity 0.42
             rect#bar-od-label 0,0 56x44 fill #2f5bea
             text#bar-od-name 28,22 0x0 "OD" body 22 w800 center/middle #eee5d3
             rect#bar-od-ink 64,4 434x44 fill #2f5bea
@@ -401,7 +401,7 @@ group#card 0,0 1920x1080
             text#bar-od-detail 74,22 0x0 "±21 ms" body 22 w800 left/middle #1d1b18 opacity 0
             rect#bar-od-figure-block 494,0 96x44 fill #2f5bea
             text#bar-od-figure 542,22 0x0 "0.00" numbers 26 w800 center/middle #eee5d3
-          group#bar-cs 30,62 0x0 opacity 0
+          group#bar-cs 30,62 0x0 translate -20,0 opacity 0
             rect#bar-cs-label 0,0 56x44 fill #2f5bea
             text#bar-cs-name 28,22 0x0 "CS" body 22 w800 center/middle #eee5d3
             rect#bar-cs-ink 64,4 434x44 fill #2f5bea
@@ -410,7 +410,7 @@ group#card 0,0 1920x1080
             text#bar-cs-detail 74,22 0x0 "36 px" body 22 w800 left/middle #1d1b18 opacity 0
             rect#bar-cs-figure-block 494,0 96x44 fill #2f5bea
             text#bar-cs-figure 542,22 0x0 "0.0" numbers 26 w800 center/middle #eee5d3
-          group#bar-hp 660,62 0x0 opacity 0
+          group#bar-hp 660,62 0x0 translate -20,0 opacity 0
             rect#bar-hp-label 0,0 56x44 fill #2f5bea
             text#bar-hp-name 28,22 0x0 "HP" body 22 w800 center/middle #eee5d3
             rect#bar-hp-ink 64,4 434x44 fill #2f5bea
@@ -698,7 +698,7 @@ group#card 0,0 1920x1080
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w800 right/top #1d1b18
         rect#stars-slot-span 0,40 1x126 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 opacity 0.7
+        group#ranked 784,156 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 208.98,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff3d8b cap round join round

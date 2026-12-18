@@ -17,6 +17,7 @@ import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
   cardText,
+  cutStars,
   linesHeight,
   mapperRow,
   PLAIN,
@@ -148,6 +149,17 @@ function title(context: PartContext): StyleNode {
 /** The star rating on a plate in its colour; a look on paper draws the second ink's copy of the plate first. */
 function starsPlate(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { paper } = tokens;
+  if (tokens.starChip !== undefined) {
+    return [
+      cutStars(context, {
+        id: 'stars-plate',
+        right: 1150 - 16,
+        y: 54,
+        size: 38,
+        counting: '{beatmap.stars.text}',
+      }),
+    ];
+  }
   const plate = cardText(context, {
     id: 'stars-plate',
     text: '★ {beatmap.stars.text}',

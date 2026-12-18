@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { bracketRanks } from './bracket-player-info.ts';
+import { cutAvatarFrame, cutName, cutRanks } from './cut-player-info.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperAvatarChildren, paperPlayerNodes } from './paper-player-info.ts';
 import {
@@ -13,14 +14,14 @@ import {
   setText,
   slantedPlate,
 } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 import type {
   PlayerBlocks,
   PlayerInfoTokens,
   PlayerPlain,
   PlayerRing,
   PlayerStacked,
-  SetTokens,
-} from './token-types.ts';
+} from './player-token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
@@ -398,6 +399,8 @@ function ranks(tokens: SetTokens, frame: Frame, centre: number): StyleNode[] {
       return paperPlayerNodes(tokens, shape, boxAndPlace('playerInfo').box.width);
     case 'bracket':
       return bracketRanks(tokens, shape);
+    case 'cut':
+      return cutRanks(tokens, shape);
   }
 }
 
@@ -412,27 +415,31 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
     tokens.playerInfo;
   const centre = avatar.x + avatar.side / 2;
   const pad = shape.kind === 'blocks' ? shape.pad : 0;
+  const cutShape = shape.kind === 'cut' ? shape : null;
   const frame: Frame = { left: avatar.x - pad, right: avatar.x + avatar.side + pad };
-  const name = setText(tokens, {
-    id: 'name',
-    text: '{ellipsis(player.name, 18)}',
-    ...(shape.kind !== 'blocks' ? { visible: 'var(--name) and player.name != null' } : {}),
-    x: centre,
-    y: nameY,
-    align: 'center',
-    size: nameSize,
-    weight: nameWeight,
-    ...(tokens.capitals ? { uppercase: true } : {}),
-    ...displayFace(tokens),
-    ...(shape.kind === 'bracket'
-      ? {
-          font: 'theme.body' as const,
-          letterSpacing: shape.nameSpacing,
-          maxWidth: boxAndPlace('playerInfo').box.width - 20,
-          shrink: 'both' as const,
-        }
-      : {}),
-  });
+  const generalName = (): StyleNode =>
+    setText(tokens, {
+      id: 'name',
+      text: '{ellipsis(player.name, 18)}',
+      ...(shape.kind !== 'blocks' && shape.kind !== 'cut'
+        ? { visible: 'var(--name) and player.name != null' }
+        : {}),
+      x: centre,
+      y: nameY,
+      align: 'center',
+      size: nameSize,
+      weight: nameWeight,
+      ...(tokens.capitals ? { uppercase: true } : {}),
+      ...displayFace(tokens),
+      ...(shape.kind === 'bracket'
+        ? {
+            font: 'theme.body' as const,
+            letterSpacing: shape.nameSpacing,
+            maxWidth: boxAndPlace('playerInfo').box.width - 20,
+            shrink: 'both' as const,
+          }
+        : {}),
+    });
   return setManifest(tokens, 'playerInfo', {
     description:
       shape.kind === 'paper'
@@ -485,6 +492,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               shape.kind === 'paper'
                 ? paperAvatarChildren(tokens, shape)
                 : [
+                    ...(cutShape === null ? [] : cutAvatarFrame(cutShape, avatar.side)),
                     ...(shape.kind !== 'blocks'
                       ? []
                       : [
@@ -546,37 +554,54 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
           ...(shape.kind === 'ring' ? [kiaiRing(avatar, shape)] : []),
           ...(shape.kind === 'paper'
             ? []
-            : shape.kind !== 'blocks'
-              ? [name]
-              : [
-                  {
-                    type: 'rect',
-                    id: 'bar',
-                    visible: 'var(--avatar)',
-                    x: frame.left,
-                    y: avatar.y + avatar.side + pad,
-                    width: frame.right - frame.left,
-                    height: shape.bar,
-                    fill: 'theme.accent',
-                  } satisfies StyleNode,
-                  {
-                    type: 'group',
-                    id: 'name-block',
-                    visible: 'var(--name) and player.name != null',
-                    children: [
-                      {
-                        type: 'rect',
-                        id: 'name-plate',
-                        x: centre - shape.name.width / 2,
-                        y: nameY - shape.name.height / 2,
-                        width: shape.name.width,
-                        height: shape.name.height,
-                        fill: 'theme.surface',
-                      } satisfies StyleNode,
-                      { ...name, maxWidth: shape.name.width - 16 },
-                    ],
-                  },
-                ]),
+            : cutShape !== null
+              ? [
+                  cutName(cutShape, {
+                    ...setText(tokens, {
+                      id: 'name',
+                      text: '{ellipsis(player.name, 18)}',
+                      x: 0,
+                      y: cutShape.name.height / 2,
+                      align: 'left',
+                      font: 'theme.body',
+                      size: cutShape.name.size,
+                      weight: cutShape.name.weight,
+                      maxWidth: cutShape.name.maxWidth,
+                      shrink: 'both',
+                    }),
+                  }),
+                ]
+              : shape.kind !== 'blocks'
+                ? [generalName()]
+                : [
+                    {
+                      type: 'rect',
+                      id: 'bar',
+                      visible: 'var(--avatar)',
+                      x: frame.left,
+                      y: avatar.y + avatar.side + pad,
+                      width: frame.right - frame.left,
+                      height: shape.bar,
+                      fill: 'theme.accent',
+                    } satisfies StyleNode,
+                    {
+                      type: 'group',
+                      id: 'name-block',
+                      visible: 'var(--name) and player.name != null',
+                      children: [
+                        {
+                          type: 'rect',
+                          id: 'name-plate',
+                          x: centre - shape.name.width / 2,
+                          y: nameY - shape.name.height / 2,
+                          width: shape.name.width,
+                          height: shape.name.height,
+                          fill: 'theme.surface',
+                        } satisfies StyleNode,
+                        { ...generalName(), maxWidth: shape.name.width - 16 },
+                      ],
+                    },
+                  ]),
           ...ranks(tokens, frame, centre),
         ],
       },

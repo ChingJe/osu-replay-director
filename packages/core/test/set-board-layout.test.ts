@@ -96,6 +96,7 @@ const DESIGN_316 = {
   arcade: { pitch: 48.8, ppRight: 307, mods: [212, 257], room: 146 },
   riso: { pitch: 48.8, ppRight: 267, mods: [276, 310], room: 114 },
   visor: { pitch: 48.8, ppRight: 250.3, mods: [300, 312], room: 134 },
+  facet: { pitch: 48.8, ppRight: 261, mods: [267, 305], room: 100 },
 } as const;
 
 /** The options a built-in preset gives a leaderboard of the set. */

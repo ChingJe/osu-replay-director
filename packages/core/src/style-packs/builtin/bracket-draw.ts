@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../types.ts';
+import { less } from './shared.ts';
 
 /** Which corner of a box a bracket is at. */
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
@@ -17,10 +18,11 @@ interface Edges {
   readonly left?: number | string;
 }
 
-/** `value` less `by` px: a number or an expression. */
-function less(value: number | string, by: number): number | string {
-  return typeof value === 'number' ? value - by : `(${value}) - ${by}`;
-}
+/**
+ * Whether a bracket's `x` and `y` of 0 are written (`always`, for the shapes of a group that hugs
+ * its content) or left out (`omit-zero`).
+ */
+type Placing = 'omit-zero' | 'always';
 
 /**
  * One bracket: an open polygon of three points, `stroke` px thick, square at its ends, at its
@@ -39,7 +41,7 @@ function bracket(
   corner: Corner,
   line: { readonly arm: number; readonly stroke: number; readonly colour: string },
   edges: Edges,
-  explicit: boolean,
+  placing: Placing,
 ): StyleNode {
   const half = line.stroke / 2;
   const flipX = corner === 'tr' || corner === 'br';
@@ -50,13 +52,15 @@ function bracket(
   };
   const [x, moveX] = along(flipX, edges.right);
   const [y, moveY] = along(flipY, edges.bottom);
-  const shiftLeft = flipX ? 0 : (edges.left ?? 0);
+  // A shape placed by a share (`100%`) is measured after the group has its box, and not moved by
+  // the group's padding as the others are: it needs no move to the left of it.
+  const shiftLeft = flipX || y === '100%' ? 0 : (edges.left ?? 0);
   const moved: [number | string, number] = [flipX ? moveX : shiftLeft, moveY];
   return {
     type: 'polygon',
     id,
-    ...(x === 0 && !explicit ? {} : { x }),
-    ...(y === 0 && !explicit ? {} : { y }),
+    ...(x === 0 && placing === 'omit-zero' ? {} : { x }),
+    ...(y === 0 && placing === 'omit-zero' ? {} : { y }),
     ...(moved[0] === 0 && moved[1] === 0 ? {} : { translate: moved }),
     ...(flipX || flipY ? { scale: [flipX ? -1 : 1, flipY ? -1 : 1] } : {}),
     points: [
@@ -101,7 +105,7 @@ export function brackets(id: string, spec: BracketsSpec): StyleNode {
     height,
     children: [
       ...(['tl', 'tr', 'bl', 'br'] as const).map((corner) =>
-        bracket(`${id}-${corner}`, corner, line, { right: width, bottom: height }, false),
+        bracket(`${id}-${corner}`, corner, line, { right: width, bottom: height }, 'omit-zero'),
       ),
     ],
   };
@@ -135,7 +139,7 @@ export function cornerBrackets(id: string, spec: CornerBracketsSpec): StyleNode[
         : `-(${spec.padLeft})`;
   const edges = { right: '100%', bottom: spec.height ?? '100%', left };
   const all = (['tl', 'tr', 'bl', 'br'] as const).map((corner) =>
-    bracket(`${id}-${corner}`, corner, line, edges, true),
+    bracket(`${id}-${corner}`, corner, line, edges, 'always'),
   );
   return spec.bottomOnly === true ? all.filter((node) => /-b[lr]$/.test(String(node.id))) : all;
 }

@@ -3,9 +3,11 @@ import { READABLE_SHRINK } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import { bracketRow } from './bracket-keys.ts';
+import { cutPlate } from '../cut-draw.ts';
 import { paperRow } from './paper-keys.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
-import type { KeysChips, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { KeysChips } from './keys-token-types.ts';
 
 /**
  * The gap the speed's unit keeps before a count that reaches into its room, px: no more than the
@@ -54,6 +56,18 @@ function trailBlock(
         lean: shape.lean,
       }),
       ...common,
+    };
+  }
+  if (shape.kind === 'cut') {
+    return {
+      type: 'polygon',
+      ...common,
+      points: [
+        [0, 0],
+        [shape.tick, height / 2],
+        [0, height],
+      ],
+      fill: spec.fill,
     };
   }
   return {
@@ -178,6 +192,17 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
     children: [
       blocks,
       ...(shape.kind === 'blocks' ? plate(`speed-block-${index}`, shape.speed) : []),
+      ...(shape.kind === 'cut'
+        ? [
+            cutPlate(`speed-block-${index}`, {
+              x: fromLeft(shape.plate.x),
+              width: shape.plate.width,
+              height: size.height,
+              cut: shape.plate.cut,
+              fill: 'theme.surface',
+            }),
+          ]
+        : []),
       ...(shape.kind === 'chips' ? [speedPlate(tokens, shape, index)] : []),
       setText(tokens, {
         id: `speed-${index}`,

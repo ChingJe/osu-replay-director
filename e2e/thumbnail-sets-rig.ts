@@ -37,6 +37,7 @@ export const SET_ACCENTS: Readonly<Record<SetStyle, string>> = {
   arcade: '#c6f432',
   riso: '#ff3d8b',
   visor: '#3ee8c4',
+  facet: '#a47dff',
 };
 
 /** Sets the thumbnail's accent colour (the one the styles' accent option follows). */

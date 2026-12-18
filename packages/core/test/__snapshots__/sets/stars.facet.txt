@@ -1,0 +1,51 @@
+## normal
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,5 #3a587cc1d8 closed fill #a47dff
+  group#line 0,0 140x36
+    group#star-slot 37.5,0 16x36
+      polygon#star 0,10 0x0 4 points 8,0..0,8 #ac1117f892 closed fill #a47dff
+      polygon#star-ring 0,10 0x0 4 points 8,3.2..3.2,8 #cac6c74adf closed fill none stroke 1.2 #15111f
+    text#value 60.5,18 0x0 "9.61" numbers 21 w600 left/middle #f3efff
+
+## low-health
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,5 #3a587cc1d8 closed fill #a47dff
+  group#line 0,0 140x36
+    group#star-slot 37.5,0 16x36
+      polygon#star 0,10 0x0 4 points 8,0..0,8 #ac1117f892 closed fill #a47dff
+      polygon#star-ring 0,10 0x0 4 points 8,3.2..3.2,8 #cac6c74adf closed fill none stroke 1.2 #15111f
+    text#value 60.5,18 0x0 "9.61" numbers 21 w600 left/middle #f3efff
+
+## after-break
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,5 #3a587cc1d8 closed fill #a47dff
+  group#line 0,0 140x36
+    group#star-slot 37.5,0 16x36
+      polygon#star 0,10 0x0 4 points 8,0..0,8 #ac1117f892 closed fill #a47dff
+      polygon#star-ring 0,10 0x0 4 points 8,3.2..3.2,8 #cac6c74adf closed fill none stroke 1.2 #15111f
+    text#value 60.5,18 0x0 "9.61" numbers 21 w600 left/middle #f3efff
+
+## kiai-beat
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,5 #3a587cc1d8 closed fill #a47dff
+  group#line 0,0 140x36
+    group#star-slot 37.5,0 16x36
+      polygon#star 0,10 0x0 4 points 8,0..0,8 #ac1117f892 closed fill #a47dff
+      polygon#star-ring 0,10 0x0 4 points 8,3.2..3.2,8 #cac6c74adf closed fill none stroke 1.2 #15111f
+    text#value 60.5,18 0x0 "9.61" numbers 21 w600 left/middle #f3efff
+
+## no-api
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,5 #3a587cc1d8 closed fill #a47dff
+  group#line 0,0 140x36
+    group#star-slot 37.5,0 16x36
+      polygon#star 0,10 0x0 4 points 8,0..0,8 #ac1117f892 closed fill #a47dff
+      polygon#star-ring 0,10 0x0 4 points 8,3.2..3.2,8 #cac6c74adf closed fill none stroke 1.2 #15111f
+    text#value 60.5,18 0x0 "9.61" numbers 21 w600 left/middle #f3efff
+
+## no-performance

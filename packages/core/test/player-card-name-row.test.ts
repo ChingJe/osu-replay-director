@@ -76,6 +76,11 @@ const BEFORE: Record<
     12345: { shrink: 1, countryX: 906, nameY: 277.25, rankY: 265.25 },
     123456: { shrink: 1, countryX: 906, nameY: 277.25, rankY: 265.25 },
   },
+  facet: {
+    1284: { shrink: 1, countryX: 906, nameY: 262, rankY: 250 },
+    12345: { shrink: 1, countryX: 906, nameY: 262, rankY: 250 },
+    123456: { shrink: 1, countryX: 906, nameY: 262, rankY: 250 },
+  },
   arcade: {
     1284: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },
     12345: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },

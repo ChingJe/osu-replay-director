@@ -1,0 +1,47 @@
+## normal
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c
+
+## low-health
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c
+
+## after-break
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c
+
+## kiai-beat
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c
+
+## no-api
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c
+
+## no-performance
+group#known 0,0 130x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #18a3b9335d closed fill #15111f stroke 1.5 #5a48a0
+  group#line 0,0 130x36
+    text#value 21.5,18 0x0 "98.42%" numbers 21 w600 left/middle #f3efff
+    group#grade-slot 91.5,0 17x36
+      text#grade 0,18 0x0 "S" numbers 21 w800 left/middle #6fdc8c

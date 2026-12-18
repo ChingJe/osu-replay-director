@@ -7,6 +7,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
+import { cutEdge, cutPlate } from '../../cut-draw.ts';
 import { RULE_COLOUR, anyOf, cornerRadius, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { strut } from './common.ts';
@@ -68,7 +69,7 @@ function shownRow(context: PartContext, spec: PanelSpec, row: PanelRow): StyleNo
  * that stops short of the corner, a strip under it up to the corner and a triangle for the
  * corner's slant. The panel's height is the one the unfold works out from its rows.
  */
-function cutPlate(context: PartContext, spec: PanelSpec, height: string): StyleNode[] {
+function slantedPlate(context: PartContext, spec: PanelSpec, height: string): StyleNode[] {
   const cut = context.tokens.panel.cut;
   const fill = 'theme.surfaceSolid';
   const high = context.tests.use(height);
@@ -94,6 +95,24 @@ function cutPlate(context: PartContext, spec: PanelSpec, height: string): StyleN
       ],
       fill,
     },
+  ];
+}
+
+/**
+ * The plate of a panel with its upper left and lower right corners cut and a thin outline, and
+ * the accent in the upper left cut: a polygon cannot take the height of the group the rows are
+ * in, so it stands in the clipped group at the height the unfold works out.
+ */
+function outlinedPlate(context: PartContext, spec: PanelSpec, height: string): StyleNode[] {
+  const cut = context.tokens.panel.cut;
+  return [
+    cutPlate(`${spec.id}-plate`, {
+      width: spec.width,
+      height: context.tests.use(height),
+      cut,
+      fill: 'theme.surfaceSolid',
+    }),
+    cutEdge(`${spec.id}-edge`, { cut }),
   ];
 }
 
@@ -125,7 +144,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
               fill: RULE_COLOUR,
             },
           ]
-        : style.kind === 'cut'
+        : style.kind === 'cut' || style.kind === 'outlined'
           ? []
           : [
               {
@@ -151,7 +170,8 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
     ),
     children: [
       // The cut plate is drawn at the panel's own size, under the group that holds the rows.
-      ...(style.kind === 'cut' ? cutPlate(context, spec, height) : []),
+      ...(style.kind === 'cut' ? slantedPlate(context, spec, height) : []),
+      ...(style.kind === 'outlined' ? outlinedPlate(context, spec, height) : []),
       {
         type: 'group',
         id: spec.id,

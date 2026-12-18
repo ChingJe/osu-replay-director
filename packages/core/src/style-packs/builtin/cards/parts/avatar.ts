@@ -6,12 +6,18 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
+import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import { cardText, bracketTokens, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import type { BracketFrame } from '../card-bracket-tokens.ts';
+
+/** How far the cut frame of a picture reaches round it. */
+const CUT_FRAME = 6;
+/** The cut of a frame is this share of its side, to whole pixels: it grows with the picture. */
+const CUT_SHARE = 0.15;
 
 /** The frame of paper round a picture (see `avatar`). */
 export interface PaperFrame {
@@ -100,6 +106,50 @@ export function avatar(
               }),
             ]
           : []),
+      ];
+    }
+    case 'cut': {
+      const outer = size + 2 * CUT_FRAME;
+      const cut = Math.round(outer * CUT_SHARE);
+      return [
+        {
+          type: 'polygon',
+          id: `${id}-frame`,
+          x: -CUT_FRAME,
+          y: -CUT_FRAME,
+          points: cutPoints(outer, outer, cut, 'tl br', CUT_INSET),
+          fill: 'theme.surfaceSolid',
+          stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
+        },
+        {
+          type: 'image',
+          id: `${id}-picture`,
+          src: 'player.avatar',
+          fit: 'cover',
+          width: size,
+          height: size,
+        },
+        {
+          type: 'rect',
+          id: `${id}-standin`,
+          visible: standIn,
+          width: size,
+          height: size,
+          fill: tone,
+        },
+        initial(),
+        {
+          type: 'polygon',
+          id: `${id}-bar`,
+          x: -CUT_FRAME,
+          y: -CUT_FRAME,
+          points: [
+            [0, 0],
+            [cut - 6, 0],
+            [0, cut - 6],
+          ],
+          fill: ACCENT,
+        },
       ];
     }
     case 'framed': {

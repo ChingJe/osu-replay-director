@@ -27,7 +27,7 @@ const SHOTS = path.join(screenshotDir, 'mods-element');
  * shadow's length added (Arc's is 2, Arcade's 4), so a text with no plate ends that far early, and
  * a glyph has a little space of its own after it; Block, with no shadow, ends at the box.
  */
-const SHORT = { arc: 4, block: 1, hairline: 4, arcade: 7, riso: 7, visor: 4 } as const;
+const SHORT = { arc: 4, block: 1, hairline: 4, arcade: 7, riso: 7, visor: 4, facet: 4 } as const;
 /** The natural box of the element in the frame. */
 const BOX = { x: 1604, y: 206, width: 296, height: 40 };
 

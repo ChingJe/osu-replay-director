@@ -8,6 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { inkCopy, rectInk } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
 import { brackets } from '../../bracket-draw.ts';
+import { CUT_COLOURS } from '../../cut-draw.ts';
 import { tickHeight } from '../../tick-scale.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
@@ -67,7 +68,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
   const style = tokens.grade;
   const { paper } = tokens;
   const { id, cx, cy } = spec;
-  const radius = style.kind === 'square' ? SQUARE_RADIUS : spec.radius;
+  const radius = style.kind === 'square' || style.kind === 'diamond' ? SQUARE_RADIUS : spec.radius;
   const letterFade = motions.progress(spec.letter);
   const letterGrow = motions.progress(spec.letter, 'out-back(1.5)');
   const inside = (at: number, round: boolean): StyleNode => ({
@@ -148,6 +149,63 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
               paperFrame,
               inside(style.ring, false),
             ];
+      break;
+    }
+    case 'diamond': {
+      outer = radius + style.ring;
+      const side = outer * 2;
+      const middle = outer;
+      // The picture is a square turned on its corner: as wide as the diamond inside the frame's
+      // ring, and straightened again inside its group, which clips it.
+      const inner = radius * 2;
+      const turned = Math.floor(inner / Math.SQRT2);
+      const at = (side - turned) / 2;
+      const back = -(inner - turned) / 2;
+      const diamond = (inset: number): (number | string)[][] => [
+        [middle, inset],
+        [side - inset, middle],
+        [middle, side - inset],
+        [inset, middle],
+      ];
+      frame = [
+        {
+          type: 'polygon',
+          id: `${id}-frame`,
+          points: diamond(0),
+          fill: 'theme.surfaceSolid',
+          stroke: { width: 3, colour: CUT_COLOURS.light, join: 'miter' },
+        },
+        {
+          type: 'group',
+          id: `${id}-inside`,
+          x: at,
+          y: at,
+          width: turned,
+          height: turned,
+          rotate: 45,
+          origin: ['50%', '50%'],
+          clip: true,
+          children: [
+            {
+              type: 'group',
+              id: `${id}-straight`,
+              x: back,
+              y: back,
+              width: inner,
+              height: inner,
+              rotate: -45,
+              origin: ['50%', '50%'],
+              children: picture(id, inner, false),
+            },
+          ],
+        },
+        {
+          type: 'polygon',
+          id: `${id}-inner`,
+          points: diamond(style.ring),
+          stroke: { width: 1.5, colour: CUT_COLOURS.outline, join: 'miter' },
+        },
+      ];
       break;
     }
     case 'thin':

@@ -2,7 +2,8 @@
 
 import type { StyleNode } from '../../types.ts';
 import { setLabel, setText } from './tokens.ts';
-import type { PlayerBracket, SetTokens } from './token-types.ts';
+import type { SetTokens } from './token-types.ts';
+import type { PlayerBracket } from './player-token-types.ts';
 
 /** The ring and the arc of the mark before the global rank, in a square 16 px wide. */
 function globe(shape: PlayerBracket): StyleNode {

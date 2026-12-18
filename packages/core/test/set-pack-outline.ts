@@ -62,6 +62,9 @@ function transform(node: FrameNode): string {
   if (node.rotation !== 0) text += ` rotate ${num(node.rotation)}`;
   if (node.scaleX !== 1 || node.scaleY !== 1)
     text += ` scale ${num(node.scaleX)},${num(node.scaleY)}`;
+  if (node.translate !== undefined && (node.translate[0] !== 0 || node.translate[1] !== 0)) {
+    text += ` translate ${num(node.translate[0])},${num(node.translate[1])}`;
+  }
   if (node.opacity !== 1) text += ` opacity ${num(node.opacity)}`;
   if (node.rotation !== 0 || node.scaleX !== 1 || node.scaleY !== 1) {
     text += ` origin ${num(node.originX)},${num(node.originY)}`;

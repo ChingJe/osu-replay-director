@@ -78,7 +78,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters is shrunk to half its size to end before the pp; names that fit are not shrunk.',
   }),
-  ...allow('builtin:leaderboard', ['arcade', 'block', 'hairline', 'riso'], {
+  ...allow('builtin:leaderboard', ['arcade', 'block', 'facet', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
@@ -95,14 +95,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters on a row with mods is shrunk to about half its size to end before the column of the mods, above the least a name is shrunk to; names that fit are not shrunk, and a row without mods gives the name that room.',
   },
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline', 'riso'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'facet', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline', 'riso'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'facet', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'off-name',
     measurers: ['real-font'],
@@ -124,7 +124,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'hairline', 'riso'], {
+  ...allow('builtin:thumbnail', ['arc', 'facet', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
