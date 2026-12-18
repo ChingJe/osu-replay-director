@@ -100,30 +100,31 @@ function planOf(
   return plan;
 }
 
-/** The plan of a folder (or of an archive unpacked into a folder form). `only` keeps one type. */
-export function previewPlan(read: FolderRead, only: string | null): PreviewPlan {
-  const held = new Map<string, FolderPack>(read.packs);
+/**
+ * The styles of a folder (or of an archive unpacked into a folder form) as they are drawn: with
+ * the theme, the options and the box the folder gives each.
+ */
+export function previewInputs(read: FolderRead): PreviewStyleInput[] {
   const styles = new Map<string, FolderStyle>(
-    [...held].map(([folder, { pack }]) => [
+    [...read.packs].map(([folder, { pack }]) => [
       folder,
       { manifest: pack.manifest, needs: pack.needs, sha256: '0'.repeat(64) },
     ]),
   );
-  let inputs: PreviewStyleInput[];
-  if (read.kind === 'look' && read.layout !== null) {
-    inputs = lookPreviewStyles(read.layout, styles);
-  } else if (read.kind === 'style') {
+  if (read.kind === 'look' && read.layout !== null) return lookPreviewStyles(read.layout, styles);
+  if (read.kind === 'style') {
     const own = styles.get('');
-    inputs = own === undefined ? [] : [singlePreviewStyle(own)];
-  } else {
-    // A look whose layout.json is not sound: each style that is is drawn on its own, in the classic theme.
-    inputs = [...styles].map(([folder, style]) => ({
-      ...singlePreviewStyle(style),
-      key: folder,
-    }));
+    return own === undefined ? [] : [singlePreviewStyle(own)];
   }
+  // A look whose layout.json is not sound: each style that is is drawn on its own, in the classic theme.
+  return [...styles].map(([folder, style]) => ({ ...singlePreviewStyle(style), key: folder }));
+}
+
+/** The plan of a folder (or of an archive unpacked into a folder form). `only` keeps one type. */
+export function previewPlan(read: FolderRead, only: string | null): PreviewPlan {
+  const held = new Map<string, FolderPack>(read.packs);
   const plan = planOf(
-    inputs,
+    previewInputs(read),
     (input) => held.get(input.key === 'style' ? '' : input.key)!.files,
     only,
   );
