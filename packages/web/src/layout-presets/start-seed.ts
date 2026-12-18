@@ -1,9 +1,10 @@
 /**
  * What the playfield and game sound clips of a new project start with: the skin part of the layout
- * preset new projects start from when it has one (a skin the library lacks is the default skin with
- * the layout preset's gameplay look, as a new project is made), else the settings' skin and gameplay look. The studio's reset of the Skin & gameplay section goes back to
- * this. With it, the intro skip and the thumbnail a new project starts with: what a project host
- * reports before its project has started. Pure.
+ * preset new projects start from when it has one (a skin the library lacks is the default skin
+ * with the layout preset's gameplay look, as a new project is made), else the settings' skin and
+ * gameplay look. The studio's reset of the Skin & gameplay section goes back to this. With it, the
+ * intro skip and the thumbnail a new project starts with: what a project host reports before its
+ * project has started. Pure.
  */
 
 import type { SkinInfo, StoredLayoutPreset, ThumbnailDesign } from '@ord/core';
@@ -21,6 +22,7 @@ export interface StartLook {
   /** What its playfield and game sound clips start with. */
   readonly seed: PlayfieldSeed;
   readonly skipIntro: boolean;
+  /** Made when first read, once: most readers of a start look want only the seed and intro skip. */
   readonly thumbnail: ThumbnailDesign;
 }
 
@@ -76,6 +78,13 @@ export function startLookOf(
   skins: readonly SkinInfo[] | null,
 ): StartLook {
   const { seed, skipIntro } = startSkinOf(prefs, selected, presets, skins);
-  const thumbnail = startThumbnailOf(selected, presets, skins, prefs.export.accent);
-  return { seed, skipIntro, thumbnail };
+  let thumbnail: ThumbnailDesign | undefined;
+  return {
+    seed,
+    skipIntro,
+    get thumbnail() {
+      thumbnail ??= startThumbnailOf(selected, presets, skins, prefs.export.accent);
+      return thumbnail;
+    },
+  };
 }

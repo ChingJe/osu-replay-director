@@ -22,6 +22,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { flushProjects } from '../src/project/project-files.ts';
 import type { OpenedProject, ProjectLook } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import type { StartLookSource } from '../src/layout-presets/start-seed.ts';
 import type { Begin } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, loadProject } from './project-fixtures.ts';
 
@@ -59,6 +60,16 @@ const START_LOOK = {
   thumbnail: thumbnailWith(BOARD_ORDER_KEY, 'score'),
 };
 
+const START_SOURCE: StartLookSource = { seed: () => START, look: () => START_LOOK };
+
+/** What new projects start with after the settings changed: all of it other than `START_LOOK`. */
+const CHANGED_LOOK = {
+  seed: playfieldSeed({ ...DEFAULT_PREFS, skinId: 'builtin:neon' }),
+  skipIntro: DEFAULT_PREFS.playback.skipIntro,
+  thumbnail: thumbnailWith(LEADERBOARD_SIZE_KEY, '25'),
+};
+const CHANGED_SOURCE: StartLookSource = { seed: () => CHANGED_LOOK.seed, look: () => CHANGED_LOOK };
+
 /** The boards a project with no time line yet asks for with the thumbnail `thumbnail`. */
 const boardsOf = (thumbnail: ThumbnailDesign) => projectBoardQueries({ video: [] }, thumbnail);
 
@@ -68,6 +79,8 @@ let files: Map<string, unknown>;
 let requested: string[];
 /** What a read of a project waits for before it answers; null: it answers at once. */
 let held: Promise<void> | null;
+/** How many of the next reads of a project fail. */
+let failing: number;
 vi.mock('../src/ipc.ts', () => ({
   call: (channel: string, request: { id?: string }) => {
     if (channel === 'projects.list') {
@@ -83,6 +96,10 @@ vi.mock('../src/ipc.ts', () => ({
     }
     if (channel === 'projects.get') {
       requested.push(request.id!);
+      if (failing > 0) {
+        failing -= 1;
+        return Promise.reject(new Error('read failed'));
+      }
       return (held ?? Promise.resolve()).then(() => {
         const project = files.get(request.id!);
         return project === undefined
@@ -99,6 +116,7 @@ beforeEach(() => {
   files = new Map();
   requested = [];
   held = null;
+  failing = 0;
   (globalThis as unknown as { window: unknown }).window = { ord: {}, addEventListener: () => {} };
 });
 
@@ -112,7 +130,7 @@ afterEach(() => {
   for (const host of hosts.splice(0)) host.dispose();
 });
 
-function host(begin: Begin, id?: string): ProjectHost {
+function host(begin: Begin, id?: string, source: StartLookSource = START_SOURCE): ProjectHost {
   const made = new ProjectHost(
     { play: PLAY, id },
     builtinSceneLooks(),
@@ -120,7 +138,7 @@ function host(begin: Begin, id?: string): ProjectHost {
     () => 1000 / 60,
     begin,
     () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
-    { seed: () => START, look: () => START_LOOK },
+    source,
   );
   hosts.push(made);
   return made;
@@ -257,5 +275,79 @@ describe('the look of a project host', () => {
     expect(origin).toBe('kept');
     expect(state.committed.timeline).toEqual(stored.timeline);
     expect(made.look).toEqual({ primary: saved, skipIntro: stored.skipIntro });
+  });
+
+  /** A source whose answer can be changed, as the settings can while a project is open. */
+  function changingSource(): { source: StartLookSource; change: () => void } {
+    let now = START_SOURCE;
+    return {
+      source: { seed: () => now.seed(), look: () => now.look() },
+      change: () => {
+        now = CHANGED_SOURCE;
+      },
+    };
+  }
+
+  /** A start of a saved project as the app does it. */
+  const savedBegin: Begin = (opened) =>
+    startNewProject(
+      opened,
+      { scenes: builtinSceneLooks(), autoPlay: true, prefs: DEFAULT_PREFS },
+      { source: () => Promise.resolve(null) },
+    );
+
+  it('keeps its own values when what new projects start with changes after a new project started', async () => {
+    const started = playfieldSeed({ ...DEFAULT_PREFS, skinId: 'builtin:classic' });
+    const thumbnail = thumbnailWith(LEADERBOARD_SIZE_KEY, '50');
+    const { begin, begun, release } = heldBegin(started, { skipIntro: false, thumbnail });
+    const { source, change } = changingSource();
+    const made = host(begin, undefined, source);
+    const ready = made.ready();
+    await begun;
+    release();
+    await ready;
+    change();
+    expect(made.look).toEqual({ primary: started.look, skipIntro: false });
+    expect(made.boardQueries).toEqual(boardsOf(thumbnail));
+    expect(boardsOf(thumbnail)).not.toEqual(boardsOf(CHANGED_LOOK.thumbnail));
+  });
+
+  it('keeps its own values when what new projects start with changes after a saved project started', async () => {
+    const stored = JSON.parse(JSON.stringify(loadProject('k', builtinSceneLooks()))) as {
+      timeline: EditTimeline;
+      skipIntro: boolean;
+      thumbnail: ThumbnailDesign;
+    };
+    const saved = { ...playfieldClipsOf(stored.timeline)[0]!.look, skinId: 'builtin:classic' };
+    for (const clip of playfieldClipsOf(stored.timeline)) Object.assign(clip.look, saved);
+    stored.skipIntro = !CHANGED_LOOK.skipIntro;
+    stored.thumbnail = thumbnailWith(LEADERBOARD_SIZE_KEY, '50');
+    files.set(ID, stored);
+    const { source, change } = changingSource();
+    const made = host(savedBegin, ID, source);
+    await made.ready();
+    change();
+    expect(made.look).toEqual({ primary: saved, skipIntro: stored.skipIntro });
+    expect(made.boardQueries).toEqual(boardsOf(stored.thumbnail));
+  });
+
+  it('is what new projects start with after a failed start, and the saved look once a retry succeeds', async () => {
+    const stored = JSON.parse(JSON.stringify(loadProject('k', builtinSceneLooks()))) as {
+      timeline: EditTimeline;
+      skipIntro: boolean;
+      thumbnail: ThumbnailDesign;
+    };
+    const saved = { ...playfieldClipsOf(stored.timeline)[0]!.look, skinId: 'builtin:classic' };
+    for (const clip of playfieldClipsOf(stored.timeline)) Object.assign(clip.look, saved);
+    stored.thumbnail = thumbnailWith(LEADERBOARD_SIZE_KEY, '50');
+    files.set(ID, stored);
+    failing = 1;
+    const made = host(savedBegin, ID);
+    await expect(made.ready()).rejects.toThrow('read failed');
+    expect(made.look).toEqual({ primary: START.look, skipIntro: START_LOOK.skipIntro });
+    expect(made.boardQueries).toEqual(boardsOf(START_LOOK.thumbnail));
+    await made.ready();
+    expect(made.look).toEqual({ primary: saved, skipIntro: stored.skipIntro });
+    expect(made.boardQueries).toEqual(boardsOf(stored.thumbnail));
   });
 });
