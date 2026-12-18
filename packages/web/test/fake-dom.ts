@@ -1,10 +1,11 @@
 /**
  * Just enough of a document for the tests that build the inspector's rows: elements with
  * attributes, `data-*`, classes, children, listeners, the `disabled` and `hidden` flags, and
- * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists, `contains`,
- * the element that has the focus, and a fixed box for an element's size and place. It is installed
- * as the global `document` with `installFakeDom()`; it checks nothing about what the markup
- * means, only what the code under test reads and writes.
+ * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists,
+ * `matches` (with `:not(...)`) and `contains`, the element that has the focus, a `body` that
+ * `isConnected` is told by, and a fixed box for an element's size and place. It is installed as the
+ * global `document` with `installFakeDom()`; it checks nothing about what the markup means, only
+ * what the code under test reads and writes.
  */
 import { vi } from 'vitest';
 
@@ -16,7 +17,10 @@ const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLo
 
 /** Whether `element` matches one compound selector (`button`, `.x`, `[data-a="b"]`, joined). */
 function matchesCompound(element: FakeElement, compound: string): boolean {
-  const parts = compound.match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
+  const excluded = [...compound.matchAll(/:not\(([^)]*)\)/g)].map((found) => found[1]!);
+  if (excluded.some((inner) => matchesCompound(element, inner))) return false;
+  const parts =
+    compound.replace(/:not\([^)]*\)/g, '').match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
   return parts.every((part) => {
     if (part === '*') return true;
     if (part.startsWith('.')) return element.classList.contains(part.slice(1));
@@ -83,6 +87,8 @@ export class FakeElement {
 
   /** The element that has the focus; null for none (it goes when the children of the element it is in are replaced). */
   static focused: FakeElement | null = null;
+  /** The document's `body`: an element is connected when it is under it. */
+  static body = new FakeElement('body');
   /** What a list is scrolled to, and the box every element has. */
   scrollTop = 0;
   offsetTop = 0;
@@ -134,6 +140,9 @@ export class FakeElement {
   }
   hasAttribute(name: string): boolean {
     return this.attributes.has(name);
+  }
+  getAttributeNames(): string[] {
+    return [...this.attributes.keys()];
   }
   removeAttribute(name: string): void {
     this.attributes.delete(name);
@@ -206,6 +215,18 @@ export class FakeElement {
   focus(): void {
     FakeElement.focused = this;
   }
+  get parentElement(): FakeElement | null {
+    return this.parent;
+  }
+  /** Whether the element is under the document's `body`, through every parent up to it. */
+  get isConnected(): boolean {
+    let top: FakeElement = this;
+    while (top.parent !== null) top = top.parent;
+    return top === FakeElement.body;
+  }
+  matches(selector: string): boolean {
+    return matches(this, selector);
+  }
   /** This element or the nearest of its parents that matches `selector`; null when none does. */
   closest(selector: string): FakeElement | null {
     for (let node: FakeElement | null = this; node !== null; node = node.parent)
@@ -251,6 +272,7 @@ export const documentListeners: {
 /** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
   FakeElement.focused = null;
+  FakeElement.body = new FakeElement('body');
   documentListeners.length = 0;
   vi.stubGlobal('document', {
     addEventListener: (
@@ -260,6 +282,7 @@ export function installFakeDom(): void {
     ) => {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
+    body: FakeElement.body,
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
     get activeElement() {

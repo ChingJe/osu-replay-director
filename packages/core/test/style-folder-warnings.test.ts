@@ -94,6 +94,15 @@ describe('the warnings of a style', () => {
     drawn.mockClear();
     warningsOf(pulsing);
     expect(drawn).toHaveBeenCalledTimes(states(pulsing) * (beatSteps().length + 1));
+    const kiai = packWith({ root: [{ ...PULSE, scale: 'kiai ? 1.1 : 1' }] });
+    drawn.mockClear();
+    warningsOf(kiai);
+    expect(drawn).toHaveBeenCalledTimes(states(kiai) * (beatSteps().length + 1));
+    // The length of a beat and the tempo are the same at every step of it.
+    const tempo = packWith({ root: [{ ...PULSE, scale: 'beat.bpm / 300 + beat.length / 1000' }] });
+    drawn.mockClear();
+    warningsOf(tempo);
+    expect(drawn).toHaveBeenCalledTimes(states(tempo));
   });
 
   it('look at a style that counts the beats on beats of each kind', () => {
@@ -105,6 +114,19 @@ describe('the warnings of a style', () => {
     expect(messages[0]).toContain(
       'the rect "plate" moves past the right edge of the style\'s box (300 × 80) with the beat: at its largest (at the start of a beat on beat.index 1 in the state "start") it is drawn 10 px outside',
     );
+  });
+
+  it('look at a style that counts the beats of a measure on each beat of a measure of 7/4', () => {
+    // Moved 20 px right (10 px out) on one beat of a measure only: the fifth, which a measure of
+    // four never has, or the last of a measure of seven.
+    for (const beat of [4, 6]) {
+      const plate = { ...PULSE, scale: 1, x: `beat.inMeasure == ${beat} ? 30 : 10` };
+      const messages = warningsOf(packWith({ root: [plate] }));
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toContain(
+        `the rect "plate" moves past the right edge of the style's box (300 × 80) with the beat: at its largest (at the start of a beat on beat.index ${beat} in the state "start") it is drawn 10 px outside`,
+      );
+    }
   });
 
   it('give both warnings for a shape out at every step in one state and at some steps in another', () => {

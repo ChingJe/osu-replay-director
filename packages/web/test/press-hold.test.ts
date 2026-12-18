@@ -6,6 +6,12 @@ function pointer(type: string, buttons = 0): Event {
   return Object.assign(new Event(type), { buttons });
 }
 
+/** A pointer press that began on `target`, which answers `closest` for `matching` only. */
+function pressOn(target: string): Event {
+  const element = { closest: (selector: string) => (selector === target ? element : null) };
+  return Object.defineProperty(pointer('pointerdown', 1), 'target', { value: element });
+}
+
 let doc: EventTarget;
 let win: EventTarget;
 let root: EventTarget;
@@ -97,5 +103,24 @@ describe('holding a panel while the pointer button is down inside it', () => {
     doc.dispatchEvent(pointer('pointermove', 0));
     expect(press.held()).toBe(true);
     expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells where the press began, and a second pointer put down meanwhile does not change it', () => {
+    const { press } = hold();
+    expect(press.heldOn('.button')).toBe(false);
+    root.dispatchEvent(pressOn('.button'));
+    expect(press.heldOn('.button')).toBe(true);
+    expect(press.heldOn('.grip')).toBe(false);
+    // A second finger on the grip while the first is down: the press is still the first one's.
+    root.dispatchEvent(pressOn('.grip'));
+    expect(press.heldOn('.button')).toBe(true);
+    expect(press.heldOn('.grip')).toBe(false);
+    doc.dispatchEvent(pointer('pointerup'));
+    vi.runAllTimers();
+    expect(press.heldOn('.button')).toBe(false);
+    // The next press tells its own place.
+    root.dispatchEvent(pressOn('.grip'));
+    expect(press.heldOn('.grip')).toBe(true);
+    expect(press.heldOn('.button')).toBe(false);
   });
 });

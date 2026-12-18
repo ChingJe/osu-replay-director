@@ -30,7 +30,28 @@ const withoutNumbers = (findings: readonly string[]): string[] =>
   findings.map((finding) => finding.replace(/-?\d+\.\d+/g, '#'));
 
 /** The grade of the play each state draws. */
-const grade = (state: string): string => (state === 'failed' ? 'F' : 'S');
+const grade = (state: string): string =>
+  state === 'failed' ? 'F' : state === 'long-caption' ? 'A' : 'S';
+
+/** The states of the results card that draw the grade, and those of the thumbnail. */
+const RESULTS_GRADED = [
+  'ordinary',
+  'no-data',
+  'long-names',
+  'big-numbers',
+  'cjk-names',
+  'heavy-mods',
+  'failed',
+];
+const THUMBNAIL_GRADED = [
+  'ordinary',
+  'long-names',
+  'big-numbers',
+  'cjk-names',
+  'heavy-mods',
+  'long-caption',
+  'failed',
+];
 
 /**
  * What the rule finds in the built-in styles as they are today, kept here as data so that a new
@@ -53,11 +74,11 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:playerCard.riso, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:playerCard.facet, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1075.3, 306.4] is shrunk to 0.52',
   'builtin:results.arcade, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
-  ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+  ...RESULTS_GRADED.map(
     (state) =>
       `builtin:results.riso, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
   ),
-  ...['ordinary', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+  ...THUMBNAIL_GRADED.map(
     (state) =>
       `builtin:thumbnail.riso, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
   ),
@@ -84,12 +105,11 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
   ],
   riso: [
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
-    ...['ordinary', 'no-data', 'long-names', 'big-numbers', 'cjk-names', 'failed'].flatMap(
-      (state) => [
+    ...RESULTS_GRADED.map(
+      (state) =>
         `cards/results, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
-      ],
     ),
-    ...['ordinary', 'long-names', 'big-numbers', 'cjk-names', 'failed'].map(
+    ...THUMBNAIL_GRADED.map(
       (state) =>
         `thumbnail, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
     ),

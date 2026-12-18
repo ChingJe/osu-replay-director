@@ -92,7 +92,12 @@ export function mediaPictureControl(ctx: SettingsContext): HTMLElement {
       const { min, max } = PICTURE_SECONDS_LIMITS;
       const pictureSeconds = Math.round(Math.min(max, Math.max(min, entered)) * 10) / 10;
       setMedia(ctx, { pictureSeconds });
-      ctx.refreshRow('media-picture-length');
+      // Drawn once the focus has gone where Tab sends it: the row then gives it back there.
+      // The commit runs in the field's change event, before the browser puts the focus on the
+      // control Tab or Shift+Tab goes to (the row's “?”). A row drawn then replaces that control,
+      // and the focus falls to the page. The press hold sees no pointer press here, and the row's
+      // own focus keeping reads the field being left. One task later the focus is on the “?”.
+      setTimeout(() => ctx.refreshRow('media-picture-length'));
     },
   });
 }

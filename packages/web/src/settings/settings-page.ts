@@ -7,6 +7,8 @@ import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
 import { icon } from '../ui/icons.ts';
+import { holdWhilePressed } from '../ui/press-hold.ts';
+import type { PressHold } from '../ui/press-hold.ts';
 import { openSelectIn } from '../ui/select.ts';
 import { BUILDERS, CATEGORY_ICONS, searchExtra, visibleRows } from './settings-builders.ts';
 import { CATEGORY_INFO, SETTING_ROWS, SETTINGS_CATEGORIES, rowMatches } from './setting-rows.ts';
@@ -38,6 +40,10 @@ export class SettingsPage {
   readonly #load: (category: SettingsCategory) => void;
   /** The category shown last, to open at the next time. */
   readonly #remember: (category: SettingsCategory) => void;
+  /** Holds the drawing of rows back while a control of the page is pressed. */
+  readonly #press: PressHold;
+  /** The rows to draw again once the press ends. */
+  readonly #heldRows = new Set<string>();
 
   constructor(
     ctx: SettingsContext,
@@ -49,6 +55,11 @@ export class SettingsPage {
     this.category = first;
     this.#load = load;
     this.#remember = remember;
+    this.#press = holdWhilePressed(this.page, () => {
+      const rows = [...this.#heldRows];
+      this.#heldRows.clear();
+      for (const id of rows) this.refreshRow(id);
+    });
     this.search.addEventListener('input', () => {
       this.query = this.search.value;
       this.content.scrollTop = 0;
@@ -188,6 +199,10 @@ export class SettingsPage {
   /** Builds one row again, in place, keeping the focus where it was. */
   refreshRow(id: string): void {
     if (this.#ctx.signal.aborted) return;
+    if (this.#press.held()) {
+      this.#heldRows.add(id);
+      return;
+    }
     const current = this.page.querySelector<HTMLElement>(`[data-setting="${id}"]`);
     const row = SETTING_ROWS.find((candidate) => candidate.id === id);
     if (!current || !row) return;

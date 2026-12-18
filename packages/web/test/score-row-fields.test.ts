@@ -242,10 +242,13 @@ const resetOf = (row: FakeElement): FakeElement => row.querySelector('.player-re
 const one = (lines: FakeElement[], selector: string): FakeElement =>
   lines.flatMap((line) => allOf(line, selector))[0]!;
 
-/** Types `text` into the text field of `row` and leaves it. */
+/** Types `text` into the text field of `row`, put on the page as a drawn row is, and leaves it. */
 function type(row: FakeElement, text: string): void {
-  const input = row.querySelector('input') as FakeElement & { value: string; isConnected: boolean };
-  input.isConnected = true;
+  const input = row.querySelector('input') as FakeElement & { value: string };
+  const body = document.body as unknown as FakeElement;
+  let top = row;
+  while (top.parent !== null) top = top.parent;
+  if (top !== body) body.append(top);
   input.value = text;
   input.dispatch('change');
 }

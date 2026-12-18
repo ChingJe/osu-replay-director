@@ -1,0 +1,58 @@
+// End-to-end check that a finger's tap on a button of the inspector, right after a field of it was
+// typed in, does what the button does. A tap is not a mouse press: the field is left only when the
+// browser makes the tap's mouse events and click, after the touch has ended and in a task of its
+// own, so a timer the page set at the end of the touch (the end of a panel's press hold) may run
+// first. A panel drawn again between that mouse press and its release would lose the click.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { osuFile } from '../test-support/osu-file.ts';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { tapTouch } from './press-hold.ts';
+import { savedProjectWhen } from './saved.ts';
+import { addElement, openAutoStudio, placeElement, savedElementClip } from './studio-elements.ts';
+import { untilValue } from './timing.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const OSU = osuFile({
+  general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0, StackLeniency: undefined },
+  metadata: {
+    Title: 'Synthetic Song',
+    Artist: 'Synthetic Artist',
+    Creator: 'Test Mapper',
+    Version: 'Auto Test',
+  },
+  difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 9 },
+  events: [],
+  timingPoints: ['0,500,4,1,0,70,1,0'],
+  hitObjects: ['100,100,9000,5,0,0:0:0:0:', '220,140,10000,1,2,0:0:0:0:'],
+});
+
+const TEXT = '[data-field="option-text"]';
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched, OSU);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('a tap on a button of the inspector right after a field was typed in', () => {
+  it('keeps what was typed and does what the button does', async () => {
+    const id = await addElement(page, 'text');
+    const position = async (): Promise<number[]> =>
+      (await savedElementClip(page, id)).transform.position.value;
+    await placeElement(page, id, 30, 40);
+    // The text is typed and the field is not left: the tap is what leaves it.
+    await page.fill(TEXT, 'Tapped');
+    await tapTouch(page, '[data-studio="transform-reset"]');
+    await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes('Tapped'));
+    // A tap whose click was lost leaves the clip where it was put.
+    expect(await untilValue(position, ([x, y]) => x === 0 && y === 0)).toEqual([0, 0]);
+  });
+});
