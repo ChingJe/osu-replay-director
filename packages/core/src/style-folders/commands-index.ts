@@ -19,3 +19,4 @@ export { previewFindings, shrinkFloors } from './preview-findings.ts';
 export { fromPreviewJson, toPreviewJson } from './preview-json.ts';
 export { lookPreviewStyles, singlePreviewStyle } from './preview-styles.ts';
 export type { PreviewStyleInput } from './preview-styles.ts';
+export { styleWarnings } from './style-warnings.ts';
