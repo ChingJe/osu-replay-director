@@ -296,7 +296,10 @@ async function stop() {
 
 // One deadline for the whole run, and the same clean-up for an interrupt: a call without a
 // timeout of its own (a page call that never answers) cannot leave the app or the folder behind.
+let abandoned = false;
 async function abandon(reason) {
+  if (abandoned) return;
+  abandoned = true;
   console.error(`The smoke test stopped: ${reason}`);
   if (appOutput !== '') console.error(`--- the app's last output ---\n${appOutput}`);
   await stop();
