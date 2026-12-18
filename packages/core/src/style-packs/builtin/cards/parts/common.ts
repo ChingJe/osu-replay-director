@@ -267,9 +267,10 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
 
 /**
  * Where the baseline of a body text of `size` px written at `weight` stands, measured from the
- * top of the line it is set in: the `y` of a text with `valign: 'baseline'` that sits where the same text set from
- * its top would. Texts of a row that shrink by different amounts share a baseline when each is
- * placed this way, where set from the top the smaller one would hang higher than its neighbour.
+ * top of the line it is set in: the `y` of a text with `valign: 'baseline'` that sits where the
+ * same text set from its top would. Texts of a row that shrink by different amounts share a
+ * baseline when each is placed this way, where set from the top the smaller one would hang higher
+ * than its neighbour.
  */
 export function baselineAt(context: PartContext, size: number, weight: number): number {
   return Math.round(size * lookAscent(context.tokens, weight));
