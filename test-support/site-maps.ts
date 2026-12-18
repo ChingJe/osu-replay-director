@@ -26,6 +26,10 @@ export interface SiteMap {
   readonly archive: string;
   readonly title: string;
   readonly artist: string;
+  /** The set's mapper. */
+  readonly creator: string;
+  /** The longest difficulty's length in seconds. */
+  readonly lengthSeconds: number;
   readonly difficulties: readonly SiteMapDifficulty[];
   /** Names of the difficulties that get an Auto replay file in the library. */
   readonly autoReplays: readonly string[];
@@ -88,13 +92,31 @@ function difficultyOf(folder: string, value: unknown, where: string): SiteMapDif
   };
 }
 
+/**
+ * Whether `file` (a path of the manifest) names a place inside `folder`: not an absolute path,
+ * not on another drive, not above the folder. `pathApi` is injected so a test can pick either
+ * platform's rules; a name that merely starts with two dots is inside.
+ */
+export function isInsideFolder(
+  folder: string,
+  file: string,
+  pathApi: Pick<typeof path, 'isAbsolute' | 'resolve' | 'relative' | 'sep'> = path,
+): boolean {
+  if (pathApi.isAbsolute(file)) return false;
+  const relative = pathApi.relative(folder, pathApi.resolve(folder, file));
+  return !(
+    relative === '..' ||
+    relative.startsWith(`..${pathApi.sep}`) ||
+    pathApi.isAbsolute(relative)
+  );
+}
+
 function setOf(folder: string, value: unknown, index: number): SiteMap {
   const where = `sets[${index}]`;
   const entry = record(folder, value, where);
   const file = text(folder, entry.file, `${where}.file`);
+  if (!isInsideFolder(folder, file)) fail(folder, `${where}.file leaves the folder`);
   const archive = path.resolve(folder, file);
-  if (path.relative(folder, archive).startsWith('..'))
-    fail(folder, `${where}.file leaves the folder`);
   if (!existsSync(archive)) fail(folder, `${where}.file ${file} is missing`);
   if (entry.rankedStatus !== 'ranked') fail(folder, `${where}.rankedStatus must be "ranked"`);
   const difficulties = list(folder, entry.difficulties, `${where}.difficulties`).map((item, k) =>
@@ -110,10 +132,16 @@ function setOf(folder: string, value: unknown, index: number): SiteMap {
       return wanted;
     },
   );
+  const lengthSeconds = entry.lengthSeconds;
+  if (typeof lengthSeconds !== 'number' || !Number.isFinite(lengthSeconds) || lengthSeconds <= 0) {
+    fail(folder, `${where}.lengthSeconds must be a positive number`);
+  }
   return {
     archive,
     title: text(folder, entry.title, `${where}.title`),
     artist: text(folder, entry.artist, `${where}.artist`),
+    creator: text(folder, entry.creator, `${where}.creator`),
+    lengthSeconds,
     difficulties,
     autoReplays,
   };
@@ -155,16 +183,63 @@ export function readSiteMaps(folder: string = siteMapsFolder()): SiteMaps {
   }
   const sets = list(folder, manifest.sets, 'sets').map((item, index) => setOf(folder, item, index));
   if (sets.length === 0) fail(folder, 'sets is empty');
+  for (const [index, set] of sets.entries()) {
+    const twin = sets.findIndex(
+      (other) => other.archive === set.archive || other.title === set.title,
+    );
+    if (twin !== index) fail(folder, `sets[${index}] has the archive or title of sets[${twin}]`);
+  }
   const shots = record(folder, manifest.shots, 'shots');
-  return {
-    sets,
-    play: choiceOf(folder, shots.play, sets, 'shots.play'),
-    detail: choiceOf(folder, shots.detail, sets, 'shots.detail'),
+  const play = choiceOf(folder, shots.play, sets, 'shots.play');
+  if (play.set.lengthSeconds < MIN_PLAY_SECONDS) {
+    fail(folder, `the play set must last at least ${MIN_PLAY_SECONDS} s`);
+  }
+  return { sets, play, detail: choiceOf(folder, shots.detail, sets, 'shots.detail') };
+}
+
+/** Shortest play map: the pictures mark In at 6 s and Out at 24 s, and need room after Out. */
+const MIN_PLAY_SECONDS = 30;
+
+/**
+ * Checks, in the archives, every difficulty a picture selects or makes an Auto replay of: its
+ * `.osu` file exists and its `Version:` line is the name the manifest gives. A mismatch would
+ * otherwise show up as a selector that finds nothing.
+ */
+export async function checkSiteMapArchives(maps: SiteMaps): Promise<void> {
+  const checked = new Set<string>();
+  const check = async (set: SiteMap, difficulty: SiteMapDifficulty): Promise<void> => {
+    const key = `${set.archive}|${difficulty.file}`;
+    if (checked.has(key)) return;
+    checked.add(key);
+    const folder = path.dirname(set.archive);
+    let osu: string;
+    try {
+      osu = (await readArchiveFile(set.archive, difficulty.file)).toString('utf8');
+    } catch {
+      fail(folder, `${difficulty.file} is not in ${path.basename(set.archive)}`);
+    }
+    const version = /^Version:(.*)$/m.exec(osu)?.[1]?.trim();
+    if (version !== difficulty.name) {
+      fail(
+        folder,
+        `${difficulty.file} in ${path.basename(set.archive)} has the version "${version}", not "${difficulty.name}"`,
+      );
+    }
   };
+  for (const { set, difficulty } of [maps.play, maps.detail]) await check(set, difficulty);
+  for (const set of maps.sets) {
+    for (const name of set.autoReplays) {
+      await check(
+        set,
+        set.difficulties.find((difficulty) => difficulty.name === name)!,
+      );
+    }
+  }
 }
 
 /** The largest file read out of a set archive (a `.osu` file). */
 const MAX_READ_BYTES = 64 * 1024 * 1024;
+/** The most entries an archive may list before it is refused as not a beatmap set. */
 const MAX_ENTRIES = 10_000;
 
 /** The bytes of the file `name` inside the zip archive `archive`. */

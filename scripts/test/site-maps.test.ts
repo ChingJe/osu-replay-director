@@ -11,7 +11,13 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../../test-support/archives.ts';
 import { describeWithLocalData } from '../../test-support/local-data.ts';
-import { readArchiveFile, readSiteMaps, siteMapsFolder } from '../../test-support/site-maps.ts';
+import {
+  checkSiteMapArchives,
+  isInsideFolder,
+  readArchiveFile,
+  readSiteMaps,
+  siteMapsFolder,
+} from '../../test-support/site-maps.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -21,6 +27,8 @@ interface DraftSet {
   file: string;
   title: string;
   artist: string;
+  creator: string;
+  lengthSeconds: number;
   rankedStatus: string;
   difficulties: { name: string; file: string; stars: unknown }[];
   autoReplays?: string[];
@@ -46,6 +54,8 @@ function manifestWith(change: (manifest: Draft) => void = () => {}): string {
         file: 'sets/a.osz',
         title: 'Title A',
         artist: 'Artist A',
+        creator: 'Mapper A',
+        lengthSeconds: 100,
         rankedStatus: 'ranked',
         difficulties: [difficulty('Easy'), difficulty('Hard')],
         autoReplays: ['Hard'],
@@ -54,6 +64,8 @@ function manifestWith(change: (manifest: Draft) => void = () => {}): string {
         file: 'sets/b.osz',
         title: 'Title B',
         artist: 'Artist B',
+        creator: 'Mapper B',
+        lengthSeconds: 90,
         rankedStatus: 'ranked',
         difficulties: [difficulty('Easy')],
       },
@@ -70,11 +82,18 @@ async function writeManifest(text: string): Promise<void> {
 beforeAll(async () => {
   folder = await mkdtemp(path.join(os.tmpdir(), 'ord-site-maps-'));
   await mkdir(path.join(folder, 'sets'));
+  const osu = (version: string) => `[Metadata]\nVersion:${version}\n`;
   await writeFile(
     path.join(folder, 'sets', 'a.osz'),
-    makeZip([{ name: 'Hard.osu', data: 'osu file format v14' }]),
+    makeZip([
+      { name: 'Hard.osu', data: osu('Hard') },
+      { name: 'Easy.osu', data: osu('Easy') },
+    ]),
   );
-  await writeFile(path.join(folder, 'sets', 'b.osz'), makeZip([]));
+  await writeFile(
+    path.join(folder, 'sets', 'b.osz'),
+    makeZip([{ name: 'Easy.osu', data: osu('Easy') }]),
+  );
 });
 
 afterAll(async () => {
@@ -154,6 +173,29 @@ describe('the site maps manifest reader', () => {
       (m: Draft) => (m.sets[0]!.autoReplays = ['Nope']),
       /names no difficulty/,
     ],
+    [
+      'a set with the title of another',
+      (m: Draft) => (m.sets[1]!.title = 'Title A'),
+      /has the archive or title of sets\[0\]/,
+    ],
+    [
+      'two sets with one archive',
+      (m: Draft) => {
+        m.sets[1]!.file = 'sets/a.osz';
+      },
+      /has the archive or title of sets\[0\]/,
+    ],
+    [
+      'an absolute archive path',
+      (m: Draft) => (m.sets[0]!.file = path.join(os.tmpdir(), 'a.osz')),
+      /leaves the folder/,
+    ],
+    [
+      'a play map shorter than 30 seconds',
+      (m: Draft) => (m.sets[0]!.lengthSeconds = 29),
+      /play set must last at least 30 s/,
+    ],
+    ['a missing length', (m: Draft) => (m.sets[1]!.lengthSeconds = 0), /lengthSeconds/],
     ['no sets', (m: Draft) => (m.sets = []), /sets is empty/],
     ['another version', (m: Draft) => (m.version = 2), /version/],
     [
@@ -176,10 +218,68 @@ describe('the site maps manifest reader', () => {
   });
 });
 
+describe('which archive paths are inside the folder', () => {
+  it('refuses absolute paths, paths above and paths on another drive', () => {
+    expect(isInsideFolder('/data/maps', '/etc/a.osz')).toBe(false);
+    expect(isInsideFolder('/data/maps', '../a.osz')).toBe(false);
+    expect(isInsideFolder('/data/maps', 'sets/../../a.osz')).toBe(false);
+    expect(isInsideFolder('/data/maps', '..')).toBe(false);
+    expect(isInsideFolder('C:\\maps', 'D:\\sets\\a.osz', path.win32)).toBe(false);
+    expect(isInsideFolder('C:\\maps', 'D:a.osz', path.win32)).toBe(false);
+    expect(isInsideFolder('C:\\maps', '..\\a.osz', path.win32)).toBe(false);
+  });
+
+  it('accepts a name that merely starts with two dots', () => {
+    expect(isInsideFolder('/data/maps', '..foo.osz')).toBe(true);
+    expect(isInsideFolder('/data/maps', 'sets/a.osz')).toBe(true);
+    expect(isInsideFolder('C:\\maps', 'sets\\..foo.osz', path.win32)).toBe(true);
+  });
+});
+
+describe('checking the archives of the picked difficulties', () => {
+  it('accepts names that match the files', async () => {
+    await writeManifest(manifestWith());
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).resolves.toBeUndefined();
+  });
+
+  it('refuses a difficulty whose file is not in the archive', async () => {
+    await writeManifest(
+      manifestWith((m) => {
+        m.sets[1]!.difficulties[0]!.file = 'Gone.osu';
+      }),
+    );
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
+      /Gone\.osu is not in b\.osz/,
+    );
+  });
+
+  it('refuses a difficulty whose Version line differs from the manifest name', async () => {
+    await writeManifest(
+      manifestWith((m) => {
+        m.sets[1]!.difficulties[0]!.name = 'Normal';
+        m.shots.detail.difficulty = 'Normal';
+      }),
+    );
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
+      /has the version "Easy", not "Normal"/,
+    );
+  });
+
+  it('refuses an Auto replay of a difficulty that differs too', async () => {
+    await writeManifest(
+      manifestWith((m) => {
+        m.sets[0]!.difficulties[0]!.name = 'Easier';
+        m.sets[0]!.autoReplays = ['Easier'];
+      }),
+    );
+    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(/not "Easier"/);
+  });
+});
+
 describe('reading a file out of a set archive', () => {
   it('answers the bytes of the named file', async () => {
     const bytes = await readArchiveFile(path.join(folder, 'sets', 'a.osz'), 'Hard.osu');
-    expect(bytes.toString('utf8')).toBe('osu file format v14');
+    expect(bytes.toString('utf8')).toBe('[Metadata]\nVersion:Hard\n');
   });
 
   it('rejects a file that is not in the archive', async () => {
@@ -203,7 +303,7 @@ describeWithLocalData(
   () => {
     const maps = readSiteMaps();
     const raw = JSON.parse(readFileSync(manifestFile, 'utf8')) as {
-      sets: { setId: number; lengthSeconds: number }[];
+      sets: { setId: number; lengthSeconds: number; faTrack?: unknown; faArtistId?: unknown }[];
     };
 
     it('has the sets, with a spread of star ratings and more than one length', () => {
@@ -214,6 +314,13 @@ describeWithLocalData(
       expect(Math.max(...stars)).toBeGreaterThan(6);
       const lengths = new Set(raw.sets.map((set) => set.lengthSeconds));
       expect(lengths.size).toBeGreaterThan(1);
+    });
+
+    it('has the song of every set checked against its Featured Artist page', () => {
+      for (const set of raw.sets) {
+        expect(set.faTrack, `set ${set.setId}`).toBe(true);
+        expect(typeof set.faArtistId, `set ${set.setId}`).toBe('number');
+      }
     });
 
     it('is named by no tracked file: no title, artist or set id', () => {
@@ -230,10 +337,11 @@ describeWithLocalData(
         // Fonts and images hold any letters by chance.
         return bytes.includes(0) ? [] : [{ file, text: bytes.toString('utf8').toLowerCase() }];
       });
+      // Terms under 4 characters would match ordinary words, so they are not looked for.
       const terms = [
         ...maps.sets.flatMap((set) => [set.title, set.artist]),
         ...raw.sets.map((set) => String(set.setId)),
-      ];
+      ].filter((term) => term.length >= 4);
       const hits: string[] = [];
       for (const term of terms) {
         const escaped = term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
