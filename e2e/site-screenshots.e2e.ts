@@ -8,8 +8,9 @@
 // shows the real ranked sets of Featured Artists that the site maps manifest names
 // (`test-support/site-maps.ts`); the run fails when the manifest or a set is missing, it never
 // falls back to made-up beatmaps. The replays are Auto's, made here, under the player name
-// "Auto". The osu! API is answered by a fake that is never connected to an account: no request
-// leaves the machine, no real key is typed, and the pictures show no online scores or avatars.
+// "Auto". The osu! API and the update check are the application's only connections of its own;
+// both are answered by fakes in the main process, so no request leaves the machine, no real key
+// is typed, and the pictures show only a made-up online leaderboard, without avatars.
 import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,9 +126,10 @@ interface FakeOnline {
 }
 
 /**
- * Answers every `osuApi.*` channel in the main process with a made-up API client that is never
- * connected to a real account and knows one beatmap and its leaderboard of made-up players; no
- * other beatmap, score, player or picture exists for it.
+ * Answers every `osuApi.*` channel, and the `updates.*` channels, in the main process: a made-up
+ * API client that is never connected to a real account and knows one beatmap and its leaderboard
+ * of made-up players (no other beatmap, score, player or picture exists for it), and an update
+ * check that finds nothing. Through these channels no request goes to osu! or GitHub.
  */
 async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<void> {
   await app.evaluate(({ ipcMain }, known) => {
@@ -160,8 +162,20 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
         .slice(0, request.limit);
       return { ...known.leaderboard, mods: request.mods, scores };
     };
-    handlers.set('ord:invoke', (event, channel, request) => {
+    handlers.set('ord:invoke', async (event, channel, request) => {
       switch (String(channel)) {
+        // The update check is answered with "no update" and never asks GitHub: no banner shows.
+        case 'updates.status':
+        case 'updates.check':
+        case 'updates.dismiss': {
+          const real = (await original(event, 'updates.status', {})) as {
+            ok: boolean;
+            value?: Record<string, unknown>;
+          };
+          return real.ok
+            ? { ok: true, value: { ...real.value, available: null, failed: false } }
+            : real;
+        }
         case 'osuApi.status':
         case 'osuApi.test':
           return { ok: true, value: status() };
