@@ -1,14 +1,16 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
  * the version of the play that was asked for, else the one saved last, else a draft.
- * Its look (theme, scenes) is known before the playback loads, which the renderer needs
- * to be made (a new project reads the layout preset it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
- * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
- * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
- * state to the facts it has now. The project is kept as a file of the library (`project-files.ts`)
- * from its first change on, or when it is asked to be kept (`keep`): a play only watched leaves
- * no file (it is a draft, with no id yet), and what it would export is the time line the rules
- * lay out again.
+ * Its look (theme, scenes) is known before the playback loads, which the renderer needs to be made:
+ * before the project has started (`ready`: the stored project read, or for a new one the layout
+ * preset it starts from) it is what new projects start with. Its time line needs the play's facts,
+ * so the studio's state (`StudioState`) is made when the playback has loaded (`attach`): from the
+ * stored project fitted to the play, or a new one laid out by the rules. A reloaded playback
+ * (another skin, intro skipped) fits the same state to the facts it has now. The project is kept as
+ * a file of the library (`project-files.ts`) from its first change on, or when it is asked to be
+ * kept (`keep`): a play only watched leaves no file (it is a draft, with no id yet), and what it
+ * would export is the time line the rules lay out again. Following the file in the library
+ * (renamed or deleted elsewhere) is `FileFollow`'s.
  */
 
 import {
