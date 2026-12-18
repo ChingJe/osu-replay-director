@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { singlePreviewStyle } from '../src/style-folders/preview-styles.ts';
 import { styleWarnings } from '../src/style-folders/style-warnings.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { isSceneType, isThumbnailType } from '../src/style-packs/catalogue.ts';
+import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
 import { checkedPacks } from './set-pack-states.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
 
@@ -78,18 +81,17 @@ describe('the warnings of a style', () => {
     ]);
   });
 
-  it('are none for the elements of the built-in looks, but for the full health bar of Visor', () => {
-    const found = checkedPacks().flatMap(({ manifest, theme }) => {
-      const input = {
-        ...singlePreviewStyle({ manifest, needs: [], sha256: '0'.repeat(64) }),
-        theme,
-      };
-      return styleWarnings(input).map((warning) => `${manifest.id}: ${warning.message}`);
-    });
-    // At full health the dark edge of each half of the bar starts a pixel outside the box.
-    expect(found).toEqual([
-      'builtin:health.visor: the rect "edge-left" is drawn 1 px past the left edge of the style\'s box (1000 × 64) in the state "start", where it can cover what is next to it. Move it in or make it smaller by 1 px or more',
-      'builtin:health.visor: the rect "edge-right" is drawn 1 px past the right edge of the style\'s box (1000 × 64) in the state "start", where it can cover what is next to it. Move it in or make it smaller by 1 px or more',
-    ]);
+  it('are the known ones, and only those, for every built-in style of the HUD', () => {
+    // A pack of a set is drawn in the set's theme; any other as a folder of that one style is.
+    const themes = new Map(checkedPacks().map(({ manifest, theme }) => [manifest.id, theme]));
+    const found = BUILTIN_PACKS.map(({ manifest }) => manifest)
+      .filter((manifest) => !isSceneType(manifest.type) && !isThumbnailType(manifest.type))
+      .flatMap((manifest) => {
+        const single = singlePreviewStyle({ manifest, needs: [], sha256: '0'.repeat(64) });
+        const input = { ...single, theme: themes.get(manifest.id) ?? single.theme };
+        return styleWarnings(input).map((warning) => `${manifest.id}: ${warning.message}`);
+      });
+    const known = KNOWN_STYLE_WARNINGS.map(({ pack, message }) => `${pack}: ${message}`);
+    expect(found.sort()).toEqual(known.sort());
   });
 });
