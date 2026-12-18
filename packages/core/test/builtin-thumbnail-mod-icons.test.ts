@@ -6,7 +6,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import {
+  NAME_X,
+  PP_RIGHT,
+  THUMBNAIL_BY_LOOK,
+} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
@@ -22,8 +26,8 @@ const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOO
 /** The width of an icon over its height. */
 const WIDE = 1.3;
 /** Where the mods row starts and how much room it has to the right: from the name plate to the pp's edge. */
-const ROOM_LEFT = 739;
-const ROOM = 1238 - ROOM_LEFT;
+const ROOM_LEFT = NAME_X;
+const ROOM = PP_RIGHT - ROOM_LEFT;
 
 /** A skin with an icon for each mod but `HR` and `CL`, whatever else is asked (also a mod written with a rate). */
 const SKIN: ModIconLookup = (acronym) =>

@@ -378,7 +378,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       expect(unknown.rows[4]).toMatchObject({ live: true, rank: null });
     });
 
-    it('knows the place above a row that has a lower value, whatever the last score was', () => {
+    it('does not know the place of a play under every row with pp, though a row without pp is listed', () => {
       // pp 40 is under Charlie's 60, the pp of the last score of the request, and a row without
       // pp is no row it has passed: the place is unknown, below every row. At 120 it is known.
       const unknown = frameAt(FULL, 2000);

@@ -34,7 +34,7 @@ const FC_PP_SHARE = 0.46;
  * (`STARS_END`) and that edge. A pp with more digits than a ranked play has is shrunk to fit it
  * and never runs into the stars.
  */
-const PP_RIGHT = 1238;
+export const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
@@ -338,7 +338,7 @@ const AVATAR_X = CENTRE_X - AVATAR_SIZE / 2;
 /** The room between the picture and the accuracy on its left, and the name and the mods on its right. */
 const PLAYER_GAP = 24;
 /** Where the name plate and the mods row start, to the right of the picture. */
-const NAME_X = AVATAR_X + AVATAR_SIZE + PLAYER_GAP;
+export const NAME_X = AVATAR_X + AVATAR_SIZE + PLAYER_GAP;
 /** Where the accuracy and the place end, to the left of the picture. */
 const ACCURACY_RIGHT = AVATAR_X - PLAYER_GAP;
 /** How wide the name plate is. */

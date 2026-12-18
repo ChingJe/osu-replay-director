@@ -99,10 +99,7 @@ function gradeOf(info: ReplayInfo): ReplayGrade {
   );
 }
 
-/**
- * What two player names are compared by: the name without surrounding spaces, in lower case (the
- * website treats a name in another case as the same player).
- */
+/** What two player names are compared by: the name without surrounding spaces, in lower case. */
 export function playerNameKey(name: string): string {
   return name.trim().toLowerCase();
 }
@@ -122,13 +119,13 @@ export function playersByName(
   return players;
 }
 
-/** A replay of the library as a row; null for one whose id is not the content id of a file. */
 /** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
 function rateModsOf(mods: ReplayInfo['mods']): { rateMods?: string[] } {
   const rates = changedRateAcronyms(mods).filter((mod) => mod !== 'CL');
   return rates.length === 0 ? {} : { rateMods: rates };
 }
 
+/** A replay of the library as a row; null for one whose id is not the content id of a file. */
 function localRowOf(info: ReplayInfo): LocalRow | null {
   const parsed = parseLibraryId(info.id);
   if (parsed === null || !CONTENT_ID.test(parsed.id) || parsed.source === 'builtin') return null;
