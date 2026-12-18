@@ -71,6 +71,7 @@ export function rightColumn(context: PartContext): StyleNode {
     fill: string,
     visible: string,
     sizer?: string,
+    printedInk?: { readonly fill: string; readonly off: number },
   ): StyleNode => ({
     ...label(context, {
       id,
@@ -83,9 +84,7 @@ export function rightColumn(context: PartContext): StyleNode {
       height: 1.32,
       big: true,
       ...(sizer === undefined ? {} : { sizer }),
-      ...(paper === undefined || id !== 'pp-label'
-        ? {}
-        : { printedInk: { fill: paper.secondInk, off: paper.results.ppLabel.off } }),
+      ...(printedInk === undefined ? {} : { printedInk }),
     }),
     visible,
   });
@@ -130,8 +129,8 @@ export function rightColumn(context: PartContext): StyleNode {
           value: "'Score'",
           size: 22,
           weight: 800,
-          fill: paper === undefined ? 'theme.text' : 'theme.accent',
-          ink: paper === undefined ? 'theme.surfaceSolid' : 'theme.text',
+          fill: context.tokens.inks.scoreTag.fill,
+          ink: context.tokens.inks.scoreTag.ink,
           caption: true,
           scoreTag: true,
           ...(paper === undefined
@@ -213,6 +212,9 @@ export function rightColumn(context: PartContext): StyleNode {
               ACCENT,
               'play.failedAt == null and play.pp != null',
               'play.pp.text',
+              paper === undefined
+                ? undefined
+                : { fill: paper.secondInk, off: paper.results.ppLabel.off },
             ),
             ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
             fullCombo('pp-fc', { y: 10, beside: true }),

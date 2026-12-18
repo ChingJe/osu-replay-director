@@ -5,7 +5,7 @@ import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
 import type { CardPaper } from './card-paper-tokens.ts';
-import type { CardBackground, CardTokens } from './token-types.ts';
+import type { CardBackground, CardInks, CardTokens } from './token-types.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -21,6 +21,15 @@ const CARD_BACKGROUND: CardBackground = { blur: 28, dim: 0.7, colour: '#0c1220' 
 
 /** The flat, dark background of the cards of the other looks: near black, blurred and very dark. */
 const FLAT_BACKGROUND: CardBackground = { blur: 32, dim: 0.82, colour: '#0c0c0e' };
+
+/** The colours of the pieces a look picks itself (`CardInks`), as most looks pick them. */
+const PLAIN_INKS: CardInks = {
+  scoreTag: { fill: 'theme.text', ink: 'theme.surfaceSolid' },
+  gradeLetter: 'play.grade.colour',
+  country: { fill: 'alpha(theme.surfaceSolid, 0.92)', ink: 'theme.text' },
+  version: ACCENT,
+  stars: { fill: 'beatmap.stars.colour', ink: 'beatmap.stars.textColour' },
+};
 
 const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
 
@@ -38,7 +47,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   banner: { kind: 'plate', rule: 5, cut: 0, tint: 'alpha(theme.surfaceSolid, 0.58)' },
   panel: { kind: 'plate', cut: 0 },
   avatar: { kind: 'rounded', radiusCap: 12, drop: 3 },
-  label: { kind: 'slanted', slant: 0.35, bigShadow: 0, country: 'surface' },
+  label: { kind: 'slanted', slant: 0.35, bigShadow: 0 },
   mod: { kind: 'chip', radiusCap: 6 },
   facts: { kind: 'rules', extra: 0 },
   bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64, inks: null },
@@ -56,6 +65,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   grade: { kind: 'ring', ring: 6 },
   topPlay: { kind: 'tint', bar: 6 },
   skills: { aim: '#7ee07a', speed: 'accent', reading: '#ff6b6b', flashlight: '#e8c23a' },
+  inks: PLAIN_INKS,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: false,
@@ -79,7 +89,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   banner: PLATE_BANNER,
   panel: { kind: 'plate', cut: 0 },
   avatar: { kind: 'framed', radiusCap: 0, drop: 0 },
-  label: { kind: 'square', slant: 0, bigShadow: 0, country: 'paper' },
+  label: { kind: 'square', slant: 0, bigShadow: 0 },
   mod: { kind: 'chip', radiusCap: 0 },
   facts: { kind: 'square', extra: 0 },
   bars: {
@@ -112,6 +122,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   grade: { kind: 'square', ring: 16 },
   topPlay: { kind: 'block', bar: 0 },
   skills: { aim: 'text', speed: 'muted', reading: 'accent', flashlight: '#e8c23a' },
+  inks: { ...PLAIN_INKS, country: { fill: 'theme.text', ink: 'theme.surfaceSolid' } },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -135,7 +146,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   banner: { kind: 'lines', rule: 1, cut: 0, tint: 'alpha(#000000, 0.3)' },
   panel: { kind: 'lines', cut: 0 },
   avatar: { kind: 'rounded', radiusCap: 0, drop: 0 },
-  label: { kind: 'outline', slant: 0, bigShadow: 0, country: 'surface' },
+  label: { kind: 'outline', slant: 0, bigShadow: 0 },
   mod: { kind: 'outline', radiusCap: 0 },
   facts: { kind: 'rules', extra: 6 },
   bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
@@ -153,6 +164,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   grade: { kind: 'thin', ring: 18 },
   topPlay: { kind: 'dash', bar: 0 },
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
+  inks: PLAIN_INKS,
   sizes: { name: 84, rank: 112 },
   displayItalic: true,
   captions: true,
@@ -176,7 +188,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   banner: { kind: 'cut', rule: 8, cut: 32, tint: 'alpha(#000000, 0.5)' },
   panel: { kind: 'cut', cut: 32 },
   avatar: { kind: 'ring', radiusCap: 0, drop: 4 },
-  label: { kind: 'slanted', slant: 0.4, bigShadow: 5, country: 'surface' },
+  label: { kind: 'slanted', slant: 0.4, bigShadow: 5 },
   mod: { kind: 'slanted', radiusCap: 0 },
   facts: { kind: 'slash', extra: 0 },
   bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64, inks: null },
@@ -194,6 +206,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   grade: { kind: 'thick', ring: 18 },
   topPlay: { kind: 'slanted', bar: 0 },
   skills: { aim: '#ffffff', speed: 'accent', reading: '#ff3d3d', flashlight: '#e8c23a' },
+  inks: PLAIN_INKS,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -233,7 +246,6 @@ const RISO_CARD_PAPER: CardPaper = {
       },
     },
     panel: { off: 8 },
-    stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
   results: {
     stars: { off: 4 },
@@ -293,6 +305,13 @@ const RISO_CARD_TOKENS: CardTokens = {
     speed: RISO_INKS.secondInk,
     reading: 'text',
     flashlight: BLOCK_CARD_TOKENS.skills.flashlight,
+  },
+  inks: {
+    scoreTag: { fill: 'theme.accent', ink: 'theme.text' },
+    gradeLetter: 'theme.accent',
+    country: { fill: RISO_INKS.secondInk, ink: RISO_INKS.picture.ink },
+    version: RISO_INKS.secondInk,
+    stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
   paper: RISO_CARD_PAPER,
 };
@@ -356,7 +375,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   banner: { kind: 'frame', rule: 0, cut: 0, tint: 'alpha(#000000, 0.3)' },
   panel: { kind: 'corners', cut: 0 },
   avatar: { kind: 'bracket', radiusCap: 0, drop: 0 },
-  label: { kind: 'bracket', slant: 0, bigShadow: 0, country: 'surface' },
+  label: { kind: 'bracket', slant: 0, bigShadow: 0 },
   mod: { kind: 'bracket', radiusCap: 0, arm: 8, stroke: 2 },
   facts: { kind: 'dots', extra: 0 },
   bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0, inks: null },
@@ -375,6 +394,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   grade: { kind: 'reticle', ring: 18 },
   topPlay: { kind: 'brackets', bar: 0 },
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
+  inks: PLAIN_INKS,
   sizes: { name: 72, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -411,7 +431,8 @@ const FACET_CARD_TOKENS: CardTokens = {
     reading: CUT_COLOURS.light,
     flashlight: CUT_COLOURS.light,
   },
-  label: { kind: 'cut', slant: 0, bigShadow: 0, country: 'surface' },
+  inks: PLAIN_INKS,
+  label: { kind: 'cut', slant: 0, bigShadow: 0 },
   plainFooter: true,
   fcBelow: 5,
   captionPlate: { cut: 8, side: 12, fill: CUT_COLOURS.raised, ink: CUT_COLOURS.light },

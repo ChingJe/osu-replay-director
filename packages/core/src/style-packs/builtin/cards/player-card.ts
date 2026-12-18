@@ -157,13 +157,8 @@ function nameBlock(
         value: 'player.country.text',
         size: 24,
         weight: 800,
-        // Block writes the code on the text colour; the others on the surface; paper on its second ink.
-        fill:
-          tokens.paper?.secondInk ??
-          (tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)'),
-        ink:
-          tokens.paper?.picture.ink ??
-          (tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text'),
+        fill: tokens.inks.country.fill,
+        ink: tokens.inks.country.ink,
       }),
       y: Math.round(size * 0.37),
     });
@@ -568,8 +563,7 @@ function nowPlayingRow(context: PartContext): StyleNode {
             valign: 'baseline',
             size: 32,
             weight: 700,
-            // On paper the version is written in the second ink, as the card's other tags are.
-            colour: context.tokens.paper?.secondInk ?? ACCENT,
+            colour: context.tokens.inks.version,
             cut: 220,
           }),
           cardText(context, {

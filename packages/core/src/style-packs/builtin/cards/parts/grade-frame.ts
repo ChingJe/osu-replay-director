@@ -349,7 +349,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
     valign: 'middle',
     size: `${num(style.kind === 'reticle' ? (tokens.bracket?.grade.letterSize ?? radius) : radius)} * (${LETTER_SIZE})`,
     weight: 900,
-    colour: paper === undefined ? 'play.grade.colour' : 'theme.accent',
+    colour: tokens.inks.gradeLetter,
     font: 'display',
     // The letter of the thick frame leans and stands on a heavier hard shadow.
     ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),

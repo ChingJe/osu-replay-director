@@ -46,7 +46,7 @@ export interface PlayerCardPaper {
   readonly panelGap: number;
 }
 
-/** The beatmap card: the banner's frame, the picture's, the bars' second ink, the panel's edge and the stars' plate. */
+/** The beatmap card: the banner's frame, the picture's, the bars' second ink and the panel's edge. */
 export interface BeatmapCardPaper {
   readonly frame: BannerFrame;
   /** The picture's frame is `frame` px wider than the picture each side. */
@@ -55,8 +55,6 @@ export interface BeatmapCardPaper {
   readonly bars: { readonly off: number; readonly inks: BlockBarInks };
   /** The panel's second ink runs `off` px along its right edge and under it. */
   readonly panel: { readonly off: number };
-  /** The stars' plate and the text on it. */
-  readonly stars: { readonly fill: string; readonly ink: string };
 }
 
 /**

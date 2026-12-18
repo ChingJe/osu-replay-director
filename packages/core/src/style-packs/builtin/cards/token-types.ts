@@ -81,8 +81,25 @@ export interface LabelTokens {
   readonly slant: number;
   /** The hard shadow under a large label, px (0: none). */
   readonly bigShadow: number;
-  /** The colour of the country code's plate: the surface, or the text colour. */
-  readonly country: 'surface' | 'paper';
+}
+
+/** A plate and what is written on it: colour expressions. */
+interface PlateInks {
+  readonly fill: string;
+  readonly ink: string;
+}
+
+/**
+ * The colours of the pieces whose colour no part and no theme role decides, so each look picks its
+ * own: the "Score" tag of the results, the grade's letter, the player's country code, the beatmap's
+ * version in the player card's now-playing line and the star rating of the beatmap card.
+ */
+export interface CardInks {
+  readonly scoreTag: PlateInks;
+  readonly gradeLetter: string;
+  readonly country: PlateInks;
+  readonly version: string;
+  readonly stars: PlateInks;
 }
 
 /**
@@ -241,6 +258,7 @@ export interface CardTokens {
   readonly grade: GradeTokens;
   readonly topPlay: TopPlayTokens;
   readonly skills: SkillTokens;
+  readonly inks: CardInks;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
   /**
