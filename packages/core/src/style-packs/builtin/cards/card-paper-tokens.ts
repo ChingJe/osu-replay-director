@@ -79,8 +79,6 @@ export interface ResultsCardPaper {
   /** The track of each difficulty meter: its corner radius and colour, and the second ink's copy of it, `off` px right and down. */
   readonly meters: { readonly off: number; readonly radius: number; readonly track: string };
   readonly avatar: { readonly frame: number; readonly off: number };
-  /** The caption tags: `side` px of plate either side of the text, `height` high, the second ink `off` px beside them. */
-  readonly tag: { readonly side: number; readonly height: number; readonly off: number };
   /** The difficulty chart's plate in the layout with the best scores and in the other one; `off` is the second ink's. */
   readonly chart: {
     readonly off: number;

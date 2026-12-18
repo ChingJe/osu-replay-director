@@ -4,7 +4,12 @@
  * failure when the packs are made.
  */
 import { describe, expect, it } from 'vitest';
-import type { TopPlayTokens } from '../src/style-packs/builtin/cards/token-types.ts';
+import type {
+  CaptionTagTokens,
+  GradeTokens,
+  LabelTokens,
+  TopPlayTokens,
+} from '../src/style-packs/builtin/cards/token-types.ts';
 import type { Backing } from '../src/style-packs/builtin/sets/backing-token-types.ts';
 import type { HealthFrame } from '../src/style-packs/builtin/sets/health-token-types.ts';
 
@@ -21,5 +26,17 @@ describe('a token kind that draws on paper', () => {
     // @ts-expect-error: the paper row of the best scores names its second ink, its row and its mods.
     const row: TopPlayTokens = { kind: 'paper', bar: 0 };
     expect(row.kind).toBe('paper');
+  });
+});
+
+describe('a token kind that draws in brackets', () => {
+  it('needs the brackets it draws', () => {
+    // @ts-expect-error: the bracket labels name their brackets.
+    const label: LabelTokens = { kind: 'bracket', slant: 0, bigShadow: 0 };
+    // @ts-expect-error: the reticle grade names its frame, its reticle and its letter.
+    const grade: GradeTokens = { kind: 'reticle', ring: 18 };
+    // @ts-expect-error: a caption in brackets names them.
+    const caption: CaptionTagTokens = { kind: 'bracket' };
+    expect([label.kind, grade.kind, caption.kind]).toEqual(['bracket', 'reticle', 'bracket']);
   });
 });

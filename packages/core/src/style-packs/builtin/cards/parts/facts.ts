@@ -85,7 +85,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           opacity: fade,
         });
       } else if (style.kind === 'dots') {
-        const side = context.tokens.bracket?.dots.side ?? 6;
+        const { side } = style;
         children.push({
           type: 'ellipse',
           id,

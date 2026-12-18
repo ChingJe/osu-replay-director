@@ -12,7 +12,7 @@ import { CLEAR } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, cutChip, cutEdge } from '../../cut-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
-import { cardText, strut, bracketTokens, unhandled } from './common.ts';
+import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface LabelSpec {
@@ -136,11 +136,9 @@ export function labelSide(
     case 'outline':
       return spec.scoreTag === true || spec.big === true ? 0 : Math.round(spec.size * 0.5);
     case 'bracket':
-      return spec.scoreTag === true || spec.big === true
-        ? 0
-        : (context.tokens.bracket?.label.pad ?? 0);
+      return spec.scoreTag === true || spec.big === true ? 0 : style.small.pad;
     default:
-      return unhandled('label', style.kind);
+      return unhandled('label', style);
   }
 }
 
@@ -299,11 +297,10 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       );
     }
     case 'bracket': {
-      const bracket = bracketTokens('label', context.tokens);
       if (spec.scoreTag === true || spec.big === true) {
         // The text in brackets: the room it has round it is padding the strut gives, and the text
         // stands off the left bracket by `pad[3]`.
-        const tag = spec.scoreTag === true ? bracket.scoreTag : bracket.bigLabel;
+        const tag = spec.scoreTag === true ? style.scoreTag : style.bigLabel;
         const [top, right, bottom, left] = tag.pad;
         // The text is centred in the height the brackets span, which the padding adds to.
         const textY = num(height / 2 + top);
@@ -323,7 +320,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
           right,
         );
       }
-      const { arm, stroke, pad, size, weight } = bracket.label;
+      const { arm, stroke, pad, size, weight } = style.small;
       return group(
         [
           strut(`${spec.id}-strut`, 0, height),
@@ -340,6 +337,6 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       );
     }
     default:
-      return unhandled('label', style.kind);
+      return unhandled('label', style);
   }
 }

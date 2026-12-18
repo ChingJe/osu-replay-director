@@ -126,7 +126,7 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
     ? {}
     : { visible: context.tests.use(anyOf(spec.rows.map((row) => row.visible!))) };
   const height = heightOf(context, spec);
-  const corners = style.kind === 'corners' ? tokens.bracket?.panel : undefined;
+  const corners = style.kind === 'corners' ? style.corners : undefined;
   const backdrop: StyleNode[] =
     corners !== undefined
       ? // No plate: brackets at the two lower corners of the rows.

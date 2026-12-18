@@ -68,9 +68,9 @@ function chartTitle(
     caption: true,
     ...(printed === undefined ? {} : { fitsSpacing: true }),
   };
-  return context.tokens.bracket === undefined
-    ? cardText(context, title)
-    : captionTag(context, title)[0]!;
+  return context.tokens.captionTag.kind === 'bracket'
+    ? captionTag(context, title)[0]!
+    : cardText(context, title);
 }
 
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */

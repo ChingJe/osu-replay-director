@@ -10,8 +10,14 @@
 
 import type { LookId } from '../../../theme/looks.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
-import type { BracketLine } from '../bracket-draw.ts';
-import type { CardBracket } from './card-bracket-tokens.ts';
+import type { BracketLine, BracketTag } from '../bracket-draw.ts';
+import type {
+  BracketCounts,
+  BracketFrame,
+  CardBracket,
+  LabelBrackets,
+  ReticleGrade,
+} from './card-bracket-tokens.ts';
 import type {
   BlockBarInks,
   CardPaper,
@@ -33,15 +39,19 @@ export interface HardShadow {
   readonly alpha: number;
 }
 
-/** The banner at the top of a card: a picture under a tint, with a rule along its foot. */
-export interface BannerTokens {
-  /**
-   * `plate`: a plate with rounded upper corners (`radiusCap` of the card) and a rule `rule` px
-   * high at its foot; `cut`: a plate with its upper left corner cut `cut` px; `lines`: no plate,
-   * the picture between a line over it and a line under it; `frame`: the picture alone with
-   * corner brackets round it.
-   */
-  readonly kind: 'plate' | 'cut' | 'lines' | 'frame';
+/**
+ * The banner at the top of a card: a picture under a tint, with a rule along its foot. `plate`: a
+ * plate with rounded upper corners (`radiusCap` of the card) and a rule `rule` px high at its
+ * foot; `cut`: a plate with its upper left corner cut `cut` px; `lines`: no plate, the picture
+ * between a line over it and a line under it; `frame`: the picture alone with the corner brackets
+ * `frame` round it.
+ */
+export type BannerTokens =
+  | (BannerBase & { readonly kind: 'plate' | 'cut' | 'lines' })
+  | (BannerBase & { readonly kind: 'frame'; readonly frame: BracketFrame });
+
+/** What every kind of banner has. */
+interface BannerBase {
   readonly rule: number;
   readonly cut: number;
   /** The tint over the picture: a colour expression. */
@@ -49,40 +59,56 @@ export interface BannerTokens {
 }
 
 /** The panel under a banner. */
-export interface PanelTokens {
+export type PanelTokens = PlainPanel | CornersPanel;
+
+interface PlainPanel {
   /**
    * `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a
    * line at its foot; `corners`: no fill, brackets at its two lower corners; `outlined`: solid, the
    * upper left and lower right corners cut `cut` px, with a thin outline and the accent in the upper
    * left cut.
    */
-  readonly kind: 'plate' | 'cut' | 'lines' | 'corners' | 'outlined';
+  readonly kind: 'plate' | 'cut' | 'lines' | 'outlined';
   readonly cut: number;
 }
 
+/** The panel with no fill and the brackets `corners` at its two lower corners. */
+interface CornersPanel {
+  readonly kind: 'corners';
+  readonly cut: number;
+  readonly corners: BracketLine;
+}
+
 /** The player's picture. */
-export interface AvatarTokens {
+export type AvatarTokens =
+  | PlainAvatar
+  | (Omit<PlainAvatar, 'kind'> & { readonly kind: 'bracket'; readonly frame: BracketFrame });
+
+interface PlainAvatar {
   /**
    * `rounded`: a square with rounded corners (at most `radiusCap`) and a hard shadow `drop` px
    * below it; `framed`: a black frame and a bar of the accent colour under it; `ring`: a disc in
-   * a ring of the accent colour on a hard shadow; `bracket`: a square in corner brackets; `cut`:
-   * a frame with its upper left and lower right corners cut and an outline, and the accent in
-   * the upper left cut.
+   * a ring of the accent colour on a hard shadow; `bracket`: a square in the corner brackets
+   * `frame`; `cut`: a frame with its upper left and lower right corners cut and an outline, and
+   * the accent in the upper left cut.
    */
-  readonly kind: 'rounded' | 'framed' | 'ring' | 'bracket' | 'cut';
+  readonly kind: 'rounded' | 'framed' | 'ring' | 'cut';
   readonly radiusCap: number;
   readonly drop: number;
 }
 
 /** The small labels (a country code, "Score") and the large ones (pp, FAILED). */
-export interface LabelTokens {
+export type LabelTokens =
+  PlainLabel | (Omit<PlainLabel, 'kind'> & { readonly kind: 'bracket' } & LabelBrackets);
+
+interface PlainLabel {
   /**
    * `slanted`: a parallelogram that leans by `slant` times the text's size; `square`: a plain
    * block; `outline`: a 1 px outline round the text (a large one is a line under it);
    * `bracket`: the text in corner brackets, in the accent; `cut`: a plate with its upper left and
    * lower right corners cut (the "Score" tag on a raised plate, the others in the accent).
    */
-  readonly kind: 'slanted' | 'square' | 'outline' | 'bracket' | 'cut';
+  readonly kind: 'slanted' | 'square' | 'outline' | 'cut';
   readonly slant: number;
   /** The hard shadow under a large label, px (0: none). */
   readonly bigShadow: number;
@@ -116,12 +142,14 @@ export type ModTokens =
   | { readonly kind: 'chip' | 'outline' | 'slanted'; readonly radiusCap: number }
   | ({ readonly kind: 'bracket'; readonly radiusCap: number } & BracketLine);
 
-/** The rows of facts ("98.41% accuracy | 84,231 plays"). */
-export interface FactTokens {
-  /** `rules`: a 1 px line `extra` px higher than the figures; `square`: an accent square; `slash`: an accent slash; `dots`: an accent dot. */
-  readonly kind: 'rules' | 'square' | 'slash' | 'dots';
-  readonly extra: number;
-}
+/**
+ * The rows of facts ("98.41% accuracy | 84,231 plays") and what stands between two facts: `rules`:
+ * a 1 px line `extra` px higher than the figures; `square`: an accent square; `slash`: an accent
+ * slash; `dots`: an accent dot `side` px across.
+ */
+export type FactTokens =
+  | { readonly kind: 'rules' | 'square' | 'slash'; readonly extra: number }
+  | { readonly kind: 'dots'; readonly extra: number; readonly side: number };
 
 /** The CS, AR, OD and HP bars. */
 export interface BarTokens {
@@ -153,34 +181,41 @@ export interface CurveTokens {
   readonly peak: 'accent' | 'white';
   /** The marker of the highest month is drawn (a dot at the top of a line or an area). */
   readonly dot: boolean;
-  /** `steps`: the plays per month are drawn as a stepped line, whatever the other charts are. */
-  readonly plays?: 'steps';
+  /** The plays per month are drawn as a stepped line `width` px wide, whatever the other charts are. */
+  readonly plays?: { readonly kind: 'steps'; readonly width: number };
   /** The depth of the pointed top of a column, px; none: flat. */
   readonly shard?: number;
 }
 
 /** The four counts of the judgements (300, 100, 50, Miss). */
-export interface JudgementTokens {
+export type JudgementTokens =
+  | PlainJudgements
+  | (Omit<PlainJudgements, 'kind'> & { readonly kind: 'brackets'; readonly counts: BracketCounts });
+
+interface PlainJudgements {
   /**
    * `slanted`: parallelograms in the judgement's colour; `tile`: surface blocks with the label
    * in the colour; `rules`: figures between thin vertical lines; `shadowed`: slanted surface
-   * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in corner brackets;
-   * `cut`: tiles with two corners cut and an outline.
+   * blocks on a hard shadow with a bar of the colour on top; `brackets`: figures in the corner
+   * brackets `counts`; `cut`: tiles with two corners cut and an outline.
    */
-  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed' | 'brackets' | 'cut';
+  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed' | 'cut';
   readonly slant: number;
 }
 
 /** The frame of the grade on the results. */
-export interface GradeTokens {
+export type GradeTokens =
+  PlainGrade | (Omit<PlainGrade, 'kind'> & { readonly kind: 'reticle' } & ReticleGrade);
+
+interface PlainGrade {
   /**
    * `ring`: a circle with a light ring `ring` px wide on a shadow; `square`: a square with a
    * black frame and an accent bar; `thin`: a circle with thin lines round it; `thick`: a circle
    * in a thick ring of the accent colour on a hard shadow; `reticle`: a square in brackets with a
-   * ring of ticks round the letter; `diamond`: the picture in a square turned on its corner, with
-   * a light outline.
+   * ring of ticks round the letter (`ReticleGrade`); `diamond`: the picture in a square turned on
+   * its corner, with a light outline.
    */
-  readonly kind: 'ring' | 'square' | 'thin' | 'thick' | 'reticle' | 'diamond';
+  readonly kind: 'ring' | 'square' | 'thin' | 'thick' | 'diamond';
   readonly ring: number;
 }
 
@@ -208,17 +243,30 @@ export interface SkillTokens {
   readonly flashlight: string;
 }
 
-/** A heading of a list or a figure ("Top plays", "This map") on a raised plate with two cut corners. */
-export interface CaptionPlateTokens {
-  /**
-   * How far the corners are cut, how much plate there is either side of the text, and the plate's and
-   * text's colours.
-   */
-  readonly cut: number;
-  readonly side: number;
-  readonly fill: string;
-  readonly ink: string;
-}
+/**
+ * A heading of a list or a figure ("Top plays", "This map"): `text`: the text alone; `bracket`:
+ * the text in the corner brackets `tag`; `plate`: the text on a raised plate of `fill` with two
+ * corners cut `cut` px, `side` px of plate either side of the text, written in `ink`; `paper`: the
+ * text on a plate of the accent `height` high, `side` px of plate either side of it, with the
+ * second ink's copy of the plate slipped `off` px beside it.
+ */
+export type CaptionTagTokens =
+  | { readonly kind: 'text' }
+  | { readonly kind: 'bracket'; readonly tag: BracketTag }
+  | {
+      readonly kind: 'plate';
+      readonly cut: number;
+      readonly side: number;
+      readonly fill: string;
+      readonly ink: string;
+    }
+  | {
+      readonly kind: 'paper';
+      readonly side: number;
+      readonly height: number;
+      readonly off: number;
+      readonly secondInk: string;
+    };
 
 /** The star rating on a chip in its colour with two cut corners (`cut` px) and a diamond before the number. */
 export interface StarChipTokens {
@@ -265,6 +313,7 @@ export interface CardTokens {
   readonly topPlay: TopPlayTokens;
   readonly skills: SkillTokens;
   readonly inks: CardInks;
+  readonly captionTag: CaptionTagTokens;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
   /**
@@ -319,8 +368,7 @@ export interface CardTokens {
   readonly ascents: { readonly display: number; readonly body: number };
   /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
-  /** The look's own plates for headings, star rating and difficulty chart; the others leave these out. */
-  readonly captionPlate?: CaptionPlateTokens;
+  /** The look's own plates for the star rating and the difficulty chart; the others leave these out. */
   readonly starChip?: StarChipTokens;
   readonly chartFrame?: ChartFrameTokens;
   /** What the look adds to draw in corner brackets; the other looks leave this out. */

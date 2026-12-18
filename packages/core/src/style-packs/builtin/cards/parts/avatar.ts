@@ -10,7 +10,7 @@ import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../../cut-draw.ts
 import { inkRect } from '../../paper-draw.ts';
 import { PLACEHOLDER_TONES } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
-import { cardText, bracketTokens, unhandled } from './common.ts';
+import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import type { BracketFrame } from '../card-bracket-tokens.ts';
 
@@ -60,9 +60,7 @@ export function avatar(
   switch (style.kind) {
     case 'rounded':
     case 'bracket': {
-      const frame =
-        bracketFrame ??
-        (style.kind === 'bracket' ? bracketTokens('avatar', tokens).avatar : undefined);
+      const frame = bracketFrame ?? (style.kind === 'bracket' ? style.frame : undefined);
       return [
         {
           type: 'rect',
@@ -251,7 +249,7 @@ export function avatar(
       ];
     }
     default:
-      return unhandled('avatar', style.kind);
+      return unhandled('avatar', style);
   }
 }
 

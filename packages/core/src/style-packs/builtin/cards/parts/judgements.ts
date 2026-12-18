@@ -10,7 +10,7 @@ import { cornerBrackets } from '../../bracket-draw.ts';
 import { cutPlate } from '../../cut-draw.ts';
 import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
-import { cardText, bracketTokens, unhandled } from './common.ts';
+import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface JudgementCellsSpec {
@@ -178,7 +178,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       ];
       break;
     case 'brackets': {
-      const frame = bracketTokens('judgements', context.tokens).counts;
+      const frame = style.counts;
       children = [
         name(frame.x, 0, 17, KIND_COLOUR, 500),
         // The count ends well before the cell's right bracket and the next cell's count.
@@ -214,7 +214,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       break;
     }
     default:
-      return unhandled('judgements', style.kind);
+      return unhandled('judgements', style);
   }
   return {
     type: 'repeat',

@@ -1,8 +1,7 @@
 /**
- * The tokens of a card look that draws in corner brackets: the sizes of the brackets round each
- * piece and the few shapes only that look has, over the shapes of a plain look (`CardTokens`).
- * The parts read them where they draw the piece a number belongs to; a look without these tokens
- * draws as its plain tokens say.
+ * The tokens of a card look that draws in corner brackets: the brackets of the kinds that draw a
+ * piece in them (a label, the grade, the counts) and the pieces only that look has (`CardBracket`),
+ * over the shapes of a plain look (`CardTokens`).
  */
 
 import type { BracketLine, BracketTag } from '../bracket-draw.ts';
@@ -13,8 +12,9 @@ export interface BracketChip extends BracketLine {
   /** The height of the figure inside it, and its size. */
   readonly content: number;
   readonly size: number;
-  /** How much of the rating's colour is mixed into the dark `plate` that fills it. */
+  /** How much of the rating's colour is mixed into `dark`, which fills it. */
   readonly mix: number;
+  readonly dark: string;
   /** A fill, the colour of the figure and of the brackets of its own, in place of the rating's. */
   readonly own?: { readonly fill: string; readonly ink: string };
 }
@@ -50,25 +50,26 @@ export interface ReticleGrade {
   readonly tag: { readonly x: number; readonly y: number; readonly size: number };
 }
 
-export interface CardBracket {
-  readonly banner: BracketFrame;
-  readonly avatar: BracketFrame;
-  /** The small label (the country code): its brackets, the room right of the text and the text's own size and weight. */
-  readonly label: BracketLine & {
+/**
+ * The labels of a look in brackets (`LabelTokens.kind` `bracket`): the small label (the country
+ * code) with its brackets, the room right of the text and the text's own size and weight; the
+ * score tag and the large labels (pp, FAILED).
+ */
+export interface LabelBrackets {
+  readonly small: BracketLine & {
     readonly pad: number;
     readonly size: number;
     readonly weight: number;
   };
-  /** The score tag and the large labels (pp, FAILED). */
   readonly scoreTag: BracketTag & { readonly content: number };
   readonly bigLabel: BracketTag & { readonly content: number };
-  readonly caption: BracketTag;
-  readonly panel: BracketLine;
-  /** The plays per month as steps: the line's width. */
-  readonly steps: { readonly width: number };
-  /** The dots between the facts: their side. */
-  readonly dots: { readonly side: number };
-  readonly rule: string;
+}
+
+/** The brackets round each count of the judgements, in `colour`, the figures `x` px in from them. */
+export type BracketCounts = BracketLine & { readonly colour: string; readonly x: number };
+
+/** What the look adds to draw the pictures, the star ratings and the bars of the results in brackets. */
+export interface CardBracket {
   readonly picture: BracketFrame;
   readonly thumb: BracketFrame;
   readonly chips: { readonly results: BracketChip; readonly beatmap: BracketChip };
@@ -79,7 +80,4 @@ export interface CardBracket {
     readonly y: number;
     readonly height: number;
   };
-  readonly grade: ReticleGrade;
-  readonly counts: BracketLine & { readonly colour: string; readonly x: number };
-  readonly dark: string;
 }

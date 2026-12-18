@@ -9,7 +9,7 @@ import type { Timing } from '../motion.ts';
 import type { StyleNode } from '../../../types.ts';
 import { brackets, cornerBrackets } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
-import { bracketTokens, unhandled } from './common.ts';
+import { unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
 export interface BannerSpec {
@@ -146,8 +146,7 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       ]);
     }
     case 'frame': {
-      const bracket = bracketTokens('banner', tokens);
-      const { reach, arm, stroke } = bracket.banner;
+      const { reach, arm, stroke } = style.frame;
       if (fill) {
         // The picture alone, with the brackets at the corners of the box it backs.
         return around([
@@ -263,7 +262,7 @@ export function banner(context: PartContext, spec: BannerSpec): StyleNode {
       };
     }
     default:
-      return unhandled('banner', style.kind);
+      return unhandled('banner', style);
   }
 }
 
