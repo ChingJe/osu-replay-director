@@ -152,7 +152,23 @@ interface Budget {
   /** The images written with a `blur`: each costs a filter pass. */
   blurred: number;
   ids: Set<string>;
+  /** How many repeats the node being checked is inside. */
+  repeatDepth: number;
+  /** The repeats that are inside no other repeat: what draws the most shapes is among them. */
+  repeats: RepeatCost[];
 }
+
+/** What one repeat draws at most. */
+interface RepeatCost {
+  path: string;
+  id: string | null;
+  max: number;
+  /** The shapes one item draws at most. */
+  each: number;
+}
+
+/** How many of the heaviest repeats a message about too many shapes names. */
+const HEAVIEST_NAMED = 3;
 
 /** What a node is checked in: the scope of its expressions and how deep it is. */
 interface Place {
@@ -166,7 +182,7 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report('root', 'must be a list of at least one node');
     return 0;
   }
-  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set() };
+  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set(), repeatDepth: 0, repeats: [] };
   const place: Place = { scope: context.scope(), depth: 1 };
   let primitives = 0;
   root.forEach((node, index) => {
@@ -185,10 +201,24 @@ export function checkRoot(context: PackContext, root: unknown): number {
   if (primitives > STYLE_PACK_LIMITS.primitives) {
     context.report(
       'root',
-      `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}`,
+      `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}${heaviest(budget.repeats)}`,
     );
   }
   return primitives;
+}
+
+/** The repeats that draw the most shapes, and how to draw fewer; empty when there are none. */
+function heaviest(repeats: readonly RepeatCost[]): string {
+  const named = [...repeats]
+    .sort((a, b) => b.max * b.each - a.max * a.each)
+    .slice(0, HEAVIEST_NAMED)
+    .map((repeat) => {
+      const name = repeat.id === null ? 'the repeat' : `the repeat "${repeat.id}"`;
+      const each = repeat.each === 1 ? '1 shape' : `${repeat.each} shapes`;
+      return `${name} at ${repeat.path} (${repeat.max * repeat.each} shapes: max ${repeat.max} items of ${each})`;
+    });
+  if (named.length === 0) return '';
+  return `; the most are drawn by ${named.join(', ')}. Lower a repeat's max or draw fewer shapes in each of its items`;
 }
 
 /** Checks one node and what is under it; returns the shapes it draws at most. */
@@ -466,7 +496,13 @@ function checkRepeat(
   };
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
   const blurredBefore = budget.blurred;
+  budget.repeatDepth++;
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
+  budget.repeatDepth--;
+  if (budget.repeatDepth === 0) {
+    const id = typeof node.id === 'string' ? node.id : null;
+    budget.repeats.push({ path, id, max: times, each: items });
+  }
   // Every item of the repeat has its own blur filter.
   budget.blurred = blurredBefore + (budget.blurred - blurredBefore) * times;
   return times * items;

@@ -387,7 +387,39 @@ describe('a repeat inside a repeat', () => {
       ['style.json'],
     );
     expect(result.ok ? [] : result.errors.map(formatStylePackError)).toEqual([
-      'root: could draw 10000 shapes in one frame, more than 2000',
+      "root: could draw 10000 shapes in one frame, more than 2000; the most are drawn by the repeat at root[0] (10000 shapes: max 100 items of 100 shapes). Lower a repeat's max or draw fewer shapes in each of its items",
+    ]);
+  });
+
+  it('names the three repeats that draw the most shapes when there are too many', () => {
+    const repeat = (id: string, max: number, item: unknown): unknown => ({
+      type: 'repeat',
+      id,
+      count: 1,
+      max,
+      item,
+    });
+    const rect = { type: 'rect' };
+    const result = validateStylePack(
+      {
+        ...minimalPack(),
+        root: [
+          repeat('bars', 10, rect),
+          {
+            type: 'group',
+            children: [repeat('rows', 50, repeat('cells', 40, rect)), repeat('dots', 200, rect)],
+          },
+          repeat('ticks', 100, { type: 'group', children: [rect, rect] }),
+        ],
+      },
+      ['style.json'],
+    );
+    expect(result.ok ? [] : result.errors.map(formatStylePackError)).toEqual([
+      'root: could draw 2410 shapes in one frame, more than 2000; the most are drawn by ' +
+        'the repeat "rows" at root[1].children[0] (2000 shapes: max 50 items of 40 shapes), ' +
+        'the repeat "dots" at root[1].children[1] (200 shapes: max 200 items of 1 shape), ' +
+        'the repeat "ticks" at root[2] (200 shapes: max 100 items of 2 shapes). ' +
+        "Lower a repeat's max or draw fewer shapes in each of its items",
     ]);
   });
 
