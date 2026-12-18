@@ -46,20 +46,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -135,14 +135,14 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -216,20 +216,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -306,14 +306,14 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -388,20 +388,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -479,14 +479,14 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -560,20 +560,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -650,14 +650,14 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -709,11 +709,11 @@ group#diff-row 0,240 1280x52
     polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -763,20 +763,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "F" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -852,13 +852,13 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Auto" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Auto" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 551.37,-38.28 177.26x66
     group#caption-parts 0,38.28 0x0
@@ -914,21 +914,21 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52
@@ -1002,21 +1002,21 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 551.37,-38.28 177.26x66
     group#caption-parts 0,38.28 0x0
@@ -1074,20 +1074,20 @@ group#bpm-row 0,240 1238x52
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #111111
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
-polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "AVeryLongNameOk" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 761,407.32 0x46 "AVeryLongNameOk" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 739,490 499x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
     group#mod 14,0 30x52

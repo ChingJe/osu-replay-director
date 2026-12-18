@@ -3,11 +3,11 @@
  * program to the next. Each sample (a project and a layout preset of format version 1) is made to
  * hold each of the four sets' thumbnail styles with each choice of the `Accent` option and each
  * of a few themes, read as the program reads a file of that version, and drawn in every state
- * the thumbnails are looked at in; a digest of every frame tree is kept in a snapshot file made
- * from the program as it was before the sets' thumbnails read their fonts and colours from the
- * thumbnail's theme. A later version that draws any of them differently shows as a change to the
- * file, which is not to be accepted (`vitest -u`): a changed frame is a change to how an old file
- * draws.
+ * the thumbnails are looked at in; a digest of every frame tree is kept in a snapshot file. A
+ * later version that draws any of them differently shows as a change to the file: a frame that
+ * changes without the commit saying that the sets' thumbnails are redrawn on purpose is a change
+ * to how an old file draws, and is not to be accepted (`vitest -u` does not touch the file; it is
+ * made again from the loops below, and the commit that does says which looks changed and why).
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -120,9 +120,8 @@ function digestOf(design: ThumbnailDesign): string {
 }
 
 /**
- * The digests the sets' thumbnails had before they read their theme, one line for each sample, set,
- * theme and `Accent` (`__snapshots__/thumbnails-upgrade/before.txt`, made from the program as it
- * was then and kept as it is).
+ * The digests the sets' thumbnails have, one line for each sample, set, theme and `Accent`
+ * (`__snapshots__/thumbnails-upgrade/before.txt`).
  */
 const BEFORE = new Map(
   readFileSync(

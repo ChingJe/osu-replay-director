@@ -29,17 +29,17 @@ group#diff-row 0,240 1280x52
     text#diff-text 23,10 0x32 "Hard" inter 32 w600 left/middle #e6e9ee
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "A Title" outfit 58 w800 center/top #f3f5f9 shadow 0,2 blur 12 #000000@0.6
-text#acc 520,409.3 0x52 "98.50%" inter 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
-group#rank 472,476.6 48x48.3
+text#acc 541,409.3 0x52 "98.50%" inter 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
+group#rank 493,476.6 48x48.3
   rect#rank-rule 48,0 0x48.3 fill none
   text#rank-text 48,1.15 0x46 "#3" inter 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #5a7a62
   text#avatar-initial 0,0 150x150 "S" nunito 51 w800 center/middle #ffffff
-rect#name-plate 718,398 470x72 fill #14171f@0.72
-rect#name-bar 718,398 6x72 fill #7cc4ff
-text#name 746,411 0x46 "Someone" outfit 46 w600 left/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6
-group#mods-fit 718,490 170x64
+rect#name-plate 739,398 470x72 fill #14171f@0.72
+rect#name-bar 739,398 6x72 fill #7cc4ff
+text#name 767,411 0x46 "Someone" outfit 46 w600 left/middle #f3f5f9 shadow 0,2 blur 12 #000000@0.6
+group#mods-fit 739,490 170x64
   group#mods-list 0,0 0x64
     group#mod-slot 0,0 80x64
       image#mod-icon 0,0 80x64 modIcon:HD|imported:Sample Skin contain

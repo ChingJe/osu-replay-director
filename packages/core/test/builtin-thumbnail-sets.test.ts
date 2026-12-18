@@ -66,6 +66,15 @@ describe('the thumbnail styles of the sets', () => {
   }
 });
 
+describe('the player row of the sets', () => {
+  it('has the player’s picture centred on the thumbnail in every look', () => {
+    for (const set of SETS) {
+      const picture = find(thumbnailFrame(set, {}, played(0, 0, WEBSITE_VALUES), {}), 'avatar')!;
+      expect(picture.x + picture.width / 2, set.id).toBe(640);
+    }
+  });
+});
+
 describe('the title of the sets', () => {
   /** The top of the player row, the picture, read from the frame. */
   const rowTop = (frame: ReturnType<typeof thumbnailFrame>): number => find(frame, 'avatar')!.y;

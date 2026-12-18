@@ -43,22 +43,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -127,16 +127,16 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -204,22 +204,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -290,16 +290,16 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -368,22 +368,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -455,16 +455,16 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -532,22 +532,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -618,16 +618,16 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -674,12 +674,12 @@ group#diff-row 0,240 1280x52
     text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
 group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -725,22 +725,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "F" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "F" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -809,15 +809,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Auto" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Auto" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
     group#caption-parts 0,33 0x0
@@ -870,23 +870,23 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
@@ -953,23 +953,23 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
     group#caption-parts 0,33 0x0
@@ -1025,22 +1025,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
 text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-group#rank 468.34,474.07 51.66x50.83
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
   text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2f5bea
   rect#avatar-frame -8,-8 166x166 fill #eee5d3
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #2f5bea
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 724,404 470x72 fill #2f5bea
-rect#name-plate 718,398 470x72 fill #eee5d3
-text#name 746,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #1d1b18
-group#mods 718,490 520x52
+rect#name-plate-ink 745,404 470x72 fill #2f5bea
+rect#name-plate 739,398 470x72 fill #eee5d3
+text#name 767,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #1d1b18
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-ink 5,5 58x52 fill #2f5bea
     rect#mod-plate 0,0 58x52 fill #ff3d8b
