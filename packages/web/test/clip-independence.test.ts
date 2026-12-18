@@ -3,7 +3,7 @@
  * clip changes no other clip, no thumbnail and nothing the project shares. For each kind of clip,
  * each style of its type, each property of the catalogue and each sample value, this builds a time
  * line with two clips of the kind, A and its other half B, edits A, and compares everything else
- * before and after: the stored clips and `clipDrawInput` of B at its start, middle and end. That
+ * before and after: the stored clips and `clipDrawInputs` of B at its start, middle and end. That
  * is a model in this folder, not the renderers: `e2e/clip-independence.e2e.ts` proves the
  * pictures. The edits that are not made on a clip are applied the same way. What still breaks the
  * rule is in `clip-independence.known.ts`; the test fails for a violation that is not there, and
@@ -20,7 +20,7 @@ import {
   thumbnailProperties,
 } from '@ord/core/edit';
 import type { AnyClip, EditTimeline } from '@ord/core/edit';
-import { clipDrawInput, thumbnailDrawInput } from './clip-draw-input.ts';
+import { clipDrawInputs, layersAt, thumbnailDrawInput } from './clip-draw-input.ts';
 import type { DrawSources } from './clip-draw-input.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -118,14 +118,14 @@ function snapshotOf(
   ignoreLayers: ReadonlySet<string>,
 ): Snapshot {
   const sources = sourcesOf();
-  const moments = momentsOf(b);
+  // One frame plan for each moment, read for every clip.
+  const frames = momentsOf(b).map((moment) => layersAt(state.timeline, sources, moment));
   const result: Snapshot = new Map();
   for (const clip of clipsOf(state.timeline)) {
     if (clip.id === a.id) continue;
-    const inputs = moments.map((moment) => {
-      const input = clipDrawInput(clip, state.timeline, sources, moment);
-      return ignoreLayers.has(clip.id) ? { ...input, layer: null } : input;
-    });
+    const inputs = clipDrawInputs(clip, frames, sources).map((input) =>
+      ignoreLayers.has(clip.id) ? { ...input, layer: null } : input,
+    );
     result.set(`${ownerOf(clip)}|${clip.id}`, JSON.stringify([clip, inputs]));
   }
   result.set('thumbnail', JSON.stringify(thumbnailDrawInput(state.thumbnail, sources)));
@@ -185,6 +185,7 @@ function findViolations(): Found {
       const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, styleId);
       const state = world(timeline);
       const before = snapshotOf(state, a, b, new Set());
+      const unedited = JSON.stringify(timeline);
       for (const property of properties) {
         if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
         const track = [...timeline.video, ...timeline.audio].find((candidate) =>
@@ -196,7 +197,7 @@ function findViolations(): Found {
           const edit = property.edit({ clip: a, track }, sample);
           const edited = run(timeline, edit, CONTEXT);
           // A sample that changes nothing proves nothing.
-          if (JSON.stringify(edited) === JSON.stringify(timeline)) {
+          if (JSON.stringify(edited) === unedited) {
             ineffective.push(`${property.id} @ ${owner} (${styleId ?? 'no style'})`);
           }
           const after = snapshotOf({ ...state, timeline: edited }, a, b, new Set());
