@@ -1,12 +1,8 @@
 /** The token shapes of the sets that print on paper: plates of paper with a second ink slipped beside them. */
 
-/**
- * The colours of a set of paper plates that no theme role names: the second ink that is slipped
- * beside every plate and the flat paper of the rows that are not the play's.
- */
-export interface PaperPalette {
+/** What every part of a set drawn on paper names: the second ink slipped beside each of its plates. */
+export interface PaperInk {
   readonly secondInk: string;
-  readonly flat: string;
 }
 
 /**
@@ -15,7 +11,7 @@ export interface PaperPalette {
  * the unit after the tempo is `unit.size` px, `unit.gap` after it and `unit.drop` below the
  * number's middle; the grade is `gradeGap` after the accuracy, `gradeWidth` px for each letter.
  */
-export interface TopRowPaper {
+export interface TopRowPaper extends PaperInk {
   readonly kind: 'paper';
   readonly off: number;
   readonly star: { readonly radius: number; readonly slot: number; readonly gap: number };
@@ -32,7 +28,7 @@ export interface TopRowPaper {
  * unstable rate and the mean error stand in the plate's header. `off` is the second ink's offset
  * (the plate is that much smaller than the box); the numbers are px of the module's box.
  */
-export interface HitErrorPaper {
+export interface HitErrorPaper extends PaperInk {
   readonly kind: 'paper';
   readonly off: number;
   /** The middle lines of the unstable rate's number and its label, with the panel on and with it off. */
@@ -73,7 +69,7 @@ export interface HitErrorPaper {
  * `key.labelSize` px, `key.labelX` px from the plate's left, and the count `key.countSize` px,
  * `key.countInset` px from the plate's right end. `natural` is the width of the row's natural box.
  */
-export interface KeysPaper {
+export interface KeysPaper extends PaperInk {
   readonly kind: 'paper';
   readonly off: number;
   readonly natural: number;
@@ -110,7 +106,7 @@ export interface KeysPaper {
  * frame and the global rank's starting there (`rank.globalX` from the box's left, `rank.width` of
  * room each); the country's tag is a plate of the second ink `tag.height` high.
  */
-export interface PlayerPaper {
+export interface PlayerPaper extends PaperInk {
   readonly kind: 'paper';
   readonly frame: number;
   readonly frameOff: number;
@@ -156,7 +152,7 @@ export interface PlayerPaper {
  * `footerChip` is the chip under the list, centred in the footer's strip: its height with the
  * second ink, its padding along the label, the second ink's offset and its label's size.
  */
-export interface LeaderboardPaper {
+export interface LeaderboardPaper extends PaperInk {
   readonly kind: 'paper';
   readonly flat: string;
   readonly plate: { readonly y: number; readonly height: number; readonly off: number };
@@ -214,7 +210,7 @@ export interface LeaderboardPaper {
  * (a swatch and a name for each skill) are written in the plate's top strip. The chart starts
  * `chart.x`, `chart.y` px in and is `chart.height` high; the line is `line` px wide.
  */
-export interface StrainPaper {
+export interface StrainPaper extends PaperInk {
   readonly kind: 'paper';
   readonly off: number;
   readonly aim: string;

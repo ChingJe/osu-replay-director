@@ -13,7 +13,6 @@ import type { HitErrorTokens } from './hit-error-token-types.ts';
 import type { KeysTokens } from './keys-token-types.ts';
 import type { LeaderboardTokens } from './leaderboard-tokens.ts';
 import type { ModsTokens } from './mods-tokens.ts';
-import type { PaperPalette } from './paper-token-types.ts';
 import type { PlayerInfoTokens } from './player-token-types.ts';
 import type { StrainGraphTokens } from './strain-token-types.ts';
 import type { TopRowTokens } from './top-row-token-types.ts';
@@ -47,8 +46,6 @@ export interface SetPalette {
   readonly rest: string;
   /** The colours of the set's small plates; null for a set that draws none. */
   readonly plates: PlatePalette | null;
-  /** What a set of paper plates draws with besides the theme's colours; left out by the other sets. */
-  readonly paper?: PaperPalette;
 }
 
 /** The greys of a set's small plates (the country tag, the mods tag, a rank's block) and what is written on them. */

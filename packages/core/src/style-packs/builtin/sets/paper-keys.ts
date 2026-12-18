@@ -2,7 +2,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
-import { paperLabel, paperNumber, paperPalette, paperPlate } from './paper.ts';
+import { paperLabel, paperNumber, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { KeysPaper } from './paper-token-types.ts';
 
@@ -13,14 +13,13 @@ function fromLeft(x: number): string {
 
 /** A plate of the row: paper in `fill` with the second ink beside it. */
 function plate(
-  tokens: SetTokens,
   shape: KeysPaper,
   id: string,
   x: number | string,
   width: number | string,
   fill: string,
 ): StyleNode {
-  return paperPlate(tokens, id, {
+  return paperPlate(shape, id, {
     x,
     y: shape.plate.y,
     width,
@@ -56,7 +55,7 @@ export function paperRow(
   item.fill = 'theme.accent';
   const held = `k${index}.pressed`;
   const keyX = shape.natural - key.width;
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = shape;
   return {
     type: 'group',
     id: `row-${index}`,
@@ -65,7 +64,6 @@ export function paperRow(
     height,
     children: [
       plate(
-        tokens,
         shape,
         `speed-plate-${index}`,
         0,
@@ -100,7 +98,6 @@ export function paperRow(
         ],
       },
       plate(
-        tokens,
         shape,
         `key-plate-${index}`,
         fromLeft(keyX),

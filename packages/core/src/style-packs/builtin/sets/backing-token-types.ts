@@ -1,5 +1,7 @@
 /** How a module of a set is backed: a plate, a rule, a plate of paper, corner brackets or a plate with cut corners. */
 
+import type { PaperInk } from './paper-token-types.ts';
+
 /** What stands under a module of the bottom row (a counter, the hit error panel). */
 export type Backing = BackingPlate | BackingRule | BackingPaper | BackingBracket | BackingCut;
 
@@ -22,7 +24,7 @@ export interface BackingRule {
 }
 
 /** A plate of paper with the second ink `off` px beside it (`paper.ts`); the plate leaves that much of the module's box. */
-export interface BackingPaper {
+export interface BackingPaper extends PaperInk {
   readonly kind: 'paper';
   readonly noun: string;
   readonly off: number;

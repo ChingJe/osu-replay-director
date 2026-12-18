@@ -14,7 +14,7 @@ import {
   setBoardRoot,
 } from './leaderboard-board.ts';
 import { modIconsGroup } from './mod-icons.ts';
-import { paperLabel, paperNumber, paperPalette } from './paper.ts';
+import { paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
 import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -30,7 +30,7 @@ function body(tokens: SetTokens, spec: Omit<Parameters<typeof paperNumber>[1], '
 /** The row's picture: a stand-in in the second ink with the initial in paper, and the picture. */
 function picture(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
   const { avatar } = shape;
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = shape;
   return {
     type: 'group',
     id: 'picture',
@@ -73,7 +73,7 @@ function picture(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
 function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
   const { row } = tokens.leaderboard;
   const { plate, rank, name, pp, details, mods } = shape;
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = shape;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const ink = 'item.live ? theme.text : ';
   const detailsRoom = `var(--contentWidth) - ${details.right} - var(--nameX)`;
@@ -294,7 +294,7 @@ function footer(tokens: SetTokens, shape: LeaderboardPaper): StyleNode[] {
       colour: CLEAR,
       x: `${FIT_WIDTH} / 2 + ${chip.off}`,
       y: `var(--listRows) * var(--rowHeight) + ${tokens.leaderboard.footer / 2 + chip.off}`,
-      plate: { ...plate, fill: paperPalette(tokens).secondInk },
+      plate: { ...plate, fill: shape.secondInk },
     }),
     label('footer', { plate: { ...plate, fill: 'theme.surface' } }),
   ];

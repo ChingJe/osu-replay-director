@@ -417,9 +417,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
           width: 'box.width',
           height: 'box.height',
           children: [
-            ...(paper === null
-              ? panelBacking(tokens, width, height)
-              : [paperHitErrorPlate(tokens, paper)]),
+            ...(paper === null ? panelBacking(tokens, width, height) : [paperHitErrorPlate(paper)]),
             unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
             parts.mean(width - padding),
           ],

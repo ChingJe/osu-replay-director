@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { starPoints } from '../shared.ts';
 import { rounded } from '../paper-draw.ts';
-import { paperLabel, paperNumber, paperPalette, paperPlate } from './paper.ts';
+import { paperLabel, paperNumber, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { TopRowPaper } from './paper-token-types.ts';
 
@@ -13,8 +13,8 @@ function middle(shape: TopRowPaper): string {
 }
 
 /** The plate of an element of the row, `box.width` by `box.height` less the second ink's offset. */
-function plate(tokens: SetTokens, shape: TopRowPaper, fill: string): StyleNode {
-  return paperPlate(tokens, 'plate', {
+function plate(shape: TopRowPaper, fill: string): StyleNode {
+  return paperPlate(shape, 'plate', {
     width: `box.width - ${shape.off}`,
     height: `box.height - ${shape.off}`,
     fill,
@@ -47,7 +47,7 @@ function number(
 export function paperStars(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
   const { star } = shape;
   return [
-    plate(tokens, shape, 'theme.accent'),
+    plate(shape, 'theme.accent'),
     line(
       shape,
       [
@@ -78,7 +78,7 @@ export function paperStars(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
 export function paperBpm(tokens: SetTokens, shape: TopRowPaper, text: string): StyleNode[] {
   const { unit } = shape;
   return [
-    plate(tokens, shape, 'theme.surface'),
+    plate(shape, 'theme.surface'),
     line(
       shape,
       [
@@ -87,7 +87,7 @@ export function paperBpm(tokens: SetTokens, shape: TopRowPaper, text: string): S
           id: 'unit',
           text: tokens.units.bpm,
           y: `${middle(shape)} + ${unit.drop}`,
-          colour: paperPalette(tokens).secondInk,
+          colour: shape.secondInk,
         }),
       ],
       unit.gap,
@@ -102,7 +102,7 @@ export function paperScore(
   value: { readonly id: string; readonly text: string; readonly tabular: true },
 ): StyleNode[] {
   return [
-    plate(tokens, shape, 'theme.surface'),
+    plate(shape, 'theme.surface'),
     number(tokens, shape, {
       ...value,
       x: `(box.width - ${shape.off}) / 2`,
@@ -114,11 +114,11 @@ export function paperScore(
 
 /** The accuracy with the grade after it, printed twice: the second ink under the grade's accent. */
 export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
-  const { secondInk } = paperPalette(tokens);
+  const { secondInk } = shape;
   const grade = (id: string, extra: Partial<StyleNode>): StyleNode =>
     number(tokens, shape, { id, text: '{grade}', align: 'left', ...extra });
   return [
-    plate(tokens, shape, 'theme.surface'),
+    plate(shape, 'theme.surface'),
     line(
       shape,
       [

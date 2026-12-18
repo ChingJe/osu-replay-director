@@ -1,5 +1,7 @@
 /** The tokens of the health element: its colours and the shape of its bars. Part of `SetTokens`. */
 
+import type { PaperInk } from './paper-token-types.ts';
+
 /** The health element: its bars' default colours, and how they are drawn (`shape`). */
 export interface HealthTokens {
   /** The colour of the bar: a role of the theme (the option's default), or the set's ink. */
@@ -48,8 +50,8 @@ export interface HealthFrame {
   readonly inset: { readonly x: number; readonly y: number };
   /** The default gap in the middle. */
   readonly gap: number;
-  /** A paper frame: the second ink stands this many px beside each frame, which is that much narrower. */
-  readonly off?: number;
+  /** A paper frame: the second ink stands `off` px beside each frame, which is that much narrower. */
+  readonly paper?: PaperInk & { readonly off: number };
 }
 
 /**

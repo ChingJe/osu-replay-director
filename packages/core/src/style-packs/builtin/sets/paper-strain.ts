@@ -89,7 +89,7 @@ export function paperStrain(
         width: FIT_WIDTH,
         height: HEIGHT,
         children: [
-          paperPlate(tokens, 'plate', { width: plateWidth, height: HEIGHT - off, off }),
+          paperPlate(shape, 'plate', { width: plateWidth, height: HEIGHT - off, off }),
           paperLabel(tokens, shape.title.size, {
             id: 'title',
             text: 'Difficulty',
