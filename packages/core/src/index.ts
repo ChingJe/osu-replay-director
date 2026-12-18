@@ -370,7 +370,7 @@ export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing.ts';
 export { paramValues } from './style-packs/run/param-values.ts';
-export { themeColour, themeValues } from './style-packs/run/theme-values.ts';
+export { themeValues } from './style-packs/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-packs/run/values.ts';
 export type {
   Colour,
@@ -652,5 +652,3 @@ export {
   projectArchiveProblem,
 } from './project/archive.ts';
 export type { ProjectArchive } from './project/archive.ts';
-
-export { PlaceTimeline } from './style-packs/run/follow-places.ts';
