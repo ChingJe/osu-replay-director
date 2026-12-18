@@ -575,7 +575,7 @@ describe('the replays as an export job keeps them', () => {
 
     const drawn = new BoardPool(BEATMAP, [], 'lazer');
     drawn.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
-    // What a video is made of: the pool a job seeds, which is told no boards are shown.
+    // What a video is made of: a pool made from a job takes its players from the seeded boards.
     drawn.seed(job.boards, job.local);
     const pictures = (pool: BoardPool) =>
       boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })
@@ -588,6 +588,12 @@ describe('the replays as an export job keeps them', () => {
         ['me', 500],
       ]),
     );
+  });
+
+  it('refuses to be told which boards are shown once it is made from a job', () => {
+    const drawn = new BoardPool(BEATMAP, [], 'lazer');
+    drawn.seed([], null);
+    expect(() => drawn.setPictured([LOCAL])).toThrow(/made of a job/);
   });
 
   it('lists nothing from a job that kept no rows', () => {

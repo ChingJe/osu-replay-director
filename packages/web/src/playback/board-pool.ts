@@ -196,9 +196,16 @@ export class BoardPool {
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
-  /** The boards whose players' pictures are fetched ({@link setPictured}). */
+  /**
+   * The boards whose players' pictures are fetched ({@link setPictured}): the ones the clips and
+   * the thumbnail ask for in the preview.
+   */
   private pictured: readonly Readonly<BoardQuery>[] = [];
-  /** Whether the pool was made of an export job ({@link seed}), which tells no boards by query. */
+  /**
+   * Whether the pool was made of an export job ({@link seed}). It then has no list of shown
+   * boards, and takes the players of every board the job kept: those the clips ask for (a job
+   * has no thumbnail). Set once and never cleared.
+   */
   private seededFromJob = false;
   /** {@link knownPlayers}, until the next change. */
   private players: ReadonlyMap<string, number> | null = null;
@@ -498,9 +505,14 @@ export class BoardPool {
 
   /**
    * Names the boards the widgets show, whose players' pictures are fetched (see
-   * {@link knownScores}). A library replay shows the picture of a player only among those.
+   * {@link knownScores}): in the preview the boards of the clips and of the thumbnail. A library
+   * replay shows the picture of a player only among those. A board only the thumbnail asks for is
+   * among them, but a job keeps none, so there the match is among the clips' boards alone.
+   * Throws for a pool made of a job, whose players come from the boards it kept.
    */
   setPictured(queries: readonly Readonly<BoardQuery>[]): void {
+    if (this.seededFromJob)
+      throw new Error('The boards shown cannot be named for a pool made of a job.');
     const keys = (list: readonly Readonly<BoardQuery>[]) =>
       list.map(boardQueryKey).sort().join('|');
     if (keys(queries) === keys(this.pictured)) return;
@@ -515,15 +527,15 @@ export class BoardPool {
    */
   private knownPlayers(): ReadonlyMap<string, number> {
     if (this.players !== null) return this.players;
-    // A job keeps the scores of exactly the boards that were shown, so a pool made of one has them all.
+    // A job keeps the scores of the boards the clips ask for, so a pool made of one has them all.
     const shown = this.seededFromJob
       ? [...this.seeded.values()].flatMap((board) => board.scores ?? [])
       : this.knownScores(this.pictured);
+    // The play's player first, then the others by user id, so that where two share a name the
+    // same one is taken whatever the order the answers came in.
     const others = shown
       .map((score) => ({ name: score.user.username, userId: score.user.userId }))
       .sort((a, b) => a.userId - b.userId);
-    // The play's player first, then the others by user id, so that where two share a name the
-    // same one is taken whatever the order the answers came in.
     this.players = playersByName([
       ...(this.play?.player === undefined ? [] : [this.play.player]),
       ...others,
