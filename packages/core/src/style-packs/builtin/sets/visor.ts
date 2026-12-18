@@ -81,10 +81,10 @@ export const VISOR_TOKENS: SetTokens = {
     shape: {
       kind: 'bracket',
       arm: 7,
+      stroke: 2,
       top: 3,
       height: 34,
       side: 10,
-      letterWidth: 0.6,
       gap: 12,
       iconGap: 14,
       badgeArm: 8,

@@ -163,6 +163,15 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
   return node;
 }
 
+/**
+ * How much wider than its letters a text of a set is measured: the length of its shadow's offset
+ * (a shadow that is switched off is still measured, only drawn clear).
+ */
+export function shadowWidth(tokens: SetTokens): number {
+  const { shadow } = tokens;
+  return shadow === null ? 0 : Math.hypot(shadow.x, shadow.y);
+}
+
 /** A small label: the theme's body font and label style, `size` px high, in the muted colour. */
 export function setLabel(
   tokens: SetTokens,

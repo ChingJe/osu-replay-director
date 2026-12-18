@@ -15,7 +15,7 @@ import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace, SET_BOXES } from './geometry.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
-import { inkText, platePalette, setManifest, setText } from './tokens.ts';
+import { inkText, platePalette, setManifest, setText, shadowWidth } from './tokens.ts';
 import type { ModsSpeed } from './mods-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -156,15 +156,6 @@ function iconGap(tokens: SetTokens): number {
   const { shape } = tokens.mods;
   if (shape.kind === 'bracket') return shape.iconGap;
   return shape.kind === 'line' ? tokens.mods.padding : tokens.mods.gap;
-}
-
-/**
- * How much wider than its letters a text of the element is measured: the length of its shadow's
- * offset (a shadow that is switched off is still measured, only drawn clear).
- */
-function shadowWidth(tokens: SetTokens): number {
-  const { shadow } = tokens;
-  return shadow === null ? 0 : Math.hypot(shadow.x, shadow.y);
 }
 
 /** The mark of one mod on its plate, or as writing with a rule before it: a group as wide as its acronym. */
