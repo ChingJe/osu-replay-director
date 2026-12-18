@@ -1,10 +1,11 @@
 /**
  * Just enough of a document for the tests that build the inspector's rows: elements with
  * attributes, `data-*`, classes, children, listeners, the `disabled` and `hidden` flags, and
- * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists, `contains`,
- * `matches` with `:not(...)`, the element that has the focus, and a fixed box for an element's size and place. It is installed
- * as the global `document` with `installFakeDom()`; it checks nothing about what the markup
- * means, only what the code under test reads and writes.
+ * `querySelector(All)` for tags, classes, `[attr]`, `[attr="value"]`, descendants and lists,
+ * `matches` (with `:not(...)`) and `contains`, the element that has the focus, a `body` that
+ * `isConnected` is told by, and a fixed box for an element's size and place. It is installed as the
+ * global `document` with `installFakeDom()`; it checks nothing about what the markup means, only
+ * what the code under test reads and writes.
  */
 import { vi } from 'vitest';
 
@@ -79,8 +80,6 @@ export class FakeElement {
   hidden = false;
   tabIndex = 0;
   inert = false;
-  /** False once the element, or what holds it, is replaced out of its parent. */
-  isConnected = true;
   disabled = false;
   innerHTML = '';
 
@@ -88,6 +87,8 @@ export class FakeElement {
 
   /** The element that has the focus; null for none (it goes when the children of the element it is in are replaced). */
   static focused: FakeElement | null = null;
+  /** The document's `body`: an element is connected when it is under it. */
+  static body = new FakeElement('body');
   /** What a list is scrolled to, and the box every element has. */
   scrollTop = 0;
   offsetTop = 0;
@@ -158,24 +159,17 @@ export class FakeElement {
         continue;
       }
       node.parent = this;
-      node.isConnected = true;
       this.children.push(node);
     }
   }
   prepend(...nodes: FakeElement[]): void {
-    for (const node of nodes) {
-      node.parent = this;
-      node.isConnected = true;
-    }
+    for (const node of nodes) node.parent = this;
     this.children.unshift(...nodes);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     if (FakeElement.focused !== null && this.contains(FakeElement.focused))
       FakeElement.focused = null;
-    for (const child of this.children) {
-      child.parent = null;
-      child.isConnected = false;
-    }
+    for (const child of this.children) child.parent = null;
     this.children.length = 0;
     this.text = '';
     this.append(...nodes);
@@ -188,9 +182,7 @@ export class FakeElement {
       FakeElement.focused = null;
     parent.children[parent.children.indexOf(this)] = node;
     node.parent = parent;
-    node.isConnected = true;
     this.parent = null;
-    this.isConnected = false;
   }
   cloneNode(): FakeElement {
     const copy = new FakeElement(this.tagName);
@@ -225,6 +217,12 @@ export class FakeElement {
   }
   get parentElement(): FakeElement | null {
     return this.parent;
+  }
+  /** Whether the element is under the document's `body`, through every parent up to it. */
+  get isConnected(): boolean {
+    let top: FakeElement = this;
+    while (top.parent !== null) top = top.parent;
+    return top === FakeElement.body;
   }
   matches(selector: string): boolean {
     return matches(this, selector);
@@ -274,6 +272,7 @@ export const documentListeners: {
 /** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
   FakeElement.focused = null;
+  FakeElement.body = new FakeElement('body');
   documentListeners.length = 0;
   vi.stubGlobal('document', {
     addEventListener: (
@@ -283,6 +282,7 @@ export function installFakeDom(): void {
     ) => {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
+    body: FakeElement.body,
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
     get activeElement() {
