@@ -55,8 +55,4 @@ export const FACET_CARD_TOKENS: CardTokens = {
   judgements: { kind: 'cut', slant: 0 },
   grade: { kind: 'diamond', ring: 16 },
   topPlay: { kind: 'cut', bar: 0 },
-  // The figures and names are Outfit 800, the counts 900.
-  figures: { digit: 0.68, average: 0.57, comma: 0.29 },
-  nameGlyph: 0.56,
-  ascents: { display: 1, body: 1 },
 };

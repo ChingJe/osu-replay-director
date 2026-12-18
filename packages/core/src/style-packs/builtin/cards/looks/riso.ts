@@ -44,10 +44,6 @@ export const RISO_CARD_TOKENS: CardTokens = {
   theme: RISO_THEME,
   fitSpacing: 0.14,
   background: { blur: 28, dim: 0.72, colour: '#0c0a16' },
-  // The figures are Nunito (as Arc's are), the names too.
-  figures: { digit: 0.6, average: 0.6, comma: 0.27 },
-  nameGlyph: 0.55,
-  ascents: { display: 1.02, body: 1 },
   banner: { ...PLATE_BANNER, tint: 'alpha(#0f2236, 0.74)' },
   // The panel stands below the banner, so the foot of the banner's frame and its second ink show.
   panel: { kind: 'plate', cut: 0, gap: 14 },

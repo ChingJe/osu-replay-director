@@ -10,6 +10,7 @@ import { cutChip } from '../../cut-draw.ts';
 import { textInk } from '../../paper-draw.ts';
 import { fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
+import { lookAscent, lookWeight } from '../look-faces.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
 import type { CardTokens } from '../token-types.ts';
@@ -113,15 +114,6 @@ export interface CardTextSpec {
   readonly extra?: Readonly<Record<string, unknown>>;
 }
 
-/** The weight of a text: a heavy one in the display or numbers font takes the look's own weight. */
-function heavyWeight(context: PartContext, spec: CardTextSpec): number {
-  const { flatWeights } = context.tokens;
-  if (flatWeights !== undefined) return flatWeights[spec.font ?? 'body'];
-  const own =
-    spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
-  return own !== null && spec.weight >= 800 ? own : spec.weight;
-}
-
 /** The space between the lines of a title that wraps, as a share of its size. */
 const TITLE_LINE_HEIGHT = 1.05;
 
@@ -182,7 +174,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     valign: spec.valign ?? 'top',
     font: `theme.${spec.font ?? 'body'}`,
     size: spec.size,
-    weight: heavyWeight(context, spec),
+    weight: lookWeight(context.tokens, spec.font ?? 'body', spec.weight),
     colour: picture === null ? spec.colour : picture.colour,
     ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
       ? { italic: true }
@@ -267,13 +259,13 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
 }
 
 /**
- * Where the baseline of a text of `size` px stands, measured from the top of the line it is
- * set in: the `y` of a text with `valign: 'baseline'` that sits where the same text set from
+ * Where the baseline of a body text of `size` px written at `weight` stands, measured from the
+ * top of the line it is set in: the `y` of a text with `valign: 'baseline'` that sits where the same text set from
  * its top would. Texts of a row that shrink by different amounts share a baseline when each is
  * placed this way, where set from the top the smaller one would hang higher than its neighbour.
  */
-export function baselineAt(context: PartContext, font: 'display' | 'body', size: number): number {
-  return Math.round(size * context.tokens.ascents[font]);
+export function baselineAt(context: PartContext, size: number, weight: number): number {
+  return Math.round(size * lookAscent(context.tokens, weight));
 }
 
 /** A node that is nothing but a width and a height: a box a hugging group keeps open. */

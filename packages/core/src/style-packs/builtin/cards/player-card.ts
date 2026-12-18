@@ -291,7 +291,7 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
 function nowPlayingRow(context: PartContext): StyleNode {
   const { motions } = context;
   // The caption and the beatmap's names stand on one baseline, however each is shrunk.
-  const nowPlaying = baselineAt(context, 'body', 32);
+  const nowPlaying = baselineAt(context, 32, 700);
   return placed(
     'now-playing-row',
     { x: 0, y: 0, width: WIDTH, height: 78 },

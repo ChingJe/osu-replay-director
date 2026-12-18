@@ -49,7 +49,5 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   displayItalic: true,
   captions: true,
   weights: { display: 400, numbers: 300 },
-  figures: { digit: 0.66, average: 0.54, comma: 0.27 },
-  nameGlyph: 0.48,
-  ascents: { display: 0.92, body: 1 },
+  nameGlyph: { kind: 'face' },
 };

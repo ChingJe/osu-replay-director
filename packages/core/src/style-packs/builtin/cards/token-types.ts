@@ -429,49 +429,15 @@ export interface CardTokens {
     readonly body: number;
   };
   /**
-   * The advance widths of the look's number font at the weight its figures are drawn in, as a
-   * share of the text's size: the widest digit (what a rank is estimated by when no overlap may
-   * be possible), the average digit (what the share of the name and the rank is worked out
-   * from) and the comma. Measured with the font files the application bundles
-   * (`packages/web/src/fonts`), loaded in Chromium and drawn by the renderer: Nunito 800 or 900
-   * (arc, arcade) has digits of one width, 0.60, and the comma 0.27; Saira Semi Condensed 800
-   * (block) 0.59 for the widest digit, 0.54 on average, comma 0.29; Outfit 300 (hairline) 0.66
-   * (the zero) for the widest, 0.54 on average, comma 0.27. Outfit 900 would be 0.68 and 0.29,
-   * Saira 900 0.59 and 0.31: a look that draws its figures that heavy needs its widths measured
-   * again.
+   * The average letter of a name, which the share of the name and the rank on the player card is
+   * worked out from: the display face's (`theme/font-measures.ts`), or a share measured for the
+   * look's own names.
    */
-  readonly figures: FigureWidths;
-  /**
-   * The average advance of a letter of a name in the look's display font, at the weight and
-   * slant the name is drawn in, as a share of the size: the mean over forty names of mixed case
-   * and 4 to 11 characters (nothing but Latin letters and a digit or an underscore here and
-   * there), drawn by the renderer with the bundled fonts: 0.55 for Nunito 900 (arc), 0.56 for
-   * Nunito 900 (arcade), 0.48 for Saira Semi Condensed 800 (block) and for Newsreader italic 400
-   * (hairline). A name of wide capitals is wider than this says; the name is then made smaller
-   * to fit the room it has, so the estimate is only what decides the share of the rank.
-   */
-  readonly nameGlyph: number;
-  /**
-   * How far the letters of the display and of the body font rise above their baseline, as a
-   * share of the text's size: where the baseline of a text that is placed by it (a row of texts
-   * that shrink by different amounts) stands. Measured as the renderer measures a font, with the
-   * font files the application bundles loaded in Chromium, at the sizes the cards write (22 to
-   * 64 px); the renderer rounds the rise to whole pixels, so another size is good to about 1 px.
-   */
-  readonly ascents: { readonly display: number; readonly body: number };
+  readonly nameGlyph: { readonly kind: 'face' } | { readonly kind: 'own'; readonly share: number };
   /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
   /** The look's own plate for the star rating; the others leave this out. */
   readonly starChip?: StarChipTokens;
   /** What the look adds to draw in corner brackets; the other looks leave this out. */
   readonly bracket?: CardBracket;
-}
-
-/** The advance widths a figure is estimated from; see `CardTokens.figures`. */
-export interface FigureWidths {
-  /** The widest digit. */
-  readonly digit: number;
-  /** The average digit. */
-  readonly average: number;
-  readonly comma: number;
 }

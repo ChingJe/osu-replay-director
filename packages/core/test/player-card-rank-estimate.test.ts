@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { RANK_SLACK } from '../src/style-packs/builtin/cards/player-name.ts';
 import { CHECKED_LOOKS } from './card-fixtures.ts';
+import { lookFigures } from '../src/style-packs/builtin/cards/look-faces.ts';
 
 /** `digits` of the digit `digit` written the way the rank is: after the `#`, a comma every three digits. */
 function rankText(digit: string, digits: number): string {
@@ -21,7 +22,7 @@ function rankText(digit: string, digits: number): string {
 
 describe.each(CHECKED_LOOKS)('the rank of the $tokens.id player card', ({ tokens, theme }) => {
   const measurer = fontMeasurer(theme.fonts);
-  const { digit, comma } = tokens.figures;
+  const { digit, comma } = lookFigures(tokens);
   const size = tokens.sizes.rank;
   const weight = tokens.weights.numbers ?? 900;
   // The share of the size the real rank must stay under the limit by (1 px of 100).

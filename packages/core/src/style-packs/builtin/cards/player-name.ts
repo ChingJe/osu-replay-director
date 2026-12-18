@@ -6,6 +6,7 @@
 import type { StyleNode } from '../../types.ts';
 import { num } from './expr.ts';
 import { BANNER_RIGHT } from './geometry.ts';
+import { lookFigures, lookNameGlyph } from './look-faces.ts';
 import { cardText, label, modChipsWidth, placed, PRINTED } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
 import type { CardTokens } from './token-types.ts';
@@ -38,14 +39,14 @@ function estimates(
   context: PartContext,
   tokens: CardTokens,
 ): { name: string; rank: string; widest: string } {
-  const { digit, average, comma } = tokens.figures;
+  const { digit, average, comma } = lookFigures(tokens);
   const length = "length(player.globalRank.text ?? '')";
   const commas = `floor(max(${length} - 1, 0) / 4)`;
   const ems = (width: number): string =>
     `(${length} * ${num(width)} - ${commas} * ${num(width - comma)}) * ${tokens.sizes.rank}`;
   return {
     name: context.tests.use(
-      `length(player.name ?? '') * ${num(tokens.nameGlyph * tokens.sizes.name)}`,
+      `length(player.name ?? '') * ${num(lookNameGlyph(tokens) * tokens.sizes.name)}`,
     ),
     rank: context.tests.use(ems(average)),
     widest: context.tests.use(ems(digit)),

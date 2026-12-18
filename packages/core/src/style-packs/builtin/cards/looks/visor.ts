@@ -115,8 +115,6 @@ export const VISOR_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: null, numbers: null },
   flatWeights: { display: 700, numbers: 600, body: 500 },
-  figures: { digit: 0.6, average: 0.6, comma: 0.6 },
-  nameGlyph: 0.6,
-  ascents: { display: 0.92, body: 1 },
+  nameGlyph: { kind: 'face' },
   bracket: VISOR_BRACKET,
 };

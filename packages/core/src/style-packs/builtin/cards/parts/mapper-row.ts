@@ -48,12 +48,12 @@ function versionRoom(context: PartContext, spec: MapperRowSpec): string {
 
 /** The row, a group with no box of its own that lays its texts out from the left. */
 export function mapperRow(context: PartContext, spec: MapperRowSpec): StyleNode {
-  const baseline = baselineAt(context, 'body', spec.size);
+  const weight = 700;
   const text = {
-    y: baseline,
+    y: baselineAt(context, spec.size, weight),
     valign: 'baseline',
     size: spec.size,
-    weight: 700,
+    weight,
   } as const;
   return {
     type: 'group',
