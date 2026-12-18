@@ -13,7 +13,7 @@ import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
 import type { CardBracket } from '../card-bracket-tokens.ts';
-import type { CardTokens } from '../tokens.ts';
+import type { CardTokens } from '../token-types.ts';
 
 /**
  * What a part is written with: the look's tokens, and the entrances and the tests of whether

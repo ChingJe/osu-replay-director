@@ -6,7 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
-import type { BarTokens } from '../tokens.ts';
+import type { BarTokens } from '../token-types.ts';
 import { RULE_COLOUR, ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';

@@ -29,7 +29,7 @@ import type { PartContext } from './parts/index.ts';
 import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
 import { ACCENT_PARAM } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 /**
  * The line under the name for a card with player data: each piece that is known is written, so

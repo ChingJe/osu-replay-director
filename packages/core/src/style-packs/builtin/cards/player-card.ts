@@ -29,7 +29,7 @@ import {
 } from './parts/index.ts';
 import type { PanelRow, PanelSpec, PaperFrame, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 const AVATAR = 164;
 /** The left edge of the name, past the avatar. */

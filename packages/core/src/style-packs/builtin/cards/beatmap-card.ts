@@ -28,7 +28,7 @@ import {
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM, CLEAR } from '../shared.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 const RIGHT = BANNER_RIGHT;
 

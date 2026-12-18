@@ -12,7 +12,7 @@ import { builtinManifest } from '../shared.ts';
 import { Motions } from './motion.ts';
 import type { PartContext } from './parts/common.ts';
 import { Tests } from './tests.ts';
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens } from './token-types.ts';
 
 /** The frame every card is drawn in. */
 const FRAME = { width: 1920, height: 1080 } as const;

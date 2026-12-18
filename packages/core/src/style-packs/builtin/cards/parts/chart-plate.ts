@@ -3,7 +3,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { cutEdge, cutPlate } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
-import type { CardTokens, ChartLook } from '../tokens.ts';
+import type { CardTokens, ChartLook } from '../token-types.ts';
 import type { ChartPlate } from '../card-paper-tokens.ts';
 import type { PartContext } from './common.ts';
 

@@ -14,7 +14,7 @@ import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 import { modColour } from './mods.ts';
 import type { CardPaper } from '../card-paper-tokens.ts';
-import type { TopPlayTokens } from '../tokens.ts';
+import type { TopPlayTokens } from '../token-types.ts';
 
 export interface TopPlayRowSpec {
   readonly id: string;
