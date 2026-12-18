@@ -92,8 +92,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
         prefs: loadPrefs(),
       }),
     play.describe,
-    () => startSeed.seed(),
-    () => startSeed.look(),
+    startSeed,
   );
   /** The options a playback is loaded with: the project's look and Auto play, the settings' audio offset. */
   const wanted = (): PlaybackOptions =>

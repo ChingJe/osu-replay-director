@@ -120,8 +120,7 @@ function host(begin: Begin, id?: string): ProjectHost {
     () => 1000 / 60,
     begin,
     () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
-    () => START,
-    () => START_LOOK,
+    { seed: () => START, look: () => START_LOOK },
   );
   hosts.push(made);
   return made;

@@ -12,11 +12,11 @@ import type { Prefs } from '../prefs/prefs.ts';
 import { selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { LayoutPresetLibrary } from './layout-preset-library.ts';
 import { startLookOf, startSeedOf } from './start-seed.ts';
-import type { StartLook } from './start-seed.ts';
+import type { StartLook, StartLookSource } from './start-seed.ts';
 
 type SeedPrefs = Pick<Prefs, 'skinId' | 'playback' | 'showHit300' | 'export'>;
 
-export class StartSeedSource {
+export class StartSeedSource implements StartLookSource {
   private skins: readonly SkinInfo[] | null = null;
   private readonly library: Pick<LayoutPresetLibrary, 'loaded' | 'layoutPresets'>;
   private readonly prefs: () => SeedPrefs;

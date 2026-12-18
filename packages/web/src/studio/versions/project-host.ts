@@ -25,7 +25,7 @@ import {
   storedPlayfieldSeed,
   timelineEnd,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayfieldSeed } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -36,7 +36,7 @@ import { playerLabel } from '../../library/replay-model.ts';
 import { projectLookOf, sameLook } from '../../project/load-look.ts';
 import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
 import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
-import type { StartLook } from '../../layout-presets/start-seed.ts';
+import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
 import { marksThrough, openProject, projectOf, projectPlay } from '../../project/project.ts';
@@ -176,10 +176,11 @@ export class ProjectHost {
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
-  /** What a clip put on a video that has none starts with: what a new project starts with. */
-  private readonly startSeed: () => PlayfieldSeed;
-  /** What the project is reported with until it has started: what a new project starts with now. */
-  private readonly startLook: () => StartLook;
+  /**
+   * What a new project starts with now: what the project is reported with until it has started,
+   * and the seed of a clip put on a video that has none.
+   */
+  private readonly newStart: StartLookSource;
   /** Whether {@link opened} is the project as it started (`begin`), not the one made before. */
   private begun = false;
   private readonly listeners = new Set<() => void>();
@@ -212,7 +213,8 @@ export class ProjectHost {
 
   /**
    * `target` names the play, and the version to open (`id`; without one, the play's latest).
-   * `describe` gives what the project list shows of the play (read at every save). The stored
+   * `describe` gives what the project list shows of the play (read at every save), and
+   * `newStart` what a new project starts with now (without it, the settings'). The stored
    * project is read when the look is first asked for ({@link ready}).
    */
   constructor(
@@ -222,11 +224,12 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
-    startSeed: () => PlayfieldSeed = () => startSeedOf(loadPrefs(), null, null, null),
-    startLook: () => StartLook = () => startLookOf(loadPrefs(), null, null, null),
+    newStart: StartLookSource = {
+      seed: () => startSeedOf(loadPrefs(), null, null, null),
+      look: () => startLookOf(loadPrefs(), null, null, null),
+    },
   ) {
-    this.startSeed = startSeed;
-    this.startLook = startLook;
+    this.newStart = newStart;
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
@@ -357,7 +360,7 @@ export class ProjectHost {
    * project is not read yet) what new projects start with now.
    */
   private opening(): StartLook {
-    if (!this.begun) return this.startLook();
+    if (!this.begun) return this.newStart.look();
     const { kept, seed, look } = this.opened;
     const started = kept === null ? seed : storedPlayfieldSeed(kept.timeline, seed);
     return { seed: started, skipIntro: look.skipIntro, thumbnail: look.thumbnail };
@@ -457,7 +460,7 @@ export class ProjectHost {
       fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
       // A playfield or game sound clip put in on a time line with none starts with what a new
       // project starts with (the layout preset's skin part, else the settings).
-      fallbackSkin: this.startSeed(),
+      fallbackSkin: this.newStart.seed(),
     });
     if (this.current === null) {
       this.facts = facts;
@@ -511,7 +514,7 @@ export class ProjectHost {
           rules: null,
           tracks: null,
           // A time line made again keeps the look of the playfields it has.
-          seed: newPlayfieldSeed(of.timeline, this.startSeed()),
+          seed: newPlayfieldSeed(of.timeline, this.newStart.seed()),
           auto: of.auto,
           notice: null,
           kept: {

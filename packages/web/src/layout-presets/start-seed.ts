@@ -24,6 +24,15 @@ export interface StartLook {
   readonly thumbnail: ThumbnailDesign;
 }
 
+/**
+ * Where a project host takes what a new project starts with now. The seed alone is cheap, asked for
+ * whenever an edit is made; the whole look also makes the thumbnail.
+ */
+export interface StartLookSource {
+  seed(): PlayfieldSeed;
+  look(): StartLook;
+}
+
 /** The skin and gameplay look a new project starts with (see {@link startSeedOf}). */
 function startSkinOf(
   prefs: Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>,
