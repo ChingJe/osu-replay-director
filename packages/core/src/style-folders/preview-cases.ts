@@ -3,10 +3,11 @@
  * draws from: for an element of the HUD the start of a play, an ordinary moment, just after a combo
  * break, a play with no data from the website or the pp calculation, very long names and very
  * wide numbers; for a card the same at its start, settled, and on the plays of the extreme data
- * set; for a thumbnail the facts of an ordinary play and of odd ones. They are picked out of the
- * states the checks of the built-in looks use (`hud-states.ts`, `card-states.ts`,
- * `thumbnail-states.ts`), so the pictures show what those checks look at, and a state added there
- * is available here by name.
+ * set; for a thumbnail the facts of an ordinary play and of odd ones. The results card and the
+ * thumbnail are also drawn with a heavy set of mods beside the big grade, and the thumbnail with a
+ * long caption beside it. They are picked out of the states the checks of the built-in looks
+ * use (`hud-states.ts`, `card-states.ts`, `thumbnail-states.ts`), so the pictures show what those
+ * checks look at, and a state added there is available here by name.
  */
 
 import { sceneTimingOf } from '../style-packs/scene-timing.ts';
@@ -166,14 +167,20 @@ function hudCases(
 }
 
 /**
- * The states of a card picked by their name, and the name they have here. A test holds each
- * pattern to a state there is.
+ * The states of a card picked by their name, the name they have here, and the types of card they
+ * are drawn for when not every card (the mods on the grade are the results card's). A test holds
+ * each pattern to a state there is.
  */
-export const CARD_PICKED: readonly (readonly [from: RegExp, to: string])[] = [
+export const CARD_PICKED: readonly (readonly [
+  from: RegExp,
+  to: string,
+  only?: readonly StylePackManifest['type'][],
+])[] = [
   [/^without the osu! API, settled$/, 'no-data'],
   [/^extreme, long-latin, settled$/, 'long-names'],
   [/^extreme, big-numbers, settled$/, 'big-numbers'],
   [/^extreme, cjk, settled$/, 'cjk-names'],
+  [/^extreme, heavy-mods, settled$/, 'heavy-mods', ['results']],
   [/^(extreme, failed, settled|failed, settled)$/, 'failed'],
 ];
 
@@ -210,21 +217,26 @@ function cardCases(
   const cases: (PreviewCase | null)[] = [];
   if (start !== undefined) cases.push(make(start, 'start', 0));
   if (first !== undefined) cases.push(make(first, 'ordinary', timeOf(first, manifest)));
-  for (const [pattern, name] of CARD_PICKED) {
+  for (const [pattern, name, only] of CARD_PICKED) {
+    if (only !== undefined && !only.includes(manifest.type)) continue;
     const state = states.find((entry) => pattern.test(entry.name));
     if (state !== undefined) cases.push(make(state, name, timeOf(state, manifest)));
   }
   return cases.filter((entry): entry is PreviewCase => entry !== null);
 }
 
-/** The states of a thumbnail picked by their name, and the name they have here. */
-/** @internal A test holds the names to the states there are. */
+/**
+ * The states of a thumbnail picked by their name, and the name they have here. A test holds the
+ * names to the states there are.
+ */
 export const THUMBNAIL_PICKED: readonly (readonly [from: string, to: string])[] = [
   ['project, fc', 'ordinary'],
   ['beatmap only', 'no-data'],
   ['a very long title and name', 'long-names'],
   ['extreme, big-numbers', 'big-numbers'],
   ['extreme, cjk', 'cjk-names'],
+  ['extreme, heavy-mods', 'heavy-mods'],
+  ['extreme, long-caption', 'long-caption'],
   ['failed play', 'failed'],
 ];
 
