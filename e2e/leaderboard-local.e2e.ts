@@ -397,4 +397,36 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     }
     expect(launched.consoleErrors).toEqual([]);
   });
+
+  it('draws the picture of the website player a replay is named like in the export too', async () => {
+    const job = await playerJob(page);
+    const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
+    const from = clip.start + 4000;
+    const range = { start: from, end: from + 1500 };
+    const out = path.join(launched.tempDir, 'out');
+    const local = structuredClone(job) as ExportJob;
+    (
+      elementClipsOf(local.timeline).find((entry) => entry.id === first)!.options as Record<
+        string,
+        unknown
+      >
+    ).scoresFrom = 'local';
+    // The job keeps the pictures of the players of its boards: the second one's among them.
+    const RIVAL_B = 2;
+    expect(local.online.avatars.map((avatar) => avatar.userId)).toContain(RIVAL_B);
+    const pictured = await runExport(page, quickJob(local, out, 'pictured', range));
+    expect(pictured.error).toBeNull();
+    // The same job without that one picture: the replay named like them has initials, nothing else changes.
+    const initials = structuredClone(local) as ExportJob;
+    initials.online.avatars = initials.online.avatars.filter((avatar) => avatar.userId !== RIVAL_B);
+    const lacking = await runExport(page, quickJob(initials, out, 'initials', range));
+    expect(lacking.error).toBeNull();
+    const [withPicture, without] = [
+      await drawnFrameHashes(page, pictured),
+      await drawnFrameHashes(page, lacking),
+    ];
+    expect(withPicture.length).toBeGreaterThan(0);
+    expect(withPicture.length).toBe(without.length);
+    expect(withPicture.filter((hash, at) => hash !== without[at]).length).toBeGreaterThan(0);
+  });
 });
