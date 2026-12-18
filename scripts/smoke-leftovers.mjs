@@ -1,8 +1,10 @@
 // The smoke test's check that a run leaves nothing of the package running: lists the processes
 // whose executable lies in the package's folder (never by name: other copies of the app may be
 // running on the same computer), ends each by its process id, and records a failure.
+// The folder must be the throwaway extraction of the package, never an installed copy: every
+// process under it is ended.
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readlinkSync } from 'node:fs';
+import { readdirSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 
 const windows = process.platform === 'win32';
@@ -14,7 +16,10 @@ const PROCESS_LIST_SCRIPT =
 
 /** The processes whose executable lies in `folder`: [{ pid, exe }]. Throws when it cannot list. */
 export function processesUnder(folder) {
-  const prefix = folder.endsWith(path.sep) ? folder : folder + path.sep;
+  // Both sides in the form the system reports a program's path in: an `os.tmpdir()` on Windows
+  // may be in the short 8.3 form, and a folder may be reached through a link.
+  const real = realpathSync.native(folder);
+  const prefix = real.endsWith(path.sep) ? real : real + path.sep;
   if (windows) {
     const listed = spawnSync(
       'powershell.exe',
@@ -50,10 +55,13 @@ export function processesUnder(folder) {
   return found;
 }
 
-/** Ends the process `pid` and nothing else. */
-export function endProcess(pid) {
+/** Ends the process `pid` (and, with `withChildren`, the processes it started on Windows). */
+export function endProcess(pid, withChildren = false) {
   if (windows) {
-    spawnSync('taskkill', ['/pid', String(pid), '/F'], { stdio: 'ignore', windowsHide: true });
+    spawnSync('taskkill', ['/pid', String(pid), ...(withChildren ? ['/T'] : []), '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
   } else {
     try {
       process.kill(pid, 'SIGKILL');

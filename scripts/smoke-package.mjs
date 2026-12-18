@@ -32,7 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { checkNothingLeft, endProcess } from './smoke-leftovers.mjs';
+import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -300,6 +300,7 @@ async function abandon(reason) {
   console.error(`The smoke test stopped: ${reason}`);
   if (appOutput !== '') console.error(`--- the app's last output ---\n${appOutput}`);
   await stop();
+  await checkNothingLeft(packageDir, 'after the run was stopped early', check);
   await rm(tempDir, { recursive: true, force: true }).catch(() => {});
   process.exit(1);
 }
@@ -573,8 +574,15 @@ async function appLogLines() {
  * The app's own log of its start must be under the folder this run gave it (so its settings, logs
  * and single-instance lock are all there, not in the user's own); then the same program started
  * again on that folder must end by itself and leave a line in that log saying it handed over.
+ * False when the start-up lines are not there: the run must not go on.
  */
 async function checkIsolatedAndHandedOver() {
+  // A control for the leftover check: it must see the app that is running now, or "nothing is
+  // left" would mean nothing (a path form that does not match the system's).
+  check(
+    processesUnder(packageDir).some((entry) => entry.pid === app.pid),
+    'the leftover check sees the running app',
+  );
   const startLines = await until(
     'the start-up lines in the log under the given folder',
     async () => {
@@ -591,6 +599,7 @@ async function checkIsolatedAndHandedOver() {
     startLines.length > 0,
     `the app's start-up lines are in the log under the folder it was given (${path.join(userData, 'logs', 'ord.log')})`,
   );
+  if (startLines.length === 0) return false;
 
   const second = spawn(exe, [`--user-data-dir=${userData}`, '--mute-audio', ...extraArgs], {
     env,
@@ -600,7 +609,7 @@ async function checkIsolatedAndHandedOver() {
   });
   const code = await new Promise((resolve) => {
     const timer = setTimeout(() => {
-      endProcess(second.pid);
+      endProcess(second.pid, true);
       resolve('timeout');
     }, 60_000);
     second.once('exit', (exitCode) => {
@@ -620,6 +629,7 @@ async function checkIsolatedAndHandedOver() {
     lines.length > 0,
     'the log under the given folder says the second start ended and the first one answered it',
   );
+  return true;
 }
 
 try {
@@ -657,7 +667,9 @@ try {
         check(false, 'the library screen loads');
       }
       try {
-        await checkIsolatedAndHandedOver();
+        if (!(await checkIsolatedAndHandedOver())) {
+          await abandon("the app's start-up lines are not in the folder it was given");
+        }
       } catch (error) {
         check(false, `the app's own folder and a second start are checked (${error.message})`);
       }
