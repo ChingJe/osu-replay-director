@@ -394,6 +394,23 @@ const GRADE_COLUMN = 250;
 /** The width of two letters or more: narrower, so that they keep a gap to the accuracy (a letter has its own room in the column). */
 const GRADE_COLUMN_PAIR = 226;
 
+/**
+ * The right edge of what the big grade may take: the column of its letters (and the second ink's
+ * copy of them, the brackets round them), or its block.
+ */
+function gradeEnd(look: SetLook): number {
+  const { block, pairWidth } = look.grade;
+  if (block !== null) {
+    const { diamond } = block;
+    return diamond === undefined
+      ? block.x + block.width
+      : block.x + block.width / 2 + diamond.side / 2;
+  }
+  const letters = 60 + Math.max(GRADE_COLUMN, pairWidth ?? GRADE_COLUMN_PAIR);
+  const frame = look.bracket === undefined ? 0 : look.bracket.grade.x + look.bracket.grade.width;
+  return Math.max(letters + (look.paper?.grade.off ?? 0), frame);
+}
+
 /** The big grade, on a block of its own in Block. */
 function grade(look: SetLook): StyleNode[] {
   const { block } = look.grade;
@@ -667,6 +684,22 @@ function player(look: SetLook): StyleNode[] {
   ];
 }
 
+/** The middle of the thumbnail, which the caption is centred on, and the most the caption takes. */
+const CAPTION_MIDDLE = 640;
+const CAPTION_WIDTH = 1200;
+/** The space between the grade and a caption beside it. */
+const CAPTION_GRADE_GAP = 24;
+
+/**
+ * How wide the caption may be drawn: with a grade, centred and clear of the grade's room (its
+ * bottom stands beside the caption's row), so that a long list of mods is drawn smaller rather
+ * than into the grade.
+ */
+function captionRoom(look: SetLook): string {
+  const beside = 2 * (CAPTION_MIDDLE - gradeEnd(look) - CAPTION_GRADE_GAP);
+  return `token.grade == null ? ${CAPTION_WIDTH} : ${Math.min(CAPTION_WIDTH, beside)}`;
+}
+
 /** The caption at the foot: its runs in a row, centred, the whole row smaller when it is too wide. */
 function caption(look: SetLook): StyleNode {
   const size = 66;
@@ -699,7 +732,7 @@ function caption(look: SetLook): StyleNode {
       type: 'group',
       id: 'caption',
       hug: true,
-      fitWidth: 1200,
+      fitWidth: captionRoom(look),
       children: [
         {
           type: 'repeat',

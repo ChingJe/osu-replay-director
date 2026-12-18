@@ -244,17 +244,28 @@ describe('what each set writes of how the play went', () => {
     }
   });
 
-  it('shrinks a caption that is measured wider than 1200 to 1200, and leaves a short one alone', () => {
+  it('shrinks a caption that is measured wider than its room to it, and leaves a short one alone', () => {
     for (const set of SETS) {
-      const widest = (typed: string) => {
+      const widest = (typed: string, grade = 'S') => {
         const row = find(
-          thumbnailFrame(set, {}, played(0, 0), {}, { caption: { kind: 'manual', value: typed } }),
+          thumbnailFrame(
+            set,
+            {},
+            played(0, 0, { ...WEBSITE_VALUES, grade }),
+            {},
+            { caption: { kind: 'manual', value: typed } },
+          ),
           'caption',
         ) as { width: number; scaleX: number };
         return row.width * row.scaleX;
       };
-      expect(widest('#2 {FL} FC'), set.id).toBeLessThan(1200);
-      expect(widest('a {very} long sentence '.repeat(4)), set.id).toBeCloseTo(1200, 3);
+      const long = 'a {very} long sentence '.repeat(4);
+      expect(widest('#2 {FL} FC'), set.id).toBeLessThan(widest(long));
+      expect(widest('#2 {FL} FC'), set.id).toBe(widest('#2 {FL} FC', ''));
+      // Without a grade the caption has the width of the thumbnail less its margins; beside one,
+      // the room the grade leaves (see the caption's test against the grade).
+      expect(widest(long, ''), set.id).toBeCloseTo(1200, 3);
+      expect(widest(long), set.id).toBeLessThan(1200);
     }
   });
 });
