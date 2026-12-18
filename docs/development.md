@@ -26,7 +26,7 @@ npm run typecheck   # type-check all packages
 npm run build       # build the renderer, the main process and the helper
 npm run site:dev    # the user manual site, with hot reload
 npm run site:build  # build the manual site (fails on broken links)
-npm run site:shots  # take the manual's pictures (not versioned) on made-up data
+npm run site:shots  # take the manual's pictures (not versioned); needs the site maps folder (below)
 npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without; refuses while pictures are missing)
 npm run lint        # formatting, lint rules, layering, unused code, file sizes, comments
 npm run format      # rewrite files in the project's formatting
@@ -336,6 +336,15 @@ lists them (see below). Set `ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into
 failures (files marked optional in `test-support/local-data.ts` are still
 skipped). Real-data tests that also need the helper then fail without its build as well, unless
 `ORD_ALLOW_MISSING_HELPER=1` is set.
+
+The pictures of the manual site (`npm run site:shots`) show real beatmaps, and
+the run fails without them: it never falls back to made-up data. They are
+ranked osu!standard sets of osu! Featured Artists, packed as `.osz` files in a
+`site-maps` folder of the local data folder, and its `manifest.json` names them
+(its reader and the checks it makes are in `test-support/site-maps.ts`). The
+replays in the pictures are Auto's, and the osu! API is never connected to an
+account, so no online score or avatar appears. The pictures are published only
+on the `gh-pages` branch.
 
 `real-data.manifest.json` names the real files and what the tests expect of
 them; it is never committed. Its shape:
