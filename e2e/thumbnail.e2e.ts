@@ -645,6 +645,26 @@ describe('the thumbnail workspace', () => {
     await page.locator(typed).blur();
     await savedProjectWhen(page, (saved) => !JSON.stringify(saved.project).includes('Typed Again'));
   });
+  it('keeps the focus on the list that Tab went to from a value just typed', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const typed = '[data-thumb-manual="player"]';
+    await page.fill(typed, 'Typed With Keys');
+    // The panel is drawn again for the value stored as the field is left, before Enter.
+    await page.keyboard.press('Tab');
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project).includes('Typed With Keys'),
+    );
+    await nextFrames(page, 6);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.thumb-insp .menu--listbox.is-open');
+    await page.keyboard.press('Escape');
+    await page.fill(typed, '');
+    await page.locator(typed).blur();
+    await savedProjectWhen(
+      page,
+      (saved) => !JSON.stringify(saved.project).includes('Typed With Keys'),
+    );
+  });
   it('frames the avatar’s own picture on the canvas: the wheel zooms it and Shift+drag moves it', async () => {
     const folder = path.join(launched.tempDir, 'pictures');
     await mkdir(folder, { recursive: true });

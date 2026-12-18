@@ -28,6 +28,8 @@ export async function pressHeld(
   whileDown: () => Promise<void>,
   frames = 6,
 ): Promise<void> {
+  // A control scrolled out of its panel's view would leave the press on what covers it.
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = (await page.locator(selector).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
