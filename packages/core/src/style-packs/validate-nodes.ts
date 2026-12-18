@@ -136,8 +136,8 @@ const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   uppercase: 'boolean',
   tabular: 'boolean',
   maxWidth: 'number',
-  pointX: 'number',
-  pointY: 'number',
+  pointX: 'point',
+  pointY: 'point',
 });
 
 /** The longest a node's id may be, characters. */
@@ -647,7 +647,7 @@ function checkExtraPoints(
       return;
     }
     point.forEach((entry: unknown, axis) => {
-      checkValue(context, `${path}[${index}][${axis}]`, entry, 'number', scope);
+      checkValue(context, `${path}[${index}][${axis}]`, entry, 'point', scope);
     });
   });
 }
@@ -719,7 +719,7 @@ function checkPolygon(
           return;
         }
         point.forEach((entry: unknown, axis) => {
-          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'number', scope);
+          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'point', scope);
         });
       });
     }
@@ -732,7 +732,7 @@ function checkPolygon(
     };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');
-      else checkValue(context, `${path}.${axis}`, node[axis], 'number', inner);
+      else checkValue(context, `${path}.${axis}`, node[axis], 'point', inner);
     }
     if (Object.hasOwn(node, 'untilX')) {
       checkValue(context, `${path}.untilX`, node.untilX, 'number', scope);

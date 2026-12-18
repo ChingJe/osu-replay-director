@@ -14,14 +14,73 @@ import { fits } from './check-expression.ts';
 import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { FOLLOW_ANCHORS } from './follow-names.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
+import type { Expr } from './expression.ts';
 import type { PackContext } from './pack-context.ts';
 import { FORMAT_VERSION_3 } from './types.ts';
 
 /** A whole geometry value as a share of the parent's box: `"50%"`. */
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
 
-/** A property kind: the type an expression must give, and whether a literal of it is allowed. */
-export type PropKind = 'number' | 'geometry' | 'boolean' | 'colour' | 'fill' | 'text';
+/**
+ * A property kind: the type an expression must give, and whether a literal of it is allowed.
+ * `geometry` is a number of pixels or a whole share of the parent's box (`"50%"`); `point` is a
+ * number of pixels of a polygon's point, where a share is not read.
+ */
+export type PropKind = 'number' | 'geometry' | 'point' | 'boolean' | 'colour' | 'fill' | 'text';
+
+/** The functions whose result is in the unit of their arguments (and `lerp`, of its first two). */
+const SAME_UNIT: ReadonlySet<string> = new Set([
+  'min',
+  'max',
+  'clamp',
+  'abs',
+  'round',
+  'floor',
+  'ceil',
+]);
+
+/**
+ * A `%` number of `expr` that gives the result as pixels (`100%` in `100% - 8`), as written; null
+ * when there is none. One that scales something (`box.width * 50%`) or is a fraction (the `t` of
+ * `lerp`) is a sound use and is not one.
+ */
+function shareAsPixels(expr: Expr): string | null {
+  switch (expr.kind) {
+    case 'num':
+      return expr.unit === '%' ? `${Number((expr.value * 100).toPrecision(12))}%` : null;
+    case 'unary':
+      return expr.op === '-' ? shareAsPixels(expr.arg) : null;
+    case 'binary':
+      return expr.op === '+' || expr.op === '-' || expr.op === '??'
+        ? (shareAsPixels(expr.left) ?? shareAsPixels(expr.right))
+        : null;
+    case 'cond':
+      return shareAsPixels(expr.then) ?? shareAsPixels(expr.otherwise);
+    case 'call': {
+      const args = SAME_UNIT.has(expr.name)
+        ? expr.args
+        : expr.name === 'lerp'
+          ? expr.args.slice(0, 2)
+          : [];
+      for (const arg of args) {
+        const share = shareAsPixels(arg);
+        if (share !== null) return share;
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Why a share is not read where it is written, and what to write instead. */
+function shareMessage(kind: 'geometry' | 'point', share: string): string {
+  const number = Number.parseFloat(share) / 100;
+  if (kind === 'point') {
+    return `uses "${share}", which is the number ${number} here: a polygon's points are pixels, not shares of a box. Write the pixels, or follow the pack's box with box.width and box.height ("box.width - 8")`;
+  }
+  return `uses "${share}" inside an expression, where it is the number ${number} and not a share of the parent's box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group's width "100%", the child's x 8)`;
+}
 
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -35,8 +94,9 @@ export function checkValue(
   kind: PropKind,
   scope: ExprScope,
 ): void {
-  const wanted: ExprType = kind === 'geometry' ? 'number' : kind === 'fill' ? 'gradient' : kind;
-  if (kind === 'number' || kind === 'geometry') {
+  const wanted: ExprType =
+    kind === 'geometry' || kind === 'point' ? 'number' : kind === 'fill' ? 'gradient' : kind;
+  if (wanted === 'number') {
     if (finite(value)) return;
     if (kind === 'geometry' && typeof value === 'string' && PERCENT.test(value)) return;
   } else if (kind === 'boolean') {
@@ -52,6 +112,11 @@ export function checkValue(
       path,
       `is ${type}, where ${wanted === 'gradient' ? 'a colour or gradient' : wanted} is wanted`,
     );
+    return;
+  }
+  if (type !== null && (kind === 'geometry' || kind === 'point')) {
+    const share = shareAsPixels(context.compiled.get(path) as Expr);
+    if (share !== null) context.report(path, shareMessage(kind, share));
   }
 }
 

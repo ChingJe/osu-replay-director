@@ -427,6 +427,20 @@ describe('expressions in a pack', () => {
     expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', '"=", which is not an operator');
   });
 
+  it('says a share works only as the whole value of a geometry property', () => {
+    const insideMessage =
+      'root[0].height: uses "100%" inside an expression, where it is the number 1 and not a share of the parent\'s box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group\'s width "100%", the child\'s x 8)';
+    expect(problems(rootWith({ height: '100% - 8' }))).toEqual([insideMessage]);
+    expectProblem(rootWith({ x: "client == 'stable' ? 50% : 0" }), 'root[0].x', '"50%" inside');
+    expectProblem(rootWith({ width: 'max(100% + 8, 0)' }), 'root[0].width', '"100%" inside');
+    expectProblem(rootWith({ origin: ['50% - 4', 0] }), 'root[0].origin[0]', '"50%" inside');
+    expect(
+      problems(
+        rootWith({ x: '50%', y: '-25%', width: 'box.width * 50%', height: 'lerp(0, 8, 50%)' }),
+      ),
+    ).toEqual([]);
+  });
+
   it('accepts the functions of the language', () => {
     expect(
       problems(
@@ -727,6 +741,22 @@ describe('nodes', () => {
       'root[0].pointX',
       'only used with each',
     );
+  });
+
+  it('says a polygon point is pixels when it is written as a share', () => {
+    const shareMessage =
+      'root[0].points[1][0]: uses "100%", which is the number 1 here: a polygon\'s points are pixels, not shares of a box. Write the pixels, or follow the pack\'s box with box.width and box.height ("box.width - 8")';
+    const polygon = (x: unknown) =>
+      only({
+        type: 'polygon',
+        points: [
+          [0, 0],
+          [x, 10],
+        ],
+      });
+    expect(problems(polygon('100%'))).toEqual([shareMessage]);
+    expectProblem(polygon('50% - 8'), 'root[0].points[1][0]', '"50%", which is the number 0.5');
+    expect(problems(polygon('box.width * 50%'))).toEqual([]);
   });
 
   it('checks the polygon of a list in a strain graph, and its list rule', () => {
