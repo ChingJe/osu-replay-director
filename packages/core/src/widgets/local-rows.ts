@@ -99,6 +99,29 @@ function gradeOf(info: ReplayInfo): ReplayGrade {
   );
 }
 
+/**
+ * What two player names are compared by: the name without surrounding spaces, in lower case (the
+ * website treats a name in another case as the same player).
+ */
+export function playerNameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+/**
+ * The players of `known` by {@link playerNameKey} of their name, for `LeaderboardSource.players`;
+ * where two share a key the first listed stands.
+ */
+export function playersByName(
+  known: Iterable<{ readonly name: string; readonly userId: number }>,
+): Map<string, number> {
+  const players = new Map<string, number>();
+  for (const { name, userId } of known) {
+    const key = playerNameKey(name);
+    if (!players.has(key)) players.set(key, userId);
+  }
+  return players;
+}
+
 /** A replay of the library as a row; null for one whose id is not the content id of a file. */
 /** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
 function rateModsOf(mods: ReplayInfo['mods']): { rateMods?: string[] } {

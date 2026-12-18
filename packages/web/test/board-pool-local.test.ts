@@ -5,7 +5,7 @@
  * video lists exactly what the preview did.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_BOARD_QUERY, modsFilterFromOptions } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, boardRows, modsFilterFromOptions } from '@ord/core';
 import type {
   BoardQuery,
   ExportBoard,
@@ -134,6 +134,48 @@ function listed(pool: BoardPool, query: BoardQuery): string[] {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('the players a library replay’s row can show the picture of', () => {
+  /** The pictures a row of `name` would show: the player's, a website player's or none. */
+  async function pictureOf(name: string, query: BoardQuery = BOTH): Promise<number | undefined> {
+    const { bridge } = bridgeOf([replay(1, { playerName: name })]);
+    const pool = poolOf(bridge);
+    pool.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
+    await pool.ensure([query]);
+    return boardRows(pool.boardFor(query)!, { client: 'lazer' }).find(
+      (entry) => entry.origin === 'local',
+    )?.row.pictureOf;
+  }
+
+  it('are the play’s own player and the players of the scores loaded for it, by name in any case', async () => {
+    expect(await pictureOf('Me')).toBe(500);
+    expect(await pictureOf('ME')).toBe(500);
+    // The website's scores of the test are Web 1 and Web 2.
+    expect(await pictureOf('web 2')).toBe(2);
+    expect(await pictureOf('WEB 1')).toBe(1);
+  });
+
+  it('are not those of a name nobody has, and need no request of the website beyond the board’s', async () => {
+    expect(await pictureOf('Nobody')).toBeUndefined();
+    const { bridge, calls } = bridgeOf([replay(1, { playerName: 'web 2' })]);
+    const pool = poolOf(bridge);
+    await pool.ensure([BOTH]);
+    const asked = calls.map((call) => call.channel);
+    expect(asked.filter((channel) => channel === 'osuApi.leaderboard')).toHaveLength(1);
+    expect(asked.filter((channel) => /user|picture/i.test(channel))).toEqual([]);
+  });
+
+  it('follow the scores as they arrive: a board of the replays alone knows the players of another board', async () => {
+    const { bridge } = bridgeOf([replay(1, { playerName: 'web 1' })]);
+    const pool = poolOf(bridge);
+    await pool.ensure([LOCAL]);
+    const before = boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf;
+    expect(before).toBeUndefined();
+    // Another clip's board brings the website's scores in.
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf).toBe(1);
+  });
+});
 
 describe('the boards of a pool changing', () => {
   it('is told to a listener when the library’s replays come, and not when nothing new did', async () => {
@@ -454,6 +496,38 @@ describe('the replays as an export job keeps them', () => {
     expect(drawn.isLoaded([LOCAL])).toBe(true);
     // The replay being played is not among them; a replay of the other client is.
     expect(drawn.boardFor(BOTH)!.local!.map((row) => row.name)).toEqual(['Local 1', 'Local 3']);
+  });
+
+  it('keeps the match in the job: the pool made of it gives the replay the same player’s picture', async () => {
+    const { bridge } = bridgeOf([
+      replay(1, { playerName: 'WEB 2' }),
+      replay(2, { playerName: 'me' }),
+    ]);
+    const preview = poolOf(bridge);
+    preview.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
+    const queries = [DEFAULT_BOARD_QUERY, LOCAL];
+    await preview.ensure(queries);
+    const job = JSON.parse(
+      JSON.stringify({
+        boards: preview.exported(queries),
+        local: preview.exportedLocal(queries),
+      }),
+    ) as { boards: ExportBoard[]; local: ExportLocal | null };
+
+    const drawn = new BoardPool(BEATMAP, [], 'lazer');
+    drawn.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
+    drawn.seed(job.boards, job.local);
+    const pictures = (pool: BoardPool) =>
+      boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })
+        .filter((entry) => entry.origin === 'local')
+        .map((entry) => [entry.row.username, entry.row.pictureOf]);
+    expect(pictures(drawn)).toEqual(pictures(preview));
+    expect(pictures(drawn)).toEqual(
+      expect.arrayContaining([
+        ['WEB 2', 2],
+        ['me', 500],
+      ]),
+    );
   });
 
   it('lists nothing from a job that kept no rows', () => {

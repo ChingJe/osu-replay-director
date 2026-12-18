@@ -26,6 +26,7 @@ import {
   mergeLeaderboards,
   modsFilterLabel,
   noRows,
+  playersByName,
   rankingOrder,
   uploadedValueFloor,
   usesLocal,
@@ -80,6 +81,11 @@ export interface RankedPlay {
    * itself. Absent: the board keeps every score.
    */
   uploaded?: PlayIdentity;
+  /**
+   * The play's player on the website and the name the replay gives them: a library replay under
+   * that name shows their picture. Absent: no one (Auto, no API, a player the website lacks).
+   */
+  player?: { userId: number; name: string };
 }
 
 /**
@@ -99,6 +105,7 @@ export function leaderboardSource(
   size: LeaderboardSize = DEFAULT_LEADERBOARD_SIZE,
   rows?: Readonly<BoardRows>,
   local?: readonly LocalRow[],
+  players?: ReadonlyMap<string, number>,
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order, play.client, play.hasPp);
@@ -124,6 +131,7 @@ export function leaderboardSource(
     ...(taken.length === 0 ? {} : { taken: [...taken] }),
     ...(rows === undefined || noRows(rows) ? {} : { rows: rows as BoardRows }),
     ...(local === undefined ? {} : { local }),
+    ...(players === undefined || players.size === 0 ? {} : { players }),
   };
 }
 
@@ -188,6 +196,8 @@ export class BoardPool {
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
+  /** {@link knownPlayers}, until the next change. */
+  private players: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
 
   /**
@@ -227,6 +237,7 @@ export class BoardPool {
 
   private changed(): void {
     this.boards.clear();
+    this.players = null;
     this.changes++;
     for (const listener of [...this.listeners]) listener();
   }
@@ -473,11 +484,27 @@ export class BoardPool {
             usesLocal(query)
               ? localRowsFor(this.localRowsNow(), query.mods, this.replayMods)
               : undefined,
+            usesLocal(query) ? this.knownPlayers() : undefined,
           );
     // Every edit of a clip's rows makes another board of the same scores: the oldest are let go.
     if (this.boards.size >= MAX_BOARDS) this.boards.clear();
     this.boards.set(key, board);
     return board;
+  }
+
+  /**
+   * The players the play knows on the website, by name: its own player and the players of every
+   * score loaded for it (the website's boards and the ones a job kept); the pictures of these are
+   * the ones that are downloaded, so a library replay of one of them can show it without a request.
+   */
+  private knownPlayers(): ReadonlyMap<string, number> {
+    this.players ??= playersByName([
+      ...(this.play?.player === undefined ? [] : [this.play.player]),
+      ...[...this.answers.values(), ...[...this.seeded.values()].map((board) => board.scores)]
+        .flatMap((scores) => scores ?? [])
+        .map((score) => ({ name: score.user.username, userId: score.user.userId })),
+    ]);
+    return this.players;
   }
 
   /** Every score of every board made so far, for the pictures of their players. */

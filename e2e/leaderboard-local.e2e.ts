@@ -7,14 +7,23 @@
 // proved by the unit tests of the board pool and the widgets.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BUILTIN_LAYOUT_PRESETS, savedElementClips as presetElementClips } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { solidPng } from '../test-support/images.ts';
+import type { Rgba } from '../test-support/images.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
-import { fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
+import {
+  PLAYER_ID,
+  avatarAddress,
+  fakeImageHost,
+  fakeOnlineAnswers,
+  onlineAsks,
+} from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
@@ -35,9 +44,24 @@ const LISTED = `${LIST} [data-row]:not([data-row="live"])`;
 /** The players of the website's board (fictional). */
 const WEBSITE = ['Fake Rival A', 'Fake Rival B', 'Fake Rival C', 'Fake Rival D', 'Fake Rival E'];
 /** The other replays of the difficulty in the library (fictional players). */
-const LOCAL = ['Local Ana', 'Local Bo'];
+const LOCAL = ['Local Ana', 'Local Bo', 'fake rival b'];
+/** The picture each player of the website has: one colour each, far from the Showcase look's own. */
+const COLOURS: readonly Rgba[] = [
+  [255, 0, 255, 255],
+  [0, 255, 0, 255],
+  [255, 255, 0, 255],
+  [0, 255, 255, 255],
+  [255, 128, 0, 255],
+];
+const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
+/** The Showcase preset's leaderboard box in the 1920x1080 frame: its look draws the pictures. */
+const SHOWCASE = 'builtin:showcase';
+const SHOWCASE_BOARD = presetElementClips(
+  BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === SHOWCASE)!.parts.tracks,
+).find((clip) => clip.type === 'leaderboard')!;
+const BOARD = SHOWCASE_BOARD.transform.rect!;
 
-/** Imports the synthetic set with its three replays, plays the one of the Synthetic Player and pauses it. */
+/** Imports the synthetic set with its four replays, plays the one of the Synthetic Player and pauses it. */
 async function importAndPlay(): Promise<void> {
   const picked = path.join(launched.tempDir, 'picked');
   await mkdir(picked, { recursive: true });
@@ -69,6 +93,16 @@ async function importAndPlay(): Promise<void> {
         timestamp: 1_700_000_002_000,
       }),
     ],
+    // Named as the website's second player is, in another case.
+    [
+      LOCAL[2]!,
+      autoReplayFile(OSU_TEXT, {
+        playerName: LOCAL[2]!,
+        objects: 1,
+        maxCombo: 3,
+        timestamp: 1_700_000_003_000,
+      }),
+    ],
   ] as const;
   const files = [set];
   for (const [name, bytes] of replays) {
@@ -84,7 +118,7 @@ async function importAndPlay(): Promise<void> {
   await page.waitForSelector('#detail [data-replay]');
   await untilValue(
     () => page.locator('#detail [data-replay]').count(),
-    (count) => count === 3,
+    (count) => count === 4,
     { timeoutMs: 30_000 },
   );
   await page
@@ -159,6 +193,47 @@ async function drawnAgain(): Promise<string> {
   return previewHash();
 }
 
+/** How many pixels of the leaderboard's box on the preview have each of `colours` (within a few levels). */
+async function colourCounts(colours: readonly Rgba[]): Promise<number[]> {
+  const canvas = page.locator('canvas.game-canvas:visible');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('The preview canvas is not visible.');
+  const scale = box.width / 1920;
+  const shot = await page.screenshot({
+    clip: {
+      x: box.x + BOARD.x * scale,
+      y: box.y + BOARD.y * scale,
+      width: BOARD.width * scale,
+      height: BOARD.height * scale,
+    },
+  });
+  return page.evaluate(
+    async ({ base64, wanted }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = surface.getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      return wanted.map(([r, g, b]) => {
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const near =
+            Math.abs(data[i]! - r) <= 6 &&
+            Math.abs(data[i + 1]! - g) <= 6 &&
+            Math.abs(data[i + 2]! - b) <= 6;
+          if (near) count++;
+        }
+        return count;
+      });
+    },
+    {
+      base64: shot.toString('base64'),
+      wanted: colours.map(([r, g, b]) => [r, g, b] as const),
+    },
+  );
+}
+
 /** The requests for a leaderboard of the website made so far (the cache's and the website's). */
 async function websiteRequests(): Promise<number> {
   return (await onlineAsks(launched)).filter((channel) => channel.endsWith('eaderboard')).length;
@@ -168,8 +243,27 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await fakeOnlineAnswers(launched, { players: WEBSITE.map((name, at) => [name, 400 - at * 50]) });
+  await fakeOnlineAnswers(launched, {
+    players: WEBSITE.map((name, at) => [name, 400 - at * 50]),
+    avatars: true,
+  });
+  const ids = [...WEBSITE.map((_, at) => at + 1), PLAYER_ID];
+  await fakeImageHost(
+    launched,
+    Object.fromEntries(
+      ids.map((id, at) => [avatarAddress(id), solidPng(64, 64, COLOURS[at] ?? PLAYER_COLOUR)]),
+    ),
+  );
   await importAndPlay();
+  // The look that draws the players' pictures on the rows.
+  await page.click('[data-tab="layouts"]');
+  await page.click(`[data-layout-preset="${SHOWCASE}"]`);
+  await page.waitForSelector(`[data-layout-preset="${SHOWCASE}"][aria-pressed="true"]`);
+  await untilValue(
+    async () =>
+      (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')?.styleId,
+    (styleId) => styleId === SHOWCASE_BOARD.styleId,
+  );
   first = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!.id;
   await selectClip(page, first);
   await waitForInspector(page, [first]);
@@ -227,6 +321,20 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     // The playback lists the same replays.
     await untilValue(playbackNames, (names) => names.length === LOCAL.length);
     expect([...(await playbackNames())].sort()).toEqual([...LOCAL].sort());
+  });
+
+  it('draws the picture of the website player a replay’s name is, with no request for it', async () => {
+    const before = await websiteRequests();
+    // Local: no website row is listed, so a picture of the website's second player (its colour)
+    // can only be the replay named like them in another case; the other replays have none.
+    await untilValue(
+      () => colourCounts(COLOURS),
+      (counts) => counts[1]! > 100,
+      { timeoutMs: 30_000 },
+    );
+    const counts = await colourCounts(COLOURS);
+    expect(counts.filter((count, at) => at !== 1 && count > 100)).toEqual([]);
+    expect(await websiteRequests()).toBe(before);
   });
 
   it('lists both beside each other when it is Both', async () => {

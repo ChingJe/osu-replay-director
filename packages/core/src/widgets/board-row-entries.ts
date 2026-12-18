@@ -18,6 +18,7 @@ import { NO_VALUE, rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
 import { gradeOfAccuracy } from '../scores/score-rows.ts';
 import { rowIdOfAdded, rowIdOfScore, modsOfText } from './board-rows.ts';
+import { playerNameKey } from './local-rows.ts';
 import type { LocalRow, LocalRowSource } from './local-rows.ts';
 import type { AddedRow, RowEdit } from './board-rows.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
@@ -70,7 +71,13 @@ function localValue(row: LocalRow, order: LeaderboardOrder, stablePlay: boolean)
   return row.client === (stablePlay ? 'stable' : 'lazer') ? row.score : null;
 }
 
-function localBoardRow(row: LocalRow, value: number, stablePlay: boolean): LeaderboardRow {
+function localBoardRow(
+  row: LocalRow,
+  value: number,
+  stablePlay: boolean,
+  players: LeaderboardSource['players'],
+): LeaderboardRow {
+  const pictureOf = players?.get(playerNameKey(row.name));
   return {
     rank: 0,
     id: row.id,
@@ -86,6 +93,7 @@ function localBoardRow(row: LocalRow, value: number, stablePlay: boolean): Leade
     ...(row.rateMods === undefined ? {} : { rateMods: [...row.rateMods] }),
     grade: row.grade,
     live: false,
+    ...(pictureOf === undefined ? {} : { pictureOf }),
   };
 }
 
@@ -216,7 +224,7 @@ export function boardRowEntries(source: LeaderboardSource, stablePlay: boolean):
     found.set(local.id, local.source);
     starts.push({
       id: local.id,
-      initial: localBoardRow(local, value ?? 0, stablePlay),
+      initial: localBoardRow(local, value ?? 0, stablePlay, source.players),
       origin: 'local',
       automatic: true,
       gradeFollowsAccuracy: false,

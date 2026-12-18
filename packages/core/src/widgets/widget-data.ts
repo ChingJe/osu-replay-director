@@ -98,6 +98,12 @@ export interface LeaderboardSource {
    * The replay being shown is not among them.
    */
   local?: readonly LocalRow[];
+  /**
+   * The website players the play already knows, by {@link playerNameKey} of their name: the
+   * play's own player and the players of the scores loaded for it. A library replay named like one
+   * of them shows their picture. Absent: none is known.
+   */
+  players?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -221,6 +227,11 @@ export interface LeaderboardRow {
   live: boolean;
   /** What names the row inside its board; the live row has none. */
   id?: RowId;
+  /**
+   * The website player whose picture a row without a `userId` of its own shows: a library replay
+   * whose name is a player the play already knows (see `LeaderboardSource.players`). Absent: none.
+   */
+  pictureOf?: number;
   /**
    * What the clip typed for the row's name and picture: a row of the player follows the clip's
    * Player values for what was not typed here.

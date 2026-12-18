@@ -157,6 +157,9 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   input.boards.setPlay({
     client: input.client,
     hasPp: performance !== null,
+    ...(online.player === null
+      ? {}
+      : { player: { userId: online.player.userId, name: input.playerName } }),
     uploaded: uploadedPlay(
       online.player,
       performance,

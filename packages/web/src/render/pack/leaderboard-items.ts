@@ -120,7 +120,7 @@ export function leaderboardRowItems(
     // leaderboard clip's own name and picture, except for what was typed for the row itself.
     const isPlayer = row.live || (playerId !== null && row.userId === playerId);
     const own = isPlayer ? playerValues(player, { name: row.username, online: null }) : null;
-    const website = (): Value => avatarRef(sources, row.userId);
+    const website = (): Value => avatarRef(sources, row.userId ?? row.pictureOf ?? null);
     const typed = row.typed;
     const avatar: PlayerPicture =
       typed?.avatar !== undefined
