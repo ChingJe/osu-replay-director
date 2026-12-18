@@ -120,10 +120,10 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
 
 /** The properties whose value is one kind of literal or expression. */
 const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
-  x: 'geometry',
-  y: 'geometry',
-  width: 'geometry',
-  height: 'geometry',
+  x: 'place',
+  y: 'place',
+  width: 'size',
+  height: 'size',
   opacity: 'number',
   visible: 'boolean',
   colour: 'fill',

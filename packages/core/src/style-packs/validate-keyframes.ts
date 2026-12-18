@@ -88,9 +88,11 @@ function checkKeyframeProperty(
   switch (property) {
     case 'x':
     case 'y':
+      checkValue(context, path, value, 'place', scope);
+      break;
     case 'width':
     case 'height':
-      checkValue(context, path, value, 'geometry', scope);
+      checkValue(context, path, value, 'size', scope);
       break;
     case 'opacity':
     case 'size':

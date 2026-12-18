@@ -22,6 +22,33 @@ describe('the layout of a pack frame', () => {
     expect(group.children[0]).toMatchObject({ x: 10, y: 0, width: 100, height: 20 });
   });
 
+  it('insets and offsets by pixels as the check of a share inside an expression says to', () => {
+    // A size: box.width less the inset at the root, passed on to a child as "100%". A place: the
+    // share on a group, the pixels on its child.
+    const manifest = packWith({
+      box: { width: 300, height: 80, resize: 'scale' },
+      root: [
+        {
+          type: 'group',
+          x: 8,
+          width: 'box.width - 16',
+          height: 80,
+          children: [{ type: 'rect', width: '100%', height: 10, fill: '#ffffff' }],
+        },
+        {
+          type: 'group',
+          x: '100%',
+          children: [{ type: 'rect', x: -8, width: 8, height: 10, fill: '#ffffff' }],
+        },
+      ],
+    });
+    const [inset, offset] = frameOf(manifest) as GroupFrame[];
+    expect(inset).toMatchObject({ x: 8, width: 284 });
+    expect(inset!.children[0]).toMatchObject({ x: 0, width: 284 });
+    expect(offset).toMatchObject({ x: 300 });
+    expect(offset!.children[0]).toMatchObject({ x: -8 });
+  });
+
   it('turns and scales about the origin, by default the middle of the box', () => {
     const manifest = packWith({
       root: [

@@ -427,16 +427,57 @@ describe('expressions in a pack', () => {
     expectProblem(rootWith({ x: 'a = 1' }), 'root[0].x', '"=", which is not an operator');
   });
 
-  it('says a share works only as the whole value of a geometry property', () => {
-    const insideMessage =
-      'root[0].height: uses "100%" inside an expression, where it is the number 1 and not a share of the parent\'s box: a share only works as the whole value. Put the share on a group and the pixels on a child (the group\'s width "100%", the child\'s x 8)';
-    expect(problems(rootWith({ height: '100% - 8' }))).toEqual([insideMessage]);
+  it('says a share works only as the whole value of a geometry property, and what to write', () => {
+    const inside = (share: string, number: number, of: string) =>
+      `uses "${share}" inside an expression, where it is the number ${number} and not a share of ${of}: a share only works as the whole value.`;
+    expect(
+      problems(rootWith({ x: '100% - 8', height: '100% - 8', origin: ['50% - 4', 0] })),
+    ).toEqual([
+      `root[0].height: ${inside('100%', 1, "the parent's box")} Write the size in pixels; at the root, box.width and box.height are the parent's ("box.width - 16")`,
+      `root[0].x: ${inside('100%', 1, "the parent's box")} Put the share on a group and the pixels on a child (the group's x "100%", the child's x -8)`,
+      `root[0].origin[0]: ${inside('50%', 0.5, "the node's own box")} Write the origin in pixels`,
+    ]);
     expectProblem(rootWith({ x: "client == 'stable' ? 50% : 0" }), 'root[0].x', '"50%" inside');
     expectProblem(rootWith({ width: 'max(100% + 8, 0)' }), 'root[0].width', '"100%" inside');
-    expectProblem(rootWith({ origin: ['50% - 4', 0] }), 'root[0].origin[0]', '"50%" inside');
     expect(
       problems(
         rootWith({ x: '50%', y: '-25%', width: 'box.width * 50%', height: 'lerp(0, 8, 50%)' }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('finds a share read as pixels through a variable, a match or pick and a product', () => {
+    const withVars = (props: Json, vars: Record<string, string>) =>
+      packWith((p) => {
+        p.vars = vars;
+        p.root = [{ type: 'rect', width: 10, height: 10, ...props }];
+      });
+    expectProblem(
+      withVars({ width: 'var(--inner)' }, { inner: 'var(--full) - 16', full: '100%' }),
+      'root[0].width',
+      /uses "100%" \(in var\(--inner\)\) inside an expression/,
+    );
+    expectProblem(
+      rootWith({ y: "match(client, 'stable', 25%, 'lazer', 0, 8)" }),
+      'root[0].y',
+      '"25%" inside',
+    );
+    expectProblem(
+      rootWith({ y: "match(client, 'stable', 0, 'lazer', 8, 75% - 4)" }),
+      'root[0].y',
+      '"75%" inside',
+    );
+    expectProblem(rootWith({ x: 'pick(combo, 0, 50% - 4)' }), 'root[0].x', '"50%" inside');
+    expectProblem(rootWith({ width: '100% * 2 - 8' }), 'root[0].width', '"100%" inside');
+    expectProblem(rootWith({ width: '8 + 2 * 50%' }), 'root[0].width', '"50%" inside');
+    expectProblem(rootWith({ x: '100% / 2 - 8' }), 'root[0].x', '"100%" inside');
+    // A share that scales a size in pixels, and a match that picks by a share, are sound.
+    expect(
+      problems(
+        withVars(
+          { width: 'var(--half) - 8', x: 'match(50%, 0.5, 8, 0)' },
+          { half: 'box.width * 50%' },
+        ),
       ),
     ).toEqual([]);
   });
