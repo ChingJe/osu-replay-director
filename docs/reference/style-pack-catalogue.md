@@ -616,6 +616,8 @@ text typed in the thumbnail’s Data tab reaches the pack.
 
 ## Functions
 
+Operators, from the loosest to the tightest: `a ? b : c`, `??` (the left side, or the right one when the left has no value), `or`, `and`, `==` `!=`, `<` `<=` `>` `>=`, `+` `-`, `*` `/`, then `not` and the minus sign. Parentheses group. A binary `-` needs a space on each side (`a - b`), because names may hold a hyphen; `+` also joins texts. There are no others: the remainder is `mod(a, b)`, not `a % b`; a comparison is `==`, not `=`; and `and`, `or` and `not` take the place of `&&`, `||` and `!`. A number with `%` is a fraction (`50%` is 0.5): only `"50%"` written alone as the `x`, `y`, `width` or `height` of a node is a share of the parent’s box, so `"100% - 8"` is 1 − 8 = −7.
+
 An argument marked `?` may be left out, `...` may repeat. A function called with a missing
 argument gives no value.
 

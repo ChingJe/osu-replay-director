@@ -94,6 +94,23 @@ before you create the folder.
 Closing the app stops following too. To go on later, choose **Open style folder…** in the same project: it
 takes up the files as they are now, and your own changes are still yours.
 
+## Writing the files
+
+`GUIDE.md` in the folder is the page to keep open while you write. Besides the files and the commands,
+it has:
+
+- **Placing things**: what a share such as `"100%"` is (only a share written alone: `"100% - 8"` is
+  not 8 pixels less), how a row or a column places its children, where a group that hugs puts its
+  padding, how polygons, strokes and clips behave, and that a node's `id` is unique in the whole
+  style.
+- **Recipes**, each checked when the folder is made: a number with a smaller unit after it against the
+  right edge, a plate with cut corners that fits its text, a picture clipped to a diamond, a value that
+  goes to the next line when it is wide, a frame and a mark that follow a box that grows, and for a
+  whole look, how to add the mods element, which a folder made from a built-in look does not have.
+
+The operators an expression may use (there is no `%`: the remainder is `mod(a, b)`) open the
+functions of `VALUES.md` and of the [style pack catalogue](/reference/style-pack-catalogue#functions).
+
 ## Without the studio
 
 The same work can be done from a terminal, also while the app is open:
