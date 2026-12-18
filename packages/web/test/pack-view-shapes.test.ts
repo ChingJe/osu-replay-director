@@ -5,7 +5,7 @@
  * what a view held is let go of when it goes. What the pixels are is the end-to-end test's
  * (`shape-edges.e2e.ts`); the canvases here only write down what they were asked to draw.
  */
-import { Container, NineSliceSprite, Sprite } from 'pixi.js';
+import { Container, NineSliceSprite, Point, Sprite } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EllipseFrame, FrameNode, PolygonFrame, RectFrame } from '@ord/core';
@@ -166,6 +166,50 @@ describe('which shapes become pictures', () => {
     const shown = view();
     shown.update([rect({ width: 0 })], CONTEXT);
     expect(recording.made).toHaveLength(0);
+  });
+});
+
+describe('a polygon whose points are left of or above its place', () => {
+  // A corner bracket drawn from the bottom right corner of a box, leftwards and upwards.
+  const bracket = (points: number[]): PolygonFrame => ({
+    ...base(),
+    type: 'polygon',
+    width: 0,
+    height: 0,
+    points,
+    closed: false,
+    fill: null,
+    stroke: { width: 2, colour: RED },
+  });
+
+  /** Where the points of the stroke land in the view, in the pixels of the pack. */
+  function landed(node: PolygonFrame, resolution: number): number[] {
+    const shown = view();
+    shown.update([node], { ...CONTEXT, resolution });
+    const picture = parts(shown).picture as Sprite;
+    const canvas = canvasOf(parts(shown).shape);
+    const { painted } = canvas;
+    expect(painted.map((paint) => paint.action)).toEqual(['stroke']);
+    const [a, , , d, e, f] = painted[0]!.transform;
+    return painted[0]!.path.flatMap(({ args }) => {
+      const texel = new Point(a! * args[0]! + e!, d! * args[1]! + f!);
+      // Inside the picture, with room for the stroke: nothing of the line is cut off.
+      expect(texel.x).toBeGreaterThanOrEqual(1);
+      expect(texel.y).toBeGreaterThanOrEqual(1);
+      expect(texel.x).toBeLessThanOrEqual(canvas.width - 1);
+      expect(texel.y).toBeLessThanOrEqual(canvas.height - 1);
+      const at = picture.toGlobal(texel);
+      return [at.x, at.y];
+    });
+  }
+
+  it('is drawn where its points are, at any density, not mirrored or moved to its top left', () => {
+    const points = [-6, 0, 0, 0, 0, -6];
+    for (const resolution of [1, 2, 0.5]) {
+      const got = landed(bracket(points), resolution);
+      const wanted = [10 - 6, 20, 10, 20, 10, 20 - 6];
+      for (const [at, value] of got.entries()) expect(value).toBeCloseTo(wanted[at]!, 9);
+    }
   });
 });
 
