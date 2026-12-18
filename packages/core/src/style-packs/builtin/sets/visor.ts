@@ -1,4 +1,5 @@
 import { VISOR_THEME } from '../../../theme/theme.ts';
+import { VISOR_INKS } from '../visor-inks.ts';
 import type { SetTokens } from './token-types.ts';
 
 /**
@@ -14,7 +15,7 @@ export const VISOR_TOKENS: SetTokens = {
   theme: VISOR_THEME,
   fitSpacing: 0.16,
   shadow: null,
-  outline: { width: 1, colour: '#03120f' },
+  outline: { width: 1, colour: VISOR_INKS.edge },
   slant: 0,
   ink: null,
   numberWeight: 600,
@@ -49,7 +50,7 @@ export const VISOR_TOKENS: SetTokens = {
       track: { y: 23, height: 2 },
       band: { y: 22, height: 4 },
       edge: 1,
-      edgeInk: '#03120f',
+      edgeInk: VISOR_INKS.edge,
       restInk: 'theme.muted',
       gap: 120,
     },

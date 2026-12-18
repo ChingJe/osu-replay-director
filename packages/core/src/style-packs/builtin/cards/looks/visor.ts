@@ -1,4 +1,5 @@
 import { VISOR_THEME } from '../../../../theme/theme.ts';
+import { VISOR_INKS } from '../../visor-inks.ts';
 import type { CardBracket } from '../card-bracket-tokens.ts';
 import type { CardTokens } from '../token-types.ts';
 import { FLAT_BACKGROUND, PLAIN_CHART, PLAIN_INKS, PLAIN_RESULTS } from './plain.ts';
@@ -26,7 +27,7 @@ const VISOR_BRACKET: CardBracket = {
       content: 70,
       size: 54,
       mix: 0.55,
-      dark: '#03120f',
+      dark: VISOR_INKS.edge,
     },
   },
 };
