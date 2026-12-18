@@ -57,21 +57,6 @@ export interface BeatmapCardPaper {
   readonly panel: { readonly off: number };
 }
 
-/**
- * The plate of paper the difficulty chart stands on: the plate (`x`, `y`, `width`, `height`: px
- * of the card, the height may be an expression), where the title, the key of the skills and the
- * chart stand on it, and the second ink `off` px beside the plate.
- */
-export interface ChartPlate {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number | string;
-  readonly titleY: number;
-  readonly keyY: number;
-  readonly chartY: number | string;
-}
-
 /** The results card: the plates the left column, the grade and the counts are printed on. */
 export interface ResultsCardPaper {
   /** The second ink's copy of the star rating's plate, `off` px right and down of it. */
@@ -79,31 +64,6 @@ export interface ResultsCardPaper {
   /** The track of each difficulty meter: its corner radius and colour, and the second ink's copy of it, `off` px right and down. */
   readonly meters: { readonly off: number; readonly radius: number; readonly track: string };
   readonly avatar: { readonly frame: number; readonly off: number };
-  /** The difficulty chart's plate in the layout with the best scores and in the other one; `off` is the second ink's. */
-  readonly chart: {
-    readonly off: number;
-    readonly scores: ChartPlate;
-    readonly graph: ChartPlate;
-    /** The title's size and weight, and the key's gap, swatch and names. */
-    readonly title: { readonly size: number; readonly weight: number; readonly colour?: string };
-    readonly key: {
-      readonly gap: number;
-      readonly swatch: {
-        readonly width: number;
-        readonly height: number;
-        readonly y: number;
-        readonly radius: number;
-        /** A diamond as wide as `width` and `height`, in place of a rectangle. */
-        readonly diamond?: true;
-      };
-      readonly name: {
-        readonly size: number;
-        readonly weight: number;
-        readonly y: number;
-        readonly colour: string;
-      };
-    };
-  };
   /** The plate under the list of best scores: its left and top edges, its size and the second ink's offset. */
   readonly list: {
     readonly x: number;

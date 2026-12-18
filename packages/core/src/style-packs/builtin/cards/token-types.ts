@@ -18,12 +18,7 @@ import type {
   LabelBrackets,
   ReticleGrade,
 } from './card-bracket-tokens.ts';
-import type {
-  BlockBarInks,
-  CardPaper,
-  ResultsCardPaper,
-  TopPlayPaper,
-} from './card-paper-tokens.ts';
+import type { BlockBarInks, CardPaper, TopPlayPaper } from './card-paper-tokens.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
 export interface CardBackground {
@@ -273,13 +268,63 @@ export interface StarChipTokens {
   readonly cut: number;
 }
 
-/** What the difficulty chart's frame and key are placed by: the plate in each layout and the parts on it. */
-export type ChartLook = Pick<ResultsCardPaper['chart'], 'scores' | 'graph' | 'title' | 'key'>;
-
-/** The difficulty chart in a frame with two cut corners (`cut` px) and an outline, its title and key at the top. */
-export interface ChartFrameTokens extends ChartLook {
-  readonly cut: number;
+/** Where the difficulty chart's title, key and chart stand in a layout of the results: px of the card (the chart's an expression where it moves). */
+interface ChartPlace {
+  readonly titleY: number;
+  readonly keyY: number;
+  readonly chartY: number | string;
 }
+
+/** The plate the difficulty chart stands on in a layout: its place and size, px of the card (the height may be an expression), and where the parts stand on it. */
+export interface ChartPlate extends ChartPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number | string;
+}
+
+/** The difficulty chart's title, and its key of the skills: the gap between entries, each entry's swatch and name. */
+interface ChartWriting {
+  readonly title: { readonly size: number; readonly weight: number; readonly colour: string };
+  readonly key: {
+    readonly gap: number;
+    readonly swatch: {
+      readonly width: number;
+      readonly height: number;
+      readonly y: number;
+      readonly radius: number;
+      /** A diamond as wide as `width` and `height`, in place of a rectangle. */
+      readonly diamond?: true;
+    };
+    readonly name: { readonly size: number; readonly weight: number; readonly colour: string };
+  };
+}
+
+/** A difficulty chart on a plate in each layout; the key's names stand on the line `key.name.y`. */
+interface PlatedChart extends ChartWriting {
+  readonly scores: ChartPlate;
+  readonly graph: ChartPlate;
+  readonly key: ChartWriting['key'] & { readonly name: { readonly y: number } };
+}
+
+/**
+ * The difficulty chart of the results, in the layout with the best scores (`scores`) and in the
+ * other one (`graph`): `plain`: straight on the card; `paper`: on a plate of paper with the second
+ * ink `off` px beside it; `frame`: on a plate with two cut corners (`cut` px) and an outline. On a
+ * plate the title and the key's names are captions that fit the letter spacing.
+ */
+export type ChartTokens =
+  | (ChartWriting & {
+      readonly kind: 'plain';
+      readonly scores: ChartPlace;
+      readonly graph: ChartPlace;
+    })
+  | PlatedChartTokens;
+
+/** The difficulty chart on a plate (`ChartTokens`). */
+export type PlatedChartTokens =
+  | (PlatedChart & { readonly kind: 'paper'; readonly off: number; readonly secondInk: string })
+  | (PlatedChart & { readonly kind: 'frame'; readonly cut: number });
 
 export interface CardTokens {
   /** The look's id: the last part of the ids of its packs (`builtin:playerCard.arc`). */
@@ -314,6 +359,7 @@ export interface CardTokens {
   readonly skills: SkillTokens;
   readonly inks: CardInks;
   readonly captionTag: CaptionTagTokens;
+  readonly chart: ChartTokens;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
   /**
@@ -368,9 +414,8 @@ export interface CardTokens {
   readonly ascents: { readonly display: number; readonly body: number };
   /** What the look adds to print on paper; the other looks leave this out. */
   readonly paper?: CardPaper;
-  /** The look's own plates for the star rating and the difficulty chart; the others leave these out. */
+  /** The look's own plate for the star rating; the others leave this out. */
   readonly starChip?: StarChipTokens;
-  readonly chartFrame?: ChartFrameTokens;
   /** What the look adds to draw in corner brackets; the other looks leave this out. */
   readonly bracket?: CardBracket;
 }

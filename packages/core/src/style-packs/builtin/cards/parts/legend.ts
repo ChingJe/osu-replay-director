@@ -6,7 +6,6 @@
 import type { StyleNode } from '../../../types.ts';
 import { tokenColour } from '../expr.ts';
 import { cardText } from './common.ts';
-import { chartLook } from './chart-plate.ts';
 import type { PartContext } from './common.ts';
 
 export interface LegendSpec {
@@ -25,11 +24,11 @@ const slug = (name: string): string => name.replaceAll(' + ', '-');
 function swatch(
   id: string,
   diamondId: string,
-  spec: { y: number; width: number; height: number; radius: number; diamond?: true } | undefined,
+  spec: { y: number; width: number; height: number; radius: number; diamond?: true },
   fill: string,
 ): StyleNode {
-  const { y = 5, width = 18, height = 10, radius = 2 } = spec ?? {};
-  if (spec?.diamond === true) {
+  const { y, width, height, radius } = spec;
+  if (spec.diamond === true) {
     // A polygon has no width of its own to lay a row out by: a slot of the mark's size holds it.
     return {
       type: 'group',
@@ -59,7 +58,8 @@ function swatch(
 /** The key of the skills of the difficulty chart, right-aligned in a row of `spec.width`. */
 export function legend(context: PartContext, spec: LegendSpec): StyleNode {
   const { skills } = context.tokens;
-  const key = chartLook(context.tokens)?.key;
+  const { chart } = context.tokens;
+  const { key } = chart;
   const colour = tokenColour;
   const all = [
     { name: 'aim', colour: colour(skills.aim), visible: null },
@@ -89,7 +89,7 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
     y: 0,
     width: spec.width,
     height: 20,
-    layout: { direction: 'row', gap: key?.gap ?? 14, align: 'end' },
+    layout: { direction: 'row', gap: key.gap, align: 'end' },
     children: entries.map((entry): StyleNode => ({
       type: 'group',
       id: `${spec.id}-${slug(entry.name)}`,
@@ -100,18 +100,20 @@ export function legend(context: PartContext, spec: LegendSpec): StyleNode {
         swatch(
           `${spec.id}-${slug(entry.name)}-swatch`,
           `${spec.id}-${slug(entry.name)}-diamond`,
-          key?.swatch,
+          key.swatch,
           entry.colour,
         ),
         cardText(context, {
           id: `${spec.id}-${slug(entry.name)}-name`,
           text: entry.name,
-          size: key?.name.size ?? 17,
-          weight: key?.name.weight ?? 700,
-          colour: key?.name.colour ?? 'theme.muted',
+          size: key.name.size,
+          weight: key.name.weight,
+          colour: key.name.colour,
           flat: true,
           // The key of a chart on a plate (of paper or in a frame) is written as a caption.
-          ...(key === undefined ? {} : { y: key.name.y, caption: true, fitsSpacing: true }),
+          ...(chart.kind === 'plain'
+            ? {}
+            : { y: chart.key.name.y, caption: true, fitsSpacing: true }),
         }),
       ],
     })),

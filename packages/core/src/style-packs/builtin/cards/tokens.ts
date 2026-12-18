@@ -5,7 +5,7 @@ import { RISO_INKS } from '../riso-inks.ts';
 import { ACCENT, RULE_COLOUR } from './expr.ts';
 import type { CardBracket } from './card-bracket-tokens.ts';
 import type { CardPaper } from './card-paper-tokens.ts';
-import type { CardBackground, CardInks, CardTokens } from './token-types.ts';
+import type { CardBackground, CardInks, CardTokens, ChartTokens } from './token-types.ts';
 import {
   ARC_THEME,
   ARCADE_THEME,
@@ -29,6 +29,19 @@ const PLAIN_INKS: CardInks = {
   country: { fill: 'alpha(theme.surfaceSolid, 0.92)', ink: 'theme.text' },
   version: ACCENT,
   stars: { fill: 'beatmap.stars.colour', ink: 'beatmap.stars.textColour' },
+};
+
+/** The difficulty chart straight on the card, its title a muted caption, as most looks draw it. */
+const PLAIN_CHART: ChartTokens = {
+  kind: 'plain',
+  scores: { titleY: 330, keyY: 536, chartY: 372 },
+  graph: { titleY: 380, keyY: 384, chartY: 446 },
+  title: { size: 20, weight: 700, colour: 'theme.muted' },
+  key: {
+    gap: 14,
+    swatch: { width: 18, height: 10, y: 5, radius: 2 },
+    name: { size: 17, weight: 700, colour: 'theme.muted' },
+  },
 };
 
 const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
@@ -67,6 +80,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   skills: { aim: '#7ee07a', speed: 'accent', reading: '#ff6b6b', flashlight: '#e8c23a' },
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
+  chart: PLAIN_CHART,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: false,
@@ -125,6 +139,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   skills: { aim: 'text', speed: 'muted', reading: 'accent', flashlight: '#e8c23a' },
   inks: { ...PLAIN_INKS, country: { fill: 'theme.text', ink: 'theme.surfaceSolid' } },
   captionTag: { kind: 'text' },
+  chart: PLAIN_CHART,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -168,6 +183,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
+  chart: PLAIN_CHART,
   sizes: { name: 84, rank: 112 },
   displayItalic: true,
   captions: true,
@@ -211,6 +227,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   skills: { aim: '#ffffff', speed: 'accent', reading: '#ff3d3d', flashlight: '#e8c23a' },
   inks: PLAIN_INKS,
   captionTag: { kind: 'text' },
+  chart: PLAIN_CHART,
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -255,25 +272,6 @@ const RISO_CARD_PAPER: CardPaper = {
     stars: { off: 4 },
     meters: { off: 3, radius: 0, track: 'theme.surfaceSolid' },
     avatar: { frame: 8, off: 6 },
-    chart: {
-      off: 4,
-      scores: { x: 70, y: 320, width: 344, height: 202, titleY: 332, keyY: 330, chartY: 358 },
-      graph: {
-        x: 70,
-        y: 366,
-        width: 700,
-        height: 'play.failedAt != null ? 356 : 316',
-        titleY: 380,
-        keyY: 378,
-        chartY: 'play.failedAt != null ? 446 : 406',
-      },
-      title: { size: 12, weight: 800 },
-      key: {
-        gap: 10,
-        swatch: { width: 10, height: 8, y: 6, radius: 0 },
-        name: { size: 11, weight: 800, y: 3, colour: 'theme.text' },
-      },
-    },
     list: { x: -16, y: 36, width: 400, height: 472, off: 4 },
     counts: { off: 4, namePadding: 5 },
     grade: { off: 10 },
@@ -321,6 +319,27 @@ const RISO_CARD_TOKENS: CardTokens = {
     stars: { fill: 'theme.accent', ink: 'theme.text' },
   },
   captionTag: { kind: 'paper', side: 10, height: 30, off: 3, secondInk: RISO_INKS.secondInk },
+  chart: {
+    kind: 'paper',
+    off: 4,
+    secondInk: RISO_INKS.secondInk,
+    scores: { x: 70, y: 320, width: 344, height: 202, titleY: 332, keyY: 330, chartY: 358 },
+    graph: {
+      x: 70,
+      y: 366,
+      width: 700,
+      height: 'play.failedAt != null ? 356 : 316',
+      titleY: 380,
+      keyY: 378,
+      chartY: 'play.failedAt != null ? 446 : 406',
+    },
+    title: { size: 12, weight: 800, colour: 'theme.text' },
+    key: {
+      gap: 10,
+      swatch: { width: 10, height: 8, y: 6, radius: 0 },
+      name: { size: 11, weight: 800, y: 3, colour: 'theme.text' },
+    },
+  },
   paper: RISO_CARD_PAPER,
 };
 
@@ -420,6 +439,7 @@ const VISOR_CARD_TOKENS: CardTokens = {
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
   inks: PLAIN_INKS,
   captionTag: { kind: 'bracket', tag: { arm: 8, stroke: 2, pad: [4, 10, 4, 10] } },
+  chart: PLAIN_CHART,
   sizes: { name: 72, rank: 100 },
   displayItalic: false,
   captions: true,
@@ -462,7 +482,8 @@ const FACET_CARD_TOKENS: CardTokens = {
   plainFooter: true,
   fcBelow: 5,
   starChip: { cut: 10 },
-  chartFrame: {
+  chart: {
+    kind: 'frame',
     cut: 12,
     scores: { x: 70, y: 320, width: 344, height: 202, titleY: 334, keyY: 332, chartY: 362 },
     graph: {
@@ -474,7 +495,7 @@ const FACET_CARD_TOKENS: CardTokens = {
       keyY: 380,
       chartY: 'play.failedAt != null ? 446 : 410',
     },
-    title: { size: 13, weight: 700 },
+    title: { size: 13, weight: 700, colour: 'theme.text' },
     key: {
       gap: 12,
       swatch: { width: 8, height: 8, y: 6, radius: 0, diamond: true },
