@@ -12,10 +12,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { helperExecutableName } from '@ord/server';
+import { Arch, Platform } from 'electron-builder';
 import { describe, expect, it } from 'vitest';
 import { resolveAppPaths } from '../../packages/desktop/src/app/app-paths.ts';
 
@@ -42,7 +44,16 @@ const config = (await import(new URL('../dist-config.mjs', import.meta.url).href
   artifactName(platform: string, version: string, ext?: string): string;
   nestInFolder(appOutDir: string, folder: string): Promise<void>;
   distConfig(options: Record<string, unknown>): Config;
+  distOptions(args: string[]): { dir: boolean; skipBuild: boolean; allowTestHooks: boolean };
+  buildRequest(
+    request: { platform: string; dir: boolean; config: Config },
+    builder: { Platform: typeof Platform; Arch: typeof Arch },
+  ): { targets: Map<Platform, Map<Arch, string[]>>; config: Config; publish: string };
 };
+/** electron-builder's own check of what its `build` is asked for: it throws on an option it does not take. */
+const { checkBuildRequestOptions } = createRequire(
+  createRequire(import.meta.url).resolve('electron-builder'),
+)('app-builder-lib') as { checkBuildRequestOptions(options: object): void };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const desktopPackage = JSON.parse(
@@ -204,5 +215,51 @@ describe('the package contents', () => {
     expect(staged).not.toHaveProperty('dependencies');
     expect(staged).not.toHaveProperty('devDependencies');
     expect(build('win').appId).toBe('io.github.chingje.osu-replay-director');
+  });
+});
+
+describe('the command line of npm run dist', () => {
+  it('reads --dir, --skip-build and --allow-test-hooks, and refuses anything else', () => {
+    expect(config.distOptions([])).toEqual({
+      dir: false,
+      skipBuild: false,
+      allowTestHooks: false,
+    });
+    expect(config.distOptions(['--dir', '--skip-build'])).toEqual({
+      dir: true,
+      skipBuild: true,
+      allowTestHooks: false,
+    });
+    expect(config.distOptions(['--allow-test-hooks']).allowTestHooks).toBe(true);
+    expect(() => config.distOptions(['--dirs'])).toThrow(/Unknown option/);
+    expect(() => config.distOptions(['--dir=yes'])).toThrow();
+  });
+
+  it('with --dir asks electron-builder for the unpacked application only', () => {
+    for (const platform of ['win', 'linux']) {
+      const request = config.buildRequest(
+        { platform, dir: true, config: build(platform) },
+        { Platform, Arch },
+      );
+      expect(() => checkBuildRequestOptions(request)).not.toThrow();
+      const builderPlatform = platform === 'win' ? Platform.WINDOWS : Platform.LINUX;
+      expect([...request.targets.keys()]).toEqual([builderPlatform]);
+      expect([...(request.targets.get(builderPlatform) ?? [])]).toEqual([[Arch.x64, ['dir']]]);
+      expect(request.publish).toBe('never');
+    }
+  });
+
+  it('without --dir leaves the targets to the configuration (the archives)', () => {
+    for (const platform of ['win', 'linux']) {
+      const request = config.buildRequest(
+        { platform, dir: false, config: build(platform) },
+        { Platform, Arch },
+      );
+      expect(() => checkBuildRequestOptions(request)).not.toThrow();
+      const targets = [...request.targets.values()];
+      expect(targets).toHaveLength(1);
+      expect(targets[0]?.size).toBe(0);
+      expect(request.config).toEqual(build(platform));
+    }
   });
 });

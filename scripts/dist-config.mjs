@@ -9,6 +9,7 @@
 // found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { root as repositoryRoot } from './lib.mjs';
 
 export const APP_ID = 'io.github.chingje.osu-replay-director';
@@ -87,6 +88,42 @@ export function electronFuses(platform) {
     onlyLoadAppFromAsar: true,
     grantFileProtocolExtraPrivileges: false,
     enableEmbeddedAsarIntegrityValidation: platform === 'win',
+  };
+}
+
+/**
+ * The options of `scripts/dist.mjs` read from its command line `args` (see its usage); an
+ * unknown option or a value given to one of them throws.
+ */
+export function distOptions(args) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      dir: { type: 'boolean', default: false },
+      'skip-build': { type: 'boolean', default: false },
+      'allow-test-hooks': { type: 'boolean', default: false },
+    },
+  });
+  return {
+    dir: values.dir,
+    skipBuild: values['skip-build'],
+    allowTestHooks: values['allow-test-hooks'],
+  };
+}
+
+/**
+ * What `scripts/dist.mjs` passes to electron-builder's `build` for `platform`, given its
+ * `Platform` and `Arch`. Without `dir` the targets are the ones of `config`; with it the only
+ * target is electron-builder's `dir`, the unpacked application and no archive. The request
+ * names its targets itself, so electron-builder takes it as it is and refuses its command-line
+ * options (a `dir: true` among them).
+ */
+export function buildRequest({ platform, dir, config }, { Platform, Arch }) {
+  const target = Platform[PLATFORMS[platform].builder];
+  return {
+    targets: dir ? target.createTarget('dir', Arch.x64) : target.createTarget(),
+    config,
+    publish: 'never',
   };
 }
 
