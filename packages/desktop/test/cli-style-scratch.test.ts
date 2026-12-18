@@ -1,9 +1,15 @@
 import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runStyleCommand } from '../src/cli/style-commands.ts';
 import { removeScratch, sweepStaleScratch } from '../src/cli/style-scratch.ts';
+
+const started = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('node:child_process', async (importOriginal) => {
+  const original = await importOriginal<typeof import('node:child_process')>();
+  return { ...original, spawn: (...args: unknown[]) => void started.calls.push(args) };
+});
 
 let root: string;
 beforeEach(async () => {
@@ -85,5 +91,30 @@ describe('a style command whose scratch folder cannot be removed', () => {
     );
     // A folder that is not there is wrong arguments (2); the failed removal does not change it.
     expect(codes).toEqual([2]);
+  });
+});
+
+describe('a style command that ends', () => {
+  // A packaged executable cannot run as a plain Node (its RunAsNode fuse is off): started as a
+  // helper it would be the whole application again, holding the user's settings folder.
+  it('starts no process of its own, and removes its scratch folder', async () => {
+    started.calls.length = 0;
+    const scratch = path.join(root, 'scratch');
+    await mkdir(scratch);
+    const codes: number[] = [];
+    await runStyleCommand(
+      { kind: 'style-check', target: path.join(root, 'no-such-folder'), json: false },
+      {
+        packaged: true,
+        webDist: null,
+        devServer: null,
+        appVersion: 'test',
+        scratch,
+        exit: (code) => codes.push(code),
+      },
+    );
+    expect(codes).toEqual([2]);
+    await expect(stat(scratch)).rejects.toThrow();
+    expect(started.calls).toEqual([]);
   });
 });
