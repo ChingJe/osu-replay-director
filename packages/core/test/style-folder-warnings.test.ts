@@ -2,7 +2,10 @@
  * What the check of a folder of styles warns of in a style it does not refuse: the shapes of an
  * element of the HUD drawn outside the style's box, still and as they pulse with the beat.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { beatSteps } from '../src/style-folders/hud-states.ts';
+import { previewCases } from '../src/style-folders/preview-cases.ts';
+import { evaluateFrame } from '../src/style-packs/run/frame.ts';
 import { singlePreviewStyle } from '../src/style-folders/preview-styles.ts';
 import { styleWarnings } from '../src/style-folders/style-warnings.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
@@ -11,6 +14,12 @@ import { isSceneType, isThumbnailType } from '../src/style-packs/catalogue.ts';
 import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
 import { checkedPacks } from './set-pack-states.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
+
+// Counts the frames the check draws, drawing them as ever.
+vi.mock('../src/style-packs/run/frame.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/style-packs/run/frame.ts')>();
+  return { ...original, evaluateFrame: vi.fn(original.evaluateFrame) };
+});
 
 /** The warnings of `manifest` as the check of a style folder gives them. */
 function warningsOf(manifest: StylePackManifest): string[] {
@@ -30,6 +39,19 @@ const line = (width: number) => ({
   stroke: { width, colour: '#ffffff' },
 });
 
+/** A plate 280 wide in a box 300 wide that grows by up to 10 % towards the middle of a beat. */
+const PULSE = {
+  type: 'rect',
+  id: 'plate',
+  x: 10,
+  y: 10,
+  width: 280,
+  height: 60,
+  origin: ['50%', '50%'],
+  scale: 'beat.phase != null ? 1 + 0.1 * (1 - abs(beat.phase * 2 - 1)) : 1',
+  fill: '#ffffff',
+};
+
 describe('the warnings of a style', () => {
   it('name a line whose stroke runs half its width out of the box', () => {
     expect(warningsOf(packWith({ root: [line(4)] }))).toEqual([
@@ -47,23 +69,31 @@ describe('the warnings of a style', () => {
   });
 
   it('name a shape that the beat pulse scales out of the box, at the largest it gets', () => {
-    // 280 wide in the middle of a box 300 wide, pulsing 10 % larger at the start of a beat: 308
-    // wide then, 4 px out on each side; 2 % larger (0.8 into the beat) still fits.
-    const pulse = {
-      type: 'rect',
-      id: 'plate',
-      x: 10,
-      y: 10,
-      width: 280,
-      height: 60,
-      origin: ['50%', '50%'],
-      scale: 'beat.phase != null ? 1 + 0.1 * (1 - beat.phase) : 1',
-      fill: '#ffffff',
-    };
-    expect(warningsOf(packWith({ root: [pulse] }))).toEqual([
-      'the rect "plate" moves past the left edge of the style\'s box (300 × 80) with the beat: at its largest (scale 1.1, at the start of a beat in the state "start") it is drawn 4 px outside, where it can cover what is next to it. Make it smaller or move it in by 4 px or more, so that it stays inside at that size',
+    // 280 wide in the middle of a box 300 wide, pulsing up to 10 % larger in the middle of a
+    // beat: 308 wide then, 4 px out on each side. At the start of a beat, where the state "start"
+    // is, it has its own size and fits.
+    expect(warningsOf(packWith({ root: [PULSE] }))).toEqual([
+      'the rect "plate" moves past the left edge of the style\'s box (300 × 80) with the beat: at its largest (scale 1.1, at beat.phase 0.5 in the state "start") it is drawn 4 px outside, where it can cover what is next to it. Make it smaller or move it in by 4 px or more, so that it stays inside at that size',
     ]);
-    expect(warningsOf(packWith({ root: [{ ...pulse, scale: 1 }] }))).toEqual([]);
+    expect(warningsOf(packWith({ root: [{ ...PULSE, scale: 1 }] }))).toEqual([]);
+  });
+
+  it('draw a style once in each state, and at every step of the beat only when it reads the beat', () => {
+    const drawn = vi.mocked(evaluateFrame);
+    const states = (manifest: StylePackManifest): number => {
+      const { theme, options } = singlePreviewStyle({ manifest, needs: [], sha256: '' });
+      return previewCases(manifest, theme, options).filter(
+        (entry) => !entry.moving && entry.request.surface === 'hud',
+      ).length;
+    };
+    const still = packWith({ root: [line(2)] });
+    drawn.mockClear();
+    warningsOf(still);
+    expect(drawn).toHaveBeenCalledTimes(states(still));
+    const pulsing = packWith({ root: [PULSE] });
+    drawn.mockClear();
+    warningsOf(pulsing);
+    expect(drawn).toHaveBeenCalledTimes(states(pulsing) * (beatSteps().length + 1));
   });
 
   it('tell shapes with no id apart, and give the farthest out of those that share a name', () => {

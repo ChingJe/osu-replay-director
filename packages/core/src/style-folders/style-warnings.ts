@@ -99,6 +99,9 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   const box = manifest.box;
   const still = new Map<string, Stray>();
   const beat = new Map<string, Stray>();
+  // A style that reads neither value is drawn the same at every step of the beat.
+  const pulses = program.values.includes('beat.phase') || program.values.includes('kiai');
+  const steps = pulses ? beatSteps() : [];
   for (const entry of cases) {
     const request = entry.request as HudRequest;
     const state = `in the state "${entry.state}"`;
@@ -122,7 +125,7 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
         }
       }
     };
-    for (const { phase, kiai } of beatSteps()) {
+    for (const { phase, kiai } of steps) {
       const values = { 'beat.phase': phase, kiai };
       look(hudFrame(program, manifest, request, values), `${beatWords(phase, kiai)} ${state}`);
     }
