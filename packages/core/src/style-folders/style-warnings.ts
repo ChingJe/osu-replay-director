@@ -66,10 +66,10 @@ interface Stray {
   readonly when: string;
 }
 
-/** Keeps in `found` the stray of `key` that reaches the farthest out. */
-function keepFarthest(found: Map<string, Stray>, key: string, stray: Stray): void {
-  const before = found.get(key);
-  if (before === undefined || stray.by > before.by) found.set(key, stray);
+/** Keeps in `found` the stray of `name` that reaches the farthest out. */
+function keepFarthest(found: Map<string, Stray>, name: string, stray: Stray): void {
+  const before = found.get(name);
+  if (before === undefined || stray.by > before.by) found.set(name, stray);
 }
 
 /** How a warning names a shape of a frame. */
@@ -103,14 +103,19 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
     const request = entry.request as HudRequest;
     const state = `in the state "${entry.state}"`;
     // By shape: the least it is out of the box at any step, and the step it is out the most.
-    const reach = new Map<string, { least: number; most: Stray }>();
+    const reach = new Map<string, { name: string; least: number; most: Stray }>();
     const look = (frame: readonly FrameNode[], when: string): void => {
+      // Shapes with no id, or the items of a repeat, share a name: their order tells them apart.
+      const named = new Map<string, number>();
       for (const shape of shapeBounds(frame)) {
         const { by, edge } = outsideBy(box, shape);
-        const key = `${shape.type}#${shape.id ?? ''}`;
+        const name = `${shape.type}#${shape.id ?? ''}`;
+        const place = named.get(name) ?? 0;
+        named.set(name, place + 1);
+        const key = `${name}#${place}`;
         const seen = reach.get(key);
         const stray = { shape, by, edge, when };
-        if (seen === undefined) reach.set(key, { least: by, most: stray });
+        if (seen === undefined) reach.set(key, { name, least: by, most: stray });
         else {
           seen.least = Math.min(seen.least, by);
           if (by > seen.most.by) seen.most = stray;
@@ -123,10 +128,11 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
     }
     // The state as it is comes last: where it ties with a step, the step says where in the beat.
     look(hudFrame(program, manifest, request), state);
-    for (const [key, { least, most }] of reach) {
+    // One warning by name: the farthest out of the shapes that share it.
+    for (const { name, least, most } of reach.values()) {
       if (most.by <= OUTSIDE_TOLERANCE) continue;
-      if (least > OUTSIDE_TOLERANCE) keepFarthest(still, key, { ...most, when: state });
-      else keepFarthest(beat, key, most);
+      if (least > OUTSIDE_TOLERANCE) keepFarthest(still, name, { ...most, when: state });
+      else keepFarthest(beat, name, most);
     }
   }
   const size = `${shown(box.width)} × ${shown(box.height)}`;

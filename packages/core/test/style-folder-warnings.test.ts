@@ -63,6 +63,21 @@ describe('the warnings of a style', () => {
     expect(warningsOf(packWith({ root: [{ ...pulse, scale: 1 }] }))).toEqual([]);
   });
 
+  it('tell shapes with no id apart, and give the farthest out of those that share a name', () => {
+    // Rects with no id: the first is inside, the others 3 and 5 px past the right edge.
+    const rect = (x: number) => ({
+      type: 'rect',
+      x,
+      y: 10,
+      width: 100,
+      height: 60,
+      fill: '#ffffff',
+    });
+    expect(warningsOf(packWith({ root: [rect(10), rect(203), rect(205)] }))).toEqual([
+      'a rect with no id (give it one to find it) is drawn 5 px past the right edge of the style\'s box (300 × 80) in the state "start", where it can cover what is next to it. Move it in or make it smaller by 5 px or more',
+    ]);
+  });
+
   it('are none for the elements of the built-in looks, but for the full health bar of Visor', () => {
     const found = checkedPacks().flatMap(({ manifest, theme }) => {
       const input = {
