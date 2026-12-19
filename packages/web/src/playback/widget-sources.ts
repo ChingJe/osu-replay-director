@@ -352,7 +352,7 @@ export class WidgetFeed {
    */
   async current(queries?: readonly Readonly<BoardQuery>[]): Promise<OnlineParts | null> {
     await this.settled;
-    // The thumbnail's boards in view besides are not let go.
+    // The thumbnail's boards stay in view with the clips', so their players' pictures are not let go.
     if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured });
     // A board shown meanwhile has pictures of its own to wait for.
     while (this.pictures !== null) await this.pictures;
