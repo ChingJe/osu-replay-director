@@ -123,6 +123,8 @@ export class Studio {
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;
+  /** The frame that draws the fields again after a refused edit (see `changed`). */
+  private settledFrame = 0;
   /** When the inspector was last drawn for the playhead moving (`performance.now`). */
   private panelDrawn = 0;
   /** Whether the monitor header last said how far an exact frame is. */
@@ -393,10 +395,18 @@ export class Studio {
     if (change === 'status') {
       this.timeline.updateStatus();
       // A refused edit or a drag that ended without a change, or a folder's state that changed: the
-      // fields show what the project has.
-      if (this.open) {
-        if (this.workspaces.thumbnail) this.workspaces.update();
-        else this.inspector.update();
+      // fields show what the project has, from the next frame as for an edit made. A field is
+      // left with its edit refused at the mouse press of a finger's tap, which with its release
+      // and click comes in a task of its own, at times after the panel's press hold has ended: a
+      // panel drawn at once would replace the button tapped before its release, and no frame
+      // falls inside the tap.
+      if (this.open && this.settledFrame === 0) {
+        this.settledFrame = requestAnimationFrame(() => {
+          this.settledFrame = 0;
+          if (!this.open) return;
+          if (this.workspaces.thumbnail) this.workspaces.update();
+          else this.inspector.update();
+        });
       }
       return;
     }
@@ -674,6 +684,7 @@ export class Studio {
     closeLibraryCard();
     setStudioOpen(false);
     cancelAnimationFrame(this.frame);
+    cancelAnimationFrame(this.settledFrame);
     this.preview.dispose();
     this.playhead.dispose();
     this.workspaces.destroy();
