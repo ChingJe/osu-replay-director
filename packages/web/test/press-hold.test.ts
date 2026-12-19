@@ -105,6 +105,70 @@ describe('holding a panel while the pointer button is down inside it', () => {
     expect(released).toHaveBeenCalledTimes(1);
   });
 
+  it('ends with the click of the press, once the handlers of the click have run', () => {
+    const { press, released } = hold();
+    let heldInHandler: boolean | undefined;
+    win.addEventListener('click', () => {
+      // The click's own handler asks for a draw: still held, drawn when the click is done.
+      heldInHandler = press.held();
+    });
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    expect(press.held()).toBe(true);
+    win.dispatchEvent(new Event('click'));
+    expect(heldInHandler).toBe(true);
+    expect(press.held()).toBe(false);
+    expect(released).toHaveBeenCalledTimes(1);
+    // The timer of the same release does not say it a second time.
+    vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the end to the timer when the click is on a control that acts after the click', () => {
+    const on = (selector: string): Event =>
+      Object.defineProperty(new Event('click'), 'target', {
+        value: { closest: (wanted: string) => (wanted.split(', ').includes(selector) ? {} : null) },
+      });
+    for (const selector of ['input', 'label', 'select', 'textarea', 'summary', 'a[href]']) {
+      const { press, released } = hold();
+      root.dispatchEvent(pointer('pointerdown', 1));
+      doc.dispatchEvent(pointer('pointerup'));
+      win.dispatchEvent(on(selector));
+      expect(press.held(), selector).toBe(true);
+      expect(released, selector).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(press.held(), selector).toBe(false);
+      expect(released, selector).toHaveBeenCalledTimes(1);
+    }
+    // A button, which acts in its own handler, ends the hold with its click.
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    win.dispatchEvent(on('button'));
+    expect(press.held()).toBe(false);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not ended by a click made while the pointer is still down, nor by one of an earlier press', () => {
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    win.dispatchEvent(new Event('click'));
+    expect(press.held()).toBe(true);
+    doc.dispatchEvent(pointer('pointerup'));
+    vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
+    // A click after the timer belongs to no press held: nothing is said.
+    win.dispatchEvent(new Event('click'));
+    expect(released).toHaveBeenCalledTimes(1);
+    // The next press is held until its own release, as before.
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    root.dispatchEvent(pointer('pointerdown', 1));
+    win.dispatchEvent(new Event('click'));
+    expect(press.held()).toBe(true);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
   it('tells where the press began, and a second pointer put down meanwhile does not change it', () => {
     const { press } = hold();
     expect(press.heldOn('.button')).toBe(false);

@@ -21,6 +21,7 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
+import { waitForInspector } from './inspector.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { loudness } from './loudness.ts';
@@ -518,6 +519,8 @@ describe('the stem faders', () => {
     expect(hits(await savedWhen(page, (t) => hits(t)[1] === -4))).toEqual([0, -4]);
     // Both selected: the row says Mixed and shows no value; the mixer says the same.
     await clickClip(ids[0]!, true);
+    // The inspector is drawn on the frame after the selection changed; until then it shows one clip.
+    await waitForInspector(page, ids);
     await field.waitFor({ state: 'visible' });
     expect(await field.inputValue()).toBe('');
     expect(await field.getAttribute('placeholder')).toBe('Mixed');
