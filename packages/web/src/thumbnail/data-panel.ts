@@ -58,6 +58,7 @@ export function dataContent(config: DataPanelConfig): HTMLElement[] {
           type: 'checkbox',
           'aria-label': `{${token}} from the source`,
           'data-thumb-from-source': token,
+          'data-focus-key': `from-source:${token}`,
           ...(manual === null ? { checked: '' } : {}),
         },
       });

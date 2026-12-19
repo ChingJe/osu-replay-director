@@ -76,3 +76,108 @@ export async function tapTouch(page: Page, selector: string, frames = 3): Promis
     await cdp.detach();
   }
 }
+
+/** What `tapTouchTimersFirst` saw. */
+export interface LateTap {
+  /** How many clicks reached the element tapped. */
+  readonly clicks: number;
+  /** The text of the element asked for (empty when it has none), just before the mouse press. */
+  readonly before: string;
+  /** The same text right after the mouse press gave the button the focus, before the release. */
+  readonly atPress: string;
+  /** The value of the field `watch` names at the first frame drawn after the click; '' for none. */
+  readonly nextFrame: string;
+}
+
+/**
+ * Taps the middle of `selector` with a finger in the order a browser takes only now and then: the
+ * touch begins and ends, the timers the page set at its end run, and only then the tap's mouse
+ * press, release and click come, in one task. The browser's own touch input cannot be made to keep
+ * that order, so the page makes the events: the touch's, then, after two frames, the tap's mouse
+ * press, which gives the focus to the button unless the page cancelled it, as a browser's does (a
+ * field typed in is left), the release on what is under the point, and the click on the nearest
+ * element still in the page that holds both the element the press began on and the one under the
+ * release. When the button was replaced in between, that is an element around it, as Chromium
+ * makes it, and the click does not reach the button. The text of `read` is taken before the press
+ * and right after it, so that a test can tell what leaving the field did. With `watch`, the value
+ * of that field is also read at the next frame.
+ */
+export async function tapTouchTimersFirst(
+  page: Page,
+  selector: string,
+  read: string,
+  watch?: string,
+): Promise<LateTap> {
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  await page.evaluate((target) => {
+    const button = document.querySelector<HTMLElement>(target)!;
+    const box = button.getBoundingClientRect();
+    const touch = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: box.x + box.width / 2,
+      clientY: box.y + box.height / 2,
+      pointerId: 7,
+      pointerType: 'touch',
+      isPrimary: true,
+    };
+    button.dispatchEvent(new PointerEvent('pointerdown', { ...touch, buttons: 1 }));
+    button.dispatchEvent(new PointerEvent('pointerup', { ...touch, buttons: 0 }));
+  }, selector);
+  // A timer of 0 ms set at the end of the touch has run once two frames are drawn.
+  await drawFrames(page, 2);
+  return page.evaluate(
+    ({ target, read, watch }) => {
+      const button = document.querySelector<HTMLElement>(target)!;
+      const box = button.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      if (!button.contains(document.elementFromPoint(x, y))) {
+        throw new Error(`Something covers the middle of ${target}`);
+      }
+      const text = (): string => document.querySelector(read)?.textContent ?? '';
+      // The elements around the button as they are at the press: the click goes to the nearest of
+      // them still in the page that holds what is under the release.
+      const around: Element[] = [];
+      for (let node: Element | null = button; node !== null; node = node.parentElement) {
+        around.push(node);
+      }
+      let clicks = 0;
+      const count = (event: Event): void => {
+        if (event.target instanceof Element && event.target.closest(target) !== null) clicks++;
+      };
+      document.addEventListener('click', count, true);
+      try {
+        const before = text();
+        const mouse = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y };
+        if (button.dispatchEvent(new MouseEvent('mousedown', { ...mouse, buttons: 1 }))) {
+          button.focus();
+        }
+        const atPress = text();
+        const under = document.elementFromPoint(x, y);
+        under?.dispatchEvent(new MouseEvent('mouseup', { ...mouse, buttons: 0 }));
+        const holder = around.find((node) => node.isConnected && node.contains(under));
+        holder?.dispatchEvent(new MouseEvent('click', { ...mouse, detail: 1 }));
+        // The frame that the panels asked for during the tap draws before this one.
+        return new Promise<LateTap>((resolve) => {
+          requestAnimationFrame(() => {
+            const field = watch === undefined ? null : document.querySelector(watch);
+            resolve({
+              clicks,
+              before,
+              atPress,
+              nextFrame:
+                field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+                  ? field.value
+                  : '',
+            });
+          });
+        });
+      } finally {
+        document.removeEventListener('click', count, true);
+      }
+    },
+    { target: selector, read, watch },
+  );
+}

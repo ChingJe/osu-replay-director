@@ -103,6 +103,7 @@ function styleButton(input: StyleSectionInput, entry: StyleDefinition): HTMLElem
         type: 'button',
         'aria-pressed': String(entry.id === input.styleId),
         'data-style': entry.id,
+        'data-focus-key': `style:${entry.id}`,
       },
     },
     [...(input.thumb === undefined ? [] : [input.thumb(entry)]), el('span', { text: entry.name })],
@@ -206,7 +207,9 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
   const styleKey = styleFoldKey(input.type);
   const packsKey = packsFoldKey(input.type);
-  const picker = el('div', { attrs: { 'data-studio': 'style-picker', 'data-prop': 'style' } });
+  const picker = el('div', {
+    attrs: { 'data-studio': 'style-picker', 'data-prop': 'style', 'data-focus-key': 'style' },
+  });
   const rows = links === null || folder === null ? [] : folderRows(links, input.state, folder);
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.

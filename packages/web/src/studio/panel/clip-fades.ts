@@ -79,15 +79,22 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const name =
     partners.length === 1 ? `‘${clipName(partners[0]!.clip)}’` : `${partners.length} linked clips`;
   return [
-    el('div', { class: 'studio-switch-line', attrs: { 'data-prop': 'link:fadesLinked' } }, [
-      createSwitch({
-        label: `Link fades with ${name}`,
-        name: 'link-fades',
-        checked: link.fadesLinked,
-        onChange: (linked) =>
-          state.edit({ op: 'setLinkFades', link: link.id, linked, from: clipId }),
-      }),
-    ]),
+    el(
+      'div',
+      {
+        class: 'studio-switch-line',
+        attrs: { 'data-prop': 'link:fadesLinked', 'data-focus-key': 'link:fadesLinked' },
+      },
+      [
+        createSwitch({
+          label: `Link fades with ${name}`,
+          name: 'link-fades',
+          checked: link.fadesLinked,
+          onChange: (linked) =>
+            state.edit({ op: 'setLinkFades', link: link.id, linked, from: clipId }),
+        }),
+      ],
+    ),
   ];
 }
 

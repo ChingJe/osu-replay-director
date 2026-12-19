@@ -29,7 +29,11 @@ function row(kind: TransitionKind): HTMLElement {
     'div',
     {
       class: 'studio-addable studio-transition',
-      attrs: { 'data-transition-row': kind, 'data-tip': TIPS[kind] },
+      attrs: {
+        'data-transition-row': kind,
+        'data-focus-key': `transition:${kind}`,
+        'data-tip': TIPS[kind],
+      },
     },
     [
       el('span', { class: 'studio-thumb studio-transition__tag', attrs: { 'data-kind': kind } }, [

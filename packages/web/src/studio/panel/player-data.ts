@@ -388,7 +388,7 @@ function fieldRow(
       'div',
       {
         class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}${off === null ? '' : ' studio-data--off'}`,
-        attrs: { 'data-prop': `player:${field}` },
+        attrs: { 'data-prop': `player:${field}`, 'data-focus-key': `player:${field}` },
       },
       [main, below],
     ),

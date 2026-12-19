@@ -68,6 +68,7 @@ export function helpButton(
       'aria-label': `About: ${content.title}`,
       'aria-expanded': 'false',
       'data-help': name,
+      'data-focus-key': `help:${name}`,
     },
   });
   button.append(icon('circle-help'));

@@ -45,7 +45,12 @@ export function bin(state: BinState, spec: BinSpec, rows: readonly HTMLElement[]
     'button',
     {
       class: 'studio-bin__fold',
-      attrs: { type: 'button', 'aria-expanded': String(open), 'data-bin-fold': spec.id },
+      attrs: {
+        type: 'button',
+        'aria-expanded': String(open),
+        'data-bin-fold': spec.id,
+        'data-focus-key': `fold:${spec.id}`,
+      },
     },
     [
       icon('chevron-down', 'sm'),

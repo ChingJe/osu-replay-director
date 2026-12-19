@@ -85,7 +85,11 @@ export function pictureControl(config: PictureControlConfig): {
   const choose = el('button', {
     class: 'btn btn--sm',
     text: 'Choose…',
-    attrs: { type: 'button', 'data-asset-pick': config.field },
+    attrs: {
+      type: 'button',
+      'data-asset-pick': config.field,
+      'data-focus-key': `pick:${config.field}`,
+    },
   });
   choose.addEventListener('click', () => {
     choose.disabled = true;
