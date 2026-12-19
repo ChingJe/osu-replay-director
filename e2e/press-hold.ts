@@ -85,6 +85,8 @@ export interface LateTap {
   readonly before: string;
   /** The same text right after the mouse press gave the button the focus, before the release. */
   readonly atPress: string;
+  /** The value of the field `watch` names at the first frame drawn after the click; '' for none. */
+  readonly nextFrame: string;
 }
 
 /**
@@ -97,12 +99,14 @@ export interface LateTap {
  * element still in the page that holds both the element the press began on and the one under the
  * release. When the button was replaced in between, that is an element around it, as Chromium
  * makes it, and the click does not reach the button. The text of `read` is taken before the press
- * and right after it, so that a test can tell what leaving the field did.
+ * and right after it, so that a test can tell what leaving the field did. With `watch`, the value
+ * of that field is also read at the next frame.
  */
 export async function tapTouchTimersFirst(
   page: Page,
   selector: string,
   read: string,
+  watch?: string,
 ): Promise<LateTap> {
   await page.locator(selector).scrollIntoViewIfNeeded();
   await page.evaluate((target) => {
@@ -124,7 +128,7 @@ export async function tapTouchTimersFirst(
   // A timer of 0 ms set at the end of the touch has run once two frames are drawn.
   await drawFrames(page, 2);
   return page.evaluate(
-    ({ target, read }) => {
+    ({ target, read, watch }) => {
       const button = document.querySelector<HTMLElement>(target)!;
       const box = button.getBoundingClientRect();
       const x = box.x + box.width / 2;
@@ -155,11 +159,25 @@ export async function tapTouchTimersFirst(
         under?.dispatchEvent(new MouseEvent('mouseup', { ...mouse, buttons: 0 }));
         const holder = around.find((node) => node.isConnected && node.contains(under));
         holder?.dispatchEvent(new MouseEvent('click', { ...mouse, detail: 1 }));
-        return { clicks, before, atPress };
+        // The frame that the panels asked for during the tap draws before this one.
+        return new Promise<LateTap>((resolve) => {
+          requestAnimationFrame(() => {
+            const field = watch === undefined ? null : document.querySelector(watch);
+            resolve({
+              clicks,
+              before,
+              atPress,
+              nextFrame:
+                field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
+                  ? field.value
+                  : '',
+            });
+          });
+        });
       } finally {
         document.removeEventListener('click', count, true);
       }
     },
-    { target: selector, read },
+    { target: selector, read, watch },
   );
 }

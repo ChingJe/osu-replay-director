@@ -42,6 +42,9 @@ const TEXT = '[data-field="option-text"]';
 const RESET = '[data-studio="transform-reset"]';
 const STATUS = '[data-studio="status-line"]';
 
+/** How many times the refused edit is tapped away: see the test. */
+const TAPS = 6;
+
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
@@ -78,12 +81,21 @@ describe('a tap on a button of the inspector right after a field was typed in', 
     });
     expect(refused).toBeNull();
     await selectClip(page, id);
-    await page.fill(TEXT, 'Refused');
-    const tap = await tapTouchTimersFirst(page, RESET, STATUS);
-    // The field's edit is refused as the tap's mouse press leaves it, before the button's release
-    // and click: what Reset transform does on the locked track comes only after.
-    expect(tap.before).not.toContain('locked');
-    expect(tap.atPress).toContain('locked');
-    expect(tap.clicks).toBe(1);
+    for (let round = 0; round < TAPS; round++) {
+      await page.fill(TEXT, 'Refused');
+      const tap = await tapTouchTimersFirst(page, RESET, STATUS, TEXT);
+      if (round === 0) {
+        // The field's edit is refused as the tap's mouse press leaves it, before the button's
+        // release and click: what Reset transform does on the locked track comes only after.
+        expect(tap.before).not.toContain('locked');
+        expect(tap.atPress).toContain('locked');
+      }
+      expect(tap.clicks).toBe(1);
+      // The panel is drawn again at the next frame, and shows the field with what the project
+      // has. The panel also draws again by itself every few frames, which may come first, so the
+      // tap is made several times: without the redraw asked for, one of them shows the refused text.
+      expect(tap.nextFrame).not.toBe('');
+      expect(tap.nextFrame).not.toBe('Refused');
+    }
   });
 });
