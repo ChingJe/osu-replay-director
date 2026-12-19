@@ -173,30 +173,37 @@ describe('the studio', () => {
         const id = await addElement(page, 'text');
         const { timeline } = (await savedProject(page)).project;
         const track = timeline.video.find((entry) => entry.clips.some((clip) => clip.id === id))!;
+        const setLocked = (locked: boolean) =>
+          page.evaluate((edit) => window.__ordTestEdit!(edit as never), {
+            op: 'setTrack',
+            track: track.id,
+            patch: { locked },
+          });
         // On a locked track the text typed is refused as the tap leaves the field.
-        const refused = await page.evaluate((edit) => window.__ordTestEdit!(edit as never), {
-          op: 'setTrack',
-          track: track.id,
-          patch: { locked: true },
-        });
-        expect(refused).toBeNull();
-        await selectClip(page, id);
-        for (let round = 0; round < TAPS; round++) {
-          await page.fill(TEXT, 'Refused');
-          const tap = await tapTouchTimersFirst(page, RESET, STATUS, TEXT);
-          if (round === 0) {
-            // The field's edit is refused as the tap's mouse press leaves it, before the button's
-            // release and click: what Reset transform does on the locked track comes only after.
-            expect(tap.before).not.toContain('locked');
-            expect(tap.atPress).toContain('locked');
+        expect(await setLocked(true)).toBeNull();
+        try {
+          await selectClip(page, id);
+          for (let round = 0; round < TAPS; round++) {
+            await page.fill(TEXT, 'Refused');
+            const tap = await tapTouchTimersFirst(page, RESET, STATUS, TEXT);
+            if (round === 0) {
+              // The field's edit is refused as the tap's mouse press leaves it, before the
+              // button's release and click: what Reset transform does on the locked track comes
+              // only after.
+              expect(tap.before).not.toContain('locked');
+              expect(tap.atPress).toContain('locked');
+            }
+            expect(tap.clicks).toBe(1);
+            // The panel is drawn again at the next frame, and shows the field with what the
+            // project has. The panel also draws again by itself every few frames, which may come
+            // first, so the tap is made several times: without the redraw asked for, one of them
+            // shows the refused text.
+            expect(tap.nextFrame).not.toBe('');
+            expect(tap.nextFrame).not.toBe('Refused');
           }
-          expect(tap.clicks).toBe(1);
-          // The panel is drawn again at the next frame, and shows the field with what the project
-          // has. The panel also draws again by itself every few frames, which may come first, so
-          // the tap is made several times: without the redraw asked for, one of them shows the
-          // refused text.
-          expect(tap.nextFrame).not.toBe('');
-          expect(tap.nextFrame).not.toBe('Refused');
+        } finally {
+          // The cases after this one use the same studio: the track is not left locked.
+          expect(await setLocked(false)).toBeNull();
         }
       });
     });
