@@ -106,8 +106,6 @@ function frameOf(
     ],
     { rows: [...(options.rows ?? [ZED, YAN])] },
   );
-  // The website's board is shown too, so its players' pictures are among those fetched.
-  pool.setPictured([DEFAULT_BOARD_QUERY]);
   const sources = {
     client: 'lazer',
     mods: [],
