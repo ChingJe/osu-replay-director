@@ -1,8 +1,20 @@
-# osu-replay-director
-
-osu-replay-director is a replay video studio for osu!standard. It plays replays from osu! stable and
-osu!lazer, or an Auto run, lets you arrange the elements on the screen, and renders the result to a
-video. It runs on your own computer; nothing is uploaded.
+---
+layout: home
+hero:
+  name: osu-replay-director
+  text: A replay video studio for osu!standard
+  tagline: 'Play a replay from osu! stable or osu!lazer, or an Auto run, arrange the elements on the screen, and render it to a video. It runs on your own computer; nothing is uploaded.'
+  actions:
+    - theme: brand
+      text: Download for Windows
+      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip
+    - theme: brand
+      text: Download for Linux
+      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz
+    - theme: alt
+      text: What is new in 0.3.0
+      link: https://github.com/ChingJe/osu-replay-director/releases/tag/v0.3.0
+---
 
 This manual gives the steps and the names of the buttons, not the looks, because the looks change.
 
