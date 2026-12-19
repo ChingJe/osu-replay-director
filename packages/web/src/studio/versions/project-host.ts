@@ -27,7 +27,8 @@ import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/c
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
-import { projectBoardQueries } from '../../playback/project-boards.ts';
+import { everyBoard, projectBoards } from '../../playback/project-boards.ts';
+import type { ProjectBoards } from '../../playback/project-boards.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { projectLookOf, sameLook } from '../../project/load-look.ts';
@@ -383,13 +384,16 @@ export class ProjectHost {
    * shows the play's place (its own Data) and one for the thumbnail, each once.
    */
   get boardQueries(): BoardQuery[] {
-    return this.boardQueriesFor();
+    return everyBoard(this.boardsFor());
   }
 
-  /** `boardQueries`, without the boards of the cards `drawsPlace` says draw no place. */
-  boardQueriesFor(drawsPlace?: CardPlaceJudge): BoardQuery[] {
+  /**
+   * {@link boardQueries}, the clips' boards apart from the thumbnail's, without the boards of the
+   * cards `drawsPlace` says draw no place.
+   */
+  boardsFor(drawsPlace?: CardPlaceJudge): ProjectBoards {
     const thumbnail = this.current?.project.thumbnail ?? this.opening().thumbnail;
-    return projectBoardQueries(
+    return projectBoards(
       this.video.timeline ?? { video: [] },
       thumbnail,
       currentStyles(),

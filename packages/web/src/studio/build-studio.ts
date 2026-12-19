@@ -59,7 +59,7 @@ import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
-import { projectBoardQueries } from '../playback/project-boards.ts';
+import { projectBoards } from '../playback/project-boards.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { drawnMods } from '../render/pack/mod-items.ts';
 
@@ -345,7 +345,7 @@ function leaderboardFollow(
   const { state } = config;
   return new LeaderboardFollow({
     boards: (drawsPlace) =>
-      projectBoardQueries(
+      projectBoards(
         state.timeline,
         state.project.thumbnail,
         currentStyles(),

@@ -77,7 +77,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         showHit300: parts.wanted().showHit300,
         look: () => ctx.look,
         video: () => projectVideoLook(project.video, ctx.timing, ctx.skinOf),
-        boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
+        boards: (drawsPlace) => project.boardsFor(drawsPlace),
         cardPlaces: cardPlacesOfPlay,
         hudHidden: () => controller.hudHidden,
       };

@@ -213,6 +213,8 @@ describe('the look of a project host', () => {
     await ready;
     // Once started, the board of the project's own thumbnail.
     expect(made.boardQueries).toEqual(boardsOf(thumbnail));
+    // It is the thumbnail's, apart from the clips' (there are none).
+    expect(made.boardsFor()).toEqual({ clips: [], thumbnail: boardsOf(thumbnail) });
   });
 
   it('is what new projects start with while a saved project is read, and the saved look after', async () => {

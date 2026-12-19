@@ -197,10 +197,10 @@ export class BoardPool {
   private play: RankedPlay | null = null;
   private changes = 0;
   /**
-   * The boards whose players' pictures are fetched ({@link setPictured}): the ones the clips and
-   * the thumbnail ask for in the preview.
+   * The boards among whose players a library replay's player is looked for ({@link setMatched}):
+   * the ones the clips ask for in the preview, those an export job keeps.
    */
-  private pictured: readonly Readonly<BoardQuery>[] = [];
+  private matched: readonly Readonly<BoardQuery>[] = [];
   /**
    * Whether the pool was made of an export job ({@link seed}). It then has no list of shown
    * boards, and takes the players of every board the job kept: those the clips ask for (a job
@@ -504,33 +504,32 @@ export class BoardPool {
   }
 
   /**
-   * Names the boards the widgets show, whose players' pictures are fetched (see
-   * {@link knownScores}): in the preview the boards of the clips and of the thumbnail. A library
-   * replay shows the picture of a player only among those. A board only the thumbnail asks for is
-   * among them, but a job keeps none, so there the match is among the clips' boards alone.
-   * Throws for a pool made of a job, whose players come from the boards it kept.
+   * Names the boards among whose players a library replay's player is looked for (see
+   * {@link knownPlayers}): the clips' boards. A job keeps those alone, so a board only the
+   * thumbnail asks for is not among them in the preview either, and the video matches as the
+   * preview does. Throws for a pool made of a job, whose players come from the boards it kept.
    */
-  setPictured(queries: readonly Readonly<BoardQuery>[]): void {
+  setMatched(matched: readonly Readonly<BoardQuery>[]): void {
     if (this.seededFromJob)
-      throw new Error('The boards shown cannot be named for a pool made of a job.');
+      throw new Error('The boards matched cannot be named for a pool made of a job.');
     const keys = (list: readonly Readonly<BoardQuery>[]) =>
       list.map(boardQueryKey).sort().join('|');
-    if (keys(queries) === keys(this.pictured)) return;
-    this.pictured = queries;
+    if (keys(matched) === keys(this.matched)) return;
+    this.matched = matched;
     this.changed();
   }
 
   /**
    * The players the play knows on the website, by name: its own player and the players of the
-   * boards shown ({@link setPictured}), the ones whose pictures are downloaded, so that a library
-   * replay of one of them can show it without a request.
+   * clips' boards ({@link setMatched}), whose pictures are downloaded, so that a library replay
+   * of one of them can show it without a request.
    */
   private knownPlayers(): ReadonlyMap<string, number> {
     if (this.players !== null) return this.players;
     // A job keeps the scores of the boards the clips ask for, so a pool made of one has them all.
     const shown = this.seededFromJob
       ? [...this.seeded.values()].flatMap((board) => board.scores ?? [])
-      : this.knownScores(this.pictured);
+      : this.knownScores(this.matched);
     // The play's player first, then the others by user id, so that where two share a name the
     // same one is taken whatever the order the answers came in.
     const others = shown

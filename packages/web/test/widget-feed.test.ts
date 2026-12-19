@@ -743,10 +743,15 @@ describe('the players a library replay’s row can show the picture of', () => {
   const answer = (request: { mods: string[] }) => {
     const text = request.mods.join('');
     const user = text === 'DT' ? 600 : 600 + [...text].reduce((sum, c) => sum + c.charCodeAt(0), 0);
-    const score =
+    const made = sampleScore(900, { userId: user, username: `Fake ${text}`, beatmapId: 9001 });
+    const score: OsuScore =
       text === ''
         ? RIVAL
-        : sampleScore(900, { userId: user, username: `Fake ${text}`, beatmapId: 9001 });
+        : {
+            ...made,
+            user: { ...made.user, avatarUrl: `https://a.ppy.sh/${user}?1.png` },
+            legacyTotalScore: 900,
+          };
     return { beatmapId: 9001, mods: request.mods, scores: [score], fetchedAt: 0 };
   };
   /** A replay of the library of the play's difficulty, of the player `name`. */
@@ -851,6 +856,10 @@ describe('the players a library replay’s row can show the picture of', () => {
       'FAKE DT': undefined,
     });
     expect(exported(fed, [BOTH])).toEqual(pictures(fed.sources?.boards(BOTH)));
+    // The project asking the same again has nothing to bring; a clip asking for the thumbnail's
+    // board, loaded as it is, has the match to make among its players.
+    expect(fed.leaderboardAsked({ clips: [BOTH], thumbnail: [THUMBNAIL] })).toBe(true);
+    expect(fed.leaderboardAsked({ clips: [BOTH, THUMBNAIL], thumbnail: [THUMBNAIL] })).toBe(false);
     // A clip asks for the thumbnail's board as well: the job keeps it, and the match is made there.
     const clips = [BOTH, THUMBNAIL];
     await fed.ensure(() => ({ clips, thumbnail: [THUMBNAIL] }));
@@ -860,6 +869,23 @@ describe('the players a library replay’s row can show the picture of', () => {
       'FAKE DT': DT_PLAYER,
     });
     expect(exported(fed, clips)).toEqual(pictures(fed.sources?.boards(BOTH)));
+  });
+
+  it('keep the thumbnail’s board and its players’ pictures in view after an export asks for the clips’', async () => {
+    const boards = { clips: [BOTH], thumbnail: [THUMBNAIL] };
+    const fed = fedWith(website().ord, () => boards);
+    await fed.settled;
+    await fed.current();
+    const before = fed.sources?.avatars.map((avatar) => avatar.userId);
+    // An export job asks for the boards of the clips alone.
+    await fed.current([BOTH]);
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual(before);
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toContain(DT_PLAYER);
+    expect(pictures(fed.sources?.boards(BOTH))).toEqual({
+      'fake rival': RIVAL.user.userId,
+      'FAKE DT': undefined,
+    });
+    expect(fed.leaderboardAsked(boards)).toBe(true);
   });
 
   it('are those of every board asked for as a plain list, which are all the clips’', async () => {
