@@ -167,6 +167,19 @@ describe('the play’s scene data cache', () => {
     expect(config.load).toHaveBeenCalledTimes(2);
   });
 
+  it('makes its own data for a new session whose board is the same', async () => {
+    let session = 1;
+    let made = 0;
+    const { scenes, config } = cache(
+      async () => ({ ...SCENES, avatarUrl: `made ${++made}` }),
+      () => session,
+    );
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 1');
+    session = 2;
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 2');
+    expect(config.load).toHaveBeenCalledTimes(2);
+  });
+
   it('does not ask for the data again until the session changes', async () => {
     let session = 1;
     const { scenes, config } = cache(
