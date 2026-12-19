@@ -272,6 +272,23 @@ describe('the thumbnail workspace', () => {
     await shot('thumbnail-data');
   });
 
+  it('takes the choice made by the click that leaves a field typed in, and keeps what was typed', async () => {
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.click('[data-thumb-add="badge"]');
+    const text = '[data-thumb-field="badge-text"]';
+    await page.click('[data-thumb-badge="custom"]');
+    await page.waitForSelector(text);
+    // The press leaves the field, which commits; the panel is to be drawn again for it, and the
+    // press holds that back past the frames it lasts. The radio pressed must still be the one
+    // that takes the click.
+    await page.fill(text, 'Typed Then Chosen');
+    await pressHeld(page, '[data-thumb-badge="miss"]', async () => {});
+    await page.waitForSelector(text, { state: 'detached' });
+    expect(await page.isChecked('[data-thumb-badge="miss"]')).toBe(true);
+    await page.click('[data-thumb-badge="custom"]');
+    await expect.poll(() => fieldValue(text)).toBe('Typed Then Chosen');
+  });
+
   it('shows where a badge the data does not support would be, and why it is not drawn', async () => {
     await page.click('.thumb-insp [data-tab="properties"]');
     await page.click('[data-thumb-add="badge"]');

@@ -107,20 +107,45 @@ describe('holding a panel while the pointer button is down inside it', () => {
 
   it('ends with the click of the press, once the handlers of the click have run', () => {
     const { press, released } = hold();
-    const clicked = vi.fn(() => {
+    let heldInHandler: boolean | undefined;
+    win.addEventListener('click', () => {
       // The click's own handler asks for a draw: still held, drawn when the click is done.
-      expect(press.held()).toBe(true);
+      heldInHandler = press.held();
     });
-    win.addEventListener('click', clicked);
     root.dispatchEvent(pointer('pointerdown', 1));
     doc.dispatchEvent(pointer('pointerup'));
     expect(press.held()).toBe(true);
     win.dispatchEvent(new Event('click'));
-    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(heldInHandler).toBe(true);
     expect(press.held()).toBe(false);
     expect(released).toHaveBeenCalledTimes(1);
     // The timer of the same release does not say it a second time.
     vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the end to the timer when the click is on a control that acts after the click', () => {
+    const on = (selector: string): Event =>
+      Object.defineProperty(new Event('click'), 'target', {
+        value: { closest: (wanted: string) => (wanted.split(', ').includes(selector) ? {} : null) },
+      });
+    for (const selector of ['input', 'label', 'select', 'textarea', 'summary', 'a[href]']) {
+      const { press, released } = hold();
+      root.dispatchEvent(pointer('pointerdown', 1));
+      doc.dispatchEvent(pointer('pointerup'));
+      win.dispatchEvent(on(selector));
+      expect(press.held(), selector).toBe(true);
+      expect(released, selector).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(press.held(), selector).toBe(false);
+      expect(released, selector).toHaveBeenCalledTimes(1);
+    }
+    // A button, which acts in its own handler, ends the hold with its click.
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    win.dispatchEvent(on('button'));
+    expect(press.held()).toBe(false);
     expect(released).toHaveBeenCalledTimes(1);
   });
 
