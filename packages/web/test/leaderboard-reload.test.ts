@@ -9,7 +9,7 @@ import type { BoardQuery } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { debounced } from '../src/playback/leaderboard-reload.ts';
-import { everyBoard, projectBoardQueries } from '../src/playback/project-boards.ts';
+import { everyBoard, projectBoards, projectBoardQueries } from '../src/playback/project-boards.ts';
 import { LeaderboardFollow } from '../src/studio/control/leaderboard-follow.ts';
 import { newTimeline } from './project-fixtures.ts';
 
@@ -66,7 +66,7 @@ describe('LeaderboardFollow', () => {
       present: true,
     };
     const parts = new LeaderboardFollow({
-      boards: () => projectBoardQueries(timeline),
+      boards: () => projectBoards(timeline),
       feed: () =>
         state.present
           ? {
@@ -191,7 +191,7 @@ describe('LeaderboardFollow', () => {
 
   it('gives up waiting for a playback after a while', () => {
     const parts = new LeaderboardFollow({
-      boards: () => projectBoardQueries(timelineWith({ order: 'score' })),
+      boards: () => projectBoards(timelineWith({ order: 'score' })),
       feed: () => null,
     });
     parts.changed();

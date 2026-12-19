@@ -6,13 +6,13 @@
  * answer, and the order and the size only sort and cut it. What is compared is what the feed has,
  * not what the project asked last: a load that was dropped (no playback yet) or failed is tried
  * again at the next change, and a playback opened with another project is brought to the
- * studio's. The clips' boards are kept apart from the thumbnail's: a change of which boards are the
- * clips' changes whose picture a library replay's row shows, so it is brought to the feed too.
+ * studio's. A change of which boards are the clips' (against the thumbnail's) is brought to the
+ * feed too.
  */
 
 import type { CardPlaceJudge } from '@ord/core';
 import { debounced } from '../../playback/leaderboard-reload.ts';
-import type { BoardsWanted } from '../../playback/project-boards.ts';
+import type { ProjectBoards } from '../../playback/project-boards.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 
 /** How long after the last change the leaderboard is loaded again, ms. */
@@ -23,10 +23,9 @@ const FEED_WAIT_TRIES = 50;
 
 export interface LeaderboardFollowParts {
   /**
-   * The boards the project and its thumbnail currently ask for, the clips' apart from the
-   * thumbnail's (`projectBoards`): only the clips' are matched with the library's replays.
+   * The boards the project and its thumbnail currently ask for (`projectBoards`).
    */
-  boards(drawsPlace?: CardPlaceJudge): BoardsWanted;
+  boards(drawsPlace?: CardPlaceJudge): ProjectBoards;
   /** The feed of the playback that is shown now; null when there is none. */
   feed(): Pick<WidgetFeed, 'ensure' | 'leaderboardAsked'> | null;
   /** Called with what a load that failed threw. */

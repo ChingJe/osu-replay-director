@@ -48,7 +48,7 @@ import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { WidgetFeed, feedWidgets } from './widget-sources.ts';
-import type { BoardsWanted } from './project-boards.ts';
+import type { ProjectBoards } from './project-boards.ts';
 import type { CardPlacesData } from './widget-sources.ts';
 
 /** What a playback has of its play to judge whether the cards draw its place (`RendererSettings.cardPlaces`). */
@@ -71,11 +71,10 @@ export interface RendererSettings {
   /** The video's look (the theme, the looks of its element clips) right now. */
   video(): VideoLook;
   /**
-   * The boards of the website the video and the thumbnail ask for right now, the clips' apart
-   * from the thumbnail's (a plain list is all the clips'); those of the cards `drawsPlace` says
-   * draw no place left out.
+   * The boards of the website the video and the thumbnail ask for right now; those of the cards
+   * `drawsPlace` says draw no place left out.
    */
-  boards(drawsPlace?: CardPlaceJudge): BoardsWanted;
+  boards(drawsPlace?: CardPlaceJudge): ProjectBoards;
   /**
    * Works out whether a card draws the play's place, from what the playback has of the play
    * (`WidgetPlay.cardPlaces`): the boards of the cards that draw none are not asked for. Without

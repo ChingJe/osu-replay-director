@@ -57,8 +57,8 @@ import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
-import { boardsApart, everyBoard } from './project-boards.ts';
-import type { BoardsWanted } from './project-boards.ts';
+import { everyBoard } from './project-boards.ts';
+import type { ProjectBoards } from './project-boards.ts';
 import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -273,7 +273,7 @@ export class WidgetFeed {
    * draw is worked out from the play's data, and only when the cards ask for a board that no
    * other clip does (otherwise there is nothing to leave out).
    */
-  private async cardsOf(wanted: BoardsFor): Promise<BoardsWanted> {
+  private async cardsOf(wanted: BoardsFor): Promise<ProjectBoards> {
     const asked = wanted();
     if (sameBoards(asked, wanted(NO_CARD_PLACES))) return asked;
     return wanted(await this.judgeCards());
@@ -347,13 +347,12 @@ export class WidgetFeed {
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
    * made of it names pictures that are there. With `queries` (the boards the clips currently ask
    * for) the clips' boards are the ones those queries name: it waits for a load that is running
-   * and loads what is missing. The boards only the thumbnail asks for stay in view, with their
-   * players' pictures. The pictures of boards loaded later come after their scores on the screen,
+   * and loads what is missing. The pictures of boards loaded later come after their scores on the screen,
    * but are waited for here: a job names every picture.
    */
   async current(queries?: readonly Readonly<BoardQuery>[]): Promise<OnlineParts | null> {
     await this.settled;
-    // A job keeps the clips' boards: the thumbnail's (the boards in view besides) are not let go.
+    // The thumbnail's boards in view besides are not let go.
     if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured });
     // A board shown meanwhile has pictures of its own to wait for.
     while (this.pictures !== null) await this.pictures;
@@ -458,15 +457,15 @@ export class WidgetFeed {
 
   /**
    * Whether every board of `wanted` is, or is being loaded to be, known, and its clips' boards are
-   * the ones the library's replays are matched among. True when nothing was loaded for the play
+   * the matched ones (`BoardPool.setMatched`). True when nothing was loaded for the play
    * (there is nothing to bring up to date); false until the sources are in.
    */
-  leaderboardAsked(wanted: BoardsWanted): boolean {
+  leaderboardAsked(wanted: ProjectBoards): boolean {
     if (this.play === null) return this.done;
     const { pool } = this.play;
     return (
       everyBoard(wanted).every((query) => pool.isAsked(query)) &&
-      queryKeys(boardsApart(wanted).clips) === queryKeys(this.matched)
+      queryKeys(wanted.clips) === queryKeys(this.matched)
     );
   }
 
@@ -481,24 +480,22 @@ export class WidgetFeed {
   }
 
   /**
-   * Brings the boards to `wanted` (the clips' apart from the thumbnail's, or a plain list of the
-   * clips'): loads the requests none of the boards shown or being loaded
+   * Brings the boards to `wanted`: loads the requests none of the boards shown or being loaded
    * has made (the same request is made once however many clips ask for it), and shows the boards
    * when they are in. What the API client kept answers at once. Resolves when every board is in.
    * `wanted` may be a function that gives the boards for the cards that draw the play's place
    * (what it is given says which, or nothing when that cannot be told): the play's data is
    * needed to judge them, and only asked for when the cards ask for boards of their own.
    */
-  async ensure(wanted: BoardsWanted | BoardsFor): Promise<void> {
+  async ensure(wanted: ProjectBoards | BoardsFor): Promise<void> {
     await this.settled;
-    const apart = boardsApart(typeof wanted === 'function' ? await this.cardsOf(wanted) : wanted);
+    const apart = typeof wanted === 'function' ? await this.cardsOf(wanted) : wanted;
     const queries = everyBoard(apart);
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
     const { pool } = this.play;
     // The boards asked for decide whose pictures are in view: a set of boards that is not the one
-    // shown shows (and brings) its own players' pictures even when no request was needed. Only
-    // the clips' are matched with the library's replays, as in an export job.
+    // shown shows (and brings) its own players' pictures even when no request was needed.
     const other =
       queryKeys(queries) !== queryKeys(this.pictured) ||
       queryKeys(apart.clips) !== queryKeys(this.matched);
@@ -597,12 +594,11 @@ export interface WidgetPlay {
    */
   readonly replayId?: string | null;
   /**
-   * The boards the video asks of the website (`projectBoards`: the clips' apart from the
-   * thumbnail's; a plain list is all the clips'); a function gives them without those of the
-   * cards its argument says draw no place. With `cardPlaces`, the boards of
+   * The boards the video asks of the website (`projectBoards`); a function gives them without
+   * those of the cards its argument says draw no place. With `cardPlaces`, the boards of
    * the cards come after the play's data is there to judge them.
    */
-  readonly boards: BoardsWanted | BoardsFor;
+  readonly boards: ProjectBoards | BoardsFor;
   /**
    * Works out whether a card draws the play's place from the play's data; undefined when it
    * cannot be.
@@ -614,7 +610,7 @@ export interface WidgetPlay {
  * The boards the clips (and the thumbnail) ask for, without those of the cards `drawsPlace` says
  * draw no place.
  */
-export type BoardsFor = (drawsPlace?: CardPlaceJudge) => BoardsWanted;
+export type BoardsFor = (drawsPlace?: CardPlaceJudge) => ProjectBoards;
 
 /** What a playback has of the play before any board is loaded, to judge the cards by. */
 export interface CardPlacesData {
@@ -624,11 +620,9 @@ export interface CardPlacesData {
 }
 
 /** Whether `a` and `b` name the same boards, the clips' and the thumbnail's alike. */
-function sameBoards(a: BoardsWanted, b: BoardsWanted): boolean {
-  const [one, other] = [boardsApart(a), boardsApart(b)];
+function sameBoards(a: ProjectBoards, b: ProjectBoards): boolean {
   return (
-    queryKeys(one.clips) === queryKeys(other.clips) &&
-    queryKeys(one.thumbnail) === queryKeys(other.thumbnail)
+    queryKeys(a.clips) === queryKeys(b.clips) && queryKeys(a.thumbnail) === queryKeys(b.thumbnail)
   );
 }
 
@@ -698,7 +692,7 @@ export function feedWidgets(
     // The boards of the clips that need one whatever the cards draw; the cards add more only when
     // there is something to judge them by.
     const boardsFor: BoardsFor =
-      typeof play.boards === 'function' ? play.boards : () => play.boards as BoardsWanted;
+      typeof play.boards === 'function' ? play.boards : () => play.boards as ProjectBoards;
     const all = boardsFor();
     const fixed = boardsFor(NO_CARD_PLACES);
     const judged = play.cardPlaces !== undefined && !sameBoards(all, fixed);
@@ -732,7 +726,7 @@ export function feedWidgets(
     feed.show(sources!, parts, ask, {
       pool,
       queries: everyBoard(queries),
-      matched: boardsApart(queries).clips,
+      matched: queries.clips,
       judgeCards: play.cardPlaces === undefined ? undefined : judgeCards,
     });
     // The pictures after: the widgets draw the players' initials until then.

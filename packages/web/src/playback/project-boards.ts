@@ -1,7 +1,6 @@
 /**
  * Which boards of the website a project asks for: the one of each clip that shows the play's
- * place, and the thumbnail's. The clips' are kept apart from the thumbnail's: an export job keeps
- * only the clips', so only theirs decide whose picture a library replay's row shows.
+ * place, and the thumbnail's, kept apart (see `BoardPool.setMatched`).
  */
 
 import { boardQueriesOf, boardQueryKey, drawnBoardOwners } from '@ord/core';
@@ -23,27 +22,14 @@ export interface ProjectBoards {
   readonly thumbnail: readonly Readonly<BoardQuery>[];
 }
 
-/** Boards asked for: a plain list is of boards that are all the clips'. */
-export type BoardsWanted = readonly Readonly<BoardQuery>[] | ProjectBoards;
-
-/** `wanted` with the clips' boards apart from the thumbnail's. */
-export function boardsApart(wanted: BoardsWanted): ProjectBoards {
-  return isApart(wanted) ? wanted : { clips: wanted, thumbnail: [] };
-}
-
 /** Every board `wanted` names, each once, the clips' first. */
-export function everyBoard(wanted: BoardsWanted): BoardQuery[] {
-  if (!isApart(wanted)) return [...wanted];
+export function everyBoard(wanted: ProjectBoards): BoardQuery[] {
   // As `boardQueriesOf` merges them: the first place of a board, its last query.
   const queries = new Map<string, BoardQuery>();
   for (const query of [...wanted.clips, ...wanted.thumbnail]) {
     queries.set(boardQueryKey(query), query);
   }
   return [...queries.values()];
-}
-
-function isApart(wanted: BoardsWanted): wanted is ProjectBoards {
-  return !Array.isArray(wanted);
 }
 
 /**
