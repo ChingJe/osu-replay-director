@@ -238,4 +238,15 @@ describe('the cards of the preview when the scene data is made again', () => {
     expect(shown('country')?.rank).toBe(1);
     expect(old?.destroyed).toBe(true);
   });
+
+  it('do not make the rest of the picture again when the data of the other boards says the same', async () => {
+    const { project, renderer } = await twoCards();
+    const plans = fakes.plans.length;
+    renderer.sync(project, scenesOf({ global: 5, country: 1 }));
+    await until(() => renderer.scenesPrepared, { what: 'the new view' });
+    await renderer.draw(1, how);
+    expect(shown('country')?.rank).toBe(1);
+    // The new view is taken in place: the parts and the failure effects are not made again.
+    expect(fakes.plans.length).toBe(plans);
+  });
 });
