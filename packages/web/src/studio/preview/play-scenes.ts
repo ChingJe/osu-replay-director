@@ -123,8 +123,9 @@ export class PlayScenesCache {
   private board: unknown = null;
   /** The source the scene data last failed to be made from; it is not tried again from it. */
   private failed: { readonly source: unknown } | null = null;
-  /** The scene data made last. */
+  /** The scene data made last, from the source `lastSource`. */
   private lastMade: PlayScenes | null = null;
+  private lastSource: unknown = null;
   private readonly abort = new AbortController();
   private destroyed = false;
 
@@ -139,10 +140,15 @@ export class PlayScenesCache {
   playScenes(): Promise<PlayScenes | null> {
     if (this.scenes !== null && this.board === this.config.board()) return this.scenes;
     const source = this.config.source();
+    // Data made from another source is not the play's of this one.
+    if (source !== this.lastSource) this.lastMade = null;
+    this.lastSource = source;
     if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);
     this.board = this.config.board();
+    // An answer of a load made from a source that has since changed says nothing of this one.
+    const stale = (): boolean => this.config.source() !== source;
     const failed = (): PlayScenes | null => {
-      if (this.destroyed) return null;
+      if (this.destroyed || stale()) return null;
       // Data made again that cannot be leaves the data made before, which is still the play's:
       // it stands for this board too until the next change of the boards.
       if (this.lastMade !== null) return this.lastMade;
@@ -155,6 +161,7 @@ export class PlayScenesCache {
       (scenes) => {
         if (this.destroyed) return null;
         if (scenes === null) return failed();
+        if (stale()) return scenes;
         // A load that succeeds, whenever it settles, ends a failure a newer load recorded.
         this.failed = null;
         // A load a newer board replaced does not take the place of what the newer one made.

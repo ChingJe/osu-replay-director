@@ -128,6 +128,45 @@ describe('the play’s scene data cache', () => {
     expect(config.load).toHaveBeenCalledTimes(4);
   });
 
+  it('does not give the data of another session when a new session’s load fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let session = 1;
+    let board = 'a';
+    const loads = [Promise.resolve(SCENES), Promise.resolve(null)];
+    const { scenes } = cache(
+      () => loads.shift()!,
+      () => session,
+      () => board,
+    );
+    expect(await scenes.playScenes()).toBe(SCENES);
+    session = 2;
+    board = 'b';
+    expect(await scenes.playScenes()).toBeNull();
+  });
+
+  it('ignores the answer of a load made from a session that has since changed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let session = 1;
+    let board = 'a';
+    const old = deferred<PlayScenes | null>();
+    const loads = [old.promise, Promise.resolve(null), Promise.resolve(SCENES)];
+    const { scenes, config } = cache(
+      () => loads.shift()!,
+      () => session,
+      () => board,
+    );
+    const first = scenes.playScenes();
+    session = 2;
+    board = 'b';
+    expect(await scenes.playScenes()).toBeNull();
+    // The old session's load succeeds late: the new session still could not be made, and is not
+    // tried again from it.
+    old.resolve(SCENES);
+    await first;
+    expect(await scenes.playScenes()).toBeNull();
+    expect(config.load).toHaveBeenCalledTimes(2);
+  });
+
   it('does not ask for the data again until the session changes', async () => {
     let session = 1;
     const { scenes, config } = cache(
