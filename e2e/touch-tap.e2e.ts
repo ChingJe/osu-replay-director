@@ -2,15 +2,23 @@
 // typed in, does what the button does. A tap is not a mouse press: the field is left only when the
 // browser makes the tap's mouse events and click, after the touch has ended and in a task of its
 // own, so a timer the page set at the end of the touch (the end of a panel's press hold) may run
-// first. A panel drawn again between that mouse press and its release would lose the click.
+// first. A panel drawn again between that mouse press and its release would lose the click. The
+// second test makes that order itself, as the browser's touch input takes it only now and then,
+// with a field whose edit is refused when the tap leaves it.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { tapTouch } from './press-hold.ts';
-import { savedProjectWhen } from './saved.ts';
-import { addElement, openAutoStudio, placeElement, savedElementClip } from './studio-elements.ts';
+import { tapTouch, tapTouchTimersFirst } from './press-hold.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
+import {
+  addElement,
+  openAutoStudio,
+  placeElement,
+  savedElementClip,
+  selectClip,
+} from './studio-elements.ts';
 import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -31,6 +39,8 @@ const OSU = osuFile({
 });
 
 const TEXT = '[data-field="option-text"]';
+const RESET = '[data-studio="transform-reset"]';
+const STATUS = '[data-studio="status-line"]';
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -50,9 +60,30 @@ describe('a tap on a button of the inspector right after a field was typed in', 
     await placeElement(page, id, 30, 40);
     // The text is typed and the field is not left: the tap is what leaves it.
     await page.fill(TEXT, 'Tapped');
-    await tapTouch(page, '[data-studio="transform-reset"]');
+    await tapTouch(page, RESET);
     await savedProjectWhen(page, (saved) => JSON.stringify(saved.project).includes('Tapped'));
     // A tap whose click was lost leaves the clip where it was put.
     expect(await untilValue(position, ([x, y]) => x === 0 && y === 0)).toEqual([0, 0]);
+  });
+
+  it('lands when the field left is refused and the press hold ended before the tap', async () => {
+    const id = await addElement(page, 'text');
+    const { timeline } = (await savedProject(page)).project;
+    const track = timeline.video.find((entry) => entry.clips.some((clip) => clip.id === id))!;
+    // On a locked track the text typed is refused as the tap leaves the field.
+    const refused = await page.evaluate((edit) => window.__ordTestEdit!(edit as never), {
+      op: 'setTrack',
+      track: track.id,
+      patch: { locked: true },
+    });
+    expect(refused).toBeNull();
+    await selectClip(page, id);
+    await page.fill(TEXT, 'Refused');
+    const tap = await tapTouchTimersFirst(page, RESET, STATUS);
+    // The field's edit is refused as the tap's mouse press leaves it, before the button's release
+    // and click: what Reset transform does on the locked track comes only after.
+    expect(tap.before).not.toContain('locked');
+    expect(tap.atPress).toContain('locked');
+    expect(tap.clicks).toBe(1);
   });
 });
