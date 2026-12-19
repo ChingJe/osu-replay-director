@@ -77,6 +77,8 @@ describe('the library panel', () => {
 
   it('shows a tab’s content within the click that chose it', async () => {
     await show('layouts');
+    // `show` only waits for a section, which every tab has: wait for the tab itself.
+    await page.waitForSelector('.studio-lib [data-tab="layouts"][aria-selected="true"]');
     // A press, its release and its click in one task, as the browser sends them, and the reading
     // in the same task: whatever draws the tab later is too late for it.
     const shown = await page.evaluate(() => {
