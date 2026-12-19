@@ -151,10 +151,14 @@ export class LibraryPanel {
     this.body.scrollTop = view.top;
   }
 
-  /** Shows the tab `tab`. */
+  /**
+   * Shows the tab `tab`, drawn at once even inside a press: the choice is the answer to the press
+   * (its click), not a background redraw that could replace what is being pressed.
+   */
   show(tab: Tab): void {
     this.tab = tab;
-    this.update();
+    this.heldBack = false;
+    this.draw();
   }
 
   /** Shows the Media tab with the file `sha256` selected. */
@@ -175,6 +179,11 @@ export class LibraryPanel {
       this.heldBack = true;
       return;
     }
+    this.draw();
+  }
+
+  /** Draws the panel for the state as it is, unless a name is being typed in it. */
+  private draw(): void {
     if (this.body.querySelector('input:focus') !== null) return;
     // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
     const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');

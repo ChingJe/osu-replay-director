@@ -75,6 +75,26 @@ describe('the library panel', () => {
     }
   });
 
+  it('shows a tab’s content within the click that chose it', async () => {
+    await show('layouts');
+    // A press, its release and its click in one task, as the browser sends them, and the reading
+    // in the same task: whatever draws the tab later is too late for it.
+    const shown = await page.evaluate(() => {
+      const tab = document.querySelector<HTMLElement>('.studio-lib [data-tab="media"]')!;
+      const pointer = (type: string, buttons: number): void => {
+        tab.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, buttons }));
+      };
+      pointer('pointerdown', 1);
+      pointer('pointerup', 0);
+      tab.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return {
+        selected: document.querySelector('.studio-lib [aria-selected="true"]')?.textContent,
+        firstBin: document.querySelector('.studio-lib [data-bin]')?.getAttribute('data-bin'),
+      };
+    });
+    expect(shown).toEqual({ selected: 'Media', firstBin: 'media-imported' });
+  });
+
   it('lists Imported, with Add file…, above Project on the Media tab', async () => {
     await show('media');
     const order = await page.$$eval('.studio-lib [data-bin]', (heads) =>
