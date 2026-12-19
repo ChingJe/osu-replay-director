@@ -219,7 +219,7 @@ describe('the look a new project starts with when its layout preset is listed', 
     expect(calls.filter((channel) => channel === 'layoutPresets.get')).toHaveLength(1);
   });
 
-  it('is read again by the start after a read that failed', async () => {
+  it('is read again at the next ask after a read that failed', async () => {
     const { ord, calls } = bridgeOf('failing');
     vi.stubGlobal('window', { ord });
     rememberLayoutPreset(choiceOf(SAMPLE));
@@ -229,13 +229,13 @@ describe('the look a new project starts with when its layout preset is listed', 
       startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, null).thumbnail,
     );
     await source.load();
+    expect(calls.filter((channel) => channel === 'layoutPresets.get')).toHaveLength(1);
+    // The next ask reads it again, as a failure may have passed; this one fails again.
     const reported = source.look().thumbnail;
+    expect(calls.filter((channel) => channel === 'layoutPresets.get')).toHaveLength(2);
     // The default look's (what `started(null, …)` gives; that forgets the choice).
     expect(reported).toEqual(startLookOf(PREFS, null, PRESETS, SKINS).thumbnail);
-    // What is reported does not ask again for it, edit after edit.
-    source.look();
-    expect(calls.filter((channel) => channel === 'layoutPresets.get')).toHaveLength(1);
-    // The start does: a failure may have passed. This one fails again, as reported.
+    // The start takes that read, which fails again, as reported.
     const made = await startStudioProject(
       openProject(SCENES),
       { scenes: SCENES, autoPlay: false, prefs: PREFS },
@@ -243,7 +243,6 @@ describe('the look a new project starts with when its layout preset is listed', 
     );
     expect(made.look.thumbnail).toEqual(reported);
     expect(made.notice).toMatch(/could not be read/);
-    expect(calls.filter((channel) => channel === 'layoutPresets.get')).toHaveLength(2);
   });
 
   /** A read of the layout preset that settles when the test says. */
@@ -259,7 +258,7 @@ describe('the look a new project starts with when its layout preset is listed', 
 
   it('keeps what the last read gave while the layout preset is read again for a changed list', async () => {
     rememberLayoutPreset(choiceOf(SAMPLE));
-    const reads = [pendingRead(), pendingRead()];
+    const reads = [pendingRead(), pendingRead(), pendingRead()];
     let asked = 0;
     const library = { loaded: true, layoutPresets: PRESETS };
     const source = new StartSeedSource(
@@ -271,16 +270,18 @@ describe('the look a new project starts with when its layout preset is listed', 
     source.look();
     reads[0]!.settle(Promise.reject(new Error('cannot be read')));
     await reads[0]!.read.catch(() => null);
+    // Asked again, the failed read is made again, and until that settles the failure stands.
     const failed = source.look();
+    expect(asked).toBe(2);
     expect(failed.thumbnail).toEqual(startLookOf(PREFS, null, PRESETS, null).thumbnail);
     // Another layout preset is saved: the list is another, and the chosen one is read again.
     library.layoutPresets = [...PRESETS];
     expect(source.look()).toEqual(failed);
     expect(source.seed()).toEqual(failed.seed);
-    expect(asked).toBe(2);
+    expect(asked).toBe(3);
     // Read now, it gives what it holds.
-    reads[1]!.settle(Promise.resolve(SAMPLE.layoutPreset));
-    await reads[1]!.read;
+    reads[2]!.settle(Promise.resolve(SAMPLE.layoutPreset));
+    await reads[2]!.read;
     expect(source.look().thumbnail).toEqual(
       startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, null).thumbnail,
     );
@@ -306,7 +307,7 @@ describe('the look a new project starts with when its layout preset is listed', 
   async function listedSource(library: { loaded: boolean; layoutPresets: StoredLayoutPreset[] }) {
     vi.stubGlobal('window', { ord: bridgeOf('readable').ord });
     rememberLayoutPreset(choiceOf(SAMPLE));
-    const reads = [pendingRead(), pendingRead()];
+    const reads = [pendingRead(), pendingRead(), pendingRead()];
     let asked = 0;
     const source = new StartSeedSource(
       library,

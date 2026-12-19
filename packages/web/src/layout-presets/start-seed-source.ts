@@ -2,11 +2,12 @@
  * What the playfield and game sound clips of a new project start with, as it is now: asked for
  * whenever a clip is put on a video that has none, and by the reset of the Skin & gameplay section;
  * with the intro skip and the thumbnail, before a project has started (`look`).
- * The library's skins (the layout preset's skin part names one) are read once. The layout preset
- * chosen for new projects is read from the library as a new project reads it (`startOf` in
- * project-start.ts), and that read decides: a preset the list names but whose file cannot be read
- * gives what the project then starts with, the default look. The project's start can take the
- * same read ({@link StartSeedSource.read}), so that the two cannot differ. Until a read has
+ * The library's skins (the layout preset's skin part names one) are read at each `load`, so a
+ * skin imported meanwhile is seen. The layout preset chosen for new projects is read from the
+ * library as a new project reads it (`startOf` in project-start.ts), and that read decides: a
+ * preset the list names but whose file cannot be read gives what the project then starts with, the
+ * default look. The project's start can take the same read ({@link StartSeedSource.read}), so that
+ * the two cannot differ. Until a read has
  * settled, the list's entry is what is given; when the read then gives something else, the
  * source's listeners are told, so that what shows the start look is drawn again with it.
  */
@@ -89,14 +90,14 @@ export class StartSeedSource implements StartLookSource {
    * A read that failed is made again.
    */
   read(id: string): Promise<LayoutPreset | null> {
-    return this.readOf(id, true).read;
+    return this.readOf(id).read;
   }
 
-  /** The read of `id` for the list now; one that failed is made again when `again` says so. */
-  private readOf(id: string, again: boolean): PresetRead {
+  /** The read of `id` for the list now; one that failed is made again. */
+  private readOf(id: string): PresetRead {
     const list = this.library.layoutPresets;
     const last = this.chosen;
-    if (last !== null && last.id === id && last.list === list && !(again && last.failed)) {
+    if (last !== null && last.id === id && last.list === list && !last.failed) {
       return last;
     }
     const made: PresetRead = {
@@ -168,9 +169,9 @@ export class StartSeedSource implements StartLookSource {
     const listed = this.library.loaded ? this.library.layoutPresets : null;
     const id = layoutPresetIdOf(selectedLayoutPreset()?.id ?? null);
     if (id === null) return listed;
-    // Asked for whenever an edit is made: the read is made once for a list, a failed one is not
-    // made again here (the start and `load` make it again).
-    this.readOf(id, false);
+    // A read that failed is made again at the next ask, so a file that could not be read once
+    // is not given as gone for good.
+    this.readOf(id);
     return this.presetsOf(id);
   }
 
