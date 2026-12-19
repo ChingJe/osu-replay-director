@@ -7,7 +7,7 @@ import { beatSteps } from '../src/style-folders/hud-states.ts';
 import { previewCases } from '../src/style-folders/preview-cases.ts';
 import { evaluateFrame } from '../src/style-packs/run/frame.ts';
 import { singlePreviewStyle } from '../src/style-folders/preview-styles.ts';
-import { styleWarnings } from '../src/style-folders/style-warnings.ts';
+import { beatStepsFor, styleWarnings } from '../src/style-folders/style-warnings.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { isSceneType, isThumbnailType } from '../src/style-packs/catalogue.ts';
@@ -93,16 +93,58 @@ describe('the warnings of a style', () => {
     const pulsing = packWith({ root: [PULSE] });
     drawn.mockClear();
     warningsOf(pulsing);
-    expect(drawn).toHaveBeenCalledTimes(states(pulsing) * (beatSteps().length + 1));
+    // The phase alone is drawn at every step of the beat, out of kiai only.
+    const phases = beatSteps().filter((step) => !step.kiai).length;
+    expect(drawn).toHaveBeenCalledTimes(states(pulsing) * (phases + 1));
+    const both = packWith({ root: [{ ...PULSE, scale: `kiai ? 1 : ${PULSE.scale}` }] });
+    drawn.mockClear();
+    warningsOf(both);
+    expect(drawn).toHaveBeenCalledTimes(states(both) * (beatSteps().length + 1));
+    // Kiai alone is drawn in and out of kiai, at one step of the beat each.
     const kiai = packWith({ root: [{ ...PULSE, scale: 'kiai ? 1.1 : 1' }] });
     drawn.mockClear();
     warningsOf(kiai);
-    expect(drawn).toHaveBeenCalledTimes(states(kiai) * (beatSteps().length + 1));
+    expect(drawn).toHaveBeenCalledTimes(states(kiai) * (2 + 1));
+    // The count of beats alone is drawn on each beat of a measure of 7/4, at one step of it.
+    const counted = packWith({ root: [{ ...PULSE, scale: 'mod(beat.index, 2) * 0.1 + 1' }] });
+    drawn.mockClear();
+    warningsOf(counted);
+    expect(drawn).toHaveBeenCalledTimes(states(counted) * (7 + 1));
     // The length of a beat and the tempo are the same at every step of it.
     const tempo = packWith({ root: [{ ...PULSE, scale: 'beat.bpm / 300 + beat.length / 1000' }] });
     drawn.mockClear();
     warningsOf(tempo);
     expect(drawn).toHaveBeenCalledTimes(states(tempo));
+  });
+
+  it('vary only the values of the beat a style reads', () => {
+    const steps = (values: string[]) =>
+      beatStepsFor(values).map(({ phase, kiai, index }) => `${phase}|${kiai}|${index}`);
+    const all = beatSteps();
+    expect(beatStepsFor(['beat.bpm', 'beat.length', 'combo'])).toEqual([]);
+    expect(steps(['kiai'])).toEqual(['0|false|null', '0|true|null']);
+    expect(steps(['beat.index'])).toEqual([0, 1, 2, 3, 4, 5, 6].map((at) => `0|false|${at}`));
+    const seven = [0, 1, 2, 3, 4, 5, 6];
+    expect(steps(['beat.inMeasure', 'kiai'])).toEqual(
+      [false, true].flatMap((kiai) => seven.map((at) => `0|${kiai}|${at}`)),
+    );
+    expect(steps(['beat.phase'])).toEqual(
+      all.filter((step) => !step.kiai).map((step) => `${step.phase}|false|null`),
+    );
+    expect(steps(['beat.phase', 'kiai'])).toEqual(
+      all.map((step) => `${step.phase}|${step.kiai}|null`),
+    );
+    expect(steps(['beat.phase', 'beat.index', 'kiai'])).toEqual(
+      all.flatMap((step) => seven.map((at) => `${step.phase}|${step.kiai}|${at}`)),
+    );
+  });
+
+  it('look at a style that reads only kiai in and out of kiai', () => {
+    // 20 px to the right (10 px out) in kiai only: out with the beat, not still.
+    const plate = { ...PULSE, scale: 1, x: 'kiai ? 30 : 10' };
+    expect(warningsOf(packWith({ root: [plate] }))[0]).toContain(
+      'the rect "plate" moves past the right edge of the style\'s box (300 × 80) with the beat: at its largest (at the start of a beat in kiai in the state "start") it is drawn 10 px outside',
+    );
   });
 
   it('look at a style that counts the beats on beats of each kind', () => {

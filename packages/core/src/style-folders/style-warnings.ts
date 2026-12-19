@@ -108,6 +108,29 @@ const COUNTING_VALUES = ['beat.index', 'beat.inMeasure'];
 const STEPPED_VALUES = new Set(['beat.phase', 'kiai', ...COUNTING_VALUES]);
 
 /**
+ * The places in the beat a style that reads `values` is drawn at: none for a style that reads
+ * none of the stepped values, as it is drawn the same at every one. Each of the beat's phase, kiai
+ * and the count of beats is varied only when the style reads it, as a value it does not read
+ * draws nothing different: a style that reads only kiai is drawn in and out of kiai at the start
+ * of a beat, and one that reads only the count on each beat of a measure at its start, out of
+ * kiai.
+ *
+ * @internal A test holds the steps to what the style reads.
+ */
+export function beatStepsFor(values: readonly string[]): BeatStep[] {
+  if (!values.some((name) => STEPPED_VALUES.has(name))) return [];
+  const phased = values.includes('beat.phase');
+  const kiaied = values.includes('kiai');
+  // What reads the beat's index or its place in the measure is looked at on beats of each kind.
+  const counted = values.some((name) => COUNTING_VALUES.includes(name));
+  return beatSteps()
+    .filter((step) => (phased || step.phase === 0) && (kiaied || !step.kiai))
+    .flatMap((step): BeatStep[] =>
+      counted ? BEAT_COUNTS.map((index) => ({ ...step, index })) : [{ ...step, index: null }],
+    );
+}
+
+/**
  * The shapes of an element of the HUD drawn outside its box, in each state the preview draws that
  * is not in the middle of a movement: still, when a shape is out at every step of the beat (and
  * in the state as it is), or with the beat, when it is out at some steps only.
@@ -121,15 +144,7 @@ function shapesOutside(input: PreviewStyleInput): StyleWarning[] {
   const box = manifest.box;
   const still = new Map<string, Stray>();
   const beat = new Map<string, Stray>();
-  // A style that reads none of the stepped values is drawn the same at every step of the beat.
-  const pulses = program.values.some((name) => STEPPED_VALUES.has(name));
-  // What reads the beat's index or its place in the measure is looked at on beats of each kind.
-  const counted = program.values.some((name) => COUNTING_VALUES.includes(name));
-  const steps: BeatStep[] = pulses
-    ? beatSteps().flatMap((step): BeatStep[] =>
-        counted ? BEAT_COUNTS.map((index) => ({ ...step, index })) : [{ ...step, index: null }],
-      )
-    : [];
+  const steps = beatStepsFor(program.values);
   for (const entry of cases) {
     const request = entry.request as HudRequest;
     const state = `in the state "${entry.state}"`;

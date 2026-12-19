@@ -452,7 +452,7 @@ function previewDataLines(): string[] {
     '',
     `- ${code('no-data')} for a card is the play without the osu! API: the player’s and the beatmap’s website data (ranks, pp of the profile, play counts, status, best scores) has no value; what the replay and the pp calculation give is there.`,
     `- ${code('start')} is the moment the card comes in (time 0 of the card) and ${code('ordinary')} the moment it has settled.`,
-    `- Of the cards, only the results card is drawn in ${code('heavy-mods')}, as its row of mods stands on the grade: eight mods that can be played together, with a speed of their own written after DT, under the grade S.`,
+    `- ${code('heavy-mods')} is eight mods that can be played together, with a speed of their own written after DT, under the grade S: on the results card the row of mods stands on the grade, and on the beatmap card the figures are those the mods changed, beside the figures before them.`,
     `- The thumbnail is drawn from the facts of the same kinds of play: ${code('ordinary')}, ${code('no-data')} (the beatmap alone), ${code('long-names')}, ${code('big-numbers')}, ${code('cjk-names')}, ${code('heavy-mods')}, ${code('long-caption')} and ${code('failed')}. The caption beside the big grade is ${code(thumbnailCaption('heavy-mods'))} in ${code('heavy-mods')} and ${code(thumbnailCaption('long-caption'))} in ${code('long-caption')}, the same mods with 999 misses under the grade A: a long caption, the longest of the extreme data.`,
     '',
   ];
