@@ -34,18 +34,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -103,13 +103,13 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -165,18 +165,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -235,13 +235,13 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -298,18 +298,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -369,13 +369,13 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -431,18 +431,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -501,13 +501,13 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -547,10 +547,10 @@ group#diff-row 0,240 1280x52
     text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
 group#bpm-row 0,240 1238x52
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -588,18 +588,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "F" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -657,12 +657,12 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Auto" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Auto" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 524.5,-33 231x66
     group#caption-parts 0,33 0x0
@@ -706,19 +706,19 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none
@@ -774,19 +774,19 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 524.5,-33 231x66
     group#caption-parts 0,33 0x0
@@ -832,18 +832,18 @@ group#bpm-row 0,240 1238x52
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
 text#title 300,296.14 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
-rect#name-bar 718,398 1x72 fill #7cc4ff
-text#name 741,408.7 0x46 "AVeryLongNameOk" newsreader 46 w400 italic left/middle #f2efe8
-group#mods 718,490 520x52
+rect#name-bar 739,398 1x72 fill #7cc4ff
+text#name 762,408.7 0x46 "AVeryLongNameOk" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
     rect#mod-rule 14,0 0x52 fill none

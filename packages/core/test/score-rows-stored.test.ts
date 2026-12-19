@@ -123,7 +123,7 @@ describe('rows and best scores stored before a row had one set of values', () =>
 
   it('draw the same rows of a leaderboard', () => {
     expect(hashOf(boardFrames('pp'))).toBe(
-      'aec6cc571e82aaab539ffbc49fd41e736eb0d0151f1c73e8efdde1bcee10181f',
+      '57e20bf9b7043cd5260b90ca80d99e9cadb504c39e61c21cbb1e45408b5acd13',
     );
     expect(hashOf(boardFrames('score'))).toBe(
       'bf20949e3028bd848f89fb58fa43edbde927606ea3049eb8130f6832348b0bbd',

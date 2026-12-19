@@ -7,7 +7,7 @@ import type { ReplayGrade } from '../api-library.ts';
 import { changedRateAcronyms } from '../mods.ts';
 import { placeAmongRows, tiedAddedRows } from '../scores/row-entries.ts';
 import { isAddedRowId } from '../scores/score-rows.ts';
-import { boardRowEntries, scoreValue } from './board-row-entries.ts';
+import { boardRowEntries, rankingValue, scoreValue } from './board-row-entries.ts';
 import type { BoardRowEntry } from './board-row-entries.ts';
 import { rankOfPlace } from './leaderboard-rank.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
@@ -32,6 +32,7 @@ interface SortedRows {
   readonly taken: LeaderboardSource['taken'];
   readonly changed: LeaderboardSource['rows'];
   readonly local: LeaderboardSource['local'];
+  readonly players: LeaderboardSource['players'];
   /** Every row there is, listed or not, best first (see `boardRowEntries`). */
   readonly entries: readonly BoardRowEntry[];
   /** The rows the clip lists, best first, before the board is cut to its size. */
@@ -65,7 +66,8 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     cached.stablePlay === stablePlay &&
     cached.taken === source.taken &&
     cached.changed === source.rows &&
-    cached.local === source.local
+    cached.local === source.local &&
+    cached.players === source.players
   ) {
     return cached;
   }
@@ -82,6 +84,7 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     taken: source.taken,
     changed: source.rows,
     local: source.local,
+    players: source.players,
     entries,
     listed,
     rows,
@@ -105,18 +108,21 @@ export function boardRows(
   return sortedWebsiteRows(source, sources.client === 'stable').entries;
 }
 
-/** A row's value in the board's order. */
-const valueOfRow = (row: LeaderboardRow): number => row.score;
 /** Whether the clip added the row. */
 const isAdded = (row: LeaderboardRow): boolean => row.id !== undefined && isAddedRowId(row.id);
 
 /**
  * How many of `rows` (best first) rank above a play of `value`: those with a higher value, and
  * of those with the same value the rows of a source (a tie does not overtake) but not the rows
- * the clip added, which the play stands above.
+ * the clip added, which the play stands above. A board by pp has rows without pp last: the play
+ * is above them only by beating a row that has pp (see `placeAmongRows`).
  */
-function placeOf(rows: readonly LeaderboardRow[], value: number): number {
-  return placeAmongRows(rows, value, valueOfRow, isAdded);
+function placeOf(
+  rows: readonly LeaderboardRow[],
+  value: number,
+  order: LeaderboardSource['order'],
+): number {
+  return placeAmongRows(rows, value, (row) => rankingValue(row, order), isAdded);
 }
 
 /**
@@ -129,7 +135,7 @@ export function livePlace(
   sources: Pick<WidgetSources, 'client'>,
   value: number,
 ): number {
-  return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value);
+  return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value, source.order);
 }
 
 /**
@@ -151,7 +157,13 @@ function isKnown(
   // The rows the clip added that tie with the play lie right below it and say nothing of the
   // scores that are not listed: the place is known where it would be without them, so adding
   // such a row changes neither the play's place nor whether it has one.
-  const tied = tiedAddedRows(sorted.listed, place, value, valueOfRow, isAdded);
+  const tied = tiedAddedRows(
+    sorted.listed,
+    place,
+    value,
+    (row) => rankingValue(row, sorted.order),
+    isAdded,
+  );
   return place < Math.min(sorted.size, sorted.listed.length - tied);
 }
 
@@ -162,7 +174,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value), value, source.knownFrom);
+  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source.knownFrom);
 }
 
 /**
@@ -184,7 +196,7 @@ export function liveLeaderboard(
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
-  const index = placeOf(website, value);
+  const index = placeOf(website, value, sorted.order);
   const known = isKnown(sorted, index, value, source.knownFrom);
   const rows: LeaderboardRow[] = [];
   const rates = changedRateAcronyms(sources.mods);

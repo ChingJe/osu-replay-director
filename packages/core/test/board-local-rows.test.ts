@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { boardRowEntries } from '../src/widgets/board-row-entries.ts';
 import { boardRows, liveLeaderboard, livePlaceKnown } from '../src/widgets/leaderboard.ts';
+import { playerNameKey, playersByName } from '../src/widgets/local-rows.ts';
 import type { LocalRow } from '../src/widgets/local-rows.ts';
 import type { BoardRows } from '../src/widgets/board-rows.ts';
 import type { LeaderboardSource } from '../src/widgets/widget-data.ts';
@@ -215,5 +216,81 @@ describe('the rows of a board with local replays', () => {
     const gone: LeaderboardSource = { scores: [], order: 'pp', local: [YAN], rows };
     expect(names(gone)).toEqual(['*:1', 'Yan:2']);
     expect(names({ ...gone, local: [YAN, local('Gone', 1, 1)] })[0]).toBe('Back:1');
+  });
+});
+
+describe('the player a replay’s row shows the picture of', () => {
+  const known = playersByName([
+    { name: 'Mine', userId: 99 },
+    { name: 'Bravo', userId: 2 },
+    { name: 'BRAVO', userId: 77 },
+  ]);
+  const pictureOf = (name: string, players: ReadonlyMap<string, number> | null = known) => {
+    const source: LeaderboardSource = {
+      scores: [],
+      order: 'pp',
+      local: [local(name, 10, 100)],
+      ...(players === null ? {} : { players }),
+    };
+    return boardRowEntries(source, false)[0]!.row.pictureOf;
+  };
+
+  it('compares names without regard to case or surrounding spaces', () => {
+    expect(playerNameKey('  BrAvO ')).toBe('bravo');
+    expect(pictureOf('mine')).toBe(99);
+    expect(pictureOf('MINE')).toBe(99);
+    expect(pictureOf('bRaVo')).toBe(2);
+  });
+
+  it('is the first of the players that share a name once the case is dropped', () => {
+    expect(known.size).toBe(2);
+    expect(pictureOf('Bravo')).toBe(2);
+  });
+
+  it('is none for a name no known player has, and where no player is known', () => {
+    expect(pictureOf('Nobody')).toBeUndefined();
+    expect(pictureOf('Mine', null)).toBeUndefined();
+    expect(pictureOf('Mine', new Map())).toBeUndefined();
+  });
+
+  it('is only for a library replay: a website score has its own player, a row the clip added none', () => {
+    const source: LeaderboardSource = {
+      scores: [score('Mine', 100, 900_000)],
+      order: 'pp',
+      players: known,
+      rows: {
+        edits: {},
+        added: [
+          {
+            id: 'x',
+            name: 'Mine',
+            score: 1,
+            accuracy: 0.9,
+            combo: 1,
+            mods: '',
+            pp: 5,
+            grade: 'A',
+            misses: 0,
+          },
+        ],
+      },
+    };
+    const rows = boardRowEntries(source, false).map((entry) => entry.row);
+    expect(rows.map((row) => row.pictureOf)).toEqual([undefined, undefined]);
+  });
+
+  it('stays on the row when the clip types another name for it', () => {
+    const row = local('Mine', 10, 100);
+    const source: LeaderboardSource = {
+      scores: [],
+      order: 'pp',
+      local: [row],
+      players: known,
+      rows: { edits: { [row.id]: { name: 'Typed' } }, added: [] },
+    };
+    expect(boardRowEntries(source, false)[0]!.row).toMatchObject({
+      username: 'Typed',
+      pictureOf: 99,
+    });
   });
 });

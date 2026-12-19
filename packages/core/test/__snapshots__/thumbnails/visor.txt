@@ -121,29 +121,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -296,8 +296,8 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -305,14 +305,14 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -463,29 +463,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -639,8 +639,8 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -648,14 +648,14 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -807,29 +807,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -984,8 +984,8 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -993,14 +993,14 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -1151,29 +1151,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -1327,8 +1327,8 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -1336,14 +1336,14 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -1465,7 +1465,7 @@ group#diff-row 0,240 1280x52
     polygon#diff-br-br 264,39 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,13 origin 0,0
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" jetbrains-mono 58 w700 center/top #e6fff8
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -1473,7 +1473,7 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -1598,29 +1598,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -1773,22 +1773,22 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Auto" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Auto" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 557.5,-33 165x66
     group#caption-parts 0,33 0x0
@@ -1919,11 +1919,11 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -1931,18 +1931,18 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none
@@ -2093,11 +2093,11 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   group#avatar-frame -10,-10 170x170
@@ -2105,18 +2105,18 @@ group#avatar 544,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "Sample Player" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
 group#caption-row 0,628.5 1280x0
   group#caption 557.5,-33 165x66
     group#caption-parts 0,33 0x0
@@ -2249,29 +2249,29 @@ group#grade-frame 48,334 230x300
   polygon#grade-frame-tr 194.5,0 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,1 translate 35.5,0 origin 0,0
   polygon#grade-frame-bl 0,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,35.5 origin 0,0
   polygon#grade-frame-br 194.5,264.5 0x0 3 points 34,1.5..1.5,34 #6d61bd27be open fill none stroke 3 #3ee8c4 scale -1,-1 translate 35.5,35.5 origin 0,0
-text#acc 520,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
-group#rank 474,476.6 46x48.3
+text#acc 541,409.3 0x52 "98.71%" jetbrains-mono 52 w700 right/middle #e6fff8
+group#rank 495,476.6 46x48.3
   rect#rank-rule 46,0 0x48.3 fill none
   text#rank-text 46,1.15 0x46 "#3" jetbrains-mono 46 w700 right/middle #7cc4ff
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   group#avatar-frame -10,-10 170x170
     polygon#avatar-frame-tl 0,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 534,552 44.64x34
+group#country 555,552 44.64x34
   rect#country-plate 0,0 44.64x34 fill #03120f@0.85
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
-rect#name-plate 718,398 470x72 fill #03120f@0.78
-group#name-br 718,398 470x72
+rect#name-plate 739,398 470x72 fill #03120f@0.78
+group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
   polygon#name-br-tr 455,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 15,0 origin 0,0
   polygon#name-br-bl 0,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,15 origin 0,0
   polygon#name-br-br 455,57 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 15,15 origin 0,0
-text#name 746,411 0x46 "AVeryLongNameOk" jetbrains-mono 46 w700 left/middle #e6fff8
-group#mods 718,490 520x52
+text#name 767,411 0x46 "AVeryLongNameOk" jetbrains-mono 46 w700 left/middle #e6fff8
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #03120f@0.78
     rect#mod-rule 14,0 0x52 fill none

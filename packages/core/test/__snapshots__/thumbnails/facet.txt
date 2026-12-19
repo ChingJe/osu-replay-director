@@ -47,21 +47,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -138,15 +138,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -221,21 +221,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -313,15 +313,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -397,21 +397,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -490,15 +490,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -573,21 +573,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -665,15 +665,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -724,11 +724,11 @@ group#diff-row 0,240 1280x52
     polygon#diff-right 250,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #15111f rotate 180 origin 7,26
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -778,21 +778,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "F" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -869,14 +869,14 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Auto" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Auto" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 556,-33 168x66
     group#caption-parts 0,33 0x0
@@ -933,22 +933,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52
@@ -1023,22 +1023,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "Velvet Horizon" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "Sample Player" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 556,-33 168x66
     group#caption-parts 0,33 0x0
@@ -1097,21 +1097,21 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" outfit 58 w800 center/top #f3efff shadow 0,3 blur 0 #000000@0.55
 polygon#grade-plate 15,317 0x0 4 points 150,0..0,150 #9d570d3b2a closed fill #15111f stroke 6 #7cc4ff
 text#grade 165,352 0x230 "S" outfit 230 w800 center/middle #d9cbff
-text#acc 520,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#rank 471,476.6 49x48.3
+text#acc 541,409.3 0x52 "98.71%" outfit 52 w700 right/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#rank 492,476.6 49x48.3
   rect#rank-rule 49,0 0x48.3 fill none
   text#rank-text 49,1.15 0x46 "#3" outfit 46 w700 right/middle #7cc4ff shadow 0,3 blur 0 #000000@0.55
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   polygon#avatar-ring 0,0 0x0 5 points 2,24..2,148 #525fa4bca1 closed fill none stroke 4 #15111f
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #15111f
-polygon#name-plate 718,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
-polygon#name-bar 718,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
-text#name 750,411 0x46 "AVeryLongNameOk" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
-group#mods 718,490 520x52
+polygon#name-plate 739,398 0x0 5 points 0.75,0.75..0.75,71.25 #12dd08a573 closed fill #15111f stroke 1.5 #5a48a0
+polygon#name-bar 739,398 0x0 3 points 0,0..0,18 #b8e198e706 closed fill #7cc4ff
+text#name 771,411 0x46 "AVeryLongNameOk" outfit 46 w600 left/middle #f3efff shadow 0,3 blur 0 #000000@0.55
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     polygon#mod-left 0,0 14x52 4 points 0,14..0,52 #6ec51366aa closed fill #7cc4ff
     group#mod-body 13,0 32x52

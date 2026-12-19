@@ -81,9 +81,19 @@ const YAN = local('Yan', 20, 100_000);
  * A pool of the three website scores and the library's two replays, and the sources and frame that
  * ask it.
  */
-function frameOf() {
+function frameOf(
+  options: {
+    rows?: readonly LocalRow[];
+    player?: { userId: number; name: string };
+    avatars?: { userId: number; sha256: string }[];
+  } = {},
+) {
   const pool = new BoardPool({ beatmapId: 1, status: 'ranked' } as OsuBeatmap, [], 'lazer');
-  pool.setPlay({ client: 'lazer', hasPp: true });
+  pool.setPlay({
+    client: 'lazer',
+    hasPp: true,
+    ...(options.player === undefined ? {} : { player: options.player }),
+  });
   pool.seed(
     [
       {
@@ -94,7 +104,7 @@ function frameOf() {
         limits: [],
       },
     ],
-    { rows: [ZED, YAN] },
+    { rows: [...(options.rows ?? [ZED, YAN])] },
   );
   const sources = {
     client: 'lazer',
@@ -113,9 +123,9 @@ function frameOf() {
       calculatorVersion: 'test',
     },
     boards: pool.lookup,
-    player: null,
+    player: options.player === undefined ? null : { userId: options.player.userId },
     playerName: 'Player',
-    avatars: [],
+    avatars: options.avatars ?? [],
     markedFailTime: null,
     sliderBreakTimes: [],
   } as unknown as WidgetSources;
@@ -262,5 +272,88 @@ describe('the rows a leaderboard element reads from the library', () => {
       ),
     } as HudState;
     expect(read(here, LOCAL).rows[0]).toBe(`${'W'.repeat(40)}:1`);
+  });
+});
+
+describe('the picture of a library replay’s row', () => {
+  const MINE = { sha256: 'a'.repeat(64) };
+  const BRAVO = { sha256: 'b'.repeat(64) };
+  const PLAYER = { userId: 99, name: 'Player' };
+  const known = (rows: LocalRow[]) =>
+    frameOf({
+      rows,
+      player: PLAYER,
+      avatars: [
+        { userId: 99, sha256: MINE.sha256 },
+        { userId: 2, sha256: BRAVO.sha256 },
+      ],
+    });
+  const itemsOf = (state: HudState, query: BoardQuery = LOCAL): Item[] => {
+    const into = new Map<string, Value>();
+    readPackValues(into, ['leaderboard.rows'], state, WINDOWS, 500, null, null, false, query);
+    return into.get('leaderboard.rows') as Item[];
+  };
+  const pictureOf = (items: Item[], name: string): Value | undefined =>
+    items.find((item) => item.name === name)?.avatar;
+
+  it('is the picture of the replay’s own player when the name is theirs, whatever the case', () => {
+    const { state } = known([local('PLAYER', 50, 100), local('player', 40, 90)]);
+    const items = itemsOf(state);
+    for (const name of ['PLAYER', 'player']) {
+      expect(pictureOf(items, name)).toEqual({ kind: 'image', source: 'avatar', id: MINE.sha256 });
+    }
+  });
+
+  it('is the picture of a website player whose score is loaded when the name is theirs, in any case', () => {
+    const { state } = known([local('bRAVO', 50, 100)]);
+    expect(pictureOf(itemsOf(state), 'bRAVO')).toEqual({
+      kind: 'image',
+      source: 'avatar',
+      id: BRAVO.sha256,
+    });
+    // The name stays the replay's, as the row shows it.
+    expect(itemsOf(state).some((item) => item.name === 'bRAVO')).toBe(true);
+  });
+
+  it('is none for a name no player of the play has: the initials', () => {
+    const { state } = known([local('Nobody', 50, 100)]);
+    expect(pictureOf(itemsOf(state), 'Nobody')).toBeNull();
+  });
+
+  it('is none for a player whose picture was not downloaded, and for the play’s player without a profile', () => {
+    const { state } = frameOf({ rows: [local('Bravo', 50, 100)], avatars: [] });
+    expect(pictureOf(itemsOf(state), 'Bravo')).toBeNull();
+    const own = frameOf({ rows: [local('Player', 50, 100)], avatars: [] });
+    expect(pictureOf(itemsOf(own.state), 'Player')).toBeNull();
+  });
+
+  it('is the picture the clip typed for the row, when it typed one', () => {
+    const row = local('Bravo', 50, 100);
+    const { state } = known([row]);
+    const typed: BoardQuery = {
+      ...LOCAL,
+      rows: { edits: { [row.id]: { avatar: { asset: FILE, frame: NONE.frame } } }, added: [] },
+    };
+    expect(pictureOf(itemsOf(state, typed), 'Bravo')).toMatchObject({
+      kind: 'image',
+      source: 'library',
+      id: FILE.sha256,
+    });
+    // Another clip's row of the same replay is not touched.
+    expect(pictureOf(itemsOf(state), 'Bravo')).toEqual({
+      kind: 'image',
+      source: 'avatar',
+      id: BRAVO.sha256,
+    });
+  });
+
+  it('is one a row picked as None keeps off', () => {
+    const row = local('Bravo', 50, 100);
+    const { state } = known([row]);
+    const typed: BoardQuery = {
+      ...LOCAL,
+      rows: { edits: { [row.id]: { avatar: { asset: null, frame: NONE.frame } } }, added: [] },
+    };
+    expect(pictureOf(itemsOf(state, typed), 'Bravo')).toBeNull();
   });
 });

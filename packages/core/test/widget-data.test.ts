@@ -308,13 +308,14 @@ describe('widgetFrameAt: the live leaderboard', () => {
   });
 
   it('ranks by pp: the website scores in pp order, the live row climbing as its pp grows', () => {
-    // pp 0 before the first point: below every score, also the one without pp (a tie).
+    // pp 0 before the first point: below every score, also the one without pp.
     const start = board('pp', 0);
     expect(names(start.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
     expect(start.liveRank).toBe(5);
     expect(start.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5]);
-    expect(board('pp', 1000).liveRank).toBe(4);
-    expect(names(board('pp', 2000).rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Player', 'Delta']);
+    // 5 or 40 pp is under every score that has pp, so under the one without pp as well.
+    expect(board('pp', 1000).liveRank).toBe(5);
+    expect(names(board('pp', 2000).rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
     const end = board('pp', 3000);
     expect(names(end.rows)).toEqual(['Bravo', 'Player', 'Alpha', 'Charlie', 'Delta']);
     expect(end.liveRank).toBe(2);
@@ -347,8 +348,8 @@ describe('widgetFrameAt: the live leaderboard', () => {
     // The set packs write a gliding pp in the play's row, but the rows are ranked by the pp itself:
     // the row takes its place at the moment of the rise and does not wait for the number to arrive.
     const before = board('pp', 2999);
-    expect(before.liveRank).toBe(4);
-    expect(before.rows[3]!.pp).toBe(40);
+    expect(before.liveRank).toBe(5);
+    expect(before.rows[4]!.pp).toBe(40);
     const after = board('pp', 3000);
     expect(after.liveRank).toBe(2);
     expect(after.rows[1]!.pp).toBe(120);
@@ -369,7 +370,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       ).board(Q)!;
 
     it('gives no rank to the live row below every row, and has no row under it', () => {
-      // pp 0 at the start ties with Delta's 0, which is below it: below every row.
+      // The play has no pp to rank among the rows with pp yet: below every row.
       const unknown = frameAt(FULL, 0);
       expect(unknown.liveRank).toBeNull();
       expect(names(unknown.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
@@ -377,13 +378,13 @@ describe('widgetFrameAt: the live leaderboard', () => {
       expect(unknown.rows[4]).toMatchObject({ live: true, rank: null });
     });
 
-    it('knows the place above a row that has a lower value, whatever the last score was', () => {
-      // pp 40 is under Charlie's 60, the pp of the last score of the request, but above Delta's
-      // 0: a place among the rows, with the rows below it shifted as usual.
-      const known = frameAt(FULL, 2000);
-      expect(known.liveRank).toBe(4);
-      expect(names(known.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Player', 'Delta']);
-      expect(known.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5]);
+    it('does not know the place of a play under every row with pp, though a row without pp is listed', () => {
+      // pp 40 is under Charlie's 60, the pp of the last score of the request, and a row without
+      // pp is no row it has passed: the place is unknown, below every row. At 120 it is known.
+      const unknown = frameAt(FULL, 2000);
+      expect(unknown.liveRank).toBeNull();
+      expect(names(unknown.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
+      expect(unknown.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, null]);
       expect(frameAt(FULL, 3000).liveRank).toBe(2);
     });
 
@@ -402,12 +403,12 @@ describe('widgetFrameAt: the live leaderboard', () => {
     it('does not read the lasts of the requests for anything but whether the board is full', () => {
       // A last score with no pp, or none in a stable play'S score, says nothing about the rows.
       expect(frameAt([SCORES[3]!], 3000).liveRank).toBe(2);
-      expect(frameAt([SCORES[1]!, SCORES[3]!], 2000).liveRank).toBe(4);
+      expect(frameAt([SCORES[1]!, SCORES[3]!], 2000).liveRank).toBeNull();
     });
 
     it('knows every rank when every request came back short', () => {
       expect(frameAt([], 0).liveRank).toBe(5);
-      expect(frameAt([], 2000).liveRank).toBe(4);
+      expect(frameAt([], 2000).liveRank).toBe(5);
     });
 
     it('reads the rows in the units of the order and the client', () => {

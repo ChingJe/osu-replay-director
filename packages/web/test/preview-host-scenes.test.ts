@@ -53,7 +53,29 @@ function timelineOf(...kinds: string[]): unknown {
   return { video: [{ clips: kinds.map((kind) => ({ kind })) }] };
 }
 
-async function started(kinds: string[], answer: unknown = null) {
+/** A feed that lets a test say the boards changed: `change()` calls the listener the host gave. */
+function boardFeed() {
+  let listener: (() => void) | null = null;
+  return {
+    onBoardsChange: (next: () => void) => {
+      listener = next;
+      return () => {
+        listener = null;
+      };
+    },
+    /** Whether the host listens to the feed. */
+    get listened(): boolean {
+      return listener !== null;
+    },
+    change: () => listener?.(),
+  };
+}
+
+async function started(
+  kinds: string[],
+  answer: unknown = null,
+  feed: ReturnType<typeof boardFeed> | null = null,
+) {
   screen.draws = 0;
   screen.waiting = false;
   screen.synced.length = 0;
@@ -72,7 +94,7 @@ async function started(kinds: string[], answer: unknown = null) {
     facts: {},
     playback: () => ({
       parts: { data: { storyboard: null } },
-      session: { widgetFeed: null, widgetSources: {} },
+      session: { widgetFeed: feed, widgetSources: {} },
       songUrl: null,
     }),
     prefs: () => ({
@@ -235,5 +257,37 @@ describe('the picture of the preview', () => {
     host.tick();
     await vi.advanceTimersByTimeAsync(50);
     expect(host.exact).toBe(true);
+  });
+});
+
+describe('the picture of the preview when the boards change', () => {
+  /** Settles the preview on its frame, exact, with nothing left to draw. */
+  async function settle(host: { tick(): void; exact: boolean }): Promise<void> {
+    for (let turn = 0; turn < 4; turn++) {
+      host.tick();
+      await vi.advanceTimersByTimeAsync(300);
+    }
+    expect(host.exact).toBe(true);
+  }
+
+  it('is drawn again while paused, whatever the rows are made of', async () => {
+    const feed = boardFeed();
+    const { host } = await started(['gameplay', 'element'], null, feed);
+    vi.useFakeTimers();
+    await settle(host);
+    expect(feed.listened).toBe(true);
+    const drawn = screen.draws;
+    // Rows that have no picture to wait for come in: the frame on show is not the video's.
+    feed.change();
+    expect(host.exact).toBe(false);
+    await settle(host);
+    expect(screen.draws).toBeGreaterThan(drawn);
+  });
+
+  it('is left alone once the host is gone', async () => {
+    const feed = boardFeed();
+    const { host } = await started(['gameplay', 'element'], null, feed);
+    host.dispose();
+    expect(feed.listened).toBe(false);
   });
 });

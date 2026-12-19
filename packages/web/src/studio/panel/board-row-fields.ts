@@ -110,9 +110,12 @@ function pictureField(
     noun: 'selected rows',
     files: ctx.files,
     framing: !off,
-    // Rows of the user's own and the library's replays have no picture of the website.
+    // A row of the user's own has no picture of the website, and a library replay has one only
+    // where its name is a player the play knows (`LeaderboardRow.pictureOf`).
     dataLabel: targets.every(
-      (target) => target.entry.origin === 'added' || target.entry.origin === 'local',
+      (target) =>
+        target.entry.origin === 'added' ||
+        (target.entry.origin === 'local' && target.entry.row.pictureOf === undefined),
     )
       ? 'None'
       : 'Website',

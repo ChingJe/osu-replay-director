@@ -6,7 +6,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import {
+  NAME_X,
+  PP_RIGHT,
+  THUMBNAIL_BY_LOOK,
+} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
@@ -21,6 +25,9 @@ const SETS: readonly StylePackManifest[] = LOOK_IDS.map((id) => THUMBNAIL_BY_LOO
 
 /** The width of an icon over its height. */
 const WIDE = 1.3;
+/** Where the mods row starts and how much room it has to the right: from the name plate to the pp's edge. */
+const ROOM_LEFT = NAME_X;
+const ROOM = PP_RIGHT - ROOM_LEFT;
 
 /** A skin with an icon for each mod but `HR` and `CL`, whatever else is asked (also a mod written with a rate). */
 const SKIN: ModIconLookup = (acronym) =>
@@ -125,13 +132,13 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
     expect(texts[0]![0] - plate![0]).toBeCloseTo(19, 6);
   });
 
-  it('shrinks seven mods at 72 into 520, six places with the last saying +2', () => {
+  it('shrinks seven mods at 72 into the room, six places with the last saying +2', () => {
     const frame = frameFor(set, 'HDDTHRFLSDSOEZ', { modsSize: 72 });
     const plates = badgeBoxes(frame);
     expect(plates).toHaveLength(6);
     const left = Math.min(...plates.map((box) => box[0]));
     const right = Math.max(...plates.map((box) => box[2]));
-    expect(right - left).toBeLessThanOrEqual(520 + 1e-6);
+    expect(right - left).toBeLessThanOrEqual(ROOM + 1e-6);
     // The last place is the plate of the rest, and the row is drawn smaller as a whole to fit.
     expect(textsOf(frame, 'mod-badge-text')).toEqual(['HD', 'DT', 'HR', 'FL', 'SD', '+2']);
     const row = find(frame, 'mods-fit') as GroupFrame;
@@ -139,17 +146,17 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
     expect(row.scaleX).toBeCloseTo(row.scaleY, 9);
   });
 
-  it('draws the skin’s icons as high as the row, as wide as their picture, five of them in 520', () => {
-    const frame = frameFor(set, 'HDDTFLSDSO', { modsSize: 72 }, SKIN);
+  it('draws the skin’s icons as high as the row, as wide as their picture, four of them in the room', () => {
+    const frame = frameFor(set, 'HDDTFLSD', { modsSize: 72 }, SKIN);
     const icons = boxesOf(frame, 'mod-icon');
-    expect(icons).toHaveLength(5);
+    expect(icons).toHaveLength(4);
     for (const box of icons) {
       expect(high(box)).toBeCloseTo(72, 6);
       expect(wide(box)).toBeCloseTo(72 * WIDE, 6);
     }
     expect(
       Math.max(...icons.map((box) => box[2])) - Math.min(...icons.map((box) => box[0])),
-    ).toBeLessThanOrEqual(520 + 1e-6);
+    ).toBeLessThanOrEqual(ROOM + 1e-6);
     // No badge for a mod that has an icon.
     expect(badgeBoxes(frame)).toHaveLength(0);
   });
@@ -166,9 +173,9 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
       expect(icons).toHaveLength(6);
       const left = Math.min(...icons.map((box) => box[0]));
       const right = Math.max(...icons.map((box) => box[2]));
-      // The room is 520 from x = 718, so the row ends before the canvas does.
-      expect(right - left).toBeLessThanOrEqual(520 + 1e-6);
-      expect(right).toBeLessThanOrEqual(718 + 520 + 1e-6);
+      // The room ends at the pp's edge, so the row ends before the canvas does.
+      expect(right - left).toBeLessThanOrEqual(ROOM + 1e-6);
+      expect(right).toBeLessThanOrEqual(ROOM_LEFT + ROOM + 1e-6);
     },
   );
 

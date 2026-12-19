@@ -465,6 +465,27 @@ describe('the boards follow the project', () => {
     expect(fed.sources?.boards(dt())?.scores).toEqual(fed.pool!.merged(dt())!.scores);
   });
 
+  it('tells a listener when a board loaded for a clip changes what the boards give, with no picture coming', async () => {
+    const website = bridge({ leaderboard: filtered });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    const changed = vi.fn();
+    const stop = fed.onBoardsChange(changed);
+    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    expect(changed).toHaveBeenCalled();
+    const told = changed.mock.calls.length;
+    // Nothing new: nothing to tell.
+    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    expect(changed).toHaveBeenCalledTimes(told);
+    stop();
+    await fed.ensure([
+      DEFAULT_BOARD_QUERY,
+      { ...dt(), mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'HR' }) },
+    ]);
+    expect(changed).toHaveBeenCalledTimes(told);
+  });
+
   it('shows a loaded board before its pictures, which an export still waits for', async () => {
     const website = bridge({ leaderboard: filtered });
     website.release();

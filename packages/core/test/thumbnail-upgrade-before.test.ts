@@ -1,13 +1,12 @@
 /**
- * The thumbnails of the files that released versions wrote draw the same from one version of the
- * program to the next. Each sample (a project and a layout preset of format version 1) is made to
- * hold each of the four sets' thumbnail styles with each choice of the `Accent` option and each
- * of a few themes, read as the program reads a file of that version, and drawn in every state
- * the thumbnails are looked at in; a digest of every frame tree is kept in a snapshot file made
- * from the program as it was before the sets' thumbnails read their fonts and colours from the
- * thumbnail's theme. A later version that draws any of them differently shows as a change to the
- * file, which is not to be accepted (`vitest -u`): a changed frame is a change to how an old file
- * draws.
+ * The thumbnails of the files that released versions wrote draw as recorded. Each sample (a
+ * project and a layout preset of format version 1) is made to hold each of the sets' thumbnail
+ * styles with each choice of the `Accent` option and each of a few themes, read as the program
+ * reads a file of that version, and drawn in every state the thumbnails are looked at in; a
+ * digest of every frame tree is kept in a snapshot file. A frame that changes shows as a change
+ * to how an old file draws. The record is drawn again only when the sets' thumbnails are redrawn
+ * on purpose: nothing but the commit that says so changes it, and the loops below make it
+ * (`vitest -u` does not touch it).
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -120,9 +119,9 @@ function digestOf(design: ThumbnailDesign): string {
 }
 
 /**
- * The digests the sets' thumbnails had before they read their theme, one line for each sample, set,
- * theme and `Accent` (`__snapshots__/thumbnails-upgrade/before.txt`, made from the program as it
- * was then and kept as it is).
+ * The digests the sets' thumbnails have, one line for each sample, set, theme and `Accent`
+ * (`__snapshots__/thumbnails-upgrade/before.txt`: its name is from the time it recorded what the
+ * program drew before the thumbnails read their theme).
  */
 const BEFORE = new Map(
   readFileSync(
@@ -138,7 +137,7 @@ const BEFORE = new Map(
 );
 
 describe('the thumbnails of the released samples', () => {
-  it('draw as they did before they read the fonts and colours of their theme', () => {
+  it('draw as recorded for every sample, set, theme and accent', () => {
     const different: string[] = [];
     let compared = 0;
     const sample = (name: string, kind: 'project' | 'preset'): void => {

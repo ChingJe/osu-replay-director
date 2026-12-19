@@ -458,9 +458,15 @@ export class PreviewHost {
           }
           told = pictures.problem;
         }) ?? (() => {});
+      // Rows that have no picture to wait for (a library replay's) arrive with the boards alone.
+      const stopBoards =
+        feed?.onBoardsChange(() => {
+          if (!transport.playing || transport.waitingForGain) transport.invalidate();
+        }) ?? (() => {});
       this.unsubscribeMedia = () => {
         stopMedia();
         stopStoryboard();
+        stopBoards();
       };
       renderer.onNeedScenes = () => this.askScenes();
       this.renderer = renderer;

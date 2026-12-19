@@ -40,22 +40,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -119,15 +119,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#avatar 544,396 150x150
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -189,22 +189,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -269,15 +269,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#avatar 544,396 150x150
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -340,22 +340,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -421,15 +421,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#avatar 544,396 150x150
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -491,22 +491,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -571,15 +571,15 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#avatar 544,396 150x150
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -622,11 +622,11 @@ group#diff-row 0,240 1280x52
     text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#mods 718,490 520x52
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 640,0 0x0
     group#caption-parts 0,0 0x0
@@ -669,22 +669,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "F" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -748,14 +748,14 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#avatar 544,396 150x150
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Auto" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Auto" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 547.6,-33.79 184.8x66
     group#caption-parts 0,33.79 0x0
@@ -805,23 +805,23 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none
@@ -883,23 +883,23 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 547.6,-33.79 184.8x66
     group#caption-parts 0,33.79 0x0
@@ -951,22 +951,22 @@ group#bpm-row 0,240 1238x52
 text#title 300,306 680x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
-text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
-group#rank 450,476.6 70x48.3
+text#acc 541,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 471,476.6 70x48.3
   rect#rank-plate 0,0 70x48.3 fill #7cc4ff
   rect#rank-rule 58,0 0x48.3 fill none
   text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
-group#avatar 544,396 150x150
+group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 584,528 44.64x34
+group#country 605,528 44.64x34
   rect#country-plate 0,0 44.64x34 fill #7cc4ff
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
-rect#name-plate 718,398 470x72 fill #0b0b0c
-rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "AVeryLongNameOk" saira-semi-condensed 46 w600 left/middle #f4f4f0
-group#mods 718,490 520x52
+rect#name-plate 739,398 470x72 fill #0b0b0c
+rect#name-bar 739,398 10x72 fill #7cc4ff
+text#name 771,410.45 0x46 "AVeryLongNameOk" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 739,490 499x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0
     rect#mod-rule 14,0 0x52 fill none

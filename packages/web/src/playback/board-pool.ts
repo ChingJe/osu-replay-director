@@ -26,6 +26,7 @@ import {
   mergeLeaderboards,
   modsFilterLabel,
   noRows,
+  playersByName,
   rankingOrder,
   uploadedValueFloor,
   usesLocal,
@@ -80,6 +81,11 @@ export interface RankedPlay {
    * itself. Absent: the board keeps every score.
    */
   uploaded?: PlayIdentity;
+  /**
+   * The play's player on the website and the name the replay gives them: a library replay under
+   * that name shows their picture. Absent: no one (Auto, no API, a player the website lacks).
+   */
+  player?: { userId: number; name: string };
 }
 
 /**
@@ -99,6 +105,7 @@ export function leaderboardSource(
   size: LeaderboardSize = DEFAULT_LEADERBOARD_SIZE,
   rows?: Readonly<BoardRows>,
   local?: readonly LocalRow[],
+  players?: ReadonlyMap<string, number>,
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order, play.client, play.hasPp);
@@ -124,6 +131,7 @@ export function leaderboardSource(
     ...(taken.length === 0 ? {} : { taken: [...taken] }),
     ...(rows === undefined || noRows(rows) ? {} : { rows: rows as BoardRows }),
     ...(local === undefined ? {} : { local }),
+    ...(players === undefined || players.size === 0 ? {} : { players }),
   };
 }
 
@@ -188,6 +196,20 @@ export class BoardPool {
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
+  /**
+   * The boards whose players' pictures are fetched ({@link setPictured}): the ones the clips and
+   * the thumbnail ask for in the preview.
+   */
+  private pictured: readonly Readonly<BoardQuery>[] = [];
+  /**
+   * Whether the pool was made of an export job ({@link seed}). It then has no list of shown
+   * boards, and takes the players of every board the job kept: those the clips ask for (a job
+   * has no thumbnail). Set once and never cleared.
+   */
+  private seededFromJob = false;
+  /** {@link knownPlayers}, until the next change. */
+  private players: ReadonlyMap<string, number> | null = null;
+  private readonly listeners = new Set<() => void>();
 
   /**
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
@@ -226,7 +248,18 @@ export class BoardPool {
 
   private changed(): void {
     this.boards.clear();
+    this.players = null;
     this.changes++;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /**
+   * Calls `listener` whenever {@link version} changes, after the boards are made again (so a
+   * board asked for in it is the new one). Returns the function that stops it.
+   */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */
@@ -462,11 +495,52 @@ export class BoardPool {
             usesLocal(query)
               ? localRowsFor(this.localRowsNow(), query.mods, this.replayMods)
               : undefined,
+            usesLocal(query) ? this.knownPlayers() : undefined,
           );
     // Every edit of a clip's rows makes another board of the same scores: the oldest are let go.
     if (this.boards.size >= MAX_BOARDS) this.boards.clear();
     this.boards.set(key, board);
     return board;
+  }
+
+  /**
+   * Names the boards the widgets show, whose players' pictures are fetched (see
+   * {@link knownScores}): in the preview the boards of the clips and of the thumbnail. A library
+   * replay shows the picture of a player only among those. A board only the thumbnail asks for is
+   * among them, but a job keeps none, so there the match is among the clips' boards alone.
+   * Throws for a pool made of a job, whose players come from the boards it kept.
+   */
+  setPictured(queries: readonly Readonly<BoardQuery>[]): void {
+    if (this.seededFromJob)
+      throw new Error('The boards shown cannot be named for a pool made of a job.');
+    const keys = (list: readonly Readonly<BoardQuery>[]) =>
+      list.map(boardQueryKey).sort().join('|');
+    if (keys(queries) === keys(this.pictured)) return;
+    this.pictured = queries;
+    this.changed();
+  }
+
+  /**
+   * The players the play knows on the website, by name: its own player and the players of the
+   * boards shown ({@link setPictured}), the ones whose pictures are downloaded, so that a library
+   * replay of one of them can show it without a request.
+   */
+  private knownPlayers(): ReadonlyMap<string, number> {
+    if (this.players !== null) return this.players;
+    // A job keeps the scores of the boards the clips ask for, so a pool made of one has them all.
+    const shown = this.seededFromJob
+      ? [...this.seeded.values()].flatMap((board) => board.scores ?? [])
+      : this.knownScores(this.pictured);
+    // The play's player first, then the others by user id, so that where two share a name the
+    // same one is taken whatever the order the answers came in.
+    const others = shown
+      .map((score) => ({ name: score.user.username, userId: score.user.userId }))
+      .sort((a, b) => a.userId - b.userId);
+    this.players = playersByName([
+      ...(this.play?.player === undefined ? [] : [this.play.player]),
+      ...others,
+    ]);
+    return this.players;
   }
 
   /** Every score of every board made so far, for the pictures of their players. */
@@ -503,6 +577,7 @@ export class BoardPool {
    */
   seed(boards: readonly ExportBoard[], local: Readonly<ExportLocal> | null = null): void {
     this.seeded.clear();
+    this.seededFromJob = true;
     this.localRows = local === null ? null : [...local.rows];
     for (const board of boards) {
       this.seeded.set(`${board.filter}|${String(board.order)}`, {

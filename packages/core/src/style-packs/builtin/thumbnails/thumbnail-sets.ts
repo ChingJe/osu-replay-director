@@ -34,7 +34,7 @@ const FC_PP_SHARE = 0.46;
  * (`STARS_END`) and that edge. A pp with more digits than a ranked play has is shrunk to fit it
  * and never runs into the stars.
  */
-const PP_RIGHT = 1238;
+export const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */
 const PP_MIN_SHRINK = 0.5;
@@ -329,8 +329,20 @@ function pills(look: SetLook): StyleNode[] {
 
 /** The top of the player row (the picture): the title and what is left of it stay above this. */
 const PLAYER_TOP = 396;
+/** The middle of the thumbnail: the player's picture, the title and the caption are centred on it. */
+const CENTRE_X = 640;
 /** The player's picture is this many pixels square. */
 const AVATAR_SIZE = 150;
+/** Where the player's picture starts: its middle is the thumbnail's. */
+const AVATAR_X = CENTRE_X - AVATAR_SIZE / 2;
+/** The room between the picture and the accuracy on its left, and the name and the mods on its right. */
+const PLAYER_GAP = 24;
+/** Where the name plate and the mods row start, to the right of the picture. */
+export const NAME_X = AVATAR_X + AVATAR_SIZE + PLAYER_GAP;
+/** Where the accuracy and the place end, to the left of the picture. */
+const ACCURACY_RIGHT = AVATAR_X - PLAYER_GAP;
+/** How wide the name plate is. */
+const NAME_PLATE_WIDTH = 470;
 /** The room on each side of the country code inside its plate. */
 const COUNTRY_PAD_X = 10;
 /** The room kept between the title's last line and the player row. */
@@ -395,7 +407,7 @@ function accuracy(look: SetLook): StyleNode[] {
       role: 'numbers',
       visible: 'token.acc != null',
       text: '{token.acc}%',
-      x: 520,
+      x: ACCURACY_RIGHT,
       y: 435.3,
       size: 52,
       weight: look.weight.mid,
@@ -425,12 +437,12 @@ function accuracy(look: SetLook): StyleNode[] {
         }),
       ],
     }),
-  ].map((node, index) => (index === 1 ? { ...node, x: 520 - padX, y: 476.6 } : node));
+  ].map((node, index) => (index === 1 ? { ...node, x: ACCURACY_RIGHT - padX, y: 476.6 } : node));
 }
 
 /** The plate behind the player's name, with the bar at its left; the plate of paper has the second ink beside it. */
 function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
-  const place = { x: 718, y: 398, width: 470, height: 72 };
+  const place = { x: NAME_X, y: 398, width: NAME_PLATE_WIDTH, height: 72 };
   if (look.paper.kind === 'paper') return namePlateOnPaper(look.paper, place);
   const visible = 'token.player != null';
   const plate: StyleNode[] =
@@ -440,9 +452,9 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
             type: 'polygon',
             id: 'name-plate',
             visible,
-            x: 718,
+            x: NAME_X,
             y: 398,
-            points: cutPoints(470, 72, name.cut, 'br', CUT_INSET),
+            points: cutPoints(NAME_PLATE_WIDTH, 72, name.cut, 'br', CUT_INSET),
             fill: name.fill ?? '#111111',
             stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
           },
@@ -453,12 +465,12 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
               type: 'polygon',
               id: 'name-plate',
               visible,
-              x: 718,
+              x: NAME_X,
               y: 398,
               points: [
                 [name.lean, 0],
-                [470, 0],
-                [470 - name.lean, 72],
+                [NAME_PLATE_WIDTH, 0],
+                [NAME_PLATE_WIDTH - name.lean, 72],
                 [0, 72],
               ],
               fill: name.fill ?? '#111111',
@@ -476,7 +488,7 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
               type: 'polygon',
               id: 'name-bar',
               visible,
-              x: 718,
+              x: NAME_X,
               y: 398,
               points: [
                 [0, 0],
@@ -491,7 +503,7 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
               type: 'rect',
               id: 'name-bar',
               visible,
-              x: 718,
+              x: NAME_X,
               y: 398,
               width: name.bar.width,
               height: 72,
@@ -510,11 +522,11 @@ function player(look: SetLook): StyleNode[] {
   const { nameBox: name, avatar: face, country } = look;
   const barWidth = name.bar?.width ?? name.reserve ?? 0;
   const { paper } = look;
-  const textX = 718 + barWidth + 22;
+  const textX = NAME_X + barWidth + 22;
   return [
     avatar({
       visible: 'true',
-      x: 544,
+      x: AVATAR_X,
       y: PLAYER_TOP,
       size: AVATAR_SIZE,
       radius: face.radius,
@@ -551,8 +563,8 @@ function player(look: SetLook): StyleNode[] {
       // On a plate the code overlaps the picture's foot; a set without one (Hairline) puts it just
       // under the picture, where it is not drawn on a picture that may be light.
       ...(country.fill === null || country.below === true
-        ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 }
-        : { x: 594, y: 528 }),
+        ? { x: AVATAR_X, y: PLAYER_TOP + AVATAR_SIZE + 6 }
+        : { x: AVATAR_X + 50, y: 528 }),
     },
     ...namePlate(look, name),
     setText({
@@ -568,14 +580,13 @@ function player(look: SetLook): StyleNode[] {
       role: name.role,
       italic: look.displayItalic,
       shadow: name.shadow,
-      extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
+      extra: { maxWidth: NAME_PLATE_WIDTH - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
     }),
-    ...modsRows(look),
+    ...modsRows(look, { x: NAME_X, width: PP_RIGHT - NAME_X }),
   ];
 }
 
-/** The middle of the thumbnail, which the caption is centred on, and the most the caption takes. */
-const CAPTION_MIDDLE = 640;
+/** The most the caption takes. */
 const CAPTION_WIDTH = 1200;
 /** The space between the grade's edge and a caption beside it; a line round the grade stands in it. */
 const CAPTION_GRADE_GAP = 24;
@@ -587,7 +598,7 @@ const CAPTION_GRADE_GAP = 24;
  */
 function captionRoom(look: SetLook): string {
   const { edge, reach } = gradeEnd(look);
-  const beside = 2 * (CAPTION_MIDDLE - edge - Math.max(CAPTION_GRADE_GAP, reach));
+  const beside = 2 * (CENTRE_X - edge - Math.max(CAPTION_GRADE_GAP, reach));
   return `token.grade == null ? ${CAPTION_WIDTH} : ${Math.min(CAPTION_WIDTH, beside)}`;
 }
 

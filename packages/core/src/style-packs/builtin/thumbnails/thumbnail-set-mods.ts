@@ -38,7 +38,7 @@ const MODS_SIZE = 'var(--modsSize)';
 
 /**
  * The most badges the plain row (see `modsRows`) holds. Three badges, one of them the widest
- * acronym a mod has (a speed mod written with its rate, nine characters), fit the room of 520 in
+ * acronym a mod has (a speed mod written with its rate, nine characters), fit the room the row has in
  * every shipped font with room to spare for what a measurer without kerning gets wrong; a row of
  * more badges is left to the form that fits it to its room.
  */
@@ -89,17 +89,23 @@ function modPlate(look: SetLook, id: string, visible?: string): StyleNode {
   });
 }
 
-/** Where the mods row is: under the name plate, from its left edge, in the room of 520. */
-const MODS_BOX = { x: 718, y: 490, width: 520 } as const;
+/** The top of the mods row, under the name plate. */
+const MODS_TOP = 490;
+
+/** Where the mods row stands: from the name plate's left edge, in the room it has to the right. */
+export interface ModsBox {
+  readonly x: number;
+  readonly width: number;
+}
 
 /**
  * The mods row of the player block, in the form that suits the data: with the options at their
  * old height (52), no icon in it and up to three mods, the badges stand in a row as they always
  * did (that row always fits); otherwise (a larger row, a skin's icons, or more mods) each mod is
  * its icon, as wide as its picture, or its badge, and the row as a whole is drawn smaller about
- * its left edge when it is wider than 520, measured as drawn in the fonts it is drawn in.
+ * its left edge when it is wider than its room, measured as drawn in the fonts it is drawn in.
  */
-export function modsRows(look: SetLook): StyleNode[] {
+export function modsRows(look: SetLook, box: ModsBox): StyleNode[] {
   return [
     {
       type: 'repeat',
@@ -107,9 +113,9 @@ export function modsRows(look: SetLook): StyleNode[] {
       visible: PLAIN_ROW,
       each: 'play.modList',
       max: MOD_PLACES,
-      x: MODS_BOX.x,
-      y: MODS_BOX.y,
-      width: MODS_BOX.width,
+      x: box.x,
+      y: MODS_TOP,
+      width: box.width,
       height: MODS_SIZE,
       layout: { direction: 'row', gap: 10, align: 'start' },
       item: modPlate(look, 'mod'),
@@ -118,13 +124,13 @@ export function modsRows(look: SetLook): StyleNode[] {
       type: 'group',
       id: 'mods-fit',
       visible: `not (${PLAIN_ROW})`,
-      x: MODS_BOX.x,
-      y: MODS_BOX.y,
+      x: box.x,
+      y: MODS_TOP,
       hug: true,
       // A row wider than its room is drawn smaller as a whole, at any height: wide icons and many
       // badges would otherwise run past the room (a short row of badges at the old height has its
       // own form).
-      fitWidth: MODS_BOX.width,
+      fitWidth: box.width,
       origin: [0, '50%'],
       children: [
         {

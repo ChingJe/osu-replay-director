@@ -157,6 +157,9 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   input.boards.setPlay({
     client: input.client,
     hasPp: performance !== null,
+    ...(online.player === null
+      ? {}
+      : { player: { userId: online.player.userId, name: input.playerName } }),
     uploaded: uploadedPlay(
       online.player,
       performance,
@@ -304,6 +307,8 @@ export class WidgetFeed {
   private readonly notice: ((message: string) => void) | undefined;
   /** The boards the user was told are incomplete last; empty once none is. */
   private noticed = '';
+  private readonly boardListeners = new Set<() => void>();
+  private stopWatchingPool = () => {};
 
   /** `notice` is told what the user should know of the leaderboards (one lists less than it should). */
   constructor(notice?: (message: string) => void) {
@@ -321,6 +326,16 @@ export class WidgetFeed {
   /** Changes whenever the boards the sources give are made of other answers. */
   get boardsVersion(): number {
     return this.pool?.version ?? 0;
+  }
+
+  /**
+   * Calls `listener` whenever the boards the sources give are made of other answers, whether or
+   * not a picture comes with them: what is drawn from them is to be drawn again. Returns the
+   * function that stops it.
+   */
+  onBoardsChange(listener: () => void): () => void {
+    this.boardListeners.add(listener);
+    return () => this.boardListeners.delete(listener);
   }
 
   /**
@@ -408,7 +423,12 @@ export class WidgetFeed {
     this.ask = ask;
     this.play = play;
     this.pool = play.pool;
+    this.stopWatchingPool();
+    this.stopWatchingPool = play.pool.onChange(() => {
+      for (const listener of [...this.boardListeners]) listener();
+    });
     this.pictured = play.queries;
+    play.pool.setPictured(play.queries);
     this.tellIfIncomplete(play.queries);
   }
 
@@ -462,6 +482,7 @@ export class WidgetFeed {
     // shown shows (and brings) its own players' pictures even when no request was needed.
     const other = queryKeys(queries) !== queryKeys(this.pictured);
     this.pictured = queries;
+    pool.setPictured(queries);
     const before = pool.version;
     await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();

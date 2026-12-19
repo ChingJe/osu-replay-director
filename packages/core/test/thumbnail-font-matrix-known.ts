@@ -17,9 +17,7 @@
  * the rows that were only the empty room of that box under a grade or above a count are not here.
  * Newsreader is not held by its glyphs (its serifs and round letters reach up to 4 % of the box past
  * the capital height), so the grade rows in it (`numbers=newsreader`) stay on `KNOWN` as box contact
- * the check cannot split from ink; the real renderer's lists say whether the ink touches. The other
- * row left is a grade and an accuracy whose boxes overlap in width by a few pixels; the side
- * bearings of the letters are not known to the measurer, so it cannot say they do not touch.
+ * the check cannot split from ink; the real renderer's lists say whether the ink touches.
  *
  * JetBrains Mono gives every letter 0.6 of the size and kerns nothing, so the measurer has its
  * widths exactly. As the display font it shrinks the long title of the ordinary data to about half
@@ -34,7 +32,6 @@ export const KNOWN: readonly string[] = [
   'arc | ordinary | same-row | combo-text | grade',
   'arc | ordinary | squashed | title | ',
   'arcade | extreme | same-row | combo-text | grade',
-  'arcade | extreme | same-row | grade | acc',
   'arcade | extreme | squashed | title | ',
   'arcade | ordinary | same-row | combo-text | grade',
   'arcade | ordinary | squashed | title | ',
@@ -48,8 +45,6 @@ export const KNOWN: readonly string[] = [
   'hairline | ordinary | squashed | title | ',
   'riso | extreme | same-row | combo-text | grade',
   'riso | extreme | same-row | combo-text | grade-ink',
-  'riso | extreme | same-row | grade | acc',
-  'riso | extreme | same-row | grade-ink | acc',
   'riso | extreme | same-row | grade-ink | grade',
   'riso | extreme | squashed | title | ',
   'riso | ordinary | same-row | combo-text | grade',
