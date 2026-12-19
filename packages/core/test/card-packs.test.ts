@@ -589,9 +589,9 @@ describe('the results card', () => {
         arcade: { digit: 0.6, comma: 0.27 },
         block: { digit: 0.59, comma: 0.29 },
         hairline: { digit: 0.66, comma: 0.27 },
-        riso: { digit: 0.6, comma: 0.27 },
+        riso: { digit: 0.6, comma: 0.26 },
         visor: { digit: 0.6, comma: 0.6 },
-        facet: { digit: 0.68, comma: 0.29 },
+        facet: { digit: 0.67, comma: 0.29 },
       }[look(manifest)];
       const { digit, comma } = measured;
       /** The worst case of the look's number font: every digit the widest, in ems. */

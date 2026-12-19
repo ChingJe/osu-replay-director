@@ -1,12 +1,8 @@
-import { figureWidths } from '../../../../theme/font-measures.ts';
 import { FACET_THEME } from '../../../../theme/theme.ts';
 import { CUT_COLOURS } from '../../cut-draw.ts';
 import type { CardTokens } from '../token-types.ts';
 import { BLOCK_BARS, BLOCK_CARD_TOKENS } from './block.ts';
 import { PLAIN_INKS } from './plain.ts';
-
-/** Facet's figures use Outfit 900's widths, although it draws them in 800. */
-const FACET_FIGURES = figureWidths({ font: 'outfit', weight: 900, italic: false });
 
 /** Facet: cut plates with a thin facet outline and a lilac accent. */
 export const FACET_CARD_TOKENS: CardTokens = {
@@ -59,5 +55,4 @@ export const FACET_CARD_TOKENS: CardTokens = {
   judgements: { kind: 'cut', slant: 0 },
   grade: { kind: 'diamond', ring: 16 },
   topPlay: { kind: 'cut', bar: 0 },
-  figures: { kind: 'own', widths: FACET_FIGURES },
 };

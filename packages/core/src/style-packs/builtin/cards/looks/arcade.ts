@@ -3,12 +3,6 @@ import { RULE_COLOUR } from '../expr.ts';
 import type { CardTokens } from '../token-types.ts';
 import { FLAT_BACKGROUND, PLAIN_CHART, PLAIN_INKS, PLAIN_RESULTS } from './plain.ts';
 
-/**
- * The average letter of Arcade's names, measured at 0.56 in Nunito 900; Arc's, in the same face,
- * was measured at 0.55.
- */
-const ARCADE_NAME_GLYPH = 0.56;
-
 /** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
 export const ARCADE_CARD_TOKENS: CardTokens = {
   id: 'arcade',
@@ -50,7 +44,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: null, numbers: null },
   figures: { kind: 'face' },
-  nameGlyph: { kind: 'own', share: ARCADE_NAME_GLYPH },
+  nameGlyph: { kind: 'face' },
   paper: { kind: 'none' },
   starChip: { kind: 'text' },
   bracket: { kind: 'none' },
