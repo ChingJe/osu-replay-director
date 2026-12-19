@@ -6,9 +6,12 @@
  * chosen for new projects is read from the library as a new project reads it (`startOf` in
  * project-start.ts), and that read decides: a preset the list names but whose file cannot be read
  * gives what the project then starts with, the default look. The project's start can take the
- * same read ({@link StartSeedSource.read}), so that the two cannot differ.
+ * same read ({@link StartSeedSource.read}), so that the two cannot differ. Until a read has
+ * settled, the list's entry is what is given; when the read then gives something else, the
+ * source's listeners are told, so that what shows the start look is drawn again with it.
  */
 
+import { sameData } from '@ord/core';
 import type { LayoutPreset, SkinInfo, StoredLayoutPreset } from '@ord/core';
 import type { PlayfieldSeed } from '@ord/core/edit';
 import { call } from '../ipc.ts';
@@ -50,6 +53,7 @@ export class StartSeedSource implements StartLookSource {
   private settled: PresetOutcome | null = null;
   /** How many reads were made (the order of the next). */
   private reads = 0;
+  private readonly listeners = new Set<() => void>();
 
   /** `source` reads a layout preset of the library (`readLayoutPreset`). */
   constructor(
@@ -115,7 +119,33 @@ export class StartSeedSource implements StartLookSource {
 
   private settle(made: PresetRead, layoutPreset: LayoutPreset | null): void {
     if (this.settled !== null && this.settled.order > made.order) return;
+    const id = layoutPresetIdOf(selectedLayoutPreset()?.id ?? null);
+    const before = id === null ? undefined : chosenIn(this.presetsOf(id), id);
     this.settled = { id: made.id, order: made.order, layoutPreset };
+    if (id === null) return;
+    // Told only when what a start look is made from is another: a read that gives what the list
+    // (or the read before it) said changes nothing that is shown.
+    if (sameData(before, chosenIn(this.presetsOf(id), id))) return;
+    for (const listener of [...this.listeners]) {
+      // One that fails does not keep the others from drawing again.
+      try {
+        listener();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
+
+  /**
+   * Calls `listener` whenever a read of the layout preset chosen settles with something else than
+   * what `seed()` and `look()` gave until then (not for the skins: `load` tells of those).
+   * Returns what stops it.
+   */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   /** The seed a new project starts with now (the settings' until the skins are read). */
@@ -141,9 +171,27 @@ export class StartSeedSource implements StartLookSource {
     // Asked for whenever an edit is made: the read is made once for a list, a failed one is not
     // made again here (the start and `load` make it again).
     this.readOf(id, false);
+    return this.presetsOf(id);
+  }
+
+  /** {@link presets} for the layout preset `id` of the library chosen, as the reads have settled. */
+  private presetsOf(id: string): readonly StoredLayoutPreset[] | null {
+    const listed = this.library.loaded ? this.library.layoutPresets : null;
     const settled = this.settled;
     if (settled === null || settled.id !== id) return listed;
     const { layoutPreset } = settled;
     return layoutPreset === null ? [] : [{ id, modifiedAt: 0, layoutPreset }];
   }
+}
+
+/**
+ * What `presets` give of the layout preset `id`: its layout preset, null when they have none of
+ * that id, undefined while they are not known.
+ */
+function chosenIn(
+  presets: readonly StoredLayoutPreset[] | null,
+  id: string,
+): LayoutPreset | null | undefined {
+  if (presets === null) return undefined;
+  return presets.find((stored) => stored.id === id)?.layoutPreset ?? null;
 }

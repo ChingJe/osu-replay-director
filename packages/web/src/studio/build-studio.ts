@@ -608,11 +608,19 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   // The preset's name in the status (and whether its layout preset is gone) follows the library.
   void startSeed.load(() => inspector.redraw());
-  const stopLayoutPresets = config.layoutPresets.subscribe(() => {
+  const stopLibrary = config.layoutPresets.subscribe(() => {
     // What new projects start with may be another (the reset of Skin & gameplay goes back to it).
     inspector.redraw();
     if (hooks.isOpen()) hooks.updateStatus();
   });
+  // A read of the layout preset chosen that settles after the load's, because the list changed,
+  // may give another start than the list did. The status names the project's own layout preset,
+  // which the library's list decides and this read does not, so only the inspector is drawn again.
+  const stopStartSeed = startSeed.subscribe(() => inspector.redraw());
+  const stopLayoutPresets = (): void => {
+    stopLibrary();
+    stopStartSeed();
+  };
   const preview = new StudioPreview({
     config,
     state,

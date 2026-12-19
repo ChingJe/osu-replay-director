@@ -59,7 +59,7 @@ export interface StudioHost {
   /** The user's layout presets. */
   readonly layoutPresets: LayoutPresetLibrary;
   /** What a new project starts with now (see `StudioConfig.startSeed`). */
-  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load'>;
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
   /** Leaves the player for the library's Projects tab, on this play's versions. */

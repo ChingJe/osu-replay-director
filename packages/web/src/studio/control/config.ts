@@ -91,7 +91,7 @@ export interface StudioConfig {
    * What a new project starts with now: the player's, whose read of the layout preset chosen the
    * project's start shares.
    */
-  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load'>;
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The player's settings now. */
   prefs(): Prefs;
   /** Keeps `percent` as the studio's listening volume (what the preview plays at; a machine setting). */

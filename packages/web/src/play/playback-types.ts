@@ -145,7 +145,7 @@ export interface PlayContext {
   readonly options: PlaybackOptions;
   readonly project: ProjectHost;
   /** What a new project starts with now: the project's before it starts, and the studio's. */
-  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load'>;
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   readonly controller: PlayController;
   readonly music: MusicPlayer;
   readonly fullScreen: WindowFullScreen;

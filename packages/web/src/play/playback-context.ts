@@ -23,7 +23,7 @@ export interface PlayContextParts {
   readonly options: PlaybackOptions;
   readonly project: ProjectHost;
   /** What a new project starts with now (see `PlayContext.startSeed`). */
-  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load'>;
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   readonly controller: PlayController;
   readonly music: MusicPlayer;
   readonly chrome: PlaybackChrome;
