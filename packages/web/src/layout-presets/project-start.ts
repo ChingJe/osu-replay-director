@@ -99,8 +99,9 @@ export interface Resolved {
 }
 
 /**
- * The start `selected` gives, once its layout preset (if it names one) has been read. Before that,
- * `startThumbnailOf` gives its thumbnail from the same choice: keep the two alike.
+ * The start `selected` gives, once its layout preset (if it names one) has been read. Before the
+ * project starts, `startLookOf` gives its seed, intro skip and thumbnail from the same choice and
+ * the same read (`StartSeedSource`): keep the two alike.
  */
 async function startOf(
   selected: SelectedLayoutPreset,
@@ -299,15 +300,17 @@ export async function startNewProject(
 }
 
 /**
- * {@link startNewProject} for a project the studio makes: the layout preset is read from the library,
- * and a choice that is gone is forgotten once the user is told.
+ * {@link startNewProject} for a project the studio makes: the layout preset is read from the library
+ * (through `source`, which may be the read what is reported before the start was made of), and a
+ * choice that is gone is forgotten once the user is told.
  */
 export function startStudioProject(
   opened: OpenedProject,
   inputs: StartInputs,
+  source: LayoutPresetSource = readLayoutPreset,
 ): Promise<OpenedProject> {
   return startNewProject(opened, inputs, {
-    source: readLayoutPreset,
+    source,
     forgetsGone: true,
     skins: () => call('library.listSkins', {}),
   });

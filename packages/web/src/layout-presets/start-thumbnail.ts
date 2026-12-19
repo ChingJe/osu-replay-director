@@ -42,9 +42,9 @@ export function thumbnailOfParts(parts: Readonly<LayoutPresetParts>): ThumbnailD
  * yet, so a layout preset of the user's gives the default design). The mod icons take the skins of
  * `skins` (null: not read, the skin names are dropped) and the classic theme the accent `accent`.
  *
- * Unlike `startOf` in project-start.ts, which reads the user's layout preset from the library, this
- * takes it from `presets`: a preset that is listed but cannot be read gives its thumbnail here,
- * while a project then starts from Default.
+ * A layout preset of the user's is the one of `presets`: `StartSeedSource` gives there the one
+ * `startOf` in project-start.ts reads from the library, so that a preset that is listed but cannot
+ * be read gives the default design here as the project then starts from Default.
  */
 export function startThumbnailOf(
   selected: SelectedLayoutPreset | null,

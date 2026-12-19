@@ -12,6 +12,7 @@ import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
+import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import type { SkinSource } from '../render/types.ts';
@@ -143,6 +144,8 @@ export type PlayController = PlaybackController<
 export interface PlayContext {
   readonly options: PlaybackOptions;
   readonly project: ProjectHost;
+  /** What a new project starts with now: the project's before it starts, and the studio's. */
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load'>;
   readonly controller: PlayController;
   readonly music: MusicPlayer;
   readonly fullScreen: WindowFullScreen;
