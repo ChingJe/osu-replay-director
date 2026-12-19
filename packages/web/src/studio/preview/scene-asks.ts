@@ -30,7 +30,6 @@ export class SceneAsks {
     this.config = config;
   }
 
-  /** Whether an ask is under way. */
   get asking(): boolean {
     return this.running;
   }
@@ -62,7 +61,6 @@ export class SceneAsks {
     const answered = (made: PlayScenes | null): void => {
       this.running = false;
       if (this.config.disposed()) return;
-      // Data that could not be made again leaves what was taken before on show.
       if (made !== null && made !== this.taken) {
         this.taken = made;
         this.config.took(made);
