@@ -105,6 +105,45 @@ describe('holding a panel while the pointer button is down inside it', () => {
     expect(released).toHaveBeenCalledTimes(1);
   });
 
+  it('ends with the click of the press, once the handlers of the click have run', () => {
+    const { press, released } = hold();
+    const clicked = vi.fn(() => {
+      // The click's own handler asks for a draw: still held, drawn when the click is done.
+      expect(press.held()).toBe(true);
+    });
+    win.addEventListener('click', clicked);
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    expect(press.held()).toBe(true);
+    win.dispatchEvent(new Event('click'));
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(press.held()).toBe(false);
+    expect(released).toHaveBeenCalledTimes(1);
+    // The timer of the same release does not say it a second time.
+    vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not ended by a click made while the pointer is still down, nor by one of an earlier press', () => {
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    win.dispatchEvent(new Event('click'));
+    expect(press.held()).toBe(true);
+    doc.dispatchEvent(pointer('pointerup'));
+    vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
+    // A click after the timer belongs to no press held: nothing is said.
+    win.dispatchEvent(new Event('click'));
+    expect(released).toHaveBeenCalledTimes(1);
+    // The next press is held until its own release, as before.
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    root.dispatchEvent(pointer('pointerdown', 1));
+    win.dispatchEvent(new Event('click'));
+    expect(press.held()).toBe(true);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
   it('tells where the press began, and a second pointer put down meanwhile does not change it', () => {
     const { press } = hold();
     expect(press.heldOn('.button')).toBe(false);

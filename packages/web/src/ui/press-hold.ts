@@ -15,18 +15,27 @@ export interface PressHold {
  * go: the element the press began on is gone, the release lands on its successor and the browser
  * sends no click, so the first press on a button right after typing does nothing.
  *
- * The hold ends when the pointer is let go, the press is cancelled or the window loses focus, but
- * only one task later, after the click a mouse sends with its release. `released` is called then,
- * for the panel to draw what it held back. On touch the order is not fixed: the tap's mouse press,
- * release and click come in one task of their own, which may run before or after the hold ends. A
- * redraw made on the next frame cannot fall inside the tap; one made at once when the field is
- * left can, once the hold has ended.
+ * The hold ends when the click of the press has been handled: a draw that the click's own
+ * handlers ask for is made at once, when they are done. A press with no click (a drag, a cancel, a
+ * release outside the panel, the window losing focus) ends one task after the pointer is let go
+ * instead. `released` is called then, for the panel to draw what it held back. On touch the
+ * order is not fixed: the tap's mouse press, release and click come in one task of their own,
+ * which may run before or after the hold ends. A redraw made on the next frame cannot fall inside
+ * the tap; one made at once when the field is left can, once the hold has ended.
  */
 export function holdWhilePressed(root: HTMLElement, released: () => void): PressHold {
   let down = false;
   let held = false;
   let began: EventTarget | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let release: AbortController | undefined;
+  const finish = (): void => {
+    clearTimeout(timer);
+    release?.abort();
+    if (!held) return;
+    held = false;
+    released();
+  };
   root.addEventListener(
     'pointerdown',
     (event) => {
@@ -35,15 +44,15 @@ export function holdWhilePressed(root: HTMLElement, released: () => void): Press
       held = true;
       began = event.target;
       clearTimeout(timer);
+      release?.abort();
       const watch = new AbortController();
       const end = (): void => {
         if (!down) return;
         down = false;
         watch.abort();
-        timer = setTimeout(() => {
-          held = false;
-          released();
-        }, 0);
+        timer = setTimeout(finish, 0);
+        release = new AbortController();
+        window.addEventListener('click', finish, { signal: release.signal });
       };
       const options = { capture: true, signal: watch.signal };
       document.addEventListener('pointerup', end, options);
