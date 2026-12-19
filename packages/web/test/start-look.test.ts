@@ -5,7 +5,7 @@
  */
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
   CLASSIC_THEME,
@@ -13,10 +13,18 @@ import {
   classicThemeWithAccent,
   newThumbnailDesign,
 } from '@ord/core';
-import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset } from '@ord/core';
+import type {
+  IpcChannel,
+  IpcResult,
+  LayoutPresetParts,
+  OrdBridge,
+  SkinInfo,
+  StoredLayoutPreset,
+} from '@ord/core';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
-import { startNewProject } from '../src/layout-presets/project-start.ts';
+import { startNewProject, startStudioProject } from '../src/layout-presets/project-start.ts';
 import { startLookOf } from '../src/layout-presets/start-seed.ts';
+import { StartSeedSource } from '../src/layout-presets/start-seed-source.ts';
 import type { StartLook } from '../src/layout-presets/start-seed.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -134,5 +142,72 @@ describe('the look a new project starts with, before it has started', () => {
     expect(look.seed).toEqual(playfieldSeed(PREFS));
     expect(look.skipIntro).toBe(PREFS.playback.skipIntro);
     expect(look.thumbnail).toEqual((await started(choiceOf(SAMPLE), [])).thumbnail);
+  });
+});
+
+describe('the look a new project starts with when its layout preset is listed', () => {
+  /** How the library answers a read of the layout preset: as it lists it, not there, or failing. */
+  type Read = 'readable' | 'gone' | 'failing';
+
+  /** A bridge whose library lists the skins and answers a read of `SAMPLE` as `read` says. */
+  function bridgeOf(read: Read) {
+    const calls: IpcChannel[] = [];
+    const ord: Pick<OrdBridge, 'invoke'> = {
+      invoke: async (channel) => {
+        calls.push(channel);
+        if (channel === 'library.listSkins') return { ok: true, value: SKINS } as IpcResult<never>;
+        if (channel === 'layoutPresets.get' && read === 'readable') {
+          return { ok: true, value: SAMPLE } as IpcResult<never>;
+        }
+        const code = read === 'gone' ? 'NOT_FOUND' : 'INTERNAL';
+        return { ok: false, error: { code, message: 'cannot be read' } } as IpcResult<never>;
+      },
+    };
+    return { ord, calls };
+  }
+
+  /** What a project host reports before the project starts, once the source has loaded. */
+  async function before(): Promise<StartLook> {
+    // The library lists every preset: the one chosen is among them whatever its file holds now.
+    const source = new StartSeedSource({ loaded: true, layoutPresets: PRESETS }, () => PREFS);
+    await new Promise<void>((resolve) => source.load(resolve));
+    const look = source.look();
+    return { seed: look.seed, skipIntro: look.skipIntro, thumbnail: look.thumbnail };
+  }
+
+  /** What the project the studio makes starts with. */
+  async function after(): Promise<StartLook> {
+    const made = await startStudioProject(openProject(SCENES), {
+      scenes: SCENES,
+      autoPlay: false,
+      prefs: PREFS,
+    });
+    return { seed: made.seed, skipIntro: made.look.skipIntro, thumbnail: made.look.thumbnail };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each<Read>(['failing', 'gone'])(
+    'is the same before and after it starts when the file cannot be read (%s)',
+    async (read) => {
+      vi.stubGlobal('window', { ord: bridgeOf(read).ord });
+      rememberLayoutPreset(choiceOf(SAMPLE));
+      const reported = await before();
+      const made = await after();
+      expect(reported).toEqual(made);
+      // Both are the default look's: the layout preset gives nothing it could not be read for.
+      expect(made).toEqual(await started(null, SKINS));
+      expect(reported.thumbnail).not.toEqual(
+        startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, SKINS).thumbnail,
+      );
+    },
+  );
+
+  it('is the layout preset’s before and after it starts when its file can be read', async () => {
+    vi.stubGlobal('window', { ord: bridgeOf('readable').ord });
+    rememberLayoutPreset(choiceOf(SAMPLE));
+    const reported = await before();
+    expect(reported).toEqual(await after());
+    expect(reported).toEqual(startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, SKINS));
   });
 });
