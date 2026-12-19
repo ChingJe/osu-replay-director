@@ -75,11 +75,12 @@ async function started(
   kinds: string[],
   answer: unknown = null,
   feed: ReturnType<typeof boardFeed> | null = null,
+  ask: () => Promise<unknown> = async () => answer,
 ) {
   screen.draws = 0;
   screen.waiting = false;
   screen.synced.length = 0;
-  const scenes = vi.fn(async () => answer);
+  const scenes = vi.fn(ask);
   const config = {
     stage: {
       append: () => {},
@@ -289,5 +290,93 @@ describe('the picture of the preview when the boards change', () => {
     const { host } = await started(['gameplay', 'element'], null, feed);
     host.dispose();
     expect(feed.listened).toBe(false);
+  });
+});
+
+describe('the scene data of the preview when the boards change', () => {
+  /** Scene data whose default board puts the play at `rank`. */
+  const answerOf = (rank: number) => ({
+    data: { rank, beatmap: { backgroundUrl: null } },
+    dataFor: () => ({ rank }),
+    avatarUrl: null,
+    covers: async () => [],
+  });
+
+  it('is asked for again once it has come, and the renderer takes what it says now', async () => {
+    const feed = boardFeed();
+    const answers = [answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 3 } });
+    // A board answers late: the play's place on it is another one.
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is asked for again when the boards change while it is being asked for', async () => {
+    const feed = boardFeed();
+    let answerFirst: (value: unknown) => void = () => {};
+    const answers: Promise<unknown>[] = [
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      }),
+      Promise.resolve(answerOf(2)),
+    ];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, () =>
+      answers.shift()!,
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    // The board changes before the first answer is in: that answer may have been made before it.
+    feed.change();
+    answerFirst(answerOf(3));
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is asked for again only once the preview is shown, when the boards change while it is not', async () => {
+    const feed = boardFeed();
+    const answers = [answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    // The player (or an export) runs behind the studio: the preview asks nothing meanwhile.
+    host.setVisible(false);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    host.setVisible(true);
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is not asked for by a change of the boards before it ever was', async () => {
+    const feed = boardFeed();
+    const { host, scenes } = await started(['gameplay', 'scene'], answerOf(3), feed);
+    vi.useFakeTimers();
+    host.tick();
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).not.toHaveBeenCalled();
   });
 });
