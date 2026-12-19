@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-0.3.0-3f4dc8?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download_for_Linux-0.3.0-3f4dc8?style=for-the-badge&logo=linux&logoColor=white"></a>
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-0.3.0-6674f5?style=for-the-badge&labelColor=3f4dc8"></a>
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download_for_Linux-0.3.0-6674f5?style=for-the-badge&labelColor=3f4dc8"></a>
+  <a href="https://chingje.github.io/osu-replay-director/"><img alt="User guide" src="https://img.shields.io/badge/User_guide-4c566a?style=for-the-badge"></a>
 </p>
 
 <p align="center">
-  <a href="https://chingje.github.io/osu-replay-director/"><b>User guide</b></a> ·
   <a href="https://github.com/ChingJe/osu-replay-director/releases/latest"><b>What is new</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contributing</b></a>
 </p>
