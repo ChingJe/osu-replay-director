@@ -15,7 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ChingJe/osu-replay-director/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz"><b>Linux</b></a> ·
   <a href="https://chingje.github.io/osu-replay-director/"><b>User guide</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contributing</b></a>
 </p>
@@ -63,14 +64,19 @@ The judgement of a few lazer fun mods (the replay plays, but its results may dif
 
 ## Download
 
-|        | Windows                                     | Linux                                            |
-| ------ | ------------------------------------------- | ------------------------------------------------ |
-| System | Windows 10 or 11, 64-bit                    | A recent 64-bit desktop distribution             |
-| File   | `osu-replay-director-<version>-win-x64.zip` | `osu-replay-director-<version>-linux-x64.tar.gz` |
-| Run    | `osu-replay-director.exe`                   | `./osu-replay-director`                          |
+|        | Windows                                      | Linux                                               |
+| ------ | -------------------------------------------- | --------------------------------------------------- |
+| System | Windows 10 or 11, 64-bit                     | A recent 64-bit desktop distribution                |
+| File   | [osu-replay-director-0.3.0-win-x64.zip][win] | [osu-replay-director-0.3.0-linux-x64.tar.gz][linux] |
+| Run    | `osu-replay-director.exe`                    | `./osu-replay-director`                             |
 
-Get the file from the [releases page](https://github.com/ChingJe/osu-replay-director/releases),
-extract it anywhere you can write to, and run the app from the folder it holds
+[win]: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip
+[linux]: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz
+
+The links above download version 0.3.0. The
+[latest release](https://github.com/ChingJe/osu-replay-director/releases/latest) lists what changed,
+and older versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+Extract the file anywhere you can write to, and run the app from the folder it holds
 (`osu-replay-director-<version>-<platform>-x64`). Nothing is installed system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
 export with a hardware encoder. macOS is not supported.
 
