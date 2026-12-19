@@ -80,7 +80,8 @@ async function run(seed: number) {
   const ask = (viaStart: boolean): void => {
     if (viaStart) void source.read(ID).catch(() => null);
     else source.look();
-    if (current === null || current.version !== version || current.read.failed) {
+    // A failed read is made again by the start, not by an ask for the start look.
+    if (current === null || current.version !== version || (viaStart && current.read.failed)) {
       madeReads += 1;
       current = { read: reads[reads.length - 1]!, version };
     }
@@ -144,7 +145,7 @@ describe('the reads of the layout preset chosen for new projects, in random orde
     forgetLayoutPreset();
   });
 
-  it('make a read for each list and again after a failure, and give the newest that settled', async () => {
+  it('make a read for each list and again after a failure at the start, and give the newest that settled', async () => {
     const total = { reads: 0, changesByRead: 0 };
     for (let seed = 1; seed <= SEEDS; seed++) {
       const ran = await run(seed);

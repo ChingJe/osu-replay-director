@@ -89,14 +89,14 @@ export class StartSeedSource implements StartLookSource {
    * A read that failed is made again.
    */
   read(id: string): Promise<LayoutPreset | null> {
-    return this.readOf(id).read;
+    return this.readOf(id, true).read;
   }
 
-  /** The read of `id` for the list now; one that failed is made again. */
-  private readOf(id: string): PresetRead {
+  /** The read of `id` for the list now; one that failed is made again when `again` says so. */
+  private readOf(id: string, again: boolean): PresetRead {
     const list = this.library.layoutPresets;
     const last = this.chosen;
-    if (last !== null && last.id === id && last.list === list && !last.failed) {
+    if (last !== null && last.id === id && last.list === list && !(again && last.failed)) {
       return last;
     }
     const made: PresetRead = {
@@ -168,9 +168,9 @@ export class StartSeedSource implements StartLookSource {
     const listed = this.library.loaded ? this.library.layoutPresets : null;
     const id = layoutPresetIdOf(selectedLayoutPreset()?.id ?? null);
     if (id === null) return listed;
-    // A read that failed is made again at the next ask, so a file that could not be read once
-    // is not given as gone for good.
-    this.readOf(id);
+    // Asked for on every edit and every studio update: a read that failed is not made again here
+    // (a file that keeps failing would be read over and over), only by `load` and the start.
+    this.readOf(id, false);
     return this.presetsOf(id);
   }
 
