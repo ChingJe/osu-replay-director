@@ -79,6 +79,36 @@ describe('the play’s scene data cache', () => {
     expect(config.load).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the data made before when it cannot be made again for another board', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let board = 'a';
+    const loads: (() => Promise<PlayScenes | null>)[] = [
+      async () => SCENES,
+      async () => null,
+      async () => {
+        throw new Error('no network');
+      },
+      async () => ({ ...SCENES, avatarUrl: 'made again' }),
+    ];
+    const { scenes, config } = cache(
+      () => loads.shift()!(),
+      () => 1,
+      () => board,
+    );
+    expect(await scenes.playScenes()).toBe(SCENES);
+    board = 'b';
+    expect(await scenes.playScenes()).toBe(SCENES);
+    // Asked again for the same board: the data kept, not asked for again nor lost for the session.
+    expect(await scenes.playScenes()).toBe(SCENES);
+    expect(config.load).toHaveBeenCalledTimes(2);
+    board = 'c';
+    expect(await scenes.playScenes()).toBe(SCENES);
+    // The next change of the boards makes it again.
+    board = 'd';
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made again');
+    expect(config.load).toHaveBeenCalledTimes(4);
+  });
+
   it('does not ask for the data again until the session changes', async () => {
     let session = 1;
     const { scenes, config } = cache(

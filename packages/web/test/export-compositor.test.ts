@@ -17,8 +17,8 @@ interface Call {
 
 const hoisted = vi.hoisted(() => ({
   calls: [] as { op: string; [key: string]: unknown }[],
-  /** What the fake failure effect does to the stage when updated. */
-  effect: { lastProgress: -1 },
+  /** What the fake failure effect does to the stage when updated, and the effects let go. */
+  effect: { lastProgress: -1, destroyed: [] as unknown[] },
 }));
 
 vi.mock('../src/export/compose/draw-kit.ts', () => ({
@@ -120,8 +120,9 @@ vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
 }));
 
 vi.mock('../src/scenes/failure-effect.ts', () => ({
-  createFailureEffect: (style: string) => ({
-    display: { name: 'effect' },
+  createFailureEffect: (style: string, options: { data: unknown }) => ({
+    // The data it was made from, to tell which effect is drawn.
+    display: { name: 'effect', data: options.data },
     // The freeze takes the colour from what is below it, the classic effect does not.
     filterBelow: style === 'freeze' ? { name: 'desaturate' } : null,
     gameplayTime: (at: number) => at,
@@ -139,7 +140,9 @@ vi.mock('../src/scenes/failure-effect.ts', () => ({
       look.play.y = 500;
       look.play.alpha = 0.2;
     },
-    destroy() {},
+    destroy() {
+      hoisted.effect.destroyed.push(options.data);
+    },
   }),
 }));
 
@@ -973,6 +976,24 @@ describe('the failure effect', () => {
     frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze', placement: half })));
     // The grey is half way: the kit blends the filtered picture with the unfiltered one by this.
     expect(callsOf('filterBelow')).toMatchObject([{ amount: 0.5 }]);
+  });
+
+  it('is made again from scene data made again, and kept for the same data', () => {
+    const first = { name: 'first' } as unknown as CompositorInput['sceneData'];
+    const rigged = rig({ sceneData: first });
+    frame(rigged, planOf(fail()));
+    expect(callsOf('draw')[0]).toMatchObject({ display: { data: first } });
+    hoisted.effect.destroyed.length = 0;
+    // The same data with other views: the effect stays.
+    rigged.compositor.setScenes(new Map(), first);
+    expect(hoisted.effect.destroyed).toEqual([]);
+    // A board answered late: the effect made from the old data goes, and the new data's is drawn.
+    const second = { name: 'second' } as unknown as CompositorInput['sceneData'];
+    rigged.compositor.setScenes(new Map(), second);
+    expect(hoisted.effect.destroyed).toEqual([first]);
+    hoisted.calls.length = 0;
+    frame(rigged, planOf(fail()));
+    expect(callsOf('draw')[0]).toMatchObject({ display: { data: second } });
   });
 
   it('draws just the play when the job has no scene data', () => {

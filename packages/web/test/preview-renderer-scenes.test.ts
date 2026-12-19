@@ -17,11 +17,13 @@ interface FakeView {
 
 const fakes = vi.hoisted(() => ({
   /** The views asked for, in order, with the hand that finishes each (held ones wait for it). */
-  made: [] as { style: string; rank: number; finish: () => void }[],
+  made: [] as { style: string; rank: number; view: unknown; finish: () => void }[],
   /** Whether the views asked for from now on wait for their `finish`. */
   hold: false,
-  /** The views each plan made so far draws its cards with, by the card's look key. */
-  plans: [] as { scenes: ReadonlyMap<string, unknown> }[],
+  /** Whether the views asked for from now on cannot be made. */
+  fail: false,
+  /** The views each plan made so far draws its cards with, by the card's look key, and its data. */
+  plans: [] as { scenes: ReadonlyMap<string, unknown>; data: unknown }[],
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -35,14 +37,20 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
   partsOf: () => 'parts',
   PlanRenderer: class {
     scenes: ReadonlyMap<string, unknown>;
+    data: unknown;
     resolvedRects = new Map();
-    constructor(_input: unknown, project: { scenes: ReadonlyMap<string, unknown> }) {
+    constructor(
+      _input: unknown,
+      project: { scenes: ReadonlyMap<string, unknown>; sceneData: unknown },
+    ) {
       this.scenes = project.scenes;
+      this.data = project.sceneData;
       fakes.plans.push(this);
     }
     setTimeline(): void {}
-    setScenes(scenes: ReadonlyMap<string, unknown>): void {
+    setScenes(scenes: ReadonlyMap<string, unknown>, data: unknown): void {
       this.scenes = scenes;
+      this.data = data;
     }
     warmScenes(): void {}
     planAt() {
@@ -75,7 +83,7 @@ vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unkn
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
   createSceneView: (look: { styleId: string }, data: { rank: number }) =>
-    new Promise<FakeView>((resolve) => {
+    new Promise<FakeView>((resolve, reject) => {
       const view: FakeView = {
         style: look.styleId,
         rank: data.rank,
@@ -85,8 +93,10 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
           view.destroyed = true;
         },
       };
-      const finish = () => resolve(view);
-      fakes.made.push({ style: look.styleId, rank: data.rank, finish });
+      const finish = fakes.fail
+        ? () => reject(new Error('The card cannot be drawn.'))
+        : () => resolve(view);
+      fakes.made.push({ style: look.styleId, rank: data.rank, view, finish });
       if (!fakes.hold) finish();
     }),
 }));
@@ -135,10 +145,10 @@ function projectOf(...styles: string[]): Project {
  * Scene data as the studio makes it, the play's place on each board as `ranks` says: each made
  * anew (as the data made again after a board changed is), whether the place changed or not.
  */
-function scenesOf(ranks: Record<string, number>): Scenes {
+function scenesOf(ranks: Record<string, number>, defaultRank = 0): Scenes {
   const made = new Map<string, unknown>();
   return {
-    data: { rank: 0 } as never,
+    data: { rank: defaultRank } as never,
     dataFor: (query) => {
       const board = (query as unknown as { board: string }).board;
       if (!made.has(board)) made.set(board, { rank: ranks[board] ?? 0 });
@@ -193,6 +203,8 @@ afterEach(() => {
   fakes.made.length = 0;
   fakes.plans.length = 0;
   fakes.hold = false;
+  fakes.fail = false;
+  vi.restoreAllMocks();
 });
 
 describe('the cards of the preview when the scene data is made again', () => {
@@ -248,5 +260,57 @@ describe('the cards of the preview when the scene data is made again', () => {
     expect(shown('country')?.rank).toBe(1);
     // The new view is taken in place: the parts and the failure effects are not made again.
     expect(fakes.plans.length).toBe(plans);
+  });
+
+  it('keep the card’s old view on show when its new one cannot be made', async () => {
+    const { project, renderer } = await twoCards();
+    const old = shown('country');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fakes.fail = true;
+    renderer.sync(project, scenesOf({ global: 5, country: 1 }));
+    await until(() => renderer.scenesPrepared, { what: 'the failed view' });
+    await renderer.draw(1, how);
+    await renderer.draw(2, how);
+    // The card still shows its place as it was, not nothing.
+    expect(shown('country')).toBe(old);
+    expect(old?.destroyed).toBe(false);
+    // The next sync tries again, and the view made then takes the old one's place.
+    fakes.fail = false;
+    renderer.sync(project, scenesOf({ global: 5, country: 1 }));
+    await until(() => renderer.scenesPrepared, { what: 'the new view' });
+    await renderer.draw(3, how);
+    expect(shown('country')?.rank).toBe(1);
+    expect(old?.destroyed).toBe(true);
+  });
+
+  it('take other data of the default board in place, without starting the picture over', async () => {
+    const { project, renderer } = await twoCards();
+    const plans = fakes.plans.length;
+    const scenes = scenesOf({ global: 5, country: 1 }, 7);
+    renderer.sync(project, scenes);
+    await until(() => renderer.scenesPrepared, { what: 'the new view' });
+    await renderer.draw(1, how);
+    expect(shown('country')?.rank).toBe(1);
+    // The same plan (its playbacks and their warm-up go on) draws the failure effect from the new data.
+    expect(fakes.plans.length).toBe(plans);
+    expect(fakes.plans.at(-1)?.data).toBe(scenes.data);
+  });
+
+  it('let go of a view made for a card that was taken away while it was made', async () => {
+    const { project, renderer } = await twoCards();
+    const scenes = scenesOf({ global: 5, country: 2, club: 3 });
+    fakes.hold = true;
+    renderer.sync(projectOf('global', 'country', 'club'), scenes);
+    await renderer.draw(1, how);
+    const club = fakes.made.find((view) => view.style === 'club');
+    expect(club).toBeDefined();
+    // The card is taken away before its view is made.
+    renderer.sync(project, scenes);
+    await renderer.draw(2, how);
+    club?.finish();
+    await until(() => renderer.scenesPrepared, { what: 'the view of the card taken away' });
+    expect((club?.view as FakeView | undefined)?.destroyed).toBe(true);
+    expect(shown('global')?.destroyed).toBe(false);
+    expect(shown('country')?.destroyed).toBe(false);
   });
 });

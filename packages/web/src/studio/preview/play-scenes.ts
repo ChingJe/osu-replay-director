@@ -4,7 +4,8 @@
  * pp, the player's profile) and, with the osu! API, the website's beatmap, the player's best
  * scores and avatar, as an export of the play gets them. Data that could not be made is not tried
  * again until the playback session changes; data made is made again when the leaderboard shown
- * changes (the scenes show the rank and the board).
+ * changes (the scenes show the rank and the board), and data that cannot be made again leaves the
+ * data made before.
  */
 
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
@@ -123,6 +124,8 @@ export class PlayScenesCache {
   private board: unknown = null;
   /** The source the scene data last failed to be made from; it is not tried again from it. */
   private failed: { readonly source: unknown } | null = null;
+  /** The scene data made last: given again when it is made again for another board and that fails. */
+  private made: PlayScenes | null = null;
   private readonly abort = new AbortController();
   private destroyed = false;
 
@@ -139,7 +142,11 @@ export class PlayScenesCache {
     const source = this.config.source();
     if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);
     this.board = this.config.board();
-    const failed = (): null => {
+    const failed = (): PlayScenes | null => {
+      if (this.destroyed) return null;
+      // Data made before (for another board) is still the play's: it is kept for this board too,
+      // not lost for the rest of the session, and made again at the next change of the boards.
+      if (this.made !== null) return this.made;
       this.failed = { source };
       // Only the load that is current: one a newer board replaced leaves the newer alone.
       if (this.scenes === made) this.scenes = null;
@@ -148,7 +155,10 @@ export class PlayScenesCache {
     const made: Promise<PlayScenes | null> = this.config.load(this.abort.signal).then(
       (scenes) => {
         if (this.destroyed) return null;
-        return scenes === null ? failed() : scenes;
+        if (scenes === null) return failed();
+        // A load a newer board replaced does not take the place of what the newer one made.
+        if (this.scenes === made || this.made === null) this.made = scenes;
+        return scenes;
       },
       (error: unknown) => {
         console.error('The scenes cannot be shown:', error);

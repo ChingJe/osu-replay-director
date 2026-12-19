@@ -37,6 +37,7 @@ import type { MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
+import { SceneAsks } from './scene-asks.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate, previewRateOf } from './display-rate.ts';
@@ -65,7 +66,10 @@ export interface PreviewHostConfig {
   prefs(): Prefs;
   /** The gain the preview plays at: the listening volume, 0 while it is muted. */
   listenGain(): number;
-  /** The play's scene data, asked for when the time line shows scenes (made once). */
+  /**
+   * The play's scene data, asked for when the time line shows scenes: the same answer until the
+   * boards it ranks the play among change, then made again.
+   */
   scenes(): Promise<PlayScenes | null>;
   /** Called when the scene data has been made and `sceneData()` gives it (what the studio draws from it follows). */
   sceneDataMade?(): void;
@@ -116,7 +120,12 @@ export class PreviewHost {
   /** What the picture was made for: a change of any of these makes it again. */
   private made: { video: string; fps: number; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
-  private asking = false;
+  private readonly asks = new SceneAsks({
+    ask: () => this.config.scenes(),
+    visible: () => this.visible,
+    disposed: () => this.disposed,
+    took: (made) => this.takeScenes(made),
+  });
   /** The scene data came: the renderer takes it at the next frame, without the project being edited. */
   private scenesArrived = false;
   /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
@@ -212,7 +221,12 @@ export class PreviewHost {
    */
   get scenesPrepared(): boolean {
     if (!this.needsScenes) return true;
-    return this.scenes !== null && !this.scenesArrived && this.renderer?.scenesPrepared === true;
+    return (
+      this.scenes !== null &&
+      !this.asks.asking &&
+      !this.scenesArrived &&
+      this.renderer?.scenesPrepared === true
+    );
   }
 
   /** Whether the picture shows a card whose data is still on its way. */
@@ -314,8 +328,9 @@ export class PreviewHost {
     this.config.stage.toggleAttribute('data-preview-on', visible && this.renderer !== null);
     if (visible) {
       void this.start();
-      // Asked for again if the studio was left before the data was.
+      // Asked for again if the studio was left before the data was, or before it was made again.
       if (this.needsScenes) this.armPrepare();
+      this.asks.shown();
     } else {
       this.transport?.pause();
       // A preview that is not shown asks the website nothing: the player, or an export, may be
@@ -462,13 +477,15 @@ export class PreviewHost {
       const stopBoards =
         feed?.onBoardsChange(() => {
           if (!transport.playing || transport.waitingForGain) transport.invalidate();
+          // The cards rank the play among the boards: their data is made again.
+          this.asks.boardsChanged();
         }) ?? (() => {});
       this.unsubscribeMedia = () => {
         stopMedia();
         stopStoryboard();
         stopBoards();
       };
-      renderer.onNeedScenes = () => this.askScenes();
+      renderer.onNeedScenes = () => this.asks.first();
       this.renderer = renderer;
       this.transport = transport;
       this.sound = sound;
@@ -644,7 +661,7 @@ export class PreviewHost {
    * Asks for the scene data soon after the project is shown, when its clips have a card or a
    * failure effect, so that the data and the views made from it are there before the playhead
    * gets to one: making them while the video plays into a card would stop the picture for as
-   * long as it takes. (A frame that shows one before that still asks, see `askScenes`.)
+   * long as it takes. (A frame that shows one before that still asks, see `SceneAsks.first`.)
    */
   private prepareScenes(timeline: EditTimeline): void {
     this.needsScenes = needsSceneData(timeline);
@@ -656,7 +673,7 @@ export class PreviewHost {
     if (this.preparing !== null || this.scenes !== null || !this.visible) return;
     this.preparing = setTimeout(() => {
       this.preparing = null;
-      if (this.visible) this.askScenes();
+      if (this.visible) this.asks.first();
     }, PREPARE_SCENES_MS);
   }
 
@@ -665,28 +682,17 @@ export class PreviewHost {
     this.preparing = null;
   }
 
-  /** Asks for the scene data when a frame first shows a scene or a failure effect, or `prepareScenes` has. */
-  private askScenes(): void {
-    if (this.asking || this.scenes !== null) return;
-    this.asking = true;
-    void this.config.scenes().then(
-      (made) => {
-        this.asking = false;
-        if (made === null || this.disposed) return;
-        this.scenes = {
-          data: made.data,
-          dataFor: made.dataFor,
-          avatarUrl: made.avatarUrl,
-          covers: made.covers,
-        };
-        // Not an edit of the project: only cards and the failure effect read it.
-        this.scenesArrived = true;
-        this.config.sceneDataMade?.();
-      },
-      () => {
-        this.asking = false;
-      },
-    );
+  /** Takes the scene data `made`, the first or made again (a board changed). */
+  private takeScenes(made: PlayScenes): void {
+    this.scenes = {
+      data: made.data,
+      dataFor: made.dataFor,
+      avatarUrl: made.avatarUrl,
+      covers: made.covers,
+    };
+    // Not an edit of the project: only cards and the failure effect read it.
+    this.scenesArrived = true;
+    this.config.sceneDataMade?.();
   }
 
   // ---- Commands --------------------------------------------------------------------------

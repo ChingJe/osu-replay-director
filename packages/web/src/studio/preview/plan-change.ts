@@ -1,9 +1,9 @@
 /**
  * What the preview's frame renderer has to do when the project it was made for changes: nothing
  * (the same parts), take the new scene views and data in place (they only draw cards and the
- * failure effect, which the playbacks do not go on from, so a warm-up under way is not touched),
- * or be made again (a part changed: the layout, the theme, the files, the result, the scene data
- * it already had).
+ * failure effect, which the playbacks do not go on from, so a warm-up under way is not touched;
+ * a failure effect made from other data is made again from the new data), or be made again (a
+ * part changed: the layout, the theme, the files, the result).
  */
 
 /** What a frame renderer was made from. */
@@ -34,7 +34,5 @@ export function planChange<Scenes, View>(
   if (made.parts !== next.parts || made.look !== next.look || made.result !== next.result) {
     return 'all';
   }
-  // Scene data the renderer already has is what its failure effects were made from.
-  if (made.scenes !== null && made.scenes !== next.scenes) return 'all';
   return made.scenes === next.scenes && sameViews(made.views, next.views) ? 'none' : 'scenes';
 }
