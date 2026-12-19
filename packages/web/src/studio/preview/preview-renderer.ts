@@ -200,7 +200,12 @@ export class PreviewRenderer {
     if (scenes !== null) this.makeViews(project, scenes);
     // Data made again that says something else (a board answered late) changes the failure effect
     // too, which has no view to wait for: a frame that shows one is drawn again with it.
-    if (this.showsScene && before !== null && scenes !== null && !this.sameData(before, scenes)) {
+    if (
+      this.showsScene &&
+      before !== null &&
+      scenes !== null &&
+      !this.sameDefaultBoardJson(before, scenes)
+    ) {
       this.onViews();
     }
   }
@@ -215,8 +220,8 @@ export class PreviewRenderer {
     return text;
   }
 
-  /** Whether the default board's data of `a` and `b` says the same (what the failure effect draws). */
-  private sameData(a: PreviewScenes, b: PreviewScenes): boolean {
+  /** Whether the default board's data of `a` and `b` is the same JSON text (what the failure effect draws). */
+  private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
     return a === b || this.dataText(a.data) === this.dataText(b.data);
   }
 
@@ -357,7 +362,8 @@ export class PreviewRenderer {
     const built = {
       parts: partsOf(project, this.games),
       look: planKey(project),
-      scenes: kept !== null && scenes !== null && this.sameData(kept, scenes) ? kept : scenes,
+      scenes:
+        kept !== null && scenes !== null && this.sameDefaultBoardJson(kept, scenes) ? kept : scenes,
       views,
       result: project.result,
     };
