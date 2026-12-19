@@ -61,8 +61,6 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: 800, numbers: 800 },
-  figures: { kind: 'face' },
-  nameGlyph: { kind: 'face' },
   paper: { kind: 'none' },
   starChip: { kind: 'text' },
   bracket: { kind: 'none' },

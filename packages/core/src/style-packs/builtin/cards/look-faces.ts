@@ -26,26 +26,14 @@ function faceOf(tokens: CardTokens, role: FontRole, weight: number): FontFace {
 /** The weight the cards write their figures (counts, scores, ranks) and names at. */
 const HEAVY = 900;
 
-/** The widths of the look's figures: its numbers font, heavy, or its own. */
+/** The widths of the look's figures: those of its numbers font, heavy. */
 export function lookFigures(tokens: CardTokens): FigureWidths {
-  const figures = tokens.figures;
-  switch (figures.kind) {
-    case 'face':
-      return figureWidths(faceOf(tokens, 'numbers', HEAVY));
-    case 'own':
-      return figures.widths;
-  }
+  return figureWidths(faceOf(tokens, 'numbers', HEAVY));
 }
 
-/** The average letter of a name on the look's player card. */
+/** The average letter of a name on the look's player card: that of its display font, heavy. */
 export function lookNameGlyph(tokens: CardTokens): number {
-  const glyph = tokens.nameGlyph;
-  switch (glyph.kind) {
-    case 'face':
-      return nameGlyph(faceOf(tokens, 'display', HEAVY));
-    case 'own':
-      return glyph.share;
-  }
+  return nameGlyph(faceOf(tokens, 'display', HEAVY));
 }
 
 /** How far the letters of a body text written at `weight` rise above their baseline. */

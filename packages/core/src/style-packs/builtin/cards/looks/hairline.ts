@@ -49,8 +49,6 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   displayItalic: true,
   captions: true,
   weights: { display: 400, numbers: 300 },
-  figures: { kind: 'face' },
-  nameGlyph: { kind: 'face' },
   paper: { kind: 'none' },
   starChip: { kind: 'text' },
   bracket: { kind: 'none' },
