@@ -79,6 +79,25 @@ describe('the play’s scene data cache', () => {
     expect(config.load).toHaveBeenCalledTimes(2);
   });
 
+  it('gives the data of an older load that succeeds after a newer one failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let board = 'a';
+    const old = deferred<PlayScenes | null>();
+    const loads = [old.promise, Promise.resolve(null), Promise.resolve(SCENES)];
+    const { scenes, config } = cache(
+      () => loads.shift()!,
+      () => 1,
+      () => board,
+    );
+    const first = scenes.playScenes();
+    board = 'b';
+    expect(await scenes.playScenes()).toBeNull();
+    old.resolve(SCENES);
+    expect(await first).toBe(SCENES);
+    expect(await scenes.playScenes()).toBe(SCENES);
+    expect(config.load).toHaveBeenCalledTimes(3);
+  });
+
   it('keeps the data made before when it cannot be made again for another board', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let board = 'a';
