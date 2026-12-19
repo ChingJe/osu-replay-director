@@ -299,6 +299,129 @@ describe('the look a new project starts with when its layout preset is listed', 
     expect(source.seed()).toEqual(startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, SKINS).seed);
   }, 5_000);
 
+  /**
+   * A source of the listed layout presets whose reads settle when the test says, once the skins are
+   * listed: what it gives changes after that only by a read of the layout preset chosen.
+   */
+  async function listedSource(library: { loaded: boolean; layoutPresets: StoredLayoutPreset[] }) {
+    vi.stubGlobal('window', { ord: bridgeOf('readable').ord });
+    rememberLayoutPreset(choiceOf(SAMPLE));
+    const reads = [pendingRead(), pendingRead()];
+    let asked = 0;
+    const source = new StartSeedSource(
+      library,
+      () => PREFS,
+      () => reads[asked++]!.read,
+    );
+    // The first call is for the skins: the read of the layout preset is still under way.
+    await new Promise<void>((resolve) => void source.load(resolve));
+    const told = vi.fn();
+    const stop = source.subscribe(told);
+    return { source, reads, told, stop };
+  }
+
+  /** What the list says of `SAMPLE`: its skin, before any read of it has settled. */
+  const LISTED = startLookOf(PREFS, choiceOf(SAMPLE), PRESETS, SKINS);
+
+  it.each([
+    ['gone', null],
+    ['of another skin', PLAIN.layoutPreset],
+  ])(
+    'tells once when the read gives other than the list (%s), and gives the read',
+    async (_name, layoutPreset) => {
+      const { source, reads, told } = await listedSource({ loaded: true, layoutPresets: PRESETS });
+      expect(source.look()).toEqual(LISTED);
+      reads[0]!.settle(Promise.resolve(layoutPreset));
+      await reads[0]!.read;
+      expect(told).toHaveBeenCalledTimes(1);
+      const read = layoutPreset === null ? [] : [{ id: SAMPLE.id, modifiedAt: 0, layoutPreset }];
+      expect(source.look()).toEqual(startLookOf(PREFS, choiceOf(SAMPLE), read, SKINS));
+      expect(source.look().seed).not.toEqual(LISTED.seed);
+    },
+  );
+
+  it('tells nobody when the read gives what the list said', async () => {
+    const { source, reads, told } = await listedSource({ loaded: true, layoutPresets: PRESETS });
+    // A copy, as the library sends it: the same layout preset, not the same object.
+    reads[0]!.settle(Promise.resolve(structuredClone(SAMPLE.layoutPreset)));
+    await reads[0]!.read;
+    expect(told).not.toHaveBeenCalled();
+    expect(source.look()).toEqual(LISTED);
+  });
+
+  it('tells nobody of a read that settles after a newer one', async () => {
+    const library = { loaded: true, layoutPresets: PRESETS };
+    const { source, reads, told } = await listedSource(library);
+    // Another layout preset is saved: the chosen one is read again for the new list.
+    library.layoutPresets = [...PRESETS];
+    source.look();
+    reads[1]!.settle(Promise.resolve(null));
+    await reads[1]!.read;
+    expect(told).toHaveBeenCalledTimes(1);
+    const gone = source.look();
+    // The older read settles last, with another layout preset: it is not kept, and not told.
+    reads[0]!.settle(Promise.resolve(PLAIN.layoutPreset));
+    await reads[0]!.read;
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(source.look()).toEqual(gone);
+  });
+
+  it('tells nobody who has stopped listening', async () => {
+    const { reads, told, stop } = await listedSource({ loaded: true, layoutPresets: PRESETS });
+    stop();
+    reads[0]!.settle(Promise.resolve(null));
+    await reads[0]!.read;
+    expect(told).not.toHaveBeenCalled();
+  });
+
+  it('tells again when a newer read gives back what the list said', async () => {
+    const library = { loaded: true, layoutPresets: PRESETS };
+    const { source, reads, told } = await listedSource(library);
+    reads[0]!.settle(Promise.resolve(null));
+    await reads[0]!.read;
+    expect(told).toHaveBeenCalledTimes(1);
+    // The list changes and the layout preset reads again: what was shown (gone) is another.
+    library.layoutPresets = [...PRESETS];
+    source.look();
+    reads[1]!.settle(Promise.resolve(structuredClone(SAMPLE.layoutPreset)));
+    await reads[1]!.read;
+    expect(told).toHaveBeenCalledTimes(2);
+    expect(source.look()).toEqual(LISTED);
+  });
+
+  it('tells when a newer read fails after one that could be read', async () => {
+    const library = { loaded: true, layoutPresets: PRESETS };
+    const { source, reads, told } = await listedSource(library);
+    reads[0]!.settle(Promise.resolve(structuredClone(SAMPLE.layoutPreset)));
+    await reads[0]!.read;
+    expect(told).not.toHaveBeenCalled();
+    library.layoutPresets = [...PRESETS];
+    source.look();
+    reads[1]!.settle(Promise.reject(new Error('unreadable')));
+    await reads[1]!.read.catch(() => undefined);
+    await Promise.resolve();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(source.look()).toEqual(startLookOf(PREFS, choiceOf(SAMPLE), [], SKINS));
+  });
+
+  it('tells every listener when one of them throws', async () => {
+    const { reads, told, source } = await listedSource({ loaded: true, layoutPresets: PRESETS });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = vi.fn(() => {
+      throw new Error('broken');
+    });
+    const after = vi.fn();
+    source.subscribe(broken);
+    source.subscribe(after);
+    reads[0]!.settle(Promise.resolve(null));
+    await reads[0]!.read;
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(broken).toHaveBeenCalledTimes(1);
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it('is the layout preset’s before and after it starts when its file can be read', async () => {
     vi.stubGlobal('window', { ord: bridgeOf('readable').ord });
     rememberLayoutPreset(choiceOf(SAMPLE));
