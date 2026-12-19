@@ -136,7 +136,7 @@ function listRow(
       class: `studio-rows__row${off ? ' is-off' : ''}${selected ? ' is-selected' : ''}${
         row.per.some(({ entry }) => entry.edited) ? ' is-edited' : ''
       }${ticked ? ' is-ticked' : ''}`,
-      attrs: { 'data-row': row.id },
+      attrs: { 'data-row': row.id, 'data-focus-key': row.id },
     },
     [
       tickBox(ctx, ROWS_KIND, row),
@@ -184,17 +184,21 @@ function liveLine(
   });
   box.checked = true;
   box.disabled = true;
-  const line = el('div', { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live' } }, [
-    box,
-    el('span', { class: 'studio-rows__place', text: placeText(live?.rank, views.length > 1) }),
-    picture(pictureOf(ctx, first, null)),
-    el('span', {
-      class: 'studio-rows__name',
-      text: name === undefined || name === '' ? 'This replay' : name,
-    }),
-    el('span', { class: 'studio-rows__origin', text: 'replay' }),
-    el('span', { class: 'studio-rows__value', text: figure(live?.value ?? null, order) }),
-  ]);
+  const line = el(
+    'div',
+    { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live', 'data-focus-key': 'live' } },
+    [
+      box,
+      el('span', { class: 'studio-rows__place', text: placeText(live?.rank, views.length > 1) }),
+      picture(pictureOf(ctx, first, null)),
+      el('span', {
+        class: 'studio-rows__name',
+        text: name === undefined || name === '' ? 'This replay' : name,
+      }),
+      el('span', { class: 'studio-rows__origin', text: 'replay' }),
+      el('span', { class: 'studio-rows__value', text: figure(live?.value ?? null, order) }),
+    ],
+  );
   line.dataset.tip =
     'This replay. Always listed, in the place its value gives. Its name and picture are this clip’s Player values.';
   return line;
@@ -276,7 +280,14 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
     const own = liveLine(ctx, views, live, order);
     return el(
       'div',
-      { class: 'studio-rows', attrs: { 'data-prop': 'rows:shown', 'data-studio': 'rows-list' } },
+      {
+        class: 'studio-rows',
+        attrs: {
+          'data-prop': 'rows:shown',
+          'data-focus-key': 'rows:shown',
+          'data-studio': 'rows-list',
+        },
+      },
       [
         ...withLive(
           rows.map((row) => row.per[0]!.entry),

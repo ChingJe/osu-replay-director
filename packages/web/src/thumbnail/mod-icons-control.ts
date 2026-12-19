@@ -61,6 +61,7 @@ export function createModIconsControl(state: StudioState): ModIconsControl {
     },
   });
   select.element.dataset.prop = 'thumbnail.skinId';
+  select.element.dataset.focusKey = 'thumbnail.skinId';
   const element = el(
     'span',
     { class: 'thumb-accent', attrs: { 'data-tip': TIP, 'data-thumb': 'mod-icons' } },

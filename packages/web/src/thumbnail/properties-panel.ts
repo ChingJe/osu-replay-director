@@ -55,6 +55,7 @@ function badgeSections(config: PropertiesConfig, element: BadgeElement): HTMLEle
         name: `badge-source-${element.id}`,
         value: source,
         'data-thumb-badge': source,
+        'data-focus-key': `badge:${source}`,
         ...(element.source === source ? { checked: '' } : {}),
       },
     });
@@ -215,7 +216,7 @@ function pictureSource(
   const choose = el('button', {
     class: 'btn btn--sm',
     text: 'Choose…',
-    attrs: { type: 'button', 'data-thumb-pick': '' },
+    attrs: { type: 'button', 'data-thumb-pick': '', 'data-focus-key': 'pick' },
   });
   choose.addEventListener('click', () => {
     choose.disabled = true;
@@ -382,7 +383,7 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
     const button = el('button', {
       class: danger ? 'btn btn--sm btn--ghost thumb-danger' : 'btn btn--sm',
       text: label,
-      attrs: { type: 'button', 'data-thumb-action': name },
+      attrs: { type: 'button', 'data-thumb-action': name, 'data-focus-key': name },
     });
     button.addEventListener('click', () => config.act(name));
     return button;

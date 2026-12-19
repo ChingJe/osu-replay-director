@@ -607,8 +607,21 @@ export function renderRows(model: ViewModel): HTMLElement[] {
   ]);
   const ruler = rulerLane(model.axis, model.visible);
   ruler.append(...markLayer(model));
-  add(row(rulerHead, ruler, ROW_H.ruler, { 'data-row': 'ruler' }, 'tl-row--sticky'));
-  add(row(markerHead(model.marks), markerLane(model), ROW_H.markers, { 'data-row': 'markers' }));
+  add(
+    row(
+      rulerHead,
+      ruler,
+      ROW_H.ruler,
+      { 'data-row': 'ruler', 'data-focus-key': 'ruler' },
+      'tl-row--sticky',
+    ),
+  );
+  add(
+    row(markerHead(model.marks), markerLane(model), ROW_H.markers, {
+      'data-row': 'markers',
+      'data-focus-key': 'markers',
+    }),
+  );
   const entries = timelineRows(model.timeline, model.open);
   // The places held for clips that will go on a track of their own: a row for each kind.
   const ghost = (kind: 'video' | 'audio'): HTMLElement | null => {
@@ -620,6 +633,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
     ]);
     return row(head, lane, kind === 'video' ? ROW_H.video : ROW_H.audio, {
       'data-row': `ghost-${kind}`,
+      'data-focus-key': `ghost-${kind}`,
     });
   };
   const linked = new Set(model.timeline.links.flatMap((link) => link.clips));
@@ -646,7 +660,10 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           head,
           el('div', { class: 'tl-lane' }),
           ROW_H.section,
-          { 'data-row': `section-${entry.section}` },
+          {
+            'data-row': `section-${entry.section}`,
+            'data-focus-key': `section-${entry.section}`,
+          },
           'tl-row--section',
         ),
       );
@@ -666,6 +683,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         {
           'data-row': 'group',
           'data-id': entry.group.id,
+          'data-focus-key': `group:${entry.group.id}`,
           'data-group-on': groupOn(entry.group.id),
           ...reorderAttrs(model.reorder, entry.group.id, entry.group.id, null),
         },
@@ -681,6 +699,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
           'data-row': 'keys',
           'data-key-of': entry.of.id,
           'data-key-prop': entry.property,
+          'data-focus-key': `keys:${entry.of.id}:${entry.property}`,
           'data-group-of': entry.group?.id ?? '',
           'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
           ...reorderAttrs(model.reorder, entry.of.id, null, entry.group?.id ?? null),
@@ -705,6 +724,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
         {
           'data-row': 'track',
           'data-id': track.id,
+          'data-focus-key': `track:${track.id}`,
           'data-group-of': entry.group?.id ?? '',
           'data-group-on': entry.group === null ? 'false' : groupOn(entry.group.id),
           ...reorderAttrs(model.reorder, track.id, track.id, entry.group?.id ?? null),

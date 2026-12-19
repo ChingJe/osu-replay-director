@@ -85,6 +85,7 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
         ...(drag === undefined ? {} : { draggable: 'true' }),
         'aria-selected': String(config.selected),
         'data-layer': config.id,
+        'data-focus-key': config.id,
         'data-hidden': String(!config.visible),
         ...(config.undrawn === undefined ? {} : { 'data-undrawn': 'true' }),
       },

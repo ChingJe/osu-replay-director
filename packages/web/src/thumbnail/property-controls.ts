@@ -97,6 +97,7 @@ export function colour(config: {
       'aria-pressed': String(follows),
       'data-tip': 'Follow the accent colour of the video',
       'data-thumb-accent': config.name,
+      'data-focus-key': `accent:${config.name}`,
     },
   });
   link.addEventListener('click', () =>

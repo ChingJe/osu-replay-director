@@ -28,7 +28,10 @@ import type { ScrubConfig } from './number-scrub.ts';
 export function formRow(label: string, control: HTMLElement, prop?: string): HTMLElement {
   return el(
     'div',
-    { class: 'studio-row', ...(prop === undefined ? {} : { attrs: { 'data-prop': prop } }) },
+    {
+      class: 'studio-row',
+      ...(prop === undefined ? {} : { attrs: { 'data-prop': prop, 'data-focus-key': prop } }),
+    },
     [el('span', { class: 'studio-row__label', text: label }), control],
   );
 }
@@ -252,7 +255,12 @@ function fileControl(
   const choose = el('button', {
     class: 'btn btn--sm',
     text: 'Choose…',
-    attrs: { type: 'button', 'data-asset-pick': spec.key, ...(files ? {} : { disabled: '' }) },
+    attrs: {
+      type: 'button',
+      'data-asset-pick': spec.key,
+      'data-focus-key': `pick:${spec.key}`,
+      ...(files ? {} : { disabled: '' }),
+    },
   });
   choose.addEventListener('click', () => {
     if (files === null) return;

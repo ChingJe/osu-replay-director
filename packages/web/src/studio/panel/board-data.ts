@@ -142,10 +142,11 @@ function stackRow(
   tip?: string,
   mixed = false,
 ): HTMLElement {
-  const row = el('div', { class: 'studio-row studio-row--stack', attrs: { 'data-prop': prop } }, [
-    labelOf(label, mixed),
-    control,
-  ]);
+  const row = el(
+    'div',
+    { class: 'studio-row studio-row--stack', attrs: { 'data-prop': prop, 'data-focus-key': prop } },
+    [labelOf(label, mixed), control],
+  );
   return tip === undefined ? row : withTip(row, tip);
 }
 
@@ -159,7 +160,7 @@ function labelOf(label: string, mixed: boolean): HTMLElement {
 
 /** A row like the generic form's, with the note that the clips selected differ on it. */
 function dataRow(label: string, control: HTMLElement, prop: string, mixed: boolean): HTMLElement {
-  return el('div', { class: 'studio-row', attrs: { 'data-prop': prop } }, [
+  return el('div', { class: 'studio-row', attrs: { 'data-prop': prop, 'data-focus-key': prop } }, [
     labelOf(label, mixed),
     control,
   ]);
@@ -171,7 +172,7 @@ function dataRow(label: string, control: HTMLElement, prop: string, mixed: boole
  * clip has its row whatever the mode.
  */
 function parked(prop: string): HTMLElement {
-  const row = el('div', { attrs: { 'data-prop': prop } });
+  const row = el('div', { attrs: { 'data-prop': prop, 'data-focus-key': prop } });
   row.hidden = true;
   return row;
 }
@@ -484,14 +485,22 @@ function combinationRows(
       'div',
       {
         class: 'studio-scenes',
-        attrs: { 'data-studio': 'leaderboard-mods', 'data-prop': COMBOS_PROP },
+        attrs: {
+          'data-studio': 'leaderboard-mods',
+          'data-prop': COMBOS_PROP,
+          'data-focus-key': COMBOS_PROP,
+        },
       },
       [nm, ...buttons],
     ),
-    el('div', { class: 'studio-combo studio-combo--add', attrs: { 'data-prop': COMBOS_PROP } }, [
-      current,
-      add,
-    ]),
+    el(
+      'div',
+      {
+        class: 'studio-combo studio-combo--add',
+        attrs: { 'data-prop': COMBOS_PROP, 'data-focus-key': COMBOS_PROP },
+      },
+      [current, add],
+    ),
     section('Chosen'),
     ...chosen,
   ];

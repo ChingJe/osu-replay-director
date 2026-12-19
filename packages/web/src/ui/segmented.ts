@@ -28,7 +28,12 @@ export class Segmented<T extends string> {
     this.values = config.options.map((option) => option.value);
     this.buttons = config.options.map((option) => {
       const button = el('button', {
-        attrs: { type: 'button', role: 'radio', 'data-value': option.value },
+        attrs: {
+          type: 'button',
+          role: 'radio',
+          'data-value': option.value,
+          'data-focus-key': option.value,
+        },
         text: option.label,
       });
       button.addEventListener('click', () => this.pick(option.value, config.onChange));
@@ -39,7 +44,12 @@ export class Segmented<T extends string> {
       'div',
       {
         class: 'segmented',
-        attrs: { role: 'radiogroup', 'aria-label': config.label, 'data-segmented': config.name },
+        attrs: {
+          role: 'radiogroup',
+          'aria-label': config.label,
+          'data-segmented': config.name,
+          'data-focus-key': config.name,
+        },
       },
       this.buttons,
     );

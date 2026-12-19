@@ -106,7 +106,7 @@ function listRow(
       class: `studio-rows__row studio-rows__row--top${off ? ' is-off' : ''}${selected ? ' is-selected' : ''}${
         row.per.some(({ entry }) => entry.edited) ? ' is-edited' : ''
       }${ticked ? ' is-ticked' : ''}`,
-      attrs: { 'data-row': row.id },
+      attrs: { 'data-row': row.id, 'data-focus-key': row.id },
     },
     [
       tickBox(ctx, TOP_PLAYS_KIND, row),
@@ -137,7 +137,10 @@ function liveLine(place: number | null, pp: number | null, background: string | 
   box.disabled = true;
   const line = el(
     'div',
-    { class: 'studio-rows__row studio-rows__row--top is-live', attrs: { 'data-row': 'live' } },
+    {
+      class: 'studio-rows__row studio-rows__row--top is-live',
+      attrs: { 'data-row': 'live', 'data-focus-key': 'live' },
+    },
     [
       box,
       el('span', { class: 'studio-rows__place', text: place === null ? '' : String(place) }),
@@ -219,7 +222,11 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
         'div',
         {
           class: 'studio-rows',
-          attrs: { 'data-prop': 'topPlays:shown', 'data-studio': 'top-plays-list' },
+          attrs: {
+            'data-prop': 'topPlays:shown',
+            'data-focus-key': 'topPlays:shown',
+            'data-studio': 'top-plays-list',
+          },
         },
         [
           ...withLive(

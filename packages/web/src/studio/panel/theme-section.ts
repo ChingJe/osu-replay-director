@@ -177,6 +177,7 @@ function judgementControl(
       swatch.append(el('span', { text: entry.short }));
       swatch.style.color = model.value === null ? '' : inkOn(model.value as string);
       swatch.dataset.prop = `theme:${entry.id}`;
+      swatch.dataset.focusKey = `theme:${entry.id}`;
       swatch.dataset.tip = `${entry.name} · ${model.value ?? 'Mixed'}${model.used ? '' : ` · ${unusedTip(view)}`}`;
       if (!model.used) swatch.classList.add('studio-swatch--off');
       return swatch;
@@ -269,7 +270,7 @@ function themeRow(
       ]
         .filter(Boolean)
         .join(' '),
-      ...(prop === null ? {} : { attrs: { 'data-prop': prop } }),
+      ...(prop === null ? {} : { attrs: { 'data-prop': prop, 'data-focus-key': prop } }),
     },
     [labelCell, control],
   );
@@ -430,6 +431,7 @@ function heading(
       ' studio-swatch--head',
     );
     swatch.dataset.prop = 'theme:accent';
+    swatch.dataset.focusKey = 'theme:accent';
     swatch.dataset.studio = 'theme-swatch';
     swatch.dataset.tip = model.accentTip;
     if (!model.accentUsed) swatch.classList.add('studio-swatch--off');

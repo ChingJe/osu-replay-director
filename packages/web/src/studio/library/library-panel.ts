@@ -17,6 +17,7 @@ import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
 import type { PressHold } from '../../ui/press-hold.ts';
 import { icon } from '../../ui/icons.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
 import { bin } from './bin.ts';
 import { addBeatmapVideo } from '../media/beatmap-video.ts';
 import { describeAdded } from '../../assets/beatmap-video-result.ts';
@@ -185,9 +186,13 @@ export class LibraryPanel {
   /** Draws the panel for the state as it is, unless a name is being typed in it. */
   private draw(): void {
     if (this.body.querySelector('input:focus') !== null) return;
-    // The panel is drawn again whenever the project changes; a section's fold button keeps the focus.
-    const folding = document.activeElement?.closest<HTMLElement>('[data-bin-fold]');
-    const foldId = folding && this.body.contains(folding) ? folding.dataset.binFold : undefined;
+    // The panel is drawn again whenever the project changes: the control that had the focus (a
+    // tab, a section's fold button, a row) has it again.
+    keepingFocus(this.element, () => this.draw());
+  }
+
+  /** Draws the tabs and the tab shown. */
+  private draw(): void {
     this.tabs.replaceChildren(
       ...TABS.map(({ value, label }) => {
         const button = el('button', {
@@ -198,6 +203,7 @@ export class LibraryPanel {
             role: 'tab',
             'aria-selected': String(value === this.tab),
             'data-tab': value,
+            'data-focus-key': `tab:${value}`,
           },
         });
         button.addEventListener('click', () => this.show(value));
@@ -213,9 +219,6 @@ export class LibraryPanel {
         this.body.replaceChildren(...transitionsTab(this.config.bins));
       else this.body.replaceChildren(...this.media.render());
     });
-    if (foldId !== undefined) {
-      this.body.querySelector<HTMLElement>(`[data-bin-fold="${CSS.escape(foldId)}"]`)?.focus();
-    }
   }
 
   /** What a clip of the project's own media starts with now. */
@@ -301,6 +304,7 @@ export class LibraryPanel {
         attrs: {
           'data-tip': 'Double-click or press + to add it, or drag it onto the picture or a track',
           'data-selected': String(this.selectedRow === key),
+          'data-focus-key': key,
           tabindex: '0',
           ...attrs,
         },

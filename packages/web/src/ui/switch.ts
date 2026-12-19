@@ -34,6 +34,7 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
       'aria-checked': config.mixed === true ? 'mixed' : String(config.checked),
       'aria-label': config.label,
       'data-switch': config.name,
+      'data-focus-key': config.name,
     },
   });
   control.disabled = config.disabled === true;
