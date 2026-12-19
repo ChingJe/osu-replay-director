@@ -159,7 +159,7 @@ export class LibraryPanel {
   show(tab: Tab): void {
     this.tab = tab;
     this.heldBack = false;
-    this.draw();
+    this.drawKeepingFocus();
   }
 
   /** Shows the Media tab with the file `sha256` selected. */
@@ -180,11 +180,11 @@ export class LibraryPanel {
       this.heldBack = true;
       return;
     }
-    this.draw();
+    this.drawKeepingFocus();
   }
 
   /** Draws the panel for the state as it is, unless a name is being typed in it. */
-  private draw(): void {
+  private drawKeepingFocus(): void {
     if (this.body.querySelector('input:focus') !== null) return;
     // The panel is drawn again whenever the project changes: the control that had the focus (a
     // tab, a section's fold button, a row) has it again.
