@@ -131,6 +131,7 @@ function keyControls(
         attrs: {
           type: 'button',
           'data-act': act,
+          'data-focus-key': act,
           'data-tip': tip,
           'aria-label': tip,
           ...(pressed === undefined ? {} : { 'aria-pressed': String(pressed) }),
@@ -258,7 +259,10 @@ export function propertyRow(
   const keyed = (animated?.keys.length ?? 0) > 0;
   const row = el(
     'div',
-    { class: 'studio-row studio-row--prop', attrs: { 'data-prop': property } },
+    {
+      class: 'studio-row studio-row--prop',
+      attrs: { 'data-prop': property, 'data-focus-key': property },
+    },
     [
       el('span', {
         class: 'studio-row__label',

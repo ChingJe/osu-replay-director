@@ -7,6 +7,7 @@ import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { highlightPieces, queryWords } from '../help/search.ts';
 import { icon } from '../ui/icons.ts';
+import { keepingFocus } from '../ui/keep-focus.ts';
 import { holdWhilePressed } from '../ui/press-hold.ts';
 import type { PressHold } from '../ui/press-hold.ts';
 import { openSelectIn } from '../ui/select.ts';
@@ -15,8 +16,12 @@ import { CATEGORY_INFO, SETTING_ROWS, SETTINGS_CATEGORIES, rowMatches } from './
 import type { SettingRow, SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
 
-/** What can take the focus in a row. */
-const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+/**
+ * How the focus is kept as rows are drawn again: a field being typed in keeps it in the field drawn
+ * in its place, and a control that a row no longer draws (a row whose buttons change with what it
+ * shows) gives it to the first control of the row, not to the page.
+ */
+const KEEP_FOCUS = { fields: true, fallback: 'row' } as const;
 
 export class SettingsPage {
   readonly search = el('input', {
@@ -93,7 +98,7 @@ export class SettingsPage {
       'div',
       {
         class: `setting${row.wide ? ' setting--wide' : ''}${off === null ? '' : ' setting--off'}`,
-        attrs: { id: `setting-${row.id}`, 'data-setting': row.id },
+        attrs: { id: `setting-${row.id}`, 'data-setting': row.id, 'data-focus-key': row.id },
       },
       [text, el('div', { class: 'setting__control' }, [builder.build(this.#ctx)])],
     );
@@ -129,7 +134,6 @@ export class SettingsPage {
 
   /** Builds the page again: the category, or the search's results. */
   renderContent(): void {
-    const focus = this.#focusPlace();
     const words = queryWords(this.query);
     const rows = visibleRows(this.#ctx);
     const found =
@@ -192,8 +196,7 @@ export class SettingsPage {
       }
     }
     this.page.dataset.category = words.length > 0 ? 'search' : this.category;
-    this.page.replaceChildren(...children);
-    this.#restoreFocus(focus);
+    keepingFocus(this.page, () => this.page.replaceChildren(...children), KEEP_FOCUS);
   }
 
   /** Builds one row again, in place, keeping the focus where it was. */
@@ -206,30 +209,17 @@ export class SettingsPage {
     const current = this.page.querySelector<HTMLElement>(`[data-setting="${id}"]`);
     const row = SETTING_ROWS.find((candidate) => candidate.id === id);
     if (!current || !row) return;
-    const focus = this.#focusPlace();
     // A list open in the row stays open in the row drawn in its place (a measuring that ends while
-    // the user is choosing must not close it).
+    // the user is choosing must not close it). A field of the row being typed in keeps the focus.
     const carry = openSelectIn(this.page);
-    current.replaceWith(this.#rowElement(row, queryWords(this.query)));
-    carry?.();
-    this.#restoreFocus(focus);
-  }
-
-  /** Which control of which row has the focus, to find it again after the row is rebuilt. */
-  #focusPlace(): { row: string; index: number } | null {
-    const active = document.activeElement;
-    const row =
-      active instanceof HTMLElement ? active.closest<HTMLElement>('[data-setting]') : null;
-    if (!row || !this.page.contains(row)) return null;
-    const index = [...row.querySelectorAll<HTMLElement>(FOCUSABLE)].indexOf(active as HTMLElement);
-    return { row: row.dataset.setting!, index };
-  }
-
-  #restoreFocus(place: { row: string; index: number } | null): void {
-    if (place === null) return;
-    const row = this.page.querySelector<HTMLElement>(`[data-setting="${place.row}"]`);
-    const targets = row ? [...row.querySelectorAll<HTMLElement>(FOCUSABLE)] : [];
-    (targets[place.index] ?? targets[0])?.focus({ preventScroll: true });
+    keepingFocus(
+      this.page,
+      () => {
+        current.replaceWith(this.#rowElement(row, queryWords(this.query)));
+        carry?.();
+      },
+      KEEP_FOCUS,
+    );
   }
 
   /** Shows `next` (the search is cleared). */

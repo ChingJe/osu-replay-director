@@ -125,6 +125,7 @@ function row(
       class: 'studio-media studio-media--project',
       attrs: {
         'data-project': media,
+        'data-focus-key': media,
         'data-uses': String(uses),
         'data-tip': TIPS[media],
         tabindex: '0',
@@ -170,6 +171,7 @@ function beatmapVideoRow(
       class: 'studio-media studio-media--project',
       attrs: {
         'data-project': 'beatmapVideo',
+        'data-focus-key': 'beatmapVideo',
         'data-uses': String(uses),
         'data-tip': 'The video the beatmap plays behind its objects, without its sound',
         tabindex: '0',

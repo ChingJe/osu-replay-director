@@ -410,6 +410,7 @@ export class MediaTab {
         class: 'studio-media',
         attrs: {
           'data-media': asset.sha256,
+          'data-focus-key': asset.sha256,
           'data-missing': String(missing),
           'data-state': troubled ? status.state : 'ok',
           'data-kind': sound ? 'sound' : kind.toLowerCase(),

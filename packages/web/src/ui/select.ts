@@ -115,7 +115,7 @@ export class Select<T extends string> {
       'div',
       {
         class: config.small ? 'select select--sm' : 'select',
-        attrs: { 'data-select': config.name },
+        attrs: { 'data-select': config.name, 'data-focus-key': config.name },
       },
       [this.button, this.list],
     );
@@ -198,7 +198,13 @@ export class Select<T extends string> {
         'button',
         {
           class: 'menu__item',
-          attrs: { type: 'button', role: 'option', 'data-value': option.value, tabindex: '-1' },
+          attrs: {
+            type: 'button',
+            role: 'option',
+            'data-value': option.value,
+            'data-focus-key': option.value,
+            tabindex: '-1',
+          },
         },
         [icon('check'), el('span', { class: 'menu__label', text: option.label })],
       );

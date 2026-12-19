@@ -228,7 +228,10 @@ function fieldRow<R, V extends ListView<R>>(
       class: `studio-player-field studio-score-field${anyTyped ? ' studio-player-field--edited' : ''}${
         off ? ' studio-data--off' : ''
       }`,
-      attrs: { 'data-prop': `${kind.name}:${field.key}` },
+      attrs: {
+        'data-prop': `${kind.name}:${field.key}`,
+        'data-focus-key': `${kind.name}:${field.key}`,
+      },
     },
     [main, below],
   );

@@ -12,6 +12,7 @@ export function curveRows(ctx: PanelContext): HTMLElement[] {
   const { curve } = ctx.keys;
   curve.update();
   curve.element.dataset.prop = 'keyframe:curve';
+  curve.element.dataset.focusKey = 'keyframe:curve';
   return [
     section('Keyframe curve'),
     curve.element,

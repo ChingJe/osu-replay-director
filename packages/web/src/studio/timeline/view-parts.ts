@@ -22,6 +22,7 @@ export function button(
       attrs: {
         type: 'button',
         'data-act': act,
+        'data-focus-key': act,
         'data-tip': tip,
         'aria-label': tip,
         'aria-pressed': String(pressed),

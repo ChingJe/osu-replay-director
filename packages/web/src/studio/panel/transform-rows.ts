@@ -74,11 +74,14 @@ export function transformHeading(
 
 /** A row without keyframes: the label, an empty place where the keyframe buttons are, and the control. */
 function plainRow(label: string, property: string, control: HTMLElement): HTMLElement {
-  return el('div', { class: 'studio-row studio-row--prop', attrs: { 'data-prop': property } }, [
-    el('span', { class: 'studio-row__label', text: label }),
-    el('span'),
-    control,
-  ]);
+  return el(
+    'div',
+    {
+      class: 'studio-row studio-row--prop',
+      attrs: { 'data-prop': property, 'data-focus-key': property },
+    },
+    [el('span', { class: 'studio-row__label', text: label }), el('span'), control],
+  );
 }
 
 /** The Size row: the box's width and height. */

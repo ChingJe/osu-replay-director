@@ -300,7 +300,10 @@ export function listHeading<R, V extends ListView<R>>(
   return withTip(
     el(
       'div',
-      { class: 'studio-sec studio-sec--tools', attrs: { 'data-prop': `${kind.name}:add` } },
+      {
+        class: 'studio-sec studio-sec--tools',
+        attrs: { 'data-prop': `${kind.name}:add`, 'data-focus-key': `${kind.name}:add` },
+      },
       [el('span', { text: kind.title }), el('span', { class: 'studio-sec__tools' }, [add, reset])],
     ),
     tip,

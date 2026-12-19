@@ -75,11 +75,11 @@ const page = {
 const button = (attributes: Record<string, string> = {}) =>
   new FakeElement('button', { type: 'button', ...attributes });
 
-/** A track's header with its mute and solo buttons. */
+/** A track's header with its mute and solo buttons, named by focus keys. */
 const header = (track: string) =>
-  new FakeElement('div', { 'data-track': track }, [
-    button({ 'data-act': 'mute', 'data-track': track }),
-    button({ 'data-act': 'solo', 'data-track': track }),
+  new FakeElement('div', { 'data-track': track, 'data-focus-key': track }, [
+    button({ 'data-act': 'mute', 'data-track': track, 'data-focus-key': 'mute' }),
+    button({ 'data-act': 'solo', 'data-track': track, 'data-focus-key': 'solo' }),
   ]);
 
 let root: FakeElement;
@@ -114,14 +114,21 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
   });
 
   it('goes to the same one of controls named alike', () => {
-    const row = () => new FakeElement('div', { 'data-prop': 'x' }, [button(), button()]);
+    const row = () =>
+      new FakeElement('div', { 'data-prop': 'x', 'data-focus-key': 'x' }, [button(), button()]);
     root.replaceChildren(row());
     root.querySelectorAll('button')[1]!.focus();
     redraw(row());
     expect(focusedAmong('button')).toBe(1);
     // One more of them: which one it was is no longer known.
     root.querySelectorAll('button')[1]!.focus();
-    redraw(new FakeElement('div', { 'data-prop': 'x' }, [button(), button(), button()]));
+    redraw(
+      new FakeElement('div', { 'data-prop': 'x', 'data-focus-key': 'x' }, [
+        button(),
+        button(),
+        button(),
+      ]),
+    );
     expect(page.activeElement).toBe(page.body);
   });
 
@@ -149,7 +156,12 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
   });
 
   it('keeps it on a box to tick, as on a button', () => {
-    const box = () => new FakeElement('input', { type: 'checkbox', 'data-thumb-from-source': 'x' });
+    const box = () =>
+      new FakeElement('input', {
+        type: 'checkbox',
+        'data-thumb-from-source': 'x',
+        'data-focus-key': 'from-source:x',
+      });
     root.replaceChildren(
       new FakeElement('input', { type: 'text', 'data-thumb-manual': 'x' }),
       box(),
@@ -165,19 +177,84 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
     redraw(new FakeElement('input', { type: 'text', 'data-field': 'x' }));
     expect(page.activeElement).toBe(page.body);
 
-    const outside = button({ 'data-act': 'solo' });
+    const solo = () => button({ 'data-act': 'solo', 'data-focus-key': 'solo' });
+    const mute = () => button({ 'data-act': 'mute', 'data-focus-key': 'mute' });
+    const outside = solo();
     page.body.replaceChildren(root, outside);
-    root.replaceChildren(button({ 'data-act': 'solo' }));
+    root.replaceChildren(solo());
     outside.focus();
-    redraw(button({ 'data-act': 'solo' }));
+    redraw(solo());
     expect(page.activeElement).toBe(outside);
 
-    root.replaceChildren(button({ 'data-act': 'solo' }), button({ 'data-act': 'mute' }));
+    root.replaceChildren(solo(), mute());
     root.querySelectorAll('button')[0]!.focus();
     keepingFocus(root as unknown as HTMLElement, () => {
-      root.replaceChildren(button({ 'data-act': 'solo' }), button({ 'data-act': 'mute' }));
+      root.replaceChildren(solo(), mute());
       root.querySelectorAll('button')[1]!.focus();
     });
     expect(page.activeElement.getAttribute('data-act')).toBe('mute');
+  });
+
+  it('gives a field typed in to the field drawn in its place when asked to', () => {
+    const field = () => new FakeElement('input', { type: 'text', 'data-focus-key': 'x' });
+    root.replaceChildren(button({ 'data-focus-key': 'y' }), field());
+    root.querySelectorAll('input')[0]!.focus();
+    keepingFocus(
+      root as unknown as HTMLElement,
+      () => root.replaceChildren(button({ 'data-focus-key': 'new' }), button(), field()),
+      { fields: true },
+    );
+    expect(page.activeElement).toBe(root.querySelectorAll('input')[0]);
+  });
+
+  it('gives the focus to the first control of its row when asked to and the control is gone', () => {
+    const help = () => button({ 'data-focus-key': 'help', tabindex: '-1' });
+    const row = (id: string, ...controls: FakeElement[]) =>
+      new FakeElement('div', { 'data-focus-key': id }, [
+        new FakeElement('div', { 'data-focus-key': 'choice' }, controls),
+      ]);
+    const connect = () => button({ 'data-focus-key': 'connect' });
+    const cancel = () => button({ 'data-focus-key': 'cancel' });
+    const draw = (fallback: 'none' | 'row', ...children: FakeElement[]) =>
+      keepingFocus(root as unknown as HTMLElement, () => root.replaceChildren(...children), {
+        fallback,
+      });
+
+    // The row's Connect button becomes Cancel: the row's first control that takes Tab has it.
+    root.replaceChildren(row('api', help(), connect()), row('other', connect()));
+    root.querySelectorAll('button')[1]!.focus();
+    draw('row', row('api', help(), cancel()), row('other', connect()));
+    expect(page.activeElement.getAttribute('data-focus-key')).toBe('cancel');
+    expect(page.activeElement.parentElement?.parentElement?.getAttribute('data-focus-key')).toBe(
+      'api',
+    );
+
+    // By default the helper does not guess.
+    root.querySelectorAll('button')[1]!.focus();
+    draw('none', row('api', help(), connect()), row('other', connect()));
+    expect(page.activeElement).toBe(page.body);
+
+    // A row that is gone, or one with nothing to take the focus, leaves it on the page.
+    root.replaceChildren(row('api', connect()));
+    root.querySelectorAll('button')[0]!.focus();
+    draw('row', row('other', connect()));
+    expect(page.activeElement).toBe(page.body);
+    root.replaceChildren(row('api', connect()));
+    root.querySelectorAll('button')[0]!.focus();
+    draw('row', row('api', help()));
+    expect(page.activeElement).toBe(page.body);
+  });
+
+  it('names a control by its focus keys only, not by its other attributes', () => {
+    // The track named only by `data-track`: a header added before it moves its place.
+    const plain = (track: string) =>
+      new FakeElement('div', { 'data-track': track }, [
+        button({ 'data-act': 'mute' }),
+        button({ 'data-act': 'solo' }),
+      ]);
+    root.replaceChildren(plain('a'), plain('b'));
+    root.querySelectorAll('button')[3]!.focus();
+    redraw(plain('new'), plain('a'), plain('b'));
+    expect(page.activeElement).toBe(page.body);
   });
 });
