@@ -7,8 +7,8 @@ folder you extract.
 
 ### Windows
 
-1. Download `osu-replay-director-<version>-win-x64.zip` from the
-   [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+1. Download [osu-replay-director-0.3.0-win-x64.zip](https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip).
+   Other versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 2. Right-click the zip and choose **Extract All…**.
 3. Open the extracted folder and run **osu-replay-director.exe**.
 
@@ -17,8 +17,8 @@ code-signed; see [Is it safe?](#is-it-safe)).
 
 ### Linux
 
-1. Download `osu-replay-director-<version>-linux-x64.tar.gz` from the
-   [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+1. Download [osu-replay-director-0.3.0-linux-x64.tar.gz](https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz).
+   Other versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 2. Extract it: `tar -xzf osu-replay-director-*-linux-x64.tar.gz`
 3. Run `./osu-replay-director` in the extracted folder. Starting it from a terminal shows any
    error message; if you open it from the file manager and nothing appears, start it from a

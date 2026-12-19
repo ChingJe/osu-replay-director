@@ -15,8 +15,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ChingJe/osu-replay-director/releases/latest"><b>Download</b></a> ·
-  <a href="https://chingje.github.io/osu-replay-director/"><b>User guide</b></a> ·
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-0.3.0-6674f5?style=for-the-badge&labelColor=3f4dc8"></a>
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download_for_Linux-0.3.0-6674f5?style=for-the-badge&labelColor=3f4dc8"></a>
+  <a href="https://chingje.github.io/osu-replay-director/"><img alt="Guide: how to use it" src="https://img.shields.io/badge/Guide-how_to_use_it-6b7488?style=for-the-badge&labelColor=4c566a"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ChingJe/osu-replay-director/releases/latest"><b>What is new</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contributing</b></a>
 </p>
 
@@ -43,7 +48,7 @@ Beatmaps, skins and replays come straight from your stable and lazer folders, re
 
 Each replay is judged by the rules of the client that recorded it. Star ratings and pp come from osu!'s own calculators.
 
-![The playback screen](https://chingje.github.io/osu-replay-director/screenshots/player-overview.png)
+![The playback screen](https://chingje.github.io/osu-replay-director/screenshots/playback-overview.png)
 
 ### Edits like a video editor
 
@@ -63,14 +68,19 @@ The judgement of a few lazer fun mods (the replay plays, but its results may dif
 
 ## Download
 
-|        | Windows                                     | Linux                                            |
-| ------ | ------------------------------------------- | ------------------------------------------------ |
-| System | Windows 10 or 11, 64-bit                    | A recent 64-bit desktop distribution             |
-| File   | `osu-replay-director-<version>-win-x64.zip` | `osu-replay-director-<version>-linux-x64.tar.gz` |
-| Run    | `osu-replay-director.exe`                   | `./osu-replay-director`                          |
+|        | Windows                                      | Linux                                               |
+| ------ | -------------------------------------------- | --------------------------------------------------- |
+| System | Windows 10 or 11, 64-bit                     | A recent 64-bit desktop distribution                |
+| File   | [osu-replay-director-0.3.0-win-x64.zip][win] | [osu-replay-director-0.3.0-linux-x64.tar.gz][linux] |
+| Run    | `osu-replay-director.exe`                    | `./osu-replay-director`                             |
 
-Get the file from the [releases page](https://github.com/ChingJe/osu-replay-director/releases),
-extract it anywhere you can write to, and run the app from the folder it holds
+[win]: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip
+[linux]: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz
+
+The links above download version 0.3.0. The
+[latest release](https://github.com/ChingJe/osu-replay-director/releases/latest) lists what changed,
+and older versions are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+Extract the file anywhere you can write to, and run the app from the folder it holds
 (`osu-replay-director-<version>-<platform>-x64`). Nothing is installed system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
 export with a hardware encoder. macOS is not supported.
 
