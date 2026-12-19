@@ -12,12 +12,11 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
-  thumbnailWithSetValues,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
 import { withSkinIds } from '@ord/core/edit';
-import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
+import type { LayoutPreset, SkinInfo } from '@ord/core';
 import {
   lookFromParts,
   missingElementSkinNotice,
@@ -30,6 +29,7 @@ import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
+import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
 import { call } from '../ipc.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
@@ -69,16 +69,12 @@ function startFromLayoutPreset(
   const { parts } = layoutPreset;
   const theme = legacyThemePaste(parts)?.theme;
   const base = defaultLook(inputs.scenes);
-  const themed = <T extends { theme: ComponentTheme }>(holder: T): T =>
-    theme === undefined ? holder : { ...holder, theme: structuredClone(theme) };
-  const made = lookFromParts(parts);
+  const themed = themedBy(parts);
   return {
     look: {
       ...base,
-      ...made,
-      ...(parts.thumb === undefined
-        ? { thumbnail: thumbnailWithSetValues(themed(base.thumbnail)) }
-        : {}),
+      ...lookFromParts(parts),
+      thumbnail: thumbnailOfParts(parts),
       scenes:
         parts.scenes !== undefined
           ? structuredClone(parts.scenes)
@@ -102,7 +98,10 @@ export interface Resolved {
   readonly gone: boolean;
 }
 
-/** The start `selected` gives, once its layout preset (if it names one) has been read. */
+/**
+ * The start `selected` gives, once its layout preset (if it names one) has been read. Before that,
+ * `startThumbnailOf` gives its thumbnail from the same choice: keep the two alike.
+ */
 async function startOf(
   selected: SelectedLayoutPreset,
   inputs: StartInputs,

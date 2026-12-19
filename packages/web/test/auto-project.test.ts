@@ -15,6 +15,8 @@ import type { AutoSettings, Prefs } from '../src/prefs/prefs.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { exportSourceOf } from '../src/export/export-source.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
+import { startLookOf } from '../src/layout-presets/start-seed.ts';
+import type { StartLookSource } from '../src/layout-presets/start-seed.ts';
 import {
   currentParts,
   prefsFromParts,
@@ -39,7 +41,7 @@ import {
   loadStart,
   newState,
 } from './project-fixtures.ts';
-import type { PlayFacts, PlayfieldSeed } from '@ord/core/edit';
+import type { PlayFacts } from '@ord/core/edit';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
@@ -196,7 +198,7 @@ describe('upgrading the project an earlier version saved', () => {
 
 describe('a project host', () => {
   /** A host that starts a new project as the studio does (with the settings now). */
-  const host = (play: ProjectPlay, id?: string, startSeed?: () => PlayfieldSeed) =>
+  const host = (play: ProjectPlay, id?: string, start?: StartLookSource) =>
     new ProjectHost(
       { play, id },
       builtinSceneLooks(),
@@ -209,7 +211,7 @@ describe('a project host', () => {
           { source: () => Promise.resolve(null) },
         ),
       () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
-      startSeed,
+      start,
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
   const opened = async (
@@ -242,7 +244,10 @@ describe('a project host', () => {
   it('gives a clip put on a video with no gameplay clip what a new project starts with', async () => {
     // The layout preset new projects start from has a skin part: its seed, not the settings'.
     const given = playfieldSeed({ ...DEFAULT_PREFS, skinId: 'builtin:flat' });
-    const first = host(AUTO_PLAY, undefined, () => given);
+    const first = host(AUTO_PLAY, undefined, {
+      seed: () => given,
+      look: () => ({ ...startLookOf(loadPrefs(), null, null, null), seed: given }),
+    });
     hosts.push(first);
     await first.ready();
     const { state } = first.attach(FACTS, context, LOAD_LOOK);

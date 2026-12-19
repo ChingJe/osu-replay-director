@@ -1,14 +1,11 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
  * the version of the play that was asked for, else the one saved last, else a draft.
- * Its look (theme, scenes) is known before the playback loads, which the renderer needs
- * to be made (a new project reads the layout preset it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
- * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
- * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
- * state to the facts it has now. The project is kept as a file of the library (`project-files.ts`)
- * from its first change on, or when it is asked to be kept (`keep`): a play only watched leaves
- * no file (it is a draft, with no id yet), and what it would export is the time line the rules
- * lay out again.
+ * Its look is known before the playback loads (`ready`); until the project has started it is what
+ * new projects start with. Its time line needs the play's facts, so the studio's state
+ * (`StudioState`) is made when the playback has loaded (`attach`), and the project is kept as a
+ * file of the library from its first change on, or when asked (`keep`). A play only watched
+ * leaves no file. Following the file in the library is `FileFollow`'s.
  */
 
 import {
@@ -18,20 +15,14 @@ import {
   newProjectId,
   versionNames,
 } from '@ord/core';
-import type {
-  BoardQuery,
-  CardPlaceJudge,
-  ProjectMeta,
-  ProjectPlay,
-  ProjectSummary,
-} from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, ProjectMeta, ProjectPlay } from '@ord/core';
 import {
   fitTimelineToPlayWithMap,
   newPlayfieldSeed,
   storedPlayfieldSeed,
   timelineEnd,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayfieldSeed } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -41,23 +32,21 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { projectLookOf, sameLook } from '../../project/load-look.ts';
 import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
-import { playfieldSeed } from '../../prefs/gameplay-look.ts';
+import { startLookOf, startSeedOf } from '../../layout-presets/start-seed.ts';
+import type { StartLook, StartLookSource } from '../../layout-presets/start-seed.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
 import { marksThrough, openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
-import { call, onEvent } from '../../ipc.ts';
+import { call } from '../../ipc.ts';
 import {
   flushProjects,
   holdProjectWrites,
   loadStoredProject,
-  onBeforeFlush,
-  onProjectFile,
   saveProject,
   writeStatusOf,
 } from '../../project/project-files.ts';
-import type { ProjectFileEvent } from '../../project/project-files.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
   OpenedProject,
@@ -67,14 +56,12 @@ import type {
 } from '../../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
 import { EditInProgress } from './edit-in-progress.ts';
+import { FileFollow } from './file-follow.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StyleLinks } from '../../project/style-links.ts';
 import { StudioState } from '../../project/studio-state.ts';
 import type { EditOutcome } from '../../project/studio-state.ts';
-
-/** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
-const CHECK_QUIET_MS = 2000;
 
 /** How many more flushes a save asked for makes for what came while it wrote (see `keep`). */
 const KEEP_ROUNDS = 2;
@@ -165,8 +152,6 @@ export class ProjectHost {
     hasFile: false,
     storedAt: null,
   };
-  /** The names the play's other versions have (read at opening, to choose a free name). */
-  private taken: string[] = [];
   private opened: OpenedProject;
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
@@ -188,8 +173,11 @@ export class ProjectHost {
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
-  /** What a clip put on a video that has none starts with: what a new project starts with. */
-  private readonly startSeed: () => PlayfieldSeed;
+  /**
+   * What a new project starts with now: what the project is reported with until it has started,
+   * and the seed of a clip put on a video that has none.
+   */
+  private readonly newStart: StartLookSource;
   /** Whether {@link opened} is the project as it started (`begin`), not the one made before. */
   private begun = false;
   private readonly listeners = new Set<() => void>();
@@ -217,22 +205,13 @@ export class ProjectHost {
   };
   /** Saving as, renaming and switching versions. */
   private readonly ops: VersionOps;
-  /**
-   * The file was found deleted by a write: what the studio holds is not in any file. It is
-   * written as a new version when the page writes what it holds (leaving, closing) or a version
-   * is opened, or by the next change.
-   */
-  private orphaned = false;
-  /** The version whose first write was made before a measure of the loudness arrived. */
-  private measureWaitsFor: string | null = null;
-  private checkTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly stopFlushing: () => void;
-  private readonly stopFiles: () => void;
-  private readonly stopListing: () => void;
+  /** The version's file as the library has it: renamed or deleted elsewhere. */
+  private readonly follow: FileFollow;
 
   /**
    * `target` names the play, and the version to open (`id`; without one, the play's latest).
-   * `describe` gives what the project list shows of the play (read at every save). The stored
+   * `describe` gives what the project list shows of the play (read at every save), and
+   * `newStart` what a new project starts with now (without it, the settings'). The stored
    * project is read when the look is first asked for ({@link ready}).
    */
   constructor(
@@ -242,9 +221,12 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
-    startSeed: () => PlayfieldSeed = () => playfieldSeed(loadPrefs()),
+    newStart: StartLookSource = {
+      seed: () => startSeedOf(loadPrefs(), null, null, null),
+      look: () => startLookOf(loadPrefs(), null, null, null),
+    },
   ) {
-    this.startSeed = startSeed;
+    this.newStart = newStart;
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
@@ -263,66 +245,21 @@ export class ProjectHost {
       metaOf: (project) => this.metaOf(project),
       queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
       asFitting: (run) => this.asFitting(run),
-      seeListing: (listed) => this.seeListing(listed),
-      gone: (id) => this.markGone(id, writeStatusOf(id).unwritten),
+      seeListing: (listed) => this.follow.seeListing(listed),
+      gone: (id) => this.follow.markGone(id, writeStatusOf(id).unwritten),
       keep: () => this.keep(),
-      keepOrphan: () => this.keepOrphan(),
+      keepOrphan: () => this.follow.keepOrphan(),
       changed: (switched) => this.changed(switched),
     });
-    this.stopFiles = onProjectFile((event) => this.fileEvent(event));
-    this.stopFlushing = onBeforeFlush(() => {
-      if (!this.ops.busy) this.keepOrphan();
+    this.follow = new FileFollow({
+      play: this.play,
+      ident: this.ident,
+      busy: () => this.ops.busy,
+      state: () => this.current,
+      write: (state, keepTime) => this.write(state, keepTime),
+      queueWrite: (state) => this.queueWrite(state),
+      changed: () => this.changed(),
     });
-    // The library's projects changed (maybe this version was deleted, from the Projects tab of
-    // another window or by hand): the version is looked for when nothing of it waits to be written.
-    this.stopListing = onEvent(
-      typeof window === 'undefined' ? undefined : window.ord,
-      'projects.changed',
-      () => this.scheduleCheck(),
-    );
-  }
-
-  /**
-   * The library's projects changed. Every write of this page's own says so too, so the version is
-   * looked for once things have been quiet for a moment, not after every autosave.
-   */
-  private scheduleCheck(): void {
-    clearTimeout(this.checkTimer);
-    this.checkTimer = setTimeout(() => void this.checkFile(), CHECK_QUIET_MS);
-  }
-
-  /** Whether the version's file is still in the library; when it is not, the version is a draft. */
-  private async checkFile(): Promise<void> {
-    const id = this.ident.id;
-    if (id === null || !this.ident.hasFile) return;
-    const known = (): boolean =>
-      !writeStatusOf(id).unwritten &&
-      (writeStatusOf(id).savedAt !== null || this.ident.storedAt !== null);
-    if (!known()) return;
-    let listed: ProjectSummary[];
-    try {
-      listed = await call('projects.list', {});
-    } catch {
-      return;
-    }
-    // Another operation may have gone on meanwhile (this version was left, or is being written).
-    if (this.ident.id !== id || this.ops.busy || !known()) return;
-    if (!listed.some((entry) => entry.id === id)) this.markGone(id, false);
-    else this.seeListing(listed);
-  }
-
-  /**
-   * Takes what a listing of the library says: the names the play's versions have, and the name
-   * this version has when it was renamed elsewhere (not while a change of it waits to be written:
-   * the file may be about to change).
-   */
-  private seeListing(listed: readonly ProjectSummary[]): void {
-    this.taken = versionNames(listed, this.play);
-    const { id } = this.ident;
-    const name = listed.find((entry) => entry.id === id)?.meta?.name;
-    if (name === undefined || name === this.ident.name || writeStatusOf(id!).unwritten) return;
-    this.ident.name = name;
-    this.changed();
   }
 
   /** Whether the screen was taken down for good (see {@link dispose}). */
@@ -335,12 +272,7 @@ export class ProjectHost {
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
     this.isDisposed = true;
-    // The page writes what it holds after this; what is only in memory goes with it.
-    if (!this.ops.busy) this.keepOrphan();
-    clearTimeout(this.checkTimer);
-    this.stopFlushing();
-    this.stopFiles();
-    this.stopListing();
+    this.follow.dispose();
     this.links.dispose();
     this.listeners.clear();
   }
@@ -355,62 +287,6 @@ export class ProjectHost {
   private changed(switched = false): void {
     this.links.sync(!switched);
     for (const listener of this.listeners) listener();
-  }
-
-  /** What happened to the file of a version: the name it got, or the file gone. */
-  private fileEvent(event: ProjectFileEvent): void {
-    if (event.id !== this.ident.id) return;
-    if (event.kind === 'written') {
-      // The file is there now (a write only queued does not make one that can be renamed).
-      this.ident.hasFile = true;
-      if (this.measureWaitsFor === event.id && this.current !== null) {
-        this.measureWaitsFor = null;
-        this.write(this.current, true);
-      }
-      // Only a new file takes the name it was made with: a replaced one keeps the name it has,
-      // which a rename may have changed since this write was asked for.
-      if (!event.created || event.meta.name === this.ident.name) return;
-      this.ident.name = event.meta.name;
-      this.changed();
-      return;
-    }
-    this.markGone(event.id, true);
-  }
-
-  /**
-   * The version was deleted elsewhere. What the studio has stays in memory as a draft, its next
-   * change makes a version of its own (named as a draft's is). `lost`: a change of it was waiting
-   * to be written, so no file holds what the studio has: it is kept for a new version.
-   */
-  private markGone(id: string, lost: boolean): void {
-    if (id !== this.ident.id) return;
-    this.ident.id = null;
-    this.ident.hasFile = false;
-    this.ident.name = null;
-    this.ident.createdAt = null;
-    this.ident.storedAt = null;
-    this.measureWaitsFor = null;
-    this.orphaned = lost;
-    void call('projects.list', {}).then(
-      (listed) => {
-        this.taken = versionNames(listed, this.play);
-      },
-      () => {},
-    );
-    showToast(
-      lost
-        ? 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.'
-        : 'This version was deleted. Your next edit saves it as a new version.',
-      'warning',
-      // Too long for the top bar's slot, and worth being read to the end.
-      { inPage: true, durationMs: 8000 },
-    );
-    this.changed();
-  }
-
-  /** Writes what the studio holds as a new version when no file holds it (see `orphaned`). */
-  keepOrphan(): void {
-    if (this.orphaned && this.current !== null) this.queueWrite(this.current);
   }
 
   /**
@@ -428,7 +304,7 @@ export class ProjectHost {
 
   private async start(): Promise<void> {
     const listed = await call('projects.list', {});
-    this.taken = versionNames(listed, this.play);
+    this.follow.taken = versionNames(listed, this.play);
     const id = this.requested ?? latestVersion(listed, this.play)?.id ?? null;
     const stored = id === null ? ({ status: 'missing' } as const) : await loadStoredProject(id);
     const damaged = stored.status === 'damaged';
@@ -466,28 +342,25 @@ export class ProjectHost {
 
   /**
    * What of the project the playback is loaded with: the look of its first drawn playfield clip
-   * and its intro skip. It is known before the playback loads (a stored project's time line is
-   * read, a new project starts with its seed; before either, it is what new projects start with)
-   * and is the state's once there is one.
+   * and its intro skip; the state's once there is one, and known before the playback loads.
    */
   get look(): ProjectLook {
-    if (this.current !== null) {
-      const { timeline, skipIntro } = this.current.project;
-      return projectLookOf(timeline, skipIntro);
-    }
-    const { opened } = this;
-    // Until it has started, a new project has no seed of its own: it takes what new projects
-    // start with now.
-    const seed =
-      opened.kept !== null
-        ? storedPlayfieldSeed(opened.kept.timeline, opened.seed)
-        : this.begun
-          ? opened.seed
-          : this.startSeed();
-    return {
-      primary: seed.look,
-      skipIntro: opened.look.skipIntro,
-    };
+    const project = this.current?.project;
+    if (project !== undefined) return projectLookOf(project.timeline, project.skipIntro);
+    const { seed, skipIntro } = this.opening();
+    return { primary: seed.look, skipIntro };
+  }
+
+  /**
+   * What the project is before the playback has loaded: the project as it started (a stored
+   * project's time line is read, a new project starts with its seed), and until it has (a stored
+   * project is not read yet) what new projects start with now.
+   */
+  private opening(): StartLook {
+    if (!this.begun) return this.newStart.look();
+    const { kept, seed, look } = this.opened;
+    const started = kept === null ? seed : storedPlayfieldSeed(kept.timeline, seed);
+    return { seed: started, skipIntro: look.skipIntro, thumbnail: look.thumbnail };
   }
 
   /** How the project's Auto play is played, once it is read; null for a replay's (and before). */
@@ -500,10 +373,9 @@ export class ProjectHost {
     return this.ident.id;
   }
 
-  /** The look the video is drawn with: the state's project once there is one. */
+  /** The look the video is drawn with: the state's project once there is one, no time line before. */
   get video(): ProjectVideo {
-    if (this.current !== null) return this.current.project;
-    return { ...this.opened.look, timeline: null };
+    return this.current?.project ?? { timeline: null };
   }
 
   /**
@@ -516,7 +388,7 @@ export class ProjectHost {
 
   /** `boardQueries`, without the boards of the cards `drawsPlace` says draw no place. */
   boardQueriesFor(drawsPlace?: CardPlaceJudge): BoardQuery[] {
-    const thumbnail = this.current?.project.thumbnail ?? this.opened.look.thumbnail;
+    const thumbnail = this.current?.project.thumbnail ?? this.opening().thumbnail;
     return projectBoardQueries(
       this.video.timeline ?? { video: [] },
       thumbnail,
@@ -585,7 +457,7 @@ export class ProjectHost {
       fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
       // A playfield or game sound clip put in on a time line with none starts with what a new
       // project starts with (the layout preset's skin part, else the settings).
-      fallbackSkin: this.startSeed(),
+      fallbackSkin: this.newStart.seed(),
     });
     if (this.current === null) {
       this.facts = facts;
@@ -614,7 +486,7 @@ export class ProjectHost {
           if (this.ident.hasFile) this.write(state, true);
           // The first write of a new project is queued or under way: it holds the project as it
           // was when it was queued, so the measure is written once that file exists.
-          else if (this.ident.id !== null) this.measureWaitsFor = this.ident.id;
+          else if (this.ident.id !== null) this.follow.measureWaitsFor = this.ident.id;
         }
       });
       this.current = state;
@@ -639,7 +511,7 @@ export class ProjectHost {
           rules: null,
           tracks: null,
           // A time line made again keeps the look of the playfields it has.
-          seed: newPlayfieldSeed(of.timeline, this.startSeed()),
+          seed: newPlayfieldSeed(of.timeline, this.newStart.seed()),
           auto: of.auto,
           notice: null,
           kept: {
@@ -769,7 +641,7 @@ export class ProjectHost {
   private metaOf(project: StudioProject): ProjectMeta {
     const play = this.describe();
     return {
-      name: this.ident.name ?? freeVersionName(play.title, this.taken),
+      name: this.ident.name ?? freeVersionName(play.title, this.follow.taken),
       plays: [this.play],
       title: play.title,
       subtitle: play.subtitle,
@@ -787,7 +659,7 @@ export class ProjectHost {
   }
 
   private queueWrite(state: StudioState, keepTime = false): void {
-    this.orphaned = false;
+    this.follow.orphaned = false;
     // The first write makes the version: its id, name and time are fixed from here on.
     this.ident.id ??= newProjectId();
     this.links.sync(true);

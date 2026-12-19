@@ -75,7 +75,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // The rules a new project follows, read again when the settings change.
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
-  // What a new project starts with now: a clip put on a video with none takes it too.
+  // What a new project starts with now: the project until it has started, and a clip put on a
+  // video with none.
   const startSeed = new StartSeedSource(options.layoutPresets, () => loadPrefs());
   startSeed.load();
   const project = new ProjectHost(
@@ -91,7 +92,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
         prefs: loadPrefs(),
       }),
     play.describe,
-    () => startSeed.seed(),
+    startSeed,
   );
   /** The options a playback is loaded with: the project's look and Auto play, the settings' audio offset. */
   const wanted = (): PlaybackOptions =>
