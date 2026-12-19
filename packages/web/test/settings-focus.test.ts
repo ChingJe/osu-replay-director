@@ -11,7 +11,7 @@ import { SettingsPage } from '../src/settings/settings-page.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
 /** A row whose buttons change with what it shows, as the osu! API row's do while it connects. */
-const busy = vi.hoisted(() => ({ now: false }));
+const busy = vi.hoisted(() => ({ buttons: ['connect', 'test'] }));
 vi.mock('../src/settings/settings-builders.ts', async (original) => {
   const real = await original<typeof import('../src/settings/settings-builders.ts')>();
   const { el } = await import('../src/dom.ts');
@@ -23,14 +23,18 @@ vi.mock('../src/settings/settings-builders.ts', async (original) => {
       ...real.BUILDERS,
       'media-link-above': {
         build: () =>
-          el('div', {}, busy.now ? [button('cancel')] : [button('connect'), button('test')]),
+          el(
+            'div',
+            {},
+            busy.buttons.map((act) => button(act)),
+          ),
       },
     },
   };
 });
 
 beforeEach(() => {
-  busy.now = false;
+  busy.buttons = ['connect', 'test'];
   installFakeDom();
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: () => {} });
   vi.stubGlobal('HTMLElement', FakeElement);
@@ -47,6 +51,7 @@ function mediaPage(): SettingsPage {
     signal: new AbortController().signal,
     update: () => {},
     refreshRow: () => {},
+    data: { mediaLibrary: null },
   } as unknown as SettingsContext;
   const page = new SettingsPage(
     ctx,
@@ -84,7 +89,9 @@ describe('the focus when the settings are drawn again', () => {
     expect(FakeElement.focused).toBe(control(page, LENGTH, '[data-help]'));
   });
 
-  it('goes to the field drawn in place of the one typed in', () => {
+  // The caret and the selection of a field are not given back, as before the focus was kept by a
+  // shared helper: only the focus is.
+  it('goes to the field drawn in place of the one typed in, not to its caret', () => {
     const page = mediaPage();
     const field = '[data-field="media-picture-seconds"]';
     control(page, LENGTH, field).focus();
@@ -103,9 +110,34 @@ describe('the focus when the settings are drawn again', () => {
   it('goes to the first control of a row drawn in place without the control', () => {
     const page = mediaPage();
     control(page, LINK, '[data-act="test"]').focus();
-    busy.now = true;
+    busy.buttons = ['cancel'];
     page.refreshRow(LINK);
     expect(FakeElement.focused).toBe(control(page, LINK, 'button'));
     expect(FakeElement.focused).toBe(control(page, LINK, '[data-help]'));
+  });
+
+  it('goes to the first control of a row that gained a button before the one that had it', () => {
+    const page = mediaPage();
+    control(page, LINK, '[data-act="test"]').focus();
+    busy.buttons = ['connect', 'retry', 'test'];
+    page.refreshRow(LINK);
+    // The control drawn in place of the second button could be another one now, so the row's
+    // first control has the focus.
+    expect(FakeElement.focused).toBe(control(page, LINK, '[data-help]'));
+  });
+
+  it('goes to the same button in the results of a search', () => {
+    const page = mediaPage();
+    page.query = 'Pictures last';
+    page.renderContent();
+    const field = '[data-help]';
+    expect(allOf(page.page as unknown as FakeElement, `[data-setting="${LENGTH}"]`)).toHaveLength(
+      1,
+    );
+    control(page, LENGTH, field).focus();
+    page.refreshRow(LENGTH);
+    expect(FakeElement.focused).toBe(control(page, LENGTH, field));
+    page.renderContent();
+    expect(FakeElement.focused).toBe(control(page, LENGTH, field));
   });
 });

@@ -59,7 +59,11 @@ class FakeElement {
     ]);
   }
 
-  focus(): void {
+  /** The options of the last `focus()` call. */
+  focusOptions: FocusOptions | undefined;
+
+  focus(options?: FocusOptions): void {
+    this.focusOptions = options;
     page.focused = this;
   }
 }
@@ -255,6 +259,36 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
     root.replaceChildren(plain('a'), plain('b'));
     root.querySelectorAll('button')[3]!.focus();
     redraw(plain('new'), plain('a'), plain('b'));
+    expect(page.activeElement).toBe(page.body);
+  });
+
+  it('gives the focus without scrolling the control into view', () => {
+    root.replaceChildren(header('a'));
+    root.querySelectorAll('button')[0]!.focus();
+    redraw(header('a'));
+    expect(page.activeElement.focusOptions).toEqual({ preventScroll: true });
+  });
+
+  it('tells rows of the same key in different sections apart by their order', () => {
+    const row = () => button({ 'data-focus-key': 'row' });
+    const sections = (...rows: FakeElement[][]) =>
+      rows.map((list) => new FakeElement('div', {}, list));
+    root.replaceChildren(...sections([row()], [row()]));
+    root.querySelectorAll('button')[1]!.focus();
+    redraw(...sections([row()], [row()]));
+    expect(focusedAmong('button')).toBe(1);
+  });
+
+  it('does not guess a row when two rows of its key are drawn', () => {
+    const row = (...controls: FakeElement[]) =>
+      new FakeElement('div', { 'data-focus-key': 'row' }, controls);
+    root.replaceChildren(row(button({ 'data-focus-key': 'a' })));
+    root.querySelectorAll('button')[0]!.focus();
+    keepingFocus(
+      root as unknown as HTMLElement,
+      () => root.replaceChildren(row(button()), row(button())),
+      { fallback: 'row' },
+    );
     expect(page.activeElement).toBe(page.body);
   });
 });
