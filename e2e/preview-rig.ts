@@ -421,8 +421,12 @@ export function glowTolerance(pixels: number): Pick<Comparison, 'tolerance'> {
   return process.platform === 'win32' || onHostGpu() ? {} : { tolerance: { pixels, worst: 1 } };
 }
 
-/** The frames an export of a tight range draws before its first compared frame (motion blur looks back). */
-const LEAD_FRAMES = 8;
+/**
+ * The frames an export of a tight range draws before its first compared frame: three quarters of
+ * a second, for what a frame carries from the one before (trails, glow, the order of sprites) and
+ * for the motion blur that looks back.
+ */
+const LEAD_FRAMES = 45;
 /** The frames it draws after the last compared frame, for the encoder to finish them. */
 const TAIL_FRAMES = 3;
 
