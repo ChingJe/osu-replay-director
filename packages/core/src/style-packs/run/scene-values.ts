@@ -8,6 +8,7 @@
  */
 
 import { changedRateAcronyms, clockRate } from '../../mods.ts';
+import type { AppliedMod } from '../../mods.ts';
 import { gradeColour } from '../../grade-colors.ts';
 import {
   agoText,
@@ -23,6 +24,7 @@ import {
   topPlayWindow,
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
+import { shownMods } from '../../scenes/hidden-mods.ts';
 import { shownTopPlays } from '../../scenes/top-plays-shown.ts';
 import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
@@ -98,20 +100,24 @@ function shownPlayer(data: SceneData): PlayerValues {
 }
 
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
-function modItems(data: SceneData, icons: ModIconLookup | null): Item[] {
+function modItems(
+  data: SceneData,
+  icons: ModIconLookup | null,
+  shown: readonly AppliedMod[],
+): Item[] {
   const stable = data.play.client === 'stable';
-  const shown = withoutIconsFor(icons, changedRateAcronyms(data.play.mods));
-  return data.play.mods
+  // A mod set to a rate of its own has no icon, hidden mods or not: the rate is of the play.
+  const withIcons = withoutIconsFor(icons, changedRateAcronyms(data.play.mods));
+  return shown
     .map((mod) => mod.acronym)
     .filter((acronym) => !(stable && acronym === 'CL'))
     .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym): Item => modItem(acronym, shown));
+    .map((acronym): Item => modItem(acronym, withIcons));
 }
 
-/** The mods of a play as a card writes them (`play.mods`): Classic left out, `NM` for none. */
-function modBadgeItems(data: SceneData, icons: ModIconLookup | null): Item[] {
-  return (sceneText(data, 'play.mods') ?? 'NM')
-    .split(' ')
+/** The mods of a play as a card writes them (`play.mods`), as the items of `play.modBadges`. */
+function modBadgeItems(labels: readonly string[], icons: ModIconLookup | null): Item[] {
+  return labels
     .slice(0, STYLE_PACK_LIMITS.mods)
     .map((acronym): Item => modItem(acronym, icons));
 }
@@ -218,6 +224,7 @@ function topPlayLists(
 export function sceneValues(
   data: SceneData,
   icons: ModIconLookup | null = null,
+  hiddenMods: readonly string[] = [],
 ): Map<string, Value> {
   const values = new Map<string, Value>();
   for (const field of SCENE_FIELDS) {
@@ -265,13 +272,19 @@ export function sceneValues(
       return image === null ? [] : [{ image, description: badge.description }];
     }),
   );
-  const listed = modItems(data, icons);
+  // The mods the clip does not hide: what it reads as `play.mods`, `play.modList`, `play.modBadges`
+  // and `play.hasModIcons`. The rate and everything else of the play are the play's own.
+  const shownOfPlay = shownMods(play.mods, hiddenMods);
+  const modsText = shownOfPlay.labels.length === 0 ? null : shownOfPlay.labels.join(' ');
+  set('play.mods', modsText);
+  set('play.mods.text', modsText);
+  const listed = modItems(data, icons, shownOfPlay.mods);
   set('play.modList', listed);
   set(
     'play.hasModIcons',
     listed.some((mod) => mod.icon !== undefined),
   );
-  set('play.modBadges', modBadgeItems(data, icons));
+  set('play.modBadges', modBadgeItems(shownOfPlay.labels, icons));
   set(
     'scene.online',
     data.online !== null || typedWebsiteValues(data.player.overrides, data.topPlays),

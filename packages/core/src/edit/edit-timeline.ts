@@ -351,6 +351,11 @@ export interface SceneClip extends ClipBase {
    */
   skinId?: string;
   /**
+   * The mods this card leaves out of what its style reads of the play (`HIDEABLE_MODS`, in that
+   * order); absent: none are left out. The clip's own, like `skinId`, and part of its look.
+   */
+  hiddenMods?: string[];
+  /**
    * The best scores this card lists, as its user changed them (a results card only; see
    * `TopPlays`); absent: it lists the website's. They are the clip's own: no other card follows
    * them, and a layout preset does not keep them.

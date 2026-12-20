@@ -280,6 +280,8 @@ export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { sceneOnline } from './scenes/scene-online.ts';
+export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
+export type { HideableMod } from './scenes/hidden-mods.ts';
 export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';

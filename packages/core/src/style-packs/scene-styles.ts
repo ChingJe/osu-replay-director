@@ -13,6 +13,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from './builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
+import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
@@ -33,6 +34,8 @@ export interface SceneChoice {
    * (`skinName`) and never an id.
    */
   skinId?: string;
+  /** The mods a card of this look leaves out of what it reads of the play (`SceneClip.hiddenMods`); absent: none. */
+  hiddenMods?: string[];
   /**
    * Only in a saved layout preset: the name of the skin whose mod icons the cards draw. Laying the
    * preset turns it into the `skinId` of the skin of this library that has the name.
@@ -74,12 +77,14 @@ export function resolveSceneChoice(
     warning === null
       ? resolveStoredOptions(style!, choice.options)
       : resolveOptions(style!.options, keptBoardData(style!, choice.options));
+  const hidden = hiddenModsOf(choice.hiddenMods);
   return {
     choice: {
       styleId: style!.id,
       options: resolved.values,
       theme: copyData(choice.theme) as ComponentTheme,
       ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
+      ...(hidden.length === 0 ? {} : { hiddenMods: hidden }),
     },
     warning,
     issues: resolved.issues,

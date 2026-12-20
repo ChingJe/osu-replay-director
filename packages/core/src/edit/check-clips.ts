@@ -23,6 +23,7 @@ import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
 import { checkLibraryId } from '../library/check-library-id.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
+import { checkHiddenMods } from '../scenes/hidden-mods.ts';
 import { checkTopPlays } from '../scenes/top-plays.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
@@ -257,7 +258,7 @@ export function checkVideoClip(
     path,
     [...CLIP_KEYS, ...extra],
     kind === 'scene'
-      ? ['player', 'topPlays', 'skinId']
+      ? ['player', 'topPlays', 'skinId', 'hiddenMods']
       : kind === 'element'
         ? ['player', 'rows', 'skinId', 'ignoreBeatmapSkin']
         : kind === 'fail'
@@ -269,6 +270,7 @@ export function checkVideoClip(
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
   if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
+  if (fields.hiddenMods !== undefined) checkHiddenMods(fields.hiddenMods, `${path}.hiddenMods`);
   if (fields.ignoreBeatmapSkin !== undefined) {
     boolean(fields.ignoreBeatmapSkin, `${path}.ignoreBeatmapSkin`);
   }
