@@ -2,7 +2,8 @@
  * The format 2 samples (`packages/core/test/fixtures/format-2`) through the stores that wrote
  * them: each store reads its sample as it is (a project of format 2 is not upgraded, a layout
  * preset is not rewritten in another format and keeps no backup), and saving what it read writes
- * the same bytes. The samples are never made again after the release that first writes format 2
+ * the same bytes (a layout preset's beatmap card, which the sample stores without `Show mods`, is
+ * written with it off). The samples are never made again after the release that first writes format 2
  * (see the README next to them).
  */
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
@@ -92,12 +93,18 @@ describe('the format 2 sample layout preset in the layout preset store', () => {
     );
   });
 
-  it('is written back with the same bytes', async () => {
+  it('is written back as it was, with the beatmap card it had before Show mods read as off', async () => {
     const { store, folder } = await stored();
     const read = await store.get(LAYOUT_PRESET_ID);
     await store.save(LAYOUT_PRESET_ID, read.layoutPreset);
-    expect(await readFile(path.join(folder, `${LAYOUT_PRESET_ID}.json`), 'utf-8')).toBe(
-      await readFile(fixture('layout-preset.json'), 'utf-8'),
-    );
+    const written = JSON.parse(
+      await readFile(path.join(folder, `${LAYOUT_PRESET_ID}.json`), 'utf-8'),
+    ) as { parts: { scenes: { beatmapCard: { options: Record<string, unknown> }[] } } };
+    // The sample was written before the option existed: its beatmap card is read without chips.
+    for (const look of written.parts.scenes.beatmapCard) {
+      expect(look.options.showMods).toBe(false);
+      delete look.options.showMods;
+    }
+    expect(written).toEqual(JSON.parse(await readFile(fixture('layout-preset.json'), 'utf-8')));
   });
 });

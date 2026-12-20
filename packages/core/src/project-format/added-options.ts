@@ -19,6 +19,8 @@ import { acceptsValue } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import { OTHER_ROWS_KEY } from '../widgets/leaderboard-other-rows.ts';
+import { isPlainObject } from '../field-checks.ts';
+import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 import type { LookStep } from './stored-owners.ts';
 
 /** The key of the option that writes the mods in the styles that did not always write them. */
@@ -75,4 +77,62 @@ export function addedOptionsStep(styles: StyleRegistry): LookStep {
     }
     return next ?? options;
   };
+}
+
+/**
+ * `holder` with `key` set to `value`, or the very object when `value` is the one it has (a part
+ * no step changes is left alone, so that nothing is rewritten for it).
+ */
+function replaced<T extends Record<string, unknown>>(holder: T, key: string, value: unknown): T {
+  return holder[key] === value ? holder : { ...holder, [key]: value };
+}
+
+/**
+ * The stored video tracks `video` with every look completed (`addedOptionsStep`): for what a
+ * file of the current format stores, which holds every look whole, so that a look that lacks an
+ * option was stored before the option existed. The very value when nothing changes.
+ */
+export function tracksWithAddedOptions(video: unknown, styles: StyleRegistry): unknown {
+  return stepTracks(video, addedOptionsStep(styles));
+}
+
+/**
+ * The stored project `stored` with the looks of its clips, its `scenes` and its thumbnail
+ * completed the same way; the very value when nothing changes, and a value that is not shaped
+ * like a project as it is.
+ */
+export function projectWithAddedOptions(stored: unknown, styles: StyleRegistry): unknown {
+  if (!isPlainObject(stored)) return stored;
+  const step = addedOptionsStep(styles);
+  let next: Record<string, unknown> = stored;
+  if (isPlainObject(stored.timeline)) {
+    next = replaced(
+      next,
+      'timeline',
+      replaced(stored.timeline, 'video', stepTracks(stored.timeline.video, step)),
+    );
+  }
+  if ('scenes' in stored) next = replaced(next, 'scenes', stepScenes(stored.scenes, step));
+  if ('thumbnail' in stored)
+    next = replaced(next, 'thumbnail', stepThumbnail(stored.thumbnail, step));
+  return next;
+}
+
+/** The parts of a stored layout preset (`parts`) completed the same way; the very value when nothing changes. */
+export function layoutPresetPartsWithAddedOptions(
+  parts: Record<string, unknown>,
+  styles: StyleRegistry,
+): Record<string, unknown> {
+  const step = addedOptionsStep(styles);
+  let next = parts;
+  if (isPlainObject(parts.tracks)) {
+    next = replaced(
+      next,
+      'tracks',
+      replaced(parts.tracks, 'video', stepTracks(parts.tracks.video, step)),
+    );
+  }
+  if ('scenes' in parts) next = replaced(next, 'scenes', stepScenes(parts.scenes, step));
+  if ('thumb' in parts) next = replaced(next, 'thumb', stepThumbnail(parts.thumb, step));
+  return next;
 }
