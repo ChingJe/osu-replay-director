@@ -373,7 +373,12 @@ describe('writing projects', () => {
       ['written', ID_B],
     ]);
     expect(events[1]).toMatchObject({ edited: true });
-    expect(writeStatusOf(ID_A)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
+    expect(writeStatusOf(ID_A)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
     expect(saveProblem()).toBeNull();
     expect(files.has(ID_A)).toBe(false);
     expect(files.get(ID_B)).toEqual({ b: 1 });
@@ -428,7 +433,12 @@ describe('what is known of the writes of a project', () => {
   it('has a change unwritten until it is written, then dates the write', async () => {
     page();
     const key = 'statusaaaaaa';
-    expect(writeStatusOf(key)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
+    expect(writeStatusOf(key)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
     const seen: boolean[] = [];
     const stop = onWriteStatus(() => seen.push(writeStatusOf(key).unwritten));
     saveProject(key, META, { v: 1 }, true);
@@ -446,7 +456,12 @@ describe('what is known of the writes of a project', () => {
     stop();
     // Another project's status is its own, and a draft (no id) has none.
     expect(writeStatusOf('statusother1').savedAt).toBeNull();
-    expect(writeStatusOf(null)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
+    expect(writeStatusOf(null)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
   });
 
   it('says a write failed, keeps the change unwritten, and clears it with the next success', async () => {
@@ -1181,7 +1196,9 @@ describe('a project host', () => {
       projects.state!.setLoudness(MEASURE);
       await vi.advanceTimersByTimeAsync(1100);
       expect(projects.id).toBeNull();
-      expect(toasts).toEqual(['This version was deleted. Your next edit saves it as a new version.']);
+      expect(toasts).toEqual([
+        'This version was deleted. Your next edit saves it as a new version.',
+      ]);
       // Leaving the player, closing the window and hiding the page all end in a flush.
       await flushProjects();
       projects.dispose();

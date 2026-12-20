@@ -21,9 +21,11 @@ describe('saveStateOf', () => {
   });
 
   it('is failed first, whatever else is known', () => {
-    expect(saveStateOf({ unwritten: true, edited: true, savedAt: 900, failed: true }, 500)).toEqual({
-      kind: 'failed',
-    });
+    expect(saveStateOf({ unwritten: true, edited: true, savedAt: 900, failed: true }, 500)).toEqual(
+      {
+        kind: 'failed',
+      },
+    );
   });
 });
 
