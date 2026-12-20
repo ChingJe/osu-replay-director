@@ -2715,7 +2715,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 96.23 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
+      text#global-rank 1584,22 0x0 "#1,284" numbers 96.33 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea
@@ -2991,7 +2991,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
-        group#country 515.77,28 52x34
+        group#country 516.62,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #2f5bea
           text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #f1e9da cap 16.8 shift 0,1.2
@@ -2999,7 +2999,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f1e9da shadow 4,4 blur 0 #2f5bea
         text#country-name 145.66,0 0x0 "Finland" body 32 w700 left/top #cdbfaa shadow 4,4 blur 0 #2f5bea
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.07 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.21 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f1e9da shadow 4,4 blur 0 #2f5bea
     group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2f5bea

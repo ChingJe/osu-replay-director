@@ -75,22 +75,27 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // The rules a new project follows, read again when the settings change.
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
-  // What a new project starts with now: the project until it has started, and a clip put on a
-  // video with none.
+  // What a new project starts with now: the project until it has started, a clip put on a video
+  // with none, and the studio's (the reset of Skin & gameplay).
   const startSeed = new StartSeedSource(options.layoutPresets, () => loadPrefs());
-  startSeed.load();
+  void startSeed.load();
   const project = new ProjectHost(
     { play: play.play, id: options.projectId },
     options.scenes,
     () => timelineRules,
     () => frameMs,
     (opened) =>
-      startStudioProject(opened, {
-        scenes: options.scenes,
-        autoPlay: play.play.kind === 'auto',
-        // A new project takes the choices the settings have now.
-        prefs: loadPrefs(),
-      }),
+      startStudioProject(
+        opened,
+        {
+          scenes: options.scenes,
+          autoPlay: play.play.kind === 'auto',
+          // A new project takes the choices the settings have now.
+          prefs: loadPrefs(),
+        },
+        // The read of the layout preset that what the host reports before the start is made of.
+        (id) => startSeed.read(id),
+      ),
     play.describe,
     startSeed,
   );
@@ -147,6 +152,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
   const looks: Looks = {
     project,
+    startSeed,
     wanted,
     wantedLook,
     repairSkin,
@@ -199,6 +205,8 @@ const DEFAULT_ENVIRONMENT: SkinEnvironment = {
 /** What a mounted playback asks of the screen that mounts it: the look it is loaded with, and mounting again. */
 interface Looks {
   readonly project: ProjectHost;
+  /** What a new project starts with now. */
+  readonly startSeed: StartSeedSource;
   /** The options a playback is loaded with: the project's look and Auto play. */
   wanted(): PlaybackOptions;
   /** The skin and gameplay look of `wanted()`, as they are (no round trip through the settings). */
@@ -295,6 +303,7 @@ function mountOnce(
   const ctx = createPlayContext({
     options,
     project,
+    startSeed: looks.startSeed,
     controller,
     music,
     chrome,

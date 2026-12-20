@@ -11,6 +11,7 @@ import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import { applyAudibleVolume } from '../audio/volume-sync.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
+import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
 import { cardPlacesOfPlay } from '../export/play-card-places.ts';
@@ -21,6 +22,8 @@ import type { PlayContext, PlayController, PlaybackOptions, Resume } from './pla
 export interface PlayContextParts {
   readonly options: PlaybackOptions;
   readonly project: ProjectHost;
+  /** What a new project starts with now (see `PlayContext.startSeed`). */
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   readonly controller: PlayController;
   readonly music: MusicPlayer;
   readonly chrome: PlaybackChrome;
@@ -59,6 +62,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
   const ctx: PlayContext = {
     options,
     project,
+    startSeed: parts.startSeed,
     controller,
     music,
     fullScreen: windowFullScreen(),
@@ -77,7 +81,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         showHit300: parts.wanted().showHit300,
         look: () => ctx.look,
         video: () => projectVideoLook(project.video, ctx.timing, ctx.skinOf),
-        boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
+        boards: (drawsPlace) => project.boardsFor(drawsPlace),
         cardPlaces: cardPlacesOfPlay,
         hudHidden: () => controller.hudHidden,
       };

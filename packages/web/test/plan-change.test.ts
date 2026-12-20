@@ -39,9 +39,9 @@ describe('what the preview’s frame renderer needs when the project changes', (
     expect(planChange(made, { ...made, result: { score: 2 } })).toBe('all');
   });
 
-  it('is a new renderer for other scene data than the one it has, which its failure effects were made from', () => {
+  it('is to take other scene data than the one it has in place (a board answered late), which is not to start over', () => {
     const withData: Made = { ...made, scenes: data };
-    expect(planChange(withData, { ...withData, scenes: { id: 'other' } })).toBe('all');
-    expect(planChange(withData, { ...withData, scenes: null })).toBe('all');
+    expect(planChange(withData, { ...withData, scenes: { id: 'other' } })).toBe('scenes');
+    expect(planChange(withData, { ...withData, scenes: null })).toBe('scenes');
   });
 });

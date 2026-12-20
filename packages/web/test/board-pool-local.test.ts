@@ -142,7 +142,7 @@ describe('the players a library replay’s row can show the picture of', () => {
     const pool = poolOf(bridge);
     pool.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
     await pool.ensure([query]);
-    pool.setPictured([query]);
+    pool.setMatched([query]);
     return boardRows(pool.boardFor(query)!, { client: 'lazer' }).find(
       (entry) => entry.origin === 'local',
     )?.row.pictureOf;
@@ -170,12 +170,12 @@ describe('the players a library replay’s row can show the picture of', () => {
     const { bridge } = bridgeOf([replay(1, { playerName: 'web 1' })]);
     const pool = poolOf(bridge);
     await pool.ensure([LOCAL]);
-    pool.setPictured([LOCAL]);
+    pool.setMatched([LOCAL]);
     const before = boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf;
     expect(before).toBeUndefined();
     // Another clip's board brings the website's scores in.
     await pool.ensure([DEFAULT_BOARD_QUERY]);
-    pool.setPictured([LOCAL, DEFAULT_BOARD_QUERY]);
+    pool.setMatched([LOCAL, DEFAULT_BOARD_QUERY]);
     expect(boardRows(pool.boardFor(LOCAL)!, { client: 'lazer' })[0]!.row.pictureOf).toBe(1);
   });
 
@@ -191,7 +191,7 @@ describe('the players a library replay’s row can show the picture of', () => {
     const pool = poolOf(bridge);
     // Both boards are answered; only the global one is shown, so only its players have pictures.
     await pool.ensure([BOTH, dt]);
-    pool.setPictured([BOTH]);
+    pool.setMatched([BOTH]);
     const pictures = () =>
       Object.fromEntries(
         boardRows(pool.boardFor(BOTH)!, { client: 'lazer' })
@@ -200,7 +200,7 @@ describe('the players a library replay’s row can show the picture of', () => {
       );
     expect(pictures()).toEqual({ 'Web 3': undefined, 'Web 1': 1 });
     // Once the board of the other request is shown too, its players have theirs.
-    pool.setPictured([BOTH, dt]);
+    pool.setMatched([BOTH, dt]);
     expect(pictures()).toEqual({ 'Web 3': 3, 'Web 1': 1 });
   });
 
@@ -219,7 +219,7 @@ describe('the players a library replay’s row can show the picture of', () => {
       pool.setPlay({ client: 'lazer', hasPp: true, ...(player === undefined ? {} : { player }) });
       pool.record([], answer);
       await pool.ensure([BOTH]);
-      pool.setPictured([BOTH]);
+      pool.setMatched([BOTH]);
       return boardRows(pool.boardFor(BOTH)!, { client: 'lazer' }).find(
         (entry) => entry.origin === 'local',
       )!.row.pictureOf;
@@ -535,7 +535,7 @@ describe('the replays as an export job keeps them', () => {
     const preview = poolOf(bridge, { playedId: `imported:${hash(2)}` });
     const queries = [DEFAULT_BOARD_QUERY, BOTH, LOCAL];
     await preview.ensure(queries);
-    preview.setPictured(queries);
+    preview.setMatched(queries);
     const boards = preview.exported(queries);
     const local = preview.exportedLocal(queries);
     // The job travels as JSON.
@@ -565,7 +565,7 @@ describe('the replays as an export job keeps them', () => {
     preview.setPlay({ client: 'lazer', hasPp: true, player: { userId: 500, name: 'Me' } });
     const queries = [DEFAULT_BOARD_QUERY, LOCAL];
     await preview.ensure(queries);
-    preview.setPictured(queries);
+    preview.setMatched(queries);
     const job = JSON.parse(
       JSON.stringify({
         boards: preview.exported(queries),
@@ -593,7 +593,7 @@ describe('the replays as an export job keeps them', () => {
   it('refuses to be told which boards are shown once it is made from a job', () => {
     const drawn = new BoardPool(BEATMAP, [], 'lazer');
     drawn.seed([], null);
-    expect(() => drawn.setPictured([LOCAL])).toThrow(/made of a job/);
+    expect(() => drawn.setMatched([LOCAL])).toThrow(/made of a job/);
   });
 
   it('lists nothing from a job that kept no rows', () => {

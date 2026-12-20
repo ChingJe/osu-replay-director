@@ -165,6 +165,7 @@ describe('the play context', () => {
     const ctx = createPlayContext({
       options: { master: {} } as never,
       project: {} as never,
+      startSeed: {} as never,
       controller: { current: undefined, speed: 1 } as never,
       music: {} as never,
       chrome: { stage: {} } as never,

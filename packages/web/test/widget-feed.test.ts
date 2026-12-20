@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_BOARD_QUERY,
   applyBuiltinLayoutPreset,
+  boardRows,
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   createRules,
@@ -21,22 +22,27 @@ import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   BoardQuery,
+  ExportBoard,
+  ExportLocal,
   IpcChannel,
   IpcRequest,
   IpcResult,
   OrdBridge,
   OsuScore,
   Replay,
+  ReplayInfo,
 } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
 import { apiCacheCleared } from '../src/playback/api-cache.ts';
+import { BoardPool } from '../src/playback/board-pool.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { quietFor, until, untilTurns } from '../../../test-support/timing.ts';
+import { clipBoards } from './clip-boards.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -140,7 +146,7 @@ function feed(
     replay: { beatmapMd5: MD5, playerName: PLAYER.username } as Replay,
     startTime: 0,
     playedAt: 0,
-    boards: [DEFAULT_BOARD_QUERY],
+    boards: clipBoards([DEFAULT_BOARD_QUERY]),
   });
   return fed;
 }
@@ -424,7 +430,7 @@ describe('the boards follow the project', () => {
       const fed = feed(website.ord);
       await fed.settled;
       expect(names(fed)).toEqual(['Fake Rival']);
-      await fed.ensure([DEFAULT_BOARD_QUERY, pp()]);
+      await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, pp()]));
       expect(names(fed, pp())).toEqual(['Fake Rival']);
       expect(fed.sources?.boards(pp())?.filter).toBe('DT');
       // A job keeps the website's board as it came; its sources leave the play off again.
@@ -440,7 +446,7 @@ describe('the boards follow the project', () => {
       const fed = feed(website.ord, undefined, [{ type: 'failed', time: 1 }]);
       await fed.settled;
       expect(names(fed)).toEqual(['Fake Rival', 'Sample Player']);
-      await fed.ensure([DEFAULT_BOARD_QUERY, pp()]);
+      await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, pp()]));
       expect(names(fed, pp())).toContain('Sample Player');
     });
   });
@@ -452,7 +458,7 @@ describe('the boards follow the project', () => {
     await fed.settled;
     expect(names(fed)).toEqual(['Fake Rival']);
     expect(fed.sources?.boards(DEFAULT_BOARD_QUERY)?.filter).toBe('');
-    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, dt()]));
     // DT and NC, each without and with HD: the four boards of one player each.
     expect(names(fed, dt())?.sort()).toEqual(
       ['Fake DT', 'Fake DTHD', 'Fake NC', 'Fake NCHD'].sort(),
@@ -472,17 +478,19 @@ describe('the boards follow the project', () => {
     await fed.settled;
     const changed = vi.fn();
     const stop = fed.onBoardsChange(changed);
-    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, dt()]));
     expect(changed).toHaveBeenCalled();
     const told = changed.mock.calls.length;
     // Nothing new: nothing to tell.
-    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, dt()]));
     expect(changed).toHaveBeenCalledTimes(told);
     stop();
-    await fed.ensure([
-      DEFAULT_BOARD_QUERY,
-      { ...dt(), mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'HR' }) },
-    ]);
+    await fed.ensure(
+      clipBoards([
+        DEFAULT_BOARD_QUERY,
+        { ...dt(), mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'HR' }) },
+      ]),
+    );
     expect(changed).toHaveBeenCalledTimes(told);
   });
 
@@ -494,7 +502,7 @@ describe('the boards follow the project', () => {
     expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
     // The next downloads of pictures do not end until released.
     website.hold();
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     // The scores are on the screen; the pictures of its players are not there yet.
     expect(names(fed, dt())).toHaveLength(4);
     expect(fed.sources?.avatars).toEqual([{ userId: 4242, sha256: 'a'.repeat(64) }]);
@@ -526,14 +534,14 @@ describe('the boards follow the project', () => {
     const fed = feed(website.ord);
     await fed.settled;
     website.hold();
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     // The rival of the global board is not on this one: their picture is not either.
     expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
     website.release();
     await fed.current();
     website.hold();
     // Back to the global board: the rival's picture is downloaded again, the player's stays.
-    await fed.ensure([everyone]);
+    await fed.ensure(clipBoards([everyone]));
     expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
     website.release();
     await fed.current();
@@ -547,9 +555,9 @@ describe('the boards follow the project', () => {
     await fed.settled;
     // Each board's pictures wait at a gate of their own, so that the older board's end last.
     const releaseOlder = website.hold();
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     const releaseNewer = website.hold();
-    await fed.ensure([everyone]);
+    await fed.ensure(clipBoards([everyone]));
     const answeredBefore = website.pictureAnswers();
     releaseNewer();
     await until(() => website.pictureAnswers() === answeredBefore + 1, {
@@ -580,13 +588,13 @@ describe('the boards follow the project', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     expect(names(fed, dt())).toHaveLength(4);
     const asked = website.channels().length;
-    await fed.ensure([dt({ modsSd: false })]);
+    await fed.ensure(clipBoards([dt({ modsSd: false })]));
     // Every record has SD: none is kept.
     expect(fed.sources?.boards(dt({ modsSd: false }))?.scores).toEqual([]);
-    await fed.ensure([dt({ modsSd: true })]);
+    await fed.ensure(clipBoards([dt({ modsSd: true })]));
     expect(names(fed, dt({ modsSd: true }))).toHaveLength(4);
     expect(website.channels().slice(asked)).not.toContain('osuApi.leaderboard');
   });
@@ -599,9 +607,9 @@ describe('the boards follow the project', () => {
     const before = website.channels().filter((channel) => channel === 'osuApi.leaderboard').length;
     // The same filter in two orders, asked at once and again: the four requests are made once.
     await Promise.all([
-      fed.ensure([dt()]),
-      fed.ensure([{ ...dt(), order: 'pp' }]),
-      fed.ensure([dt(), { ...dt(), order: 'pp' }]),
+      fed.ensure(clipBoards([dt()])),
+      fed.ensure(clipBoards([{ ...dt(), order: 'pp' }])),
+      fed.ensure(clipBoards([dt(), { ...dt(), order: 'pp' }])),
     ]);
     const after = website.channels().filter((channel) => channel === 'osuApi.leaderboard').length;
     expect(after - before).toBe(4);
@@ -621,7 +629,7 @@ describe('the boards follow the project', () => {
     await fed.settled;
     expect(notice).not.toHaveBeenCalled();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
+    await fed.ensure(clipBoards([DEFAULT_BOARD_QUERY, dt()]));
     // The three requests that answered are listed, and the board says it is not complete.
     expect(names(fed, dt())).toHaveLength(3);
     expect(fed.pool!.incomplete(dt())).toBe(true);
@@ -650,14 +658,14 @@ describe('the boards follow the project', () => {
     const fed = feed(website.ord, notice);
     await fed.settled;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     expect(notice).toHaveBeenCalledOnce();
     // Boards that are complete, then the incomplete one again: told each time it is new.
-    await fed.ensure([everyone]);
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([everyone]));
+    await fed.ensure(clipBoards([dt()]));
     expect(notice).toHaveBeenCalledTimes(2);
     // The same boards again: nothing more is said.
-    await fed.ensure([dt()]);
+    await fed.ensure(clipBoards([dt()]));
     expect(notice).toHaveBeenCalledTimes(2);
     vi.restoreAllMocks();
   });
@@ -671,7 +679,7 @@ describe('the boards follow the project', () => {
       false,
     );
     expect(fed.waitsFor([dt()])).toBe(true);
-    expect(fed.leaderboardAsked([dt()])).toBe(false);
+    expect(fed.leaderboardAsked(clipBoards([dt()]))).toBe(false);
     const waiting = vi.fn();
     await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting,
@@ -679,7 +687,7 @@ describe('the boards follow the project', () => {
       boards: [dt()],
     });
     expect(waiting).toHaveBeenCalledOnce();
-    expect(fed.leaderboardAsked([dt()])).toBe(true);
+    expect(fed.leaderboardAsked(clipBoards([dt()]))).toBe(true);
   });
 
   it('names the leaderboard when a job cannot load it', async () => {
@@ -730,5 +738,156 @@ describe('the boards follow the project', () => {
     expect(online.boards).toHaveLength(1);
     expect(online.boards[0]!.scores).toEqual([RIVAL]);
     expect(website.channels().slice(before)).not.toContain('osuApi.leaderboard');
+  });
+});
+
+describe('the players a library replay’s row can show the picture of', () => {
+  /** The website's answer: one player per filter, so that each board has players of its own. */
+  const answer = (request: { mods: string[] }) => {
+    const text = request.mods.join('');
+    const user = text === 'DT' ? 600 : 600 + [...text].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+    const made = sampleScore(900, { userId: user, username: `Fake ${text}`, beatmapId: 9001 });
+    const score: OsuScore =
+      text === ''
+        ? RIVAL
+        : {
+            ...made,
+            user: { ...made.user, avatarUrl: `https://a.ppy.sh/${user}?1.png` },
+            legacyTotalScore: 900,
+          };
+    return { beatmapId: 9001, mods: request.mods, scores: [score], fetchedAt: 0 };
+  };
+  /** A replay of the library of the play's difficulty, of the player `name`. */
+  const replayOf = (n: number, name: string): ReplayInfo => ({
+    id: `imported:${n.toString(16).padStart(32, '0')}`,
+    fileName: `${n}.osr`,
+    beatmapMd5: MD5,
+    playerName: name,
+    client: 'stable',
+    version: 20_000_000,
+    mods: [],
+    timestamp: 0,
+    counts: { n300: 1, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+    score: 1_000 + n,
+    maxCombo: 1,
+    perfect: true,
+    pp: 10 + n,
+  });
+  /** The library lists a replay of the global board's player and one of the DT board's only. */
+  const LIBRARY = [replayOf(1, 'fake rival'), replayOf(2, 'FAKE DT')];
+  /** A clip's board that lists the website's scores and the library's replays. */
+  const BOTH: BoardQuery = { ...DEFAULT_BOARD_QUERY, scoresFrom: 'both' };
+  /** The board only the thumbnail asks for: it filters DT, which no clip does. */
+  const THUMBNAIL: BoardQuery = {
+    order: 'score',
+    size: 100,
+    mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT' }),
+  };
+  const DT_PLAYER = 600;
+
+  /** Feeds the play into a new feed, with the boards `boards` gives. */
+  function fedWith(
+    ord: Pick<OrdBridge, 'invoke'>,
+    boards: Parameters<typeof feedWidgets>[2]['boards'],
+  ): WidgetFeed {
+    vi.stubGlobal('window', { ord });
+    const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+    const fed = new WidgetFeed();
+    feedWidgets(fed, [], {
+      data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
+      rules: createRules({ client: 'stable', mods: [] }),
+      target: { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' },
+      replay: { beatmapMd5: MD5, playerName: PLAYER.username } as Replay,
+      startTime: 0,
+      playedAt: 0,
+      boards,
+    });
+    return fed;
+  }
+
+  /** The players' pictures the rows of the library's replays of `board` show, by name. */
+  const pictures = (board: Parameters<typeof boardRows>[0] | null | undefined) =>
+    Object.fromEntries(
+      boardRows(board!, { client: 'stable' })
+        .filter((entry) => entry.origin === 'local')
+        .map((entry) => [entry.row.username, entry.row.pictureOf]),
+    );
+
+  /** What the exported video draws: a pool made of the job of the clips' boards. */
+  const exported = (fed: WidgetFeed, clips: BoardQuery[]) => {
+    const job = JSON.parse(
+      JSON.stringify({ boards: fed.exportedBoards(clips), local: fed.exportedLocal(clips) }),
+    ) as { boards: ExportBoard[]; local: ExportLocal | null };
+    const drawn = new BoardPool(null, [], 'stable');
+    drawn.setPlay({ client: 'stable', hasPp: true });
+    drawn.seed(job.boards, job.local);
+    return pictures(drawn.boardFor(BOTH));
+  };
+
+  const website = () => {
+    const site = bridge({
+      leaderboard: answer,
+      more: { 'library.listReplays': () => LIBRARY },
+    });
+    site.release();
+    return site;
+  };
+
+  it('are not those of a board only the thumbnail asks for, in the preview as in the export', async () => {
+    const fed = fedWith(website().ord, () => ({ clips: [BOTH], thumbnail: [THUMBNAIL] }));
+    await fed.settled;
+    await fed.current();
+    // The thumbnail's board is loaded and its player's picture downloaded, for the thumbnail.
+    expect(fed.sources?.boards(THUMBNAIL)?.scores.map((score) => score.user.userId)).toContain(
+      DT_PLAYER,
+    );
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toContain(DT_PLAYER);
+    // A replay of a player of a clip's board has their picture; one of the thumbnail's has none.
+    const preview = pictures(fed.sources?.boards(BOTH));
+    expect(preview).toEqual({ 'fake rival': RIVAL.user.userId, 'FAKE DT': undefined });
+    expect(exported(fed, [BOTH])).toEqual(preview);
+  });
+
+  it('follow the boards the project asks for: the thumbnail’s count once a clip asks for it too', async () => {
+    const fed = fedWith(website().ord, () => ({ clips: [BOTH], thumbnail: [] }));
+    await fed.settled;
+    await fed.ensure({ clips: [BOTH], thumbnail: [THUMBNAIL] });
+    await fed.current();
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toContain(DT_PLAYER);
+    expect(pictures(fed.sources?.boards(BOTH))).toEqual({
+      'fake rival': RIVAL.user.userId,
+      'FAKE DT': undefined,
+    });
+    expect(exported(fed, [BOTH])).toEqual(pictures(fed.sources?.boards(BOTH)));
+    // The project asking the same again has nothing to bring; a clip asking for the thumbnail's
+    // board, loaded as it is, has the match to make among its players.
+    expect(fed.leaderboardAsked({ clips: [BOTH], thumbnail: [THUMBNAIL] })).toBe(true);
+    expect(fed.leaderboardAsked({ clips: [BOTH, THUMBNAIL], thumbnail: [THUMBNAIL] })).toBe(false);
+    // A clip asks for the thumbnail's board as well: the job keeps it, and the match is made there.
+    const clips = [BOTH, THUMBNAIL];
+    await fed.ensure(() => ({ clips, thumbnail: [THUMBNAIL] }));
+    await fed.current();
+    expect(pictures(fed.sources?.boards(BOTH))).toEqual({
+      'fake rival': RIVAL.user.userId,
+      'FAKE DT': DT_PLAYER,
+    });
+    expect(exported(fed, clips)).toEqual(pictures(fed.sources?.boards(BOTH)));
+  });
+
+  it('keep the thumbnail’s board and its players’ pictures in view after an export asks for the clips’', async () => {
+    const boards = { clips: [BOTH], thumbnail: [THUMBNAIL] };
+    const fed = fedWith(website().ord, () => boards);
+    await fed.settled;
+    await fed.current();
+    const before = fed.sources?.avatars.map((avatar) => avatar.userId);
+    // An export job asks for the boards of the clips alone.
+    await fed.current([BOTH]);
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual(before);
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toContain(DT_PLAYER);
+    expect(pictures(fed.sources?.boards(BOTH))).toEqual({
+      'fake rival': RIVAL.user.userId,
+      'FAKE DT': undefined,
+    });
+    expect(fed.leaderboardAsked(boards)).toBe(true);
   });
 });

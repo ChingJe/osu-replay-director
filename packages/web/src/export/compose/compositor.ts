@@ -159,10 +159,16 @@ export class Compositor {
   }
 
   /**
-   * The scenes' views and data changed (they were made after the compositor): cards and the
-   * failure effect are drawn from them from now on. Nothing the playbacks go on from changes.
+   * The scenes' views and data changed (they were made after the compositor, or made again when a
+   * board answered): cards and the failure effect are drawn from them from now on. A failure
+   * effect made from other data is made again from the new data when next drawn. Nothing the
+   * playbacks go on from changes.
    */
   setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
+    if (sceneData !== this.input.sceneData) {
+      for (const { effect } of this.effects.values()) effect.destroy();
+      this.effects.clear();
+    }
     this.input = { ...this.input, scenes, sceneData };
   }
 

@@ -284,6 +284,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
         save: (layout) => options.onStudioLayoutChange(layout),
       },
       layoutPresets: options.layoutPresets,
+      startSeed: ctx.startSeed,
       file: project.file,
       showInProjects: () => ctx.exit(project.play),
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),

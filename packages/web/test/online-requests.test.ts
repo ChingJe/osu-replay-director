@@ -50,6 +50,7 @@ import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { SKIN_LOOK, newTimeline } from './project-fixtures.ts';
+import { clipBoards } from './clip-boards.ts';
 
 const PLAYER: OsuUser = {
   ...FLOW_PLAYER,
@@ -148,7 +149,7 @@ async function preview(): Promise<WidgetFeed> {
     replay: { beatmapMd5: FLOW_MD5, playerName: FLOW_PLAYER.username } as Replay,
     startTime: 0,
     playedAt: 0,
-    boards: [DEFAULT_BOARD_QUERY],
+    boards: clipBoards([DEFAULT_BOARD_QUERY]),
   });
   await fed.settled;
   return fed;

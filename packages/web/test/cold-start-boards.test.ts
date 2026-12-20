@@ -14,7 +14,6 @@ import {
   processBeatmap,
 } from '@ord/core';
 import type {
-  BoardQuery,
   CardPlaceJudge,
   IpcChannel,
   IpcRequest,
@@ -27,7 +26,9 @@ import type { EditContext, EditTimeline } from '@ord/core/edit';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER } from '../../../test-support/scene-data.ts';
 import type { PlayData } from '../src/playback/load.ts';
-import { projectBoardQueries } from '../src/playback/project-boards.ts';
+import { projectBoards } from '../src/playback/project-boards.ts';
+import type { ProjectBoards } from '../src/playback/project-boards.ts';
+import { clipBoards } from './clip-boards.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { cardPlaceJudge } from '../src/scenes/card-places.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
@@ -156,8 +157,8 @@ async function ask(
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
   const fed = new WidgetFeed();
   let judged = 0;
-  const boardsFor = (drawsPlace?: CardPlaceJudge): BoardQuery[] =>
-    projectBoardQueries(timeline, null, BUILTIN_STYLES, drawsPlace);
+  const boardsFor = (drawsPlace?: CardPlaceJudge): ProjectBoards =>
+    projectBoards(timeline, null, BUILTIN_STYLES, drawsPlace);
   feedWidgets(fed, [], {
     data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
     rules: createRules({ client: 'stable', mods: [] }),
@@ -166,7 +167,7 @@ async function ask(
       how.auto === true ? null : ({ beatmapMd5: MD5, playerName: SAMPLE_USER.username } as Replay),
     startTime: 0,
     playedAt: 0,
-    boards: how.late === true ? () => [] : boardsFor,
+    boards: how.late === true ? () => clipBoards([]) : boardsFor,
     ...(data === null
       ? {}
       : {

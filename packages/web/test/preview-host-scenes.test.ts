@@ -9,6 +9,8 @@ import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 
 /** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
 const screen = vi.hoisted(() => ({
+  made: 0,
+  score: 100,
   draws: 0,
   waiting: false,
   synced: [] as unknown[],
@@ -43,6 +45,9 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
     },
   },
 }));
+vi.mock('../src/playback/result-hud.ts', () => ({
+  resultHud: () => ({ score: screen.score, judgements: [1, 2] }),
+}));
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
@@ -75,11 +80,14 @@ async function started(
   kinds: string[],
   answer: unknown = null,
   feed: ReturnType<typeof boardFeed> | null = null,
+  ask: () => Promise<unknown> = async () => answer,
 ) {
   screen.draws = 0;
+  screen.made = 0;
+  screen.score = 100;
   screen.waiting = false;
   screen.synced.length = 0;
-  const scenes = vi.fn(async () => answer);
+  const scenes = vi.fn(ask);
   const config = {
     stage: {
       append: () => {},
@@ -91,7 +99,7 @@ async function started(
       timeline: { video: [], audio: [], groups: [], clockRate: 1 },
       project: { gameplay: {} },
     },
-    facts: {},
+    facts: { play: { end: 0 } },
     playback: () => ({
       parts: { data: { storyboard: null } },
       session: { widgetFeed: feed, widgetSources: {} },
@@ -106,6 +114,7 @@ async function started(
     loop: () => null,
     loudness: { set: () => {} },
     scenes,
+    sceneDataMade: () => screen.made++,
     toast: () => {},
     changed: () => {},
   } as unknown as PreviewHostConfig;
@@ -289,5 +298,144 @@ describe('the picture of the preview when the boards change', () => {
     const { host } = await started(['gameplay', 'element'], null, feed);
     host.dispose();
     expect(feed.listened).toBe(false);
+  });
+});
+
+describe('the scene data of the preview when the boards change', () => {
+  /** Scene data whose default board puts the play at `rank`. */
+  const answerOf = (rank: number) => ({
+    data: { rank, beatmap: { backgroundUrl: null } },
+    dataFor: () => ({ rank }),
+    avatarUrl: null,
+    covers: async () => [],
+  });
+
+  it('is asked for again once it has come, and the renderer takes what it says now', async () => {
+    const feed = boardFeed();
+    const answers = [answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 3 } });
+    // A board answers late: the play's place on it is another one.
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is told to the studio only when it says something else than the data before', async () => {
+    const feed = boardFeed();
+    // The second is another object with the same data: a board other than the default's answered.
+    const answers = [answerOf(3), answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(screen.made).toBe(1);
+    const first = host.sceneData();
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.made).toBe(1);
+    // The panels that show the data compare it by identity: it stays the object it was.
+    expect(host.sceneData()).toBe(first);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(3);
+    expect(screen.made).toBe(2);
+    expect(host.sceneData()).not.toBe(first);
+  });
+
+  it('keeps the result of the play as the object it was while it says the same', async () => {
+    const { host } = await started(['gameplay']);
+    // One session whose sources are made again (a board answered).
+    const session = { widgetFeed: null, widgetSources: {} };
+    (host as unknown as { config: PreviewHostConfig }).config.playback = (() => ({
+      session,
+    })) as unknown as PreviewHostConfig['playback'];
+    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
+    const first = resultOf();
+    session.widgetSources = {};
+    expect(resultOf()).toBe(first);
+    screen.score = 200;
+    session.widgetSources = {};
+    expect(resultOf()).not.toBe(first);
+    expect(resultOf()).toMatchObject({ score: 200 });
+  });
+
+  it('makes the result again for another session that says the same', async () => {
+    const { host } = await started(['gameplay']);
+    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
+    const first = resultOf();
+    // The mock gives another session on every call: its sources are not the old ones' even
+    // though the text of the result is.
+    expect(resultOf()).not.toBe(first);
+  });
+
+  it('is asked for again when the boards change while it is being asked for', async () => {
+    const feed = boardFeed();
+    let answerFirst: (value: unknown) => void = () => {};
+    const answers: Promise<unknown>[] = [
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      }),
+      Promise.resolve(answerOf(2)),
+    ];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, () =>
+      answers.shift()!,
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    // The board changes before the first answer is in: that answer may have been made before it.
+    feed.change();
+    answerFirst(answerOf(3));
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is asked for again only once the preview is shown, when the boards change while it is not', async () => {
+    const feed = boardFeed();
+    const answers = [answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    // The player (or an export) runs behind the studio: the preview asks nothing meanwhile.
+    host.setVisible(false);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    host.setVisible(true);
+    await vi.advanceTimersByTimeAsync(50);
+    host.tick();
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is not asked for by a change of the boards before it ever was', async () => {
+    const feed = boardFeed();
+    const { host, scenes } = await started(['gameplay', 'scene'], answerOf(3), feed);
+    vi.useFakeTimers();
+    host.tick();
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).not.toHaveBeenCalled();
   });
 });

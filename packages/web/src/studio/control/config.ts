@@ -6,6 +6,7 @@
 import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
+import type { StartSeedSource } from '../../layout-presets/start-seed-source.ts';
 import type { ControlledSession, TransportDelegate } from '../../playback/transport.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
@@ -86,6 +87,11 @@ export interface StudioConfig {
   onToggle(open: boolean): void;
   /** The user's layout presets. */
   readonly layoutPresets: LayoutPresetLibrary;
+  /**
+   * What a new project starts with now: the player's, whose read of the layout preset chosen the
+   * project's start shares.
+   */
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The player's settings now. */
   prefs(): Prefs;
   /** Keeps `percent` as the studio's listening volume (what the preview plays at; a machine setting). */

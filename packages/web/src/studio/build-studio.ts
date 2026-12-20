@@ -29,7 +29,6 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { VersionMenu } from './versions/version-menu.ts';
 import { Inspector } from './panel/inspector.ts';
-import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import { studioTiming } from './control/timing.ts';
@@ -59,7 +58,7 @@ import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
-import { projectBoardQueries } from '../playback/project-boards.ts';
+import { projectBoards } from '../playback/project-boards.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { drawnMods } from '../render/pack/mod-items.ts';
 
@@ -345,7 +344,7 @@ function leaderboardFollow(
   const { state } = config;
   return new LeaderboardFollow({
     boards: (drawsPlace) =>
-      projectBoardQueries(
+      projectBoards(
         state.timeline,
         state.project.thumbnail,
         currentStyles(),
@@ -428,8 +427,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
   });
-  // What new projects start with: the layout preset's skin part, else the settings.
-  const startSeed = new StartSeedSource(config.layoutPresets, () => config.prefs());
+  // What new projects start with: the layout preset's skin part, else the settings (the player's,
+  // which the project's start shares its read of the layout preset with).
+  const { startSeed } = config;
   const inspector = new Inspector({
     state,
     seed: () => startSeed.seed(),
@@ -607,12 +607,20 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     changed: () => hooks.changed('selection'),
   });
   // The preset's name in the status (and whether its layout preset is gone) follows the library.
-  startSeed.load(() => inspector.redraw());
-  const stopLayoutPresets = config.layoutPresets.subscribe(() => {
+  void startSeed.load(() => inspector.redraw());
+  const stopLibrary = config.layoutPresets.subscribe(() => {
     // What new projects start with may be another (the reset of Skin & gameplay goes back to it).
     inspector.redraw();
     if (hooks.isOpen()) hooks.updateStatus();
   });
+  // A read of the layout preset chosen that settles after the load's, because the list changed,
+  // may give another start than the list did. The status names the project's own layout preset,
+  // which the library's list decides and this read does not, so only the inspector is drawn again.
+  const stopStartSeed = startSeed.subscribe(() => inspector.redraw());
+  const stopLayoutPresets = (): void => {
+    stopLibrary();
+    stopStartSeed();
+  };
   const preview = new StudioPreview({
     config,
     state,

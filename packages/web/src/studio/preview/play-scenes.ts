@@ -123,6 +123,9 @@ export class PlayScenesCache {
   private board: unknown = null;
   /** The source the scene data last failed to be made from; it is not tried again from it. */
   private failed: { readonly source: unknown } | null = null;
+  /** The scene data made last, from the source `lastSource` (what the last start was made from). */
+  private lastMade: PlayScenes | null = null;
+  private lastSource: unknown = null;
   private readonly abort = new AbortController();
   private destroyed = false;
 
@@ -135,28 +138,50 @@ export class PlayScenesCache {
    * they cannot be (now, or from this source).
    */
   playScenes(): Promise<PlayScenes | null> {
-    if (this.scenes !== null && this.board === this.config.board()) return this.scenes;
     const source = this.config.source();
+    if (this.scenes !== null && this.board === this.config.board() && this.lastSource === source) {
+      return this.scenes;
+    }
+    // Data made from another source is not the play's of this one.
+    if (source !== this.lastSource) this.lastMade = null;
+    this.lastSource = source;
     if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);
     this.board = this.config.board();
-    const failed = (): null => {
-      this.failed = { source };
+    // An answer of a load made from a source that has since changed says nothing of this one.
+    const stale = (): boolean => this.config.source() !== source;
+    const failed = (): PlayScenes | null => {
+      if (this.destroyed) return null;
       // Only the load that is current: one a newer board replaced leaves the newer alone.
-      if (this.scenes === made) this.scenes = null;
+      const current = this.scenes === loading;
+      if (stale()) {
+        if (current) this.scenes = null;
+        return null;
+      }
+      // Data made again that cannot be leaves the data made before, which is still the play's:
+      // it stands for this board too until the next change of the boards.
+      if (this.lastMade !== null) return this.lastMade;
+      this.failed = { source };
+      if (current) this.scenes = null;
       return null;
     };
-    const made: Promise<PlayScenes | null> = this.config.load(this.abort.signal).then(
+    const loading: Promise<PlayScenes | null> = this.config.load(this.abort.signal).then(
       (scenes) => {
         if (this.destroyed) return null;
-        return scenes === null ? failed() : scenes;
+        if (scenes === null) return failed();
+        if (stale()) return scenes;
+        // A load that succeeds, whenever it settles, ends a failure a newer load recorded.
+        this.failed = null;
+        // A load a newer board replaced does not take the place of what the newer one made.
+        if (this.scenes === loading || this.lastMade === null) this.lastMade = scenes;
+        return scenes;
       },
       (error: unknown) => {
         console.error('The scenes cannot be shown:', error);
         return failed();
       },
     );
-    this.scenes = made;
-    return made;
+    this.scenes = loading;
+    return loading;
   }
 
   destroy(): void {

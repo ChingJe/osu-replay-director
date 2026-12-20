@@ -9,7 +9,7 @@ import type { BoardQuery } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { debounced } from '../src/playback/leaderboard-reload.ts';
-import { projectBoardQueries } from '../src/playback/project-boards.ts';
+import { everyBoard, projectBoards, projectBoardQueries } from '../src/playback/project-boards.ts';
 import { LeaderboardFollow } from '../src/studio/control/leaderboard-follow.ts';
 import { newTimeline } from './project-fixtures.ts';
 
@@ -66,14 +66,14 @@ describe('LeaderboardFollow', () => {
       present: true,
     };
     const parts = new LeaderboardFollow({
-      boards: () => projectBoardQueries(timeline),
+      boards: () => projectBoards(timeline),
       feed: () =>
         state.present
           ? {
-              leaderboardAsked: (queries) =>
-                queries.every((query) => state.has.has(boardQueryKey(query))),
+              leaderboardAsked: (wanted) =>
+                everyBoard(wanted).every((query) => state.has.has(boardQueryKey(query))),
               ensure: (wanted) => {
-                const queries = typeof wanted === 'function' ? wanted() : wanted;
+                const queries = everyBoard(typeof wanted === 'function' ? wanted() : wanted);
                 asked.push([...queries]);
                 if (state.fail) return Promise.reject(new Error('down'));
                 for (const query of queries) state.has.add(boardQueryKey(query));
@@ -191,7 +191,7 @@ describe('LeaderboardFollow', () => {
 
   it('gives up waiting for a playback after a while', () => {
     const parts = new LeaderboardFollow({
-      boards: () => projectBoardQueries(timelineWith({ order: 'score' })),
+      boards: () => projectBoards(timelineWith({ order: 'score' })),
       feed: () => null,
     });
     parts.changed();

@@ -16,7 +16,6 @@ import {
 } from '@ord/core';
 import type {
   AppliedMod,
-  BoardQuery,
   CardPlaceJudge,
   Game,
   GameFrame,
@@ -49,6 +48,7 @@ import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { WidgetFeed, feedWidgets } from './widget-sources.ts';
+import type { ProjectBoards } from './project-boards.ts';
 import type { CardPlacesData } from './widget-sources.ts';
 
 /** What a playback has of its play to judge whether the cards draw its place (`RendererSettings.cardPlaces`). */
@@ -74,7 +74,7 @@ export interface RendererSettings {
    * The boards of the website the video and the thumbnail ask for right now; those of the cards
    * `drawsPlace` says draw no place left out.
    */
-  boards(drawsPlace?: CardPlaceJudge): readonly Readonly<BoardQuery>[];
+  boards(drawsPlace?: CardPlaceJudge): ProjectBoards;
   /**
    * Works out whether a card draws the play's place, from what the playback has of the play
    * (`WidgetPlay.cardPlaces`): the boards of the cards that draw none are not asked for. Without

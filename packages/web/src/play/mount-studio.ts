@@ -21,6 +21,7 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
+import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/preview/play-scenes.ts';
 import { exposeScenesHook } from './test-hook.ts';
@@ -57,6 +58,8 @@ export interface StudioHost {
   openSettings(page: 'video'): void;
   /** The user's layout presets. */
   readonly layoutPresets: LayoutPresetLibrary;
+  /** What a new project starts with now (see `StudioConfig.startSeed`). */
+  readonly startSeed: Pick<StartSeedSource, 'seed' | 'load' | 'subscribe'>;
   /** The project's file, for the header's save state and Ctrl+S. */
   readonly file: StudioConfig['file'];
   /** Leaves the player for the library's Projects tab, on this play's versions. */
@@ -181,6 +184,7 @@ export function mountStudio(host: StudioHost): Studio {
     })),
     toast: (message, kind) => host.toast(message, kind),
     layoutPresets: host.layoutPresets,
+    startSeed: host.startSeed,
     file: host.file,
     showInProjects: () => host.showInProjects(),
     showInLibrary: (tokens) => host.showInLibrary(tokens),

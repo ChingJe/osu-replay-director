@@ -1,4 +1,3 @@
-import { figureWidths } from '../../../../theme/font-measures.ts';
 import { RISO_THEME } from '../../../../theme/theme.ts';
 import { RISO_INKS } from '../../riso-inks.ts';
 import type { CardPaper } from '../card-paper-tokens.ts';
@@ -34,9 +33,6 @@ const RISO_CARD_PAPER: CardPaper = {
   },
 };
 
-/** Riso's figures use Nunito 900's widths, although it draws them in 800. */
-const RISO_FIGURES = figureWidths({ font: 'nunito', weight: 900, italic: false });
-
 /**
  * Riso: paper plates with a second ink slipped beside them, over a blurred picture. The shapes
  * are Block's (square, columns, tiles), drawn on paper where the look has paper tokens.
@@ -49,7 +45,6 @@ export const RISO_CARD_TOKENS: CardTokens = {
   theme: RISO_THEME,
   fitSpacing: 0.14,
   background: { blur: 28, dim: 0.72, colour: '#0c0a16' },
-  figures: { kind: 'own', widths: RISO_FIGURES },
   banner: { ...PLATE_BANNER, tint: 'alpha(#0f2236, 0.74)' },
   // The panel stands below the banner, so the foot of the banner's frame and its second ink show.
   panel: { kind: 'plate', cut: 0, gap: 14 },

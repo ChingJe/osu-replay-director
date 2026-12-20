@@ -111,6 +111,13 @@ export class PreviewRenderer {
   private current: PreviewProject;
   private currentScenes: PreviewScenes | null = null;
   private sceneViews = new Map<string, SceneView>();
+  /**
+   * The key of the view the plan draws each card look with, by the look's key: a card whose data
+   * was made again shows that view until its new one is made (or when that cannot be).
+   */
+  private shownViews = new Map<string, string>();
+  /** The scene data as text, by the object made: data made again with the same content is the same. */
+  private readonly dataTexts = new WeakMap<SceneData, string>();
   /** The views being made, by key: asked for once. */
   private readonly making: Making = new Map();
   private pending: { project: PreviewProject; scenes: PreviewScenes | null } | null = null;
@@ -188,12 +195,52 @@ export class PreviewRenderer {
    * the clips need that are not made yet are made now, and `onViews` tells when they are.
    */
   sync(project: PreviewProject, scenes: PreviewScenes | null): void {
+    const before = this.pending?.scenes ?? this.currentScenes;
     this.pending = { project, scenes };
     if (scenes !== null) this.makeViews(project, scenes);
+    // Data made again that says something else (a board answered late) changes the failure effect
+    // too, which has no view to wait for: a frame that shows one is drawn again with it.
+    if (
+      this.showsScene &&
+      before !== null &&
+      scenes !== null &&
+      !this.sameDefaultBoardJson(before, scenes)
+    ) {
+      this.onViews();
+    }
   }
 
-  /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(kind: SceneKind, look: SceneChoice, own: CardChanges): string {
+  /** The scene data as text (made once for each object). */
+  private dataText(data: SceneData): string {
+    let text = this.dataTexts.get(data);
+    if (text === undefined) {
+      text = JSON.stringify(data);
+      this.dataTexts.set(data, text);
+    }
+    return text;
+  }
+
+  /** Whether the default board's data of `a` and `b` is the same JSON text (what the failure effect draws). */
+  private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
+    return a === b || this.dataText(a.data) === this.dataText(b.data);
+  }
+
+  /** The data a card of `kind` in `look` is drawn from: the play ranked among its own board. */
+  private cardData(scenes: PreviewScenes, kind: SceneKind, look: SceneChoice): SceneData {
+    return scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look }));
+  }
+
+  /**
+   * What a view is made from: a pack of another version (the same id) makes another view, and so
+   * does the card's own data saying something else (its board answered after the view was made).
+   * The data of the other boards is not in it, so a card whose board did not change keeps its view.
+   */
+  private viewKey(
+    kind: SceneKind,
+    look: SceneChoice,
+    own: CardChanges,
+    scenes: PreviewScenes | null,
+  ): string {
     return JSON.stringify([
       kind,
       look.styleId,
@@ -203,12 +250,14 @@ export class PreviewRenderer {
       scenePackOf(look.styleId)?.sha256 ?? null,
       own.player ?? null,
       own.topPlays ?? null,
-    ]);
+      scenes?.avatarUrl ?? null,
+      // The data's text goes after the list, not in it, where it would be escaped a second time.
+    ]).concat('\n', scenes === null ? '' : this.dataText(this.cardData(scenes, kind, look)));
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
     for (const { kind, look, own } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, own);
+      const key = this.viewKey(kind, look, own, scenes);
       makeOnce(
         this.making,
         key,
@@ -219,10 +268,7 @@ export class PreviewRenderer {
             // The card shows its place on the board its own Data names, the player as its own
             // values say and the best scores it lists (with the covers of those in view).
             await withOwnCovers(
-              sceneDataForCard(
-                scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
-                own,
-              ),
+              sceneDataForCard(this.cardData(scenes, kind, look), own),
               scenes.covers,
             ),
             { avatar: scenes.avatarUrl },
@@ -291,18 +337,33 @@ export class PreviewRenderer {
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
+    const shown = new Map<string, string>();
     for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, own);
+      const wanted = this.viewKey(kind, look, own, scenes);
+      // Until the view of a card's new data is made, the card shows the one it had (not nothing,
+      // which the video playing past it would show as a gap); one that could not be made leaves it
+      // on show too, until the next sync tries again.
+      const earlier = this.shownViews.get(lookKey);
+      const key =
+        !this.sceneViews.has(wanted) && earlier !== undefined && this.sceneViews.has(earlier)
+          ? earlier
+          : wanted;
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);
         looks.set(lookKey, view);
+        shown.set(lookKey, key);
       }
     }
+    this.shownViews = shown;
+    // Data made again that says the same (another card's board changed) is the data the renderer
+    // has: the failure effects are not made again for it.
+    const kept = this.made?.scenes ?? null;
     const built = {
       parts: partsOf(project, this.games),
       look: planKey(project),
-      scenes,
+      scenes:
+        kept !== null && scenes !== null && this.sameDefaultBoardJson(kept, scenes) ? kept : scenes,
       views,
       result: project.result,
     };
@@ -311,10 +372,15 @@ export class PreviewRenderer {
     if (change !== 'all' && project.timeline !== timelineBefore) {
       this.plan!.setTimeline(project.timeline);
     }
-    if (change === 'none') return;
+    if (change === 'none') {
+      // A view made for a card that is gone, or for data that was made again meanwhile, is let go
+      // now, not at the next change.
+      this.dropUnusedViews(views);
+      return;
+    }
     if (change === 'scenes') {
       // Cards and the failure effect are drawn from the new views and data; nothing else changes.
-      this.plan!.setScenes(looks, scenes?.data ?? null);
+      this.plan!.setScenes(looks, built.scenes?.data ?? null);
       this.made = built;
       this.dropUnusedViews(views);
       return;
@@ -327,7 +393,7 @@ export class PreviewRenderer {
       absent: project.absent,
       offline: project.offline,
       scenes: looks,
-      sceneData: scenes?.data ?? null,
+      sceneData: built.scenes?.data ?? null,
       result: project.result,
     };
     this.plan = new PlanRenderer(

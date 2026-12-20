@@ -1,9 +1,9 @@
 /**
- * The preview of a style draws the results card and the thumbnail with a heavy set of mods beside
- * the big grade, and the thumbnail with a long caption: the row of mods on the results card's
- * grade, and the thumbnail's caption beside its grade. In those states, with the fonts of their
- * own theme, no built-in results card lists its mods as running into the grade, and no built-in
- * thumbnail its caption.
+ * The preview of a style draws every card and the thumbnail with a heavy set of mods, and the
+ * thumbnail with a long caption: the row of mods on the results card's grade, the figures the mods
+ * changed on the beatmap card, and the thumbnail's caption beside its grade. In those states,
+ * with the fonts of their own theme, no built-in results card lists its mods as running into the
+ * grade, and no built-in thumbnail its caption.
  */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -16,6 +16,7 @@ import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { sceneText } from '../src/scenes/scene-data.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
@@ -27,6 +28,8 @@ const NEW_STATES = ['heavy-mods', 'long-caption'];
 
 /** The new states each type of style is drawn in; the other types are drawn in neither. */
 const DRAWN_IN: Record<string, readonly string[]> = {
+  playerCard: ['heavy-mods'],
+  beatmapCard: ['heavy-mods'],
   results: ['heavy-mods'],
   thumbnail: NEW_STATES,
 };
@@ -39,7 +42,7 @@ function statesOf(id: string): string[] {
 }
 
 describe('the states with a heavy set of mods', () => {
-  it('are drawn for the results cards and the thumbnails, not for the other cards', () => {
+  it('are drawn for every card and the thumbnails, not for the elements of the HUD', () => {
     for (const { manifest } of BUILTIN_PACKS) {
       const states = statesOf(manifest.id);
       const drawn = NEW_STATES.filter((state) => states.includes(state));
@@ -91,6 +94,44 @@ describe.each(LOOK_IDS)('the preview of the %s results card in heavy-mods', (loo
       .map((finding) => `${finding.rule}: ${finding.text}`)
       .filter((finding) => /\bgrade/.test(finding) && /\bmods?-/.test(finding));
     expect(touching).toEqual([]);
+  });
+});
+
+describe.each(LOOK_IDS)('the preview of the %s player and beatmap cards in heavy-mods', (look) => {
+  const theme = BUILTIN_THEMES[look];
+
+  it.each(['playerCard', 'beatmapCard'])(
+    'draws the settled play of the checks on the %s',
+    (type) => {
+      const manifest = CARD_MANIFESTS.find((entry) => entry.id === `builtin:${type}.${look}`)!;
+      const found = lookCases((own) => own).find(
+        (entry) => entry.pack === manifest.id && entry.where === 'extreme, heavy-mods, settled',
+      )!;
+      const { request } = found;
+      if (request.surface !== 'card') throw new Error(`${manifest.id} is not drawn as a card`);
+      const drawn = previewCases(manifest, theme, {}).find(
+        (entry) => entry.state === 'heavy-mods',
+      )!;
+      expect(drawn.moving).toBe(false);
+      expect(drawn.request).toMatchObject({
+        theme: request.theme,
+        data: request.data,
+        times: { 'heavy-mods': request.times[found.moments[0]!] },
+      });
+    },
+  );
+
+  it('gives the beatmap card figures the mods changed', () => {
+    const manifest = CARD_MANIFESTS.find((entry) => entry.id === `builtin:beatmapCard.${look}`)!;
+    const drawn = previewCases(manifest, theme, {}).find((entry) => entry.state === 'heavy-mods')!;
+    if (drawn.request.surface !== 'card')
+      throw new Error('The beatmap card is not drawn as a card');
+    const { data } = drawn.request;
+    for (const field of ['bpm', 'length', 'ar'] as const) {
+      expect(sceneText(data, `beatmap.${field}`), field).not.toBe(
+        sceneText(data, `beatmap.base.${field}`),
+      );
+    }
   });
 });
 
