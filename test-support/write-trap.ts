@@ -87,12 +87,16 @@ let installation: Installation | null = null;
  * `<drive>:/rest` in lower case, since those file systems ignore case.
  */
 export function comparablePath(raw: string): string {
-  const windowsForm = /^[A-Za-z]:[\\/]/.test(raw) || raw.startsWith('\\\\');
+  // Mapped before resolving: on Windows `/mnt/c/x` would be resolved against the current drive.
+  const wsl = /^\/mnt\/([A-Za-z])(?:\/(.*))?$/.exec(raw);
+  const named = wsl ? `${wsl[1]}:/${wsl[2] ?? ''}` : raw;
+  const windowsForm = wsl !== null || /^[A-Za-z]:[\\/]/.test(raw) || raw.startsWith('\\\\');
   if (windowsForm || process.platform === 'win32') {
-    const resolved = path.win32.resolve(raw).replace(/^\\\\\?\\/, '');
+    const resolved = path.win32.resolve(named).replace(/^\\\\\?\\/, '');
     return resolved.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase();
   }
   const resolved = path.posix.resolve(raw);
+  // A relative path that resolves below `/mnt/<drive>`.
   const drive = /^\/mnt\/([A-Za-z])(\/.*)?$/.exec(resolved);
   const comparable = drive ? `${drive[1]}:${drive[2] ?? ''}`.toLowerCase() : resolved;
   return comparable.length > 1 ? comparable.replace(/\/+$/, '') : comparable;
