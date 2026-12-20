@@ -208,7 +208,7 @@ describe('the wait for free memory', () => {
 
 describe('the memory gate of a worker', () => {
   const gb = (count: number): number => count * 1024 * 1024;
-  const runId = `test-${process.pid}-${Date.now()}`;
+  const runId = `test-${process.pid}-${process.hrtime.bigint()}`;
   afterAll(() => rmSync(gateMarkerPath(runId), { force: true }));
 
   it('lets a worker through without looking at the memory when the run has no gate', async () => {

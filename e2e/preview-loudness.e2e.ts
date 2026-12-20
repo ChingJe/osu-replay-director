@@ -89,7 +89,7 @@ afterAll(async () => {
 
 describe('the loudness of a long project', () => {
   it('is brought to the target at once from the song, says how far the measure is, then corrects the gain', async () => {
-    const started = Date.now();
+    const started = performance.now();
     // The Master line while the mix is being measured.
     await page.waitForFunction(
       (selector) => /^Measuring… \d+ %$/.test(document.querySelector(selector)?.textContent ?? ''),
@@ -101,7 +101,7 @@ describe('the loudness of a long project', () => {
       timeoutMs: 600_000,
       intervalMs: 250,
     });
-    const took = Date.now() - started;
+    const took = performance.now() - started;
     const first = seen[0]!.at;
     const guessed = seen.find((entry) => entry.gain !== 1);
     const done = seen.find((entry) => MEASURED.test(entry.text))!;
@@ -170,14 +170,14 @@ describe('the loudness of a long project', () => {
       );
       return performance.now();
     }, RESULT);
-    const asked = Date.now();
+    const asked = performance.now();
     await page.keyboard.press('Enter');
     // The time to the sound is the sound's own gain changing, not the project being written to disk.
     const after = await untilValue(gain, (value) => value !== before, {
       timeoutMs: 5000,
       intervalMs: 10,
     });
-    const took = Date.now() - asked;
+    const took = performance.now() - asked;
     const order = await untilValue(
       () => page.evaluate(() => (window as unknown as { __order: string[] }).__order),
       (events) => events.includes('frame'),

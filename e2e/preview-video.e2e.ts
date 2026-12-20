@@ -19,7 +19,7 @@ import { launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
+import { FRAME_MS, onFrameGrid, playedFor, previewHash, waitForPreview } from './preview-rig.ts';
 import {
   addMediaElement,
   choosePicture,
@@ -115,12 +115,15 @@ async function playReading(
   await waitForPreview(page, (now) => now.exact && !now.playing);
   await page.keyboard.press('Space');
   await waitForPreview(page, (now) => now.playing);
+  // A mix with a media sound waits for its loudness to be measured before the time moves, and a
+  // big recording takes that long: the reading starts when the picture really plays.
+  await playedFor(page, 100);
   const seen: Sample[] = [];
-  const started = Date.now();
+  const started = performance.now();
   const until = started + ms;
   const shotAt = [started + ms * 0.35, started + ms * 0.7];
-  while (Date.now() < until) {
-    if (shotAt.length > 0 && Date.now() >= shotAt[0]!) {
+  while (performance.now() < until) {
+    if (shotAt.length > 0 && performance.now() >= shotAt[0]!) {
       shotAt.shift();
       await saveShot(page, `preview-video-${shots}-${2 - shotAt.length}`);
     }

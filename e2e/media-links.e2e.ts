@@ -23,7 +23,7 @@ import {
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
-import { quietFor, untilValue } from './timing.ts';
+import { calendarNow, quietFor, untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -47,7 +47,7 @@ async function lookAgain(): Promise<void> {
 
 /** Makes `file` look like a recording that ended a minute ago. */
 async function aged(file: string): Promise<void> {
-  const then = new Date(Date.now() - 60_000);
+  const then = new Date(calendarNow() - 60_000);
   await utimes(file, then, then);
 }
 

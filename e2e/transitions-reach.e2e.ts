@@ -65,13 +65,13 @@ async function startDrag(): Promise<void> {
 async function pressBlock(block: Locator): Promise<void> {
   // A redraw of the lane can put a new element in the place of the one found (a block read in
   // between has no box): read again until the block is drawn.
-  const deadline = Date.now() + 10_000;
+  const deadline = performance.now() + 10_000;
   let found: { x: number | null; over: string; gone: boolean };
   let box: Box;
   do {
     box = await stillBox(block);
     found = await measure(block);
-  } while (found.gone && Date.now() < deadline);
+  } while (found.gone && performance.now() < deadline);
   if (found.gone) throw new Error(`${await block.getAttribute('data-transition')} never drawn`);
   await pressAt(block, found, box);
 }

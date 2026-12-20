@@ -41,6 +41,13 @@ export const spacedBy = wait;
 /** The cadence of a sampler that reads something again and again while a test runs. */
 export const sampleEvery = wait;
 
+/**
+ * The calendar time in milliseconds (as `Date.now()` counts it), for a date a test writes (a file's age, a stored creation
+ * time). Not for a span of time: that is `performance.now()`, which a correction of the system
+ * clock cannot move (`npm run lint:waits` rejects `Date.now()` in `e2e/` and `test-support/`).
+ */
+export const calendarNow = (): number => Math.round(performance.timeOrigin + performance.now());
+
 /** How `untilValue` waits: the app on a busy machine may need much longer than on a quiet one. */
 export interface UntilValueOptions {
   /** Gives up after this many milliseconds (default 20 s). */
@@ -60,11 +67,11 @@ export async function untilValue<T>(
   check: (value: T) => boolean,
   { timeoutMs = 20_000, intervalMs = 50 }: UntilValueOptions = {},
 ): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   for (;;) {
     const value = await read();
     if (check(value)) return value;
-    if (Date.now() > deadline)
+    if (performance.now() > deadline)
       throw new Error(`Never matched within ${timeoutMs} ms: ${JSON.stringify(value)}`);
     await wait(intervalMs);
   }

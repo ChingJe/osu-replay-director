@@ -126,7 +126,7 @@ describe('programProcesses', () => {
   it(
     'finds a running program by its name and a word of its command line, and not after it ends',
     async () => {
-      const marker = `ord-process-marker-${process.pid}-${Date.now()}`;
+      const marker = `ord-process-marker-${process.pid}-${process.hrtime.bigint()}`;
       const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', marker], {
         stdio: 'ignore',
         windowsHide: true,

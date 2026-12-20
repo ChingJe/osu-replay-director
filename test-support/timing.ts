@@ -56,9 +56,9 @@ export async function until(
   condition: () => boolean | Promise<boolean>,
   { timeoutMs = 10_000, intervalMs = 10, what }: UntilOptions = {},
 ): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   while (!(await condition())) {
-    if (Date.now() > deadline) {
+    if (performance.now() > deadline) {
       throw new Error(`${what ?? 'The condition'} never came true within ${timeoutMs} ms.`);
     }
     await sleep(intervalMs);

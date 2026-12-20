@@ -52,10 +52,10 @@ async function blurOn(app: LaunchedApp): Promise<void> {
 /** Moves the preview to the frame at `ms` and waits for it to be exact; how long that took, and its pixels. */
 async function exactFrame(ms: number): Promise<{ took: number; hash: string }> {
   const index = Math.round(ms / FRAME_MS);
-  const asked = Date.now();
+  const asked = performance.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
   const state = await waitForPreview(page, (now) => now.exact && now.frame === index);
-  return { took: Date.now() - asked, hash: state.hash! };
+  return { took: performance.now() - asked, hash: state.hash! };
 }
 
 /** Writes a measurement down where the run's report is made from (the console of a passing test is not shown). */
@@ -122,13 +122,13 @@ describe('the preview of a long project, paused', () => {
     // Far into the play: worked out from its start with motion blur, it takes several seconds
     // (at least `SLOW_FRAME_MS` for each of its frames, whatever the computer).
     const target = Math.round(onFrameGrid(start + 1_250_000) / FRAME_MS);
-    const asked = Date.now();
+    const asked = performance.now();
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), target);
     // Part of the way through the work: the readout is on, and a click is handled at once.
     const seen: string[] = [];
     for (let i = 0; i < 4000; i++) {
       const text = await progressText();
-      if (text !== '') seen.push(`${Date.now() - asked} ms ${text}`);
+      if (text !== '') seen.push(`${performance.now() - asked} ms ${text}`);
       if (Number(/(\d+) %/.exec(text)?.[1] ?? -1) >= 25) break;
       if ((await previewStatus(page)).exact) break;
       await sampleEvery(25);
@@ -157,7 +157,7 @@ describe('the preview of a long project, paused', () => {
     expect(delays.length).toBeGreaterThan(0);
     expect(Math.max(...delays)).toBeLessThan(RESPONSE_MS);
     const state = await waitForPreview(page, (now) => now.exact && now.frame === target);
-    await note(`exact frame ready ${Date.now() - asked} ms after the move`);
+    await note(`exact frame ready ${performance.now() - asked} ms after the move`);
     expect(state.exact).toBe(true);
     // The readout goes when the frame is on screen.
     await page.waitForFunction(

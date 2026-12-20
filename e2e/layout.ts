@@ -16,12 +16,12 @@ export async function waitForStableLayout(
   selectors: readonly string[],
   timeout = 10_000,
 ): Promise<void> {
-  const deadline = Date.now() + timeout;
+  const deadline = performance.now() + timeout;
   const fail = (why: string): never => {
     throw new Error(`Timed out waiting for a stable layout of ${selectors.join(', ')}: ${why}`);
   };
   for (;;) {
-    const remaining = deadline - Date.now();
+    const remaining = deadline - performance.now();
     if (remaining <= 0) fail('no time left');
     const result = await page.evaluate(
       async ({ list, budget }) => {
@@ -66,7 +66,7 @@ export async function waitForStableLayout(
     if (result.kind === 'missing') {
       throw new Error(`No element for ${result.detail} while waiting for a stable layout`);
     }
-    if (result.kind === 'timeout' || Date.now() > deadline) fail(result.detail);
+    if (result.kind === 'timeout' || performance.now() > deadline) fail(result.detail);
   }
 }
 
@@ -103,7 +103,7 @@ export async function settledBox(target: Locator, timeout = 10_000): Promise<Box
 }
 
 async function readStill(target: Locator, scroll: boolean, timeout: number): Promise<Box> {
-  const deadline = Date.now() + timeout;
+  const deadline = performance.now() + timeout;
   for (;;) {
     try {
       if (scroll) await target.scrollIntoViewIfNeeded({ timeout: 2000 });
@@ -118,6 +118,7 @@ async function readStill(target: Locator, scroll: boolean, timeout: number): Pro
       const text = error instanceof Error ? error.message : String(error);
       if (!/not attached|Timeout/.test(text)) throw error;
     }
-    if (Date.now() > deadline) throw new Error(`${target} never settled within ${timeout} ms`);
+    if (performance.now() > deadline)
+      throw new Error(`${target} never settled within ${timeout} ms`);
   }
 }

@@ -32,6 +32,7 @@ import { savedClipIdsOfType } from './studio-elements.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
+import { calendarNow } from './timing.ts';
 
 const enabled = process.env.ORD_SITE_SHOTS !== undefined && process.env.ORD_SITE_SHOTS !== '';
 
@@ -116,7 +117,7 @@ async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
     maxCombo: beatmap.maxCombo,
     stars: difficulty.stars,
   };
-  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, Date.now()) };
+  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, calendarNow()) };
 }
 
 /** What the fake website knows: the played beatmap and its leaderboard (see `site-leaderboard.ts`). */
@@ -144,7 +145,7 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
       requestsLastMinute: clientId === null ? 0 : 3,
       requestsPerMinute: 30,
       keychain: 'the system keychain',
-      checkedAt: clientId === null ? null : Date.now(),
+      checkedAt: clientId === null ? null : calendarNow(),
     });
     /** The leaderboard rows with exactly the mods asked for, at most `limit`. */
     const leaderboardFor = (request: { beatmapId: number; mods: string[]; limit: number }) => {
@@ -761,7 +762,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       recording(),
     ]);
     // A file written a moment ago counts as still being recorded, which blocks linking it.
-    const past = new Date(Date.now() - 3_600_000);
+    const past = new Date(calendarNow() - 3_600_000);
     await utimes(recording(), past, past);
     await page.click('[data-tab="media"]');
     await answerImportDialog(launched.app, [recording()]);

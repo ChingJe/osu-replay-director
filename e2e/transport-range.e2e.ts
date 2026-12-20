@@ -10,6 +10,7 @@ import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { playedFor } from './preview-rig.ts';
 import { playFor, quietFor, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchApp } from './launch.ts';
@@ -302,6 +303,8 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await quietFor(400);
     expect(Math.abs((await read()).transport - placed), 'the click stays').toBeLessThan(30);
     await page.evaluate(() => window.__ordTestPreview!.play());
+    // A mix with a sound waits for its loudness before the time moves: the 600 ms is of playing.
+    await playedFor(page, 100);
     await playFor(600);
     // A clip pressed while playing only selects it: the playing goes on from where it was.
     const running = await read();
@@ -315,12 +318,12 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       const before = await read();
       expect(before.playing).toBe(true);
       const at = await clickRuler(target);
-      const t0 = Date.now();
+      const t0 = performance.now();
       // The click holds: for at least a second the clock stays at the new place and goes on.
       const seen: { now: Reading; elapsed: number }[] = [];
       for (let i = 0; i < 6; i++) {
         await playFor(250);
-        seen.push({ now: await read(), elapsed: Date.now() - t0 });
+        seen.push({ now: await read(), elapsed: performance.now() - t0 });
       }
       for (const { now, elapsed } of seen) {
         expect(now.playing, `playing after the click at ${at}`).toBe(true);
@@ -350,15 +353,15 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         intervalMs: 100,
       });
       const at = await clickRuler(300_000);
-      const t0 = Date.now();
+      const t0 = performance.now();
       // While the sound of the new place is made, the clock stays there, and the old sound's
       // reports do not take it back.
       for (let i = 0; i < 8; i++) {
         await playFor(250);
         const now = await read();
         expect(now.playing, 'playing').toBe(true);
-        expect(now.transport, `after ${Date.now() - t0} ms`).toBeGreaterThanOrEqual(at - 30);
-        expect(now.transport).toBeLessThan(at + (Date.now() - t0) * 1.5 + 500);
+        expect(now.transport, `after ${performance.now() - t0} ms`).toBeGreaterThanOrEqual(at - 30);
+        expect(now.transport).toBeLessThan(at + (performance.now() - t0) * 1.5 + 500);
       }
       await untilValue(read, (now) => now.transport > at + 400, {
         timeoutMs: 30_000,

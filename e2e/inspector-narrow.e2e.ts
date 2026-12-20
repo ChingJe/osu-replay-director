@@ -21,6 +21,7 @@ import type { PreviewApp } from './preview-setup.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
+import { calendarNow } from './timing.ts';
 
 let app: PreviewApp;
 let page: Page;
@@ -269,7 +270,7 @@ describeWithFfmpeg('the inspector at its narrowest width, in the states of a sel
     ] as const) {
       const file = path.join(folder, name);
       // Linked in place, and old enough to be linked rather than copied.
-      const then = new Date(Date.now() - 60_000);
+      const then = new Date(calendarNow() - 60_000);
       await utimes(file, then, then);
       // Only a video or a sound can be linked; a picture is copied.
       const linked = name.endsWith('.mp4');

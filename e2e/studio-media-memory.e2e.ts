@@ -12,7 +12,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
+import { FRAME_MS, onFrameGrid, playedFor, previewHash, waitForPreview } from './preview-rig.ts';
 import { addMediaElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
@@ -42,6 +42,8 @@ async function playFor(from: number, ms: number): Promise<void> {
   await waitForPreview(page, (now) => now.exact && !now.playing);
   await page.keyboard.press('Space');
   await waitForPreview(page, (now) => now.playing);
+  // The sound's loudness is measured before the time moves; the window starts once it does.
+  await playedFor(page, 100);
   // The video plays in real time: the memory it takes is what is measured.
   await playForReal(ms);
   await page.keyboard.press('Space');
