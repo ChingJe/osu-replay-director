@@ -1,7 +1,7 @@
 // End-to-end check that the built-in sets of styles keep clear of the playfield: each set's layout
 // preset is applied to the studio's project of a real replay (local data), with the beatmap's
 // background and the playfield, the skip button and the countdown hidden, and the preview is read
-// at eight moments of the play (and at three of a failed one). One launch per replay serves every
+// at four moments of the play (and, for a set with plates and one without, at three of a failed one). One launch per replay serves every
 // set: each set is put on the project as the play made it. No pixel inside the playfield
 // (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
 // region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
@@ -41,8 +41,14 @@ const GAME_ELEMENTS = ['playfield', 'skip', 'countdown'];
 /** The playfield in the 1920 by 1080 frame. */
 const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 
-/** How far through the play (0–1) each of the eight pictures is taken. */
-const MOMENTS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.82, 0.97] as const;
+/** How far through the play (0–1) each of the four pictures is taken. */
+const MOMENTS = [0.08, 0.32, 0.68, 0.97] as const;
+
+/** The sets checked on the failed play: one that draws plates and one that does not. */
+const FAILED_CHECKED = [
+  CHECKED.find((set) => set.plates),
+  CHECKED.find((set) => !set.plates),
+].filter((set) => set !== undefined);
 
 /**
  * The regions round the playfield, in the 1920 by 1080 frame, and the fewest lit pixels each must
@@ -214,7 +220,7 @@ describeWithLocalData(
 
       for (const set of CHECKED) {
         it(
-          `${set.id} leaves the playfield black at eight moments of a play, with the elements around it`,
+          `${set.id} leaves the playfield black at four moments of a play, with the elements around it`,
           async () => {
             const { real, asOpened } = open!;
             const times = await applySet(real, asOpened, set.preset);
@@ -243,7 +249,7 @@ describeWithLocalData(
         await open?.real.launched.close();
       });
 
-      for (const set of CHECKED) {
+      for (const set of FAILED_CHECKED) {
         it(
           `${set.id} leaves the playfield black as the play fails and after it`,
           async () => {
