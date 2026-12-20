@@ -337,6 +337,10 @@ failures (files marked optional in `test-support/local-data.ts` are still
 skipped). Real-data tests that also need the helper then fail without its build as well, unless
 `ORD_ALLOW_MISSING_HELPER=1` is set.
 
+The tests that read your own osu! folders record every write the program's own process makes
+below them (`test-support/write-trap.ts`; child processes and worker threads are not
+watched) and fail if there was one, so osu! can stay open while they run.
+
 The pictures of the manual site (`npm run site:shots`) show real beatmaps, and
 the run fails without them: it never falls back to made-up data. They are
 ranked osu!standard sets of osu! Featured Artists, packed as `.osz` files in a

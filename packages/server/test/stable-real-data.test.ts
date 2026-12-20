@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { fileIndexKey, mainBpm, parseBeatmap, processBeatmap } from '@ord/core';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { trapWrites, type WriteTrap } from '../../../test-support/write-trap.ts';
 import { parseOsuDb } from '../src/installs/stable/osu-db.ts';
 import { readBackgrounds } from '../src/installs/stable/stable-backgrounds.ts';
 import { scanStable } from '../src/installs/stable/stable-index.ts';
@@ -20,19 +20,6 @@ interface InstallManifest {
     replays: number;
     replayFiles: number;
   };
-}
-
-/** The names, sizes and times of a folder's entries: what reading must leave unchanged. */
-async function listing(folder: string): Promise<string[]> {
-  // A stable folder may lack Skins or Replays; a missing folder must stay missing.
-  if (!existsSync(folder)) return ['(missing)'];
-  const names = (await readdir(folder)).sort();
-  return Promise.all(
-    names.map(async (name) => {
-      const info = await stat(path.join(folder, name));
-      return `${name} ${info.isDirectory() ? 'dir' : info.size} ${info.mtimeMs}`;
-    }),
-  );
 }
 
 /** Within a factor of two: the installation grows after the manifest was written. */
@@ -57,22 +44,18 @@ describeWithLocalData(
     let stable: string;
     let manifest: InstallManifest;
     let root: string;
-    // The folders whose listings must not change. Stable must be closed while this runs: it
-    // writes osu!.db, scores and replays itself, which would look like a change made here.
-    const watched = (): string[] =>
-      ['', 'Data', path.join('Data', 'r'), 'Songs', 'Skins', 'Replays'].map((folder) =>
-        path.join(stable, folder),
-      );
-    let before: string[][];
+    // Records what this process writes below the folder; osu! may write there meanwhile.
+    let trap: WriteTrap;
 
     beforeAll(async () => {
       stable = localPath(LOCAL_FILES.stableInstall);
       manifest = JSON.parse(await readFile(localPath(LOCAL_FILES.osuInstallManifest), 'utf8'));
       root = await makeTempRoot();
-      before = await Promise.all(watched().map(listing));
+      trap = trapWrites([stable]);
     });
 
     afterAll(async () => {
+      trap?.stop();
       await removeTempRoot(root);
     });
 
@@ -207,8 +190,8 @@ describeWithLocalData(
       expect(same / sample.length).toBeGreaterThanOrEqual(0.98);
     }, 600_000);
 
-    it('leaves the stable folder as it was', async () => {
-      expect(await Promise.all(watched().map(listing))).toEqual(before);
+    it('writes nothing to the stable folder', () => {
+      expect(trap.writes).toEqual([]);
     });
   },
 );
