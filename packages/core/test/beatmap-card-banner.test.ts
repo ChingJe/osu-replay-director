@@ -260,7 +260,16 @@ describe('the title of the beatmap card', () => {
 
       it(`${where}: the banner is as high as its titles with 22 px above and below them`, () => {
         for (const text of [LATIN_40, LATIN_80]) {
-          const { frame, banner, title } = draw(index, dataWith({ title: text }), measurer);
+          // Without the chips, whose column may make the banner higher than its titles do.
+          const { frame, banner, title } = draw(
+            index,
+            dataWith({ title: text }),
+            measurer,
+            undefined,
+            {
+              showMods: false,
+            },
+          );
           expect(banner.height).toBeGreaterThan(206);
           const header = byId(frame, 'titles')!;
           // 22 px above the box of the titles, and 22 px under the last row of it.

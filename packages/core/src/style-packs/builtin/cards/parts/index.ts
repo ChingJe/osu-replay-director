@@ -27,5 +27,5 @@ export { mapperRow } from './mapper-row.ts';
 export { modChips, modChipsWidth } from './mods.ts';
 export { panel, panelShadow } from './panel.ts';
 export type { PanelRow, PanelSpec } from './panel.ts';
-export { cutStars, plainStars } from './stars.ts';
+export { CHIP_SHARE, cutStars, plainStars } from './stars.ts';
 export { topPlayRow } from './top-play.ts';

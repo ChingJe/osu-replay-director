@@ -22,6 +22,7 @@ import {
   PRINTED,
   panel,
   placed,
+  CHIP_SHARE,
   cutStars,
   plainStars,
   strainChart,
@@ -73,12 +74,23 @@ const NAME_MOST = 260;
 const MODS_SIZE = 26;
 const MODS_WIDTH = 300;
 const MODS_ROW = Math.round(MODS_SIZE * 1.4);
-/** The rating's plate is this high (its text's box and the plate's padding), and the chips keep this far under it. */
-const PLATE_HEIGHT = 94;
+/**
+ * How far the rating's plate reaches under the top of its text, px, whatever font the theme sets
+ * the numbers in: a text's box is at most 1.35 times its size (`TALL_BOX` of the card parts) and
+ * the plate is 4 px beyond it, and the cut chip is `CHIP_SHARE` times the size high. The chips
+ * start `COLUMN_GAP` under it.
+ */
 const PLATE_PAD = 4;
-const COLUMN_GAP = 6;
+const TALL_BOX = 1.35;
+const COLUMN_GAP = 4;
 /** The status row's height. */
 const STATUS_ROW = 32;
+
+function starsReach(tokens: CardTokens): number {
+  return tokens.starChip.kind === 'cut'
+    ? Math.ceil(STARS_SIZE * CHIP_SHARE)
+    : Math.ceil(STARS_SIZE * TALL_BOX) + PLATE_PAD;
+}
 
 /** The status row is drawn when the website knows the beatmap's status. */
 const STATUS_SHOWN = 'beatmap.status.text != null';
@@ -437,17 +449,20 @@ function inTheMiddle(
  * from the top as from the bottom of the banner (a card with no status centres the two it has),
  * and the banner is as high as the column and its padding need, at least 206 px.
  */
-function columnRows(context: PartContext): Record<'stars' | 'chips' | 'status' | 'least', string> {
+function columnRows(
+  context: PartContext,
+  reach: number,
+): Record<'stars' | 'chips' | 'status' | 'least', string> {
   const chips = context.tests.use(CHIPS_SHOWN);
   const tall = context.tests.use(`${CHIPS_SHOWN} and ${STATUS_SHOWN}`);
-  const column = PLATE_HEIGHT + COLUMN_GAP + MODS_ROW;
+  const column = PLATE_PAD + reach + COLUMN_GAP + MODS_ROW;
   const withStatus = column + COLUMN_GAP + STATUS_ROW;
   const least = BANNER_HEIGHT + Math.max(0, withStatus + 2 * BANNER_PADDING - BANNER_HEIGHT);
   const top = (height: number, banner: number): number => (banner - height) / 2;
   return {
     stars: `(${chips} ? (${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_PAD} : ${top(column, BANNER_HEIGHT) + PLATE_PAD}) : 40)`,
-    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_HEIGHT + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + PLATE_HEIGHT + COLUMN_GAP})`,
-    status: `(${chips} ? ${top(withStatus, least) + PLATE_HEIGHT + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
+    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_PAD + reach + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + PLATE_PAD + reach + COLUMN_GAP})`,
+    status: `(${chips} ? ${top(withStatus, least) + PLATE_PAD + reach + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
     least: `(${tall} ? ${least} : ${BANNER_HEIGHT})`,
   };
 }
@@ -514,7 +529,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     { before: tokens.starChip.kind === 'text' ? '★ ' : '' },
   );
   const radius = cornerRadius(tokens, 10);
-  const rows = columnRows(context);
+  const rows = columnRows(context, starsReach(tokens));
   const chipsOn = context.tests.use(CHIPS_SHOWN);
   const thumb = placed(
     'thumb',

@@ -132,7 +132,7 @@ export interface CutStarsSpec {
 const DIAMOND_SHARE = 0.62;
 const DIAMOND_GAP = 0.3;
 /** The chip is this much higher than the number. */
-const CHIP_SHARE = 1.45;
+export const CHIP_SHARE = 1.45;
 
 /**
  * The rating on a chip in the colour of the stars with two cut corners, the number after a

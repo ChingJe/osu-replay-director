@@ -17,7 +17,8 @@ import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
-import { CHECKED_LOOKS, OFFLINE, ONLINE, byId, cardFrame } from './card-fixtures.ts';
+import { CHECKED_LOOKS, OFFLINE, ONLINE, byId, cardFrame, placed } from './card-fixtures.ts';
+import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 const BEATMAP_CARDS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'beatmapCard');
@@ -73,6 +74,26 @@ function overlap(a: TextBox, b: TextBox): boolean {
   return a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && ay0 < by1 - 0.5 && by0 < ay1 - 0.5;
 }
 
+/** Where the lowest thing the rating draws ends: a plate, a polygon of its chip or the box of a text. */
+function starsBottom(frame: ReturnType<typeof cardFrame>): number {
+  const stars = byId(frame, 'stars')!;
+  let bottom = stars.y;
+  for (const entry of placed((stars.node as GroupFrame).children, stars.x, stars.y)) {
+    const node = entry.node;
+    if (node.type === 'text') {
+      // A text centred on a chip is inside it; the chip is what counts.
+      if (node.plate !== undefined) {
+        bottom = Math.max(bottom, entry.y + node.plate.y + node.plate.height);
+      } else if (node.valign === 'top') {
+        bottom = Math.max(bottom, entry.y + node.ascent + node.descent);
+      }
+    } else if (node.type === 'polygon') {
+      bottom = Math.max(bottom, entry.y + Math.max(...node.points.filter((_, at) => at % 2 === 1)));
+    }
+  }
+  return bottom;
+}
+
 describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
   const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
   const at = manifest.scene!.settle!;
@@ -111,9 +132,11 @@ describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
             chip.y0 + chip.y1,
           );
         }
-        // The chips start 90 px under the top of the rating's text, below its plate (which the
-        // pictures show 94 px high from 4 px above the text; the measurers do not know it).
-        expect(byId(frame, 'mods-row')!.y - byId(frame, 'stars')!.y).toBeGreaterThanOrEqual(90);
+        // The chips start under what the rating draws: its plate, polygons and text.
+        const row = byId(frame, 'mods-row')!;
+        expect(row.y, 'the chips start under the rating').toBeGreaterThanOrEqual(
+          starsBottom(frame) - 0.5,
+        );
         // The column is in the banner with 22 px above and below it.
         const base = byId(frame, 'banner-base')!;
         expect(stars.y0 - base.y).toBeGreaterThanOrEqual(22 - 0.5);
