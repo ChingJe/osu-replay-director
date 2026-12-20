@@ -874,9 +874,9 @@ describe('the players a library replay’s row can show the picture of', () => {
     expect(exported(fed, clips)).toEqual(pictures(fed.sources?.boards(BOTH)));
   });
 
-  it('are among boards every caller of the feed names: none is taken to be all of them', () => {
-    // Left out, the clips' boards were taken to be every board shown, the thumbnail's included,
-    // so a caller that forgot them matched names on a board the export job does not keep.
+  it('requires the clips’ boards when the feed is shown', () => {
+    // Only the clips' boards have their players matched; the thumbnail's boards are loaded but
+    // not matched, so the feed has no sensible default for which boards to match.
     type Shown = Parameters<WidgetFeed['show']>[3];
     expectTypeOf<
       Record<string, never> extends Pick<Shown, 'matched'> ? 'optional' : 'required'

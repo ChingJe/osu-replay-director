@@ -5,7 +5,6 @@
 export class JsonTexts<T extends object> {
   private readonly texts = new WeakMap<T, string>();
 
-  /** The JSON text of `value` (made once for each object). */
   of(value: T): string {
     let text = this.texts.get(value);
     if (text === undefined) {
