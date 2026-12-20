@@ -100,7 +100,7 @@ async function freshDisplay(): Promise<number> {
   const before = await stored();
   await page.keyboard.press('Alt+ArrowUp');
   await calm();
-  const pressed = Date.now();
+  const pressed = performance.now();
   await page.keyboard.press('Alt+ArrowDown');
   await waitShown(true);
   expect(await selectedMeters()).toEqual(['master']);
@@ -168,7 +168,7 @@ describe('the volume display in the library', () => {
     // machine stretches it. It is shown just now, so it does not hide at once.
     const started = await freshDisplay();
     await waitShown(false);
-    expect(Date.now() - started).toBeGreaterThan(300);
+    expect(performance.now() - started).toBeGreaterThan(300);
     // It asked for nothing from the page: the meters do not take the pointer while hidden.
     expect(
       await page.evaluate(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findFixedWaits } from '../check-test-waits.mjs';
+import { findFixedWaits, findWallClockSpans } from '../check-test-waits.mjs';
 
 const lines = (text: string) => findFixedWaits(text).map((found) => found.line);
 
@@ -82,5 +82,26 @@ describe('the check for fixed waits in tests', () => {
       'const page = `await new Promise((resolve) => setTimeout(resolve, 5))`;',
     ].join('\n');
     expect(findFixedWaits(text)).toEqual([]);
+  });
+});
+
+describe('the check for wall-clock spans in end-to-end tests', () => {
+  it('finds a read of Date.now(), however it is spaced', () => {
+    const text = [
+      'const started = Date.now();',
+      'while (Date . now () < started + 5) {}',
+      'const then = new Date(Date.now() - 60_000);',
+    ].join('\n');
+    expect(findWallClockSpans(text).map((found) => found.line)).toEqual([1, 2, 3]);
+  });
+
+  it('leaves alone the monotonic clock, dates, and comments or strings', () => {
+    const text = [
+      'const started = performance.now();',
+      'const then = new Date(calendarNow() - 5);',
+      '// Date.now() in a comment',
+      "const script = 'Date.now()';",
+    ].join('\n');
+    expect(findWallClockSpans(text)).toEqual([]);
   });
 });

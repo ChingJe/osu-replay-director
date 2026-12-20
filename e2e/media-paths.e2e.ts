@@ -11,7 +11,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { probe, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
-import { untilValue } from './timing.ts';
+import { calendarNow, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   PANEL,
@@ -109,7 +109,7 @@ describeWithFfmpeg('files in folders with non-ASCII names and long paths', () =>
     );
     await copyFile(path.join(launched.tempDir, 'source.mp4'), original);
     // As old as a finished recording: a file changed a moment ago is taken as still being written.
-    const then = new Date(Date.now() - 60_000);
+    const then = new Date(calendarNow() - 60_000);
     await utimes(original, then, then);
     await openImportPanel(launched, [original]);
     await page.locator(`${PANEL} [data-store="link"]`).check();

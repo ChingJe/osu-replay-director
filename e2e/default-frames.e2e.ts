@@ -732,7 +732,7 @@ async function playScreen(c: FrameCase, baseline: CaseBaseline): Promise<void> {
 
 /** One case: its studio, its job, the plan, then the windows. */
 async function runCase(c: FrameCase): Promise<void> {
-  const started = Date.now();
+  const started = performance.now();
   // Refused before anything is drawn.
   if (MODE === 'record') assertCanRecord(c.id, OVERWRITE);
   uncutTimeline = null;
@@ -754,7 +754,7 @@ async function runCase(c: FrameCase): Promise<void> {
   }
   const hashed = done.baseline.windows.reduce((sum, w) => sum + w.hashes.length, 0);
   expect(hashed, `${c.id}: frames hashed`).toBeGreaterThan(0);
-  const seconds = (Date.now() - started) / 1000;
+  const seconds = (performance.now() - started) / 1000;
   reports.push({
     id: c.id,
     frames: frameCountOf(plan.durationMs, c.video.fps),

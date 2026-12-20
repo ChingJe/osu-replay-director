@@ -11,7 +11,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from './file-hold.ts';
 import type { FileHold } from './file-hold.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
-import { untilValue } from './timing.ts';
+import { calendarNow, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, openImportPanel } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -26,7 +26,7 @@ let hold: FileHold | null = null;
 async function recording(name: string, ageMs: number): Promise<string> {
   const file = path.join(launched.tempDir, 'captures', name);
   await copyFile(source, file);
-  const then = new Date(Date.now() - ageMs);
+  const then = new Date(calendarNow() - ageMs);
   await utimes(file, then, then);
   return file;
 }

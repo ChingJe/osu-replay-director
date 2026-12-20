@@ -15,7 +15,7 @@ import { savedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
-import { spacedBy } from './timing.ts';
+import { calendarNow, spacedBy } from './timing.ts';
 import { leaveToLibrary } from './screen-report.ts';
 
 let launched: LaunchedApp;
@@ -109,7 +109,7 @@ beforeAll(async () => {
     plays: [{ kind: 'auto' as const, md5: OTHER_MD5 }],
     title: 'Neon Harbor - Night Drive [Insane]',
     subtitle: 'Auto',
-    createdAt: Date.now(),
+    createdAt: calendarNow(),
   };
   const neon = newProjectId();
   await invoke(page, 'projects.save', {

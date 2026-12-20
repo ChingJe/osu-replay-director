@@ -166,8 +166,8 @@ describe('the studio’s preview', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitForPreview(page, (now) => now.playing && now.audio.ms !== null);
     const seen: Snapshot[] = [];
-    const until = Date.now() + 7000;
-    while (Date.now() < until) {
+    const until = performance.now() + 7000;
+    while (performance.now() < until) {
       seen.push(await snapshot(page));
       await sampleEvery(LOOP_SAMPLE_MS);
     }

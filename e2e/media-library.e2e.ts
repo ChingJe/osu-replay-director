@@ -27,7 +27,7 @@ import {
 import { solidPng } from '../test-support/images.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
-import { untilValue } from './timing.ts';
+import { calendarNow, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   LIBRARY,
@@ -81,7 +81,7 @@ async function addPicture(name: string, colour: [number, number, number, number]
 async function linkVideo(name: string): Promise<void> {
   const file = path.join(launched.tempDir, 'captures', name);
   await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'), file);
-  const then = new Date(Date.now() - 60_000);
+  const then = new Date(calendarNow() - 60_000);
   await utimes(file, then, then);
   originals.set(name, file);
   before.set(name, await stateOf(name));
@@ -134,7 +134,7 @@ beforeAll(async () => {
     create: true,
   });
   // Old enough not to count as just added (the unused files kept for the first minutes).
-  const long = new Date(Date.now() - 60 * 60 * 1000);
+  const long = new Date(calendarNow() - 60 * 60 * 1000);
   for (const name of ['old.png', 'spare.png']) {
     const file = (await readdir(path.join(launched.dataDir, 'assets'))).find((entry) =>
       entry.startsWith(key(name)),

@@ -1,16 +1,13 @@
-// Fails when a test (packages/*/test, scripts/test, test-support, e2e) waits by a fixed time of its own: it
-// imports or calls `sleep`, calls Playwright's `waitForTimeout`, builds a promise around
-// `setTimeout`, or uses the promise form of `node:timers`. A fixed time is a guess that a busy
-// machine can prove wrong. A unit test waits for the thing itself with `until`, lets the event
-// loop turn with `nextTurn`, and keeps `quietFor` for a stretch in which nothing may happen; all
-// three live in test-support/timing.ts, the one file that may use timers. An end-to-end test
-// waits with Playwright's own waiting or with `untilValue` and `waitForStableLayout`, and lets real
-// time pass only through the named helpers of e2e/timing.ts (`quietFor`, `playFor`, `letTimePass`,
-// `spacedBy`, `sampleEvery`, and the polling helper `untilValue`); none of them owns a timer (they
-// share the one in test-support/timing.ts); the deadline in e2e/layout.ts is the only e2e file
-// that may use one. The files are .ts, .tsx, .mts, .js,
-// .mjs and .cjs. Comments and the contents of string literals are not read, so a script that runs
-// inside a page (as text) and a test of this check are not mistaken for waits.
+// Fails when a test (packages/*/test, scripts/test, test-support, e2e) waits by a fixed time of
+// its own: it imports or calls `sleep`, calls Playwright's `waitForTimeout`, builds a promise
+// around `setTimeout`, or uses the promise form of `node:timers`. A fixed time is a guess that a
+// busy machine can prove wrong. Tests wait for the thing itself, and let real time pass only
+// through the helpers of test-support/timing.ts and e2e/timing.ts, the files that may use timers
+// (and the deadline in e2e/layout.ts). Also fails when e2e or test-support reads `Date.now()`: a
+// span measured on the wall clock ends early or late when the clock is corrected, so a span uses
+// `performance.now()`. The files are .ts, .tsx, .mts, .js, .mjs and .cjs. Comments and the
+// contents of string literals are not read, so a script that runs inside a page (as text) and a
+// test of this check are not mistaken for waits.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,6 +17,9 @@ import { blanked, closing } from './source-text.mjs';
 
 const ADVICE =
   'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `untilValue` from e2e/timing.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
+
+const CLOCK_ADVICE =
+  'Time a window, a deadline or an elapsed time with `performance.now()`, which the system clock cannot move; where a date is meant, use `calendarNow()` of e2e/timing.ts.';
 
 /** The files allowed to use timers: the unit-test timing helpers, and the e2e ones (helpers, a poll loop, a deadline). */
 const TIMER_FILES = new Set(['test-support/timing.ts', 'e2e/layout.ts']);
@@ -102,6 +102,24 @@ export function findFixedWaits(text) {
   return found.sort((a, b) => a.line - b.line);
 }
 
+/**
+ * The reads of the wall clock as a count of milliseconds (`Date.now()`) in a test file's text, as
+ * `{ line, problem }`.
+ * @param {string} text
+ * @returns {{ line: number, problem: string }[]}
+ */
+export function findWallClockSpans(text) {
+  const code = blanked(text);
+  const found = [];
+  for (const match of code.matchAll(/(?<![\w$])Date\s*\.\s*now\s*\(/g)) {
+    found.push({
+      line: text.slice(0, match.index).split('\n').length,
+      problem: 'reads `Date.now()`.',
+    });
+  }
+  return found;
+}
+
 // `fixtures` hold programs the tests start (a worker that is slow to start on purpose, say): what
 // they wait for is not a test's wait.
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts', 'fixtures']);
@@ -133,6 +151,10 @@ async function main() {
     ...(await filesUnder('test-support', (file) => !TIMER_FILES.has(file))),
     ...(await filesUnder('e2e', (file) => !TIMER_FILES.has(file))),
   ];
+  const clockFiles = [
+    ...(await filesUnder('test-support', () => true)),
+    ...(await filesUnder('e2e', () => true)),
+  ];
   const problems = [];
   for (const file of files) {
     const text = readFileSync(path.join(root, file), 'utf8');
@@ -140,11 +162,21 @@ async function main() {
       problems.push(`${file}:${line}: the test ${problem}`);
     }
   }
-  if (problems.length > 0) {
-    console.error(`${problems.join('\n')}\n${ADVICE}`);
+  const clockProblems = [];
+  for (const file of clockFiles) {
+    const text = readFileSync(path.join(root, file), 'utf8');
+    for (const { line, problem } of findWallClockSpans(text)) {
+      clockProblems.push(`${file}:${line}: the test ${problem}`);
+    }
+  }
+  if (problems.length > 0 || clockProblems.length > 0) {
+    if (problems.length > 0) console.error(`${problems.join('\n')}\n${ADVICE}`);
+    if (clockProblems.length > 0) console.error(`${clockProblems.join('\n')}\n${CLOCK_ADVICE}`);
     process.exit(1);
   }
-  console.log(`No fixed waits in ${files.length} test files.`);
+  console.log(
+    `No fixed waits in ${files.length} test files; no wall-clock spans in ${clockFiles.length}.`,
+  );
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

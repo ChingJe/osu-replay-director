@@ -176,11 +176,13 @@ const ROUNDS_DEADLINE_MS = 25 * 60_000;
 describe('the cut into the results card', () => {
   it('costs a play of 22 minutes no more of the page than one of 40 seconds', async () => {
     const reports: string[] = [];
-    const began = Date.now();
+    const began = performance.now();
     let passed = false;
     for (
       let round = 1;
-      round <= MAX_ROUNDS && !passed && (round === 1 || Date.now() - began < ROUNDS_DEADLINE_MS);
+      round <= MAX_ROUNDS &&
+      !passed &&
+      (round === 1 || performance.now() - began < ROUNDS_DEADLINE_MS);
       round++
     ) {
       const short = await playOverTheCut(DEFAULT_MAP_MS);

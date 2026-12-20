@@ -149,8 +149,8 @@ export async function playedFor(page: Page, ms: number, timeout = 60_000): Promi
       (now) => {
         last = now;
         if (now.time >= wanted) return true;
-        stoppedSince = now.playing ? null : (stoppedSince ?? Date.now());
-        if (stoppedSince !== null && Date.now() - stoppedSince > 3000)
+        stoppedSince = now.playing ? null : (stoppedSince ?? performance.now());
+        if (stoppedSince !== null && performance.now() - stoppedSince > 3000)
           throw new Error(
             `playedFor: the play stopped at ${now.time} ms, wanted ${wanted} ms (from ${from} ms + ${ms} ms)`,
           );
@@ -212,10 +212,10 @@ export async function previewHash(
   intervalMs = 100,
 ): Promise<string> {
   const index = Math.round(ms / FRAME_MS);
-  const asked = Date.now();
+  const asked = performance.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
   const state = await waitForPreview(page, (now) => isExactFrame(now, index), timeout, intervalMs);
-  exactAfterMs.push(Date.now() - asked);
+  exactAfterMs.push(performance.now() - asked);
   return state.hash!;
 }
 

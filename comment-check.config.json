@@ -165,7 +165,6 @@
     "packages/web/src/ui/number-drag-math.ts": 13,
     "packages/web/src/ui/themes.ts": 45,
     "scripts/check-child-processes.mjs": 17,
-    "scripts/check-test-waits.mjs": 13,
     "scripts/compare-fingerprints.mjs": 31,
     "scripts/dist.mjs": 16,
     "scripts/frame-compare.mjs": 22,

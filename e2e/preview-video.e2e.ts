@@ -119,11 +119,11 @@ async function playReading(
   // big recording takes that long: the reading starts when the picture really plays.
   await playedFor(page, 100);
   const seen: Sample[] = [];
-  const started = Date.now();
+  const started = performance.now();
   const until = started + ms;
   const shotAt = [started + ms * 0.35, started + ms * 0.7];
-  while (Date.now() < until) {
-    if (shotAt.length > 0 && Date.now() >= shotAt[0]!) {
+  while (performance.now() < until) {
+    if (shotAt.length > 0 && performance.now() >= shotAt[0]!) {
       shotAt.shift();
       await saveShot(page, `preview-video-${shots}-${2 - shotAt.length}`);
     }
