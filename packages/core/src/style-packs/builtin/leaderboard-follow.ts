@@ -78,7 +78,7 @@ export const FOLLOW_DECLARATION: NonNullable<StylePackManifest['follow']> = {
 };
 
 /** The rows a window holds at most: its rows and a part of one at each end (the shown rows' most is 12). */
-const WINDOW_ROWS = 14;
+export const WINDOW_ROWS = 14;
 
 /**
  * How visible a row of the window is: the fade `item.fade` has (rows fade out below the window and

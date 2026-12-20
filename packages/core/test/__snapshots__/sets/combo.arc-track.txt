@@ -1,0 +1,77 @@
+## normal
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#mark 44.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 54.29x8 fill #4aa3df
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6
+
+## low-health
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#mark 44.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 54.29x8 fill #4aa3df
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6
+
+## after-break
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "0" numbers 28 w700 left/middle #fb8e8e shadow 1,2 blur 0 #000000
+    text#mark 16.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 0x8 fill #d07a89
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6
+
+## kiai-beat
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#mark 44.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 54.29x8 fill #4aa3df
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6
+
+## no-api
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#mark 44.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 54.29x8 fill #4aa3df
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6
+
+## no-performance
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 #0b54e1f5f1 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 18,0 0x0
+    text#value 0,21 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#mark 44.24,22.98 0x0 "x" numbers 19 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#length 0,0 0x0
+    rect#track 18,38 204x8 fill #2c3036
+    rect#fill 18,38 54.29x8 fill #4aa3df
+    rect#cap 220,35 3x14 fill #9aa0a6@0.5
+    polygon#notch 86.53,50 0x0 3 points -4.6,3.22..0,-3.22 #7c596ea743 closed fill #9aa0a6

@@ -73,6 +73,12 @@ builtin:hitError.arc
 builtin:pp.arc
 builtin:mods.arc
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:stars.arc-badge
+builtin:leaderboard.arc-chase
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:combo.arc-track
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block

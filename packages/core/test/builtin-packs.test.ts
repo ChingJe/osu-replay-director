@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { formatStars } from '../src/star-colors.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { LISTED_SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from '../src/style-packs/builtin/thumbnails/index.ts';
 import type {
   FrameNode,
@@ -69,8 +69,9 @@ describe('the built-in style packs', () => {
       'builtin:text.plain',
       'builtin:image.plain',
       'builtin:health.avatar',
-      // Then the sets, each with its elements in the order of the generators.
-      ...SET_MANIFESTS.map((manifest) => manifest.id),
+      // Then the sets, each with its elements in the order of the generators and then its
+      // optional styles.
+      ...LISTED_SET_MANIFESTS.map((manifest) => manifest.id),
       // And the cards of the scenes.
       ...CARD_MANIFESTS.map((manifest) => manifest.id),
       // And the thumbnails'.

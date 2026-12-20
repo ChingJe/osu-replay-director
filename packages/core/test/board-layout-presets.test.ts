@@ -85,9 +85,11 @@ describe('the built-in layout presets of the sets', () => {
     const spec = style.options.find((option) => option.key === 'modsGap')!;
     expect(spec).toMatchObject({ kind: 'number', label: 'Mods gap', default: 4, min: 0, max: 20 });
     expect(defaultOptions(style.options).modsGap).toBe(4);
-    // The other styles of a leaderboard do not have it.
+    // Nor do the other styles of a leaderboard, but Rank chase, whose rows are the Arc board's.
+    const chase = BUILTIN_STYLES.get('builtin:leaderboard.arc-chase')!;
+    expect(chase.options.find((option) => option.key === 'modsGap')).toEqual(spec);
     for (const other of BUILTIN_STYLES.stylesOf('leaderboard')) {
-      if (other.id !== style.id) {
+      if (other.id !== style.id && other.id !== chase.id) {
         expect(
           other.options.some((option) => option.key === 'modsGap'),
           other.id,

@@ -2,17 +2,23 @@
  * Which styles come with a theme, and what happens to a clip's theme when its style changes.
  *
  * The sets of styles (`LOOK_IDS`) each have a built-in theme of their own, and a style of a set
- * is a built-in style whose id ends in the set's name. When a clip is changed to a style of a
+ * is a built-in style whose id ends in the set's name, or in the set's name and the name of one of
+ * its optional styles. When a clip is changed to a style of a
  * set and its theme has not been edited, the theme becomes the set's, as a one-time copy: the
  * clip does not follow the style afterwards.
  */
 
-import { LOOK_IDS } from './looks.ts';
+import { LOOK_IDS, LOOK_STYLE_VARIANTS } from './looks.ts';
 import { isThemeUnedited, withBuiltinTheme } from './theme-items.ts';
 import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
 
-/** The set a built-in style belongs to is the last part of its id: `builtin:pp.arc`. */
-const SET_STYLE = new RegExp(`^builtin:[A-Za-z][A-Za-z0-9]*\\.(${LOOK_IDS.join('|')})$`);
+/**
+ * The set a built-in style belongs to is the last part of its id (`builtin:pp.arc`), or the part
+ * before the name of one of the set's optional styles (`builtin:combo.arc-track`).
+ */
+const SET_STYLE = new RegExp(
+  `^builtin:[A-Za-z][A-Za-z0-9]*\\.(${LOOK_IDS.join('|')})(?:-(?:${LOOK_STYLE_VARIANTS.join('|')}))?$`,
+);
 
 /**
  * The id of the built-in theme that comes with the style `styleId`; null for a style that comes

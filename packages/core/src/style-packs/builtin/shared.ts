@@ -303,11 +303,14 @@ export function themeLabel(spec: {
   };
 }
 
-/** The points of a five-pointed star of `radius` around (0, 0), the first at the top. */
-export function starPoints(radius: number): [number, number][] {
+/**
+ * The points of a five-pointed star of `radius` around (0, 0), the first at the top, its inner
+ * corners at `inner` from the middle.
+ */
+export function starPoints(radius: number, inner: number = radius * 0.45): [number, number][] {
   const points: [number, number][] = [];
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? radius : radius * 0.45;
+    const r = i % 2 === 0 ? radius : inner;
     const angle = -Math.PI / 2 + (i * Math.PI) / 5;
     points.push([r * Math.cos(angle), r * Math.sin(angle)]);
   }

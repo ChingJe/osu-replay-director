@@ -9,7 +9,13 @@
 import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { SETS, SET_MANIFESTS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import {
+  SETS,
+  SET_MANIFESTS,
+  VARIANT_MANIFESTS,
+  setManifests,
+  variantManifests,
+} from '../src/style-packs/builtin/sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from '../src/style-packs/builtin/thumbnails/index.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -130,10 +136,13 @@ export interface CheckedPack {
   readonly theme: Readonly<ComponentTheme>;
 }
 
-/** The packs of every checked set, with the standalone pack that comes with them. */
+/**
+ * The packs of every checked set and of its optional styles, with the standalone pack that comes
+ * with them.
+ */
 export function checkedPacks(): CheckedPack[] {
   const packs: CheckedPack[] = CHECKED_SETS.flatMap(({ tokens, theme }) =>
-    setManifests(tokens).map((manifest) => ({ manifest, theme })),
+    [...setManifests(tokens), ...variantManifests(tokens)].map((manifest) => ({ manifest, theme })),
   );
   return [{ manifest: HEALTH_AVATAR, theme: CLASSIC_THEME }, ...packs];
 }
@@ -151,7 +160,9 @@ export function readsThemeSpacing(manifest: StylePackManifest): boolean {
  */
 export function spacedStandalonePacks(): CheckedPack[] {
   const owned = new Set(
-    [...SET_MANIFESTS, ...CARD_MANIFESTS, ...THUMBNAIL_MANIFESTS].map((manifest) => manifest.id),
+    [...SET_MANIFESTS, ...VARIANT_MANIFESTS, ...CARD_MANIFESTS, ...THUMBNAIL_MANIFESTS].map(
+      (manifest) => manifest.id,
+    ),
   );
   return BUILTIN_PACKS.map((pack) => pack.manifest)
     .filter((manifest) => !owned.has(manifest.id) && readsThemeSpacing(manifest))

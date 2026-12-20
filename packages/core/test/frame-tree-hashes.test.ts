@@ -16,7 +16,7 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { SET_MANIFESTS, VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from '../src/style-packs/builtin/thumbnails/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -31,7 +31,7 @@ import { MEASURER } from './style-pack-run-fixtures.ts';
  * Changing it means recording the frames again on purpose: the commit message that does so says
  * which frames changed and why.
  */
-const PINNED_DIGEST = '7bd395a11d756cd0ffe22b5a77c5c7155344cd8b9001540e1b1ff724c0c0479b';
+const PINNED_DIGEST = 'c6469bcc15251a8e7fd30efd73177c161adc2643bc37a4eeb17ffa18eea9d34d';
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
@@ -91,7 +91,9 @@ function allHashes(): Record<string, string> {
   // The standalone styles that read the letter spacing (and the health avatar), in the two themes
   // the presets give them.
   const own = new Set(
-    [...SET_MANIFESTS, ...CARD_MANIFESTS, ...THUMBNAIL_MANIFESTS].map((manifest) => manifest.id),
+    [...SET_MANIFESTS, ...VARIANT_MANIFESTS, ...CARD_MANIFESTS, ...THUMBNAIL_MANIFESTS].map(
+      (manifest) => manifest.id,
+    ),
   );
   const standalone = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
     (manifest) =>
