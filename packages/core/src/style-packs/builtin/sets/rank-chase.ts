@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { FOLLOWING, WINDOW_ROWS } from '../leaderboard-follow.ts';
+import { FOLLOWING, ROW_TOP_VISIBILITY, WINDOW_ROWS } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
 import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -215,8 +215,9 @@ function chipVars(shape: ChasePlain): Record<string, string> {
 
 /**
  * The chip of a row of the window, drawn while the row is a whole row from the play's (it fades
- * out as the two move apart, so no chip stands over a row that is passing the play's): at the
- * box's right edge, across the edge between the two rows.
+ * out as the two move apart, so no chip stands over a row that is passing the play's, and with
+ * the row as it is faded at the top of the window): at the box's right edge, across the edge
+ * between the two rows.
  */
 function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
   return {
@@ -233,7 +234,7 @@ function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
       y: '(item.slot + follow.liveSlot + 1) / 2 * var(--rowHeight)',
       scale: 'var(--chipScale)',
       origin: [0, 0],
-      opacity: `clamp(1 - ${OFF_ONE} / ${shape.fade}, 0, 1) * item.fade`,
+      opacity: `clamp(1 - ${OFF_ONE} / ${shape.fade}, 0, 1) * item.fade * ${ROW_TOP_VISIBILITY}`,
       children: chipParts(tokens, shape, OF_ROW),
     },
   };
