@@ -10,6 +10,7 @@ import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { playedFor } from './preview-rig.ts';
 import { playFor, quietFor, untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchApp } from './launch.ts';
@@ -302,6 +303,8 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await quietFor(400);
     expect(Math.abs((await read()).transport - placed), 'the click stays').toBeLessThan(30);
     await page.evaluate(() => window.__ordTestPreview!.play());
+    // A mix with a sound waits for its loudness before the time moves: the 600 ms is of playing.
+    await playedFor(page, 100);
     await playFor(600);
     // A clip pressed while playing only selects it: the playing goes on from where it was.
     const running = await read();
