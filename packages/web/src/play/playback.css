@@ -35,6 +35,8 @@ body[data-manual='open'] .playback {
   background: var(--color-surface-1);
   border-bottom: 1px solid var(--color-border-subtle);
   min-width: 0;
+  /* Lets the controls in the bar answer to the bar's own width, which a help drawer narrows. */
+  container: playback-top / inline-size;
 }
 
 .playback-title {
@@ -47,18 +49,28 @@ body[data-manual='open'] .playback {
   white-space: nowrap;
 }
 
-/* Export, the bar's one primary button, at its far right. Its label shows only where the
-   studio's fuller bar (workspaces, save state, Auto's mods) keeps its controls whole beside it,
-   the width where the Mods button shows its word too; below it, only its icon shows. */
+/* Export, the bar's one primary button, at its far right. Its label shows while the bar has room
+   for it beside the controls that give way (Mods, Skin); on a narrower bar only its icon shows.
+   The widths are those of the bar, so an open manual drawer counts. The studio's bar is the fuller
+   one (workspaces, save state, the project name, Mods), so its label needs more room. */
 .playback-export {
   flex: none;
 }
-@media (max-width: 1599px) {
+@container playback-top (width < 960px) {
   .playback-export {
     width: var(--control-sm);
     padding: 0;
   }
   .playback-export__label {
+    display: none;
+  }
+}
+@container playback-top (width < 1630px) {
+  .playback[data-studio] .playback-export {
+    width: var(--control-sm);
+    padding: 0;
+  }
+  .playback[data-studio] .playback-export__label {
     display: none;
   }
 }

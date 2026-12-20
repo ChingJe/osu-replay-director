@@ -1,12 +1,15 @@
 // End-to-end check of the export entry in the top bar of the player and the studio: "Export…" is
 // the bar's last item, a labelled primary button after a separator line; the export queue's button
-// has an icon of its own; and on a narrow window the export button keeps only its icon.
+// has an icon of its own; and when the bar lacks room for the label beside the controls that give
+// way (Mods, Skin) the export button keeps only its icon. The bar's own width decides, so an open
+// manual drawer counts.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { openAutoPlay } from './studio-elements.ts';
+import { waitForPlayback } from './player.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -19,6 +22,92 @@ beforeAll(async () => {
 afterAll(async () => {
   await launched?.close();
 });
+
+/**
+ * The bar widths (without its padding) from which the label shows: the numbers of the container
+ * queries on the top bar in `playback.css`. The studio's bar is the fuller one. Each is at least
+ * 24 px above the narrowest bar where the label takes nothing from the Mods and Skin values, with
+ * Auto's HDDT and a long skin name (24 characters here; the player's number also holds for 32
+ * characters and the beatmap skin's marker).
+ */
+const PLAYER_LABEL_FROM = 960;
+const STUDIO_LABEL_FROM = 1630;
+/** A long skin name (24 characters), put in the Skin menu's value to measure its room. */
+const LONG_SKIN = 'Neon Pulse Remake (2024)';
+const MODS = {
+  player: '[data-player="auto-mods"]',
+  studio: '[data-player="auto-mods-button"] .val',
+} as const;
+
+/** The top bar's width as the container queries see it: without its padding. */
+function barContent(): Promise<number> {
+  return page.evaluate(() => {
+    const top = document.querySelector<HTMLElement>('.playback-top')!;
+    const style = getComputedStyle(top);
+    return top.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+}
+
+/** Sizes the window so that the top bar is `width` px wide (without its padding). */
+async function setBarContent(width: number): Promise<void> {
+  const padding = (await page.evaluate(() => window.innerWidth)) - (await barContent());
+  await page.setViewportSize({ width: width + padding, height: 900 });
+  await expect.poll(barContent).toBe(width);
+}
+
+/**
+ * What the label costs the controls beside it at the bar's current width: how many px narrower
+ * the Mods and the Skin values are with the label than with only the icon (the icon-only state
+ * is made by hand), and by how much the bar overflows.
+ */
+function labelCost(
+  modsSelector: string,
+): Promise<{ mods: number; skin: number; overflow: number }> {
+  return page.evaluate(
+    ([selector, skinName]) => {
+      const top = document.querySelector<HTMLElement>('.playback-top')!;
+      const mods = top.querySelector<HTMLElement>(selector!)!;
+      const skin = top.querySelector<HTMLElement>('[data-player="skin"] .val')!;
+      const button = top.querySelector<HTMLElement>('#export-video-button')!;
+      const label = button.querySelector<HTMLElement>('.playback-export__label')!;
+      // A notice in the bar's slot (the one after applying mods) takes room for a few seconds; the
+      // bar's lasting state is what is measured.
+      for (const toast of top.querySelectorAll('.toast')) toast.remove();
+      skin.textContent = skinName!;
+      const read = () => ({
+        mods: mods.getBoundingClientRect().width,
+        skin: skin.getBoundingClientRect().width,
+        overflow: top.scrollWidth - top.clientWidth,
+      });
+      const withLabel = read();
+      label.style.display = 'none';
+      button.style.width = 'var(--control-sm)';
+      button.style.padding = '0';
+      const iconOnly = read();
+      label.style.removeProperty('display');
+      button.style.removeProperty('width');
+      button.style.removeProperty('padding');
+      return {
+        mods: iconOnly.mods - withLabel.mods,
+        skin: iconOnly.skin - withLabel.skin,
+        overflow: withLabel.overflow,
+      };
+    },
+    [modsSelector, LONG_SKIN] as const,
+  );
+}
+
+/** Opens the manual drawer from the "?" of the studio's first bin and waits for it. */
+async function openManual(): Promise<void> {
+  await page.locator('.studio-lib button[data-help]').filter({ visible: true }).first().click();
+  await page.locator('.popover [data-help-manual]').click();
+  await page.waitForSelector('[data-manual="drawer"]:not([hidden])');
+}
+
+async function closeManual(): Promise<void> {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+}
 
 interface EntryState {
   lastId: string;
@@ -100,25 +189,28 @@ describe('The export entry of the top bar', () => {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   });
 
-  it('stays last in the studio, after the studio’s own controls', async () => {
+  it('stays last in the studio, with the label where the bar has room for it', async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.waitForSelector('.playback-top .studio-workspaces');
-    // The studio's bar is the fuller one: at the narrowest width where the label shows, the
-    // controls beside it keep their whole text (none gives way to make room for the label).
-    await page.setViewportSize({ width: 1600, height: 900 });
+    // Auto's HDDT, applied through the Mods picker; the Mods button then shows it.
+    await page.click('[data-player="auto-mods-button"]');
+    await page.click('[data-player="auto-mods-pop"] [data-auto-mod="HD"]');
+    await page.click('[data-player="auto-mods-pop"] [data-auto-mod="DT"]');
+    await page.click('[data-player="auto-mods-pop"] [data-action="apply"]');
+    await page.waitForSelector('[data-player="auto-mods-pop"]', { state: 'detached' });
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await expect.poll(() => page.textContent(MODS.studio)).toContain('HDDT');
+    expect(LONG_SKIN).toHaveLength(24);
+
+    // The bar at the narrowest width with the label: the controls beside it keep what they have
+    // with only the icon (none gives way to make room for the label), and nothing overflows.
+    await setBarContent(STUDIO_LABEL_FROM);
     await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
-    const cut = await page.evaluate(() =>
-      [
-        '[data-player="auto-mods-button"] .val',
-        '[data-select="player-skin"] .val',
-        '.playback-title',
-      ].filter((selector) => {
-        const node = document.querySelector(selector);
-        return node === null || node.scrollWidth > node.clientWidth + 1;
-      }),
-    );
-    expect(cut, 'controls cut beside the label').toEqual([]);
+    const cost = await labelCost(MODS.studio);
+    expect(cost.mods, 'the Mods value is narrower with the label').toBeLessThanOrEqual(1);
+    expect(cost.skin, 'the Skin value is narrower with the label').toBeLessThanOrEqual(1);
+    expect(cost.overflow, 'the bar overflows').toBeLessThanOrEqual(0);
     expect(await entryState(page)).toMatchObject({
       lastId: 'export-video-button',
       beforeLastIsSeparator: true,
@@ -126,18 +218,73 @@ describe('The export entry of the top bar', () => {
       labelVisible: true,
     });
     await shootTopBar('export-entry-studio-top');
-  });
 
-  it('keeps only its icon, still primary, on a narrow window', async () => {
-    await page.setViewportSize({ width: 1599, height: 900 });
+    // One px narrower: only the icon, still the last and the primary button.
+    await setBarContent(STUDIO_LABEL_FROM - 1);
     await expect.poll(async () => (await entryState(page)).labelVisible).toBe(false);
-    const state = await entryState(page);
-    expect(state).toMatchObject({
+    const narrow = await entryState(page);
+    expect(narrow).toMatchObject({
       lastId: 'export-video-button',
       primary: true,
       iconVisible: true,
     });
-    expect(state.width).toBeLessThanOrEqual(28);
+    expect(narrow.width).toBeLessThanOrEqual(28);
     await shootTopBar('export-entry-studio-top-narrow');
+  });
+
+  it('keeps only its icon, still primary, on a window too narrow for the studio’s label', async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(false);
+    expect(await entryState(page)).toMatchObject({
+      lastId: 'export-video-button',
+      primary: true,
+      iconVisible: true,
+    });
+  });
+
+  it('shows the label in the player down to its own width, with HDDT and a long skin name', async () => {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-state="ready"]:not([data-studio])');
+    await waitForPlayback(page, () => true);
+    // The window sizes of laptops that the studio's bar is too full for.
+    for (const width of [1280, 1366, 1536]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
+    }
+    await setBarContent(PLAYER_LABEL_FROM);
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
+    const cost = await labelCost(MODS.player);
+    expect(cost.mods, 'the Mods value is narrower with the label').toBeLessThanOrEqual(1);
+    expect(cost.skin, 'the Skin value is narrower with the label').toBeLessThanOrEqual(1);
+    expect(cost.overflow, 'the bar overflows').toBeLessThanOrEqual(0);
+    expect(await entryState(page)).toMatchObject({
+      lastId: 'export-video-button',
+      beforeLastIsSeparator: true,
+      primary: true,
+      labelVisible: true,
+    });
+    await setBarContent(PLAYER_LABEL_FROM - 1);
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(false);
+    const narrow = await entryState(page);
+    expect(narrow).toMatchObject({
+      lastId: 'export-video-button',
+      primary: true,
+      iconVisible: true,
+    });
+    expect(narrow.width).toBeLessThanOrEqual(28);
+  });
+
+  it('follows the bar’s width, not the window’s: an open manual drawer takes the label away', async () => {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
+    await openManual();
+    expect(await page.getAttribute('body', 'data-manual')).toBe('open');
+    expect(await barContent()).toBeLessThan(STUDIO_LABEL_FROM);
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(false);
+    expect(await entryState(page)).toMatchObject({ lastId: 'export-video-button', primary: true });
+    await closeManual();
+    await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
   });
 });
