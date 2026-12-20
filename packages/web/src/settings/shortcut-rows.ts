@@ -114,14 +114,16 @@ function record(ctx: SettingsContext, id: string): void {
     },
     { capture: true, signal: listening.signal },
   );
-  // A click anywhere else cancels.
+  // A press anywhere else cancels. Not in the capture phase: the settings page holds its redraw
+  // for a press that began inside it only from its own capture listener on, and a row drawn
+  // again before that would take away the key pressed, whose click then never comes.
   window.addEventListener(
     'pointerdown',
     (event) => {
       const target = event.target as Element | null;
       if (!target?.closest?.(`[data-shortcut="${id}"]`)) finish();
     },
-    { capture: true, signal: listening.signal },
+    { signal: listening.signal },
   );
   ctx.refreshRow('shortcuts');
 }

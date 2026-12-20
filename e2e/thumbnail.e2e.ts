@@ -2,7 +2,9 @@
 // "Thumbnail" switch shows it (the playback paused, and no key of the player reaching it, even
 // from a focused button, checkbox or slider); the Arc style is drawn under the layers (a
 // screenshot); a text layer is added and its text typed in place on the canvas; a layer is
-// dragged, and the drag undone; changes of a text's style made one after another all stay; a token is typed in by hand in the Data tab;
+// dragged, and the drag undone; changes of a text's style made one after another all stay; a
+// token is typed in by hand in the Data tab (its field drawn on the next frame after its box is
+// unticked);
 // the PNG export (through the save dialog, answered by the test) writes a 1280×720 PNG, the same
 // bytes twice, also when it starts before another source's data is read; the YouTube tab fills
 // in its templates with the thumbnail's data as they are typed (keys typed never reaching the
@@ -28,7 +30,7 @@ import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
 import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
-import { countOpenDialogs, pressHeld } from './press-hold.ts';
+import { clickTimersLate, countOpenDialogs, pressHeld } from './press-hold.ts';
 import { quietFor, untilValue } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -270,6 +272,20 @@ describe('the thumbnail workspace', () => {
     expect(await fieldValue('[data-thumb-manual="status"]')).toBe('FC');
     await page.check('[data-thumb-from-source="status"]');
     await shot('thumbnail-data');
+  });
+
+  it('draws the field of a token taken off its source on the next frame, on a busy page too', async () => {
+    await page.click('.thumb-insp [data-tab="data"]');
+    const box = '[data-thumb-from-source="artist"]';
+    const field = '[data-thumb-manual="artist"]';
+    await page.waitForSelector(box);
+    expect(await page.isChecked(box)).toBe(true);
+    // The timer that ends the hold of the press runs after the next frame: the box's own change
+    // ends it, so that frame draws the field.
+    expect(await clickTimersLate(page, box, field)).toBe(true);
+    expect(await page.isChecked(box)).toBe(false);
+    await page.check(box);
+    await page.waitForSelector(field, { state: 'detached' });
   });
 
   it('takes the choice made by the click that leaves a field typed in, and keeps what was typed', async () => {

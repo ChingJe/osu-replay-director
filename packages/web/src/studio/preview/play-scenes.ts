@@ -65,7 +65,12 @@ export async function loadPlayScenes(parts: {
   const widgets = session.widgetSources!;
   const { data, rules, replay } = parts.setup;
   const [md5, online] = await Promise.all([
-    replay?.beatmapMd5 ?? difficultyMd5(parts.target),
+    // The playback looked the difficulty up already: the library's whole listing is not asked for
+    // again at each change of the boards. A lookup that found nothing is tried again, as the
+    // library may not have listed the difficulty yet.
+    replay?.beatmapMd5 ??
+      (async () =>
+        (await session.widgetFeed?.md5Of(parts.target)) ?? difficultyMd5(parts.target))(),
     call('osuApi.status', {}).then(
       (status) => status.state === 'connected',
       () => false,
