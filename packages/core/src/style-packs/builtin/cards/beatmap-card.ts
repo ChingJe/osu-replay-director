@@ -93,13 +93,13 @@ const LINE_REACH = 3;
  */
 function starsBox(tokens: CardTokens): { above: number; reach: number } {
   if (tokens.starChip.kind === 'cut')
-    return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * CHIP_SHARE) };
+    return { above: 0, reach: Math.ceil(STARS_SIZE * CHIP_SHARE) };
   if (drawsPlainStars(tokens)) {
     if (tokens.bracket.kind === 'none') {
-      return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH };
+      return { above: 0, reach: Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH };
     }
     const { pad, content } = tokens.bracket.chips.beatmap;
-    return { above: PLATE_PAD, reach: content + pad[0] + pad[2] };
+    return { above: 0, reach: content + pad[0] + pad[2] };
   }
   return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
 }
