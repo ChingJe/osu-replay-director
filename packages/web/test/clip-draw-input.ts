@@ -59,6 +59,8 @@ export interface ClipDrawInput {
   readonly topPlays: TopPlays | null;
   /** The skin whose mod icons the clip draws (an element or a card); null for text badges. */
   readonly modIconsSkinId: string | null;
+  /** The mods of the play a card leaves out of what its style reads; null when it hides none (a card only). */
+  readonly hiddenMods: readonly string[] | null;
   /** What the clip's own Data asks for, for a clip that shows the play's place on a leaderboard. */
   readonly board: BoardQuery | null;
   /** A sound clip as it is stored (a game sound clip with its own levels), and whether the skin's hit sounds replace the beatmap's. */
@@ -142,6 +144,7 @@ export function clipDrawInputs(
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
     topPlays: clip.kind === 'scene' ? (clip.topPlays ?? null) : null,
     modIconsSkinId: clip.kind === 'element' || clip.kind === 'scene' ? (clip.skinId ?? null) : null,
+    hiddenMods: clip.kind === 'scene' ? (clip.hiddenMods ?? null) : null,
     board:
       owner !== null && readsBoard(sources.styles, owner)
         ? boardQueryOf(sources.styles, owner)

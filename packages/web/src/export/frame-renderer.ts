@@ -155,6 +155,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
         options: card.options,
         theme: card.theme,
         ...(card.skinId === undefined ? {} : { skinId: card.skinId }),
+        ...(card.hiddenMods === undefined ? {} : { hiddenMods: card.hiddenMods }),
       },
       own: { player: card.player, topPlays: card.topPlays },
     });
