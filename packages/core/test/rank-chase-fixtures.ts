@@ -264,7 +264,7 @@ function flatten(nodes: readonly FrameNode[]): FrameNode[] {
 }
 
 /** How far apart two boxes are: 0 when they touch or overlap, else the shortest way between them. */
-export function distance(
+function distance(
   a: { x0: number; y0: number; x1: number; y1: number },
   b: { x0: number; y0: number; x1: number; y1: number },
 ): number {
