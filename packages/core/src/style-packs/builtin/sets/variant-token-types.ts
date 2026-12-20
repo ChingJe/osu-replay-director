@@ -71,6 +71,21 @@ export interface ChasePlain {
   readonly size: number;
   readonly weight: number;
   readonly nearWeight: number;
+  /**
+   * The chip's size follows the rows' as they shrink (many rows in the box), but its text is
+   * never drawn below `minSize` px, and its plate is never lower than `minHeight` px: where the
+   * rows leave less room than that between the ink of their texts and `clearance` px either side
+   * of the plate, the chips are not drawn.
+   */
+  readonly minSize: number;
+  readonly minHeight: number;
+  readonly clearance: number;
+  /**
+   * How high the ink of one row's texts is, from the top of the first to the bottom of the last,
+   * px of a row at its full size: what the rows leave of their height between one row's ink and
+   * the next's is the room a chip has.
+   */
+  readonly inkSpan: number;
   /** The room either side of the text that a chip is wider by; the text ends `right` px before the chip's right edge. */
   readonly padding: number;
   readonly right: number;

@@ -127,6 +127,8 @@ export interface DrawnChip {
   readonly y: number;
   /** Whether it is the chip under the window, of the entry below the play's row. */
   readonly underWindow: boolean;
+  /** How high its text is drawn, px of the frame. */
+  readonly textHeight: number;
 }
 
 /** The chips of `nodes`, with where they are in the frame's pixels. */
@@ -148,6 +150,7 @@ export function chipsOf(
     const arrow = (content.children.find((child) => child.id === `chip-arrow${end}`) as GroupFrame)
       .children[0] as PolygonFrame;
     const plate = plateText.plate!;
+    const textMap = compose(compose(here, own(content)), own(gap));
     const [x0, y0, x1, y1] = corners(compose(here, own(plateText)), [
       [plate.x, plate.y],
       [plate.x + plate.width, plate.y + plate.height],
@@ -166,6 +169,7 @@ export function chipsOf(
         weight: gap.weight,
         y: node.y,
         underWindow: end !== '',
+        textHeight: gap.size * Math.hypot(textMap.c, textMap.d),
       },
     ];
   });

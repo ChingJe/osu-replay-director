@@ -60,7 +60,7 @@ const CHASE_PARAMS: readonly StyleParam[] = [
     kind: 'boolean',
     label: 'Chips',
     default: true,
-    help: 'How far the play is behind the row above it and ahead of the row below it. Only while the list follows the player.',
+    help: 'How far the play is behind the row above and ahead of the row below. Only while the list follows the player. Hidden when the rows are too small.',
     enabledIf: FOLLOWING,
   },
   {
@@ -163,19 +163,19 @@ function chipParts(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[
   return [
     {
       ...chipText(shape, side, { id: 'chip-plate', right: -shape.padding, colour: CLEAR }),
-      y: -shape.lift,
+      y: 'var(--chipLift)',
       plate: {
         fill,
         radius: shape.radius,
         padding: [shape.padding, 0],
-        height: shape.height,
+        height: 'var(--chipPlate)',
       },
     },
     {
       type: 'group',
       id: `chip-content${side.suffix}`,
       x: -shape.right - room,
-      y: -shape.lift,
+      y: 'var(--chipLift)',
       width: room,
       layout: { direction: 'row', align: 'end', gap },
       children: [arrow(shape, side, ink), chipText(shape, side, { id: 'chip-gap', colour: ink })],
@@ -183,11 +183,35 @@ function chipParts(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[
   ];
 }
 
-/** The chip's size: the text's scale and the room either side of it, in the box of the layout preset. */
-const CHIP_SCALE = 1 / LAYOUT_SCALE;
+/**
+ * A chip is drawn while its value and the play's are both known and the rows leave room for it
+ * (`chipFits`).
+ */
+const SHOWN = `var(--chips) and ${ROW_VALUE} != null and var(--chaseYou) != null and var(--chipFits)`;
 
-/** The chip of a row of the window, drawn while the chip's value and the play's are both known. */
-const KNOWN = `${ROW_VALUE} != null and var(--chaseYou) != null`;
+/**
+ * The variables of the chips' size. The tokens give the chip's size in the box of the built-in
+ * layout preset; `chipScale` is what its group is scaled by (the preset's box is drawn larger than
+ * the pack's own pixels). Above 8 rows the rows shrink (`--shrink`) and the chip with them: the
+ * plate to the room the rows leave between their texts, less the clear space either side of it,
+ * the text to at least `minSize`. `chipFits` is false where that plate would be lower than
+ * `minHeight`.
+ */
+function chipVars(shape: ChasePlain): Record<string, string> {
+  return {
+    // What the rows leave between the ink of one row's texts and the next's, px of the preset's box.
+    chipRoom: `(var(--rowHeight) - ${shape.inkSpan} * var(--shrink)) * ${LAYOUT_SCALE}`,
+    chipHeight: `min(${shape.height}, var(--chipRoom) - ${2 * shape.clearance})`,
+    chipFits: `var(--chipHeight) >= ${shape.minHeight}`,
+    // How much of its full size the chip's text and its sides are drawn at.
+    chipFactor: `max(${shape.minSize / shape.size}, var(--shrink))`,
+    chipScale: `var(--chipFactor) / ${LAYOUT_SCALE}`,
+    // The plate's height in the chip's own pixels, which the factor scales.
+    chipPlate: 'var(--chipHeight) / var(--chipFactor)',
+    // The chip's middle is `lift` px above the rows' edge, of the preset's box.
+    chipLift: `-${shape.lift} * var(--shrink) / var(--chipFactor)`,
+  };
+}
 
 /**
  * The chip of a row of the window, drawn while the row is a whole row from the play's (it fades
@@ -203,11 +227,11 @@ function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
     item: {
       type: 'group',
       id: 'chip',
-      visible: `var(--chips) and ${KNOWN} and ${OFF_ONE} < ${shape.fade}`,
+      visible: `${SHOWN} and ${OFF_ONE} < ${shape.fade}`,
       x: FIT_WIDTH,
       // Across the edge between the two rows: their tops are a row apart.
       y: '(item.slot + follow.liveSlot + 1) / 2 * var(--rowHeight)',
-      scale: CHIP_SCALE,
+      scale: 'var(--chipScale)',
       origin: [0, 0],
       opacity: `clamp(1 - ${OFF_ONE} / ${shape.fade}, 0, 1) * item.fade`,
       children: chipParts(tokens, shape, OF_ROW),
@@ -263,9 +287,9 @@ function entryBelowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
           item: {
             type: 'group',
             id: 'chip-below',
-            visible: `var(--chips) and ${KNOWN}`,
+            visible: SHOWN,
             x: FIT_WIDTH,
-            scale: CHIP_SCALE,
+            scale: 'var(--chipScale)',
             origin: [0, 0],
             children: chipParts(tokens, shape, OF_ENTRY_BELOW),
           },
@@ -323,6 +347,7 @@ export function rankChaseSet(tokens: SetTokens, shape: ChasePlain): StylePackMan
       chaseYou: 'var(--chaseByPp) ? var(--glide) : score',
       // Where the play's row is in the whole list the board holds.
       chaseLive: "indexOf(leaderboard.rows, 'live')",
+      ...chipVars(shape),
     },
     root: withChildIn(
       withChildIn(board.root, 'window', rowChip(tokens, shape)),
