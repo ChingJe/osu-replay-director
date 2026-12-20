@@ -1,3 +1,9 @@
+/**
+ * The set's optional stars style: the rating and a star on a leaning plate in the colour of the
+ * difficulty, in the ink that reads on that colour. The colour is the `stars.colour` value; this
+ * file only puts it on the plate.
+ */
+
 import type { StylePackManifest } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';

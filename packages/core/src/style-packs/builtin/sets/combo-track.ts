@@ -1,3 +1,10 @@
+/**
+ * The set's optional combo style: the combo number over a track as long as the beatmap's full
+ * combo, with a fill for the combo so far, a notch at the highest combo and an `FC` tag. The
+ * counter's backing and its break flash are the set's own (`counters.ts`); this file adds the
+ * track and decides when `FC` and the notch show.
+ */
+
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import {

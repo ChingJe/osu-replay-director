@@ -1207,6 +1207,15 @@ group#fit 0,0 0x0
               polygon#chip-arrow-shape 3.6,0 0x0 3 points -3.6,-2.52..0,2.52 #4eb356c0b2 closed fill #0b0b0c
             text#chip-gap 194,0 0x0 "0" numbers 12 w900 left/middle #0b0b0c
     text#footer 152,388 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,258.5 0x0 opacity 0
+        group#chip-below-entry 0,0 0x0
+          group#chip-below 304,0 0x0 scale 0.94,0.94 origin 0,0
+            text#chip-plate-below -12,-0.7 0x0 "0" numbers 12 w900 right/middle #000000@0
+            group#chip-content-below -207,-0.7 200x0
+              group#chip-arrow-below 181.9,0 7.2x0
+                polygon#chip-arrow-shape-below 3.6,0 0x0 3 points -3.6,-2.52..0,2.52 #4eb356c0b2 closed fill #0b0b0c
+              text#chip-gap-below 194,0 0x0 "0" numbers 12 w900 left/middle #0b0b0c
 
 ## follow-scrolled
 group#fit 0,0 0x0
@@ -1351,6 +1360,15 @@ group#fit 0,0 0x0
               polygon#chip-arrow-shape 3.6,0 0x0 3 points -3.6,2.52..0,-2.52 #78de8c8c96 closed fill #0b0b0c
             text#chip-gap 146,0 0x0 "1,315,176" numbers 12 w800 left/middle #0b0b0c
     text#footer 152,388 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,376 0x0
+        group#chip-below-entry 0,0 0x0
+          group#chip-below 304,0 0x0 scale 0.94,0.94 origin 0,0
+            text#chip-plate-below -12,-0.7 0x0 "0" numbers 12 w900 right/middle #000000@0
+            group#chip-content-below -207,-0.7 200x0
+              group#chip-arrow-below 181.9,0 7.2x0
+                polygon#chip-arrow-shape-below 3.6,0 0x0 3 points -3.6,-2.52..0,2.52 #4eb356c0b2 closed fill #0b0b0c
+              text#chip-gap-below 194,0 0x0 "0" numbers 12 w900 left/middle #0b0b0c
 
 ## follow-swap
 group#fit 0,0 0x0
@@ -1505,6 +1523,15 @@ group#fit 0,0 0x0
                 text#mods-text-follow 16,9.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#chips 0,0 0x0
     text#footer 152,388 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,376 0x0 opacity 0
+        group#chip-below-entry 0,0 0x0
+          group#chip-below 304,0 0x0 scale 0.94,0.94 origin 0,0
+            text#chip-plate-below -12,-0.7 0x0 "0" numbers 12 w900 right/middle #000000@0
+            group#chip-content-below -207,-0.7 200x0
+              group#chip-arrow-below 181.9,0 7.2x0
+                polygon#chip-arrow-shape-below 3.6,0 0x0 3 points -3.6,-2.52..0,2.52 #4eb356c0b2 closed fill #0b0b0c
+              text#chip-gap-below 194,0 0x0 "0" numbers 12 w900 left/middle #0b0b0c
 
 ## follow-unknown
 group#fit 0,0 0x0
@@ -1633,6 +1660,9 @@ group#fit 0,0 0x0
                 text#mods-text-follow 16,9.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#chips 0,0 0x0
     text#footer 152,388 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,376 0x0
+        group#chip-below-entry 0,0 0x0
 
 ## follow-last
 group#fit 0,0 0x0
@@ -1835,13 +1865,10 @@ group#fit 0,0 0x0
                 rect#mods-plate-follow 0,0 32x18 fill #2a2d31
                 text#mods-text-follow 16,9.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#chips 0,0 0x0
-        group#chip 304,344.67 0x0 scale 0.94,0.94 origin 0,0
-          text#chip-plate -12,-0.7 0x0 "0" numbers 12 w900 right/middle #000000@0
-          group#chip-content -207,-0.7 200x0
-            group#chip-arrow 181.9,0 7.2x0
-              polygon#chip-arrow-shape 3.6,0 0x0 3 points -3.6,2.52..0,-2.52 #78de8c8c96 closed fill #0b0b0c
-            text#chip-gap 194,0 0x0 "0" numbers 12 w900 left/middle #0b0b0c
     text#footer 152,388 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,376 0x0
+        group#chip-below-entry 0,0 0x0
 
 ## follow-short
 group#fit 0,0 0x0
@@ -1923,3 +1950,6 @@ group#fit 0,0 0x0
               polygon#chip-arrow-shape 3.6,0 0x0 3 points -3.6,2.52..0,-2.52 #78de8c8c96 closed fill #0b0b0c
             text#chip-gap 146,0 0x0 "2,635,176" numbers 12 w800 left/middle #0b0b0c
     text#footer 152,200 0x0 "Sorted by score" body 14 w800 italic center/middle #9aa0a6 shadow 1,2 blur 0 #000000
+    group#chips-below 0,0 0x0
+      group#chip-below-room 0,188 0x0
+        group#chip-below-entry 0,0 0x0

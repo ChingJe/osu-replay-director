@@ -1,3 +1,10 @@
+/**
+ * The set's optional leaderboard style, the rank chase: the set's own board with chips that say
+ * how far the play is behind the row above and ahead of the row below, in the value the board is
+ * ranked by. The rows, the window and the options are the set's board (`leaderboard.ts`); this
+ * file adds the chips, how they size with the rows and when they show.
+ */
+
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { FOLLOWING, ROW_TOP_VISIBILITY, WINDOW_ROWS } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
