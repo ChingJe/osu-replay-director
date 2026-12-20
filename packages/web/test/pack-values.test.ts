@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, classicThemeWithAccent, paramValues, themeValues } from '@ord/core';
+import {
+  CLASSIC_THEME,
+  classicThemeWithAccent,
+  colourOfHex,
+  paramValues,
+  themeValues,
+} from '@ord/core';
 import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
 import type {
   HitWindows,
@@ -224,6 +230,32 @@ describe('the values a style pack reads of a frame', () => {
     expect(colour(4.996)).toEqual(colour(4.99));
     expect(colour(4.996)).not.toEqual(colour(5));
     expect(read(['stars.colour']).get('stars.colour')).toBeNull();
+  });
+
+  it('gives the colour osu!lazer gives each star rating, from its stops and between them', () => {
+    const colour = (stars: number) =>
+      read(['stars.colour'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.colour');
+    // The stops of lazer's `OsuColour.ForStarDifficulty`; 2.9 is halfway from 2.5 to 3.3, each
+    // channel rounded. Grey below 0.1, black from 9 on.
+    const expected: readonly (readonly [number, string])[] = [
+      [0.05, '#aaaaaa'],
+      [0.1, '#4290fb'],
+      [1.25, '#4fc0ff'],
+      [2.0, '#4fffd5'],
+      [2.5, '#7cff4f'],
+      [2.9, '#b9f856'],
+      [3.3, '#f6f05c'],
+      [4.2, '#ff8068'],
+      [4.9, '#ff4e6f'],
+      [5.8, '#c645b8'],
+      [6.7, '#6563de'],
+      [7.7, '#18158e'],
+      [9.0, '#000000'],
+      [10, '#000000'],
+    ];
+    for (const [stars, hex] of expected) {
+      expect(colour(stars), String(stars)).toEqual(colourOfHex(hex));
+    }
   });
 
   it('writes the stars as osu! shows them, from the same rounded rating as the colour', () => {
