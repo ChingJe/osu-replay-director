@@ -316,7 +316,9 @@ describe('the write trap', () => {
     await (await fs.promises.open(file(folder), 'r')).close();
     await fs.promises.access(file(folder));
     fs.copyFileSync(file(folder), path.join(root, 'copy.txt'));
-    await new Promise((resolve) => fs.createReadStream(file(folder)).resume().on('close', resolve));
+    await new Promise<void>((resolve) =>
+      fs.createReadStream(file(folder)).resume().on('close', resolve),
+    );
     trap.stop();
     expect(trap.writes).toEqual([]);
   });
