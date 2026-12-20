@@ -8,10 +8,19 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { cardClipsOf } from '../src/edit/card-look.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import { parseExportJob, readLayoutPresetJson, resolveOptions } from '../src/index.ts';
+import {
+  packStyleDefinition,
+  parseExportJob,
+  readLayoutPresetJson,
+  registryWithPacks,
+  resolveOptions,
+  validateStylePack,
+} from '../src/index.ts';
+import type { StylePackManifest } from '../src/index.ts';
 import { projectWithAddedOptions } from '../src/stored-looks/added-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
@@ -86,6 +95,31 @@ describe('a project of the current format', () => {
     // A completed project is complete: reading it again changes nothing.
     const once = projectWithAddedOptions(stored, BUILTIN_STYLES);
     expect(projectWithAddedOptions(once, BUILTIN_STYLES)).toBe(once);
+  });
+
+  it('leaves a beatmap card in the look of an installed style pack as it was stored', () => {
+    const manifest = scenePackManifest('beatmapCard') as unknown as StylePackManifest;
+    const checked = validateStylePack(structuredClone(manifest), ['style.json']);
+    if (!checked.ok) throw new Error('the made-up pack is not sound');
+    const styles = registryWithPacks(BUILTIN_STYLES, [
+      packStyleDefinition(manifest, checked.pack.needs, 'a'.repeat(64)),
+    ]);
+    const edited = copy(stored);
+    const own = { bar: true, colour: '#ff5050', size: 96 };
+    for (const clip of cardsOf(edited, 'beatmapCard')) {
+      clip.styleId = manifest.id;
+      clip.options = { ...own };
+    }
+    for (const choice of edited.scenes.beatmapCard as Json[]) {
+      choice.styleId = manifest.id;
+      choice.options = { ...own };
+    }
+    const read = projectWithAddedOptions(edited, styles) as Json;
+    cardsOf(read, 'beatmapCard').forEach((clip, at) => {
+      expect(clip).toBe(cardsOf(edited, 'beatmapCard')[at]);
+      expect(clip.options).toEqual(own);
+    });
+    expect(read.scenes.beatmapCard).toBe(edited.scenes.beatmapCard);
   });
 
   it('does not change the value it was given, and lets what is not a project through', () => {
