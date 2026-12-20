@@ -22,6 +22,7 @@ import {
   mapperRow,
   PLAIN,
   placed,
+  drawsPlainStars,
   plainStars,
   strut,
 } from './parts/index.ts';
@@ -313,7 +314,7 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
     'difficulty',
     { x: 0, y: 0 },
     [
-      ...(tokens.label.kind === 'outline' || tokens.label.kind === 'bracket'
+      ...(drawsPlainStars(tokens)
         ? [
             plainStars(context, {
               id: 'rating',

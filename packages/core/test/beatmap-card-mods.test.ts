@@ -74,7 +74,10 @@ function overlap(a: TextBox, b: TextBox): boolean {
   return a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && ay0 < by1 - 0.5 && by0 < ay1 - 0.5;
 }
 
-/** Where the lowest thing the rating draws ends: a plate, a rectangle or polygon of its chip or line, or the box of a text. */
+/**
+ * Where the lowest thing the rating draws ends: a plate, a rectangle or polygon of its chip or
+ * line, or the box of a text.
+ */
 function starsBottom(frame: ReturnType<typeof cardFrame>): number {
   const stars = byId(frame, 'stars')!;
   let bottom = stars.y;

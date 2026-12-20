@@ -24,6 +24,7 @@ import {
   placed,
   CHIP_SHARE,
   cutStars,
+  drawsPlainStars,
   plainStars,
   strainChart,
   strut,
@@ -74,26 +75,33 @@ const NAME_MOST = 260;
 const MODS_SIZE = 26;
 const MODS_WIDTH = 300;
 const MODS_ROW = Math.round(MODS_SIZE * 1.4);
-/**
- * How far the rating draws under the top of its text, px, whatever font the theme sets the
- * numbers in. A text's box is at most `FONT_BOX` times its size: a plate is 4 px beyond it, the
- * line of a look without plates 3 px; the cut chip is `CHIP_SHARE` times the size high and the
- * chip in brackets has the height its tokens give. The chips start `COLUMN_GAP` under it.
- */
-const PLATE_PAD = 4;
-const LINE_REACH = 3;
+/** The space between the rating and the chips, and between the chips and the status row. */
 const COLUMN_GAP = 4;
 /** The status row's height. */
 const STATUS_ROW = 32;
+/** How far the plate of a rating reaches above and below its text. */
+const PLATE_PAD = 4;
+/** How far the line under the rating of a look without plates reaches below its text's box. */
+const LINE_REACH = 3;
 
-function starsReach(tokens: CardTokens): number {
-  if (tokens.starChip.kind === 'cut') return Math.ceil(STARS_SIZE * CHIP_SHARE);
-  if (tokens.label.kind === 'bracket' || tokens.label.kind === 'outline') {
-    if (tokens.bracket.kind === 'none') return Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH;
+/**
+ * The room the rating takes above and below the top of its text, px, whatever font the theme
+ * sets the numbers in. A text's box is at most `FONT_BOX` times its size, and the plate and the
+ * line reach beyond it by `PLATE_PAD` and `LINE_REACH`; the cut chip is `CHIP_SHARE` times the
+ * size high and the chip in brackets has the height its tokens give. Only a plate reaches above
+ * the text; everything else starts at the text's top.
+ */
+function starsBox(tokens: CardTokens): { above: number; reach: number } {
+  if (tokens.starChip.kind === 'cut')
+    return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * CHIP_SHARE) };
+  if (drawsPlainStars(tokens)) {
+    if (tokens.bracket.kind === 'none') {
+      return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH };
+    }
     const { pad, content } = tokens.bracket.chips.beatmap;
-    return content + pad[0] + pad[2];
+    return { above: PLATE_PAD, reach: content + pad[0] + pad[2] };
   }
-  return Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD;
+  return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
 }
 
 /** The status row is drawn when the website knows the beatmap's status. */
@@ -455,18 +463,18 @@ function inTheMiddle(
  */
 function columnRows(
   context: PartContext,
-  reach: number,
+  { above, reach }: { above: number; reach: number },
 ): Record<'stars' | 'chips' | 'status' | 'least', string> {
   const chips = context.tests.use(CHIPS_SHOWN);
   const tall = context.tests.use(`${CHIPS_SHOWN} and ${STATUS_SHOWN}`);
-  const column = PLATE_PAD + reach + COLUMN_GAP + MODS_ROW;
+  const column = above + reach + COLUMN_GAP + MODS_ROW;
   const withStatus = column + COLUMN_GAP + STATUS_ROW;
   const least = BANNER_HEIGHT + Math.max(0, withStatus + 2 * BANNER_PADDING - BANNER_HEIGHT);
   const top = (height: number, banner: number): number => (banner - height) / 2;
   return {
-    stars: `(${chips} ? (${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_PAD} : ${top(column, BANNER_HEIGHT) + PLATE_PAD}) : 40)`,
-    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_PAD + reach + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + PLATE_PAD + reach + COLUMN_GAP})`,
-    status: `(${chips} ? ${top(withStatus, least) + PLATE_PAD + reach + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
+    stars: `(${chips} ? (${STATUS_SHOWN} ? ${top(withStatus, least) + above} : ${top(column, BANNER_HEIGHT) + above}) : 40)`,
+    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + above + reach + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + above + reach + COLUMN_GAP})`,
+    status: `(${chips} ? ${top(withStatus, least) + above + reach + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
     least: `(${tall} ? ${least} : ${BANNER_HEIGHT})`,
   };
 }
@@ -526,14 +534,14 @@ function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
 
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
-  const plain = tokens.label.kind === 'outline' || tokens.label.kind === 'bracket';
+  const plain = drawsPlainStars(tokens);
   const counted = motions.count(
     'beatmap.stars.text',
     { delay: 320, duration: 900 },
     { before: tokens.starChip.kind === 'text' ? '★ ' : '' },
   );
   const radius = cornerRadius(tokens, 10);
-  const rows = columnRows(context, starsReach(tokens));
+  const rows = columnRows(context, starsBox(tokens));
   const chipsOn = context.tests.use(CHIPS_SHOWN);
   const thumb = placed(
     'thumb',
@@ -588,7 +596,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
                 plate: {
                   fill: tokens.inks.stars.fill,
                   radius: cornerRadius(tokens, 10),
-                  padding: [STARS_PADDING, 4],
+                  padding: [STARS_PADDING, PLATE_PAD],
                 },
               },
             }),

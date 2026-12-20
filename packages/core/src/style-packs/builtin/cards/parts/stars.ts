@@ -13,6 +13,7 @@ import { cutChip } from '../../cut-draw.ts';
 import { cardText, strut } from './common.ts';
 import type { PartContext } from './common.ts';
 import type { BracketChip } from '../card-bracket-tokens.ts';
+import type { CardTokens } from '../token-types.ts';
 
 export interface PlainStarsSpec {
   readonly id: string;
@@ -24,6 +25,11 @@ export interface PlainStarsSpec {
   readonly counting: string;
   /** The chip the number stands in, for a look that draws the rating as one. */
   readonly chip?: BracketChip;
+}
+
+/** Whether the look draws its rating with `plainStars`: the looks that set labels in an outline or in brackets. */
+export function drawsPlainStars(tokens: CardTokens): boolean {
+  return tokens.label.kind === 'outline' || tokens.label.kind === 'bracket';
 }
 
 /** The nodes of the rating: a row that ends at `right` with the number and its line. */
