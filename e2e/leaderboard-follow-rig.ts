@@ -458,6 +458,22 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
       900_000,
     );
 
+    it.runIf(!thorough)(
+      'draws the list below the last known score, at rest, in the middle of a swap and at the top',
+      async () => {
+        await showBoard(style, {});
+        const digests: string[] = [];
+        for (const after of [MOMENTS.unknown, MOMENTS.rest, MOMENTS.resume[2]!, MOMENTS.top[0]!]) {
+          const pixels = await previewPixels(page, await moment(after));
+          await writePicture(`${style}-${after}`, pixels);
+          digests.push(digestOf(pixels));
+        }
+        expect(new Set(digests).size, 'the four moments look alike').toBe(digests.length);
+        expect(render.errors).toEqual([]);
+      },
+      900_000,
+    );
+
     it('draws the pictures of the rows in a scrolled list after a seek, when the style has them', async () => {
       const styleId = `builtin:leaderboard.${style}`;
       const pictures = BUILTIN_STYLES.get(styleId)!.options.some(
