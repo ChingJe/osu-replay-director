@@ -278,6 +278,34 @@ describe('writing projects', () => {
     ]);
   });
 
+  it('writes what waits for another project as it is when its turn comes, so a measure that came meanwhile is no edit left over', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { a: 1 }, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { a: 2 }, false);
+    saveProject(ID_B, OTHER_META, { b: 2 }, false);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(3));
+    // Project A is being written; a measure for B comes while B waits for its turn.
+    saveProject(ID_B, OTHER_META, { b: 3 }, false, true);
+    state.saveGate = null;
+    open();
+    await flushing;
+    expect(saves(calls)).toHaveLength(4);
+    expect(saves(calls)[3]!.request).toMatchObject({ id: ID_B, project: { b: 3 } });
+    expect(writeStatusOf(ID_B).unwritten).toBe(false);
+    files.delete(ID_B);
+    await flushProjects();
+    stop();
+    expect(saves(calls)).toHaveLength(4);
+    expect(events.filter((event) => event.kind === 'gone')).toEqual([]);
+  });
+
   it('tells that an edit was lost when it comes while a write of a measure finds the file deleted', async () => {
     const { calls, files, state } = page();
     const events: ProjectFileEvent[] = [];

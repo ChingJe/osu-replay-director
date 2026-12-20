@@ -29,19 +29,23 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
-  /** Every change waiting, the ones being sent included, is no edit of the user's (see `projects.save`). */
+  /**
+   * Every change waiting, the ones being sent included, is no edit of the user's (see
+   * `projects.save`).
+   */
   readonly keepTime: boolean;
   /**
-   * `keepTime` of the changes that came after the write of an earlier entry was sent (that write
-   * does not carry them); null when none has.
+   * `keepTime` of the changes that came after the write of an earlier entry of the project was
+   * sent (that write does not carry them): once it has succeeded, this is the `keepTime` of what
+   * is left. Null when no change has come since a write was sent.
    */
   readonly keepTimeSinceSend: boolean | null;
 }
 
 /** Projects not written yet, by id (the latest change of each). */
 const pending = new Map<string, Pending>();
-/** The entry whose write was sent and not yet answered. */
-let inFlight: Pending | null = null;
+/** The entry of each project whose write was sent and not yet answered. */
+const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
@@ -175,10 +179,13 @@ async function writePending(): Promise<void> {
       return;
     }
   }
-  for (const [id, entry] of [...pending]) {
+  for (const id of [...pending.keys()]) {
+    // What is waiting now, which may be newer than what was when this write began.
+    const entry = pending.get(id);
+    if (entry === undefined) continue;
     try {
       writingId = id;
-      inFlight = entry;
+      sent.set(id, entry);
       statusChanged();
       trace('page', 'project write start');
       const meta = await send(id, entry);
@@ -217,7 +224,7 @@ async function writePending(): Promise<void> {
       return;
     } finally {
       writingId = null;
-      inFlight = null;
+      sent.delete(id);
       trace('page', 'project write end');
       statusChanged();
     }
@@ -308,6 +315,20 @@ async function writeAndKeep(): Promise<void> {
 }
 
 /**
+ * The `keepTimeSinceSend` of the entry that replaces `waiting` for a change with `keepTime`;
+ * `inFlight` is the entry of the project whose write is on its way (it does not carry the change).
+ */
+function keepTimeSinceSend(
+  waiting: Pending | undefined,
+  inFlight: Pending | undefined,
+  keepTime: boolean,
+): boolean | null {
+  if (waiting === undefined) return null;
+  if (waiting === inFlight) return keepTime;
+  return waiting.keepTimeSinceSend === null ? null : waiting.keepTimeSinceSend && keepTime;
+}
+
+/**
  * Keeps `project` (plain data) as the project `id`, described by `meta`: written within
  * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
  * project); a change that comes before that write has been made is still part of it. `keepTime`:
@@ -330,14 +351,7 @@ export function saveProject(
     project: JSON.parse(JSON.stringify(project)) as unknown,
     create: create || waiting?.create === true,
     keepTime: keepTime && (waiting?.keepTime ?? true),
-    keepTimeSinceSend:
-      waiting === undefined
-        ? null
-        : waiting === inFlight
-          ? keepTime
-          : waiting.keepTimeSinceSend === null
-            ? null
-            : waiting.keepTimeSinceSend && keepTime,
+    keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
   });
   if (listeningOn !== window) {
     listeningOn = window;
