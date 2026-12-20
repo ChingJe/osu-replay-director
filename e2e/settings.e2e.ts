@@ -1,9 +1,10 @@
 // End-to-end checks of the settings screen: it opens over the library and the player and gives
 // them back as they were; every category's controls change and save the prefs (still there
 // after a restart); the search finds settings in every category and marks the words; shortcut
-// keys are rebound (with swap, keep both and reset) and the keys follow; the osu! API wizard
-// against made-up answers (it works, the secret is refused, osu! cannot be reached); ffmpeg
-// found and not found; no sideways scrolling at 1280×720 and 1920×1080.
+// keys are rebound (with swap, keep both and reset, a click on another key moving the recording
+// to it) and the keys follow; the osu! API wizard against made-up answers (it works, the secret
+// is refused, osu! cannot be reached); ffmpeg found and not found; no sideways scrolling at
+// 1280×720 and 1920×1080.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
@@ -780,6 +781,23 @@ describe('the settings screen', () => {
     await page.keyboard.press('Escape');
     expect(await keyOf('common.shortcuts')).toBe('F1');
     expect(await page.$('.settings')).not.toBeNull();
+  });
+
+  it('moves the recording to another key at one click, and keeps both keys', async () => {
+    await openSettings('shortcuts');
+    const keys = async () => [await keyOf('player.toggleHud'), await keyOf('player.studio')];
+    const before = await keys();
+    await page.click('[data-shortcut-key="player.toggleHud"]');
+    await page.waitForSelector('[data-shortcut-key="player.toggleHud"].is-recording');
+    // The press on the other key stops the first recording; its click starts the second.
+    await page.click('[data-shortcut-key="player.studio"]');
+    await page.waitForSelector('[data-shortcut-key="player.studio"].is-recording', {
+      timeout: 5_000,
+    });
+    expect(await page.$('[data-shortcut-key="player.toggleHud"].is-recording')).toBeNull();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings [data-shortcut-key="player.studio"]:not(.is-recording)');
+    expect(await keys()).toEqual(before);
   });
 
   it('swaps or keeps a key that clashes, and refuses a key that cannot change', async () => {
