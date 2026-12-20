@@ -123,6 +123,27 @@ describe('the Arc rank chase', () => {
     expect(downChip(board)!.text).toBe('100,000');
   });
 
+  it('writes a gap of thousands of pp with its thousands, and a score of ten million short', () => {
+    const pp = draw(real(chaseBoard('pp', [2600, 1750.4], 516, [503])));
+    expect(upChip(pp)!.text).toBe('1,234 pp');
+    expectClear(pp, 'a gap of 1,234 pp');
+    // Below ten million a score's gap is written whole; from there as the rows write a score.
+    for (const [gap, written] of [
+      [9_999_400, '9,999,400'],
+      [9_999_600, '10.0M'],
+      [12_345_678, '12.3M'],
+      [99_960_000, '100M'],
+      [987_654_321, '988M'],
+      [1_234_567_890, '1.23B'],
+    ] as const) {
+      const you = 100_000_000;
+      const board = draw(real(chaseBoard('score', [you + gap + 1, you + gap], you, [you - gap])));
+      expect(upChip(board)!.text, written).toBe(written);
+      expect(downChip(board)!.text, written).toBe(written);
+      expect(expectClear(board, written), written).toBe(2);
+    }
+  });
+
   it('writes the gap from the pp the play’s row writes as it glides, not the pp it glides to', () => {
     // The pp rose from 480 to 515.4 a tenth of a second ago: the row's number is on its way.
     const rising = chaseBoard('pp', [600, 520], 515.4, [470], {

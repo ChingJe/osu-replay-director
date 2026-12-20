@@ -55,9 +55,26 @@ const CHASE_PARAMS: readonly StyleParam[] = [
   },
 ];
 
-/** The gap as a chip writes it: pp with one decimal below 10 and none from there, a score with its thousands. */
+/** The gap in one of the row's values, never below 0 (a tie does not overtake). */
+function gapIn(value: 'item.pp' | 'item.score'): string {
+  return `max(0, (${ABOVE} ? 1 : -1) * (${value} - var(--chaseYou)))`;
+}
+
+/**
+ * The gap as a chip writes it: pp with one decimal below 10 and with its thousands from there, a
+ * score with its thousands below ten million and from there short as the rows write a score
+ * (`12.3M`, `215M`, `1.05B`), so that no chip is wider than 100 px. One expression for each way,
+ * the others empty: one for all would be longer than an expression may be.
+ */
 function gapText(shape: ChasePlain): string {
-  return `{var(--chaseByPp) ? fixed(${GAP}, ${GAP} < 9.95 ? 1 : 0) + '${shape.ppUnit}' : thousands(${GAP})}`;
+  const pp = gapIn('item.pp');
+  const score = gapIn('item.score');
+  return [
+    `{var(--chaseByPp) ? (${pp} < 9.95 ? fixed(${pp}, 1) : thousands(${pp})) + '${shape.ppUnit}' : ''}`,
+    `{var(--chaseByPp) or ${score} >= 9999500 ? '' : thousands(${score})}`,
+    `{var(--chaseByPp) or ${score} < 9999500 or ${score} >= 999500000 ? '' : fixed(${score} / 1000000, ${score} < 99950000 ? 1 : 0) + 'M'}`,
+    `{var(--chaseByPp) or ${score} < 999500000 ? '' : fixed(${score} / 1000000000, 2) + 'B'}`,
+  ].join('');
 }
 
 /** A chip's text, vertically centred on the chip's middle line; ending at `right` when it is given. */
