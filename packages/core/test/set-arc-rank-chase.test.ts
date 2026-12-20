@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
 import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import { withChildIn } from '../src/style-packs/builtin/sets/rank-chase.ts';
 import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
@@ -275,5 +276,18 @@ describe('the Arc rank chase', () => {
     expect(chip.y1 - chip.y0).toBeCloseTo(12, 5);
     const window = find<GroupFrame>(nodes, 'window')!;
     expect(find(window.children, 'chips')).toBeDefined();
+  });
+
+  it('adds the chips to the window of the board, and refuses a board without one', () => {
+    const chip = { type: 'rect', id: 'chip' } as const;
+    const nested = withChildIn(
+      [{ type: 'group', id: 'board', children: [{ type: 'group', id: 'window', children: [] }] }],
+      'window',
+      chip,
+    );
+    expect(nested[0]!.children).toEqual([{ type: 'group', id: 'window', children: [chip] }]);
+    expect(() =>
+      withChildIn([{ type: 'group', id: 'board', children: [] }], 'window', chip),
+    ).toThrow('no group "window"');
   });
 });

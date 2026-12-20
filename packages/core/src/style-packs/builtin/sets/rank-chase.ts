@@ -165,16 +165,27 @@ function chip(tokens: SetTokens, shape: ChasePlain): StyleNode {
   };
 }
 
-/** `nodes` with `child` added at the end of the children of the node `id`, wherever it is. */
-function withChildIn(nodes: readonly StyleNode[], id: string, child: StyleNode): StyleNode[] {
-  return nodes.map((node) => {
-    const children = node.children as StyleNode[] | undefined;
-    if (children === undefined) return node;
-    return {
-      ...node,
-      children: node.id === id ? [...children, child] : withChildIn(children, id, child),
-    };
-  });
+/**
+ * `nodes` with `child` added at the end of the children of the node `id`, wherever it is; an error
+ * when there is no such node, so that a board drawn another way does not lose its chips unseen.
+ * @internal Used by the tests of the rank chase.
+ */
+export function withChildIn(
+  nodes: readonly StyleNode[],
+  id: string,
+  child: StyleNode,
+): StyleNode[] {
+  let found = false;
+  const add = (list: readonly StyleNode[]): StyleNode[] =>
+    list.map((node) => {
+      const children = node.children as StyleNode[] | undefined;
+      if (children === undefined) return node;
+      if (node.id === id) found = true;
+      return { ...node, children: node.id === id ? [...children, child] : add(children) };
+    });
+  const added = add(nodes);
+  if (!found) throw new Error(`The set's leaderboard has no group "${id}" to add the chips to.`);
+  return added;
 }
 
 /**
