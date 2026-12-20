@@ -430,7 +430,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         id: 'player-client',
         visible: `play.auto and not (${HAS_PLAYER_LINE})`,
         // Auto is not a play of a client: it is named for what it is.
-        text: 'Auto · {play.mods.text}',
+        text: "{play.mods.text != null ? 'Auto · ' + play.mods.text : 'Auto'}",
         x: 190,
         y: 52,
         size: 26,
@@ -452,6 +452,13 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
       'The score, the judgements and the grade, with the best scores or the difficulty over time beside them.',
     params: [
       ACCENT_PARAM,
+      {
+        key: 'showMods',
+        kind: 'boolean',
+        label: 'Show mods',
+        default: true,
+        help: 'The mods of the play under the grade. NM when it has none.',
+      },
       {
         key: 'topPlays',
         kind: 'boolean',

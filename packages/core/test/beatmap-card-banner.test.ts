@@ -58,10 +58,18 @@ function draw(
   data: SceneData,
   measurer: TextMeasurer = MEASURER,
   time?: number,
+  options: Record<string, boolean | string> = {},
 ): Drawn {
   const manifest = BEATMAP_CARDS[index]!;
   const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
-  const frame = cardFrame(manifest, data, {}, time ?? manifest.scene!.settle!, theme, measurer);
+  const frame = cardFrame(
+    manifest,
+    data,
+    options,
+    time ?? manifest.scene!.settle!,
+    theme,
+    measurer,
+  );
   const base = byId(frame, 'banner-base')!;
   const panel = byId(frame, 'panel-clip')!;
   return {
@@ -194,8 +202,8 @@ const ONE_LINE: Record<string, Record<string, readonly [x: number, y: number, he
 describe('the beatmap card with a title of one line', () => {
   BEATMAP_CARDS.forEach((manifest, index) => {
     const look = manifest.id.slice(manifest.id.lastIndexOf('.') + 1);
-    it(`${manifest.id}: stands where it stood, in a banner 206 px high`, () => {
-      const { frame } = draw(index, ONLINE);
+    it(`${manifest.id}: stands where it stood, in a banner 206 px high, with Show mods off`, () => {
+      const { frame } = draw(index, ONLINE, MEASURER, undefined, { showMods: false });
       const expected = ONE_LINE[look]!;
       for (const [id, [x, y, height]] of Object.entries(expected)) {
         const found = byId(frame, id);

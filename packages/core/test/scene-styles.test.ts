@@ -50,6 +50,7 @@ describe('scene styles', () => {
     for (const look of looks) {
       expect(options(`builtin:playerCard.${look}`)).toEqual([
         'accent=accent',
+        'showMods=true',
         'cover=true',
         'badges=true',
         'playCount=true',
@@ -57,11 +58,13 @@ describe('scene styles', () => {
       ]);
       expect(options(`builtin:beatmapCard.${look}`)).toEqual([
         'accent=accent',
+        'showMods=true',
         'chart=true',
         'facts=true',
       ]);
       expect(options(`builtin:results.${look}`)).toEqual([
         'accent=accent',
+        'showMods=true',
         'topPlays=true',
         'ppSource=true',
         'credit=true',
@@ -129,7 +132,14 @@ describe('resolveSceneLooks', () => {
     // The default cards are the Arc ones, every option at its default.
     expect(choices.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
-      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      options: {
+        accent: 'accent',
+        showMods: true,
+        cover: true,
+        badges: true,
+        playCount: true,
+        facts: true,
+      },
       theme: CLASSIC_THEME,
     });
     const { scenes, warnings } = resolveFirst(
@@ -147,7 +157,14 @@ describe('resolveSceneLooks', () => {
     );
     expect(scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
-      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      options: {
+        accent: 'accent',
+        showMods: true,
+        cover: true,
+        badges: true,
+        playCount: true,
+        facts: true,
+      },
       theme: CLASSIC_THEME,
     });
     expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.arc'));
@@ -174,6 +191,7 @@ describe('resolveSceneLooks', () => {
     // what such a card drew into it).
     expect(scenes.results.options).toEqual({
       accent: 'accent',
+      showMods: true,
       topPlays: false,
       ppSource: true,
       credit: true,
@@ -216,7 +234,14 @@ describe('resolveSceneLooks', () => {
     );
     expect(wrong.scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
-      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      options: {
+        accent: 'accent',
+        showMods: true,
+        cover: true,
+        badges: true,
+        playCount: true,
+        facts: true,
+      },
       theme: CLASSIC_THEME,
     });
     expect(wrong.warnings.map((w) => [w.scene, w.style.problem, w.style.fallback])).toEqual([
@@ -226,7 +251,14 @@ describe('resolveSceneLooks', () => {
     const gone = resolveFirst(choices, BUILTIN_STYLES);
     expect(gone.scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
-      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      options: {
+        accent: 'accent',
+        showMods: true,
+        cover: true,
+        badges: true,
+        playCount: true,
+        facts: true,
+      },
       theme: CLASSIC_THEME,
     });
     expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([

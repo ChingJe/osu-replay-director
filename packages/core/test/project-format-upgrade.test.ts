@@ -297,6 +297,22 @@ describe('upgrading a project written by 0.2.2', () => {
     for (const entry of boards) expect(entry.clip.options).toMatchObject({ showMods: false });
   });
 
+  it('keeps a beatmap card of 0.2.2 without the chips it did not draw, and leaves the other cards as they are', () => {
+    const upgraded = upgrade(read('project-two-leaderboards.json'));
+    const cards = clipsOf(upgraded).filter((entry) => entry.type === 'beatmapCard');
+    expect(cards.length).toBeGreaterThan(0);
+    for (const entry of cards) expect(entry.clip.options).toMatchObject({ showMods: false });
+    expect(upgraded.scenes.beatmapCard).toHaveLength(1);
+    expect(upgraded.scenes.beatmapCard[0].options).toMatchObject({ showMods: false });
+    // The results and player cards always drew their mods: the option is read as on when it is not stored.
+    for (const entry of clipsOf(upgraded).filter((e) => e.type === 'results')) {
+      expect(entry.clip.options).not.toHaveProperty('showMods');
+    }
+    for (const kind of ['results', 'playerCard']) {
+      expect(upgraded.scenes[kind][0].options).not.toHaveProperty('showMods');
+    }
+  });
+
   it('lets a file that is not shaped like a project through for the checks that follow', () => {
     for (const value of [null, 'text', 7, [], { timeline: 3 }, { timeline: { video: 'x' } }]) {
       expect(() =>
@@ -352,6 +368,12 @@ describe('upgrading a layout preset saved by 0.2.2', () => {
     // The Broadcast bar did not write the mods, and keeps not writing them.
     const bar = clips.find((clip) => clip.type === 'mapInfo')!;
     expect(bar.options).toMatchObject({ showMods: false });
+  });
+
+  it('keeps its beatmap card without the chips it did not draw', () => {
+    const { layoutPreset } = read1 as Extract<typeof read1, { layoutPreset: unknown }>;
+    expect(layoutPreset.parts.scenes!.beatmapCard[0]!.options).toMatchObject({ showMods: false });
+    expect(layoutPreset.parts.scenes!.results[0]!.options).not.toHaveProperty('showMods');
   });
 
   it('keeps no value typed for the thumbnail, which belongs to one play', () => {

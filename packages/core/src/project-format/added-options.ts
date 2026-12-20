@@ -10,6 +10,9 @@
  * - A results card stored before 0.2.0 has no credit line.
  * - The Classic, Compact and Cards leaderboards and the Broadcast bar did not write the mods
  *   before they could (`showMods`), and a look stored then keeps not writing them.
+ * - The beatmap card did not draw the mods before it could (`showMods`), and a look stored then
+ *   keeps not drawing them. (The results and player cards always drew theirs: a look stored
+ *   without the option is read as on.)
  * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), which
  *   the editor offered only to leaderboards that had it: it is gone, and such a leaderboard dims
  *   its other rows the way a new one does.
@@ -45,7 +48,7 @@ function addedValues(
       [SHOW_MODS_KEY]: false,
     };
   }
-  if (style.type === 'mapInfo') return { [SHOW_MODS_KEY]: false };
+  if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
   if (style.type === 'results') return { credit: false };
   return {};
 }

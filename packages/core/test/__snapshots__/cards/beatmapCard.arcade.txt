@@ -27,18 +27,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 translate 40,0 opacity 0
+        group#stars -300,28 0x0 translate 40,0 opacity 0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36 translate 40,0 opacity 0
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 translate 0,8 opacity 0
+        group#ranked 784,152 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x0 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -492,18 +503,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0 translate 0.06,0 opacity 1
+        group#stars -300,28 0x0 translate 0.06,0 opacity 1
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36 translate 0.06,0 opacity 1
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 translate 0,8 opacity 0
+        group#ranked 784,152 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x345.13 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -957,18 +979,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0 translate 0,2.37 opacity 0.7
+        group#ranked 784,152 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -1422,18 +1455,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -1887,18 +1931,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -2354,18 +2409,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -2819,12 +2885,23 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,46 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,46 1x114 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,127.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,41.9 1x122 fill none
       group#ranked-slot 0,0 1320x206
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -3267,12 +3344,23 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,46 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,46 1x114 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,127.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,41.9 1x122 fill none
       group#ranked-slot 0,0 1320x206
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -3715,18 +3803,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x236 clip
       rect#panel-plate 0,0 1320x204 fill #111111
       rect#panel-strip 0,204 1288x32 fill #111111
@@ -3973,16 +4072,27 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
-        rect#stars-slot-span 0,40 1x126 fill none
+        group#stars -300,28 0x0
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x236 clip
       rect#panel-plate 0,0 1320x204 fill #111111
       rect#panel-strip 0,204 1288x32 fill #111111
@@ -4225,18 +4335,29 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 355.24,28 0x0 "ALongMapperName" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x260
-        group#stars -300,67 0x0
+        group#stars -300,55 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,67 1x126 fill none
+        rect#stars-slot-span 0,55 1x150 fill none
+      group#mods-slot 0,0 1320x260
+        group#mods-row 984,136.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,86.9 1x86 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,183 0x0
+        group#ranked 784,179 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,47 1x166 fill none
+        rect#ranked-slot-span 0,51 1x158 fill none
     group#panel-clip 0,260 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -4690,18 +4811,29 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 355.24,28 0x0 "ALongMapperName" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x260
-        group#stars -300,67 0x0
+        group#stars -300,55 0x0
           text#stars-plate 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,67 1x126 fill none
+        rect#stars-slot-span 0,55 1x150 fill none
+      group#mods-slot 0,0 1320x260
+        group#mods-row 984,136.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,86.9 1x86 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,183 0x0
+        group#ranked 784,179 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,47 1x166 fill none
+        rect#ranked-slot-span 0,51 1x158 fill none
     group#panel-clip 0,260 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -5155,18 +5287,26 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 255.8,-0.2 44.2x36.4
+            group#beatmap-mods -255.8,0.2 300x36
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HR" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ff7a6e
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -5618,18 +5758,26 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 255.8,-0.2 44.2x36.4
+            group#beatmap-mods -255.8,0.2 300x36
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "EZ" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #8fe3a5
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -6081,18 +6229,26 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 255.8,-0.2 44.2x36.4
+            group#beatmap-mods -255.8,0.2 300x36
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
@@ -6546,18 +6702,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x188 clip
       rect#panel-plate 0,0 1320x156 fill #111111
       rect#panel-strip 0,156 1288x32 fill #111111
@@ -6776,18 +6943,29 @@ group#card 0,0 1920x1080
             text#mapped-by 238.24,28 0x0 "mapped by" body 28 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
             text#creator 378.49,28 0x0 "Kaelin" body 28 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
       group#stars-slot 0,0 1320x206
-        group#stars -300,40 0x0
+        group#stars -300,28 0x0
           text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
           text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
-        rect#stars-slot-span 0,40 1x126 fill none
+        rect#stars-slot-span 0,28 1x150 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,109.9 300x36
+          group#beatmap-mods-fit 207.6,-0.2 92.4x36.4
+            group#beatmap-mods -207.6,0.2 300x36
+              group#beatmap-mods-chip 207.6,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "HD" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #ffd36e
+              group#beatmap-mods-chip 255.8,-0.2 44.2x36.4
+                rect#beatmap-mods-strut 9.1,0 0x36.4 fill none
+                text#beatmap-mods-text 9.1,18.2 0x0 "DT" body 26 w900 left/middle #141414 plate -9.1,-18.2 44.2x36.4 slant 9.1 fill #c79cff
+        rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,156 0x0
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 247.8,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
             text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-        rect#ranked-slot-span 0,20 1x166 fill none
+        rect#ranked-slot-span 0,24 1x158 fill none
     group#panel-clip 0,206 1320x450 clip
       rect#panel-plate 0,0 1320x418 fill #111111
       rect#panel-strip 0,418 1288x32 fill #111111
