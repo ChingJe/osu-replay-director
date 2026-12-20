@@ -181,6 +181,7 @@ class Installation {
   private readonly handlePaths = new WeakMap<object, string>();
   private readonly restorers: (() => void)[] = [];
   private handleClassPatched = false;
+  private stopped = false;
 
   constructor() {
     for (const { module, suffix, kind } of FORMS) {
@@ -220,6 +221,7 @@ class Installation {
 
   /** Puts every replaced function back. */
   restore(): void {
+    this.stopped = true;
     for (const undo of this.restorers.reverse()) undo();
     this.descriptorPaths.clear();
     syncBuiltinESMExports();
@@ -240,54 +242,58 @@ class Installation {
   }
 
   private noteDescriptor(descriptor: unknown, target: string): void {
-    if (typeof descriptor === 'number' && trapsAt(target).length > 0) {
+    if (!this.stopped && typeof descriptor === 'number' && trapsAt(target).length > 0) {
       this.descriptorPaths.set(descriptor, target);
     }
   }
 
   private openWrapper(original: AnyFunction, kind: 'sync' | 'callback' | 'promise'): AnyFunction {
-    const note = (descriptor: unknown, target: string): void =>
-      this.noteDescriptor(descriptor, target);
-    const patchHandleClass = (handle: object): void => this.patchHandleClass(handle);
-    const handlePaths = this.handlePaths;
-    const forgetOnClose = (handle: OpenedHandle): void => this.forgetOnClose(handle);
-    return function (this: unknown, ...args: unknown[]) {
+    const open = (caller: unknown, args: unknown[]): unknown => {
       const target = pathText(args[0]);
-      if (target === null) return Reflect.apply(original, this, args);
+      if (target === null) return Reflect.apply(original, caller, args);
       if (opensForWriting(args[1])) record('open', target);
       if (kind === 'callback') {
         const callback = lastCallback(args);
         if (callback !== null) {
           args[args.length - 1] = (error: unknown, descriptor: unknown) => {
-            if (!error) note(descriptor, target);
+            if (!error) this.noteDescriptor(descriptor, target);
             callback(error, descriptor);
           };
         }
-        return Reflect.apply(original, this, args);
+        return Reflect.apply(original, caller, args);
       }
-      const result = Reflect.apply(original, this, args);
+      const result = Reflect.apply(original, caller, args);
       if (kind === 'sync') {
-        note(result, target);
+        this.noteDescriptor(result, target);
         return result;
       }
+      // The open can finish after the trap was stopped; the handle is then left alone.
       return (result as Promise<OpenedHandle>).then((handle) => {
-        patchHandleClass(handle);
+        if (this.stopped) return handle;
+        this.patchHandleClass(handle);
         if (trapsAt(target).length > 0) {
-          handlePaths.set(handle, target);
-          note(handle.fd, target);
-          forgetOnClose(handle);
+          this.handlePaths.set(handle, target);
+          this.noteDescriptor(handle.fd, target);
+          this.forgetOnClose(handle);
         }
         return handle;
       });
     };
+    return function (this: unknown, ...args: unknown[]) {
+      return open(this, args);
+    };
   }
 
-  /** `close` is a property each handle holds itself, so it is wrapped on the handle. */
+  /**
+   * `close` is a property each handle holds itself, so it is wrapped on the handle. The wrapper
+   * stays on handles opened under a trap after it stops; it only forgets the descriptor.
+   */
   private forgetOnClose(handle: OpenedHandle): void {
     const close = handle.close;
     const descriptor = handle.fd;
+    const descriptorPaths = this.descriptorPaths;
     handle.close = () => {
-      this.descriptorPaths.delete(descriptor);
+      descriptorPaths.delete(descriptor);
       return close();
     };
   }

@@ -427,6 +427,23 @@ describe('the write trap', () => {
     expect(trap.writes).toEqual([]);
   });
 
+  it('leaves the file handle methods alone when an open finishes after the trap stopped', async () => {
+    const before = await fs.promises.open(file(folder), 'r');
+    const prototype = Object.getPrototypeOf(before);
+    await before.close();
+    const names = ['utimes', 'chmod', 'chown', 'truncate'];
+    const originals = names.map((name) => prototype[name]);
+    const trap = startTrap([folder]);
+    const pending = fs.promises.open(file(folder), 'r');
+    trap.stop();
+    await (await pending).close();
+    expect(names.map((name) => prototype[name])).toEqual(originals);
+    const later = startTrap([folder]);
+    await (await fs.promises.open(file(folder), 'r')).close();
+    later.stop();
+    expect(names.map((name) => prototype[name])).toEqual(originals);
+  });
+
   it('records for each trap its own folders', () => {
     const first = startTrap([folder]);
     const second = startTrap([path.join(folder, 'sub')]);
@@ -450,16 +467,17 @@ describe('the write trap', () => {
       importedWriteFile,
       importedOpen,
     };
-    // The methods of file handles are changed only while a trap is on, too.
+    // The methods of file handles are changed only while a trap is on, too; a handle opened
+    // before the trap keeps its own `close`.
     const before = await fs.promises.open(file(folder), 'r');
     const handlePrototype = Object.getPrototypeOf(before);
-    await before.close();
-    const originalHandleMethods = { utimes: handlePrototype.utimes, close: handlePrototype.close };
+    const originalUtimes = handlePrototype.utimes;
+    const originalClose = before.close;
     const first = startTrap([folder]);
     const second = startTrap([folder]);
     expect(fs.writeFileSync).not.toBe(originals.writeFileSync);
     await (await fs.promises.open(file(folder), 'r')).close();
-    expect(handlePrototype.utimes).not.toBe(originalHandleMethods.utimes);
+    expect(handlePrototype.utimes).not.toBe(originalUtimes);
     first.stop();
     expect(fs.writeFileSync).not.toBe(originals.writeFileSync);
     second.stop();
@@ -471,8 +489,9 @@ describe('the write trap', () => {
     expect(importedWriteFileSync).toBe(originals.writeFileSync);
     expect(importedWriteFile).toBe(originals.promisesWriteFile);
     expect(importedOpen).toBe(originals.promisesOpen);
-    expect(handlePrototype.utimes).toBe(originalHandleMethods.utimes);
-    expect(handlePrototype.close).toBe(originalHandleMethods.close);
+    expect(handlePrototype.utimes).toBe(originalUtimes);
+    expect(before.close).toBe(originalClose);
+    await before.close();
     fs.writeFileSync(file(folder), 'after');
     expect(second.writes).toEqual([]);
   });
