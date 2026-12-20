@@ -3,7 +3,7 @@ import { writeFileSync as importedWriteFileSync } from 'node:fs';
 import { open as importedOpen, writeFile as importedWriteFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { comparablePath, trapWrites } from '../../../test-support/write-trap.ts';
+import { comparablePath, trapWrites, type WriteTrap } from '../../../test-support/write-trap.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** What a write below the trapped folder may be called, whichever form of the call is used. */
@@ -187,6 +187,41 @@ const WRITES: readonly Case[] = [
     },
   },
   {
+    name: 'fchownSync on a descriptor opened for reading',
+    operations: ['fchown'],
+    run: (f) => {
+      const { uid, gid } = fs.statSync(file(f));
+      const fd = fs.openSync(file(f), 'r');
+      try {
+        fs.fchownSync(fd, uid, gid);
+      } finally {
+        fs.closeSync(fd);
+      }
+    },
+  },
+  {
+    name: 'fchown with a callback on a descriptor opened for reading',
+    operations: ['fchown'],
+    run: (f) => {
+      const { uid, gid } = fs.statSync(file(f));
+      return cb((done) =>
+        fs.open(file(f), 'r', (e, fd) =>
+          e ? done(e) : fs.fchown(fd, uid, gid, () => fs.close(fd, done)),
+        ),
+      )();
+    },
+  },
+  {
+    name: 'ftruncate with a callback on a descriptor opened for reading',
+    operations: ['ftruncate'],
+    run: (f) =>
+      cb((done) =>
+        fs.open(file(f), 'r', (e, fd) =>
+          e ? done(e) : fs.ftruncate(fd, 1, () => fs.close(fd, done)),
+        ),
+      )(),
+  },
+  {
     name: 'fchmodSync on a descriptor opened for reading',
     operations: ['fchmod'],
     run: (f) => {
@@ -269,6 +304,14 @@ const WRITES: readonly Case[] = [
 describe('the write trap', () => {
   let root: string;
   let folder: string;
+  // Every trap a test starts, stopped after it even when the test fails before its own stop().
+  const started: WriteTrap[] = [];
+
+  function startTrap(roots: readonly string[]): WriteTrap {
+    const trap = trapWrites(roots);
+    started.push(trap);
+    return trap;
+  }
 
   beforeEach(async () => {
     root = await makeTempRoot();
@@ -279,11 +322,12 @@ describe('the write trap', () => {
   });
 
   afterEach(async () => {
+    for (const trap of started.splice(0)) trap.stop();
     await removeTempRoot(root);
   });
 
   it.each(WRITES)('records $name', async ({ operations, run }) => {
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     try {
       await run(folder);
     } finally {
@@ -297,7 +341,7 @@ describe('the write trap', () => {
   });
 
   it('records writes made through names imported before the trap started', async () => {
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     importedWriteFileSync(file(folder), 'x');
     await importedWriteFile(file(folder), 'x');
     trap.stop();
@@ -305,7 +349,7 @@ describe('the write trap', () => {
   });
 
   it('does not record reads', async () => {
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     fs.readFileSync(file(folder));
     await fs.promises.readFile(file(folder));
     fs.readdirSync(folder);
@@ -326,7 +370,7 @@ describe('the write trap', () => {
   it('does not record writes outside the folders, a sibling with the same prefix included', async () => {
     const sibling = `${folder}-sibling`;
     fs.mkdirSync(sibling);
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     fs.writeFileSync(path.join(root, 'outside.txt'), 'x');
     fs.writeFileSync(file(sibling), 'x');
     await fs.promises.rm(file(sibling));
@@ -336,7 +380,7 @@ describe('the write trap', () => {
   });
 
   it('records a write that reaches the folder through .. and one into a folder below it', () => {
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     fs.writeFileSync(path.join(folder, 'sub', '..', '..', 'trapped', 'x.txt'), 'x');
     fs.writeFileSync(path.join(folder, 'sub', 'deep.txt'), 'x');
     trap.stop();
@@ -344,7 +388,7 @@ describe('the write trap', () => {
   });
 
   it('does not record a path that leaves the folder through ..', () => {
-    const trap = trapWrites([folder]);
+    const trap = startTrap([folder]);
     fs.writeFileSync(path.join(folder, '..', 'left.txt'), 'x');
     trap.stop();
     expect(trap.writes).toEqual([]);
@@ -357,15 +401,35 @@ describe('the write trap', () => {
     } catch {
       return;
     }
-    const trap = trapWrites([link]);
+    const trap = startTrap([link]);
     fs.writeFileSync(file(folder), 'x');
     trap.stop();
     expect(trap.writes).toHaveLength(1);
   });
 
+  it('does not take a descriptor number reused outside the folders for the closed file', async () => {
+    const outside = path.join(root, 'outside.txt');
+    fs.writeFileSync(outside, 'content');
+    const trap = startTrap([folder]);
+    const closed = fs.openSync(file(folder), 'r');
+    fs.closeSync(closed);
+    const handle = await fs.promises.open(file(folder), 'r');
+    const closedHandle = handle.fd;
+    await handle.close();
+    // The lowest free numbers are handed out first, so the closed ones come back.
+    const reused = Array.from({ length: 4 }, () => fs.openSync(outside, 'r'));
+    try {
+      expect(reused).toEqual(expect.arrayContaining([closed, closedHandle]));
+      for (const descriptor of reused) fs.futimesSync(descriptor, new Date(), new Date(0));
+    } finally {
+      for (const descriptor of reused) fs.closeSync(descriptor);
+    }
+    expect(trap.writes).toEqual([]);
+  });
+
   it('records for each trap its own folders', () => {
-    const first = trapWrites([folder]);
-    const second = trapWrites([path.join(folder, 'sub')]);
+    const first = startTrap([folder]);
+    const second = startTrap([path.join(folder, 'sub')]);
     fs.writeFileSync(file(folder), 'x');
     fs.writeFileSync(path.join(folder, 'sub', 'y.txt'), 'x');
     first.stop();
@@ -386,14 +450,16 @@ describe('the write trap', () => {
       importedWriteFile,
       importedOpen,
     };
-    const first = trapWrites([folder]);
-    const second = trapWrites([folder]);
+    // The methods of file handles are changed only while a trap is on, too.
+    const before = await fs.promises.open(file(folder), 'r');
+    const handlePrototype = Object.getPrototypeOf(before);
+    await before.close();
+    const originalHandleMethods = { utimes: handlePrototype.utimes, close: handlePrototype.close };
+    const first = startTrap([folder]);
+    const second = startTrap([folder]);
     expect(fs.writeFileSync).not.toBe(originals.writeFileSync);
-    // The prototype of the handles is changed only while a trap is on, too.
-    const handle = await fs.promises.open(file(folder), 'r');
-    const handlePrototype = Object.getPrototypeOf(handle);
-    await handle.close();
-    const handleUtimes = handlePrototype.utimes;
+    await (await fs.promises.open(file(folder), 'r')).close();
+    expect(handlePrototype.utimes).not.toBe(originalHandleMethods.utimes);
     first.stop();
     expect(fs.writeFileSync).not.toBe(originals.writeFileSync);
     second.stop();
@@ -405,7 +471,8 @@ describe('the write trap', () => {
     expect(importedWriteFileSync).toBe(originals.writeFileSync);
     expect(importedWriteFile).toBe(originals.promisesWriteFile);
     expect(importedOpen).toBe(originals.promisesOpen);
-    expect(handlePrototype.utimes).not.toBe(handleUtimes);
+    expect(handlePrototype.utimes).toBe(originalHandleMethods.utimes);
+    expect(handlePrototype.close).toBe(originalHandleMethods.close);
     fs.writeFileSync(file(folder), 'after');
     expect(second.writes).toEqual([]);
   });
