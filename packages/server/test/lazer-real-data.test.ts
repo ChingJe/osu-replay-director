@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { trapWrites, type WriteTrap } from '../../../test-support/write-trap.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import type { LazerBeatmap, LazerIndexLine } from '../src/helper/protocol.ts';
 import { readLazerRealm } from '../src/installs/lazer/read-realm.ts';
@@ -11,17 +12,6 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 interface InstallManifest {
   lazer: { beatmapSets: number; beatmaps: number; scores: number };
-}
-
-/** The names, sizes and times of a folder's entries: what reading must leave unchanged. */
-async function listing(folder: string): Promise<string[]> {
-  const names = (await readdir(folder)).sort();
-  return Promise.all(
-    names.map(async (name) => {
-      const info = await stat(path.join(folder, name));
-      return `${name} ${info.isDirectory() ? 'dir' : info.size} ${info.mtimeMs}`;
-    }),
-  );
 }
 
 /** Within a factor of two: the installation grows after the manifest was written. */
@@ -36,22 +26,25 @@ describeWithLocalData(
     describeRealDataWithHelper('read by the helper', () => {
       let root: string;
       let client: HelperClient;
+      // Records what this process writes to the lazer folder; osu! may write there meanwhile.
+      let trap: WriteTrap | undefined;
 
       beforeAll(async () => {
         root = await makeTempRoot();
       });
 
       afterAll(async () => {
+        trap?.stop();
         await client?.close();
         await removeTempRoot(root);
       });
 
-      it('indexes a copy and leaves the lazer folder unchanged', async () => {
+      it('indexes a copy and writes nothing to the lazer folder', async () => {
         const lazer = localPath(LOCAL_FILES.lazerInstall);
         const manifest = JSON.parse(
           await readFile(localPath(LOCAL_FILES.osuInstallManifest), 'utf8'),
         ) as InstallManifest;
-        const before = await listing(lazer);
+        trap = trapWrites([lazer]);
 
         // The test copies the database itself (the only read of lazer's file), into a folder
         // that stands in for lazer's; the product code then copies that copy.
@@ -106,7 +99,7 @@ describeWithLocalData(
           expect(md5).toBe(beatmap.md5);
         }
 
-        expect(await listing(lazer)).toEqual(before);
+        expect(trap.writes).toEqual([]);
       });
     });
   },
