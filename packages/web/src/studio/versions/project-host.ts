@@ -247,7 +247,7 @@ export class ProjectHost {
       queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.follow.seeListing(listed),
-      gone: (id) => this.follow.markGone(id, writeStatusOf(id).unwritten),
+      gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
       keepOrphan: () => this.follow.keepOrphan(),
       changed: (switched) => this.changed(switched),
