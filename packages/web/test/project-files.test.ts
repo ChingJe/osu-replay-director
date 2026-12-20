@@ -251,6 +251,55 @@ describe('writing projects', () => {
     ]);
   });
 
+  it('keeps a measure queued while an edit is written apart from that edit: no edit time, and no edit lost when the file is gone', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { v: 2 }, false);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(2));
+    // The measure comes while the edit's write is on its way, which does not carry it.
+    saveProject(ID_A, META, { v: 3 }, false, true);
+    state.saveGate = null;
+    open();
+    await flushing;
+    expect(saves(calls)[1]!.request).toMatchObject({ keepTime: false });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, edited: false });
+    files.delete(ID_A);
+    await flushProjects();
+    stop();
+    expect(saves(calls)[2]!.request).toMatchObject({ project: { v: 3 }, keepTime: true });
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: false },
+    ]);
+  });
+
+  it('tells that an edit was lost when it comes while a write of a measure finds the file deleted', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    files.delete(ID_A);
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { v: 2 }, false, true);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(2));
+    saveProject(ID_A, META, { v: 3 }, false);
+    state.saveGate = null;
+    open();
+    await flushing;
+    stop();
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: true },
+    ]);
+  });
+
   it('tells the name a new file got when the one asked for was taken', async () => {
     const { files, metas } = page();
     files.set(ID_B, {});

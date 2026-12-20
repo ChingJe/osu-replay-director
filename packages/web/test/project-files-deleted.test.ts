@@ -86,6 +86,36 @@ describe('a project host', () => {
       expect([...files.keys()]).toEqual([ID_B]);
     });
 
+    it('stays deleted when the measure was queued while an edit was written, and keeps the edit time', async () => {
+      const { files, calls, state } = twoVersions();
+      toasts.length = 0;
+      const projects = host(ID_A);
+      await projects.ready();
+      projects.attach(FACTS, context, LOAD_LOOK);
+      let open!: () => void;
+      state.saveGate = new Promise<void>((resolve) => (open = resolve));
+      projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+      const flushing = flushProjects();
+      const saves = () => calls.filter((call) => call.channel === 'projects.save');
+      await vi.waitFor(() => expect(saves()).toHaveLength(1));
+      projects.state!.setLoudness(MEASURE);
+      state.saveGate = null;
+      open();
+      await flushing;
+      files.delete(ID_A);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(projects.id).toBeNull();
+      expect(toasts).toEqual([
+        'This version was deleted. Your next edit saves it as a new version.',
+      ]);
+      // The measure was asked to keep the time of the file, not to make it the last edited.
+      expect(saves().at(-1)!.request).toMatchObject({ keepTime: true });
+      await flushProjects();
+      projects.dispose();
+      await flushProjects();
+      expect([...files.keys()]).toEqual([ID_B]);
+    });
+
     it('stays deleted when the deletion is found by a rename', async () => {
       const { files } = twoVersions();
       toasts.length = 0;

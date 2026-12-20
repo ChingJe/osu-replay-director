@@ -29,12 +29,19 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
-  /** Every change waiting is no edit of the user's (see `projects.save`). */
+  /** Every change waiting, the ones being sent included, is no edit of the user's (see `projects.save`). */
   readonly keepTime: boolean;
+  /**
+   * `keepTime` of the changes that came after the write of an earlier entry was sent (that write
+   * does not carry them); null when none has.
+   */
+  readonly keepTimeSinceSend: boolean | null;
 }
 
 /** Projects not written yet, by id (the latest change of each). */
 const pending = new Map<string, Pending>();
+/** The entry whose write was sent and not yet answered. */
+let inFlight: Pending | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
@@ -47,7 +54,10 @@ let listeningOn: unknown = null;
 export interface WriteStatus {
   /** A change is waiting to be written (or being written). */
   readonly unwritten: boolean;
-  /** An edit of the user's is among the changes waiting (not only a measure: see `saveProject`'s `keepTime`). */
+  /**
+   * An edit of the user's is among the changes waiting (not only a measure of the loudness: see
+   * `saveProject`'s `keepTime`).
+   */
   readonly edited: boolean;
   /** When the last write of this page's session succeeded; null when none has. */
   readonly savedAt: number | null;
@@ -168,13 +178,22 @@ async function writePending(): Promise<void> {
   for (const [id, entry] of [...pending]) {
     try {
       writingId = id;
+      inFlight = entry;
       statusChanged();
       trace('page', 'project write start');
       const meta = await send(id, entry);
-      // Kept if it changed while it was written; the file is there now, so it replaces it.
+      // Kept if it changed while it was written; the file is there now, so it replaces it, and
+      // what is left is only what came after the write was sent.
       const newer = pending.get(id);
       if (newer === entry) pending.delete(id);
-      else if (newer !== undefined) pending.set(id, { ...newer, create: false });
+      else if (newer !== undefined) {
+        pending.set(id, {
+          ...newer,
+          create: false,
+          keepTime: newer.keepTimeSinceSend ?? newer.keepTime,
+          keepTimeSinceSend: null,
+        });
+      }
       savedAt.set(id, Date.now());
       failedIds.delete(id);
       fileEvent({ kind: 'written', id, meta, created: entry.create });
@@ -182,7 +201,9 @@ async function writePending(): Promise<void> {
       if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
         // The version was deleted elsewhere: nothing is written, and it is not a failed write.
         // Its project keeps the changes in memory and makes a version of its own at its next one.
-        // A change that came while it was written is waiting too.
+        // Only edits are kept for a new version: a measure of the loudness waiting alone is
+        // dropped with the file, so a version the user deleted does not come back. The changes
+        // that came while the write was sent were waiting too.
         const edited = !entry.keepTime || pending.get(id)?.keepTime === false;
         pending.delete(id);
         savedAt.delete(id);
@@ -196,6 +217,7 @@ async function writePending(): Promise<void> {
       return;
     } finally {
       writingId = null;
+      inFlight = null;
       trace('page', 'project write end');
       statusChanged();
     }
@@ -301,12 +323,21 @@ export function saveProject(
 ): void {
   if (!hasBridge()) return;
   queued++;
+  const waiting = pending.get(id);
   // A copy, as it is now: the project is edited on.
   pending.set(id, {
     meta,
     project: JSON.parse(JSON.stringify(project)) as unknown,
-    create: create || pending.get(id)?.create === true,
-    keepTime: keepTime && (pending.get(id)?.keepTime ?? true),
+    create: create || waiting?.create === true,
+    keepTime: keepTime && (waiting?.keepTime ?? true),
+    keepTimeSinceSend:
+      waiting === undefined
+        ? null
+        : waiting === inFlight
+          ? keepTime
+          : waiting.keepTimeSinceSend === null
+            ? null
+            : waiting.keepTimeSinceSend && keepTime,
   });
   if (listeningOn !== window) {
     listeningOn = window;

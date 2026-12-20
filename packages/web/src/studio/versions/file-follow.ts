@@ -37,9 +37,10 @@ export class FileFollow {
   /** The names the play's other versions have (read at opening, to choose a free name). */
   taken: string[] = [];
   /**
-   * The file was found deleted by a write: what the studio holds is not in any file. It is
-   * written as a new version when the page writes what it holds (leaving, closing) or a version
-   * is opened, or by the next change.
+   * The file was found deleted by a write that carried an edit of the user's: that edit is in no
+   * file. What the studio holds is written as a new version when the page writes what it holds
+   * (leaving, closing) or a version is opened, or by the next change. A write with only a measure
+   * of the loudness does not set it: the version stays deleted.
    */
   orphaned = false;
   /** The version whose first write was made before a measure of the loudness arrived. */
