@@ -22,7 +22,11 @@ const cb =
       call(() => resolve());
     });
 
-/** Runs `step`; a call that fails (a symlink without the privilege, say) was still recorded. */
+/**
+ * Runs `step`; a call that fails was still recorded, and the trap records before the call runs.
+ * A symlink without the privilege and a `futimes` on a read-only descriptor (Windows refuses it
+ * with EPERM) fail that way.
+ */
 async function attempt(step: () => unknown): Promise<void> {
   try {
     await step();
@@ -155,10 +159,10 @@ const WRITES: readonly Case[] = [
   {
     name: 'futimesSync on a descriptor opened for reading',
     operations: ['futimes'],
-    run: (f) => {
+    run: async (f) => {
       const fd = fs.openSync(file(f), 'r');
       try {
-        fs.futimesSync(fd, new Date(), new Date(0));
+        await attempt(() => fs.futimesSync(fd, new Date(), new Date(0)));
       } finally {
         fs.closeSync(fd);
       }
@@ -180,7 +184,7 @@ const WRITES: readonly Case[] = [
     run: async (f) => {
       const handle = await fs.promises.open(file(f), 'r');
       try {
-        await handle.utimes(new Date(), new Date(0));
+        await attempt(() => handle.utimes(new Date(), new Date(0)));
       } finally {
         await handle.close();
       }
@@ -420,7 +424,9 @@ describe('the write trap', () => {
     const reused = Array.from({ length: 4 }, () => fs.openSync(outside, 'r'));
     try {
       expect(reused).toEqual(expect.arrayContaining([closed, closedHandle]));
-      for (const descriptor of reused) fs.futimesSync(descriptor, new Date(), new Date(0));
+      for (const descriptor of reused) {
+        await attempt(() => fs.futimesSync(descriptor, new Date(), new Date(0)));
+      }
     } finally {
       for (const descriptor of reused) fs.closeSync(descriptor);
     }
