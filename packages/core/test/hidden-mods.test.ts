@@ -196,17 +196,11 @@ describe('a beatmap card whose mods are hidden', () => {
         hidden,
       );
       const texts = placed(frame).filter((entry) => entry.node.type === 'text');
-      const y = (id: string) => texts.find((entry) => entry.node.id === id)!.y;
+      const y = (...ids: string[]) => texts.find((entry) => ids.includes(entry.node.id ?? ''))!.y;
       const chips = texts.filter((entry) => entry.node.id === 'beatmap-mods-text').length;
       return {
         chips,
-        gap:
-          y('ranked-text') -
-          y(
-            manifest.id.endsWith('visor') || manifest.id.endsWith('facet')
-              ? 'rating-number'
-              : 'stars-text',
-          ),
+        gap: y('ranked-text') - y('stars-text', 'rating-number'),
       };
     };
 
