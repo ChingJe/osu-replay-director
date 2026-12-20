@@ -287,4 +287,18 @@ describe('The export entry of the top bar', () => {
     await closeManual();
     await expect.poll(async () => (await entryState(page)).labelVisible).toBe(true);
   });
+
+  it('is left out, with the line before it, in the thumbnail workspace', async () => {
+    // The studio is open from the test before; the thumbnail workspace has buttons of its own.
+    await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+    await page.waitForSelector('.playback[data-workspace="thumbnail"][data-studio]');
+    const shown = await page.evaluate(() =>
+      ['#export-video-button', '.playback-export__sep'].map(
+        (selector) => getComputedStyle(document.querySelector(selector)!).display !== 'none',
+      ),
+    );
+    expect(shown, 'the export button and the line before it show').toEqual([false, false]);
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+    await expect.poll(async () => (await entryState(page)).lastId).toBe('export-video-button');
+  });
 });
