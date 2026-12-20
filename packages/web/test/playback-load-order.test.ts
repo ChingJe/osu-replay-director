@@ -119,7 +119,7 @@ function contextOfProjectNotStarted(): { ctx: PlayContext; start: () => void } {
     options: optionsWith('listed-skin'),
     project,
     controller: { speed: 1, current: undefined },
-    chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {} },
+    chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {}, controlsAnchor: {} },
     music: {},
     startSeed: {},
     look: DEFAULT_PREFS.playback,

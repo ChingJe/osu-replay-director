@@ -257,7 +257,7 @@ describe('loading an Auto project', () => {
       options,
       project,
       controller: { speed: 1, current: undefined },
-      chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {} },
+      chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {}, controlsAnchor: {} },
       music: {},
       look: DEFAULT_PREFS.playback,
       volume: DEFAULT_PREFS.volume,

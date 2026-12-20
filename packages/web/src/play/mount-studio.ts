@@ -35,9 +35,9 @@ export interface StudioHost {
   readonly screen: HTMLElement;
   readonly view: HTMLElement;
   readonly stage: HTMLElement;
-  /** The top bar, and the button the studio's go before. */
+  /** The top bar, and the control the studio's go before. */
   readonly top: HTMLElement;
-  readonly exportButton: HTMLElement;
+  readonly controlsAnchor: HTMLElement;
   readonly panel: PlayerPanel;
   readonly controller: PlaybackController<PlaybackSetup['session'], PlaybackSetup['renderer']>;
   readonly project: StudioState;
@@ -121,7 +121,7 @@ function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost
 
 /** The studio of a loaded playback. */
 export function mountStudio(host: StudioHost): Studio {
-  const { controller, project, setup, panel, top, exportButton } = host;
+  const { controller, project, setup, panel, top, controlsAnchor } = host;
   const { data, range } = setup;
   const { facts } = host;
   const scenes = new PlayScenesCache({
@@ -196,7 +196,7 @@ export function mountStudio(host: StudioHost): Studio {
     onToggle(open) {
       // Open, its button ("Playback view") is in the top bar; closed, in the transport row,
       // which has room for it on any window.
-      if (open) top.insertBefore(studio.button, exportButton);
+      if (open) top.insertBefore(studio.button, controlsAnchor);
       else panel.insertControl(studio.button);
       host.wake();
       host.onStudio(open);
@@ -217,8 +217,8 @@ export function mountStudio(host: StudioHost): Studio {
   const title = top.querySelector('.playback-title');
   if (title === null) top.prepend(studio.saveStatus);
   else title.after(studio.saveStatus);
-  top.insertBefore(studio.workspaces.element, exportButton);
-  top.insertBefore(studio.status, exportButton);
+  top.insertBefore(studio.workspaces.element, controlsAnchor);
+  top.insertBefore(studio.status, controlsAnchor);
   panel.insertControl(studio.inOutControls);
   panel.insertControl(studio.listenControl);
   panel.insertControl(studio.button);

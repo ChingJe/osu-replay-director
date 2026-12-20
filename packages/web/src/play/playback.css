@@ -47,6 +47,22 @@ body[data-manual='open'] .playback {
   white-space: nowrap;
 }
 
+/* Export, the bar's one primary button, at its far right. Its label shows only where the
+   studio's fuller bar (workspaces, save state, Auto's mods) keeps its controls whole beside it,
+   the width where the Mods button shows its word too; below it, only its icon shows. */
+.playback-export {
+  flex: none;
+}
+@media (max-width: 1599px) {
+  .playback-export {
+    width: var(--control-sm);
+    padding: 0;
+  }
+  .playback-export__label {
+    display: none;
+  }
+}
+
 .playback-title span {
   color: var(--color-text-2);
 }

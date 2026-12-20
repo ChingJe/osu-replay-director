@@ -1,5 +1,5 @@
 /**
- * The export dialog (from the player's "Export video…", Ctrl+E): the export settings (encoder,
+ * The export dialog (from the player's "Export…", Ctrl+E): the export settings (encoder,
  * size, frame rate, quality, motion blur, folder, name, which Settings › Video export edits too:
  * queueing a job keeps what was chosen there) with this job's range, the
  * loudness the project's master bus sets (shown, not set here), the
