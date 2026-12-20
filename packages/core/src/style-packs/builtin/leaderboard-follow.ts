@@ -11,7 +11,7 @@ import type { FollowAnchor } from '../follow-names.ts';
 import type { StyleNode, StyleParam, StylePackManifest } from '../types.ts';
 
 /** The expression that tells the window shows (the `List` option). */
-const FOLLOWING = "var(--listMode) == 'follow'";
+export const FOLLOWING = "var(--listMode) == 'follow'";
 
 /** The expression that tells the fixed top rows show. */
 export const FIXED_TOP = "var(--listMode) == 'top'";
@@ -78,16 +78,22 @@ export const FOLLOW_DECLARATION: NonNullable<StylePackManifest['follow']> = {
 };
 
 /** The rows a window holds at most: its rows and a part of one at each end (the shown rows' most is 12). */
-const WINDOW_ROWS = 14;
+export const WINDOW_ROWS = 14;
+
+/**
+ * How much of a non-live row of the window shows at the top: a row leaving at the top fades with
+ * its part that is left, and while the list is scrolled the row at the top is dimmed to 45 % so
+ * that the top of the list does not look like its first row. What stands beside a row (a chip)
+ * is as visible as the row is, so it multiplies its own opacity by this.
+ */
+export const ROW_TOP_VISIBILITY =
+  '(item.slot < 0 ? 1 + item.slot : 1) * (1 - 0.55 * follow.scrolled * clamp(1 - item.slot, 0, 1))';
 
 /**
  * How visible a row of the window is: the fade `item.fade` has (rows fade out below the window and
- * under the player's row), a row leaving at the top fades with its part that is left, and while
- * the list is scrolled the row at the top is dimmed to 45 % so that the top of the list does not
- * look like its first row. The player's row stays as it is.
+ * under the player's row) and `ROW_TOP_VISIBILITY`. The player's row stays as it is.
  */
-const WINDOW_ROW_OPACITY =
-  'item.live ? 1 : item.fade * (item.slot < 0 ? 1 + item.slot : 1) * (1 - 0.55 * follow.scrolled * clamp(1 - item.slot, 0, 1))';
+const WINDOW_ROW_OPACITY = `item.live ? 1 : item.fade * ${ROW_TOP_VISIBILITY}`;
 
 /** `node` and all it holds with `suffix` added to the id of each (an id is used by one node only). */
 function withIdSuffix(node: StyleNode, suffix: string): StyleNode {

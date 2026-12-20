@@ -32,6 +32,9 @@ const RANK_STYLES_OF_NO_LOOK = [
   'builtin:leaderboard.compact',
 ];
 
+/** The optional styles of a look's leaderboard: they draw the look's board, and its rank texts, as it is. */
+const RANK_STYLES_OF_VARIANTS = ['builtin:leaderboard.arc-chase'];
+
 /** The themes the styles come with (see `theme/theme.ts`): the fonts and text settings of each. */
 const THEMES: readonly TextTheme[] = [
   ['classic', 'outfit', 'inter', 'inter', 0, false],
@@ -165,9 +168,12 @@ describe('the rank of a built-in leaderboard', () => {
     // The leaderboards that belong to no look are the ones of `RANK_STYLES_OF_NO_LOOK`, and each
     // has its rank texts like the look's own (checked in the loop below).
     const withoutLook = [...styles].filter(
-      (style) => !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`),
+      (style) =>
+        !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`) &&
+        !RANK_STYLES_OF_VARIANTS.includes(style),
     );
     expect(withoutLook.sort()).toEqual(RANK_STYLES_OF_NO_LOOK);
+    for (const style of RANK_STYLES_OF_VARIANTS) expect(styles, style).toContain(style);
     for (const style of styles) {
       expect(texts.filter((text) => text.style === style).length, style).toBe(2);
     }
@@ -267,6 +273,8 @@ describe('the rank of a built-in leaderboard', () => {
       lines.push(`${text.style} (room ${text.maxWidth}): ${row.join(', ')}`);
     }
     console.info(`widest two-digit ranks\n${lines.join('\n')}`);
-    expect(lines).toHaveLength(LOOK_IDS.length + RANK_STYLES_OF_NO_LOOK.length);
+    expect(lines).toHaveLength(
+      LOOK_IDS.length + RANK_STYLES_OF_NO_LOOK.length + RANK_STYLES_OF_VARIANTS.length,
+    );
   });
 });

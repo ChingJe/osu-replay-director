@@ -7,6 +7,7 @@
  * the set's tokens and gives that set's manifest.
  */
 
+import type { LookStyleVariant } from '../../../theme/looks.ts';
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import type { SetElementType } from './geometry.ts';
@@ -65,14 +66,36 @@ export function platePalette(tokens: SetTokens): PlatePalette {
 }
 
 /**
- * A manifest of the set: the pack's id and name come from the set, the rest from `spec`. A set
- * with an ink gives each of its packs the `ink` option, before the pack's own. A pack that fills
- * its box is drawn at the scale of the box's height (see `fit.ts`).
+ * An optional style of a set: the part of its id after the set's (`track` in `combo.arc-track`)
+ * and its name after the set's in the style menu (`Arc: Combo track`).
+ */
+export interface SetVariant {
+  readonly id: LookStyleVariant;
+  readonly name: string;
+}
+
+/** The id (without the namespace) and the name of the pack of `type` of a set, or of one of its optional styles. */
+export function setPackIdentity(
+  tokens: SetTokens,
+  type: StyledType,
+  variant?: SetVariant,
+): { readonly styleId: string; readonly name: string } {
+  return variant === undefined
+    ? { styleId: `${type}.${tokens.id}`, name: tokens.name }
+    : { styleId: `${type}.${tokens.id}-${variant.id}`, name: `${tokens.name}: ${variant.name}` };
+}
+
+/**
+ * A manifest of the set: the pack's id and name come from the set (and the optional style
+ * `variant`, if it is one), the rest from `spec`. A set with an ink gives each of its packs the
+ * `ink` option, before the pack's own. A pack that fills its box is drawn at the scale of the
+ * box's height (see `fit.ts`).
  */
 export function setManifest(
   tokens: SetTokens,
   type: StyledType,
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
+  variant?: SetVariant,
 ): StylePackManifest {
   const params = tokens.ink === null ? spec.params : [INK_PARAM, ...(spec.params ?? [])];
   const fills = spec.box.resize === 'fill';
@@ -86,8 +109,7 @@ export function setManifest(
         }
       : {}),
     type,
-    styleId: `${type}.${tokens.id}`,
-    name: tokens.name,
+    ...setPackIdentity(tokens, type, variant),
   });
 }
 

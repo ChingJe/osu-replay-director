@@ -1,0 +1,31 @@
+## normal
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 4 points 8,0..0,36 #f14b13e019 closed fill #4aa3df
+  polygon#star 24,18 0x0 10 points 0,-10.5..-2.82,-3.88 #925b772858 closed fill #0b0b0c
+  text#value 44,18 0x0 "9.61" numbers 24 w700 left/middle #0b0b0c
+
+## low-health
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 4 points 8,0..0,36 #f14b13e019 closed fill #4aa3df
+  polygon#star 24,18 0x0 10 points 0,-10.5..-2.82,-3.88 #925b772858 closed fill #0b0b0c
+  text#value 44,18 0x0 "9.61" numbers 24 w700 left/middle #0b0b0c
+
+## after-break
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 4 points 8,0..0,36 #f14b13e019 closed fill #4aa3df
+  polygon#star 24,18 0x0 10 points 0,-10.5..-2.82,-3.88 #925b772858 closed fill #0b0b0c
+  text#value 44,18 0x0 "9.61" numbers 24 w700 left/middle #0b0b0c
+
+## kiai-beat
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 4 points 8,0..0,36 #f14b13e019 closed fill #4aa3df
+  polygon#star 24,18 0x0 10 points 0,-10.5..-2.82,-3.88 #925b772858 closed fill #0b0b0c
+  text#value 44,18 0x0 "9.61" numbers 24 w700 left/middle #0b0b0c
+
+## no-api
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 4 points 8,0..0,36 #f14b13e019 closed fill #4aa3df
+  polygon#star 24,18 0x0 10 points 0,-10.5..-2.82,-3.88 #925b772858 closed fill #0b0b0c
+  text#value 44,18 0x0 "9.61" numbers 24 w700 left/middle #0b0b0c
+
+## no-performance

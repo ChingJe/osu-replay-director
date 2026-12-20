@@ -1,5 +1,16 @@
 import { ARC_THEME } from '../../../theme/theme.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlateInk, SetTokens } from './token-types.ts';
+
+/**
+ * The writing on a plate whose colour is not known in advance (the accent, the text colour, a
+ * difficulty's): near-black on a light plate, white on a dark one, the two reading equally well at
+ * a luminance of 0.18.
+ */
+const ON_PLATE: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#0b0b0c', muted: '#0b0b0c' },
+  light: { ink: '#ffffff', muted: '#ffffff' },
+};
 
 /** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
 export const ARC_TOKENS: SetTokens = {
@@ -147,5 +158,48 @@ export const ARC_TOKENS: SetTokens = {
     spent: '#3a4048',
     rest: '#2c3036',
     plates: { raised: '#2a2d31', smallInk: '#dddddd', onLight: '#000000' },
+  },
+  variants: {
+    comboTrack: {
+      shape: {
+        kind: 'plain',
+        number: { x: 18, y: 21, markSize: 19 },
+        track: { x: 18, y: 38, width: 204, height: 8 },
+        cap: { x: 220, y: 35, width: 3, height: 14 },
+        notch: { half: 4.6, y: 50 },
+        fc: { y: 22, size: 13 },
+        glide: 70,
+      },
+    },
+    chase: {
+      shape: {
+        kind: 'plain',
+        height: 12,
+        radius: 3,
+        lift: 0.7,
+        size: 12,
+        weight: 800,
+        nearWeight: 900,
+        minSize: 11,
+        minHeight: 9.6,
+        clearance: 2.2,
+        inkSpan: 31.5,
+        padding: 12,
+        right: 7,
+        arrow: { half: 3.6, x: 8.5 },
+        ppUnit: ' pp',
+        ink: ON_PLATE,
+        fade: 0.05,
+      },
+    },
+    badge: {
+      shape: {
+        kind: 'plain',
+        lean: 8,
+        star: { x: 24, radius: 10.5, inner: 4.8 },
+        numberX: 44,
+        ink: { ...ON_PLATE, light: { ink: '#fff3cf', muted: '#fff3cf' } },
+      },
+    },
   },
 };

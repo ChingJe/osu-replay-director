@@ -15,10 +15,11 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { createStyleRegistry } from '../src/styles/registry.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
-import { element, FACTS, facts, media, audioTrack, videoTrack } from './edit-fixtures.ts';
+import { element, FACTS, facts, media, audioTrack, timeline, videoTrack } from './edit-fixtures.ts';
 import { BARE_TRACKS, projectOf } from './project-fixtures.ts';
 
 const clip = (timeline: EditTimeline, id: string): ElementClip =>
@@ -250,6 +251,52 @@ describe('resolveClipLooks', () => {
     }
     // The input is left as it was.
     expect(clip(timeline, 'e1').styleId).toBe('builtin:text.gone');
+  });
+
+  it('draws a style the program does not know yet, as one of Arc’s optional styles is to an older one, in the default', () => {
+    const optional = [
+      'builtin:combo.arc-track',
+      'builtin:leaderboard.arc-chase',
+      'builtin:stars.arc-badge',
+    ];
+    const older = createStyleRegistry(
+      BUILTIN_STYLES.styles.filter((style) => !optional.includes(style.id)),
+    );
+    const saved = timeline({
+      video: [
+        videoTrack('hud', [
+          element('c1', 'combo', 0, 1000, { styleId: optional[0]!, options: { notch: false } }),
+          element('l1', 'leaderboard', 0, 1000, { styleId: optional[1]!, options: { near: 3 } }),
+          element('s1', 'stars', 0, 1000, {
+            styleId: optional[2]!,
+            options: { difficulty: false },
+          }),
+        ]),
+      ],
+    });
+    const { timeline: resolved, warnings } = resolveClipLooks(saved, older);
+    expect(warnings.map((warning) => warning.style?.problem)).toEqual([
+      'unknown',
+      'unknown',
+      'unknown',
+    ]);
+    for (const [id, type] of [
+      ['c1', 'combo'],
+      ['l1', 'leaderboard'],
+      ['s1', 'stars'],
+    ] as const) {
+      const drawn = clip(resolved, id);
+      expect(drawn.styleId, id).toBe(older.defaultOf(type)!.id);
+      expect(
+        Object.keys(drawn.options).some((key) => ['notch', 'near', 'difficulty'].includes(key)),
+        id,
+      ).toBe(false);
+    }
+    // The program that knows them draws them as saved.
+    const known = resolveClipLooks(saved, BUILTIN_STYLES);
+    expect(known.warnings).toEqual([]);
+    expect(clip(known.timeline, 'c1').styleId).toBe(optional[0]);
+    expect(clip(known.timeline, 'c1').options.notch).toBe(false);
   });
 });
 

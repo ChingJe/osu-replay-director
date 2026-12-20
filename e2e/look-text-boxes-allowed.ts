@@ -50,7 +50,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters (a capital W is 0.9 to 1.1 of the size wide) beside a score of ten digits: the row has room for the score at about a third of the room, the grade and the name at about 0.4 to 0.5 of its size, which is under the least squeeze that stays readable. The name is not cut and ends before the grade, but with the widest letter spacing in a wide font such as Nunito the grade and the value can still touch. Ordinary names are not shrunk.',
   },
-  ...allow('builtin:leaderboard', ['arc'], {
+  ...allow('builtin:leaderboard', ['arc', 'arc-chase'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],

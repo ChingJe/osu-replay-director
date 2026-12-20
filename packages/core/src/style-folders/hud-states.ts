@@ -311,6 +311,15 @@ export const PACK_STATES: readonly PackState[] = [
       'combo.break': [{ time: TIME, data: { lost: 412 } }],
     },
   },
+  // No miss and no slider break yet, the combo the highest so far: the middle of the play has a
+  // miss, so a style that tells a full combo that is still possible has no other state. The
+  // setting stands for the packs that have it (the combo track's), which are the only ones drawn.
+  {
+    name: 'steady',
+    only: ['combo'],
+    params: { fcTag: true },
+    values: { combo: 520, 'combo.max': 520, 'count.miss': 0, 'count.sliderBreak': 0 },
+  },
   { name: 'kiai-beat', values: { kiai: true, 'beat.phase': 0, 'beat.index': 24 } },
   {
     name: 'no-api',

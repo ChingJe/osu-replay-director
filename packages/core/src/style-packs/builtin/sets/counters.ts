@@ -23,6 +23,79 @@ function secondaryOffset(tokens: SetTokens): number {
 }
 
 /**
+ * What stands under a module of the bottom row that the set backs (`Backing`): its plate with the
+ * rule in the accent along the top, a plate of paper, a plate with cut corners, brackets or a
+ * rule alone. A plate on the `left` side of the centre leans one way and one on the `right` the
+ * other. `plate` is added to the plate (an animation of its own).
+ */
+export function counterBacking(
+  tokens: SetTokens,
+  spec: {
+    readonly side: 'left' | 'right';
+    readonly width: number;
+    readonly height: number;
+    readonly plate?: Partial<StyleNode>;
+  },
+): StyleNode[] {
+  const { slant, backing } = tokens;
+  const off = backing.kind === 'paper' ? backing.off : 0;
+  const width = spec.width - off;
+  const height = spec.height - off;
+  const rule =
+    backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
+  // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
+  // whole backing and runs the width of the box.
+  return backing.kind === 'paper'
+    ? [{ ...paperPlate(backing, 'plate', { width, height, off }), ...spec.plate }]
+    : backing.kind === 'plate'
+      ? [
+          {
+            ...slantedPlate(tokens, {
+              id: 'plate',
+              side: spec.side,
+              width: spec.width,
+              height: spec.height,
+              fill: 'theme.surface',
+            }),
+            ...spec.plate,
+          },
+          {
+            type: 'rect',
+            id: 'rule',
+            x: spec.side === 'left' ? slant : 0,
+            width: spec.width - slant,
+            height: rule,
+            fill: 'theme.accent',
+          },
+        ]
+      : backing.kind === 'cut'
+        ? [
+            {
+              ...cutPlate('plate', {
+                width: spec.width,
+                height: spec.height,
+                cut: backing.cut,
+                corners: spec.side === 'left' ? 'tl bl' : 'tr br',
+                fill: 'theme.surface',
+              }),
+              ...spec.plate,
+            },
+            ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut: backing.cut })] : []),
+          ]
+        : backing.kind === 'bracket'
+          ? [
+              brackets('frame', {
+                width: 'box.width',
+                height: 'box.height',
+                arm: backing.arm,
+                stroke: backing.stroke,
+                colour: backing.colour,
+              }),
+            ]
+          : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+}
+
+/**
  * A counter on a leaning plate: the primary number, then a secondary line after it, centred in
  * the plate under its top rule. The plate on the `left` side of the centre leans one way and
  * the one on the `right` the other, so the two face each other.
@@ -47,7 +120,7 @@ function counterRoot(
     readonly over?: readonly StyleNode[];
   },
 ): StyleNode[] {
-  const { slant, backing } = tokens;
+  const { backing } = tokens;
   // A plate of paper leaves room for the second ink beside it; the numbers stand on the plate.
   const off = backing.kind === 'paper' ? backing.off : 0;
   const width = spec.width - off;
@@ -55,57 +128,7 @@ function counterRoot(
   const rule =
     backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
   const middle = rule + (height - rule) / 2;
-  // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
-  // whole backing and runs the width of the box.
-  const under: StyleNode[] =
-    backing.kind === 'paper'
-      ? [{ ...paperPlate(backing, 'plate', { width, height, off }), ...spec.plate }]
-      : backing.kind === 'plate'
-        ? [
-            {
-              ...slantedPlate(tokens, {
-                id: 'plate',
-                side: spec.side,
-                width: spec.width,
-                height: spec.height,
-                fill: 'theme.surface',
-              }),
-              ...spec.plate,
-            },
-            {
-              type: 'rect',
-              id: 'rule',
-              x: spec.side === 'left' ? slant : 0,
-              width: spec.width - slant,
-              height: rule,
-              fill: 'theme.accent',
-            },
-          ]
-        : backing.kind === 'cut'
-          ? [
-              {
-                ...cutPlate('plate', {
-                  width: spec.width,
-                  height: spec.height,
-                  cut: backing.cut,
-                  corners: spec.side === 'left' ? 'tl bl' : 'tr br',
-                  fill: 'theme.surface',
-                }),
-                ...spec.plate,
-              },
-              ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut: backing.cut })] : []),
-            ]
-          : backing.kind === 'bracket'
-            ? [
-                brackets('frame', {
-                  width: 'box.width',
-                  height: 'box.height',
-                  arm: backing.arm,
-                  stroke: backing.stroke,
-                  colour: backing.colour,
-                }),
-              ]
-            : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+  const under = counterBacking(tokens, spec);
   return [
     {
       type: 'group',
@@ -161,8 +184,11 @@ function ppRest(tokens: SetTokens): string {
   return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
-/** How a combo break flashes: the number goes red, or the plate does; both settle back. */
-function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
+/** When a combo break's flash starts and how long it takes to settle back. */
+export const BREAK_FLASH = { on: 'combo.break', duration: '600ms', easing: 'ease-out' } as const;
+
+/** How a combo break flashes (`break`): the number goes red, or the plate does; both settle back. */
+export function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
   return tokens.counters.breakFlash !== 'plate'
     ? {
         break: {
@@ -183,7 +209,7 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
  * of the box as it fades away. The frame's line is drawn inside its rectangle, so at full growth
  * the outer edge of the line is the box's edge.
  */
-function burstFrame(
+export function burstFrame(
   burst: BreakBurst,
   size: { readonly width: number; readonly height: number },
   colour: string,
@@ -207,12 +233,38 @@ function burstFrame(
   };
 }
 
+/** The shake of the numbers and the growth of the red frame of a burst (`shake`, `burst`). */
+export function burstKeyframes(burst: BreakBurst): NonNullable<StylePackManifest['keyframes']> {
+  return {
+    shake: {
+      '20%': { x: burst.shake[0] },
+      '45%': { x: burst.shake[1] },
+      '70%': { x: burst.shake[2] },
+      '100%': { x: 0 },
+    },
+    burst: {
+      '0%': { opacity: 1, scale: 1 },
+      '100%': { opacity: 0, scale: burst.growth },
+    },
+  };
+}
+
+/** The numbers' shake when the combo breaks, for a set whose break bursts. */
+export function shakeAnimation(burst: BreakBurst): Record<string, string> {
+  return {
+    keyframes: 'shake',
+    on: 'combo.break',
+    duration: `${burst.shakeMs}ms`,
+    easing: 'linear',
+  };
+}
+
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
   const { markPlace, comboMark, breakFlash, pop } = tokens.counters;
   const burst = typeof breakFlash === 'object' ? breakFlash : null;
-  const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
+  const flash = { keyframes: 'break', ...BREAK_FLASH };
   return setManifest(tokens, 'combo', {
     description: `The combo and the highest combo so far ${placed(tokens.backing)}.`,
     ...boxAndPlace('combo'),
@@ -220,20 +272,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
     keyframes: {
       pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
       ...breakKeyframes(tokens),
-      ...(burst === null
-        ? {}
-        : {
-            shake: {
-              '20%': { x: burst.shake[0] },
-              '45%': { x: burst.shake[1] },
-              '70%': { x: burst.shake[2] },
-              '100%': { x: 0 },
-            },
-            burst: {
-              '0%': { opacity: 1, scale: 1 },
-              '100%': { opacity: 0, scale: burst.growth },
-            },
-          }),
+      ...(burst === null ? {} : burstKeyframes(burst)),
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -300,16 +339,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
       ...(burst === null
         ? {}
         : {
-            numbers: {
-              animations: [
-                {
-                  keyframes: 'shake',
-                  on: 'combo.break',
-                  duration: `${burst.shakeMs}ms`,
-                  easing: 'linear',
-                },
-              ],
-            },
+            numbers: { animations: [shakeAnimation(burst)] },
             over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
           }),
     }),

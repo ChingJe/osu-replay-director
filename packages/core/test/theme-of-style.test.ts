@@ -1,10 +1,12 @@
-// Which styles come with a theme: the hundred and nineteen styles of the seven sets, and no other.
+// Which styles come with a theme: the hundred and nineteen styles of the seven sets and their
+// optional styles, and no other.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
 import { ARC_THEME, BLOCK_THEME, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 
 /** Every built-in style that is in no set, from the style table as it is written today. */
 const IN_NO_SET = [
@@ -89,10 +91,26 @@ describe('themeOfStyle', () => {
     }
   });
 
+  it('gives the optional styles of a set the theme of their set', () => {
+    const ids = BUILTIN_STYLES.styles.map((style) => style.id);
+    const expected = [
+      ['builtin:combo.arc-track', 'arc'],
+      ['builtin:leaderboard.arc-chase', 'arc'],
+      ['builtin:stars.arc-badge', 'arc'],
+    ] as const;
+    expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
+      expected.map(([id]) => id),
+    );
+    for (const [id, set] of expected) {
+      expect(ids, id).toContain(id);
+      expect(themeOfStyle(id), id).toBe(set);
+    }
+  });
+
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(119);
+    expect(sets).toHaveLength(119 + 3);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });
@@ -105,6 +123,9 @@ describe('themeOfStyle', () => {
       'Builtin:pp.arc',
       'builtin:pp.arc.extra',
       'builtin:pp.arcade-2',
+      'builtin:combo.arc-other',
+      'builtin:combo.arc-track-2',
+      'builtin:combo.track-arc',
       'builtin:pp.my-arc',
       'builtin:pp.',
       'builtin:.arc',
@@ -129,6 +150,22 @@ describe('themeAfterStyleChange', () => {
     expect(themeAfterStyleChange(unedited, 'builtin:results.classic')).toBe(unedited);
     expect(themeAfterStyleChange(unedited, 'builtin:text.plain')).toBe(unedited);
     expect(unedited).toEqual(ARC_THEME);
+  });
+
+  it('brings the set’s theme with an optional style of the set, like with the set’s own style', () => {
+    const unedited = withBuiltinTheme('block');
+    for (const id of [
+      'builtin:combo.arc-track',
+      'builtin:leaderboard.arc-chase',
+      'builtin:stars.arc-badge',
+    ]) {
+      expect(themeAfterStyleChange(unedited, id), id).toEqual(ARC_THEME);
+      // Changed again to the same style, the theme it now has stays.
+      const brought = themeAfterStyleChange(unedited, id);
+      expect(themeAfterStyleChange(brought, id), id).toEqual(brought);
+      const edited = withThemeItem(unedited, 'text', '#123456');
+      expect(themeAfterStyleChange(edited, id), id).toBe(edited);
+    }
   });
 
   it('leaves a theme that names no built-in theme alone', () => {

@@ -39,7 +39,7 @@ import { HIT_ERROR_GAME } from './hit-error-game.ts';
 import { HIT_ERROR_UR } from './hit-error-ur.ts';
 import { IMAGE_PLAIN } from './image-plain.ts';
 import { CARD_MANIFESTS } from './cards/index.ts';
-import { SET_MANIFESTS } from './sets/index.ts';
+import { LISTED_SET_MANIFESTS } from './sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from './thumbnails/index.ts';
 
 /** A built-in pack: its manifest and what the application derives from it. */
@@ -84,7 +84,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   TEXT_PLAIN,
   IMAGE_PLAIN,
   HEALTH_AVATAR,
-  ...SET_MANIFESTS,
+  ...LISTED_SET_MANIFESTS,
   ...CARD_MANIFESTS,
   ...THUMBNAIL_MANIFESTS,
 ];

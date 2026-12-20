@@ -24,6 +24,9 @@ import { FACET_TOKENS } from './facet.ts';
 import { VISOR_TOKENS } from './visor.ts';
 import { strainGraphSet } from './strain-graph.ts';
 import type { SetTokens } from './token-types.ts';
+import { comboTrackSet } from './combo-track.ts';
+import { rankChaseSet } from './rank-chase.ts';
+import { starsBadgeSet } from './stars-badge.ts';
 
 /** The sets, in the order their packs are listed. */
 export const SETS: readonly SetTokens[] = [
@@ -58,5 +61,41 @@ export function setManifests(tokens: SetTokens): StylePackManifest[] {
   return SET_ELEMENT_TYPES.map((type) => GENERATORS[type](tokens));
 }
 
-/** Every pack of every set. */
+/**
+ * Every pack of every set.
+ *
+ * @internal The tests are its only users: the application lists {@link LISTED_SET_MANIFESTS}.
+ */
 export const SET_MANIFESTS: readonly StylePackManifest[] = SETS.flatMap(setManifests);
+
+/**
+ * The packs of a set's optional styles (`variant-token-types.ts`), those its tokens give, in the
+ * order of the elements: the same generators draw them for every set that has them.
+ */
+export function variantManifests(tokens: SetTokens): StylePackManifest[] {
+  const variants = tokens.variants;
+  if (variants === undefined) return [];
+  return [
+    ...(variants.badge === undefined ? [] : [starsBadgeSet(tokens, variants.badge.shape)]),
+    ...(variants.chase === undefined ? [] : [rankChaseSet(tokens, variants.chase.shape)]),
+    ...(variants.comboTrack === undefined
+      ? []
+      : [comboTrackSet(tokens, variants.comboTrack.shape)]),
+  ];
+}
+
+/**
+ * Every pack of the optional styles of every set.
+ *
+ * @internal The tests are its only users: the application lists {@link LISTED_SET_MANIFESTS}.
+ */
+export const VARIANT_MANIFESTS: readonly StylePackManifest[] = SETS.flatMap(variantManifests);
+
+/**
+ * The packs of every set with its optional styles right after its own, the order the style menu
+ * lists them in: within a type, a set's optional style comes after the set's own style.
+ */
+export const LISTED_SET_MANIFESTS: readonly StylePackManifest[] = SETS.flatMap((tokens) => [
+  ...setManifests(tokens),
+  ...variantManifests(tokens),
+]);

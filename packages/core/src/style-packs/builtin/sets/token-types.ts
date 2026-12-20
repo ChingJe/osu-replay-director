@@ -16,6 +16,7 @@ import type { ModsTokens } from './mods-tokens.ts';
 import type { PlayerInfoTokens } from './player-token-types.ts';
 import type { StrainGraphTokens } from './strain-token-types.ts';
 import type { TopRowTokens } from './top-row-token-types.ts';
+import type { SetVariants } from './variant-token-types.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
 export interface TypeRamp {
@@ -141,4 +142,6 @@ export interface SetTokens {
    * has a serif there): the ranks of the leaderboard and its footer are too.
    */
   readonly displayFace: boolean;
+  /** The set's optional styles (`variant-token-types.ts`); a set without them has none. */
+  readonly variants?: SetVariants;
 }
