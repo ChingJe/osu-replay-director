@@ -45,6 +45,7 @@ import { withOwnCovers } from '../../scenes/own-covers.ts';
 import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
+import { JsonTexts } from './json-texts.ts';
 import { makeOnce } from './make-once.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
@@ -117,7 +118,7 @@ export class PreviewRenderer {
    */
   private shownViews = new Map<string, string>();
   /** The scene data as text, by the object made: data made again with the same content is the same. */
-  private readonly dataTexts = new WeakMap<SceneData, string>();
+  private readonly dataTexts = new JsonTexts<SceneData>();
   /** The views being made, by key: asked for once. */
   private readonly making: Making = new Map();
   private pending: { project: PreviewProject; scenes: PreviewScenes | null } | null = null;
@@ -210,19 +211,9 @@ export class PreviewRenderer {
     }
   }
 
-  /** The scene data as text (made once for each object). */
-  private dataText(data: SceneData): string {
-    let text = this.dataTexts.get(data);
-    if (text === undefined) {
-      text = JSON.stringify(data);
-      this.dataTexts.set(data, text);
-    }
-    return text;
-  }
-
   /** Whether the default board's data of `a` and `b` is the same JSON text (what the failure effect draws). */
   private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
-    return a === b || this.dataText(a.data) === this.dataText(b.data);
+    return a === b || this.dataTexts.of(a.data) === this.dataTexts.of(b.data);
   }
 
   /** The data a card of `kind` in `look` is drawn from: the play ranked among its own board. */
@@ -252,7 +243,7 @@ export class PreviewRenderer {
       own.topPlays ?? null,
       scenes?.avatarUrl ?? null,
       // The data's text goes after the list, not in it, where it would be escaped a second time.
-    ]).concat('\n', scenes === null ? '' : this.dataText(this.cardData(scenes, kind, look)));
+    ]).concat('\n', scenes === null ? '' : this.dataTexts.of(this.cardData(scenes, kind, look)));
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {

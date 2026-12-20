@@ -20,7 +20,6 @@ import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
-import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../messages.ts';
@@ -35,6 +34,7 @@ import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
 import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
+import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
@@ -134,7 +134,8 @@ export class PreviewHost {
   private needsScenes = false;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
-  private result: { sources: unknown; session: unknown; value: HudState } | null = null;
+  /** What the elements show on a card: the play's result, kept while it says the same. */
+  private readonly result = new PreviewResult();
   private unexpose: () => void = () => {};
   private unsubscribeMedia: () => void = () => {};
   /** Time every draw takes more than it needs, ms: only the tests set it (`slowDraw`). */
@@ -554,37 +555,7 @@ export class PreviewHost {
 
   /** What the elements show on a card (the play's result), made again only when the widgets' sources change. */
   private resultOf(): HudState {
-    const session = this.config.playback()?.session;
-    const sources = session?.widgetSources ?? null;
-    if (
-      this.result === null ||
-      this.result.sources !== sources ||
-      this.result.session !== session
-    ) {
-      const made = resultHud(session!.result, sources, this.config.facts.play.end);
-      // In the same session, a result that says what the one before said stays the same object:
-      // the renderer is made again for another result (its element layers and frames), not for
-      // one made again as a board answered. Another session has sources of its own (the text of a
-      // result leaves out what its functions and maps hold), so its result is never the old one.
-      const kept = this.result;
-      const same =
-        kept !== null &&
-        kept.session === session &&
-        this.resultText(kept.value) === JSON.stringify(made);
-      this.result = { sources, session, value: same ? kept.value : made };
-    }
-    return this.result.value;
-  }
-
-  private readonly resultTexts = new WeakMap<HudState, string>();
-
-  private resultText(value: HudState): string {
-    let text = this.resultTexts.get(value);
-    if (text === undefined) {
-      text = JSON.stringify(value);
-      this.resultTexts.set(value, text);
-    }
-    return text;
+    return this.result.of(this.config.playback()?.session, this.config.facts.play.end);
   }
 
   private mixProject(): MixProject {

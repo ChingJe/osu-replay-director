@@ -40,7 +40,6 @@ export const FIGURE_WIDTHS: Readonly<Partial<Record<FaceKey, FigureWidths>>> = {
   'saira-semi-condensed 800': { digit: 0.59, average: 0.54, comma: 0.29 },
   'outfit 300': { digit: 0.66, average: 0.54, comma: 0.27 },
   'outfit 800': { digit: 0.67, average: 0.56, comma: 0.29 },
-  'outfit 900': { digit: 0.68, average: 0.57, comma: 0.29 },
   'jetbrains-mono 600': { digit: 0.6, average: 0.6, comma: 0.6 },
 };
 
