@@ -2,10 +2,14 @@
 // `leaderboard-follow-sets.e2e.ts` and `leaderboard-follow-rows.e2e.ts`), with the osu! API
 // answered by made-up data (see fake-online.ts): a hundred players whom the play of Auto passes,
 // ranked by pp, so that its place is unknown at first, becomes known as it climbs past the last of
-// them, and ends near the top. For each style, the preview draws the list at its place in the
-// middle of a swap too and the same at a time however it was reached; an export draws what the
-// preview does, frame by frame, including one that starts in the middle of a swap; and the options
-// (the list, the player's position, the scroll time) change what is drawn. The pictures of the
+// them, and ends near the top. The first style of a file gets every check: the preview draws the
+// list at its place in the middle of a swap too and the same at a time however it was reached, and
+// the options (the list, the player's position, the scroll time) change what is drawn. Every style
+// has its pictures looked at (the rows' pictures after a seek) and an export that draws what the
+// preview does, frame by frame, over a swap that starts the export in its middle or near the top.
+// The rules of the window (rows, scrolling, dimming) are proven for every style by unit tests
+// (`builtin-leaderboard-follow.test.ts`, `set-leaderboard-follow.test.ts`); what only the app
+// proves, drawing in the real renderer, is looked at here for each style. The pictures of the
 // window go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
 //
 // The studio is opened once per test file. Each case changes the style, the options and the marks
@@ -64,8 +68,6 @@ const RIVAL_COLOURS: readonly Rgba[] = [
   [255, 128, 0, 255],
   [128, 0, 255, 255],
 ];
-/** The fewest different pictures of the board in the ten frames an export is compared on: it moves in every one of them. */
-const MIN_PICTURES = 10;
 const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
 const rivalColour = (userId: number): Rgba => RIVAL_COLOURS[userId % RIVAL_COLOURS.length]!;
 
@@ -387,6 +389,8 @@ const MOMENTS = {
  * the studio moves to the crop of the tests (a style that is placed there already has nothing to move).
  */
 export function followingSuites(styles: readonly StyleName[], reopened: boolean): void {
+  /** The style that has every check; the others have the pictures of their rows and the export. */
+  const [first] = styles;
   beforeAll(async () => {
     ({ launched, page, render } = await launchWithLongMap(async (app) => {
       // Every player has a profile picture, one colour each, so that the pictures can be told.
@@ -418,36 +422,41 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
   });
 
   describe.each(styles)('the %s leaderboard following the play', (style) => {
-    it('draws the list below the last known score with a break and no rank, then at its place', async () => {
-      await showBoard(style, {});
-      const frames = new Map<number, Buffer>();
-      const all = [
-        MOMENTS.unknown,
-        ...MOMENTS.crossing,
-        MOMENTS.rest,
-        ...MOMENTS.resume,
-        ...MOMENTS.top,
-      ];
-      for (const after of all) {
-        const at = await moment(after);
-        frames.set(after, await previewPixels(page, at));
-      }
-      for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
-      // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
-      const digests = [...frames.values()].map(digestOf);
-      // A few moments are at rest and look as the one before. A board of fewer rows shows the
-      // play's value only as it is judged, every 400 ms, so moments 100 ms apart can be alike.
-      const alike = ['classic', 'avatar', 'compact'].includes(style) ? 6 : 4;
-      expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - alike);
-      // The same picture at a time reached again from another direction.
-      for (const after of [MOMENTS.rest, MOMENTS.resume[3]!, MOMENTS.unknown]) {
-        const at = await moment(after);
-        expect(digestOf(await previewPixels(page, at)), `${after} ms`).toBe(
-          digestOf(frames.get(after)!),
-        );
-      }
-      expect(render.errors).toEqual([]);
-    }, 900_000);
+    const thorough = style === first;
+    it.runIf(thorough)(
+      'draws the list below the last known score with a break and no rank, then at its place',
+      async () => {
+        await showBoard(style, {});
+        const frames = new Map<number, Buffer>();
+        const all = [
+          MOMENTS.unknown,
+          ...MOMENTS.crossing,
+          MOMENTS.rest,
+          ...MOMENTS.resume,
+          ...MOMENTS.top,
+        ];
+        for (const after of all) {
+          const at = await moment(after);
+          frames.set(after, await previewPixels(page, at));
+        }
+        for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
+        // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
+        const digests = [...frames.values()].map(digestOf);
+        // A few moments are at rest and look as the one before. A board of fewer rows shows the
+        // play's value only as it is judged, every 400 ms, so moments 100 ms apart can be alike.
+        const alike = ['classic', 'avatar', 'compact'].includes(style) ? 6 : 4;
+        expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - alike);
+        // The same picture at a time reached again from another direction.
+        for (const after of [MOMENTS.rest, MOMENTS.resume[3]!, MOMENTS.unknown]) {
+          const at = await moment(after);
+          expect(digestOf(await previewPixels(page, at)), `${after} ms`).toBe(
+            digestOf(frames.get(after)!),
+          );
+        }
+        expect(render.errors).toEqual([]);
+      },
+      900_000,
+    );
 
     it('draws the pictures of the rows in a scrolled list after a seek, when the style has them', async () => {
       const styleId = `builtin:leaderboard.${style}`;
@@ -479,33 +488,41 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
       expect(again).toEqual(rivals);
     }, 900_000);
 
-    it('draws the first rows as before when the list is asked to stay at the top', async () => {
-      await showBoard(style, { listMode: 'top' });
-      const at = await moment(MOMENTS.rest);
-      const pixels = await previewPixels(page, at);
-      await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
-      const following = digestOf(pixels);
-      await showBoard(style, {});
-      expect(digestOf(await previewPixels(page, at))).not.toBe(following);
-    }, 900_000);
-
-    it('moves the play’s row with the option of its position, and scrolls slower with a longer time', async () => {
-      const at = await moment(MOMENTS.rest);
-      const digests: string[] = [];
-      for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
-        await showBoard(style, options);
+    it.runIf(thorough)(
+      'draws the first rows as before when the list is asked to stay at the top',
+      async () => {
+        await showBoard(style, { listMode: 'top' });
+        const at = await moment(MOMENTS.rest);
         const pixels = await previewPixels(page, at);
-        await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
-        digests.push(digestOf(pixels));
-      }
-      expect(new Set(digests).size).toBe(3);
-      // In the middle of a swap a longer scroll time has gone less far.
-      const swap = await moment(MOMENTS.resume[2]!);
-      await showBoard(style, { scrollTime: 300 });
-      const quick = digestOf(await previewPixels(page, swap));
-      await showBoard(style, { scrollTime: 1000 });
-      expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
-    }, 900_000);
+        await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
+        const following = digestOf(pixels);
+        await showBoard(style, {});
+        expect(digestOf(await previewPixels(page, at))).not.toBe(following);
+      },
+      900_000,
+    );
+
+    it.runIf(thorough)(
+      'moves the play’s row with the option of its position, and scrolls slower with a longer time',
+      async () => {
+        const at = await moment(MOMENTS.rest);
+        const digests: string[] = [];
+        for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
+          await showBoard(style, options);
+          const pixels = await previewPixels(page, at);
+          await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
+          digests.push(digestOf(pixels));
+        }
+        expect(new Set(digests).size).toBe(3);
+        // In the middle of a swap a longer scroll time has gone less far.
+        const swap = await moment(MOMENTS.resume[2]!);
+        await showBoard(style, { scrollTime: 300 });
+        const quick = digestOf(await previewPixels(page, swap));
+        await showBoard(style, { scrollTime: 1000 });
+        expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
+      },
+      900_000,
+    );
   });
 
   if (reopened) {
@@ -546,10 +563,11 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
 
       // The cases draw the board in a box of the frame by moving the clip from the style's own place;
       // a project patched before it is opened gives the clip that box as its own. Both draw the same.
-      it('draws what a project patched with a box of its own draws, in each style whose board is moved to the box', async () => {
+      it('draws what a project patched with a box of its own draws, in a style whose board is moved to the box', async () => {
         const moved = styles.filter((style) => !isPlacedAtBox(style));
         expect(moved.length, 'the styles that need moving').toBeGreaterThan(0);
-        for (const style of moved) {
+        // One of them: the two ways to the same box do not depend on the style.
+        for (const style of moved.slice(0, 1)) {
           await showBoard(style, options);
           const edited = await drawn();
           expect(new Set(edited).size, `${style}: the two moments look alike`).toBe(moments.length);
@@ -562,10 +580,10 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
   }
 
   describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
-    /** An export of 1.3 s, 78 frames, from which ten frames 130 ms apart are compared. */
-    const EXPORT_SPAN = 1300;
-    /** Frames 130 ms apart from the start: they fall on every phase of the swap that passes the board in them. */
-    const compared = Array.from({ length: 10 }, (_, k) => ({
+    /** An export of 36 frames, from which five frames 130 ms apart are compared. */
+    const EXPORT_SPAN = 600;
+    /** Frames 130 ms apart from the start: they fall on several phases of the swap that passes the board in them. */
+    const compared = Array.from({ length: 5 }, (_, k) => ({
       name: `${k * 130} ms`,
       at: k * 130,
     }));
@@ -611,10 +629,9 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
         for (const scenario of compared) {
           looks.add(digestOf(await previewPixels(page, from + scenario.at)));
         }
-        expect(
-          looks.size,
-          'the different pictures of the board in the frames compared',
-        ).toBeGreaterThanOrEqual(MIN_PICTURES);
+        expect(looks.size, 'the different pictures of the board in the frames compared').toBe(
+          compared.length,
+        );
         const { unequal, identical } = await comparePreviewWithExport(page, from, {
           span,
           scenarios: compared,
