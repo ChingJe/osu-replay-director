@@ -12,6 +12,28 @@ function pressOn(target: string): Event {
   return Object.defineProperty(pointer('pointerdown', 1), 'target', { value: element });
 }
 
+/** A stand-in for an element that answers `closest` and `matches` for the selectors listed. */
+function element(matching: readonly string[]): object {
+  const answers = (wanted: string): boolean =>
+    wanted.split(', ').some((selector) => matching.includes(selector));
+  const self = {
+    closest: (wanted: string) => (answers(wanted) ? self : null),
+    matches: answers,
+  };
+  return self;
+}
+
+/** An event of `type` aimed at `target`. */
+function on(type: string, target: object): Event {
+  return Object.defineProperty(new Event(type), 'target', { value: target });
+}
+
+const BOX = element(['input', 'input[type="checkbox"]']);
+const RADIO = element(['input', 'input[type="radio"]']);
+const LABEL = element(['label']);
+const TEXT = element(['input', 'input[type="text"]']);
+const RANGE = element(['input', 'input[type="range"]']);
+
 let doc: EventTarget;
 let win: EventTarget;
 let root: EventTarget;
@@ -186,5 +208,74 @@ describe('holding a panel while the pointer button is down inside it', () => {
     root.dispatchEvent(pressOn('.grip'));
     expect(press.heldOn('.grip')).toBe(true);
     expect(press.heldOn('.button')).toBe(false);
+  });
+});
+
+describe('a box or a radio clicked while the panel is held', () => {
+  it('ends the hold once the change of the control clicked has been handled', () => {
+    for (const control of [BOX, RADIO]) {
+      const { press, released } = hold();
+      let heldInHandler: boolean | undefined;
+      // The control's own handler writes the choice: still held, drawn once it is done.
+      win.addEventListener('change', () => (heldInHandler = press.held()), { once: true });
+      root.dispatchEvent(pointer('pointerdown', 1));
+      doc.dispatchEvent(pointer('pointerup'));
+      win.dispatchEvent(on('click', control));
+      expect(press.held()).toBe(true);
+      win.dispatchEvent(on('change', control));
+      expect(heldInHandler).toBe(true);
+      expect(press.held()).toBe(false);
+      expect(released).toHaveBeenCalledTimes(1);
+      // The timer of the same release does not say it a second time.
+      vi.runAllTimers();
+      expect(released).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('ends it for a box reached through its label', () => {
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    doc.dispatchEvent(pointer('pointerup'));
+    // The label's click is passed on to its box as a second click.
+    win.dispatchEvent(on('click', LABEL));
+    win.dispatchEvent(on('click', BOX));
+    win.dispatchEvent(on('change', BOX));
+    expect(press.held()).toBe(false);
+    expect(released).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not ended by the change of a field left, of a slider, or of a box not clicked', () => {
+    for (const [clicked, changed] of [
+      [BOX, TEXT],
+      [RANGE, RANGE],
+      [BOX, element(['input', 'input[type="checkbox"]'])],
+    ] as const) {
+      const { press, released } = hold();
+      root.dispatchEvent(pointer('pointerdown', 1));
+      doc.dispatchEvent(pointer('pointerup'));
+      win.dispatchEvent(on('click', clicked));
+      win.dispatchEvent(on('change', changed));
+      expect(press.held()).toBe(true);
+      expect(released).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(press.held()).toBe(false);
+      expect(released).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('is not ended by a change while the pointer is down, nor by one before the click', () => {
+    const { press, released } = hold();
+    root.dispatchEvent(pointer('pointerdown', 1));
+    // A field left at the press is committed in its change, the button still down.
+    win.dispatchEvent(on('change', BOX));
+    expect(press.held()).toBe(true);
+    doc.dispatchEvent(pointer('pointerup'));
+    // On touch the release comes first, and the field is left at the tap's mouse press after it.
+    win.dispatchEvent(on('change', TEXT));
+    win.dispatchEvent(on('change', BOX));
+    expect(press.held()).toBe(true);
+    expect(released).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(released).toHaveBeenCalledTimes(1);
   });
 });

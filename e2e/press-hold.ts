@@ -1,6 +1,7 @@
 // Helpers of the tests that press or tap a button right after a field was typed in: the press is
 // held down while the panel gets the frames it draws in, as a person's press lasts, and the dialog
-// the button opens is a stand-in that counts how often it was asked for.
+// the button opens is a stand-in that counts how often it was asked for. A click can also be made
+// as a busy page takes it, its timers running after the next frame.
 import type { ElectronApplication, Page } from 'playwright';
 
 /** Replaces the open dialog of the app with one that answers "cancelled" and counts the asks. */
@@ -179,5 +180,67 @@ export async function tapTouchTimersFirst(
       }
     },
     { target: selector, read, watch },
+  );
+}
+
+/**
+ * Clicks the middle of `selector` with the mouse, as a busy page takes the click: the timers that
+ * the page sets while the button is let go run only after the next frame, as they do when the
+ * page has more to do than one frame allows. Returns whether `watch` is in the page at the first
+ * frame drawn after the element's own `change`, once the frame callbacks asked for before it have
+ * run.
+ */
+export async function clickTimersLate(
+  page: Page,
+  selector: string,
+  watch: string,
+): Promise<boolean> {
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  await page.evaluate(
+    ({ target, watch }) => {
+      const real = window.setTimeout;
+      const listening = new AbortController();
+      const signal = listening.signal;
+      // Only the callback and the delay are kept; a later clearTimeout cannot stop the inner run,
+      // which the hold's idempotent finish tolerates.
+      const late = ((run: () => void, ms?: number) =>
+        real(() => requestAnimationFrame(() => real(run, 0)), ms)) as typeof setTimeout;
+      (window as { __clickTimersLate?: Promise<boolean> }).__clickTimersLate = new Promise(
+        (resolve, reject) => {
+          // A press that ends in no click or no change still puts the page's timers back.
+          real(() => {
+            if (signal.aborted) return;
+            window.setTimeout = real;
+            listening.abort();
+            reject(new Error(`no change on ${target} within 2 s of the click`));
+          }, 2000);
+          window.addEventListener('pointerup', () => (window.setTimeout = late), {
+            capture: true,
+            signal,
+          });
+          window.addEventListener('click', () => (window.setTimeout = real), {
+            capture: true,
+            signal,
+          });
+          window.addEventListener(
+            'change',
+            (event) => {
+              if (!(event.target instanceof Element) || !event.target.matches(target)) return;
+              requestAnimationFrame(() => {
+                window.setTimeout = real;
+                listening.abort();
+                resolve(document.querySelector(watch) !== null);
+              });
+            },
+            { signal },
+          );
+        },
+      );
+    },
+    { target: selector, watch },
+  );
+  await page.click(selector);
+  return page.evaluate(
+    () => (window as { __clickTimersLate?: Promise<boolean> }).__clickTimersLate!,
   );
 }
