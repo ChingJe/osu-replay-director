@@ -262,7 +262,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       view: chrome.view,
       stage: chrome.stage,
       top: chrome.top,
-      exportButton: chrome.exportButton,
+      controlsAnchor: chrome.controlsAnchor,
       panel,
       controller,
       project: attached.state,

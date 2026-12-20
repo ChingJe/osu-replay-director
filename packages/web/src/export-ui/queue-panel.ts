@@ -171,7 +171,7 @@ export function createQueuePanel(): QueuePanel {
       'data-tip': 'Export queue',
     },
   });
-  button.append(ring.svg, icon('film'), count);
+  button.append(ring.svg, icon('list-video'), count);
 
   const pauseButton = el('button', {
     class: 'btn btn--sm',

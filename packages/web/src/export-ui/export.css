@@ -291,13 +291,6 @@
   transition: width var(--duration-fast) linear;
 }
 
-/* On a narrow window the player's top bar has no room for the export button; Ctrl+E remains. */
-@media (max-width: 720px) {
-  #export-video-button {
-    display: none;
-  }
-}
-
 /* What a finished video drew otherwise than the job said (a missing file's card…): yellow. */
 .queue-item__warnings {
   margin: var(--space-1) 0 0;

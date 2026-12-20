@@ -5,8 +5,8 @@
 .playback[data-studio][data-workspace='thumbnail'] > :not(.playback-top):not(.thumb-ws) {
   visibility: hidden;
 }
-/* The player's own controls of the top bar (the skin, Auto's, the video's export) are not the
-   thumbnail's: they give their room to its buttons and to the toasts. */
+/* The player's own controls of the top bar (the skin, Auto's, the video's export and the line
+   before it) are not the thumbnail's: they give their room to its buttons and to the toasts. */
 .playback[data-studio][data-workspace='thumbnail']
   > .playback-top
   :is(
@@ -15,7 +15,8 @@
     [data-select='player-cursor'],
     [data-player='auto-options'],
     [data-player='auto-mods'],
-    #export-video-button
+    #export-video-button,
+    .playback-export__sep
   ) {
   display: none;
 }

@@ -1,7 +1,7 @@
 /**
- * The page of the playback screen: the top bar (back, title, toasts, export, the project menu,
- * the queue, the skin menu, settings), the picture's area and the bar below it; and what it shows
- * when the playback could not load.
+ * The page of the playback screen: the top bar (back, title, toasts, the project menu, the queue,
+ * the skin menu, settings, and at the far right the export button, the bar's one primary button),
+ * the picture's area and the bar below it; and what it shows when the playback could not load.
  */
 
 import { el } from '../dom.ts';
@@ -28,6 +28,8 @@ export interface PlaybackChrome {
   readonly bottom: HTMLElement;
   readonly queuePanel: QueuePanel;
   readonly exportButton: HTMLElement;
+  /** The top bar's first control after the toasts: the studio's own controls go before it. */
+  readonly controlsAnchor: HTMLElement;
   /**
    * Puts the player's skin controls (the beatmap skin's marker and the skin menu) in the top bar,
    * in place of the ones there; none takes them out. The studio's top bar has none.
@@ -64,10 +66,11 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
   // Toasts go in the top bar so that they never cover the output frame.
   const toastSlot = el('div', { class: 'toast-slot' });
   const queuePanel = createQueuePanel();
+  // The one primary button of the bar; on a narrow window only its icon shows (playback.css).
   const exportButton = el(
     'button',
     {
-      class: 'icon-btn icon-btn--sm',
+      class: 'btn btn--primary btn--sm playback-export',
       attrs: {
         id: 'export-video-button',
         type: 'button',
@@ -76,18 +79,20 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
         'data-kbd': 'Ctrl+E',
       },
     },
-    [icon('film')],
+    [icon('film'), el('span', { class: 'playback-export__label', text: 'Export…' })],
   );
   exportButton.addEventListener('click', () => options.onExport(), listen);
   const settings = settingsButton(() => openSettings('playback'));
+  const projectMenu = projectMenuButton(options.project);
   const top = el('div', { class: 'playback-top' }, [
     back,
     title,
     toastSlot,
-    exportButton,
-    projectMenuButton(options.project),
+    projectMenu,
     queuePanel.button,
     settings,
+    el('span', { class: 'toolbar__sep playback-export__sep' }),
+    exportButton,
   ]);
   const bottom = el('div', { class: 'playback-bottom' });
   const screen = el('div', { class: 'playback', attrs: { 'data-state': 'loading' } }, [
@@ -108,6 +113,7 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
     bottom,
     queuePanel,
     exportButton,
+    controlsAnchor: projectMenu,
     setSkinControls(controls) {
       for (const control of skinControls) control.remove();
       settings.before(...controls);
