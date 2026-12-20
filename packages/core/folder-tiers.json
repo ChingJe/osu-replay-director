@@ -52,6 +52,7 @@
     { "name": "thumbnail", "folders": ["thumbnail"], "allowedAbove": ["api*.ts"] },
     { "name": "style-packs", "folders": ["style-packs"], "allowedAbove": ["api*.ts"] },
     { "name": "edit", "folders": ["edit"] },
+    { "name": "stored looks", "folders": ["stored-looks"] },
     {
       "name": "export",
       "folders": ["export"],

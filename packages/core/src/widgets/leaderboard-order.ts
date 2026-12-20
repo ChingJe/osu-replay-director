@@ -1,7 +1,7 @@
 /**
  * What a leaderboard ranks by when nothing says: a new leaderboard ranks by pp. (An element stored
  * by an earlier version that had no `order` ranked by score; the upgrade of what it stored writes
- * that into it once, see `project-format/added-options.ts`.)
+ * that into it once, see `stored-looks/added-options.ts`.)
  */
 
 import type { LeaderboardOrder } from './widget-data.ts';

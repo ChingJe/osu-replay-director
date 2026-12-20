@@ -12,7 +12,7 @@ import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { cardClipsOf } from '../src/edit/card-look.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { parseExportJob, readLayoutPresetJson, resolveOptions } from '../src/index.ts';
-import { projectWithAddedOptions } from '../src/project-format/added-options.ts';
+import { projectWithAddedOptions } from '../src/stored-looks/added-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CHECKED_LOOKS, ONLINE, cardFrame } from './card-fixtures.ts';

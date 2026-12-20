@@ -426,7 +426,7 @@ export const ACCENT_PARAM: StyleParam = {
 /**
  * Whether a style that can write mods (each row's, or the play's) writes them: the acronyms, or the
  * icons of the skin the clip chose for them. A look stored before the option existed drew no mods,
- * and is upgraded to it off (see `project-format/added-options.ts`).
+ * and is upgraded to it off (see `stored-looks/added-options.ts`).
  */
 export const SHOW_MODS_PARAM: StyleParam = {
   key: 'showMods',

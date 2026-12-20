@@ -5,7 +5,7 @@
  */
 
 import { withClipSkins } from '../edit/clip-skins.ts';
-import { tracksWithAddedOptions } from '../project-format/added-options.ts';
+import { tracksWithAddedOptions } from '../stored-looks/added-options.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { jobStyles } from './job-packs.ts';

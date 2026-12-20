@@ -9,7 +9,7 @@ import { isPlainObject } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { checkLayoutPreset } from './check-layout-preset.ts';
-import { layoutPresetPartsWithAddedOptions } from '../project-format/added-options.ts';
+import { layoutPresetPartsWithAddedOptions } from '../stored-looks/added-options.ts';
 import { upgradeLayoutPreset } from './upgrade.ts';
 import {
   LAYOUT_PRESET_FORMAT,

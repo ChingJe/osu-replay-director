@@ -38,7 +38,8 @@ that build on all of those hold one or two folders each, lowest first, so that n
 other: `library/` (library ids and `ord://` URLs), `osu-api/` (profile picture URLs and score
 links) and `grades.ts` and `grade-colors.ts`; `scores/` (the rows of a list of scores a clip
 changed: the rule a leaderboard's rows and a card's best scores share); `widgets/`; `scenes/`;
-`thumbnail/`; `style-packs/`; `edit/` (the time line); `export/` and `usable-encoders.ts`; and
+`thumbnail/`; `style-packs/`; `edit/` (the time line); `stored-looks/` (completing a stored look with the options its style
+gained since); `export/` and `usable-encoders.ts`; and
 `project-format/` (upgrading what an earlier version stored: projects, layout presets). Above
 them come `layout-presets/`, `style-folders/` (a folder of styles as a layout preset, and the
 files a folder holds) and the IPC contract (`api*.ts`: types, constants, channel lists and
