@@ -1,9 +1,19 @@
 // End-to-end check of Arc's optional styles in the running studio: choosing one in the inspector
 // brings Arc's theme to a clip whose theme was not edited, in one step that one Undo takes back,
-// and choosing it again changes nothing; and a clip changed to one, and its options changed, leaves
-// the picture of another clip of the same element exactly as it was.
-import { BUILTIN_STYLES, BUILTIN_THEMES } from '@ord/core';
-import type { AnyClip, EditTimeline, PropertyOwner, TimelineEdit } from '@ord/core/edit';
+// and choosing it again changes nothing; a clip changed to one, and its options changed, leaves
+// the picture of another clip of the same element exactly as it was; and the rank chase on a board
+// where the play is below every score listed draws what Arc's board draws, the dots and no chip.
+// The pictures of the boards go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
+import { createHash } from 'node:crypto';
+import { BUILTIN_STYLES, BUILTIN_THEMES, defaultOptions } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type {
+  AnyClip,
+  EditTimeline,
+  ElementClip,
+  PropertyOwner,
+  TimelineEdit,
+} from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -13,11 +23,21 @@ import {
   durationOf,
   pairOf,
 } from '../packages/web/test/clip-independence-pairs.ts';
+import { makePng } from '../test-support/images.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { previewHash } from './preview-rig.ts';
+import {
+  onFrameGrid,
+  playStart,
+  previewHash,
+  previewPixels,
+  waitForPreview,
+} from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
+import type { SavedProjectData } from './saved.ts';
+import { saveShotBytes } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
 import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 
@@ -46,37 +66,6 @@ function factsOf(timeline: EditTimeline) {
     appears: {},
   };
 }
-
-beforeAll(async () => {
-  app = await launchWithLongMap();
-  page = app.page;
-  await openStudioWith(
-    page,
-    true,
-    () => undefined,
-    (project) => {
-      const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
-      let timeline = project.timeline;
-      for (const owner of OWNERS) {
-        const pair = pairOf(timeline, ctx, owner, null);
-        timeline = pair.timeline;
-        pairs.set(owner, { a: pair.a.id, b: pair.b.id });
-      }
-      // Both halves in Block's theme, not edited: a style of Arc brings Arc's.
-      for (const clip of clipsOf(timeline)) {
-        if ([...pairs.values()].some((pair) => pair.a === clip.id || pair.b === clip.id)) {
-          (clip as { theme: unknown }).theme = structuredClone(BUILTIN_THEMES.block);
-        }
-      }
-      project.timeline = timeline;
-    },
-  );
-  await page.waitForSelector(INSPECTOR);
-}, 240_000);
-
-afterAll(async () => {
-  await app?.launched.close();
-});
 
 async function savedClip(id: string): Promise<AnyClip> {
   return clipsOf((await savedProject(page)).project.timeline as EditTimeline).find(
@@ -124,6 +113,37 @@ async function pictureOf(id: string): Promise<string> {
 }
 
 describe('an optional style of Arc chosen in the inspector', () => {
+  beforeAll(async () => {
+    app = await launchWithLongMap();
+    page = app.page;
+    await openStudioWith(
+      page,
+      true,
+      () => undefined,
+      (project) => {
+        const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
+        let timeline = project.timeline;
+        for (const owner of OWNERS) {
+          const pair = pairOf(timeline, ctx, owner, null);
+          timeline = pair.timeline;
+          pairs.set(owner, { a: pair.a.id, b: pair.b.id });
+        }
+        // Both halves in Block's theme, not edited: a style of Arc brings Arc's.
+        for (const clip of clipsOf(timeline)) {
+          if ([...pairs.values()].some((pair) => pair.a === clip.id || pair.b === clip.id)) {
+            (clip as { theme: unknown }).theme = structuredClone(BUILTIN_THEMES.block);
+          }
+        }
+        project.timeline = timeline;
+      },
+    );
+    await page.waitForSelector(INSPECTOR);
+  }, 240_000);
+
+  afterAll(async () => {
+    await app?.launched.close();
+  });
+
   it('brings Arc’s theme to an unedited theme in one step, which one Undo takes back', async () => {
     const { a } = pairs.get('element:combo')!;
     const before = await savedClip(a);
@@ -175,4 +195,94 @@ describe('an optional style of Arc chosen in the inspector', () => {
       expect(((await savedClip(b)) as { styleId: string }).styleId).not.toBe(styleId);
     }
   });
+});
+
+// ---- the rank chase outside the board ------------------------------------------------------------
+
+/** A hundred made-up players, best first: from 1500 pp down by 10 pp a place. */
+const HUNDRED = Array.from(
+  { length: 100 },
+  (_, index) => [`Fake Rival ${String(index + 1).padStart(3, '0')}`, 1500 - index * 10] as const,
+);
+
+/** The board's box in the built-in layout presets. */
+const BOARD_BOX = { x: 0, y: 374, width: 316, height: 424 };
+
+/**
+ * The moments looked at, ms after the play starts: below the first fifty scores (the play has no
+ * place on a board of 50, and the dots stand above it), and among them on a board of 100.
+ */
+const OUTSIDE = 4000;
+const AMONG = 21_000;
+
+describe('the rank chase on a board the play is below', () => {
+  let launched: PreviewApp['launched'];
+  let board: Page;
+
+  beforeAll(async () => {
+    ({ launched, page: board } = await launchWithLongMap(async (started) => {
+      await fakeOnlineAnswers(started, { players: HUNDRED });
+    }));
+    await openStudioWith(
+      board,
+      true,
+      () => undefined,
+      (project) => setBoard(project, 'builtin:leaderboard.arc', '50'),
+    );
+    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
+  }, 300_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  /** Only the board, in `styleId`, listing `size` scores, in the preset's box. */
+  function setBoard(project: SavedProjectData, styleId: string, size: string): void {
+    const spec = BUILTIN_STYLES.get(styleId)!;
+    for (const clip of elementClipsOf(project.timeline) as ElementClip[]) {
+      if (clip.type !== 'leaderboard') {
+        clip.disabled = true;
+        continue;
+      }
+      clip.styleId = styleId;
+      clip.disabled = false;
+      clip.options = { ...defaultOptions(spec.options), order: 'pp', boardSize: size } as never;
+      clip.transform.rect = { ...BOARD_BOX };
+    }
+  }
+
+  /** The picture of the board's box at `after` ms into the play, kept as a shot; its hash. */
+  async function boardPicture(styleId: string, size: string, after: number): Promise<string> {
+    await openStudioWith(
+      board,
+      false,
+      () => undefined,
+      (project) => setBoard(project, styleId, size),
+    );
+    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
+    const at = onFrameGrid(playStart((await savedProject(board)).project.timeline) + after);
+    const pixels = await previewPixels(board, at);
+    const { x, y, width, height } = BOARD_BOX;
+    const crop = Buffer.alloc(width * height * 4);
+    for (let row = 0; row < height; row++) {
+      const start = ((y + row) * 1920 + x) * 4;
+      pixels.copy(crop, row * width * 4, start, start + width * 4);
+    }
+    const png = makePng(width, height, (px, py) => {
+      const i = (py * width + px) * 4;
+      return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
+    });
+    await saveShotBytes(png, `rank-chase-${styleId.split('.')[1]}-n${size}-${after}`);
+    return createHash('sha1').update(crop).digest('hex');
+  }
+
+  it('draws Arc’s board with the dots and no chip, and its chips once the play has a place', async () => {
+    const arcOutside = await boardPicture('builtin:leaderboard.arc', '50', OUTSIDE);
+    const chaseOutside = await boardPicture('builtin:leaderboard.arc-chase', '50', OUTSIDE);
+    expect(chaseOutside).toBe(arcOutside);
+    // Among the scores the chips are drawn: the same two styles differ there.
+    const arcAmong = await boardPicture('builtin:leaderboard.arc', '100', AMONG);
+    const chaseAmong = await boardPicture('builtin:leaderboard.arc-chase', '100', AMONG);
+    expect(chaseAmong).not.toBe(arcAmong);
+  }, 900_000);
 });
