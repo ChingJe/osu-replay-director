@@ -1,17 +1,17 @@
 ## online, 0 (0 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 0x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 0x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 0x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152 translate -24,0 opacity 0
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152 translate -24,0 opacity 0
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182 translate -40,0 opacity 0
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -25,16 +25,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0 translate 40,0 opacity 0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0 translate 40,0 opacity 0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 0.00" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36 translate 40,0 opacity 0
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36 translate 40,0 opacity 0
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -45,16 +45,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,8 opacity 0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x0 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x0 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -127,22 +127,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26 opacity 0
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## online, 700 (700 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182 translate -0.06,0 opacity 1
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -156,16 +156,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0 translate 0.06,0 opacity 1
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0 translate 0.06,0 opacity 1
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 5.82" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36 translate 0.06,0 opacity 1
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36 translate 0.06,0 opacity 1
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -176,16 +176,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,8 opacity 0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x346.66 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x346.66 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -258,22 +258,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26 opacity 0
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -287,16 +287,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -307,16 +307,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,2.37 opacity 0.7
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -389,22 +389,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26 opacity 0
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## online, settle (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -418,16 +418,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -438,16 +438,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -520,22 +520,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -549,16 +549,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -569,16 +569,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -651,24 +651,24 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## online with the pictures, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          image#banner-image 0,0 1320x225 beatmap:background cover
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          image#banner-image 0,0 1320x221 beatmap:background cover
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
           image#thumb-picture 0,0 250x152 beatmap:background cover
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -682,16 +682,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -702,16 +702,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -784,7 +784,7 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## without the osu! API, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -814,15 +814,15 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
       group#stars-slot 0,0 1320x206
-        group#stars -300,34.5 0x0
+        group#stars -300,32.5 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,34.5 1x137 fill none
+        rect#stars-slot-span 0,32.5 1x141 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.4 300x36
+        group#mods-row 984,137.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -833,7 +833,7 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,30.4 1x145 fill none
+        rect#mods-slot-span 0,32.4 1x141 fill none
       group#ranked-slot 0,0 1320x206
         rect#ranked-slot-span 0,22 1x162 fill none
     group#panel-clip 0,206 1320x452 clip
@@ -928,15 +928,15 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
       group#stars-slot 0,0 1320x206
-        group#stars -300,34.5 0x0
+        group#stars -300,32.5 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,34.5 1x137 fill none
+        rect#stars-slot-span 0,32.5 1x141 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.4 300x36
+        group#mods-row 984,137.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -947,7 +947,7 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,30.4 1x145 fill none
+        rect#mods-slot-span 0,32.4 1x141 fill none
       group#ranked-slot 0,0 1320x206
         rect#ranked-slot-span 0,22 1x162 fill none
     group#panel-clip 0,206 1320x452 clip
@@ -1016,18 +1016,18 @@ group#card 0,0 1920x1080
 
 ## without the strain, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,316.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,318.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1041,16 +1041,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1061,16 +1061,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x238 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x238 clip
       group#panel 0,0 1320x236
         rect#panel-line 0,236 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1128,22 +1128,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,302.5 1x14 fill none
+  rect#rule-reach 300,304.5 1x14 fill none
 
 ## without the pp calculation, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,316.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,318.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 808.96x182
         group#title-block 0,0 808.96x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1157,13 +1157,13 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 420,0 0x0
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1174,16 +1174,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x238 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x238 clip
       group#panel 0,0 1320x236
         rect#panel-line 0,236 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1237,13 +1237,13 @@ group#card 0,0 1920x1080
               group#facts-ranked 780.3,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,302.5 1x14 fill none
+  rect#rule-reach 300,304.5 1x14 fill none
 
 ## long names, settled (2150 ms)
 group#card 0,0 1920x1080
   group#stack 300,192 0x0
     group#banner-box 0,0 1320x260
-      rect#banner-box-strut 0,0 1320x225 fill none
+      rect#banner-box-strut 0,0 1320x221 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #000000
@@ -1267,15 +1267,15 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
       group#stars-slot 0,0 1320x260
-        group#stars -300,43.5 0x0
+        group#stars -300,41.5 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,43.5 1x173 fill none
+        rect#stars-slot-span 0,41.5 1x177 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.4 300x36
+        group#mods-row 984,146.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1286,15 +1286,15 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,75.4 1x109 fill none
+        rect#mods-slot-span 0,77.4 1x105 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,188.5 0x0
+        group#ranked 784,186.5 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,39.5 1x181 fill none
+        rect#ranked-slot-span 0,41.5 1x177 fill none
     group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
@@ -1374,7 +1374,7 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#stack 300,192 0x0
     group#banner-box 0,0 1320x260
-      rect#banner-box-strut 0,0 1320x225 fill none
+      rect#banner-box-strut 0,0 1320x221 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #000000
@@ -1398,15 +1398,15 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
       group#stars-slot 0,0 1320x260
-        group#stars -300,43.5 0x0
+        group#stars -300,41.5 0x0
           group#rating-row 1142,0 420x0
             group#rating 168,0 252x72
               text#rating-sizer 0,0 0x0 "★ 10.23" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 10.23" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 252x3 fill #000000
-        rect#stars-slot-span 0,43.5 1x173 fill none
+        rect#stars-slot-span 0,41.5 1x177 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.4 300x36
+        group#mods-row 984,146.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1417,15 +1417,15 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,75.4 1x109 fill none
+        rect#mods-slot-span 0,77.4 1x105 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,188.5 0x0
+        group#ranked 784,186.5 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,39.5 1x181 fill none
+        rect#ranked-slot-span 0,41.5 1x177 fill none
     group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
@@ -1503,18 +1503,18 @@ group#card 0,0 1920x1080
 
 ## HR: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1528,32 +1528,32 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #ff7a6e
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "HR" body 26 w900 left/middle #ff7a6e
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1625,22 +1625,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 838.9,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## EZ: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1654,32 +1654,32 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #8fe3a5
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "EZ" body 26 w900 left/middle #8fe3a5
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1751,22 +1751,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 838.9,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## DT: bpm and length before the mod (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1780,32 +1780,32 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1878,22 +1878,22 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
 
 ## every switch off (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,340.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,342.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1907,16 +1907,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1927,16 +1927,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x190 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x190 clip
       group#panel 0,0 1320x188
         rect#panel-line 0,188 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1966,22 +1966,22 @@ group#card 0,0 1920x1080
             text#bar-hp-figure 590,0 0x0 "6.0" numbers 40 w300 right/top #f2efe8
             rect#bar-hp-track 0,54 590x1 fill #a8a59f@0.24
             rect#bar-hp-fill 0,53 354x3 fill #f2efe8
-  rect#rule-reach 300,326.5 1x14 fill none
+  rect#rule-reach 300,328.5 1x14 fill none
 
 ## a custom accent (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,209.5 0x0
-    group#banner-box 0,0 1320x225
-      rect#banner-box-strut 0,0 1320x225 fill none
-      group#banner-fill 0,0 1320x225
-        group#banner 0,0 1320x225 clip
-          rect#banner-base 0,0 1320x225 fill #000000
-          rect#banner-tint 0,0 1320x225 fill #000000@0.3
+  group#stack 300,211.5 0x0
+    group#banner-box 0,0 1320x221
+      rect#banner-box-strut 0,0 1320x221 fill none
+      group#banner-fill 0,0 1320x221
+        group#banner 0,0 1320x221 clip
+          rect#banner-base 0,0 1320x221 fill #000000
+          rect#banner-tint 0,0 1320x221 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x225
-        group#thumb 28,36.5 250x152
+      group#thumb-slot 0,0 1320x221
+        group#thumb 28,34.5 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,36.5 1x152 fill none
+        rect#thumb-slot-span 0,34.5 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1995,16 +1995,16 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x225
-        group#stars -300,26 0x0
+      group#stars-slot 0,0 1320x221
+        group#stars -300,22 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,26 1x173 fill none
-      group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        rect#stars-slot-span 0,22 1x177 fill none
+      group#mods-slot 0,0 1320x221
+        group#mods-row 984,126.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -2015,16 +2015,16 @@ group#card 0,0 1920x1080
                 rect#beatmap-mods-plate 0,0 46.8x36.4 fill none stroke 1.5 #c79cff
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x109 fill none
-      group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        rect#mods-slot-span 0,57.9 1x105 fill none
+      group#ranked-slot 0,0 1320x221
+        group#ranked 784,167 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,22 1x181 fill none
-    group#panel-clip 0,225 1320x452 clip
+        rect#ranked-slot-span 0,22 1x177 fill none
+    group#panel-clip 0,221 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -2097,4 +2097,4 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,6.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,195.5 1x14 fill none
+  rect#rule-reach 300,197.5 1x14 fill none
