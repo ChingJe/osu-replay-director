@@ -1,6 +1,13 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
-import { counterBacking } from './counters.ts';
+import {
+  BREAK_FLASH,
+  breakKeyframes,
+  burstFrame,
+  burstKeyframes,
+  counterBacking,
+  shakeAnimation,
+} from './counters.ts';
 import { boxAndPlace } from './geometry.ts';
 import { baselineDrop, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -11,9 +18,6 @@ const ALIVE = '(count.miss ?? 0) + (count.sliderBreak ?? 0) == 0';
 
 /** Whether the beatmap's full combo is known: the track has a length. */
 const LENGTH_KNOWN = '(beatmap.maxCombo ?? 0) > 0';
-
-/** How a combo break flashes the number and the fill: from the colour of a break back to their own. */
-const FLASH = { on: 'combo.break', duration: '600ms', easing: 'ease-out' } as const;
 
 /** The share of the full combo that `value` is, 0 to 1. */
 function share(value: string): string {
@@ -44,7 +48,7 @@ function trackNodes(tokens: SetTokens, shape: ComboTrackPlain): StyleNode[] {
       width: `${share(glide('combo'))} * ${track.width}`,
       height: track.height,
       fill: 'theme.accent',
-      animations: [{ keyframes: 'break-fill', ...FLASH }],
+      animations: [{ keyframes: 'break-fill', ...BREAK_FLASH }],
     },
     {
       type: 'rect',
@@ -72,10 +76,41 @@ function trackNodes(tokens: SetTokens, shape: ComboTrackPlain): StyleNode[] {
 /**
  * The combo over a track that is the whole beatmap's full combo: the fill is the combo so far,
  * the notch the highest combo, and `FC` stands while there has been no miss and no slider break.
+ * A break flashes the fill, and the number or the plate as the set's combo does (with its burst).
  */
 export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
   const { number, fc, track } = shape;
+  const { breakFlash } = tokens.counters;
+  const burst = typeof breakFlash === 'object' ? breakFlash : null;
+  const flash = { keyframes: 'break', ...BREAK_FLASH };
+  const numbers: StyleNode = {
+    type: 'group',
+    id: 'numbers',
+    x: number.x,
+    layout: { direction: 'row' },
+    children: [
+      {
+        ...setText(tokens, {
+          id: 'value',
+          text: '{combo}',
+          y: number.y,
+          size: tokens.ramp.primary,
+          weight: tokens.primaryWeight,
+          tabular: true,
+        }),
+        ...(breakFlash !== 'plate' ? { animations: [flash] } : {}),
+      },
+      setText(tokens, {
+        id: 'mark',
+        text: tokens.counters.comboMark,
+        y: number.y + baselineDrop(tokens.ramp.primary, number.markSize),
+        size: number.markSize,
+        weight: tokens.numberWeight,
+        colour: inkMuted(tokens),
+      }),
+    ],
+  };
   return setManifest(
     tokens,
     'combo',
@@ -88,14 +123,12 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
         { key: 'fcTag', kind: 'boolean', label: 'FC tag', default: true },
       ],
       keyframes: {
-        'break-number': {
-          '0%': { colour: tokens.counters.breakColour },
-          '100%': { colour: inkText(tokens) },
-        },
+        ...breakKeyframes(tokens),
         'break-fill': {
           '0%': { fill: tokens.counters.breakColour },
           '100%': { fill: 'theme.accent' },
         },
+        ...(burst === null ? {} : burstKeyframes(burst)),
       },
       root: [
         {
@@ -105,34 +138,21 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
           width: 'box.width',
           height: 'box.height',
           children: [
-            ...counterBacking(tokens, { side: 'left', width, height }),
-            {
-              type: 'group',
-              id: 'numbers',
-              x: number.x,
-              layout: { direction: 'row' },
-              children: [
-                {
-                  ...setText(tokens, {
-                    id: 'value',
-                    text: '{combo}',
-                    y: number.y,
-                    size: tokens.ramp.primary,
-                    weight: tokens.primaryWeight,
-                    tabular: true,
-                  }),
-                  animations: [{ keyframes: 'break-number', ...FLASH }],
+            ...counterBacking(tokens, {
+              side: 'left',
+              width,
+              height,
+              ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+            }),
+            // The numbers' shake moves a group of its own: the keyframes set its x from 0.
+            burst === null
+              ? numbers
+              : {
+                  type: 'group',
+                  id: 'shake',
+                  animations: [shakeAnimation(burst)],
+                  children: [numbers],
                 },
-                setText(tokens, {
-                  id: 'mark',
-                  text: tokens.counters.comboMark,
-                  y: number.y + baselineDrop(tokens.ramp.primary, number.markSize),
-                  size: number.markSize,
-                  weight: tokens.numberWeight,
-                  colour: inkMuted(tokens),
-                }),
-              ],
-            },
             {
               type: 'group',
               id: 'length',
@@ -151,6 +171,9 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
                 }),
               ],
             },
+            ...(burst === null
+              ? []
+              : [burstFrame(burst, { width, height }, tokens.counters.breakColour)]),
           ],
         },
       ],

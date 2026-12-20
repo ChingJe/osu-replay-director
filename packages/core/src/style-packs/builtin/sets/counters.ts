@@ -184,8 +184,11 @@ function ppRest(tokens: SetTokens): string {
   return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
-/** How a combo break flashes: the number goes red, or the plate does; both settle back. */
-function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
+/** When a combo break's flash starts and how long it takes to settle back. */
+export const BREAK_FLASH = { on: 'combo.break', duration: '600ms', easing: 'ease-out' } as const;
+
+/** How a combo break flashes (`break`): the number goes red, or the plate does; both settle back. */
+export function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
   return tokens.counters.breakFlash !== 'plate'
     ? {
         break: {
@@ -206,7 +209,7 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
  * of the box as it fades away. The frame's line is drawn inside its rectangle, so at full growth
  * the outer edge of the line is the box's edge.
  */
-function burstFrame(
+export function burstFrame(
   burst: BreakBurst,
   size: { readonly width: number; readonly height: number },
   colour: string,
@@ -230,12 +233,38 @@ function burstFrame(
   };
 }
 
+/** The shake of the numbers and the growth of the red frame of a burst (`shake`, `burst`). */
+export function burstKeyframes(burst: BreakBurst): NonNullable<StylePackManifest['keyframes']> {
+  return {
+    shake: {
+      '20%': { x: burst.shake[0] },
+      '45%': { x: burst.shake[1] },
+      '70%': { x: burst.shake[2] },
+      '100%': { x: 0 },
+    },
+    burst: {
+      '0%': { opacity: 1, scale: 1 },
+      '100%': { opacity: 0, scale: burst.growth },
+    },
+  };
+}
+
+/** The numbers' shake when the combo breaks, for a set whose break bursts. */
+export function shakeAnimation(burst: BreakBurst): Record<string, string> {
+  return {
+    keyframes: 'shake',
+    on: 'combo.break',
+    duration: `${burst.shakeMs}ms`,
+    easing: 'linear',
+  };
+}
+
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
   const { markPlace, comboMark, breakFlash, pop } = tokens.counters;
   const burst = typeof breakFlash === 'object' ? breakFlash : null;
-  const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
+  const flash = { keyframes: 'break', ...BREAK_FLASH };
   return setManifest(tokens, 'combo', {
     description: `The combo and the highest combo so far ${placed(tokens.backing)}.`,
     ...boxAndPlace('combo'),
@@ -243,20 +272,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
     keyframes: {
       pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
       ...breakKeyframes(tokens),
-      ...(burst === null
-        ? {}
-        : {
-            shake: {
-              '20%': { x: burst.shake[0] },
-              '45%': { x: burst.shake[1] },
-              '70%': { x: burst.shake[2] },
-              '100%': { x: 0 },
-            },
-            burst: {
-              '0%': { opacity: 1, scale: 1 },
-              '100%': { opacity: 0, scale: burst.growth },
-            },
-          }),
+      ...(burst === null ? {} : burstKeyframes(burst)),
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -323,16 +339,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
       ...(burst === null
         ? {}
         : {
-            numbers: {
-              animations: [
-                {
-                  keyframes: 'shake',
-                  on: 'combo.break',
-                  duration: `${burst.shakeMs}ms`,
-                  easing: 'linear',
-                },
-              ],
-            },
+            numbers: { animations: [shakeAnimation(burst)] },
             over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
           }),
     }),

@@ -5,9 +5,14 @@
  * with an option off.
  */
 import { describe, expect, it } from 'vitest';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
+import { ARCADE_TOKENS } from '../src/style-packs/builtin/sets/arcade.ts';
+import { BLOCK_TOKENS } from '../src/style-packs/builtin/sets/block.ts';
+import { comboTrackSet } from '../src/style-packs/builtin/sets/combo-track.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import type {
   FrameNode,
+  GroupFrame,
   PolygonFrame,
   RectFrame,
   TextFrame,
@@ -166,5 +171,33 @@ describe('the Arc combo track', () => {
       );
     expect(noNotch).toEqual(without(all, 'notch'));
     expect(noTag).toEqual(without(all, 'fc'));
+  });
+
+  it('flashes as the set’s own combo does when another set draws it: the plate, or a burst', () => {
+    const shape = ARC_TOKENS.variants!.comboTrack!.shape;
+    const at = broken(412, { 'count.miss': 1 });
+    // A set whose break flashes the plate: the plate goes red and the number stays as it is.
+    const plated = comboTrackSet(BLOCK_TOKENS, shape);
+    const surface = find<PolygonFrame>(frameIn(plated, play(412, 412), ARC_THEME), 'plate')!.fill;
+    const plateAt = (after: number): unknown =>
+      find<PolygonFrame>(frameIn(plated, at, ARC_THEME, TIME + after), 'plate')!.fill;
+    expect(plateAt(0)).toEqual(MISS);
+    expect(plateAt(600)).toEqual(surface);
+    expect(find<TextFrame>(frameIn(plated, at, ARC_THEME, TIME), 'value')!.colour).not.toEqual(
+      MISS,
+    );
+    expect(fillOf(frameIn(plated, at, ARC_THEME, TIME)).fill).toEqual(MISS);
+    // A set whose break bursts: the numbers shake and the red frame grows out and fades.
+    const bursting = comboTrackSet(ARCADE_TOKENS, shape);
+    const early = frameIn(bursting, at, ARC_THEME, TIME + 60);
+    expect(find<GroupFrame>(early, 'shake')!.x).not.toBe(0);
+    expect(find<RectFrame>(early, 'burst')!.opacity).toBeGreaterThan(0);
+    expect(find<TextFrame>(early, 'value')!.colour).not.toEqual(TEXT);
+    const settled = frameIn(bursting, at, ARC_THEME, TIME + 600);
+    expect(find<GroupFrame>(settled, 'shake')!.x).toBe(0);
+    // Arc's own break flashes the number, with neither.
+    const arc = draw(at, TIME + 60);
+    expect(find(arc, 'shake')).toBeUndefined();
+    expect(find(arc, 'burst')).toBeUndefined();
   });
 });
