@@ -12,6 +12,9 @@ hero:
       text: Download for Linux
       link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz
     - theme: alt
+      text: 'Watch: replay to video'
+      link: https://youtu.be/RaRyuRR-nb0
+    - theme: alt
       text: What is new in 0.3.0
       link: https://github.com/ChingJe/osu-replay-director/releases/tag/v0.3.0
 ---
