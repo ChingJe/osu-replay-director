@@ -23,6 +23,79 @@ function secondaryOffset(tokens: SetTokens): number {
 }
 
 /**
+ * What stands under a module of the bottom row that the set backs (`Backing`): its plate with the
+ * rule in the accent along the top, a plate of paper, a plate with cut corners, brackets or a
+ * rule alone. A plate on the `left` side of the centre leans one way and one on the `right` the
+ * other. `plate` is added to the plate (an animation of its own).
+ */
+export function counterBacking(
+  tokens: SetTokens,
+  spec: {
+    readonly side: 'left' | 'right';
+    readonly width: number;
+    readonly height: number;
+    readonly plate?: Partial<StyleNode>;
+  },
+): StyleNode[] {
+  const { slant, backing } = tokens;
+  const off = backing.kind === 'paper' ? backing.off : 0;
+  const width = spec.width - off;
+  const height = spec.height - off;
+  const rule =
+    backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
+  // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
+  // whole backing and runs the width of the box.
+  return backing.kind === 'paper'
+    ? [{ ...paperPlate(backing, 'plate', { width, height, off }), ...spec.plate }]
+    : backing.kind === 'plate'
+      ? [
+          {
+            ...slantedPlate(tokens, {
+              id: 'plate',
+              side: spec.side,
+              width: spec.width,
+              height: spec.height,
+              fill: 'theme.surface',
+            }),
+            ...spec.plate,
+          },
+          {
+            type: 'rect',
+            id: 'rule',
+            x: spec.side === 'left' ? slant : 0,
+            width: spec.width - slant,
+            height: rule,
+            fill: 'theme.accent',
+          },
+        ]
+      : backing.kind === 'cut'
+        ? [
+            {
+              ...cutPlate('plate', {
+                width: spec.width,
+                height: spec.height,
+                cut: backing.cut,
+                corners: spec.side === 'left' ? 'tl bl' : 'tr br',
+                fill: 'theme.surface',
+              }),
+              ...spec.plate,
+            },
+            ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut: backing.cut })] : []),
+          ]
+        : backing.kind === 'bracket'
+          ? [
+              brackets('frame', {
+                width: 'box.width',
+                height: 'box.height',
+                arm: backing.arm,
+                stroke: backing.stroke,
+                colour: backing.colour,
+              }),
+            ]
+          : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+}
+
+/**
  * A counter on a leaning plate: the primary number, then a secondary line after it, centred in
  * the plate under its top rule. The plate on the `left` side of the centre leans one way and
  * the one on the `right` the other, so the two face each other.
@@ -47,7 +120,7 @@ function counterRoot(
     readonly over?: readonly StyleNode[];
   },
 ): StyleNode[] {
-  const { slant, backing } = tokens;
+  const { backing } = tokens;
   // A plate of paper leaves room for the second ink beside it; the numbers stand on the plate.
   const off = backing.kind === 'paper' ? backing.off : 0;
   const width = spec.width - off;
@@ -55,57 +128,7 @@ function counterRoot(
   const rule =
     backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
   const middle = rule + (height - rule) / 2;
-  // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
-  // whole backing and runs the width of the box.
-  const under: StyleNode[] =
-    backing.kind === 'paper'
-      ? [{ ...paperPlate(backing, 'plate', { width, height, off }), ...spec.plate }]
-      : backing.kind === 'plate'
-        ? [
-            {
-              ...slantedPlate(tokens, {
-                id: 'plate',
-                side: spec.side,
-                width: spec.width,
-                height: spec.height,
-                fill: 'theme.surface',
-              }),
-              ...spec.plate,
-            },
-            {
-              type: 'rect',
-              id: 'rule',
-              x: spec.side === 'left' ? slant : 0,
-              width: spec.width - slant,
-              height: rule,
-              fill: 'theme.accent',
-            },
-          ]
-        : backing.kind === 'cut'
-          ? [
-              {
-                ...cutPlate('plate', {
-                  width: spec.width,
-                  height: spec.height,
-                  cut: backing.cut,
-                  corners: spec.side === 'left' ? 'tl bl' : 'tr br',
-                  fill: 'theme.surface',
-                }),
-                ...spec.plate,
-              },
-              ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut: backing.cut })] : []),
-            ]
-          : backing.kind === 'bracket'
-            ? [
-                brackets('frame', {
-                  width: 'box.width',
-                  height: 'box.height',
-                  arm: backing.arm,
-                  stroke: backing.stroke,
-                  colour: backing.colour,
-                }),
-              ]
-            : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+  const under = counterBacking(tokens, spec);
   return [
     {
       type: 'group',
