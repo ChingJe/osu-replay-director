@@ -6,7 +6,7 @@
  * shows scenes, and only the pictures its video draws; pictures deleted with the API cache are
  * downloaded again before a job names them. Every name and number is made up.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   DEFAULT_BOARD_QUERY,
   applyBuiltinLayoutPreset,
@@ -872,6 +872,16 @@ describe('the players a library replay’s row can show the picture of', () => {
       'FAKE DT': DT_PLAYER,
     });
     expect(exported(fed, clips)).toEqual(pictures(fed.sources?.boards(BOTH)));
+  });
+
+  it('are among boards every caller of the feed names: none is taken to be all of them', () => {
+    // Left out, the clips' boards were taken to be every board shown, the thumbnail's included,
+    // so a caller that forgot them matched names on a board the export job does not keep.
+    type Shown = Parameters<WidgetFeed['show']>[3];
+    expectTypeOf<
+      Record<string, never> extends Pick<Shown, 'matched'> ? 'optional' : 'required'
+    >().toEqualTypeOf<'required'>();
+    expectTypeOf<Shown['matched']>().toEqualTypeOf<readonly Readonly<BoardQuery>[]>();
   });
 
   it('keep the thumbnail’s board and its players’ pictures in view after an export asks for the clips’', async () => {

@@ -423,8 +423,8 @@ export class WidgetFeed {
     ask: Ask,
     play: FeedPlay & {
       queries: readonly Readonly<BoardQuery>[];
-      /** Of `queries`, the clips' boards (all of them when not given): see `BoardPool.setMatched`. */
-      matched?: readonly Readonly<BoardQuery>[];
+      /** Of `queries`, the clips' boards: see `BoardPool.setMatched`. */
+      matched: readonly Readonly<BoardQuery>[];
     },
   ): void {
     this.sources = sources;
@@ -437,7 +437,7 @@ export class WidgetFeed {
       for (const listener of [...this.boardListeners]) listener();
     });
     this.pictured = play.queries;
-    this.matched = play.matched ?? play.queries;
+    this.matched = play.matched;
     play.pool.setMatched(this.matched);
     this.tellIfIncomplete(play.queries);
   }
