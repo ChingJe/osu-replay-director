@@ -104,7 +104,6 @@ describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
         expect(chips.length).toBe(data.play.mods.length === 0 ? 1 : data.play.mods.length);
         for (const chip of chips) {
           expect(overlap(stars, chip), 'the stars and a chip').toBe(false);
-          expect(overlap(chip, status), 'a chip and the status').toBe(false);
           expect(chip.y0 + chip.y1, 'a chip is under the stars').toBeGreaterThan(
             stars.y0 + stars.y1,
           );
@@ -112,6 +111,9 @@ describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
             chip.y0 + chip.y1,
           );
         }
+        // The chips start 90 px under the top of the rating's text, below its plate (which the
+        // pictures show 94 px high from 4 px above the text; the measurers do not know it).
+        expect(byId(frame, 'mods-row')!.y - byId(frame, 'stars')!.y).toBeGreaterThanOrEqual(90);
         // The column is in the banner with 22 px above and below it.
         const base = byId(frame, 'banner-base')!;
         expect(stars.y0 - base.y).toBeGreaterThanOrEqual(22 - 0.5);

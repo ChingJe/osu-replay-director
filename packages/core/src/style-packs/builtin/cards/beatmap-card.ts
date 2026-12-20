@@ -73,6 +73,12 @@ const NAME_MOST = 260;
 const MODS_SIZE = 26;
 const MODS_WIDTH = 300;
 const MODS_ROW = Math.round(MODS_SIZE * 1.4);
+/** The rating's plate is this high (its text's box and the plate's padding), and the chips keep this far under it. */
+const PLATE_HEIGHT = 94;
+const PLATE_PAD = 4;
+const COLUMN_GAP = 6;
+/** The status row's height. */
+const STATUS_ROW = 32;
 
 /** The status row is drawn when the website knows the beatmap's status. */
 const STATUS_SHOWN = 'beatmap.status.text != null';
@@ -406,13 +412,11 @@ function header(context: PartContext): StyleNode {
 function inTheMiddle(
   id: string,
   children: StyleNode[],
-  span: readonly [top: number, bottom: number] | { readonly top: string },
+  span: { readonly top: string },
+  least: string,
   visible?: string,
 ): StyleNode {
-  const [top, height] =
-    'top' in span
-      ? [span.top, `${BANNER_HEIGHT} - 2 * (${span.top})`]
-      : [span[0], span[1] - span[0]];
+  const [top, height] = [span.top, `${least} - 2 * (${span.top})`];
   return {
     type: 'group',
     id,
@@ -428,16 +432,23 @@ function inTheMiddle(
 
 /**
  * Where the rows of the column right of the titles stand, `px` down a banner of the least
- * height, as expressions of what the card draws. Without chips the rating and the status stand
- * where they always stood; with chips the three rows are a column that is as far from the top as
- * from the bottom of the banner, and a card with no status centres the two it has.
+ * height, as expressions of what the card draws, and that least height. Without chips the rating
+ * and the status stand where they always stood; with chips the rows are a column that is as far
+ * from the top as from the bottom of the banner (a card with no status centres the two it has),
+ * and the banner is as high as the column and its padding need, at least 206 px.
  */
-function columnRows(context: PartContext): Record<'stars' | 'chips' | 'status', string> {
+function columnRows(context: PartContext): Record<'stars' | 'chips' | 'status' | 'least', string> {
   const chips = context.tests.use(CHIPS_SHOWN);
+  const tall = context.tests.use(`${CHIPS_SHOWN} and ${STATUS_SHOWN}`);
+  const column = PLATE_HEIGHT + COLUMN_GAP + MODS_ROW;
+  const withStatus = column + COLUMN_GAP + STATUS_ROW;
+  const least = BANNER_HEIGHT + Math.max(0, withStatus + 2 * BANNER_PADDING - BANNER_HEIGHT);
+  const top = (height: number, banner: number): number => (banner - height) / 2;
   return {
-    stars: `(${chips} ? (${STATUS_SHOWN} ? 28 : 46) : 40)`,
-    chips: `(${STATUS_SHOWN} ? 110 : 128)`,
-    status: `(${chips} ? 152 : 156)`,
+    stars: `(${chips} ? (${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_PAD} : ${top(column, BANNER_HEIGHT) + PLATE_PAD}) : 40)`,
+    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + PLATE_HEIGHT + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + PLATE_HEIGHT + COLUMN_GAP})`,
+    status: `(${chips} ? ${top(withStatus, least) + PLATE_HEIGHT + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
+    least: `(${tall} ? ${least} : ${BANNER_HEIGHT})`,
   };
 }
 
@@ -507,7 +518,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const chipsOn = context.tests.use(CHIPS_SHOWN);
   const thumb = placed(
     'thumb',
-    { x: 328 - X0, y: 27, width: 250, height: 152 },
+    { x: 328 - X0, y: `(${rows.least} - 152) / 2`, width: 250, height: 152 },
     [
       ...thumbBase(tokens, radius),
       {
@@ -604,7 +615,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     { x: 0, y: 0, width: WIDTH },
     [
       ...(bannerFrame === null ? [] : [bannerFrame]),
-      strut('banner-box-strut', WIDTH, BANNER_HEIGHT),
+      strut('banner-box-strut', WIDTH, rows.least),
       banner(context, {
         id: 'banner',
         x: 0,
@@ -614,18 +625,22 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
         image: 'beatmap.background',
         wipe: { delay: 0, duration: 560 },
       }),
-      inTheMiddle('thumb-slot', [thumb], [27, 179]),
+      inTheMiddle('thumb-slot', [thumb], { top: `(${rows.least} - 152) / 2` }, rows.least),
       header(context),
-      inTheMiddle('stars-slot', [stars], { top: rows.stars }),
+      inTheMiddle('stars-slot', [stars], { top: rows.stars }, rows.least),
       inTheMiddle(
         'mods-slot',
         [modsRow(context, rows.chips)],
-        { top: `min(${rows.chips}, ${BANNER_HEIGHT - MODS_ROW} - ${rows.chips})` },
+        { top: `min(${rows.chips}, ${rows.least} - ${MODS_ROW} - ${rows.chips})` },
+        rows.least,
         chipsOn,
       ),
-      inTheMiddle('ranked-slot', [rankedStatus(context, rows.status)], {
-        top: `(${chipsOn} ? 24 : 20)`,
-      }),
+      inTheMiddle(
+        'ranked-slot',
+        [rankedStatus(context, rows.status)],
+        { top: `(${chipsOn} ? ${BANNER_PADDING} : 20)` },
+        rows.least,
+      ),
     ],
     { extra: { hug: true, minWidth: WIDTH } },
   );
