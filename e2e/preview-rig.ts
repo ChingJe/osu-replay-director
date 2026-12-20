@@ -19,6 +19,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import {
+  afterExportStart,
   drawnFrameHashes,
   exportedPicture,
   exportEnd,
@@ -495,17 +496,13 @@ export async function comparePreviewWithExport(
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   await page.click('#export-start');
-  // A project with a missing file asks first: it is exported anyway (the video draws "Media offline").
-  const warned = await page
-    .waitForSelector('dialog[data-dialog="offline"][open]', { timeout: 10_000 })
-    .catch(() => null);
-  if (warned !== null) await page.click('[data-offline-action="export"]');
+  const warned = await afterExportStart(page);
   try {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   } catch (error) {
     const shown = await page.textContent('dialog[data-dialog="export"]');
     await saveShot(page, 'preview-export-dialog');
-    throw new Error(`The export dialog stayed open (offline dialog ${warned !== null}): ${shown}`, {
+    throw new Error(`The export dialog stayed open (offline dialog ${warned}): ${shown}`, {
       cause: error,
     });
   }
