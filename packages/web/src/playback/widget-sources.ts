@@ -327,6 +327,29 @@ export class WidgetFeed {
     return this.done;
   }
 
+  /** The difficulty the playback plays, and its MD5 as the library lists it (`difficultyMd5`). */
+  private difficulty: {
+    readonly setId: string;
+    readonly filename: string;
+    readonly md5: Promise<string | null>;
+  } | null = null;
+
+  /**
+   * The MD5 the playback found for the difficulty `target` (null: the library does not list it),
+   * looked up once for the playback; undefined when the playback did not look up that difficulty.
+   */
+  md5Of(target: Pick<PlayTarget, 'setId' | 'filename'>): Promise<string | null> | undefined {
+    const known = this.difficulty;
+    return known !== null && known.setId === target.setId && known.filename === target.filename
+      ? known.md5
+      : undefined;
+  }
+
+  /** Keeps `md5`, the lookup of the MD5 of the difficulty `target` the playback plays (`md5Of`). */
+  lookedUp(target: Pick<PlayTarget, 'setId' | 'filename'>, md5: Promise<string | null>): void {
+    this.difficulty = { setId: target.setId, filename: target.filename, md5 };
+  }
+
   /** Changes whenever the boards the sources give are made of other answers. */
   get boardsVersion(): number {
     return this.pool?.version ?? 0;
@@ -646,8 +669,11 @@ export function feedWidgets(
   watchLibraryReplays(window.ord);
   const { data, rules, replay } = play;
   void (async () => {
+    // The library's listing is asked for once for the playback: the scenes take the MD5 from here.
+    const lookup = replay?.beatmapMd5 == null ? difficultyMd5(play.target) : null;
+    if (lookup !== null) feed.lookedUp(play.target, lookup);
     const [md5, online, names] = await Promise.all([
-      replay?.beatmapMd5 ?? difficultyMd5(play.target),
+      replay?.beatmapMd5 ?? lookup,
       call('osuApi.status', {}).then(
         (status) => status.state === 'connected',
         () => false,
