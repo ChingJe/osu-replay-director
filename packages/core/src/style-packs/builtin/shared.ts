@@ -7,6 +7,13 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../types.ts';
  */
 export const WIDGET_TEXT_SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' } as const;
 
+/**
+ * How tall a font's box is at most, as a share of its size. The lines of a text are set a line
+ * height apart (1.05) but the first line is as high as the font's box, which is taller than that
+ * in every font the cards use; the limit leaves room for it.
+ */
+export const FONT_BOX = 1.35;
+
 /** A colour that draws nothing: black at no opacity. */
 export const CLEAR = 'alpha(#000000, 0)';
 

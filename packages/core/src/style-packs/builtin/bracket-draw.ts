@@ -4,7 +4,7 @@
  */
 
 import type { StyleNode } from '../types.ts';
-import { less } from './shared.ts';
+import { FONT_BOX, less } from './shared.ts';
 
 /** Which corner of a box a bracket is at. */
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
@@ -181,7 +181,7 @@ export function bracketTag(text: StyleNode, tag: BracketTag, size: number): Styl
         x: 0,
         y: 0,
         width: 0,
-        height: Math.round(size * 1.35) + top + bottom,
+        height: Math.round(size * FONT_BOX) + top + bottom,
       },
       { ...rest, x: left, y: top + Math.round(size * 0.675), valign: 'middle' },
       ...cornerBrackets(`${id}-br`, tag),
