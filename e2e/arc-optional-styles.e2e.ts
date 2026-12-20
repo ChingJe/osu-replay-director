@@ -216,8 +216,8 @@ const BOARD_BOX = { x: 0, y: 374, width: 316, height: 424 };
  */
 const OUTSIDE = 4000;
 const AMONG = 21_000;
-/** A moment after the cut between the two boards of the independence check, with the play among the scores. */
-const LATER = 33_000;
+/** Moments after the cut between the two boards of the independence check, ms after the play starts. */
+const LATER = [33_000, 34_000, 35_000, 36_000, 37_000, 38_000, 40_000];
 /** Where the board of that check is cut in two, ms after the play starts. */
 const CUT = 27_000;
 
@@ -326,18 +326,30 @@ describe('the rank chase on a board the play is below', () => {
     await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
     const start = playStart((await savedProject(board)).project.timeline);
     const inA = onFrameGrid(start + AMONG);
-    const inB = onFrameGrid(start + LATER);
     const picture = (at: number, name: string) => boxPicture(at, `rank-chase-near-${name}`);
 
-    // A's Near level is at its least, then its most: the chips turn bright, and B's board stays.
+    // The moments of B that show a chip are the ones where its picture changes with its Chips option
+    // (a row passing the play's hides them). One of them is looked at.
+    const moments = LATER.map((after) => onFrameGrid(start + after));
+    await applyToStudio({ op: 'setLook', clips: [ids.b], option: { key: 'chips', value: false } });
+    const without: string[] = [];
+    for (const at of moments) without.push(await picture(at, `b-without-${at}`));
+    await applyToStudio({ op: 'setLook', clips: [ids.b], option: { key: 'chips', value: true } });
+    let inB = -1;
+    for (const [i, at] of moments.entries()) {
+      if ((await picture(at, `b-with-${at}`)) !== without[i]) {
+        inB = at;
+        break;
+      }
+    }
+    expect(inB, 'B shows a chip at one of the moments').toBeGreaterThan(0);
+
+    // A's Near level is at its least, then its most: A's chips turn bright, and B's board stays.
     await applyToStudio({ op: 'setLook', clips: [ids.a], option: { key: 'near', value: 0.5 } });
     const aFar = await picture(inA, 'a-far');
     const bBefore = await picture(inB, 'b-before');
     await applyToStudio({ op: 'setLook', clips: [ids.a], option: { key: 'near', value: 10 } });
     expect(await picture(inA, 'a-near'), 'A is seen').not.toBe(aFar);
     expect(await picture(inB, 'b-after'), 'B is unchanged').toBe(bBefore);
-    // B shows chips at that moment (so that "unchanged" says something): its own option is seen.
-    await applyToStudio({ op: 'setLook', clips: [ids.b], option: { key: 'chips', value: false } });
-    expect(await picture(inB, 'b-chips-off'), 'B has chips').not.toBe(bBefore);
   }, 600_000);
 });
