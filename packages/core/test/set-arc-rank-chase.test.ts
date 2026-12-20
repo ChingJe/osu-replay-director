@@ -10,42 +10,30 @@ import { describe, expect, it } from 'vitest';
 import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import { isEnabled } from '../src/style-packs/evaluate.ts';
 import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
-import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { withChildIn } from '../src/style-packs/builtin/sets/rank-chase.ts';
 import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
-import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
-import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import {
   CHASE,
   chaseBoard,
   chipsOf,
-  distance,
-  inkOf,
+  downChip,
+  draw,
+  expectClear,
+  real,
   rowsApart,
+  shownChips,
+  upChip,
   windowRows,
 } from './rank-chase-fixtures.ts';
-import type { DrawnChip } from './rank-chase-fixtures.ts';
 import { START, TIME, find } from './set-pack-draw.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
-import type { PackState } from './set-pack-states.ts';
 
 const ARC_BOARD = setManifests(ARC_TOKENS).find(
   (manifest) => manifest.id === 'builtin:leaderboard.arc',
 )!;
-
-const draw = (at: PackState, time?: number): FrameNode[] => frameIn(CHASE, at, ARC_THEME, time);
-const shownChips = (nodes: readonly FrameNode[]): DrawnChip[] =>
-  chipsOf(nodes).filter((chip) => chip.opacity > 0);
-const upChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => chip.up);
-const downChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => !chip.up);
-
-/** The board as the built-in layout preset draws it, measured with the real fonts. */
-const BOX = { width: LAYOUT_BOXES.leaderboard.width, height: LAYOUT_BOXES.leaderboard.height };
-const MEASURER = fontMeasurer(ARC_THEME.fonts);
-const real = (at: PackState): PackState => ({ ...at, box: BOX, measurer: MEASURER });
 
 /** The RGB distance between two colours, each channel 0 to 255. */
 function rgbDistance(a: Colour, b: Colour): number {
@@ -55,42 +43,12 @@ function rgbDistance(a: Colour, b: Colour): number {
 /** `nodes` without the chips. */
 function withoutChips(nodes: readonly FrameNode[]): FrameNode[] {
   return nodes.flatMap<FrameNode>((node) =>
-    node.id === 'chips'
+    node.id === 'chips' || node.id === 'chips-below'
       ? []
       : node.type === 'group'
         ? [{ ...node, children: withoutChips(node.children) }]
         : [node],
   );
-}
-
-/**
- * That every chip shown in `nodes` (drawn in `BOX`) more than `faded` is `least` px or more from
- * every text's ink (with `least` 0: does not touch one) and clear of the mods.
- */
-function expectClear(nodes: readonly FrameNode[], where: string, least = 2, faded = 0): number {
-  const ink = inkOf(nodes, BOX, MEASURER);
-  const mods = boxesOfIds(nodes, new Set(['mods-follow'])).map(([x0, y0, x1, y1]) => ({
-    x0,
-    y0,
-    x1,
-    y1,
-  }));
-  let checked = 0;
-  for (const chip of shownChips(nodes).filter((shown) => shown.opacity > faded)) {
-    for (const text of ink) {
-      const apart = distance(chip, text);
-      const what = `${where}: chip "${chip.text}" and "${text.text}"`;
-      if (least > 0) expect(apart, what).toBeGreaterThanOrEqual(least);
-      else expect(apart, what).toBeGreaterThan(0);
-    }
-    for (const box of mods)
-      expect(distance(chip, box), `${where}: chip and mods`).toBeGreaterThan(0);
-    // At the box's right edge, and no wider than 100 px.
-    expect(chip.x1, where).toBeCloseTo(BOX.width, 5);
-    expect(chip.x1 - chip.x0, where).toBeLessThanOrEqual(100);
-    checked += 1;
-  }
-  return checked;
 }
 
 describe('the Arc rank chase', () => {
@@ -312,7 +270,8 @@ describe('the Arc rank chase', () => {
           ...rows.filter((group) => group !== live).map((group) => Math.abs(group.y - live.y)),
         );
         reached.add(Math.round((nearest / live.height) * 8));
-        for (const chip of chipsOf(nodes)) {
+        // The chip under the window is held to its own rule (`set-arc-rank-chase-below.test.ts`).
+        for (const chip of chipsOf(nodes).filter((shown) => !shown.underWindow)) {
           const off = Math.abs(rowsApart(chip.y, live) - 1);
           if (off >= 0.05) expect(chip.opacity, `${time} ms`).toBe(0);
           // It fades out over that last twentieth of a row, and does not go all at once.

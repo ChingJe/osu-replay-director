@@ -3,7 +3,12 @@
  * follows the play, the chips a frame draws (where, how visible, in what colour, saying what),
  * and where the ink of the frame's other texts is, measured with the real fonts.
  */
+import { expect } from 'vitest';
+import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { ARC_THEME } from '../src/theme/theme.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { IDENTITY, compose, corners, own } from '../../../test-support/frame-affine.ts';
 import type { Map2 } from '../../../test-support/frame-affine.ts';
@@ -17,11 +22,30 @@ import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { START, state } from './set-pack-draw.ts';
+import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
 export const CHASE = VARIANT_MANIFESTS.find(
   (manifest) => manifest.id === 'builtin:leaderboard.arc-chase',
 )!;
+
+/** The board as the built-in layout preset draws it, measured with the real fonts. */
+export const BOX = {
+  width: LAYOUT_BOXES.leaderboard.width,
+  height: LAYOUT_BOXES.leaderboard.height,
+};
+const MEASURER = fontMeasurer(ARC_THEME.fonts);
+export const real = (at: PackState): PackState => ({ ...at, box: BOX, measurer: MEASURER });
+
+/** What the rank chase draws in a state, at `time` if given. */
+export const draw = (at: PackState, time?: number): FrameNode[] =>
+  frameIn(CHASE, at, ARC_THEME, time);
+
+/** The chips of a frame that show at all, and the one that says how far behind (up) or ahead (down). */
+export const shownChips = (nodes: readonly FrameNode[]): DrawnChip[] =>
+  chipsOf(nodes).filter((chip) => chip.opacity > 0);
+export const upChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => chip.up);
+export const downChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => !chip.up);
 
 /** A row of the website's board, or the play's (`live`). */
 function row(
@@ -101,6 +125,8 @@ export interface DrawnChip {
   readonly weight: number;
   /** Where the chip stands in the window, px of the pack (see `rowsApart`). */
   readonly y: number;
+  /** Whether it is the chip under the window, of the entry below the play's row. */
+  readonly underWindow: boolean;
 }
 
 /** The chips of `nodes`, with where they are in the frame's pixels. */
@@ -113,11 +139,13 @@ export function chipsOf(
     const here = compose(map, own(node));
     const shown = opacity * node.opacity;
     if (node.type !== 'group') return [];
-    if (node.id !== 'chip') return chipsOf(node.children, here, shown);
-    const plateText = node.children.find((child) => child.id === 'chip-plate') as TextFrame;
-    const content = node.children.find((child) => child.id === 'chip-content') as GroupFrame;
-    const gap = content.children.find((child) => child.id === 'chip-gap') as TextFrame;
-    const arrow = (content.children.find((child) => child.id === 'chip-arrow') as GroupFrame)
+    if (node.id !== 'chip' && node.id !== 'chip-below') return chipsOf(node.children, here, shown);
+    // The chip under the window has the ids of the others with `-below` after them.
+    const end = node.id === 'chip' ? '' : '-below';
+    const plateText = node.children.find((child) => child.id === `chip-plate${end}`) as TextFrame;
+    const content = node.children.find((child) => child.id === `chip-content${end}`) as GroupFrame;
+    const gap = content.children.find((child) => child.id === `chip-gap${end}`) as TextFrame;
+    const arrow = (content.children.find((child) => child.id === `chip-arrow${end}`) as GroupFrame)
       .children[0] as PolygonFrame;
     const plate = plateText.plate!;
     const [x0, y0, x1, y1] = corners(compose(here, own(plateText)), [
@@ -137,6 +165,7 @@ export function chipsOf(
         ink: gap.colour,
         weight: gap.weight,
         y: node.y,
+        underWindow: end !== '',
       },
     ];
   });
@@ -238,4 +267,40 @@ export function distance(
   const across = Math.max(0, a.x0 - b.x1, b.x0 - a.x1);
   const down = Math.max(0, a.y0 - b.y1, b.y0 - a.y1);
   return Math.hypot(across, down);
+}
+
+/**
+ * That every chip shown in `nodes` (drawn in `BOX`) more than `faded` is `least` px or more from
+ * every text's ink (with `least` 0: does not touch one) and clear of the mods. Returns how many
+ * chips it looked at.
+ */
+export function expectClear(
+  nodes: readonly FrameNode[],
+  where: string,
+  least = 2,
+  faded = 0,
+): number {
+  const ink = inkOf(nodes, BOX, MEASURER);
+  const mods = boxesOfIds(nodes, new Set(['mods-follow'])).map(([x0, y0, x1, y1]) => ({
+    x0,
+    y0,
+    x1,
+    y1,
+  }));
+  let checked = 0;
+  for (const chip of shownChips(nodes).filter((shown) => shown.opacity > faded)) {
+    for (const text of ink) {
+      const apart = distance(chip, text);
+      const what = `${where}: chip "${chip.text}" and "${text.text}"`;
+      if (least > 0) expect(apart, what).toBeGreaterThanOrEqual(least);
+      else expect(apart, what).toBeGreaterThan(0);
+    }
+    for (const box of mods)
+      expect(distance(chip, box), `${where}: chip and mods`).toBeGreaterThan(0);
+    // At the box's right edge, and no wider than 100 px.
+    expect(chip.x1, where).toBeCloseTo(BOX.width, 5);
+    expect(chip.x1 - chip.x0, where).toBeLessThanOrEqual(100);
+    checked += 1;
+  }
+  return checked;
 }
