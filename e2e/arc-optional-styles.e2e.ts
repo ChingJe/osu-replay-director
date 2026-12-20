@@ -1,9 +1,10 @@
 // End-to-end check of Arc's optional styles in the running studio: choosing one in the inspector
 // brings Arc's theme to a clip whose theme was not edited, in one step that one Undo takes back,
 // and choosing it again changes nothing; a clip changed to one, and its options changed, leaves
-// the picture of another clip of the same element exactly as it was; and the rank chase on a board
-// where the play is below every score listed draws what Arc's board draws, the dots and no chip.
-// The pictures of the boards go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
+// the picture of another clip of the same element exactly as it was (for the rank chase, of the
+// same board); and the rank chase on a board where the play is below every score listed draws what
+// Arc's board draws, the dots and no chip. The pictures of the boards go to `test-results/e2e` (and
+// `ORD_E2E_SHOTS_DIR`).
 import { createHash } from 'node:crypto';
 import { BUILTIN_STYLES, BUILTIN_THEMES, defaultOptions } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
@@ -22,6 +23,7 @@ import {
   contextFor,
   durationOf,
   pairOf,
+  run,
 } from '../packages/web/test/clip-independence-pairs.ts';
 import { makePng } from '../test-support/images.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
@@ -214,6 +216,10 @@ const BOARD_BOX = { x: 0, y: 374, width: 316, height: 424 };
  */
 const OUTSIDE = 4000;
 const AMONG = 21_000;
+/** A moment after the cut between the two boards of the independence check, with the play among the scores. */
+const LATER = 33_000;
+/** Where the board of that check is cut in two, ms after the play starts. */
+const CUT = 27_000;
 
 describe('the rank chase on a board the play is below', () => {
   let launched: PreviewApp['launched'];
@@ -223,6 +229,8 @@ describe('the rank chase on a board the play is below', () => {
     ({ launched, page: board } = await launchWithLongMap(async (started) => {
       await fakeOnlineAnswers(started, { players: HUNDRED });
     }));
+    // The helpers above that edit the studio and read its clips drive this page from here on.
+    page = board;
     await openStudioWith(
       board,
       true,
@@ -251,16 +259,8 @@ describe('the rank chase on a board the play is below', () => {
     }
   }
 
-  /** The picture of the board's box at `after` ms into the play, kept as a shot; its hash. */
-  async function boardPicture(styleId: string, size: string, after: number): Promise<string> {
-    await openStudioWith(
-      board,
-      false,
-      () => undefined,
-      (project) => setBoard(project, styleId, size),
-    );
-    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
-    const at = onFrameGrid(playStart((await savedProject(board)).project.timeline) + after);
+  /** The picture of the board's box at `at` ms of the time line, kept as the shot `name`; its hash. */
+  async function boxPicture(at: number, name: string): Promise<string> {
     const pixels = await previewPixels(board, at);
     const { x, y, width, height } = BOARD_BOX;
     const crop = Buffer.alloc(width * height * 4);
@@ -272,8 +272,21 @@ describe('the rank chase on a board the play is below', () => {
       const i = (py * width + px) * 4;
       return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
     });
-    await saveShotBytes(png, `rank-chase-${styleId.split('.')[1]}-n${size}-${after}`);
+    await saveShotBytes(png, name);
     return createHash('sha1').update(crop).digest('hex');
+  }
+
+  /** The picture of the board's box at `after` ms into the play, kept as a shot; its hash. */
+  async function boardPicture(styleId: string, size: string, after: number): Promise<string> {
+    await openStudioWith(
+      board,
+      false,
+      () => undefined,
+      (project) => setBoard(project, styleId, size),
+    );
+    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
+    const at = onFrameGrid(playStart((await savedProject(board)).project.timeline) + after);
+    return boxPicture(at, `rank-chase-${styleId.split('.')[1]}-n${size}-${after}`);
   }
 
   it('draws Arc’s board with the dots and no chip, and its chips once the play has a place', async () => {
@@ -285,4 +298,46 @@ describe('the rank chase on a board the play is below', () => {
     const chaseAmong = await boardPicture('builtin:leaderboard.arc-chase', '100', AMONG);
     expect(chaseAmong).not.toBe(arcAmong);
   }, 900_000);
+
+  it('keeps the picture of another board of the chase as it was when Near level is changed on one', async () => {
+    // One board cut in two: A until `CUT`, B after it. Each is looked at once chips are drawn.
+    const ids = { a: '', b: '' };
+    await openStudioWith(
+      board,
+      false,
+      () => undefined,
+      (project) => {
+        setBoard(project, 'builtin:leaderboard.arc-chase', '100');
+        const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
+        const whole = (elementClipsOf(project.timeline) as ElementClip[]).find(
+          (clip) => clip.type === 'leaderboard',
+        )!;
+        const known = new Set(clipsOf(project.timeline).map((clip) => clip.id));
+        const at = onFrameGrid(playStart(project.timeline) + CUT);
+        project.timeline = run(
+          project.timeline,
+          { op: 'split', clips: [whole.id], at, alone: true },
+          ctx,
+        );
+        ids.a = whole.id;
+        ids.b = clipsOf(project.timeline).find((clip) => !known.has(clip.id))!.id;
+      },
+    );
+    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
+    const start = playStart((await savedProject(board)).project.timeline);
+    const inA = onFrameGrid(start + AMONG);
+    const inB = onFrameGrid(start + LATER);
+    const picture = (at: number, name: string) => boxPicture(at, `rank-chase-near-${name}`);
+
+    // A's Near level is at its least, then its most: the chips turn bright, and B's board stays.
+    await applyToStudio({ op: 'setLook', clips: [ids.a], option: { key: 'near', value: 0.5 } });
+    const aFar = await picture(inA, 'a-far');
+    const bBefore = await picture(inB, 'b-before');
+    await applyToStudio({ op: 'setLook', clips: [ids.a], option: { key: 'near', value: 10 } });
+    expect(await picture(inA, 'a-near'), 'A is seen').not.toBe(aFar);
+    expect(await picture(inB, 'b-after'), 'B is unchanged').toBe(bBefore);
+    // B shows chips at that moment (so that "unchanged" says something): its own option is seen.
+    await applyToStudio({ op: 'setLook', clips: [ids.b], option: { key: 'chips', value: false } });
+    expect(await picture(inB, 'b-chips-off'), 'B has chips').not.toBe(bBefore);
+  }, 600_000);
 });
