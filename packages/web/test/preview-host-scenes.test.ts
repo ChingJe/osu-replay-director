@@ -357,14 +357,28 @@ describe('the scene data of the preview when the boards change', () => {
 
   it('keeps the result of the play as the object it was while it says the same', async () => {
     const { host } = await started(['gameplay']);
+    // One session whose sources are made again (a board answered).
+    const session = { widgetFeed: null, widgetSources: {} };
+    (host as unknown as { config: PreviewHostConfig }).config.playback = (() => ({
+      session,
+    })) as unknown as PreviewHostConfig['playback'];
     const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
     const first = resultOf();
-    // The widgets' sources were made again (a board answered) and the result says what it said:
-    // the renderer is not made again for it.
+    session.widgetSources = {};
     expect(resultOf()).toBe(first);
     screen.score = 200;
+    session.widgetSources = {};
     expect(resultOf()).not.toBe(first);
     expect(resultOf()).toMatchObject({ score: 200 });
+  });
+
+  it('makes the result again for another session that says the same', async () => {
+    const { host } = await started(['gameplay']);
+    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
+    const first = resultOf();
+    // The mock gives another session on every call: its sources are not the old ones' even
+    // though the text of the result is.
+    expect(resultOf()).not.toBe(first);
   });
 
   it('is asked for again when the boards change while it is being asked for', async () => {

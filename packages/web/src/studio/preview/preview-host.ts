@@ -562,13 +562,29 @@ export class PreviewHost {
       this.result.session !== session
     ) {
       const made = resultHud(session!.result, sources, this.config.facts.play.end);
-      // A result that says what the one before said stays the same object: the renderer is made
-      // again for another result (its element layers and frames), not for one made again.
+      // In the same session, a result that says what the one before said stays the same object:
+      // the renderer is made again for another result (its element layers and frames), not for
+      // one made again as a board answered. Another session has sources of its own (the text of a
+      // result leaves out what its functions and maps hold), so its result is never the old one.
+      const kept = this.result;
       const same =
-        this.result !== null && JSON.stringify(this.result.value) === JSON.stringify(made);
-      this.result = { sources, session, value: same ? this.result!.value : made };
+        kept !== null &&
+        kept.session === session &&
+        this.resultText(kept.value) === JSON.stringify(made);
+      this.result = { sources, session, value: same ? kept.value : made };
     }
     return this.result.value;
+  }
+
+  private readonly resultTexts = new WeakMap<HudState, string>();
+
+  private resultText(value: HudState): string {
+    let text = this.resultTexts.get(value);
+    if (text === undefined) {
+      text = JSON.stringify(value);
+      this.resultTexts.set(value, text);
+    }
+    return text;
   }
 
   private mixProject(): MixProject {
