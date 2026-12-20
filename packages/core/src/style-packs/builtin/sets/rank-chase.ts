@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { WINDOW_ROWS } from '../leaderboard-follow.ts';
+import { FOLLOWING, WINDOW_ROWS } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
 import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -40,7 +40,8 @@ const CHASE_PARAMS: readonly StyleParam[] = [
     kind: 'boolean',
     label: 'Chips',
     default: true,
-    help: 'How far the play is behind the row above it and ahead of the row below it.',
+    help: 'How far the play is behind the row above it and ahead of the row below it. Only while the list follows the player.',
+    enabledIf: FOLLOWING,
   },
   {
     key: 'near',
@@ -52,6 +53,7 @@ const CHASE_PARAMS: readonly StyleParam[] = [
     step: 0.5,
     unit: '%',
     help: 'A gap below this share of the play’s own value is near: its chip turns bright.',
+    enabledIf: `${FOLLOWING} and var(--chips)`,
   },
 ];
 

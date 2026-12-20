@@ -11,7 +11,7 @@ import type { FollowAnchor } from '../follow-names.ts';
 import type { StyleNode, StyleParam, StylePackManifest } from '../types.ts';
 
 /** The expression that tells the window shows (the `List` option). */
-const FOLLOWING = "var(--listMode) == 'follow'";
+export const FOLLOWING = "var(--listMode) == 'follow'";
 
 /** The expression that tells the fixed top rows show. */
 export const FIXED_TOP = "var(--listMode) == 'top'";

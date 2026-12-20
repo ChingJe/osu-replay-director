@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import { isEnabled } from '../src/style-packs/evaluate.ts';
 import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
 import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { withChildIn } from '../src/style-packs/builtin/sets/rank-chase.ts';
@@ -310,5 +311,17 @@ describe('the Arc rank chase', () => {
     expect(() =>
       withChildIn([{ type: 'group', id: 'board', children: [] }], 'window', chip),
     ).toThrow('no group "window"');
+  });
+
+  it('offers its options only while the board follows the play, and says so', () => {
+    const param = (key: string) => CHASE.params!.find((entry) => entry.key === key)!;
+    expect(param('chips').help).toContain('Only while the list follows the player.');
+    const enabled = (key: string, values: Record<string, string | boolean>): boolean =>
+      isEnabled(param(key).enabledIf!, values);
+    expect(enabled('chips', { listMode: 'follow' })).toBe(true);
+    expect(enabled('chips', { listMode: 'top' })).toBe(false);
+    expect(enabled('near', { listMode: 'follow', chips: true })).toBe(true);
+    expect(enabled('near', { listMode: 'follow', chips: false })).toBe(false);
+    expect(enabled('near', { listMode: 'top', chips: true })).toBe(false);
   });
 });
