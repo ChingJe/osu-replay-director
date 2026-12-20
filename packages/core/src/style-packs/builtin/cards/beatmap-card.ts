@@ -29,7 +29,7 @@ import {
   strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM, CLEAR } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR, FONT_BOX } from '../shared.ts';
 import type { CardTokens } from './token-types.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -75,21 +75,25 @@ const MODS_SIZE = 26;
 const MODS_WIDTH = 300;
 const MODS_ROW = Math.round(MODS_SIZE * 1.4);
 /**
- * How far the rating's plate reaches under the top of its text, px, whatever font the theme sets
- * the numbers in: a text's box is at most 1.35 times its size (`TALL_BOX` of the card parts) and
- * the plate is 4 px beyond it, and the cut chip is `CHIP_SHARE` times the size high. The chips
- * start `COLUMN_GAP` under it.
+ * How far the rating draws under the top of its text, px, whatever font the theme sets the
+ * numbers in. A text's box is at most `FONT_BOX` times its size: a plate is 4 px beyond it, the
+ * line of a look without plates 3 px; the cut chip is `CHIP_SHARE` times the size high and the
+ * chip in brackets has the height its tokens give. The chips start `COLUMN_GAP` under it.
  */
 const PLATE_PAD = 4;
-const TALL_BOX = 1.35;
+const LINE_REACH = 3;
 const COLUMN_GAP = 4;
 /** The status row's height. */
 const STATUS_ROW = 32;
 
 function starsReach(tokens: CardTokens): number {
-  return tokens.starChip.kind === 'cut'
-    ? Math.ceil(STARS_SIZE * CHIP_SHARE)
-    : Math.ceil(STARS_SIZE * TALL_BOX) + PLATE_PAD;
+  if (tokens.starChip.kind === 'cut') return Math.ceil(STARS_SIZE * CHIP_SHARE);
+  if (tokens.label.kind === 'bracket' || tokens.label.kind === 'outline') {
+    if (tokens.bracket.kind === 'none') return Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH;
+    const { pad, content } = tokens.bracket.chips.beatmap;
+    return content + pad[0] + pad[2];
+  }
+  return Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD;
 }
 
 /** The status row is drawn when the website knows the beatmap's status. */

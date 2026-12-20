@@ -74,7 +74,7 @@ function overlap(a: TextBox, b: TextBox): boolean {
   return a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && ay0 < by1 - 0.5 && by0 < ay1 - 0.5;
 }
 
-/** Where the lowest thing the rating draws ends: a plate, a polygon of its chip or the box of a text. */
+/** Where the lowest thing the rating draws ends: a plate, a rectangle or polygon of its chip or line, or the box of a text. */
 function starsBottom(frame: ReturnType<typeof cardFrame>): number {
   const stars = byId(frame, 'stars')!;
   let bottom = stars.y;
@@ -87,8 +87,14 @@ function starsBottom(frame: ReturnType<typeof cardFrame>): number {
       } else if (node.valign === 'top') {
         bottom = Math.max(bottom, entry.y + node.ascent + node.descent);
       }
+    } else if (node.type === 'rect') {
+      bottom = Math.max(bottom, entry.y + node.height);
     } else if (node.type === 'polygon') {
-      bottom = Math.max(bottom, entry.y + Math.max(...node.points.filter((_, at) => at % 2 === 1)));
+      // A corner bracket is an open line drawn inward from the corner it stands at.
+      bottom = Math.max(
+        bottom,
+        node.closed ? entry.y + Math.max(...node.points.filter((_, at) => at % 2 === 1)) : entry.y,
+      );
     }
   }
   return bottom;

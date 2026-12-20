@@ -1,25 +1,25 @@
 ## online, 0 (0 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 0x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 0x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152 translate -24,0 opacity 0
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152 translate -24,0 opacity 0
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182 translate -40,0 opacity 0
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -33,7 +33,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0 translate 40,0 opacity 0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -45,9 +45,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36 translate 40,0 opacity 0
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36 translate 40,0 opacity 0
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -64,16 +64,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0 translate 0,8 opacity 0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x0 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x0 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -150,26 +150,26 @@ group#card 0,0 1920x1080
 
 ## online, 700 (700 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182 translate -0.06,0 opacity 1
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -183,7 +183,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0 translate 0.06,0 opacity 1
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -195,9 +195,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36 translate 0.06,0 opacity 1
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36 translate 0.06,0 opacity 1
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -214,16 +214,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0 translate 0,8 opacity 0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x346.66 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x346.66 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -300,26 +300,26 @@ group#card 0,0 1920x1080
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -333,7 +333,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -345,9 +345,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -364,16 +364,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0 translate 0,2.37 opacity 0.7
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -450,26 +450,26 @@ group#card 0,0 1920x1080
 
 ## online, settle (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -483,7 +483,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -495,9 +495,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -514,16 +514,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -600,26 +600,26 @@ group#card 0,0 1920x1080
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -633,7 +633,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -645,9 +645,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -664,16 +664,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -750,20 +750,20 @@ group#card 0,0 1920x1080
 
 ## online with the pictures, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          image#banner-image 0,0 1320x226 beatmap:background cover
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          image#banner-image 0,0 1320x206 beatmap:background cover
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           image#thumb-picture 0,0 250x152 beatmap:background cover
           group#thumb-frame -8,-8 266x168
@@ -771,7 +771,7 @@ group#card 0,0 1920x1080
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -785,7 +785,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -797,9 +797,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -816,16 +816,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -936,7 +936,7 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x206
-        group#stars -300,34 0x0
+        group#stars -300,44 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
               rect#rating-plate 0,0 202x82 fill #1e245a
@@ -947,9 +947,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,34 1x138 fill none
+        rect#stars-slot-span 0,44 1x118 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.9 300x36
+        group#mods-row 984,129.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -966,7 +966,7 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,29.9 1x146 fill none
+        rect#mods-slot-span 0,39.9 1x126 fill none
       group#ranked-slot 0,0 1320x206
         rect#ranked-slot-span 0,22 1x162 fill none
     group#panel-clip 0,206 1320x452 clip
@@ -1069,7 +1069,7 @@ group#card 0,0 1920x1080
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x206
-        group#stars -300,34 0x0
+        group#stars -300,44 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
               rect#rating-plate 0,0 202x82 fill #1e245a
@@ -1080,9 +1080,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,34 1x138 fill none
+        rect#stars-slot-span 0,44 1x118 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.9 300x36
+        group#mods-row 984,129.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1099,7 +1099,7 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,29.9 1x146 fill none
+        rect#mods-slot-span 0,39.9 1x126 fill none
       group#ranked-slot 0,0 1320x206
         rect#ranked-slot-span 0,22 1x162 fill none
     group#panel-clip 0,206 1320x452 clip
@@ -1168,26 +1168,26 @@ group#card 0,0 1920x1080
 
 ## without the strain, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,309 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,319 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1201,7 +1201,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -1213,9 +1213,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1232,16 +1232,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x238 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x238 clip
       group#panel 0,0 1320x236
         polygon#panel-frame-bl 0,236 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,236 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -1303,26 +1303,26 @@ group#card 0,0 1920x1080
 
 ## without the pp calculation, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,309 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,319 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 808.96x182
         group#title-block 0,0 808.96x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1336,7 +1336,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 386,0 34x82
@@ -1345,9 +1345,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 34,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 34,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1364,16 +1364,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x238 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x238 clip
       group#panel 0,0 1320x236
         polygon#panel-frame-bl 0,236 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,236 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -1433,7 +1433,7 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#stack 300,185 0x0
     group#banner-box 0,0 1320x260
-      rect#banner-box-strut 0,0 1320x226 fill none
+      rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #03120f
@@ -1465,7 +1465,7 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 351,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x260
-        group#stars -300,43 0x0
+        group#stars -300,53 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
               rect#rating-plate 0,0 202x82 fill #1e245a
@@ -1476,9 +1476,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,43 1x174 fill none
+        rect#stars-slot-span 0,53 1x154 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.9 300x36
+        group#mods-row 984,138.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1495,15 +1495,15 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,74.9 1x110 fill none
+        rect#mods-slot-span 0,84.9 1x90 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,189 0x0
+        group#ranked 784,179 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,39 1x182 fill none
+        rect#ranked-slot-span 0,49 1x162 fill none
     group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
@@ -1583,7 +1583,7 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#stack 300,185 0x0
     group#banner-box 0,0 1320x260
-      rect#banner-box-strut 0,0 1320x226 fill none
+      rect#banner-box-strut 0,0 1320x206 fill none
       group#banner-fill 0,0 1320x260
         group#banner 0,0 1320x260 clip
           rect#banner-base 0,0 1320x260 fill #03120f
@@ -1615,7 +1615,7 @@ group#card 0,0 1920x1080
             text#mapped-by 215,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 351,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x260
-        group#stars -300,43 0x0
+        group#stars -300,53 0x0
           group#rating-row 1142,0 420x0
             group#rating 191,0 229x82
               rect#rating-plate 0,0 229x82 fill #020a08
@@ -1626,9 +1626,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 229,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 229,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,43 1x174 fill none
+        rect#stars-slot-span 0,53 1x154 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.9 300x36
+        group#mods-row 984,138.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1645,15 +1645,15 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,74.9 1x110 fill none
+        rect#mods-slot-span 0,84.9 1x90 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,189 0x0
+        group#ranked 784,179 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,39 1x182 fill none
+        rect#ranked-slot-span 0,49 1x162 fill none
     group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
@@ -1731,26 +1731,26 @@ group#card 0,0 1920x1080
 
 ## HR: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1764,7 +1764,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -1776,9 +1776,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -1788,16 +1788,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HR" body 26 w500 left/middle #ff7a6e
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -1873,26 +1873,26 @@ group#card 0,0 1920x1080
 
 ## EZ: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -1906,7 +1906,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -1918,9 +1918,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -1930,16 +1930,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "EZ" body 26 w500 left/middle #8fe3a5
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -2015,26 +2015,26 @@ group#card 0,0 1920x1080
 
 ## DT: bpm and length before the mod (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -2048,7 +2048,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -2060,9 +2060,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -2072,16 +2072,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -2158,26 +2158,26 @@ group#card 0,0 1920x1080
 
 ## every switch off (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,333 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,343 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -2191,7 +2191,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -2203,9 +2203,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -2222,16 +2222,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x190 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x190 clip
       group#panel 0,0 1320x188
         polygon#panel-frame-bl 0,188 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,188 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
@@ -2265,26 +2265,26 @@ group#card 0,0 1920x1080
 
 ## a custom accent (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,202 0x0
-    group#banner-box 0,0 1320x226
-      rect#banner-box-strut 0,0 1320x226 fill none
-      group#banner-fill 0,0 1320x226
-        group#banner 0,0 1320x226 clip
-          rect#banner-base 0,0 1320x226 fill #03120f
-          rect#banner-tint 0,0 1320x226 fill #000000@0.3
+  group#stack 300,212 0x0
+    group#banner-box 0,0 1320x206
+      rect#banner-box-strut 0,0 1320x206 fill none
+      group#banner-fill 0,0 1320x206
+        group#banner 0,0 1320x206 clip
+          rect#banner-base 0,0 1320x206 fill #03120f
+          rect#banner-tint 0,0 1320x206 fill #000000@0.3
         polygon#banner-frame-tl 0,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4
         polygon#banner-frame-tr 1320,0 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
-        polygon#banner-frame-bl 0,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
-        polygon#banner-frame-br 1320,226 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-      group#thumb-slot 0,0 1320x226
-        group#thumb 28,37 250x152
+        polygon#banner-frame-bl 0,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
+        polygon#banner-frame-br 1320,206 0x0 3 points 30,1.5..1.5,30 #6dbe3bc0e0 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
+      group#thumb-slot 0,0 1320x206
+        group#thumb 28,27 250x152
           rect#thumb-base 0,0 250x152 fill #03120f shadow 0,3 blur 0 #000000@0.45
           group#thumb-frame -8,-8 266x168
             polygon#thumb-frame-tl 0,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4
             polygon#thumb-frame-tr 247,0 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,1 translate 19,0 origin 0,0
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
-        rect#thumb-slot-span 0,37 1x152 fill none
+        rect#thumb-slot-span 0,27 1x152 fill none
       group#titles 312,22 618.88x182
         group#title-block 0,0 618.88x82
           rect#title-block-strut 0,0 1x82 fill none
@@ -2298,7 +2298,7 @@ group#card 0,0 1920x1080
             text#version 0,28 0x0 "[Crimson Insane]" body 28 w500 left/baseline #3ee8c4
             text#mapped-by 234,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
             text#creator 370,28 0x0 "Kaelin" body 28 w500 left/baseline #e6fff8
-      group#stars-slot 0,0 1320x226
+      group#stars-slot 0,0 1320x206
         group#stars -300,26 0x0
           group#rating-row 1142,0 420x0
             group#rating 218,0 202x82
@@ -2310,9 +2310,9 @@ group#card 0,0 1920x1080
               polygon#rating-br-tr 202,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 origin 0,0
               polygon#rating-br-bl 0,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
-        rect#stars-slot-span 0,26 1x174 fill none
-      group#mods-slot 0,0 1320x226
-        group#mods-row 984,131.9 300x36
+        rect#stars-slot-span 0,26 1x154 fill none
+      group#mods-slot 0,0 1320x206
+        group#mods-row 984,111.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -2329,16 +2329,16 @@ group#card 0,0 1920x1080
                 polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
-        rect#mods-slot-span 0,57.9 1x110 fill none
-      group#ranked-slot 0,0 1320x226
-        group#ranked 784,172 0x0
+        rect#mods-slot-span 0,57.9 1x90 fill none
+      group#ranked-slot 0,0 1320x206
+        group#ranked 784,152 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #3ee8c4 cap round join round
             text#ranked-text 253.16,2 0x0 "RANKED 2025-03-14" body 22 w500 left/top #8fb9b0
-        rect#ranked-slot-span 0,22 1x182 fill none
-    group#panel-clip 0,226 1320x452 clip
+        rect#ranked-slot-span 0,22 1x162 fill none
+    group#panel-clip 0,206 1320x452 clip
       group#panel 0,0 1320x450
         polygon#panel-frame-bl 0,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 origin 0,0
         polygon#panel-frame-br 1320,450 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
