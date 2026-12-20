@@ -117,9 +117,7 @@ function modItems(
 
 /** The mods of a play as a card writes them (`play.mods`), as the items of `play.modBadges`. */
 function modBadgeItems(labels: readonly string[], icons: ModIconLookup | null): Item[] {
-  return labels
-    .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym): Item => modItem(acronym, icons));
+  return labels.slice(0, STYLE_PACK_LIMITS.mods).map((acronym): Item => modItem(acronym, icons));
 }
 
 /**
