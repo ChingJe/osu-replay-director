@@ -3,7 +3,8 @@
  * prove a read-only operation wrote nothing there even while another program (osu! itself) is
  * writing to the same folders. The trap replaces the writing functions of `fs` and
  * `fs/promises` while it is active, records the target and lets the call go ahead: it
- * does not block anything. Writes made by child processes are not seen.
+ * does not block anything. Writes made by child processes and by worker threads (which load
+ * their own `fs`) are not seen.
  */
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
@@ -33,28 +34,37 @@ interface ActiveTrap {
   readonly writes: TrappedWrite[];
 }
 
-/** Functions whose first argument is a path they change. */
-const FIRST_PATH = [
-  'writeFile',
-  'appendFile',
-  'mkdir',
-  'mkdtemp',
-  'rm',
-  'rmdir',
-  'unlink',
-  'truncate',
-  'utimes',
-  'lutimes',
-  'chmod',
-  'lchmod',
-  'chown',
-  'lchown',
-  'createWriteStream',
+/** Functions that change the paths at these argument positions (callback and sync forms too). */
+const PATH_ARGUMENTS: readonly (readonly [
+  names: readonly string[],
+  positions: readonly number[],
+])[] = [
+  [
+    [
+      'writeFile',
+      'appendFile',
+      'mkdir',
+      'mkdtemp',
+      'rm',
+      'rmdir',
+      'unlink',
+      'truncate',
+      'utimes',
+      'lutimes',
+      'chmod',
+      'lchmod',
+      'chown',
+      'lchown',
+      'createWriteStream',
+    ],
+    [0],
+  ],
+  [['copyFile', 'cp', 'symlink'], [1]],
+  [
+    ['rename', 'link'],
+    [0, 1],
+  ],
 ];
-/** Functions whose second argument is the path they create or overwrite. */
-const SECOND_PATH = ['copyFile', 'cp', 'symlink'];
-/** Functions that change both of their path arguments. */
-const BOTH_PATHS = ['rename', 'link'];
 /** Functions that change the file a descriptor opened. */
 const BY_DESCRIPTOR = ['futimes', 'fchmod', 'fchown', 'ftruncate'];
 /** Methods of a promise-based file handle that change the file without opening it again. */
@@ -69,10 +79,7 @@ const WRITE_FLAG_BITS =
   fs.constants.O_APPEND;
 
 const traps = new Set<ActiveTrap>();
-/** The paths of the descriptors opened below a root, to know what `futimes` and the like change. */
-const descriptorPaths = new Map<number, string>();
-const handlePaths = new WeakMap<object, string>();
-let restore: (() => void) | null = null;
+let installation: Installation | null = null;
 
 /**
  * A path in a form that compares equal for equal places: `..` resolved, relative to the working
@@ -115,18 +122,15 @@ function pathText(argument: unknown): string | null {
   return null;
 }
 
-function record(operation: string, target: unknown): void {
-  const text = pathText(target);
-  if (text === null) return;
-  recordPath(operation, text);
-}
-
 function trapsAt(text: string): ActiveTrap[] {
   const comparable = comparablePath(text);
   return [...traps].filter((trap) => trap.roots.some((root) => isUnder(root, comparable)));
 }
 
-function recordPath(operation: string, text: string): void {
+/** Records `operation` on `target` for each trap whose roots hold it; non-paths are ignored. */
+function record(operation: string, target: unknown): void {
+  const text = pathText(target);
+  if (text === null) return;
   for (const trap of trapsAt(text)) trap.writes.push({ operation, target: text });
 }
 
@@ -135,12 +139,6 @@ function opensForWriting(flags: unknown): boolean {
   if (typeof flags === 'number') return (flags & WRITE_FLAG_BITS) !== 0;
   if (typeof flags === 'string') return !READ_ONLY_FLAGS.has(flags);
   return false;
-}
-
-function noteDescriptor(descriptor: unknown, target: string): void {
-  if (typeof descriptor === 'number' && trapsAt(target).length > 0) {
-    descriptorPaths.set(descriptor, target);
-  }
 }
 
 /** `original` with the arguments passed through; `inspect` sees them first. */
@@ -157,153 +155,162 @@ function lastCallback(args: unknown[]): AnyFunction | null {
   return typeof last === 'function' ? (last as AnyFunction) : null;
 }
 
-function openWrapper(original: AnyFunction, kind: 'sync' | 'callback' | 'promise'): AnyFunction {
-  return function (this: unknown, ...args: unknown[]) {
-    const target = pathText(args[0]);
-    if (target !== null && opensForWriting(args[1])) recordPath('open', target);
-    if (target === null) return Reflect.apply(original, this, args);
-    if (kind === 'callback') {
-      const callback = lastCallback(args);
-      if (callback !== null) {
-        args[args.length - 1] = (error: unknown, descriptor: unknown) => {
-          if (!error) noteDescriptor(descriptor, target);
-          callback(error, descriptor);
-        };
-      }
-      return Reflect.apply(original, this, args);
-    }
-    const result = Reflect.apply(original, this, args);
-    if (kind === 'sync') {
-      noteDescriptor(result, target);
-      return result;
-    }
-    return (result as Promise<{ fd: number }>).then((handle) => {
-      if (trapsAt(target).length > 0) handlePaths.set(handle, target);
-      noteDescriptor(handle.fd, target);
-      patchHandleClass(handle);
-      return handle;
-    });
-  };
-}
-
-function closeWrapper(original: AnyFunction): AnyFunction {
-  return wrapped(original, (args) => {
-    if (typeof args[0] === 'number') descriptorPaths.delete(args[0]);
-  });
-}
-
-function descriptorWrapper(original: AnyFunction, operation: string): AnyFunction {
-  return wrapped(original, (args) => {
-    const target = typeof args[0] === 'number' ? descriptorPaths.get(args[0]) : undefined;
-    if (target !== undefined) recordPath(operation, target);
-  });
-}
-
-/** Names of `module` that hold functions, so that a platform without `lchmod` is skipped. */
+/** Whether `module[name]` is a function; a platform may lack some (`lchmod`). */
 function has(module: object, name: string): boolean {
   return typeof (module as Record<string, unknown>)[name] === 'function';
 }
 
-/** Replaces `module[name]` for as long as the trap is installed. */
-function replace(
-  restorers: (() => void)[],
-  module: object,
-  name: string,
-  make: (original: AnyFunction) => AnyFunction,
-): void {
-  const holder = module as Record<string, AnyFunction>;
-  const original = holder[name]!;
-  holder[name] = make(original);
-  restorers.push(() => {
-    holder[name] = original;
-  });
+/** What of a promise-based file handle the trap uses. */
+interface OpenedHandle {
+  readonly fd: number;
+  close: () => Promise<void>;
 }
 
-let patchHandleClass: (handle: object) => void = () => {};
-
-function install(): () => void {
-  const restorers: (() => void)[] = [];
-  const handleClassRestorers: (() => void)[] = [];
-  let handleClassPatched = false;
-  patchHandleClass = (handle) => {
-    if (handleClassPatched) return;
-    handleClassPatched = true;
-    const prototype = Object.getPrototypeOf(handle) as object;
-    for (const name of HANDLE_METHODS) {
-      replace(
-        handleClassRestorers,
-        prototype,
-        name,
-        (original) =>
-          function (this: object, ...args: unknown[]) {
-            const target = handlePaths.get(this);
-            if (target !== undefined) recordPath(name, target);
-            return Reflect.apply(original, this, args);
-          },
-      );
-    }
-    replace(
-      handleClassRestorers,
-      prototype,
-      'close',
-      (original) =>
-        function (this: { fd: number }, ...args: unknown[]) {
-          descriptorPaths.delete(this.fd);
-          return Reflect.apply(original, this, args);
-        },
-    );
-  };
-
-  const both: [object, string][] = [
-    [fs, ''],
-    [fs, 'Sync'],
-    [fsPromises, ''],
+/** The modules and forms of the `fs` API that are replaced. */
+const FORMS: readonly { module: object; suffix: string; kind: 'sync' | 'callback' | 'promise' }[] =
+  [
+    { module: fs, suffix: '', kind: 'callback' },
+    { module: fs, suffix: 'Sync', kind: 'sync' },
+    { module: fsPromises, suffix: '', kind: 'promise' },
   ];
-  for (const [module, suffix] of both) {
-    const kind = module === fsPromises ? 'promise' : suffix === 'Sync' ? 'sync' : 'callback';
-    const name = (base: string): string => `${base}${suffix}`;
-    if (has(module, name('open'))) {
-      replace(restorers, module, name('open'), (original) => openWrapper(original, kind));
-    }
-    if (kind !== 'promise' && has(module, name('close'))) {
-      replace(restorers, module, name('close'), closeWrapper);
-    }
-    for (const base of FIRST_PATH) {
-      if (!has(module, name(base))) continue;
-      replace(restorers, module, name(base), (original) =>
-        wrapped(original, (args) => record(base, args[0])),
-      );
-    }
-    for (const base of SECOND_PATH) {
-      if (!has(module, name(base))) continue;
-      replace(restorers, module, name(base), (original) =>
-        wrapped(original, (args) => record(base, args[1])),
-      );
-    }
-    for (const base of BOTH_PATHS) {
-      if (!has(module, name(base))) continue;
-      replace(restorers, module, name(base), (original) =>
-        wrapped(original, (args) => {
-          record(base, args[0]);
-          record(base, args[1]);
-        }),
-      );
-    }
-    if (kind !== 'promise') {
-      for (const base of BY_DESCRIPTOR) {
-        if (!has(module, name(base))) continue;
-        replace(restorers, module, name(base), (original) => descriptorWrapper(original, base));
+
+/** The replaced functions of `fs` and `fs/promises`, and what is known about open files. */
+class Installation {
+  /** The paths of the descriptors opened below a root, to know what `futimes` and the like change. */
+  private readonly descriptorPaths = new Map<number, string>();
+  private readonly handlePaths = new WeakMap<object, string>();
+  private readonly restorers: (() => void)[] = [];
+  private handleClassPatched = false;
+
+  constructor() {
+    for (const { module, suffix, kind } of FORMS) {
+      const name = (base: string): string => `${base}${suffix}`;
+      if (has(module, name('open'))) {
+        this.replace(module, name('open'), (original) => this.openWrapper(original, kind));
+      }
+      if (kind !== 'promise' && has(module, name('close'))) {
+        this.replace(module, name('close'), (original) =>
+          wrapped(original, (args) => {
+            if (typeof args[0] === 'number') this.descriptorPaths.delete(args[0]);
+          }),
+        );
+      }
+      for (const [bases, positions] of PATH_ARGUMENTS) {
+        for (const base of bases.filter((base) => has(module, name(base)))) {
+          this.replace(module, name(base), (original) =>
+            wrapped(original, (args) => {
+              for (const position of positions) record(base, args[position]);
+            }),
+          );
+        }
+      }
+      if (kind === 'promise') continue;
+      for (const base of BY_DESCRIPTOR.filter((base) => has(module, name(base)))) {
+        this.replace(module, name(base), (original) =>
+          wrapped(original, (args) => {
+            const target =
+              typeof args[0] === 'number' ? this.descriptorPaths.get(args[0]) : undefined;
+            if (target !== undefined) record(base, target);
+          }),
+        );
       }
     }
-  }
-  syncBuiltinESMExports();
-  return () => {
-    for (const undo of [...handleClassRestorers, ...restorers].reverse()) undo();
-    handleClassPatched = false;
-    patchHandleClass = () => {};
-    descriptorPaths.clear();
     syncBuiltinESMExports();
-  };
+  }
+
+  /** Puts every replaced function back. */
+  restore(): void {
+    for (const undo of this.restorers.reverse()) undo();
+    this.descriptorPaths.clear();
+    syncBuiltinESMExports();
+  }
+
+  /** Replaces `module[name]` until `restore`. */
+  private replace(
+    module: object,
+    name: string,
+    make: (original: AnyFunction) => AnyFunction,
+  ): void {
+    const holder = module as Record<string, AnyFunction>;
+    const original = holder[name]!;
+    holder[name] = make(original);
+    this.restorers.push(() => {
+      holder[name] = original;
+    });
+  }
+
+  private noteDescriptor(descriptor: unknown, target: string): void {
+    if (typeof descriptor === 'number' && trapsAt(target).length > 0) {
+      this.descriptorPaths.set(descriptor, target);
+    }
+  }
+
+  private openWrapper(original: AnyFunction, kind: 'sync' | 'callback' | 'promise'): AnyFunction {
+    const note = (descriptor: unknown, target: string): void =>
+      this.noteDescriptor(descriptor, target);
+    const patchHandleClass = (handle: object): void => this.patchHandleClass(handle);
+    const handlePaths = this.handlePaths;
+    const forgetOnClose = (handle: OpenedHandle): void => this.forgetOnClose(handle);
+    return function (this: unknown, ...args: unknown[]) {
+      const target = pathText(args[0]);
+      if (target === null) return Reflect.apply(original, this, args);
+      if (opensForWriting(args[1])) record('open', target);
+      if (kind === 'callback') {
+        const callback = lastCallback(args);
+        if (callback !== null) {
+          args[args.length - 1] = (error: unknown, descriptor: unknown) => {
+            if (!error) note(descriptor, target);
+            callback(error, descriptor);
+          };
+        }
+        return Reflect.apply(original, this, args);
+      }
+      const result = Reflect.apply(original, this, args);
+      if (kind === 'sync') {
+        note(result, target);
+        return result;
+      }
+      return (result as Promise<OpenedHandle>).then((handle) => {
+        patchHandleClass(handle);
+        if (trapsAt(target).length > 0) {
+          handlePaths.set(handle, target);
+          note(handle.fd, target);
+          forgetOnClose(handle);
+        }
+        return handle;
+      });
+    };
+  }
+
+  /** `close` is a property each handle holds itself, so it is wrapped on the handle. */
+  private forgetOnClose(handle: OpenedHandle): void {
+    const close = handle.close;
+    const descriptor = handle.fd;
+    handle.close = () => {
+      this.descriptorPaths.delete(descriptor);
+      return close();
+    };
+  }
+
+  /**
+   * The methods of the handle class `fs.promises.open` returns. The class is reached only through
+   * a handle, so this runs when the first one is opened.
+   */
+  private patchHandleClass(handle: object): void {
+    if (this.handleClassPatched) return;
+    this.handleClassPatched = true;
+    const prototype = Object.getPrototypeOf(handle) as object;
+    for (const name of HANDLE_METHODS) {
+      this.replace(prototype, name, (original) => {
+        const handlePaths = this.handlePaths;
+        return function (this: object, ...args: unknown[]) {
+          const target = handlePaths.get(this);
+          if (target !== undefined) record(name, target);
+          return Reflect.apply(original, this, args);
+        };
+      });
+    }
+  }
 }
 
 /**
@@ -314,14 +321,14 @@ function install(): () => void {
  */
 export function trapWrites(roots: readonly string[]): WriteTrap {
   const trap: ActiveTrap = { roots: roots.flatMap(rootForms), writes: [] };
-  if (traps.size === 0) restore = install();
+  if (traps.size === 0) installation = new Installation();
   traps.add(trap);
   return {
     writes: trap.writes,
     stop() {
       if (!traps.delete(trap) || traps.size > 0) return;
-      restore?.();
-      restore = null;
+      installation?.restore();
+      installation = null;
     },
   };
 }
