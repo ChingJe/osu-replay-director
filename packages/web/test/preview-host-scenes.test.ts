@@ -9,6 +9,8 @@ import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 
 /** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
 const screen = vi.hoisted(() => ({
+  made: 0,
+  score: 100,
   draws: 0,
   waiting: false,
   synced: [] as unknown[],
@@ -42,6 +44,9 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
       throw new Error('no audio output');
     },
   },
+}));
+vi.mock('../src/playback/result-hud.ts', () => ({
+  resultHud: () => ({ score: screen.score, judgements: [1, 2] }),
 }));
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
@@ -78,6 +83,8 @@ async function started(
   ask: () => Promise<unknown> = async () => answer,
 ) {
   screen.draws = 0;
+  screen.made = 0;
+  screen.score = 100;
   screen.waiting = false;
   screen.synced.length = 0;
   const scenes = vi.fn(ask);
@@ -92,7 +99,7 @@ async function started(
       timeline: { video: [], audio: [], groups: [], clockRate: 1 },
       project: { gameplay: {} },
     },
-    facts: {},
+    facts: { play: { end: 0 } },
     playback: () => ({
       parts: { data: { storyboard: null } },
       session: { widgetFeed: feed, widgetSources: {} },
@@ -107,6 +114,7 @@ async function started(
     loop: () => null,
     loudness: { set: () => {} },
     scenes,
+    sceneDataMade: () => screen.made++,
     toast: () => {},
     changed: () => {},
   } as unknown as PreviewHostConfig;
@@ -320,6 +328,43 @@ describe('the scene data of the preview when the boards change', () => {
     host.tick();
     expect(scenes).toHaveBeenCalledTimes(2);
     expect(screen.synced.at(-1)).toMatchObject({ data: { rank: 2 } });
+  });
+
+  it('is told to the studio only when it says something else than the data before', async () => {
+    const feed = boardFeed();
+    // The second is another object with the same data: a board other than the default's answered.
+    const answers = [answerOf(3), answerOf(3), answerOf(2)];
+    const { host, scenes } = await started(['gameplay', 'scene'], null, feed, async () =>
+      answers.shift(),
+    );
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(screen.made).toBe(1);
+    const first = host.sceneData();
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(2);
+    expect(screen.made).toBe(1);
+    // The panels that show the data compare it by identity: it stays the object it was.
+    expect(host.sceneData()).toBe(first);
+    feed.change();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(scenes).toHaveBeenCalledTimes(3);
+    expect(screen.made).toBe(2);
+    expect(host.sceneData()).not.toBe(first);
+  });
+
+  it('keeps the result of the play as the object it was while it says the same', async () => {
+    const { host } = await started(['gameplay']);
+    const resultOf = () => (host as unknown as { resultOf(): unknown }).resultOf();
+    const first = resultOf();
+    // The widgets' sources were made again (a board answered) and the result says what it said:
+    // the renderer is not made again for it.
+    expect(resultOf()).toBe(first);
+    screen.score = 200;
+    expect(resultOf()).not.toBe(first);
+    expect(resultOf()).toMatchObject({ score: 200 });
   });
 
   it('is asked for again when the boards change while it is being asked for', async () => {

@@ -561,11 +561,12 @@ export class PreviewHost {
       this.result.sources !== sources ||
       this.result.session !== session
     ) {
-      this.result = {
-        sources,
-        session,
-        value: resultHud(session!.result, sources, this.config.facts.play.end),
-      };
+      const made = resultHud(session!.result, sources, this.config.facts.play.end);
+      // A result that says what the one before said stays the same object: the renderer is made
+      // again for another result (its element layers and frames), not for one made again.
+      const same =
+        this.result !== null && JSON.stringify(this.result.value) === JSON.stringify(made);
+      this.result = { sources, session, value: same ? this.result!.value : made };
     }
     return this.result.value;
   }
@@ -684,15 +685,19 @@ export class PreviewHost {
 
   /** Takes the scene data `made`, the first or made again (a board changed). */
   private takeScenes(made: PlayScenes): void {
+    const before = this.scenes;
+    // Data that says what the data before said stays the same object: the panels that show it
+    // (and the pointer resting on one) are drawn again only for data that is another.
+    const unchanged = before !== null && JSON.stringify(before.data) === JSON.stringify(made.data);
     this.scenes = {
-      data: made.data,
+      data: unchanged ? before.data : made.data,
       dataFor: made.dataFor,
       avatarUrl: made.avatarUrl,
       covers: made.covers,
     };
     // Not an edit of the project: only cards and the failure effect read it.
     this.scenesArrived = true;
-    this.config.sceneDataMade?.();
+    if (!unchanged) this.config.sceneDataMade?.();
   }
 
   // ---- Commands --------------------------------------------------------------------------
