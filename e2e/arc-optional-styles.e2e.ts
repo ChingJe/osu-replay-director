@@ -220,13 +220,6 @@ const AMONG = 21_000;
 const LATER = [33_000, 34_000, 35_000, 36_000, 37_000, 38_000, 40_000];
 /** Where the board of that check is cut in two, ms after the play starts. */
 const CUT = 27_000;
-/** The rank chase's own `Near level`, which the boards of the independence check go back to. */
-const NEAR_DEFAULT = (
-  defaultOptions(BUILTIN_STYLES.get('builtin:leaderboard.arc-chase')!.options) as Record<
-    string,
-    number
-  >
-).near!;
 
 describe('the rank chase on a board the play is below', () => {
   let launched: PreviewApp['launched'];
@@ -352,9 +345,10 @@ describe('the rank chase on a board the play is below', () => {
       }
     }
     expect(inB, 'B’s picture follows its own Near level at one of the moments').toBeGreaterThan(0);
-    await setNear(ids.b, NEAR_DEFAULT);
+    // B stays at its least, the far side of A's last change below: a leak of A's 10 would show in B.
+    await setNear(ids.b, 0.5);
 
-    // A's Near level is at its least, then its most: A's chips turn bright, and B's board stays.
+    // A's Near level goes to its least, then its most: A's chips turn bright, and B's board stays.
     await setNear(ids.a, 0.5);
     const aFar = await picture(inA, 'a-far');
     const bBefore = await picture(inB, 'b-before');
