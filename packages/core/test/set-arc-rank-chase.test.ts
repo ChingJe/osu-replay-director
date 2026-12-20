@@ -64,10 +64,10 @@ function withoutChips(nodes: readonly FrameNode[]): FrameNode[] {
 }
 
 /**
- * That every chip shown in `nodes` (drawn in `BOX`) is `least` px or more from every text's ink
- * (with `least` 0: does not touch one) and clear of the mods.
+ * That every chip shown in `nodes` (drawn in `BOX`) more than `faded` is `least` px or more from
+ * every text's ink (with `least` 0: does not touch one) and clear of the mods.
  */
-function expectClear(nodes: readonly FrameNode[], where: string, least = 2): number {
+function expectClear(nodes: readonly FrameNode[], where: string, least = 2, faded = 0): number {
   const ink = inkOf(nodes, BOX, MEASURER);
   const mods = boxesOfIds(nodes, new Set(['mods-follow'])).map(([x0, y0, x1, y1]) => ({
     x0,
@@ -76,7 +76,7 @@ function expectClear(nodes: readonly FrameNode[], where: string, least = 2): num
     y1,
   }));
   let checked = 0;
-  for (const chip of shownChips(nodes)) {
+  for (const chip of shownChips(nodes).filter((shown) => shown.opacity > faded)) {
     for (const text of ink) {
       const apart = distance(chip, text);
       const what = `${where}: chip "${chip.text}" and "${text.text}"`;
@@ -252,6 +252,41 @@ describe('the Arc rank chase', () => {
       }
     }
     expect(checked).toBeGreaterThan(10);
+  });
+
+  it('stands clear of every text while the list scrolls by several places, up and down', () => {
+    // A jump of eight places scrolls the list for 600 ms; whenever the play's row is a whole row
+    // from one it passes, that row's chip shows in full while every row is still on its way.
+    const values = Array.from({ length: 40 }, (_, index) => 700 - index * 4.4);
+    let moving = 0;
+    for (const anchor of ['bottom', 'middle'] as const) {
+      for (const [from, to] of [
+        [30, 22],
+        [22, 30],
+      ] as const) {
+        const at = real(
+          chaseBoard('pp', values.slice(0, 22), values[22]! + 0.1, values.slice(22), {
+            places: [
+              [START, from],
+              [TIME, to],
+            ],
+            params: { anchor },
+          }),
+        );
+        let before: string | null = null;
+        for (let time = TIME; time <= TIME + 600; time += 4) {
+          const nodes = draw(at, time);
+          const places = JSON.stringify(windowRows(nodes).rows.map((group) => group.y));
+          const scrolling = before !== null && places !== before;
+          before = places;
+          if (!scrolling) continue;
+          // A chip fading in or out over the last twentieth of a row may come closer.
+          const full = expectClear(nodes, `${anchor} ${from} to ${to}, ${time} ms`, 2, 0.99);
+          if (full > 0) moving += 1;
+        }
+      }
+    }
+    expect(moving).toBeGreaterThanOrEqual(8);
   });
 
   it('shows a chip only at a whole row apart while a row passes the play’s, up and down', () => {
