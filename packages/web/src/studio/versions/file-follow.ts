@@ -138,13 +138,14 @@ export class FileFollow {
       this.h.changed();
       return;
     }
-    this.markGone(event.id, true);
+    this.markGone(event.id, event.edited);
   }
 
   /**
    * The version was deleted elsewhere. What the studio has stays in memory as a draft, its next
-   * change makes a version of its own (named as a draft's is). `lost`: a change of it was waiting
-   * to be written, so no file holds what the studio has: it is kept for a new version.
+   * change makes a version of its own (named as a draft's is). `lost`: an edit of the user's was
+   * waiting to be written, so no file holds what the studio has: it is kept for a new version. A
+   * version deleted with only a measure of its sound waiting stays deleted.
    */
   markGone(id: string, lost: boolean): void {
     const { ident } = this.h;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { saveStateOf } from '../src/studio/versions/save-status.ts';
 import { ago } from '../src/time-ago.ts';
 
-const IDLE = { unwritten: false, savedAt: null, failed: false } as const;
+const IDLE = { unwritten: false, edited: false, savedAt: null, failed: false } as const;
 
 describe('saveStateOf', () => {
   it('is a draft while the play has no file and nothing is written', () => {
@@ -21,7 +21,7 @@ describe('saveStateOf', () => {
   });
 
   it('is failed first, whatever else is known', () => {
-    expect(saveStateOf({ unwritten: true, savedAt: 900, failed: true }, 500)).toEqual({
+    expect(saveStateOf({ unwritten: true, edited: true, savedAt: 900, failed: true }, 500)).toEqual({
       kind: 'failed',
     });
   });

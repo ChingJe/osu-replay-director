@@ -47,6 +47,8 @@ let listeningOn: unknown = null;
 export interface WriteStatus {
   /** A change is waiting to be written (or being written). */
   readonly unwritten: boolean;
+  /** An edit of the user's is among the changes waiting (not only a measure: see `saveProject`'s `keepTime`). */
+  readonly edited: boolean;
   /** When the last write of this page's session succeeded; null when none has. */
   readonly savedAt: number | null;
   /** The last write failed and none has succeeded since. */
@@ -65,8 +67,11 @@ export type ProjectFileEvent =
       readonly meta: ProjectMeta;
       readonly created: boolean;
     }
-  /** A write found the file deleted (the version was deleted elsewhere); the change is not kept. */
-  | { readonly kind: 'gone'; readonly id: string };
+  /**
+   * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
+   * `edited`: an edit of the user's was in it, which no file holds now.
+   */
+  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean };
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
 
@@ -92,9 +97,10 @@ function statusChanged(): void {
 
 /** What is known of the writes of the project `id` (null: a draft, which has none). */
 export function writeStatusOf(id: string | null): WriteStatus {
-  if (id === null) return { unwritten: false, savedAt: null, failed: false };
+  if (id === null) return { unwritten: false, edited: false, savedAt: null, failed: false };
   return {
     unwritten: pending.has(id) || writingId === id,
+    edited: pending.get(id)?.keepTime === false,
     savedAt: savedAt.get(id) ?? null,
     failed: failedIds.has(id),
   };
@@ -176,10 +182,12 @@ async function writePending(): Promise<void> {
       if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
         // The version was deleted elsewhere: nothing is written, and it is not a failed write.
         // Its project keeps the changes in memory and makes a version of its own at its next one.
+        // A change that came while it was written is waiting too.
+        const edited = !entry.keepTime || pending.get(id)?.keepTime === false;
         pending.delete(id);
         savedAt.delete(id);
         failedIds.delete(id);
-        fileEvent({ kind: 'gone', id });
+        fileEvent({ kind: 'gone', id, edited });
         continue;
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));

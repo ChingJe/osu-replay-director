@@ -372,10 +372,35 @@ describe('writing projects', () => {
       ['gone', ID_A],
       ['written', ID_B],
     ]);
-    expect(writeStatusOf(ID_A)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(events[1]).toMatchObject({ edited: true });
+    expect(writeStatusOf(ID_A)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
     expect(saveProblem()).toBeNull();
     expect(files.has(ID_A)).toBe(false);
     expect(files.get(ID_B)).toEqual({ b: 1 });
+  });
+
+  it('tells whether an edit of the user’s was in the write that found the file deleted', async () => {
+    const { files } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    for (const [id, keepTime, edit] of [
+      [ID_A, true, false],
+      [ID_B, true, true],
+    ] as const) {
+      saveProject(id, META, { v: 1 }, true);
+      await flushProjects();
+      files.delete(id);
+      saveProject(id, META, { v: 2 }, false, keepTime);
+      // The measure alone is no edit; an edit that comes before the write is one.
+      if (edit) saveProject(id, META, { v: 3 }, false, false);
+      expect(writeStatusOf(id).edited).toBe(edit);
+      await flushProjects();
+    }
+    stop();
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: false },
+      { id: ID_B, edited: true },
+    ]);
   });
 
   it('tells the name a new file got when the one asked for was taken', async () => {
@@ -403,7 +428,7 @@ describe('what is known of the writes of a project', () => {
   it('has a change unwritten until it is written, then dates the write', async () => {
     page();
     const key = 'statusaaaaaa';
-    expect(writeStatusOf(key)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(writeStatusOf(key)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
     const seen: boolean[] = [];
     const stop = onWriteStatus(() => seen.push(writeStatusOf(key).unwritten));
     saveProject(key, META, { v: 1 }, true);
@@ -421,7 +446,7 @@ describe('what is known of the writes of a project', () => {
     stop();
     // Another project's status is its own, and a draft (no id) has none.
     expect(writeStatusOf('statusother1').savedAt).toBeNull();
-    expect(writeStatusOf(null)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(writeStatusOf(null)).toEqual({ unwritten: false, edited: false, savedAt: null, failed: false });
   });
 
   it('says a write failed, keeps the change unwritten, and clears it with the next success', async () => {
@@ -1140,6 +1165,64 @@ describe('a project host', () => {
     projects.dispose();
     await flushProjects();
     expect([...files.keys()]).toEqual([ID_B]);
+  });
+
+  describe('a version deleted while only a measure of its sound waits to be written', () => {
+    const MEASURE = { key: 'e'.repeat(64), lufs: -16, peak: 0.5 };
+
+    it('stays deleted: the measure is no change of the user’s, so nothing is brought back', async () => {
+      const { files } = twoVersions();
+      toasts.length = 0;
+      const projects = host(ID_A);
+      await projects.ready();
+      projects.attach(FACTS, context, LOAD_LOOK);
+      // The measure comes after the file was deleted, and is written a moment after it.
+      files.delete(ID_A);
+      projects.state!.setLoudness(MEASURE);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(projects.id).toBeNull();
+      expect(toasts).toEqual(['This version was deleted. Your next edit saves it as a new version.']);
+      // Leaving the player, closing the window and hiding the page all end in a flush.
+      await flushProjects();
+      projects.dispose();
+      await flushProjects();
+      expect([...files.keys()]).toEqual([ID_B]);
+    });
+
+    it('stays deleted when the deletion is found by a rename', async () => {
+      const { files } = twoVersions();
+      toasts.length = 0;
+      const projects = host(ID_A);
+      await projects.ready();
+      projects.attach(FACTS, context, LOAD_LOOK);
+      files.delete(ID_A);
+      projects.state!.setLoudness(MEASURE);
+      await projects.file.rename('Late');
+      expect(projects.id).toBeNull();
+      await flushProjects();
+      projects.dispose();
+      await flushProjects();
+      expect([...files.keys()]).toEqual([ID_B]);
+    });
+
+    it('keeps what the user changed with it, and writes that as a new version', async () => {
+      const { files } = twoVersions();
+      const projects = host(ID_A);
+      await projects.ready();
+      projects.attach(FACTS, context, LOAD_LOOK);
+      files.delete(ID_A);
+      projects.state!.setLoudness(MEASURE);
+      projects.state!.commit({ layoutPresetId: 'edited after the measure' }, 'Edit');
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(projects.id).toBeNull();
+      await flushProjects();
+      const made = [...files.keys()].filter((id) => id !== ID_B);
+      expect(made).toHaveLength(1);
+      expect(files.get(made[0]!)).toMatchObject({
+        layoutPresetId: 'edited after the measure',
+        loudness: MEASURE,
+      });
+    });
   });
 
   describe('a measure of the loudness that arrives with the first write of a new project', () => {
