@@ -4,6 +4,7 @@
  * measurement must hold by their glyphs, not by the font's whole box.
  */
 import { describe, expect, it } from 'vitest';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -14,6 +15,14 @@ const MEASURER = fontMeasurer(ARC_THEME.fonts);
 /** `rows` values falling by `step` from `top`. */
 const values = (rows: number, top: number, step: number): number[] =>
   Array.from({ length: rows }, (_, index) => top - index * step);
+
+/** `nodes` with the text of every node with id `id` replaced (its measured width is left as it was). */
+function reworded(nodes: readonly FrameNode[], id: string, text: string): FrameNode[] {
+  return nodes.map((node) => {
+    if (node.type === 'text') return node.id === id ? { ...node, text } : node;
+    return node.type === 'group' ? { ...node, children: reworded(node.children, id, text) } : node;
+  });
+}
 
 describe('the ink of a text with a comma', () => {
   it('starts at the capital height, under the top of the font box, and ends with the box', () => {
@@ -28,6 +37,20 @@ describe('the ink of a text with a comma', () => {
     expect(ink.x1).toBe(whole.x1);
     expect(ink.y0 - whole.y0).toBeGreaterThan(2);
     expect(ink.y1).toBe(whole.y1);
+  });
+
+  it('reaches down to the font box for a comma alone, which is the only sign that descends in it', () => {
+    const nodes = draw(real(chaseBoard('pp', values(12, 1500, 4.4), 1440, values(10, 1430, 4.4))));
+    const only = reworded(nodes, 'pp-follow', '1,411');
+    const ink = inkOf(only, BOX, MEASURER).find((text) => text.text === '1,411')!;
+    const whole = checkTextBoxes(only, BOX, MEASURER).texts.find((text) => text.text === '1,411')!;
+    expect(ink.y0 - whole.y0).toBeGreaterThan(2);
+    expect(ink.y1).toBe(whole.y1);
+    // Digits alone end at the baseline, above the font's depth.
+    const digits = inkOf(reworded(nodes, 'pp-follow', '1411'), BOX, MEASURER).find(
+      (text) => text.text === '1411',
+    )!;
+    expect(digits.y1).toBeLessThan(whole.y1 - 2);
   });
 });
 
