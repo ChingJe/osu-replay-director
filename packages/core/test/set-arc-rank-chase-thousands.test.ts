@@ -1,7 +1,8 @@
 /**
- * Arc's Rank chase with values that are written with a thousands separator (1,000 pp and up, and
- * scores in the thousands): the chip stands clear of the ink of such texts, which the ink
- * measurement must hold by their glyphs, not by the font's whole box.
+ * Arc's Rank chase with pp written with a thousands separator (1,000 pp and up) and with scores of
+ * a million and more (the rows write those compact, without a separator): the chip stands clear
+ * of the ink of such texts, which the ink measurement must hold by their glyphs, not by the
+ * font's whole box.
  */
 import { describe, expect, it } from 'vitest';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -80,7 +81,7 @@ describe('the chips of a board with values of a thousand and more', () => {
     expect(checked).toBeGreaterThan(10);
   });
 
-  it('stand 2 px or more clear of every text for scores with thousands separators', () => {
+  it('stand 2 px or more clear of every text for scores of a million and more', () => {
     let checked = 0;
     for (const top of [1_234_567, 9_876_543]) {
       for (const place of [1, 12, 25, 39]) {
