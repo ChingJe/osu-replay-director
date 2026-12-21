@@ -10,11 +10,11 @@ import {
   ELEMENT_TYPE_INFO,
   NO_KEYS,
   defaultSkinIni,
-  recordHitBins,
   toFrameRect,
 } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
+import { recordHitBins } from '../../core/src/hud/hit-bins.ts';
 import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
