@@ -258,6 +258,7 @@ describe('resolveClipLooks', () => {
       'builtin:combo.arc-track',
       'builtin:leaderboard.arc-chase',
       'builtin:stars.arc-badge',
+      'builtin:hitError.arc-histogram',
     ];
     const older = createStyleRegistry(
       BUILTIN_STYLES.styles.filter((style) => !optional.includes(style.id)),
@@ -271,6 +272,10 @@ describe('resolveClipLooks', () => {
             styleId: optional[2]!,
             options: { difficulty: false },
           }),
+          element('h1', 'hitError', 0, 1000, {
+            styleId: optional[3]!,
+            options: { meanLine: false },
+          }),
         ]),
       ],
     });
@@ -279,16 +284,20 @@ describe('resolveClipLooks', () => {
       'unknown',
       'unknown',
       'unknown',
+      'unknown',
     ]);
     for (const [id, type] of [
       ['c1', 'combo'],
       ['l1', 'leaderboard'],
       ['s1', 'stars'],
+      ['h1', 'hitError'],
     ] as const) {
       const drawn = clip(resolved, id);
       expect(drawn.styleId, id).toBe(older.defaultOf(type)!.id);
       expect(
-        Object.keys(drawn.options).some((key) => ['notch', 'near', 'difficulty'].includes(key)),
+        Object.keys(drawn.options).some((key) =>
+          ['notch', 'near', 'difficulty', 'meanLine'].includes(key),
+        ),
         id,
       ).toBe(false);
     }
