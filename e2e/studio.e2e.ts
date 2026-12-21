@@ -349,6 +349,7 @@ describe('the studio', () => {
         topPlays: false,
         ppSource: true,
         credit: true,
+        showMods: true,
         ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
       },
     });
