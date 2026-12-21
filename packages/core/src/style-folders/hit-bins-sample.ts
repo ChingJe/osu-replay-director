@@ -4,13 +4,13 @@
  * gives them. The value's own definition is `hitBinsAt` (`hud/hit-bins.ts`); these only give
  * a style something of the same shape to draw.
  */
+import { HIT_ERROR_BINS } from '../hud/hit-bins.ts';
 import type { Item } from '../style-packs/run/values.ts';
 
 /** The sample play's hit windows (`hitWindow.great`, `.ok`, `.meh`), ms. */
 const WINDOWS = { great: 40, ok: 80, meh: 120 } as const;
 
-/** The bins of the sample play. */
-const BINS = 21;
+const BINS = HIT_ERROR_BINS;
 
 /** The bin that `lit` of 0 to 1 is on, in the bins `sampleBins` gives. */
 export interface SampleLit {
@@ -43,7 +43,7 @@ export function emptyBins(): Item[] {
   return sampleBins(new Array<number>(BINS).fill(0));
 }
 
-/** A play in the middle: a mound of hits a little late of the middle, the bin after it fresh. */
+/** A play in the middle: a mound of hits peaking at bin 10 (the middle), the bin 12 fresh. */
 export function moundBins(): Item[] {
   const counts = [0, 0, 1, 1, 2, 4, 7, 12, 19, 27, 31, 26, 18, 11, 6, 3, 2, 1, 0, 0, 0];
   return sampleBins(counts, { bin: 12, amount: 0.5 });

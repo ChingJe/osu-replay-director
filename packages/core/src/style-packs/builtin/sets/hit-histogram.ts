@@ -6,6 +6,7 @@
  * title row, which nothing here reaches up into.
  */
 
+import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
@@ -27,7 +28,7 @@ const COUNT_CELLS = [
 ] as const;
 
 /** The bars, each in a cell of the width's share: the bar, and the lit top of the newest hit's. */
-function barNodes(shape: HistogramPlain): StyleNode {
+function barNodes(tokens: SetTokens, shape: HistogramPlain): StyleNode {
   const { bars } = shape;
   const height = `max(${bars.minHeight}, item.height * ${bars.height})`;
   const cell = `${bars.width} / count`;
@@ -35,7 +36,7 @@ function barNodes(shape: HistogramPlain): StyleNode {
     type: 'repeat',
     id: 'bins',
     each: 'hitError.bins',
-    max: 200,
+    max: STYLE_PACK_LIMITS.hitErrorBins,
     item: {
       type: 'group',
       id: 'bin',
@@ -59,13 +60,16 @@ function barNodes(shape: HistogramPlain): StyleNode {
           y: `${bars.base} - ${height}`,
           width: `${cell} - ${bars.gap}`,
           height: bars.lit,
-          fill: '#ffffff',
+          fill: tokens.palette.mean,
           opacity: 'item.lit',
         },
       ],
     },
   };
 }
+
+/** Half the length of a title arrow from base to tip, as a share of its `half` height. */
+const ARROW_DEPTH = 0.7;
 
 /** A triangle `half` px either side of its middle, pointing left or right. */
 function arrow(
@@ -76,7 +80,7 @@ function arrow(
   points: 'left' | 'right',
 ): StyleNode {
   const { half, y } = shape.title.arrow;
-  const reach = half * 0.7;
+  const reach = half * ARROW_DEPTH;
   return {
     type: 'polygon',
     id,
@@ -266,7 +270,7 @@ export function hitHistogramSet(tokens: SetTokens, shape: HistogramPlain): Style
           children: [
             ...panelBacking(tokens, width, height),
             ...titleNodes(tokens, shape),
-            barNodes(shape),
+            barNodes(tokens, shape),
             ...windowNodes(shape),
             meanLine(tokens, shape),
             countNodes(tokens, shape),
