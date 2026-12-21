@@ -14,12 +14,7 @@ import {
   sampleBins,
 } from '../src/style-folders/hit-bins-sample.ts';
 import { HIT_ERROR_BINS } from '../src/hud/hit-bins.ts';
-import type {
-  FrameNode,
-  GroupFrame,
-  RectFrame,
-  TextFrame,
-} from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
