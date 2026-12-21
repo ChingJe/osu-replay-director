@@ -155,7 +155,6 @@ describe('the values handed to the widgets', () => {
         { time: 2000, offset: 40, result: 100 },
       ],
       { hit300: 40, hit100: 80, hit50: 120 },
-      1,
     ),
     counts: [
       { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },

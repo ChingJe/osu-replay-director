@@ -144,7 +144,7 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       hits,
       unstableRates: unstableRates(hits, rate),
       averages: movingAverages(hits),
-      hitBins: recordHitBins(hits, game.hitWindows, rate),
+      hitBins: recordHitBins(hits, game.hitWindows),
       counts: cumulativeCounts(changes),
       scores,
       combos,

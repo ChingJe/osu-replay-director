@@ -2,8 +2,8 @@
  * The distribution of a play's hit errors in 21 bins across the 50 window, worked out once for
  * the whole play (`recordHitBins`) and read at a time (`hitBinsAt`): how many hits each bin has
  * so far, how high it stands against the highest, and how freshly the newest hit landed in it.
- * It counts the same hits as the unstable rate (`PlayRecord.hits`) in the unit the unstable rate
- * uses, so a bin's place does not depend on which client recorded the play.
+ * It counts the same hits as the unstable rate (`PlayRecord.hits`), in beatmap ms, so a bin's
+ * place does not depend on which client recorded the play.
  */
 
 import { partitionPoint } from '../math.ts';
@@ -31,7 +31,7 @@ export interface HitBinWindows {
 
 /** What a bin is, whatever the time: where it is and which window its middle is in. */
 export interface HitBinPlace {
-  /** The middle of the bin, in the unit of the unstable rate; negative is early. */
+  /** The middle of the bin in beatmap ms, like `hitWindow.*`; negative is early. */
   readonly offset: number;
   /** The window the middle of the bin is in. */
   readonly result: TimingResult;
@@ -58,14 +58,13 @@ export interface HitBin extends HitBinPlace {
 
 /**
  * The bins of `hits`: `HIT_ERROR_BINS` of equal width from minus to plus the 50 window of
- * `windows` (a hit at the edge falls in the outermost bin). `rate` divides the errors as it
- * does for the unstable rate (`PlayRecord.unstableRates`): a bin's middle is a beatmap offset
- * over `rate`, while which bin a hit falls in is decided in beatmap ms.
+ * `windows` (a hit at the edge falls in the outermost bin). Offsets are beatmap ms, not divided
+ * by the clock rate, so they compare with `hitWindow.*` and the offsets of `hitError.marks`;
+ * only `hitError.unstableRate` divides by the rate, for a lazer play.
  */
 export function recordHitBins(
   hits: readonly HitRecord[],
   windows: HitBinWindows,
-  rate: number,
 ): HitBinRecord {
   const reach = windows.hit50;
   const width = (2 * reach) / HIT_ERROR_BINS;
@@ -74,7 +73,7 @@ export function recordHitBins(
     const middle = -reach + (bin + 0.5) * width;
     const distance = Math.abs(middle);
     places.push({
-      offset: middle / rate,
+      offset: middle,
       result: distance < windows.hit300 ? 300 : distance < windows.hit100 ? 100 : 50,
     });
   }

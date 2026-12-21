@@ -160,7 +160,7 @@ A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release
 says that the pack needs a newer version.
 
 Version 4 adds the list `hitError.bins`, the distribution of every hit so far over the 50 window:
-21 bins from early to late, each with `offset` (the middle of the bin in ms, early negative),
+21 bins from early to late, each with `offset` (the middle of the bin in beatmap ms, early negative, the unit of `hitWindow.*` and of the offsets of `hitError.marks`),
 `count` (the hits in it so far), `height` (`count` over the highest count, which counts as at
 least 4, so a bar's height is the same share of the box all play), `result` (300, 100 or 50 by the
 window the middle of the bin is in) and `lit` (1 for the newest hit's bin as it lands, falling to

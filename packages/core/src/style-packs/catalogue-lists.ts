@@ -46,7 +46,7 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
   'hitError.bins': fields({
     offset: field(
       'number',
-      'The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in the unit of `hitError.unstableRate` (real time for a lazer play, beatmap time for a stable one).',
+      'The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in beatmap ms like `hitWindow.*` and the offsets of `hitError.marks`, whatever the speed of the play.',
       'ms',
     ),
     count: field('number', 'How many hits are in the bin so far.'),

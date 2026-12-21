@@ -168,7 +168,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
-| `offset` | `number` | ms | The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in the unit of `hitError.unstableRate` (real time for a lazer play, beatmap time for a stable one). |
+| `offset` | `number` | ms | The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in beatmap ms like `hitWindow.*` and the offsets of `hitError.marks`, whatever the speed of the play. |
 | `count` | `number` | - | How many hits are in the bin so far. |
 | `height` | `number` | - | `count` as a share of the highest count of the bins, or of 4 while that is lower, 0 to 1. |
 | `result` | `number` | - | The window the middle of the bin is in: 300, 100 or 50 (a hit in the bin may be in the next window). |

@@ -52,7 +52,7 @@ describe('the bins of the hit error', () => {
   it('has 21 bins across minus to plus the 50 window, each as wide as the window’s 21st of twice', () => {
     expect(HIT_ERROR_BINS).toBe(21);
     const windows = { hit300: 32, hit100: 76, hit50: 120 };
-    const { places } = recordHitBins([], windows, 1);
+    const { places } = recordHitBins([], windows);
     expect(places).toHaveLength(21);
     const width = 240 / 21;
     for (const bin of BINS) {
@@ -68,7 +68,7 @@ describe('the bins of the hit error', () => {
       offset,
       result: 50 as const,
     }));
-    const { binOf } = recordHitBins(hits, windows, 1);
+    const { binOf } = recordHitBins(hits, windows);
     // A hit past the window is as the edge (it would be a miss, not a hit); this is for safety.
     expect([...binOf]).toEqual([0, 10, 20, 0, 20, 0, 20]);
   });
@@ -86,7 +86,7 @@ describe('the bins of the hit error', () => {
     for (const [name, client, mods] of cases) {
       const windows = windowsOf(map, client, mods);
       const width = (2 * windows.hit50) / 21;
-      const { places } = recordHitBins([], windows, 1);
+      const { places } = recordHitBins([], windows);
       for (const bin of BINS) {
         const distance = Math.abs(-windows.hit50 + (bin + 0.5) * width);
         const expected = distance < windows.hit300 ? 300 : distance < windows.hit100 ? 100 : 50;
@@ -103,7 +103,7 @@ describe('the bins of the hit error', () => {
   it('is 300 for five, 100 for eight and 50 for eight bins at the windows of OD 8, as counted by hand', () => {
     const windows = windowsOf({ od: 8, ...circles(1) }, 'stable', applied());
     expect(windows).toMatchObject({ hit300: 31.5, hit100: 75.5, hit50: 119.5 });
-    const results = recordHitBins([], windows, 1).places.map((place) => place.result);
+    const results = recordHitBins([], windows).places.map((place) => place.result);
     const row = (from: number, to: number) => results.slice(from, to + 1);
     expect(row(8, 12)).toEqual([300, 300, 300, 300, 300]);
     expect([...row(4, 7), ...row(13, 16)]).toEqual([100, 100, 100, 100, 100, 100, 100, 100]);
@@ -170,32 +170,46 @@ describe('the bins of the hit error', () => {
     expect(lit(1000 + 5000)).toBe(0);
   });
 
-  it('measures the middle of a bin in the unit of the unstable rate: real time for lazer, beatmap time for stable', () => {
+  it('measures offsets and edges in beatmap ms of the play’s own windows, whatever the client and the speed', () => {
     const map = circles(2);
-    const frames = taps(985, 2015);
-    const stable = play(map, frames, 'stable', [dt(1.5)]);
-    const lazer = play(map, frames, 'lazer', [dt(1.5)]);
-    // The same windows for both clients, the same bins for the same hits.
-    expect(stable.game.hitWindows.hit50).toBeCloseTo(lazer.game.hitWindows.hit50, 0);
-    const placesOf = (record: typeof stable.record) => record.hitBins.places;
-    const reach = stable.game.hitWindows.hit50;
-    const width = (2 * reach) / 21;
-    for (const bin of BINS) {
-      const middle = -reach + (bin + 0.5) * width;
-      expect(placesOf(stable.record)[bin]!.offset, `stable bin ${bin}`).toBeCloseTo(middle, 6);
+    const cases: [string, RulesClient, AppliedMod[]][] = [
+      ['stable DT', 'stable', [dt(1.5)]],
+      ['stable HT', 'stable', [{ acronym: 'HT', settings: { speed_change: 0.75 } }]],
+      ['lazer DT 1.5', 'lazer', [dt(1.5)]],
+      ['lazer rate 1.3', 'lazer', [dt(1.3)]],
+      ['lazer HT', 'lazer', [{ acronym: 'HT', settings: { speed_change: 0.75 } }]],
+      ['lazer, no rate mod', 'lazer', applied()],
+    ];
+    for (const [name, client, mods] of cases) {
+      const { game, record } = play(map, taps(985, 2015), client, mods);
+      // The play's own 50 window, the same quantity `hitWindow.meh` is.
+      const meh = game.hitWindows.hit50;
+      const width = (2 * meh) / 21;
+      record.hitBins.places.forEach((place, bin) => {
+        expect(place.offset, `${name} bin ${bin}`).toBeCloseTo(-meh + (bin + 0.5) * width, 8);
+      });
+      // The edges: a hit just inside the window either side is in the outermost bins, and the
+      // offsets the marks keep are the raw beatmap ms the bins were counted from.
+      const edge = recordHitBins(
+        [-meh + 0.001, meh - 0.001, 0].map((offset, index) => ({
+          time: index,
+          offset,
+          result: 50 as const,
+        })),
+        game.hitWindows,
+      );
+      expect([...edge.binOf], name).toEqual([0, 20, 10]);
+      const filled = hitBinsAt(record, 1e9).flatMap((bin, index) => (bin.count > 0 ? [index] : []));
+      for (const hit of record.hits) {
+        const bin = Math.floor((hit.offset + meh) / width);
+        expect(filled, `${name}: the hit at ${hit.offset} ms`).toContain(bin);
+      }
     }
-    const lazerReach = lazer.game.hitWindows.hit50;
-    for (const bin of BINS) {
-      const middle = -lazerReach + (bin + 0.5) * ((2 * lazerReach) / 21);
-      expect(placesOf(lazer.record)[bin]!.offset, `lazer bin ${bin}`).toBeCloseTo(middle / 1.5, 6);
-    }
-    // The hits of −15 ms and +15 ms of both are in the same bins of each.
-    const filled = (record: typeof stable.record) =>
+    // The hits are the same in both clients at the same speed, so the bins are the same.
+    const stable = play(map, taps(985, 2015), 'stable', [dt(1.5)]);
+    const lazer = play(map, taps(985, 2015), 'lazer', [dt(1.5)]);
+    const filledOf = (record: typeof stable.record) =>
       hitBinsAt(record, 1e9).flatMap((bin, index) => (bin.count > 0 ? [index] : []));
-    expect(filled(stable.record)).toEqual(filled(lazer.record));
-    // And a lazer play without a rate mod divides by 1.
-    const plain = play(map, taps(985, 2015), 'lazer');
-    const plainReach = plain.game.hitWindows.hit50;
-    expect(plain.record.hitBins.places[0]!.offset).toBeCloseTo(-plainReach + plainReach / 21, 6);
+    expect(filledOf(stable.record)).toEqual(filledOf(lazer.record));
   });
 });
