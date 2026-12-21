@@ -27,7 +27,7 @@ import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { find, state, text } from './set-pack-draw.ts';
-import { frameIn } from './set-pack-states.ts';
+import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
 const HISTOGRAM = VARIANT_MANIFESTS.find(
@@ -42,6 +42,8 @@ const BASE = 34;
 const TALLEST = 11;
 /** Nothing but the title row's own texts and arrows may be above this. */
 const TITLE_BAND = 20;
+/** The title row's text ends by this, px (the design leaves 3 px of the band under the glyphs). */
+const TITLE_TEXT_END = 17;
 
 const GREAT = colourOfHex(ARC_THEME.colours.judgement.great);
 const OK = colourOfHex(ARC_THEME.colours.judgement.ok);
@@ -187,33 +189,47 @@ describe('the Arc histogram', () => {
     expect(binsOf(draw(state('normal', { values: { 'hitError.bins': null } })))).toHaveLength(0);
   });
 
-  it('keeps everything under the title row: bars, windows and the mean line start at 20, the title’s text ends by 17', () => {
+  it('keeps everything under the title row: bars, windows and the mean line start at 20, the title’s text ends by 17, no text is under 11 px', () => {
     const real: PackState['measurer'] = fontMeasurer(ARC_THEME.fonts);
     const box = LAYOUT_BOXES.hitError;
-    for (const bins of [moundBins(), fullBins(), emptyBins()]) {
-      const nodes = draw({
-        ...play(bins, {
-          'hitError.average': -40,
-          'hitError.unstableRate': 1234.5,
-          'count.ok': 99_999,
-          'count.meh': 99_999,
-          'count.miss': 99_999,
-          'count.sliderBreak': 99_999,
-        }),
-        box,
-        measurer: real,
-      });
+    const crowded = {
+      'hitError.average': -40,
+      'hitError.unstableRate': 1234.5,
+      'count.ok': 99_999,
+      'count.meh': 99_999,
+      'count.miss': 99_999,
+      'count.sliderBreak': 99_999,
+    };
+    // The standard states the style applies to (the one with the panel off is for styles that have a panel), and the bars at their highest and lowest.
+    const empty = play(emptyBins(), crowded);
+    const states = [
+      ...PACK_STATES.filter((entry) => entry.extreme !== true && appliesTo(HISTOGRAM, entry)),
+      play(fullBins(), crowded),
+      empty,
+    ];
+    expect(states.length).toBeGreaterThanOrEqual(8);
+    for (const at of states) {
+      const nodes = draw({ ...at, box, measurer: real });
+      let bars = 0;
       for (const group of binsOf(nodes)) {
         for (const child of group.children as RectFrame[]) {
-          if (child.opacity > 0) expect(group.y + child.y).toBeGreaterThanOrEqual(TITLE_BAND);
+          if (child.opacity <= 0) continue;
+          bars++;
+          expect(group.y + child.y).toBeGreaterThanOrEqual(TITLE_BAND);
         }
       }
+      expect(bars > 0 || at === empty).toBe(true);
       for (const id of ['band-50', 'band-100', 'band-300', 'mean']) {
-        expect(find<RectFrame>(nodes, id)!.y, id).toBeGreaterThanOrEqual(TITLE_BAND);
+        const node = find<RectFrame>(nodes, id);
+        if (node !== undefined) expect(node.y, id).toBeGreaterThanOrEqual(TITLE_BAND);
       }
+      const report = checkTextBoxes(nodes, box, real, ARC_THEME.fonts);
+      for (const drawn of report.texts) expect(drawn.size, drawn.text).toBeGreaterThanOrEqual(11);
       for (const id of ['early', 'late', 'ur-label', 'ur-value']) {
-        const label = find<TextFrame>(nodes, id)!;
-        expect(label.size, id).toBeGreaterThanOrEqual(11);
+        const title = report.texts.find((drawn) => drawn.id === id)!;
+        // Digits and capitals are measured by their glyphs; the font's box reaches lower.
+        expect(title.glyphs, id).toBeDefined();
+        expect(title.glyphs!.y1, id).toBeLessThanOrEqual(TITLE_TEXT_END + 0.5);
       }
     }
   });
