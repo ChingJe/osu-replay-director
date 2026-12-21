@@ -94,7 +94,7 @@ describeWithLocalData(
           const total = (time: number): number =>
             hitBinsAt(record, time).reduce((sum, bin) => sum + bin.count, 0);
           const marks = (time: number): number =>
-            recentHits(record, time, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY).length;
+            recentHits(record, Math.min(time, 1e12), 1e13, 1e9).length;
           const times = [
             0,
             ...record.hits.filter((_, index) => index % 37 === 0).map((hit) => hit.time),
