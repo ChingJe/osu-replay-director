@@ -1,14 +1,21 @@
 /**
  * The distribution of the hit errors of real replays (local data): its bins count the hits the
  * unstable rate counts, at every time; they agree with the bins worked out again from the
- * engine's own events; their total is within what the replay's header records; and their middles
- * are in the unit of the unstable rate, which differs between the clients under a rate mod. The
- * replays and beatmaps are local data; the suite is skipped without them.
+ * engine's own events; their total is the number of hits recorded; it differs from what the
+ * replay's header records by the spinners (and, for stable, the sliders whose head was not hit)
+ * the beatmap has; and their middles are beatmap ms like the windows, whatever the client and
+ * the speed. The replays and beatmaps are local data; the suite is skipped without them, and
+ * fails when `ORD_REQUIRE_LOCAL_DATA=1` and the sample is not all there.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  REQUIRE_LOCAL_DATA,
+  describeWithLocalData,
+  localPath,
+} from '../../../test-support/local-data.ts';
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
 import { assistedFrames } from '../src/assist/assist.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
@@ -52,7 +59,7 @@ describeWithLocalData(
   [LOCAL_FILES.osuPaths, LOCAL_FILES.replaySetR1],
   () => {
     it(
-      'counts the hits of the unstable rate at every time, in the bins the engine’s offsets fall in, in the unit of the client',
+      'counts the hits of the unstable rate at every time, in the bins the engine’s offsets fall in, in beatmap ms',
       () => {
         const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
         const folder = localPath(LOCAL_FILES.replaySetR1);
@@ -127,34 +134,52 @@ describeWithLocalData(
             Math.max(...expected) >= 4 ? 1 : Math.max(...expected) / 4,
           );
 
-          // The middles are in the unit of the unstable rate: divided by the clock rate for
-          // lazer only.
-          const rate = replay.client === 'lazer' ? game.clockRate : 1;
+          // The middles are beatmap ms, the unit of the windows, at any speed and in either client.
           end.forEach((bin, index) => {
-            const middle = -reach + (index + 0.5) * width;
-            expect(bin.offset, `${name} bin ${index}`).toBeCloseTo(middle / rate, 8);
+            expect(bin.offset, `${name} bin ${index}`).toBeCloseTo(
+              -reach + (index + 0.5) * width,
+              8,
+            );
           });
 
-          // At most the header's hits; the rest are the objects that have no hit to measure (a
-          // spinner, a slider whose head was not hit), so no more than the beatmap has of them.
+          // The bins hold exactly the hits the play recorded. The header counts also every
+          // spinner that scored and, for stable, every slider that scored without a hit head.
           const bins = end.reduce((sum, bin) => sum + bin.count, 0);
+          expect(bins, name).toBe(record.hits.length);
+          const scored = (result: unknown) => result === 300 || result === 100 || result === 50;
+          const judged = events.filter((event) => event.type === 'judgement');
+          const spinners = judged.filter(
+            (event) => event.objectKind === 'spinner' && scored(event.result),
+          ).length;
           const recorded = recordedHits(replay);
-          const circles = beatmap.hitObjects.filter((object) => object.kind === 'circle').length;
-          const others = beatmap.hitObjects.length - circles;
-          expect(bins, name).toBeLessThanOrEqual(recorded);
-          const sliders = beatmap.hitObjects.filter((object) => object.kind === 'slider').length;
-          expect(bins, name).toBeLessThanOrEqual(circles + sliders);
+          let extra = spinners;
           if (replay.client === 'stable') {
-            const left = recorded - bins;
-            expect(left, name).toBeGreaterThanOrEqual(0);
-            expect(left, name).toBeLessThanOrEqual(others);
+            const headsHit = new Set(
+              events.flatMap((event) =>
+                event.type === 'sliderPoint' && event.kind === 'head' && event.hitOffset !== undefined
+                  ? [event.objectIndex]
+                  : [],
+              ),
+            );
+            const withoutHead = judged.filter(
+              (event) =>
+                event.objectKind === 'slider' &&
+                scored(event.result) &&
+                !headsHit.has(event.objectIndex),
+            ).length;
+            extra += withoutHead;
           }
+          expect(recorded - bins, name).toBe(extra);
+          expect(extra, name).toBeLessThanOrEqual(
+            beatmap.hitObjects.filter((object) => object.kind !== 'circle').length,
+          );
           summary.push(
-            `${kind} x${game.clockRate}: ${bins} of ${recorded} recorded, ${others} sliders and spinners`,
+            `${kind} x${game.clockRate}: ${bins} of ${recorded} recorded, ${extra} spinners and sliders without a hit head`,
           );
         }
         console.log(summary.join('\n'));
-        expect(taken).toEqual(SAMPLE);
+        // A partial data set runs what it has; requiring the data asks for the whole sample.
+        if (REQUIRE_LOCAL_DATA) expect(taken).toEqual(SAMPLE);
       },
       TIMEOUT,
     );

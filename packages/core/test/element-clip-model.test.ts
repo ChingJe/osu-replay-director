@@ -16,6 +16,13 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-pre
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
+import { moundBins } from '../src/style-folders/hit-bins-sample.ts';
+import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import { ARC_THEME } from '../src/theme/theme.ts';
+import { outline } from './set-pack-outline.ts';
+import { state } from './set-pack-draw.ts';
+import { frameIn } from './set-pack-states.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
@@ -61,6 +68,53 @@ describe('setLook', () => {
       40, 40,
     ]);
     expect(label).toBe('Option of 2 clips');
+  });
+
+  it('keeps a histogram clip’s options and frame tree when another clip of the style changes its option or style', () => {
+    const histogram = 'builtin:hitError.arc-histogram';
+    const manifest = VARIANT_MANIFESTS.find((entry) => entry.id === histogram)!;
+    const before = timeline({
+      video: [
+        videoTrack('hud', [
+          element('h1', 'hitError', 0, 1000, { styleId: histogram, options: { meanLine: false } }),
+        ]),
+        videoTrack('hud2', [
+          element('h2', 'hitError', 0, 1000, { styleId: histogram, options: {} }),
+        ]),
+      ],
+    });
+    const draw = (timeline: EditTimeline, id: string) =>
+      outline(
+        frameIn(
+          manifest,
+          state('normal', {
+            values: { 'hitError.bins': moundBins() as unknown as Value, 'hitError.average': 12 },
+            params: clip(timeline, id).options,
+          }),
+          ARC_THEME,
+        ),
+      );
+    const second = { options: clip(before, 'h2').options, tree: draw(before, 'h2') };
+
+    const option = ok(before, {
+      op: 'setLook',
+      clips: ['h1'],
+      option: { key: 'meanLine', value: true },
+    }).timeline;
+    expect(clip(option, 'h1').options.meanLine).toBe(true);
+    expect(draw(option, 'h1')).not.toBe(draw(before, 'h1'));
+    const other = ok(option, {
+      op: 'setLook',
+      clips: ['h1'],
+      styleId: 'builtin:hitError.arc',
+    }).timeline;
+    expect(clip(other, 'h1').styleId).toBe('builtin:hitError.arc');
+
+    for (const changed of [option, other]) {
+      expect(clip(changed, 'h2').styleId).toBe(histogram);
+      expect(clip(changed, 'h2').options).toEqual(second.options);
+      expect(draw(changed, 'h2')).toBe(second.tree);
+    }
   });
 
   it('refuses an option the style does not have and a value it does not take', () => {

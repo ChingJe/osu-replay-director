@@ -22,13 +22,14 @@ import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { find, state, text } from './set-pack-draw.ts';
+import { widest } from './look-spacing.ts';
+import { outline } from './set-pack-outline.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
 const HISTOGRAM = VARIANT_MANIFESTS.find(
   (manifest) => manifest.id === 'builtin:hitError.arc-histogram',
 )!;
-const DEFAULT = VARIANT_MANIFESTS.length;
 
 /** The bars' left edge, width and base, and the top of the title row's clear space, px. */
 const LEFT = 12;
@@ -37,7 +38,7 @@ const BASE = 34;
 const TALLEST = 11;
 /** Nothing but the title row's own texts and arrows may be above this. */
 const TITLE_BAND = 20;
-/** The title row's text ends by this, px (the design leaves 3 px of the band under the glyphs). */
+/** The title row's text ends by this, px (3 px of the band are left under the glyphs). */
 const TITLE_TEXT_END = 17;
 
 const GREAT = colourOfHex(ARC_THEME.colours.judgement.great);
@@ -78,7 +79,6 @@ describe('the Arc histogram', () => {
       ['counts', 'Counts', true],
     ]);
     expect(ARC_TOKENS.variants?.histogram?.shape.kind).toBe('plain');
-    expect(DEFAULT).toBeGreaterThan(0);
   });
 
   it('draws a bar for each bin that has hits, as high as its height, at least 2 px, coloured by its window', () => {
@@ -103,7 +103,7 @@ describe('the Arc histogram', () => {
       const result = bin.result as number;
       expect(bar!.fill, `bin ${index}`).toEqual(result === 300 ? GREAT : result === 100 ? OK : MEH);
     });
-    // The fullest bin stands as high as the design allows, and a bin of one hit is not a hair.
+    // The fullest bin stands as high as the bars go, and a bin of one hit is not a hair.
     expect(Math.max(...groups.map((group) => barOf(group)?.height ?? 0))).toBeCloseTo(TALLEST, 5);
     const single = play(sampleBins([1, ...new Array<number>(20).fill(0)]));
     expect(barOf(binsOf(draw(single))[0]!)!.height).toBeCloseTo(Math.max(2, (1 / 4) * TALLEST), 5);
@@ -137,7 +137,7 @@ describe('the Arc histogram', () => {
     const mean = find<RectFrame>(nodes, 'mean')!;
     expect(mean.x + mean.width / 2).toBeCloseTo(LEFT + WIDTH / 2 + (WIDTH / 2) * (30 / 120), 5);
     expect(mean.y).toBe(TITLE_BAND);
-    expect(mean.fill).toEqual(colourOfHex('#ffffff'));
+    expect(mean.fill).toEqual(colourOfHex(ARC_TOKENS.palette.mean));
     expect(
       ['ok-value', 'meh-value', 'miss-value', 'break-value'].map((id) => text(nodes, id)),
     ).toEqual(['4', '2', '1', '3']);
@@ -154,24 +154,43 @@ describe('the Arc histogram', () => {
     expect(find(draw(play(moundBins(), { 'hitError.average': null })), 'mean')).toBeUndefined();
   });
 
-  it('draws steady, right after a miss and after recovery: the miss changes only the counts, the new hits only the bars', () => {
-    const steady = play(moundBins(), { 'hitError.unstableRate': 90, 'count.miss': 0 });
-    const missed = play(moundBins(), { 'hitError.unstableRate': 90, 'count.miss': 1 });
+  it('draws a steady play, right after a late hit and a miss, and once it has recovered, as in its snapshot', async () => {
+    const MOUND = [0, 0, 1, 1, 2, 4, 7, 12, 19, 27, 31, 26, 18, 11, 6, 3, 2, 1, 0, 0, 0];
+    // Steady: the mound. Then a late outlier (bin 19) and a miss. Then more hits on the mound.
+    const steady = play(sampleBins(MOUND, { bin: 12, amount: 0.5 }), {
+      'hitError.unstableRate': 90,
+      'hitError.average': 6,
+      'count.miss': 0,
+    });
+    const missed = play(
+      sampleBins(
+        MOUND.map((count, bin) => (bin === 19 ? 1 : count)),
+        { bin: 19, amount: 1 },
+      ),
+      { 'hitError.unstableRate': 97, 'hitError.average': 8, 'count.miss': 1 },
+    );
     const recovered = play(
       sampleBins(
-        [0, 0, 1, 1, 2, 4, 7, 12, 19, 27, 31, 26, 18, 11, 6, 3, 2, 1, 0, 0, 0].map(
-          (count) => count * 2,
-        ),
+        MOUND.map((count, bin) => (bin === 19 ? 1 : count + (bin >= 7 && bin <= 13 ? 9 : 0))),
+        { bin: 9, amount: 0.2 },
       ),
-      { 'hitError.unstableRate': 84, 'count.miss': 1 },
+      { 'hitError.unstableRate': 84, 'hitError.average': 4, 'count.miss': 1 },
     );
+    const moments = [
+      ['steady', steady],
+      ['after a late hit and a miss', missed],
+      ['recovered', recovered],
+    ] as const;
+    await expect(
+      moments.map(([name, at]) => `## ${name}\n${outline(draw(at))}`).join('\n'),
+    ).toMatchFileSnapshot('__snapshots__/arc-histogram-moments.txt');
     const heights = (at: PackState) => binsOf(draw(at)).map((group) => barOf(group)?.height ?? 0);
-    expect(heights(missed)).toEqual(heights(steady));
+    expect(heights(missed)[19]).toBeGreaterThan(0);
+    expect(heights(steady)[19]).toBe(0);
     expect(text(draw(steady), 'miss-value')).toBe('0');
     expect(text(draw(missed), 'miss-value')).toBe('1');
     expect(text(draw(recovered), 'ur-value')).toBe('84');
-    // The bars are a share of the highest bin, so doubling every count draws the same bars.
-    expect(heights(recovered)).toEqual(heights(steady));
+    expect(heights(recovered)).not.toEqual(heights(steady));
   });
 
   it('draws 21 empty places for a play with no hit, and as many bars as can be for the biggest counts', () => {
@@ -203,6 +222,28 @@ describe('the Arc histogram', () => {
       empty,
     ];
     expect(states.length).toBeGreaterThanOrEqual(8);
+    // A name is never squeezed to fit its room at Arc's own spacing, and at the widest spacing a
+    // theme can ask for (0.5 em, capitals) the count names squeeze to no less than two thirds;
+    // the title's texts never squeeze. A number may squeeze, as the biggest need.
+    for (const [spacing, least] of [
+      [ARC_THEME, 1],
+      [widest(ARC_THEME), 0.66],
+    ] as const) {
+      for (const at of states) {
+        const report = checkTextBoxes(
+          frameIn(HISTOGRAM, { ...at, box, measurer: real }, spacing),
+          box,
+          real,
+          ARC_THEME.fonts,
+        );
+        for (const drawn of report.texts.filter((entry) => !/-value$/.test(entry.id ?? ''))) {
+          const squeeze = ['early', 'late', 'ur-label'].includes(drawn.id ?? '') ? 1 : least;
+          expect(drawn.shrink * drawn.fitScale, `${drawn.id} ${drawn.text}`).toBeGreaterThanOrEqual(
+            squeeze,
+          );
+        }
+      }
+    }
     for (const at of states) {
       const nodes = draw({ ...at, box, measurer: real });
       let bars = 0;
@@ -224,7 +265,7 @@ describe('the Arc histogram', () => {
         const title = report.texts.find((drawn) => drawn.id === id)!;
         // Digits and capitals are measured by their glyphs; the font's box reaches lower.
         expect(title.glyphs, id).toBeDefined();
-        expect(title.glyphs!.y1, id).toBeLessThanOrEqual(TITLE_TEXT_END + 0.5);
+        expect(title.glyphs!.y1, id).toBeLessThanOrEqual(TITLE_TEXT_END);
       }
     }
   });

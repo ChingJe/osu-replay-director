@@ -31,6 +31,10 @@ const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
 };
 
 describe('the packs of the sets at the widest letter spacing in every combination of fonts', () => {
+  it('looks at Arc’s histogram, so that its counts and title row are among the texts measured', () => {
+    expect(SPACING_READERS.has('builtin:hitError.arc-histogram')).toBe(true);
+  });
+
   for (const look of LOOK_IDS) {
     it(`have no problem the ${look} look does not have at the spacing it was made for`, () => {
       const found = extraAtWidest({
