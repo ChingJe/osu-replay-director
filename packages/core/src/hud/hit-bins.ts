@@ -62,10 +62,7 @@ export interface HitBin extends HitBinPlace {
  * by the clock rate, so they compare with `hitWindow.*` and the offsets of `hitError.marks`;
  * only `hitError.unstableRate` divides by the rate, for a lazer play.
  */
-export function recordHitBins(
-  hits: readonly HitRecord[],
-  windows: HitBinWindows,
-): HitBinRecord {
+export function recordHitBins(hits: readonly HitRecord[], windows: HitBinWindows): HitBinRecord {
   const reach = windows.hit50;
   const width = (2 * reach) / HIT_ERROR_BINS;
   const places: HitBinPlace[] = [];

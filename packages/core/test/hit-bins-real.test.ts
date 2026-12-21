@@ -156,7 +156,9 @@ describeWithLocalData(
           if (replay.client === 'stable') {
             const headsHit = new Set(
               events.flatMap((event) =>
-                event.type === 'sliderPoint' && event.kind === 'head' && event.hitOffset !== undefined
+                event.type === 'sliderPoint' &&
+                event.kind === 'head' &&
+                event.hitOffset !== undefined
                   ? [event.objectIndex]
                   : [],
               ),

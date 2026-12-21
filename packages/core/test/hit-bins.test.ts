@@ -198,7 +198,10 @@ describe('the bins of the hit error', () => {
       expect(engine.length, name).toBeGreaterThan(0);
       const marks = recentHits(record, 1e12, 1e13, 1e9).map((hit) => hit.offset);
       expect(marks.reverse(), name).toEqual(engine);
-      expect(record.hits.map((hit) => hit.offset), name).toEqual(engine);
+      expect(
+        record.hits.map((hit) => hit.offset),
+        name,
+      ).toEqual(engine);
       // The edges: a hit just inside the window either side is in the outermost bins.
       const edge = recordHitBins(
         [-meh + 0.001, meh - 0.001, 0].map((offset, index) => ({

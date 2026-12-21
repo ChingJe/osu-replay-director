@@ -25,8 +25,8 @@ const binsOf = (values: Record<string, Value>): Item[] => {
 };
 
 const barsOf = (values: Record<string, Value>): GroupFrame[] =>
-  (find<GroupFrame>(frameIn(HISTOGRAM, state('normal', { values }), ARC_THEME), 'bins')
-    ?.children ?? []) as GroupFrame[];
+  (find<GroupFrame>(frameIn(HISTOGRAM, state('normal', { values }), ARC_THEME), 'bins')?.children ??
+    []) as GroupFrame[];
 
 describe('the made-up hit error bins', () => {
   it('are 21 places with no hit in them at the start of a play, and draw as 21 empty places', () => {
