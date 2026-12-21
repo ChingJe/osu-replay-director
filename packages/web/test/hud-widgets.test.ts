@@ -194,6 +194,8 @@ describe('the values handed to the widgets', () => {
     // At 1.5 times the speed, 15 seconds of beatmap time.
     applyHudRecords(createHudRecords(play(1.5), keys), 10_000, hud);
     expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 15_000, 9000 / 15_000]);
+    // The offsets are beatmap ms at any speed, as the windows are.
+    expect(hud.hitError.marks.map((mark) => mark.offset)).toEqual([40, -10]);
   });
 });
 

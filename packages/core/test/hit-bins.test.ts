@@ -8,6 +8,7 @@ import { createGame } from '../src/game/game.ts';
 import type { GameFrame } from '../src/game/types.ts';
 import { HIT_ERROR_BINS, hitBinsAt, recordHitBins } from '../src/hud/hit-bins.ts';
 import type { HitBinWindows } from '../src/hud/hit-bins.ts';
+import { recentHits } from '../src/hud/hud-values.ts';
 import { recordPlay } from '../src/hud/play-record.ts';
 import { createRules } from '../src/rules/create.ts';
 import type { AppliedMod } from '../src/mods.ts';
@@ -38,7 +39,8 @@ function play(
 ) {
   const rules = createRules({ client, mods });
   const game = createGame(makeMap(map, rules.mods), { rules, cursor: { x: 100, y: 100 } });
-  return { game, record: recordPlay(game, frames).record };
+  const { events, record } = recordPlay(game, frames);
+  return { game, record, events };
 }
 
 /** The windows a play of `map` under `mods` has, as the engine gives them. */
@@ -181,15 +183,23 @@ describe('the bins of the hit error', () => {
       ['lazer, no rate mod', 'lazer', applied()],
     ];
     for (const [name, client, mods] of cases) {
-      const { game, record } = play(map, taps(985, 2015), client, mods);
+      const { game, record, events } = play(map, taps(985, 2015), client, mods);
       // The play's own 50 window, the same quantity `hitWindow.meh` is.
       const meh = game.hitWindows.hit50;
       const width = (2 * meh) / 21;
       record.hitBins.places.forEach((place, bin) => {
         expect(place.offset, `${name} bin ${bin}`).toBeCloseTo(-meh + (bin + 0.5) * width, 8);
       });
-      // The edges: a hit just inside the window either side is in the outermost bins, and the
-      // offsets the marks keep are the raw beatmap ms the bins were counted from.
+      // The offsets the marks show are the engine's own click offsets, beatmap ms at any speed,
+      // the ones the bins were counted from.
+      const engine = events.flatMap((event) =>
+        event.type === 'judgement' && event.hitOffset !== undefined ? [event.hitOffset] : [],
+      );
+      expect(engine.length, name).toBeGreaterThan(0);
+      const marks = recentHits(record, 1e12, 1e13, 1e9).map((hit) => hit.offset);
+      expect(marks.reverse(), name).toEqual(engine);
+      expect(record.hits.map((hit) => hit.offset), name).toEqual(engine);
+      // The edges: a hit just inside the window either side is in the outermost bins.
       const edge = recordHitBins(
         [-meh + 0.001, meh - 0.001, 0].map((offset, index) => ({
           time: index,
