@@ -4,6 +4,7 @@ import {
   classicThemeWithAccent,
   colourOfHex,
   paramValues,
+  STYLE_PACK_LIMITS,
   themeValues,
 } from '@ord/core';
 import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
@@ -102,6 +103,28 @@ describe('the values a style pack reads of a frame', () => {
     expect(values.get('k1.pressed')).toBe(true);
     expect(values.get('k2.count')).toBe(2);
     expect(values.get('k1.label')).toBe('K1');
+  });
+
+  it('gives the bins of the hit error as items with their five fields, early to late, and none without a record', () => {
+    const bin = (offset: number, count: number, result: 300 | 100 | 50, lit = 0) => ({
+      offset,
+      count,
+      height: count / 4,
+      result,
+      lit,
+    });
+    const bins = [bin(-100, 1, 50), bin(0, 4, 300, 0.5), bin(100, 0, 50)];
+    const withBins = { hitError: { ...STATE.hitError, bins } } as Partial<HudState>;
+    expect(read(['hitError.bins'], withBins).get('hitError.bins')).toEqual(bins);
+    // A state of no record of the play (a result screen) has no bins to give.
+    expect(read(['hitError.bins']).get('hitError.bins')).toBeNull();
+    // More than the limit is cut to it, early first.
+    const many = Array.from({ length: 30 }, (_, index) => bin(index, index, 300));
+    const cut = read(['hitError.bins'], {
+      hitError: { ...STATE.hitError, bins: many },
+    } as Partial<HudState>).get('hitError.bins') as unknown as { offset: number }[];
+    expect(cut).toHaveLength(STYLE_PACK_LIMITS.hitErrorBins);
+    expect(cut[0]!.offset).toBe(0);
   });
 
   it('lists the presses of the last ten seconds in real ms, the open one ending now', () => {

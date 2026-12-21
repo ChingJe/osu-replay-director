@@ -12,6 +12,7 @@
 import type {
   Anchor,
   BaseResult,
+  HitBin,
   HitCounts,
   HitRecord,
   HitResult,
@@ -259,6 +260,8 @@ export interface HitErrorState {
   unstableRate: number | null;
   /** The recent hits, the latest first. */
   marks: readonly HitErrorMark[];
+  /** The distribution of every hit so far; absent where there is no record of the play. */
+  bins?: readonly HitBin[];
   /** Where the meter's arrow is: the moving average of the timing errors, beatmap ms. */
   average: number;
 }

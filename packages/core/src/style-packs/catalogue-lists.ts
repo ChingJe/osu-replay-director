@@ -43,6 +43,26 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     result: field('number', 'What the hit was: 300, 100 or 50.'),
     fade: field('number', 'How far the mark has faded, from 0 (new) to just under 1.'),
   }),
+  'hitError.bins': fields({
+    offset: field(
+      'number',
+      'The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in the unit of `hitError.unstableRate` (real time for a lazer play, beatmap time for a stable one).',
+      'ms',
+    ),
+    count: field('number', 'How many hits are in the bin so far.'),
+    height: field(
+      'number',
+      '`count` as a share of the highest count of the bins, or of 4 while that is lower, 0 to 1.',
+    ),
+    result: field(
+      'number',
+      'The window the middle of the bin is in: 300, 100 or 50 (a hit in the bin may be in the next window).',
+    ),
+    lit: field(
+      'number',
+      'How new the latest hit in the bin is: 1 as it lands, falling to 0 over 350 ms of real time; 0 for the other bins.',
+    ),
+  }),
   'keys.presses': fields({
     key: field('number', 'Which key: 1 or 2.'),
     start: field('number', 'When the key went down, in real time of the play.', 'ms'),

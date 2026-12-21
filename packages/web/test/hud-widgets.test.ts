@@ -10,6 +10,7 @@ import {
   ELEMENT_TYPE_INFO,
   NO_KEYS,
   defaultSkinIni,
+  recordHitBins,
   toFrameRect,
 } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
@@ -148,6 +149,14 @@ describe('the values handed to the widgets', () => {
     ],
     unstableRates: [0, 250],
     averages: [-2, 6.4],
+    hitBins: recordHitBins(
+      [
+        { time: 1000, offset: -10, result: 300 },
+        { time: 2000, offset: 40, result: 100 },
+      ],
+      { hit300: 40, hit100: 80, hit50: 120 },
+      1,
+    ),
     counts: [
       { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
       { time: 2000, counts: { count300: 1, count100: 1, count50: 0, countMiss: 0 } },
@@ -172,9 +181,15 @@ describe('the values handed to the widgets', () => {
         { offset: 40, result: 100, fade: 4000 / HIT_ERROR_FADE_MS },
         { offset: -10, result: 300, fade: 5000 / HIT_ERROR_FADE_MS },
       ],
+      // The two hits in their bins of the 120 ms window, none of them fresh any more.
+      bins: expect.any(Array),
       // 4000 ms after the second hit the arrow has reached the average of the errors.
       average: 6.4,
     });
+    expect(hud.hitError.bins!.flatMap((bin, index) => (bin.count > 0 ? [index] : []))).toEqual([
+      9, 14,
+    ]);
+    expect(hud.hitError.bins!.every((bin) => bin.lit === 0)).toBe(true);
     expect(hud.judgements).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
     expect(hud.keys).toEqual({ ...NO_KEYS, labels: ['M1', 'M2'] });
     // At 1.5 times the speed, 15 seconds of beatmap time.
