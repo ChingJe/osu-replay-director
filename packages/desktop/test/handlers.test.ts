@@ -104,7 +104,7 @@ function setup(results: ImportResult[] = []) {
     checkMove: vi.fn(async (target: string) => ({
       target,
       problem: null,
-      link: null,
+      place: null,
       files: 3,
       bytes: 30,
       freeBytes: 100,

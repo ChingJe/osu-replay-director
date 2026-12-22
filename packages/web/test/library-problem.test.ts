@@ -6,7 +6,10 @@ const PROBLEMS: readonly LibraryProblem[] = [
   { kind: 'missing', folder: 'E:\\Library' },
   { kind: 'damaged', file: 'C:\\app\\app-settings.json.damaged' },
   { kind: 'unreadable', file: 'C:\\app\\app-settings.json' },
+  { kind: 'osuData', folder: 'D:\\Mine\\songs' },
 ];
+
+const INSIDE = { kind: 'insideOsu', folder: 'D:\\osu!\\Mine' } as const;
 
 describe('libraryProblemWords', () => {
   it.each(PROBLEMS)('names the path and says where imports go ($kind)', (problem) => {
@@ -15,6 +18,14 @@ describe('libraryProblemWords', () => {
     expect(words.advice).toContain('imports go there');
     // Only a choice of the user helps against a damaged file.
     expect(words.retry).toBe(problem.kind !== 'damaged');
+  });
+
+  it('asks to move a library out of an osu! folder, which is the one open', () => {
+    const words = libraryProblemWords(INSIDE);
+    expect(words).toMatchObject({ path: INSIDE.folder, retry: false });
+    expect(words.advice).toContain('Move it');
+    expect(words.advice).not.toContain('default library');
+    expect(words.settingsAdvice).toContain('Change…');
   });
 });
 
@@ -34,5 +45,7 @@ describe('canReset', () => {
     expect(canReset({ ...location, isDefault: false })).toBe(true);
     for (const problem of PROBLEMS) expect(canReset({ ...location, problem })).toBe(true);
     expect(canReset({ ...location, isDefault: false, fixed: true })).toBe(false);
+    // The default library is the one open: a reset would change nothing.
+    expect(canReset({ ...location, problem: INSIDE })).toBe(false);
   });
 });

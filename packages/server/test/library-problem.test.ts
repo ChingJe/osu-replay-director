@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promis
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { LibraryService } from '../src/index.ts';
-import { overlapsAny } from '../src/installs/folder-overlap.ts';
+import { isAny } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
 import { resolveLibraryDir } from '../src/library/library-setting.ts';
@@ -136,17 +136,22 @@ it('opens the chosen folder once it is there, without a restart and with nothing
   expect(await readdir(path.join(defaultDir, 'songs'))).toEqual(['new']);
 });
 
-it('is not opened when a folder of it leads into osu!', async () => {
+it('is not opened when it came back with a folder that leads into osu!', async () => {
   const osu = path.join(root, 'osu');
   await mkdir(osu);
-  const location = await start({ overlapsOsu: (folder) => overlapsAny([osu], folder) });
+  const folder = path.join(chosen, 'songs');
+  const location = await start({
+    libraryInOsu: async (library) =>
+      library === chosen && (await isAny([osu], folder)) ? { kind: 'own', folder } : null,
+  });
+  expect((await location.problem())?.kind).toBe('missing');
   await connectDrive();
   await rm(path.join(chosen, 'songs'), { recursive: true });
   await symlink(osu, path.join(chosen, 'songs'), 'junction');
   // The page shows the sentence of this code.
   await expect(location.openChosen()).rejects.toMatchObject({
     code: 'WRITE_FAILED',
-    message: expect.stringContaining('inside an osu! folder'),
+    message: expect.stringContaining(folder),
   });
   expect(location.path).toBe(defaultDir);
   expect(await readdir(osu)).toEqual([]);

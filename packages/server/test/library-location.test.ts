@@ -461,7 +461,7 @@ describe('library.move', () => {
       if (!there) await rename(disk, `${disk} away`);
       expect(await service().checkMove(target)).toMatchObject({
         problem: 'linkedFolder',
-        link: songs,
+        place: songs,
       });
       await expect(service().move(target)).rejects.toMatchObject({
         code: 'WRITE_FAILED',

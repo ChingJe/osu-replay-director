@@ -16,6 +16,8 @@ import { isFolder } from '../fs/is-folder.ts';
 import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
+import { OrdError } from '../errors.ts';
+import type { LibraryInOsu } from '../installs/osu-folders.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
@@ -165,6 +167,8 @@ export interface LibraryDirOptions {
   defaultDir: string;
   /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
   fixed: boolean;
+  /** How a library folder lies to osu! (`OsuFolders.libraryIn`); clear of it when absent. */
+  libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
   warn: (message: string, error?: unknown) => void;
 }
 
@@ -176,22 +180,42 @@ export interface LibraryDirOptions {
  * renamed back first, also in place of the empty folders a library makes when it opens. A folder
  * the settings name that is not there otherwise (a drive that is not connected, say) is not
  * created: the default folder is used, until it is asked for again or the next start, and the
- * setting is kept. A settings file that is damaged or cannot be read is logged, and the default
+ * setting is kept; the same goes for one that keeps its data among osu!'s own (`OsuFolders`), which
+ * is never written to. A default folder that does so cannot be opened (BAD_REQUEST). A settings file that is damaged or cannot be read is logged, and the default
  * folder is used.
  */
 export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
   if (options.fixed) return options.defaultDir;
-  const chosen = (await chosenDir(options)) ?? options.defaultDir;
-  if (await isFolder(chosen)) {
-    // Only the empty folders a library makes when it opens, while the library itself is aside
-    // (a run opened the folder after a move failed): the library is renamed back in their place.
-    if (await isEmptySkeleton(chosen)) await restoreAside(chosen, options.warn, true);
+  const { defaultDir, libraryInOsu, warn } = options;
+  const ownOf = async (folder: string): Promise<string | null> => {
+    const lies = (await libraryInOsu?.(folder)) ?? null;
+    return lies?.kind === 'own' ? lies.folder : null;
+  };
+  const chosen = await chosenDir(options);
+  if (chosen === null || chosen === defaultDir) {
+    await openable(defaultDir, warn);
+  } else if (!(await openable(chosen, warn))) {
+    warn('The library folder chosen in the settings is missing; the default one is used.');
+  } else if ((await ownOf(chosen)) === null) {
     return chosen;
+  } else {
+    warn('The library chosen in the settings leads into osu!; the default one is used.');
   }
-  if (await restoreAside(chosen, options.warn, false)) return chosen;
-  if (chosen === options.defaultDir) return chosen;
-  options.warn('The library folder chosen in the settings is missing; the default one is used.');
-  return options.defaultDir;
+  const own = await ownOf(defaultDir);
+  if (own === null) return defaultDir;
+  throw new OrdError(
+    'BAD_REQUEST',
+    `The library folder ${own} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`,
+  );
+}
+
+/** Whether the library folder `folder` is there, renamed back first when a move left it aside. */
+async function openable(folder: string, warn: LibraryDirOptions['warn']): Promise<boolean> {
+  if (!(await isFolder(folder))) return restoreAside(folder, warn, false);
+  // Only the empty folders a library makes when it opens, while the library itself is aside
+  // (a run opened the folder after a move failed): the library is renamed back in their place.
+  if (await isEmptySkeleton(folder)) await restoreAside(folder, warn, true);
+  return true;
 }
 
 /**

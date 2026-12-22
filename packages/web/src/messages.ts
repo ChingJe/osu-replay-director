@@ -145,6 +145,8 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
     'The library folder is set by the ORD_DATA_DIR environment variable, so it cannot be moved here.',
   linkedFolder:
     'The library holds a link to another folder, whose files would not be moved. Replace the link with the folder itself, then try again:',
+  holdsOsu:
+    'The library folder holds an osu! folder, which is never moved. Move osu! out of it, then try again:',
   same: 'This already is the library folder.',
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',

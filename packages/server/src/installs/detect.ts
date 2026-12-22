@@ -198,6 +198,11 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
 /** The folders of stable that may be links to another place. */
 const STABLE_PARTS = ['Songs', 'Skins', 'Replays', 'Data'] as const;
 
+/** An installation at `root`, stable or lazer, and the folders in it that hold osu!'s data. */
+export function osuDataFolders(root: string): string[] {
+  return [root, ...[...STABLE_PARTS, 'files'].map((part) => path.join(root, part))];
+}
+
 /** Every stable folder on the machine, whatever `setting` says of reading it, with its parts. */
 async function stableFolders(setting: StableSetting, host: DetectHost): Promise<string[]> {
   const p = pathOf(host);

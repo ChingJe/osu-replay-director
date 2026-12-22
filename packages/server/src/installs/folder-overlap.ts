@@ -122,7 +122,7 @@ export function foldersOverlap(
 }
 
 /** {@link realPathOf}, or the path as it is given when it cannot be looked into. */
-async function realPathOrGiven(target: string): Promise<string> {
+export async function realPathOrGiven(target: string): Promise<string> {
   try {
     return await realPathOf(target);
   } catch {
@@ -153,4 +153,15 @@ export function overlapsAny(folders: readonly string[], other: string): Promise<
 /** Whether `target` is one of `folders` or lies inside one (see {@link folderContains}). */
 export function insideAny(folders: readonly string[], target: string): Promise<boolean> {
   return anyRelated(folders, target, folderContains);
+}
+
+/** Whether `target` is one of `folders`. */
+export function isAny(folders: readonly string[], target: string): Promise<boolean> {
+  return anyRelated(
+    folders,
+    target,
+    (folder, other, caseInsensitive) =>
+      folderContains(folder, other, caseInsensitive) &&
+      folderContains(other, folder, caseInsensitive),
+  );
 }

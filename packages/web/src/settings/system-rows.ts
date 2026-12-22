@@ -231,15 +231,11 @@ function moveProblemNote(problem: NonNullable<SettingsData['moveProblem']>): HTM
   return element;
 }
 
-/** The library chosen is not the one open: what the library screen says, and what a reset does. */
+/** What is wrong with where the library is, as the library screen says, and what to do here. */
 function problemNote(problem: LibraryProblem): HTMLElement {
-  const { lead, path } = libraryProblemWords(problem);
+  const { lead, path, settingsAdvice } = libraryProblemWords(problem);
   const element = note('warning', [
-    el('span', {}, [
-      `${lead} `,
-      el('span', { class: 'mono', text: path }),
-      '. To stay with the default library, choose Reset to default.',
-    ]),
+    el('span', {}, [`${lead} `, el('span', { class: 'mono', text: path }), `. ${settingsAdvice}`]),
   ]);
   element.setAttribute('data-library-problem', problem.kind);
   return element;

@@ -31,6 +31,7 @@ import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
 import { MediaService } from './media/media-service.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
+import { leadsElsewhere } from './installs/library-places.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
@@ -257,8 +258,15 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       );
     }
   }
+  const libraryInOsu = async (folder: string) =>
+    // The application's own folder, with no link in it, is not looked for in osu!: finding the
+    // installations would hold up every start.
+    folder === options.dataDir && !(await leadsElsewhere(folder))
+      ? null
+      : local.osuFolders.libraryIn(folder);
   const paths = dataPaths(
     await resolveLibraryDir({
+      libraryInOsu,
       settingsFile: appSettings,
       defaultDir: options.dataDir,
       fixed,
@@ -307,6 +315,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     fixed,
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
+    libraryInOsu,
     importRunning: () => imports.running > 0,
     exportsUnfinished: () => exports.unfinished,
     exportsBusy: () => exports.busy,

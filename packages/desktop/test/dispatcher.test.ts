@@ -76,7 +76,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       target: folder,
       token: folder,
       problem: null,
-      link: null,
+      place: null,
       files: 0,
       bytes: 0,
       freeBytes: null,

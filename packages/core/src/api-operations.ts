@@ -46,8 +46,8 @@ export interface LibraryLocation {
   /** Their total size, bytes. */
   bytes: number;
   /**
-   * Why the default library is open instead of the one the user chose; null when it is not. It
-   * lasts until `library.openChosen` opens that one, or another choice replaces it
+   * What is wrong with where the library is: why the default one is open instead of the one the
+   * user chose, or that it is within osu!'s folder; null when nothing is. It lasts until `library.openChosen` opens that one, or another choice replaces it
    * (`library.move`, `library.use`, `library.resetLocation`).
    */
   problem: LibraryProblem | null;
@@ -60,7 +60,11 @@ export type LibraryProblem =
   /** The settings file that names it is damaged; `file` is the copy of it that is kept. */
   | { kind: 'damaged'; file: string }
   /** The settings file that names it, `file`, cannot be read. */
-  | { kind: 'unreadable'; file: string };
+  | { kind: 'unreadable'; file: string }
+  /** The one chosen would write among osu!'s own files: `folder` is, or leads to, one of osu!'s. */
+  | { kind: 'osuData'; folder: string }
+  /** The library is open, but it, or a folder of it that is a link, `folder`, is in an osu! folder. */
+  | { kind: 'insideOsu'; folder: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first
@@ -72,10 +76,12 @@ export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
   /**
-   * The library holds a link to a folder (`MoveCheck.link`): what it leads to would not be moved,
+   * The library holds a link to a folder (`MoveCheck.place`): what it leads to would not be moved,
    * wherever the library goes.
    */
   | 'linkedFolder'
+  /** The library folder holds an installation of osu! (`MoveCheck.place`), which is never moved. */
+  | 'holdsOsu'
   /** The target is the current library folder. */
   | 'same'
   /** The target is inside the current library folder. */
@@ -107,8 +113,8 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
-  /** The link the `linkedFolder` problem is about, absolute; null for any other. */
-  link: string | null;
+  /** The link or folder a `linkedFolder` or `holdsOsu` problem is about, absolute; else null. */
+  place: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;
   bytes: number;

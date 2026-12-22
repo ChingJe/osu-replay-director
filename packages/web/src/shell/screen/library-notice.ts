@@ -1,7 +1,7 @@
 /**
- * The notice that the default library is open instead of the one the user chose (its drive is not
- * connected, say). It stays for as long as that is so, with a way to try again and one to the
- * library's location in the settings.
+ * The notice that something is wrong with where the library is: the default one is open instead of
+ * the one the user chose (its drive is not connected, say), or it lies in an osu! folder. It stays
+ * for as long as that is so, with what can be done about it.
  */
 
 import type { LibraryProblem } from '@ord/core';
@@ -25,7 +25,8 @@ function actionButton(label: string, action: string, run: () => void): HTMLButto
   return button;
 }
 
-export function libraryNotice(problem: LibraryProblem): HTMLElement {
+/** `move` opens the dialog that moves the library. */
+export function libraryNotice(problem: LibraryProblem, move: () => void): HTMLElement {
   const words = libraryProblemWords(problem);
   const retry = actionButton('Try again', 'retry-library', () => {
     retry.disabled = true;
@@ -48,7 +49,9 @@ export function libraryNotice(problem: LibraryProblem): HTMLElement {
       el('p', { text: words.advice }),
     ]),
     ...(words.retry ? [retry] : []),
-    actionButton('Library location…', 'library-location', () => openSettings('library')),
+    problem.kind === 'insideOsu'
+      ? actionButton('Move library…', 'move-library', move)
+      : actionButton('Library location…', 'library-location', () => openSettings('library')),
   ]);
   notice.classList.add('library-notice');
   notice.setAttribute('role', 'status');

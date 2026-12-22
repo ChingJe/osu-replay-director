@@ -29,6 +29,7 @@ import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './li
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
+import { openMoveDialog } from './library-dialogs.ts';
 import { libraryNotice } from './library-notice.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
@@ -59,7 +60,7 @@ export class LibraryScreen {
     return readingFirstTime(this.statuses);
   }
 
-  /** Holds the notice that the chosen library is not the one open, while that is so. */
+  /** Holds the notice that something is wrong with where the library is, while that is so. */
   readonly #notice = el('div', { attrs: { 'data-notice': 'library' } });
   #saveTimer = 0;
   #stopListening: () => void = () => {};
@@ -266,7 +267,12 @@ export class LibraryScreen {
   }
 
   #showProblem(problem: LibraryProblem | null): void {
-    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem)]));
+    const move = (): void =>
+      openMoveDialog({
+        prepare: () => this.prepareMove(),
+        onFinished: (location) => this.moved(location),
+      });
+    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem, move)]));
   }
 
   /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */

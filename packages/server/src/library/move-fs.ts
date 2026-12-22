@@ -56,6 +56,25 @@ export async function readTree(root: string): Promise<Tree> {
 }
 
 /**
+ * A folder of `tree` that holds an installation of osu! (two of what stable has, or what lazer
+ * has); null when there is none.
+ */
+export function osuInTree(tree: Tree): string | null {
+  const names = new Map<string, Set<string>>();
+  const add = (entry: string): void => {
+    const folder = path.dirname(entry);
+    names.set(folder, (names.get(folder) ?? new Set()).add(path.basename(entry).toLowerCase()));
+  };
+  for (const file of tree.files) add(file.path);
+  for (const dir of tree.dirs) add(dir);
+  for (const [folder, held] of names) {
+    const stable = ['osu!.db', 'osu!.exe', 'songs'].filter((name) => held.has(name)).length;
+    if (stable >= 2 || (held.has('client.realm') && held.has('files'))) return folder;
+  }
+  return null;
+}
+
+/**
  * Whether a file stands where one of the folders above `target` should be. POSIX systems
  * report such a path as ENOTDIR; Windows reports it as missing (ENOENT), as if the folders
  * could still be created.

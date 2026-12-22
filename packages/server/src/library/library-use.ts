@@ -9,6 +9,7 @@ import type { Dirent } from 'node:fs';
 import type { UseCheck, UseProblem } from '@ord/core';
 import { folderContains } from '../inside.ts';
 import { caseInsensitiveAt, overlapsAny, realPathOf } from '../installs/folder-overlap.ts';
+import { libraryPlaces } from '../installs/library-places.ts';
 import { dataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
 
@@ -41,13 +42,9 @@ export async function anyLibraryFolder(
   root: string,
   isOsu: (folder: string) => Promise<boolean>,
 ): Promise<boolean> {
-  if (await isOsu(root)) return true;
-  const realRoot = await realPathOf(root);
-  for (const folder of Object.values(dataPaths(root))) {
-    // A link that leads round in a circle holds nothing and cannot be written to.
-    const real = await realPathOf(folder).catch(() => realRoot);
-    if (!folderContains(realRoot, real, false) && (await isOsu(real))) return true;
-  }
+  const [library, ...folders] = await libraryPlaces(root);
+  if (await isOsu(library!.folder)) return true;
+  for (const { real, linked } of folders) if (linked && (await isOsu(real))) return true;
   return false;
 }
 

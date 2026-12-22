@@ -1,13 +1,14 @@
 // The library folder the user chose cannot be opened when the application starts (its drive is not
 // connected, or the file that names it is damaged): the default library opens with a notice that
 // stays and the choice is kept, until "Try again" opens the chosen folder without a restart, or a
-// reset gives it up.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+// reset gives it up. A library that lies in an osu! folder opens with such a notice until it is
+// moved out, and one that would write among osu!'s own files does not open.
+import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterEach, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 
@@ -23,12 +24,12 @@ afterEach(async () => {
 
 /** Starts the app with `text` in the settings file that names the library. */
 async function launchWith(
-  text: (tempDir: string) => string,
+  text: (tempDir: string) => string | Promise<string>,
 ): Promise<{ page: Page; tempDir: string; settingsFile: string }> {
   launched = await launchApp(
     async ({ tempDir }) => {
       await mkdir(path.join(tempDir, 'user-data'), { recursive: true });
-      await writeFile(path.join(tempDir, 'user-data', 'app-settings.json'), text(tempDir));
+      await writeFile(path.join(tempDir, 'user-data', 'app-settings.json'), await text(tempDir));
     },
     ({ tempDir }) => {
       const data = path.join(tempDir, 'xdg');
@@ -112,4 +113,53 @@ it('says that the file that names the folder is damaged until a reset gives it u
   await page.waitForSelector('dialog [data-action="close"]:enabled');
   await page.click('dialog [data-action="close"]');
   expect(await page.isDisabled(`${LOCATION} [data-action="reset-library"]`)).toBe(true);
+});
+
+/** What makes `folder` an installation of osu! stable. */
+async function makeOsu(folder: string): Promise<void> {
+  await mkdir(path.join(folder, 'Songs'), { recursive: true });
+  await writeFile(path.join(folder, 'osu!.db'), 'x');
+}
+
+it('says that the library is inside an osu! folder until it is moved out', async () => {
+  const osuIn = (tempDir: string) => path.join(tempDir, 'games', 'osu!');
+  const { page, tempDir } = await launchWith(async (dir) => {
+    await makeOsu(osuIn(dir));
+    await mkdir(path.join(osuIn(dir), 'Mine', 'songs'), { recursive: true });
+    return JSON.stringify({ version: 1, libraryDir: path.join(osuIn(dir), 'Mine') });
+  });
+  const mine = path.join(osuIn(tempDir), 'Mine');
+  await page.waitForSelector(`${NOTICE} [data-library-problem="insideOsu"]`);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(mine);
+  expect(await page.textContent('[data-field="dataDir"]')).toBe(mine);
+  await saveShot(page, 'library-problem-inside-osu');
+
+  const outside = path.join(tempDir, 'moved');
+  await answerImportDialog(launched!.app, [outside]);
+  await page.click(`${NOTICE} [data-action="move-library"]`);
+  await page.click('dialog [data-action="change"]:enabled');
+  await page.click('dialog [data-action="move"]:enabled');
+  await page.waitForFunction(
+    (folder) => document.querySelector('[data-field="dataDir"]')?.textContent === folder,
+    outside,
+  );
+  expect(await page.locator(`${NOTICE} > *`).count()).toBe(0);
+  expect((await readdir(osuIn(tempDir))).sort()).toEqual(['Songs', 'osu!.db']);
+});
+
+it('does not open a library that would write among the files of osu!', async () => {
+  const placeIn = (tempDir: string) => path.join(tempDir, 'mine', 'songs');
+  const { page, tempDir } = await launchWith(async (dir) => {
+    const osu = path.join(dir, 'games', 'osu!');
+    await makeOsu(osu);
+    await mkdir(path.join(dir, 'mine'));
+    await symlink(path.join(osu, 'Songs'), placeIn(dir), 'junction');
+    return JSON.stringify({ version: 1, libraryDir: path.join(dir, 'mine') });
+  });
+  await page.waitForSelector(`${NOTICE} [data-library-problem="osuData"]`);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(placeIn(tempDir));
+  await saveShot(page, 'library-problem-osu-data');
+  await page.click(`${NOTICE} [data-action="retry-library"]`);
+  await page.waitForSelector('.toast--error:has-text("still leads into osu!")');
+  expect(await readdir(path.join(tempDir, 'mine'))).toEqual(['songs']);
 });
