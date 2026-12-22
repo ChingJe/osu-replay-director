@@ -61,7 +61,7 @@ description. If one of the three names is taken, all three get the same number, 
 The thumbnail and the text are the ones the project has when you choose **Export**; editing the
 project afterwards does not change them. They are made before the video joins the queue; closing the
 dialog meanwhile stops the export. A cancelled or failed export leaves none of the files. When the
-thumbnail's data cannot be read, the dialog says so and **Try again** reads it once more; when the
+thumbnail's data or one of its pictures cannot be read, the dialog says so and **Try again** reads it once more; when the
 thumbnail cannot be drawn, the text is saved without it and the queue says so. The video is not
 affected. The command line writes the video only.
 
