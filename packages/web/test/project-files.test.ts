@@ -17,6 +17,8 @@ import type { ProjectFileEvent } from '../src/project/project-files.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/versions/project-host.ts';
 import { DEFAULT_TIMELINE_RULES, clipSkinOf, skinClipsOf } from '@ord/core/edit';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
+import { ID_A, ID_B, META, OTHER_META, PLAY, page } from './project-files-fake.ts';
+import type { Call } from './project-files-fake.ts';
 
 const toasts: string[] = [];
 vi.mock('../src/ui/toast.ts', () => ({
@@ -25,165 +27,6 @@ vi.mock('../src/ui/toast.ts', () => ({
     return { dismiss: () => {} };
   },
 }));
-
-const AUTO_MD5 = 'b'.repeat(32);
-const PLAY: ProjectPlay = { kind: 'auto', md5: AUTO_MD5 };
-const META: ProjectMeta = {
-  name: 'Song',
-  plays: [PLAY],
-  title: 'Song',
-  subtitle: 'Auto',
-  beatmapMd5: null,
-  durationMs: 1000,
-  mediaCount: 0,
-  createdAt: 5,
-};
-/** The facts of another version of the play (the versions of a play have different names). */
-const OTHER_META: ProjectMeta = { ...META, name: 'Other cut' };
-const ID_A = 'aaaaaaaaaaaa';
-const ID_B = 'bbbbbbbbbbbb';
-
-interface Call {
-  channel: string;
-  request: {
-    id: string;
-    project?: unknown;
-    meta?: ProjectMeta;
-    create?: boolean;
-    keepTime?: boolean;
-    name?: string;
-  };
-}
-
-/** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
-function page() {
-  const calls: Call[] = [];
-  /** The projects by id. */
-  const files = new Map<string, unknown>();
-  /** What the list shows of a project; by default the facts of {@link META}. */
-  const metas = new Map<string, ProjectMeta>();
-  /** When each was saved last (the list answers newest first). */
-  const saved = new Map<string, number>();
-  const state: {
-    fail: boolean;
-    damaged: boolean;
-    failGet: boolean;
-    failAside: boolean;
-    asideGate: Promise<void> | null;
-    /** Holds the answer to every read until it settles. */
-    getGate: Promise<void> | null;
-    /** Holds the answer to every save until it settles. */
-    saveGate: Promise<void> | null;
-  } = {
-    fail: false,
-    damaged: false,
-    failGet: false,
-    failAside: false,
-    asideGate: null,
-    getGate: null,
-    saveGate: null,
-  };
-  const events = new Map<string, Set<() => void>>();
-  const emit = (event: string): void => {
-    for (const listener of events.get(event) ?? []) listener();
-  };
-  const metaOf = (id: string): ProjectMeta => metas.get(id) ?? { ...META, name: `Version ${id}` };
-  const ord = {
-    invoke: async (channel: string, request: Call['request']) => {
-      // The style folders the open project is linked to: none, and not part of what these tests count.
-      if (channel.startsWith('styleFolders.')) return { ok: true, value: [] };
-      calls.push({ channel, request });
-      if (channel === 'projects.list') {
-        return {
-          ok: true,
-          value: [...files.keys()].map((id) => ({
-            id,
-            meta: metaOf(id),
-            modifiedAt: saved.get(id) ?? 1,
-            bytes: 10,
-            damaged: false,
-          })),
-        };
-      }
-      if (channel === 'projects.save') {
-        await state.saveGate;
-        if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
-        if (request.create === true && files.has(request.id)) {
-          return { ok: false, error: { code: 'CONFLICT', message: 'taken' } };
-        }
-        if (
-          request.create === true &&
-          [...metas].some(
-            ([other, meta]) =>
-              other !== request.id && files.has(other) && meta.name === request.meta!.name,
-          )
-        ) {
-          return { ok: false, error: { code: 'CONFLICT', message: 'name taken' } };
-        }
-        if (request.create === false && !files.has(request.id)) {
-          return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
-        }
-        files.set(request.id, request.project);
-        // A file that is replaced keeps its name and its time, as the main process keeps them.
-        const kept = request.create === true ? undefined : metas.get(request.id);
-        metas.set(
-          request.id,
-          kept === undefined
-            ? request.meta!
-            : { ...request.meta!, name: kept.name, createdAt: kept.createdAt },
-        );
-        saved.set(request.id, Date.now());
-        return { ok: true, value: null };
-      }
-      if (channel === 'projects.rename') {
-        if (!files.has(request.id)) {
-          return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
-        }
-        const wanted = request.name!;
-        if ([...metas].some(([other, meta]) => other !== request.id && meta.name === wanted)) {
-          return { ok: false, error: { code: 'CONFLICT', message: `${wanted} is taken` } };
-        }
-        metas.set(request.id, { ...metaOf(request.id), name: wanted });
-        return { ok: true, value: { id: request.id, meta: metaOf(request.id) } };
-      }
-      if (channel === 'projects.setAside') {
-        await state.asideGate;
-        if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
-        files.delete(request.id);
-        return { ok: true, value: { fileName: 'abc.json.damaged' } };
-      }
-      if (channel === 'projects.get') {
-        await state.getGate;
-        if (state.failGet) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
-        if (state.damaged) return { ok: true, value: { status: 'damaged' } };
-        return files.has(request.id)
-          ? {
-              ok: true,
-              value: {
-                status: 'ok',
-                project: files.get(request.id),
-                meta: metaOf(request.id),
-                modifiedAt: 1,
-              },
-            }
-          : { ok: true, value: { status: 'missing' } };
-      }
-      throw new Error(channel);
-    },
-    on: (event: string, listener: () => void) => {
-      const set = events.get(event) ?? new Set();
-      events.set(event, set);
-      set.add(listener);
-      return () => set.delete(listener);
-    },
-  };
-  const listeners: Array<() => void> = [];
-  (globalThis as unknown as { window: unknown }).window = {
-    ord,
-    addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
-  };
-  return { calls, files, metas, saved, state, listeners, emit };
-}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -372,10 +215,117 @@ describe('writing projects', () => {
       ['gone', ID_A],
       ['written', ID_B],
     ]);
-    expect(writeStatusOf(ID_A)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(events[1]).toMatchObject({ edited: true });
+    expect(writeStatusOf(ID_A)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
     expect(saveProblem()).toBeNull();
     expect(files.has(ID_A)).toBe(false);
     expect(files.get(ID_B)).toEqual({ b: 1 });
+  });
+
+  it('tells whether an edit of the user’s was in the write that found the file deleted', async () => {
+    const { files } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    for (const [id, keepTime, edit] of [
+      [ID_A, true, false],
+      [ID_B, true, true],
+    ] as const) {
+      saveProject(id, META, { v: 1 }, true);
+      await flushProjects();
+      files.delete(id);
+      saveProject(id, META, { v: 2 }, false, keepTime);
+      // The measure alone is no edit; an edit that comes before the write is one.
+      if (edit) saveProject(id, META, { v: 3 }, false, false);
+      expect(writeStatusOf(id).edited).toBe(edit);
+      await flushProjects();
+    }
+    stop();
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: false },
+      { id: ID_B, edited: true },
+    ]);
+  });
+
+  it('keeps a measure queued while an edit is written apart from that edit: no edit time, and no edit lost when the file is gone', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { v: 2 }, false);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(2));
+    // The measure comes while the edit's write is on its way, which does not carry it.
+    saveProject(ID_A, META, { v: 3 }, false, true);
+    state.saveGate = null;
+    open();
+    await flushing;
+    expect(saves(calls)[1]!.request).toMatchObject({ keepTime: false });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, edited: false });
+    files.delete(ID_A);
+    await flushProjects();
+    stop();
+    expect(saves(calls)[2]!.request).toMatchObject({ project: { v: 3 }, keepTime: true });
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: false },
+    ]);
+  });
+
+  it('writes what waits for another project as it is when its turn comes, so a measure that came meanwhile is no edit left over', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { a: 1 }, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { a: 2 }, false);
+    saveProject(ID_B, OTHER_META, { b: 2 }, false);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(3));
+    // Project A is being written; a measure for B comes while B waits for its turn.
+    saveProject(ID_B, OTHER_META, { b: 3 }, false, true);
+    state.saveGate = null;
+    open();
+    await flushing;
+    expect(saves(calls)).toHaveLength(4);
+    expect(saves(calls)[3]!.request).toMatchObject({ id: ID_B, project: { b: 3 } });
+    expect(writeStatusOf(ID_B).unwritten).toBe(false);
+    files.delete(ID_B);
+    await flushProjects();
+    stop();
+    expect(saves(calls)).toHaveLength(4);
+    expect(events.filter((event) => event.kind === 'gone')).toEqual([]);
+  });
+
+  it('tells that an edit was lost when it comes while a write of a measure finds the file deleted', async () => {
+    const { calls, files, state } = page();
+    const events: ProjectFileEvent[] = [];
+    const stop = onProjectFile((event) => events.push(event));
+    saveProject(ID_A, META, { v: 1 }, true);
+    await flushProjects();
+    files.delete(ID_A);
+    let open!: () => void;
+    state.saveGate = new Promise<void>((resolve) => (open = resolve));
+    saveProject(ID_A, META, { v: 2 }, false, true);
+    const flushing = flushProjects();
+    await vi.waitFor(() => expect(saves(calls)).toHaveLength(2));
+    saveProject(ID_A, META, { v: 3 }, false);
+    state.saveGate = null;
+    open();
+    await flushing;
+    stop();
+    expect(events.filter((event) => event.kind === 'gone')).toMatchObject([
+      { id: ID_A, edited: true },
+    ]);
   });
 
   it('tells the name a new file got when the one asked for was taken', async () => {
@@ -403,7 +353,12 @@ describe('what is known of the writes of a project', () => {
   it('has a change unwritten until it is written, then dates the write', async () => {
     page();
     const key = 'statusaaaaaa';
-    expect(writeStatusOf(key)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(writeStatusOf(key)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
     const seen: boolean[] = [];
     const stop = onWriteStatus(() => seen.push(writeStatusOf(key).unwritten));
     saveProject(key, META, { v: 1 }, true);
@@ -421,7 +376,12 @@ describe('what is known of the writes of a project', () => {
     stop();
     // Another project's status is its own, and a draft (no id) has none.
     expect(writeStatusOf('statusother1').savedAt).toBeNull();
-    expect(writeStatusOf(null)).toEqual({ unwritten: false, savedAt: null, failed: false });
+    expect(writeStatusOf(null)).toEqual({
+      unwritten: false,
+      edited: false,
+      savedAt: null,
+      failed: false,
+    });
   });
 
   it('says a write failed, keeps the change unwritten, and clears it with the next success', async () => {

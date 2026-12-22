@@ -17,6 +17,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
+import { HIDEABLE_MODS, hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { clipReadsModIcons } from '../styles/mod-icon-reads.ts';
 import { acceptsValue, defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
@@ -215,6 +216,7 @@ const STYLED_OWNERS = PROPERTY_OWNERS.filter(
   (owner) => owner.startsWith('scene:') || owner.startsWith('element:'),
 );
 const ELEMENT_OWNERS = PROPERTY_OWNERS.filter((owner) => owner.startsWith('element:'));
+const SCENE_OWNERS = PROPERTY_OWNERS.filter((owner) => owner.startsWith('scene:'));
 
 // ---- The fixed properties -----------------------------------------------------------------
 
@@ -717,6 +719,26 @@ function fixedProperties(): ClipProperty[] {
         op: 'setModIcons',
         clips: [target.clip.id],
         skinId: value as string,
+      }),
+    }),
+    // The mods the card leaves out of what its style reads of the play: its own list, a row of
+    // the cards whose style reads the mods of the play.
+    fixed({
+      id: 'hiddenMods',
+      owners: SCENE_OWNERS,
+      applies: (clip, styles) =>
+        clip.kind === 'scene' &&
+        clipReadsModIcons(styles, { type: clip.scene, styleId: clip.styleId }),
+      samples: (clip) => {
+        const hidden = hiddenModsOf((clip as SceneClip).hiddenMods);
+        const free = HIDEABLE_MODS.filter((mod) => !hidden.includes(mod));
+        return [free.slice(0, 1), free.slice(-2)].filter((mods) => mods.length > 0);
+      },
+      edit: (target, value) => ({
+        op: 'setHiddenMods',
+        clips: [target.clip.id],
+        mods: value as string[],
+        hidden: true,
       }),
     }),
   ];

@@ -40,7 +40,7 @@
     "packages/core/src/media/index-file/format.ts": 17,
     "packages/core/src/media/judge.ts": 17,
     "packages/core/src/objects/timing.ts": 13,
-    "packages/core/src/project-format/added-options.ts": 16,
+    "packages/core/src/stored-looks/added-options.ts": 16,
     "packages/core/src/project-format/upgrade.ts": 28,
     "packages/core/src/project/archive.ts": 15,
     "packages/core/src/replay/frames.ts": 21,

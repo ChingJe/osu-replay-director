@@ -242,6 +242,12 @@ export type TimelineEdit =
    */
   | { op: 'setModIcons'; clips: string[]; skinId: string | null }
   /**
+   * Hide (`hidden`) or show again the mods `mods` (acronyms among `HIDEABLE_MODS`) on card clips,
+   * each clip's own; the other mods of a clip keep their state. A card whose style reads no mods
+   * of the play keeps what it has; refused when none does.
+   */
+  | { op: 'setHiddenMods'; clips: string[]; mods: string[]; hidden: boolean }
+  /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.
    */

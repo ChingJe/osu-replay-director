@@ -238,6 +238,7 @@ export class PreviewRenderer {
       look.options,
       look.theme,
       look.skinId ?? null,
+      look.hiddenMods ?? null,
       scenePackOf(look.styleId)?.sha256 ?? null,
       own.player ?? null,
       own.topPlays ?? null,

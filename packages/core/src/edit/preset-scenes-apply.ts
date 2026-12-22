@@ -54,6 +54,8 @@ export function presetScenesLookOf(
       // The skin of the mod icons, as `withSceneSkinIds` made it (a name no skin has: text badges).
       if (choice.skinId === undefined) delete card.skinId;
       else card.skinId = choice.skinId;
+      if (choice.hiddenMods === undefined || choice.hiddenMods.length === 0) delete card.hiddenMods;
+      else card.hiddenMods = [...choice.hiddenMods];
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
       if (twin?.kind !== 'background') continue;

@@ -69,6 +69,8 @@ export interface ScenePackViewInit {
   readonly siteKey?: string | undefined;
   /** The skin whose mod icons the card draws; absent: text badges. */
   readonly skinId?: string | undefined;
+  /** The mods the card leaves out of what it reads of the play (`SceneClip.hiddenMods`). */
+  readonly hiddenMods?: readonly string[] | undefined;
   /** Where the icons come from (the window's by default). */
   readonly modIcons?: ModIconStore | undefined;
 }
@@ -128,6 +130,7 @@ export class ScenePackView implements SceneView {
   /** The skin of the mod icons, when the card chose one and its pack lists mods. */
   private readonly skinId: string | null;
   private readonly modIcons: ModIconStore;
+  private readonly hiddenMods: readonly string[];
   /** Lets go of the skin's icons, which the store keeps while this view draws from them. */
   private readonly releaseSkin: (() => void) | null;
   private readonly stopIcons: (() => void) | null;
@@ -151,10 +154,12 @@ export class ScenePackView implements SceneView {
     media,
     siteKey,
     skinId,
+    hiddenMods,
     modIcons,
   }: ScenePackViewInit) {
     this.media = media ?? windowAssetMedia();
     this.modIcons = modIcons ?? windowModIcons();
+    this.hiddenMods = hiddenMods ?? [];
     this.timing = sceneTimingOf(pack.manifest);
     this.data = data;
     this.images = images;
@@ -215,7 +220,11 @@ export class ScenePackView implements SceneView {
   private valuesNow(): Map<string, Value> {
     const skin = this.skinId;
     this.iconsSeen = skin === null ? null : this.modIcons.hasIcons(skin);
-    const values = sceneValues(this.data, skin === null ? null : this.modIcons.lookup(skin));
+    const values = sceneValues(
+      this.data,
+      skin === null ? null : this.modIcons.lookup(skin),
+      this.hiddenMods,
+    );
     withoutMissingPictures(values, this.images);
     return values;
   }

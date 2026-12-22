@@ -27,6 +27,7 @@ import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
 import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
+import { setHiddenMods } from './set-hidden-mods.ts';
 import { setModIcons } from './set-mod-icons.ts';
 import { resetPlayer, setPlayer, setPlayerPictures } from './set-player.ts';
 import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
@@ -117,6 +118,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setHitsounds(draft, edit);
     case 'setModIcons':
       return setModIcons(draft, edit);
+    case 'setHiddenMods':
+      return setHiddenMods(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'setPlayerPictures':

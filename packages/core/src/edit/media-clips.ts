@@ -54,6 +54,9 @@ export function sceneClip(
     options: copyData(look.options),
     theme: copyData(look.theme),
     ...(look.skinId === undefined ? {} : { skinId: look.skinId }),
+    ...(look.hiddenMods === undefined || look.hiddenMods.length === 0
+      ? {}
+      : { hiddenMods: [...look.hiddenMods] }),
     duration,
     inPoint: 0,
     transform: restingTransform(),

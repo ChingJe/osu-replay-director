@@ -13,7 +13,12 @@
  * the file being gone when a later write finds it deleted.
  */
 
-import { freeVersionName, upgradeStoredProject, versionNames } from '@ord/core';
+import {
+  freeVersionName,
+  projectWithAddedOptions,
+  upgradeStoredProject,
+  versionNames,
+} from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -29,12 +34,23 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
-  /** Every change waiting is no edit of the user's (see `projects.save`). */
+  /**
+   * Every change waiting, the ones being sent included, is no edit of the user's (see
+   * `projects.save`).
+   */
   readonly keepTime: boolean;
+  /**
+   * `keepTime` of the changes that came after the write of an earlier entry of the project was
+   * sent (that write does not carry them): once it has succeeded, this is the `keepTime` of what
+   * is left. Null when no change has come since a write was sent.
+   */
+  readonly keepTimeSinceSend: boolean | null;
 }
 
 /** Projects not written yet, by id (the latest change of each). */
 const pending = new Map<string, Pending>();
+/** The entry of each project whose write was sent and not yet answered. */
+const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
@@ -47,6 +63,11 @@ let listeningOn: unknown = null;
 export interface WriteStatus {
   /** A change is waiting to be written (or being written). */
   readonly unwritten: boolean;
+  /**
+   * An edit of the user's is among the changes waiting (not only a measure of the loudness: see
+   * `saveProject`'s `keepTime`).
+   */
+  readonly edited: boolean;
   /** When the last write of this page's session succeeded; null when none has. */
   readonly savedAt: number | null;
   /** The last write failed and none has succeeded since. */
@@ -65,8 +86,11 @@ export type ProjectFileEvent =
       readonly meta: ProjectMeta;
       readonly created: boolean;
     }
-  /** A write found the file deleted (the version was deleted elsewhere); the change is not kept. */
-  | { readonly kind: 'gone'; readonly id: string };
+  /**
+   * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
+   * `edited`: an edit of the user's was in it, which no file holds now.
+   */
+  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean };
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
 
@@ -92,9 +116,10 @@ function statusChanged(): void {
 
 /** What is known of the writes of the project `id` (null: a draft, which has none). */
 export function writeStatusOf(id: string | null): WriteStatus {
-  if (id === null) return { unwritten: false, savedAt: null, failed: false };
+  if (id === null) return { unwritten: false, edited: false, savedAt: null, failed: false };
   return {
     unwritten: pending.has(id) || writingId === id,
+    edited: pending.get(id)?.keepTime === false,
     savedAt: savedAt.get(id) ?? null,
     failed: failedIds.has(id),
   };
@@ -159,16 +184,28 @@ async function writePending(): Promise<void> {
       return;
     }
   }
-  for (const [id, entry] of [...pending]) {
+  for (const id of [...pending.keys()]) {
+    // What is waiting now, which may be newer than what was when this write began.
+    const entry = pending.get(id);
+    if (entry === undefined) continue;
     try {
       writingId = id;
+      sent.set(id, entry);
       statusChanged();
       trace('page', 'project write start');
       const meta = await send(id, entry);
-      // Kept if it changed while it was written; the file is there now, so it replaces it.
+      // Kept if it changed while it was written; the file is there now, so it replaces it, and
+      // what is left is only what came after the write was sent.
       const newer = pending.get(id);
       if (newer === entry) pending.delete(id);
-      else if (newer !== undefined) pending.set(id, { ...newer, create: false });
+      else if (newer !== undefined) {
+        pending.set(id, {
+          ...newer,
+          create: false,
+          keepTime: newer.keepTimeSinceSend ?? newer.keepTime,
+          keepTimeSinceSend: null,
+        });
+      }
       savedAt.set(id, Date.now());
       failedIds.delete(id);
       fileEvent({ kind: 'written', id, meta, created: entry.create });
@@ -176,10 +213,14 @@ async function writePending(): Promise<void> {
       if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
         // The version was deleted elsewhere: nothing is written, and it is not a failed write.
         // Its project keeps the changes in memory and makes a version of its own at its next one.
+        // Only edits are kept for a new version: a measure of the loudness waiting alone is
+        // dropped with the file, so a version the user deleted does not come back. The changes
+        // that came while the write was sent were waiting too.
+        const edited = !entry.keepTime || pending.get(id)?.keepTime === false;
         pending.delete(id);
         savedAt.delete(id);
         failedIds.delete(id);
-        fileEvent({ kind: 'gone', id });
+        fileEvent({ kind: 'gone', id, edited });
         continue;
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
@@ -188,6 +229,7 @@ async function writePending(): Promise<void> {
       return;
     } finally {
       writingId = null;
+      sent.delete(id);
       trace('page', 'project write end');
       statusChanged();
     }
@@ -278,6 +320,20 @@ async function writeAndKeep(): Promise<void> {
 }
 
 /**
+ * The `keepTimeSinceSend` of the entry that replaces `waiting` for a change with `keepTime`;
+ * `inFlight` is the entry of the project whose write is on its way (it does not carry the change).
+ */
+function keepTimeSinceSend(
+  waiting: Pending | undefined,
+  inFlight: Pending | undefined,
+  keepTime: boolean,
+): boolean | null {
+  if (waiting === undefined) return null;
+  if (waiting === inFlight) return keepTime;
+  return waiting.keepTimeSinceSend === null ? null : waiting.keepTimeSinceSend && keepTime;
+}
+
+/**
  * Keeps `project` (plain data) as the project `id`, described by `meta`: written within
  * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
  * project); a change that comes before that write has been made is still part of it. `keepTime`:
@@ -293,12 +349,14 @@ export function saveProject(
 ): void {
   if (!hasBridge()) return;
   queued++;
+  const waiting = pending.get(id);
   // A copy, as it is now: the project is edited on.
   pending.set(id, {
     meta,
     project: JSON.parse(JSON.stringify(project)) as unknown,
-    create: create || pending.get(id)?.create === true,
-    keepTime: keepTime && (pending.get(id)?.keepTime ?? true),
+    create: create || waiting?.create === true,
+    keepTime: keepTime && (waiting?.keepTime ?? true),
+    keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
   });
   if (listeningOn !== window) {
     listeningOn = window;
@@ -331,7 +389,14 @@ export async function loadStoredProject(
   // A write under way may be this project's.
   await writing;
   const stored = await call('projects.get', options.peek === true ? { id, peek: true } : { id });
-  if (stored.status !== 'ok' || stored.version !== 1) return stored;
+  if (stored.status !== 'ok') return stored;
+  // A project of the current format keeps every look whole, so a look that lacks an option its
+  // style gained since was stored before it: it is read as it was drawn then. The file is not
+  // written because of it.
+  if (stored.version !== 1) {
+    const project = projectWithAddedOptions(stored.project, currentStyles());
+    return project === stored.project ? stored : { ...stored, project };
+  }
   // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
   // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
   // only once, by the settings of that moment. The window that changes nothing only reads.

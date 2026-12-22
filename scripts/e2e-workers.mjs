@@ -58,6 +58,31 @@ export function lanesToRun(counts) {
 }
 
 /**
+ * The options that make a run write a JSON report of its tests' times beside the console output
+ * (Vitest's `default` and `json` reporters together), unless the arguments name a reporter or
+ * an output file themselves. The report goes to `<outputDir>/e2e-report.json`, or to the path
+ * `reportPath` (the text of `ORD_E2E_REPORT`) names; a run of one lane among several writes
+ * `e2e-report-<lane>.json` (the lane's name goes before the extension of a given path), so that
+ * the lanes do not overwrite each other.
+ * @param {string[]} userArgs what the user passed to Vitest
+ * @param {{ outputDir: string; reportPath?: string; lane?: string }} where
+ * @returns {string[]}
+ */
+export function reportArgs(userArgs, { outputDir, reportPath, lane }) {
+  if (userArgs.some((arg) => /^--(?:reporter|outputFile)\b/.test(arg))) return [];
+  const given = reportPath ? path.resolve(reportPath) : null;
+  const base = given ?? path.join(outputDir, 'e2e-report.json');
+  const file =
+    lane === undefined
+      ? base
+      : path.join(
+          path.dirname(base),
+          `${path.basename(base, path.extname(base))}-${lane}${path.extname(base) || '.json'}`,
+        );
+  return ['--reporter=default', '--reporter=json', `--outputFile.json=${file}`];
+}
+
+/**
  * The file a worker leaves when it could not start a test file for want of memory, so that the
  * files after it fail at once instead of each waiting as long (`runId` names the run).
  * @param {string} runId

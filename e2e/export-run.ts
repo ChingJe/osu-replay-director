@@ -161,6 +161,28 @@ async function finishImport(page: Page, sets: number): Promise<void> {
 }
 
 /**
+ * Waits for the export dialog to take the job its start button was pressed for: the dialog goes
+ * away when the job is queued. A project with a missing file asks first (the question opens while
+ * the export dialog stays); that is answered with "export anyway", the video drawing "Media
+ * offline". Resolves to whether the question was asked. When neither happens in 30 s it resolves
+ * all the same, for the caller to say what the dialog shows.
+ */
+export async function afterExportStart(page: Page): Promise<boolean> {
+  const question = 'dialog[data-dialog="offline"][open]';
+  await page
+    .waitForFunction(
+      ([offline, exporting]) =>
+        document.querySelector(offline!) !== null || document.querySelector(exporting!) === null,
+      [question, 'dialog[data-dialog="export"]'],
+      { timeout: 30_000 },
+    )
+    .catch(() => null);
+  const asked = (await page.locator(question).count()) > 0;
+  if (asked) await page.click('[data-offline-action="export"]');
+  return asked;
+}
+
+/**
  * Collects the render window's console (it logs `Drew … frames in … s` for each job) and its
  * errors.
  */

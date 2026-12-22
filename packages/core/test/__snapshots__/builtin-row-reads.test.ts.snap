@@ -246,24 +246,31 @@ builtin:playerCard.facet
 builtin:beatmapCard.arc
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.block
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.hairline
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.arcade
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.riso
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.visor
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.facet
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.arc (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
   beatmap.strainCurve.ticks: item.label item.x

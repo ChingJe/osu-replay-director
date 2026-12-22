@@ -34,7 +34,15 @@ export async function createSceneView(
   const pack = scenePackOf(choice.styleId);
   if (pack !== undefined) {
     return createScenePackView(
-      { pack, options: choice.options, theme: choice.theme, data, siteKey, skinId: choice.skinId },
+      {
+        pack,
+        options: choice.options,
+        theme: choice.theme,
+        data,
+        siteKey,
+        skinId: choice.skinId,
+        hiddenMods: choice.hiddenMods,
+      },
       { avatar: images.avatar, background: data.beatmap.backgroundUrl },
     );
   }

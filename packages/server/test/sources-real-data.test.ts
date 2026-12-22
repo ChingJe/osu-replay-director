@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { trapWrites, type WriteTrap } from '../../../test-support/write-trap.ts';
 import { HelperClient } from '../src/helper/client.ts';
 import { dataPaths, openLibrary } from '../src/index.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
@@ -16,27 +16,6 @@ import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 interface InstallManifest {
   lazer: { beatmapSets: number; beatmaps: number; scores: number };
   stable: { beatmapSets: number; skins: number; replays: number };
-}
-
-/**
- * Files and folders a running osu! rewrites itself (lazer's settings, its realm lock, its online
- * cache and logs; stable's per-user settings, databases and logs). They change with the game
- * open whatever reads the folders, so they are left out of the comparison; only the names are
- * matched, never the contents.
- */
-const WRITTEN_BY_THE_GAME =
-  /^(game\.ini|framework\.ini|client\.realm.*|online\.db.*|logs|osu!\..*\.cfg|.*\.db)$/i;
-
-/** The names, sizes and times of a folder's entries: what reading must leave unchanged. */
-async function listing(folder: string): Promise<string[]> {
-  if (!existsSync(folder)) return ['(missing)'];
-  const names = (await readdir(folder)).filter((name) => !WRITTEN_BY_THE_GAME.test(name)).sort();
-  return Promise.all(
-    names.map(async (name) => {
-      const info = await stat(path.join(folder, name));
-      return `${name} ${info.isDirectory() ? 'dir' : info.size} ${info.mtimeMs}`;
-    }),
-  );
 }
 
 /** Within a factor of two: the installations grow after the manifest was written. */
@@ -61,15 +40,8 @@ describeWithLocalData(
       let manifest: InstallManifest;
       let root: string;
       let helpers: HelperClient[];
-      // osu! must be closed while this runs: both write these folders themselves.
-      const watched = (): string[] => [
-        ...['', 'Data', path.join('Data', 'r'), 'Songs', 'Skins', 'Replays'].map((folder) =>
-          path.join(stable, folder),
-        ),
-        lazer,
-        path.join(lazer, 'files'),
-      ];
-      let before: string[][];
+      // Records what this process writes below either folder; osu! may write there meanwhile.
+      let trap: WriteTrap;
 
       function open(): LocalSources {
         const helper = new HelperClient({
@@ -103,10 +75,11 @@ describeWithLocalData(
         manifest = JSON.parse(await readFile(localPath(LOCAL_FILES.osuInstallManifest), 'utf8'));
         root = await makeTempRoot();
         helpers = [];
-        before = await Promise.all(watched().map(listing));
+        trap = trapWrites([stable, lazer]);
       });
 
       afterAll(async () => {
+        trap?.stop();
         await Promise.all(helpers.map((helper) => helper.close()));
         await removeTempRoot(root);
       });
@@ -194,8 +167,8 @@ describeWithLocalData(
         await cached.close();
       }, 900_000);
 
-      it('leaves the osu! folders as they were', async () => {
-        expect(await Promise.all(watched().map(listing))).toEqual(before);
+      it('writes nothing to the osu! folders', () => {
+        expect(trap.writes).toEqual([]);
       });
     });
   },

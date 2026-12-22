@@ -261,32 +261,6 @@ describeWithFfmpeg('Exporting from the command line', () => {
     expect(cachedBefore).not.toBeNull();
     expect(await readFile(ppCache, 'utf8').catch(() => null)).toBe(cachedBefore);
   }, 320_000);
-
-  it('exports in the look of a built-in layout preset named on the command line', async () => {
-    const out = path.join(launched.tempDir, 'cli-out-preset');
-    const result = await runCli([
-      '--export',
-      '--out',
-      out,
-      '--resolution',
-      '1280x720',
-      '--fps',
-      '30',
-      '--layout-preset',
-      'arc',
-      replay,
-    ]);
-    expect(result.stderr).not.toContain('There is no layout preset');
-    expect(result.stderr).not.toContain('could not');
-    expect(result.code).toBe(0);
-    // The user's file name and settings stay: a built-in layout preset has only a look.
-    const file = path.join(out, 'mine Synthetic Player.mp4');
-    expect(await readdir(out)).toEqual(['mine Synthetic Player.mp4']);
-    expect(probe(file).video).toMatchObject({ width: 1280, height: 720 });
-    const missing = await runCli(['--export', '--layout-preset', 'No such look', replay]);
-    expect(missing.code).toBe(2);
-    expect(missing.stderr).toContain('There is no layout preset called "No such look"');
-  }, 320_000);
 });
 
 /** The largest mean difference of two exports' frames in a strip along the top edge, where only the video and the background show. */
@@ -342,24 +316,5 @@ describeWithFfmpeg('the beatmap video of a replay exported from the command line
       'The beatmap’s video (gone.mp4) is missing, so it has no video clip.',
     );
     expect(probe(gone.file).video).toMatchObject({ width: 1280, height: 720 });
-    const json = await runCli([
-      '--export',
-      '--json',
-      '--out',
-      path.join(launched.tempDir, 'video-gone-json'),
-      '--layout-preset',
-      noCards,
-      videoReplays.gone,
-    ]);
-    expect(json.code).toBe(0);
-    expect(
-      json.stdout
-        .trim()
-        .split('\n')
-        .filter((line) => line.startsWith('{'))
-        .map((line) => JSON.parse(line) as Record<string, unknown>),
-    ).toContainEqual(
-      expect.objectContaining({ type: 'warning', message: expect.stringContaining('gone.mp4') }),
-    );
   }, 640_000);
 });

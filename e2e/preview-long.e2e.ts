@@ -11,6 +11,7 @@ import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
   comparePreviewWithExport,
+  tightRange,
   onFrameGrid,
   playStart,
   previewStatus,
@@ -170,22 +171,27 @@ describe('the preview of a long project, paused', () => {
 describeWithFfmpeg('the exact frame of a long project', () => {
   it('is the frame the export draws', async () => {
     const from = onFrameGrid(start + 600_000);
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        project.inOut = { in: from, out: from + 2000 };
-      },
-    );
-    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal, identical } = await comparePreviewWithExport(page, from, {
+    const tight = tightRange(from, {
       span: 2000,
       scenarios: [
         { name: 'long play start of range', at: 0 },
         { name: 'long play middle of range', at: 1000 },
       ],
     });
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const { unequal, identical } = await comparePreviewWithExport(
+      page,
+      tight.start,
+      tight.comparison,
+    );
     expect(unequal).toEqual([]);
     expect(identical).toBe(2);
     expect((await snapshot(page)).exact).toBe(true);
