@@ -198,6 +198,22 @@ describe('where a results card reads the replay from', () => {
   });
 });
 
+describe('the moment a play is at after several of its clips', () => {
+  it('is where the clip that ended last stopped, whatever its track', () => {
+    const value = timeline({
+      video: [
+        videoTrack('low', [gameplay('a', 0, 40_000, 45_000), gameplay('b', 8000, 1000, 5000)]),
+        videoTrack('high', [gameplay('c', 6000, 20_000, 24_000)]),
+      ],
+    });
+    // a ends at 5 s, c at 10 s and b at 12 s.
+    expect([5500, 10_000, 13_000].map((t) => playMomentAt(value, t))).toEqual([45_000, 3000, 5000]);
+    const [, high] = value.video;
+    high!.clips.push(gameplay('d', 14_000, 30_000, 31_000));
+    expect([13_500, 15_000].map((t) => playMomentAt(value, t))).toEqual([5000, 31_000]);
+  });
+});
+
 describe('a card that reads the replay when the play changes', () => {
   const step = (value: EditTimeline): number =>
     card(value).replay!.inPoint - playMomentAt(value, card(value).start)!;

@@ -1231,6 +1231,8 @@ describe('the cards', () => {
     ]);
     frame(rigged, planOf({ ...cardLayer('look-a', 200, 1500), finalTag: true } as Layer));
     expect(view.update).toHaveBeenLastCalledWith(200, 1500, { live: null, finalTag: true });
+    frame(rigged, planOf(cardLayer('look-a', 200, 1500)));
+    expect(view.update).toHaveBeenLastCalledWith(200, 1500, RESULT);
   });
 
   it('fails when the graphics context was lost, also in a frame without a play', () => {
