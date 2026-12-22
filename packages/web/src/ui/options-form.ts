@@ -333,6 +333,7 @@ function control(
         max: spec.max,
         step: spec.step,
         ...(spec.unit === undefined ? {} : { unit: spec.unit }),
+        mixed: blank,
         commit: onChange,
       });
     case 'colour': {
