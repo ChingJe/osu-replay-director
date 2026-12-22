@@ -37,8 +37,9 @@ describe('closing with exports or imports under way', () => {
         confirm: async () => quit,
       };
       await answerCloseRequest({
-        settle: () => nothingRunning(work),
-        ask: (onScreen) => askAboutRunning(work, onScreen),
+        settle: async () => true,
+        idle: () => nothingRunning(work),
+        ask: (_saved, onScreen) => askAboutRunning(work, onScreen),
         answer: async (answer) => {
           answers.push(answer);
         },
