@@ -1,12 +1,13 @@
 // End-to-end check of the studio's number fields that need the window to have the focus (so this
 // file runs alone): the pointer is locked on a field while it is dragged, and a press that does
-// not move only focuses the field, which then takes typing. The other field checks are in
-// studio-panel.
+// not move only focuses the field, which then takes typing. And of a slider that Esc is pressed
+// on, whose drag is the browser's own. The other field checks are in studio-panel.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allowPointerLock, dragField, fieldCentre } from './field-drag.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForInspector } from './inspector.ts';
 import { addElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -44,6 +45,45 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await launched?.close();
+});
+
+describe('a slider that is dragged when Esc is pressed', () => {
+  it('goes back and stays there until the next drag, and the clip stays selected', async () => {
+    await waitForInspector(page, [id]);
+    const slider = page.locator(
+      '[data-studio="inspector"] [data-prop^="option:"] input[type="range"]',
+    );
+    const options = async (): Promise<string> =>
+      JSON.stringify((await savedElementClip(page, id)).options);
+    const [value, saved] = [await slider.first().inputValue(), await options()];
+    /** Presses the middle of the slider and goes to its end; whether Esc comes before the release. */
+    const drag = async (escaped: boolean): Promise<void> => {
+      await slider.first().scrollIntoViewIfNeeded();
+      const { x, y } = await fieldCentre(slider.first());
+      const { width } = (await slider.first().boundingBox())!;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + width / 4, y, { steps: 3 });
+      expect(await slider.first().inputValue()).not.toBe(value);
+      if (escaped) {
+        await page.keyboard.press('Escape');
+        expect(await slider.first().inputValue()).toBe(value);
+        await page.mouse.move(x + width / 3, y, { steps: 3 });
+        expect(await slider.first().inputValue()).toBe(value);
+      }
+      await page.mouse.up();
+      await waitForInspector(page, [id]);
+    };
+    await drag(true);
+    expect(await slider.first().inputValue()).toBe(value);
+    expect(await options()).toBe(saved);
+    await drag(false);
+    await expect.poll(options).not.toBe(saved);
+    // One step: the drag taken back made none.
+    await page.keyboard.press('Control+KeyZ');
+    await expect.poll(options).toBe(saved);
+    await waitForInspector(page, [id]);
+  });
 });
 
 describe('a number field that needs the focus', () => {
