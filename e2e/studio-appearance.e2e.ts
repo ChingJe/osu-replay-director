@@ -1,7 +1,4 @@
-// End-to-end check of the clips of elements that are on screen only at times, on a synthetic map
-// with a long intro and a long break played by Auto: the timeline shows what a longer clip cannot
-// show as dimmed (where a new project lays such a clip is checked by the unit tests of the edit
-// time line). Screenshots go to test-results/e2e.
+// The timeline dims the parts of a clip in which its element is not on screen.
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

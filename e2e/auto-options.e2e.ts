@@ -10,7 +10,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
@@ -22,7 +22,7 @@ import {
   syntheticOsuFile,
 } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, writeResult } from './shots.ts';
 import { quietFor, spacedBy } from './timing.ts';
 
 const SHORT = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -447,8 +447,8 @@ describe("The natural cursor's options", () => {
         longestFrameMs: Math.round(watch.longest),
       };
     });
-    await writeFile(
-      path.join(screenshotDir, 'auto-options-timing.json'),
+    await writeResult(
+      'auto-options-timing.json',
       `${JSON.stringify({ objects, ...measured }, null, 2)}\n`,
     );
     console.log(`Long map (${objects} objects): ${JSON.stringify(measured)}`);

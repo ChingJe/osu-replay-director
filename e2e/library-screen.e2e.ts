@@ -1,8 +1,4 @@
-// End-to-end checks of the library screen with a fake library of many sets (and the fake osu!
-// stable folder, whose items are read-only): each list style scrolls virtually, selects and
-// plays; the filter panel, the condition chips and the search syntax edit the same filter;
-// deleting asks first (and can be told not to); no window from 1280×720 up scrolls sideways.
-// One screenshot per theme and list style.
+// The library screen with a fake library of many sets and a fake osu! stable folder.
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -15,7 +11,7 @@ import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 
 const SET_COUNT = 60;
 /** The fake library's sets plus the stable one. */
@@ -550,7 +546,7 @@ describe('the library screen', () => {
 
   for (const theme of THEMES) {
     for (const style of LIST_STYLES) {
-      it(`shows theme ${theme} with ${style}`, async () => {
+      it.runIf(SAVES_SHOTS)(`shows theme ${theme} with ${style}`, async () => {
         await appearance(theme, style);
         await page.click(`#beatmap-sets [data-set-id]`);
         // Past the thumbnails' fade-in and the detail panel's.

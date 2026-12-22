@@ -118,9 +118,9 @@ interface OrdExportSnapshot {
   /** `pp.play`'s final pp of the play; null when it was not computed. */
   readonly finalPp: number | null;
   /**
-   * A hash of each drawn frame's pixels (the canvas read back before it is encoded), by the
-   * frame's place among those drawn (0 for the first, the range's start); filled in as the frames
-   * are drawn.
+   * A hash of the pixels of each drawn frame a test asked for (`ordTestHashFrames` in the page's
+   * storage; the canvas read back before it is encoded), by the frame's place among those drawn
+   * (0 for the first, the range's start); filled in as the frames are drawn.
    */
   readonly frameHashes: string[];
   /** The pictures (PNG data URLs) of the frames `__ordTestKeepFrames` lists, by frame index. */

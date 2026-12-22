@@ -1,15 +1,5 @@
-// End-to-end check of picking and dragging on the studio's monitor, on a synthetic map played
-// by Auto: a video of one colour (the "webcam", made by ffmpeg at test time) and a border-only
-// picture (made in code) are added over the same box. A click in the middle of the box picks
-// the video under the empty picture, a click on the border the picture; a click again on the
-// same spot goes a layer deeper and wraps; the right-click list names everything under the
-// pointer front to back and outlines a row on hover; the pointer outlines in amber what a click
-// would pick; Ctrl selects two, which move together by a drag in their shared box and come back
-// with one Ctrl+Z; a group has no box on the monitor and a click on its row selects its clips;
-// a scaled and turned member stays under the pointer while it is dragged; a locked track cannot
-// be picked; dragging an animated clip sets a keyframe; and a picture in picture is made by
-// splitting the play, moving the half to a new track and scaling it down. Screenshots at
-// 1920×1080 and 1280×720 go to test-results/e2e.
+// Picking and dragging on the studio's monitor, with a video of one colour under a border-only
+// picture.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, VideoClip } from '@ord/core/edit';

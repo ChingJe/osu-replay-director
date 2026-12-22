@@ -1,11 +1,4 @@
-// End-to-end check of choosing what a file takes along: the export dialog of a project lists the
-// pictures, videos and sounds it uses (with where each is used and its size), the replay and the
-// beatmap set, with a total; what is not ticked arrives as missing on a computer with nothing;
-// a file that would pass the 1 GB total cannot be ticked. The save dialog of a layout preset ticks
-// its files the same way. Screenshots go to test-results/e2e.
-//
-// The files that make the total pass 1 GB are six sounds of about 190 MB each (the size of the
-// test's data is fixed; they are written one at a time and removed once added to the library).
+// Choosing the files that an exported project, or a saved layout preset, takes along.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

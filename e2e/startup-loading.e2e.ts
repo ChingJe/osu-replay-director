@@ -210,13 +210,12 @@ describe('start-up', () => {
   }, 120_000);
 
   it('quits within a bound when the window is closed and the services never come', async () => {
-    const { app } = await launchHeld(await newTempDir());
+    const { app } = await launchHeld(await newTempDir(), { ORD_TEST_QUIT_WAIT_MS: '2000' });
     const exited = new Promise<void>((resolve) => app.process().once('exit', () => resolve()));
     await app.evaluate(({ BrowserWindow }) => {
       for (const window of BrowserWindow.getAllWindows()) window.close();
     });
-    // The bound is ten seconds; an invisible process that held the single-instance lock for good
-    // would fail this.
+    // An invisible process that held the single-instance lock for good would fail this.
     expect(await settlesWithin(exited, 40_000)).toBe(true);
   }, 120_000);
 

@@ -6,12 +6,9 @@
 // ends of what is drawn are measured on it: with Align Right the last thing drawn ends where the
 // box does (the real font's width, not an estimate), and with Align Left the first thing starts
 // where the box does.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
-import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clearSelection, settle } from './mod-icons-wait.ts';
 import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
@@ -21,8 +18,8 @@ import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
+import { writeResult } from './shots.ts';
 
-const SHOTS = path.join(screenshotDir, 'mods-element');
 /**
  * How far before the box's right end the last pixel may be, px. A text is measured with its
  * shadow's length added (Arc's is 2, Arcade's 4), so a text with no plate ends that far early, and
@@ -88,8 +85,7 @@ async function shoot(page: Page, ms: number, name: string): Promise<void> {
   await settle(page);
   await previewHash(page, ms);
   const whole = (await page.evaluate(() => window.__ordTestPreview!.png()))!;
-  await mkdir(SHOTS, { recursive: true });
-  await writeFile(path.join(SHOTS, `${name}.png`), Buffer.from(whole.split(',')[1]!, 'base64'));
+  await writeResult(`mods-element/${name}.png`, Buffer.from(whole.split(',')[1]!, 'base64'));
 }
 
 describe('the mods element in its four looks', () => {

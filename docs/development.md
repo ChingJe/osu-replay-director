@@ -413,9 +413,18 @@ each worker draws in a virtual display of its own; on Windows the windows of the
 without the focus and off the screens, so the workers share the desktop. A worker waits for
 `ORD_E2E_MEM_GATE_GB` GB (default 3.5, the same on both systems) of available memory (`MemAvailable`
 on Linux, the available physical memory on Windows) before it starts a file. The files that time
-real playback or sound, need the window's focus, or are the largest of the suite are listed with
+real playback or sound, or are the largest of the suite, are listed with
 the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
-the files run one at a time, as before. Every run also writes Vitest's JSON report, with the time of
+the files run one at a time, as before.
+
+The files a worker runs share one process, so a file puts back what it changes there: it closes its
+app and the programs it started, and restores the environment. A file that does not fails, with
+what it left behind. The files with a time in `e2e/file-times.json` start first, the longest before
+the others, so that a run with several workers does not end waiting for one long file. The times
+only order the files: a wrong or missing one makes a run slower, never wrong. A run ends with a
+summary of where its time went, which names a long file the list lacks.
+
+Every run also writes Vitest's JSON report, with the time of
 each test, to `out/e2e-report.json` (`out/e2e-report-parallel.json` and `-serial.json` with several
 workers), or to the path in `ORD_E2E_REPORT`; the console output is the same.
 
@@ -496,6 +505,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_TEST_EXPORT_WORKER`       | the app                                               | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                                                                   |
 | `ORD_TEST_HOLD_SERVICES`       | the app                                               | `1` holds the services back (the library and the rest) until the test calls `ordTestReleaseServices()` in the main process, to look at the window while they are not there yet (never in a packaged app) |
 | `ORD_TEST_SYSTEM_THEME`        | the app                                               | `dark` or `light` sets the system's light or dark setting that the app sees (`nativeTheme.themeSource`), to start it under the setting the last run did not have (never in a packaged app)               |
+| `ORD_TEST_QUIT_WAIT_MS`        | the app                                               | Shortens the time a quit waits for services that are still being built (ten seconds; never in a packaged app; for tests)                                                                                 |
 | `ORD_TEST_STARTUP_LIMIT_MS`    | the app                                               | Shortens the time the services may take to start (ten minutes), and reports a failed start on stderr instead of in a message box (never in a packaged app; for tests)                                    |
 | `ORD_TEST_BACKGROUND_WINDOWS`  | the app                                               | `1` keeps the app's windows off the screens and without the focus, so that tests do not disturb the person at the machine (not in a packaged app)                                                        |
 | `ORD_TEST_UPDATE_RESPONSE`     | the app                                               | A file holding the answer of the releases page, for the update check to read instead of asking GitHub (not in a packaged app; for tests)                                                                 |
@@ -536,16 +546,20 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                                       |
 | `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                                       |
 | `ORD_CARD_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the card pictures test writes to; the test runs only when it is set                                                                                                                               |
-| `ORD_LOOK_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the look checks save the frames and the sheets of every built-in look to; the checks run without it, and then save nothing                                                                        |
+| `ORD_LOOK_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the look checks save the frames and the sheets of every built-in look to, and the edge checks the enlarged edges; without it they save nothing                                                    |
 | `ORD_PIE_LABEL`                | `npm run test:e2e`                                    | Name of the progress pie picture the HUD test keeps (default `after`), to compare two builds                                                                                                             |
 | `ORD_SITE_SHOTS`               | `npm run site:shots`                                  | Set by that script: makes `site-screenshots.e2e.ts` take the pictures of the manual site                                                                                                                 |
 | `ORD_SMOKE_ARGS`               | `node scripts/smoke-package.mjs`                      | Space-separated command-line switches for the packaged app, e.g. `--no-sandbox` on a hosted CI runner                                                                                                    |
 | `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`                      | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                                                                 |
 
 The end-to-end tests also read a few variables that the scripts set for
-themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE`, `ORD_E2E_DISPLAYS` and `ORD_E2E_RUN_ID`, which a run with several workers sets for each pass, each worker and the run, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE`, `ORD_E2E_DISPLAYS` and `ORD_E2E_RUN_ID`, which a run with several workers sets for each pass, each worker and the run, `ORD_E2E_TIMES_FILE`, where a run keeps the times of its files for its summary, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
 `ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves, and
-`ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display),
-and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
-save (they always save them to `test-results/e2e`). None of them is needed to
-run the tests.
+`ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display).
+None of them is needed to run the tests.
+
+The tests save the screenshots they take for people to look at only when asked,
+as a run takes hundreds: `ORD_E2E_SHOTS=1` saves them to `test-results/e2e`, and
+`ORD_E2E_SHOTS_DIR=<folder>` to that folder as well. A test that checks nothing
+else runs only then. What a failed comparison drew is always kept in
+`test-results/e2e`.

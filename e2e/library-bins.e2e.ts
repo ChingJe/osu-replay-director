@@ -1,7 +1,4 @@
-// End-to-end check of the studio library's sections: the four tabs have a frame of their own, each
-// section folds by its head like a bin of a video editor, the Media tab lists Imported above
-// Project, and what was folded is still folded after the app is started again (it is kept for this
-// computer, not in the project). Screenshots of the four tabs go to `test-results/e2e`.
+// The sections of the studio library fold like bins, and stay folded after a restart.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';

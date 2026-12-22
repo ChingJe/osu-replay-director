@@ -1,11 +1,5 @@
-// End-to-end check of putting a file of the Media tab on the timeline with real media (the local
-// data folder's samples, made by `scripts/make-media-samples.mjs`): a recording with two sound
-// tracks comes with a clip for each track on tracks of their own, linked to the picture;
-// Source in and Source out are plain text, dragging the clip's edge shows the frame it would start
-// or end at, and the edge may go past the end of the file; a video
-// that makes the video longer says so and leaves the results card alone, whose edge lengthens it
-// with its song and its background; and a recording of two hours is placed whole.
-// Screenshots go to test-results/e2e.
+// Putting a file of the Media tab on the timeline, with real media (local data, made by
+// `scripts/make-media-samples.mjs`).
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';

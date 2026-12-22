@@ -16,7 +16,7 @@ import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { openSyntheticReplayStudio } from './studio-elements.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 
@@ -156,7 +156,7 @@ describe('the covers of the Top plays list of a results card clip', () => {
     expect(boxes.value.right).toBeLessThanOrEqual(boxes.row.right);
   });
 
-  it('saves a picture of the list', async () => {
+  it.runIf(SAVES_SHOTS)('saves a picture of the list', async () => {
     await saveShot(page.locator(LIST), 'top-plays-covers');
   });
 });

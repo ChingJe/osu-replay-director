@@ -1,7 +1,4 @@
-// End-to-end check of the save state in the studio's header: "Unsaved draft" for a play with no
-// project file, "Saving…" then "Saved · just now" after a change, Ctrl+S writing at once (making
-// the file of a draft) with "Saved" lit for a moment, and "Save failed · Retry" when the library
-// folder cannot be written (a click tries again). Screenshots go to test-results/e2e.
+// The save state in the studio's header.
 import { chmod, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

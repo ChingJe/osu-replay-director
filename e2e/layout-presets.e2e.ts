@@ -1,13 +1,4 @@
-// End-to-end check of layout presets in the studio, on a synthetic map played by Auto: the look
-// (the Showcase preset, with an element moved) is saved as a layout preset, which then shows in the
-// Layouts tab; a change shows the "Modified from" line, and saving to the layout preset is one
-// click; saving under a name the user's layout preset has replaces it; applying a layout preset to
-// a project whose HUD clips were trimmed and cut changes their look and not their times; a set's preset gives the thumbnail that set's style; the layout preset is exported as an
-// .ordlayout file (through the save dialog, answered by the test), deleted, and imported again
-// from the file with its preview (the parts it holds, the skin it names missing); applied, the
-// export job the player queues has the layout preset's look. A broken file is refused with nothing
-// written.
-// Screenshots go to test-results/e2e.
+// Layout presets in the studio: saving, replacing, applying, exporting and importing.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';

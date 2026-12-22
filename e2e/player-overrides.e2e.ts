@@ -15,7 +15,13 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng, solidPng } from '../test-support/images.ts';
-import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  hashDrawnFrames,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+} from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { countOpenDialogs, pressHeld } from './press-hold.ts';
@@ -111,6 +117,7 @@ function magentaPixels(frame: Buffer): number {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   const folder = path.join(launched.tempDir, 'pictures');
   await mkdir(folder, { recursive: true });
   picture = path.join(folder, 'Me.png');
@@ -407,7 +414,6 @@ describeWithFfmpeg('the player values of a clip', () => {
     const middle = (withValues.progress?.frames ?? 0) / 30 / 2;
     const at = (name: string, item: { fileName: string }) => path.join(out, item.fileName ?? name);
     // The frames, for the eye.
-    await mkdir(exportFramesDir('player-overrides'), { recursive: true });
     for (const [name, item] of [
       ['with', withValues],
       ['without', without],

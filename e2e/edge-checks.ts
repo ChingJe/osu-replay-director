@@ -9,9 +9,12 @@ import { validateStylePack } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { EdgePictures, Picture } from '../packages/web/test/shape-edges-harness/main.ts';
-import { screenshotDir } from './launch.ts';
 
 export type Json = Record<string, unknown>;
+
+const shotsDir = process.env.ORD_LOOK_SHOTS_DIR;
+/** Whether the enlarged pictures of the edges are made: they are for people to look at. */
+export const KEEPS_PICTURES = shotsDir !== undefined;
 
 let made = 0;
 
@@ -157,7 +160,7 @@ export function cornersDistance(
 
 /**
  * Draws `found` at `density` on the harness's page and keeps the enlarged picture of its old and
- * new edges in `folder` of the e2e's pictures (and of ORD_LOOK_SHOTS_DIR).
+ * new edges (see `keepPicture`).
  */
 export async function drawCase(
   page: Page,
@@ -171,22 +174,18 @@ export async function drawCase(
     crop: found.crop,
     ...(found.picture === true ? { picture: true } : {}),
     ...(found.old === undefined ? {} : { old: found.old }),
+    comparison: KEEPS_PICTURES,
   });
   await keepPicture(pictures.comparison, folder, `${found.name}-${Number(density.toFixed(3))}x`);
   return pictures;
 }
 
-/** Keeps a PNG data URL as `name`.png in `folder` of the e2e's pictures (and of ORD_LOOK_SHOTS_DIR). */
-export async function keepPicture(url: string, folder: string, name: string): Promise<void> {
-  const png = Buffer.from(url.split(',')[1]!, 'base64');
-  const extra = process.env.ORD_LOOK_SHOTS_DIR;
-  for (const dir of [
-    path.join(screenshotDir, folder),
-    ...(extra === undefined ? [] : [path.join(extra, folder)]),
-  ]) {
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, `${name}.png`), png);
-  }
+/** Keeps a PNG data URL (null: there is none) as `name`.png in `folder` of ORD_LOOK_SHOTS_DIR. */
+export async function keepPicture(url: string | null, folder: string, name: string): Promise<void> {
+  if (shotsDir === undefined || url === null) return;
+  const dir = path.join(shotsDir, folder);
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, `${name}.png`), Buffer.from(url.split(',')[1]!, 'base64'));
 }
 
 const alphaAt = (pixels: Pixels, x: number, y: number): number =>
@@ -309,21 +308,23 @@ function edgeSuite(
 
         it('leaves every pixel more than 1.5 px from the edge as it was', () => {
           const edge = edgePixels(old);
-          const apart = differing(smooth, old, found.tolerance).filter(([x, y]) => {
-            if (found.distance !== undefined) {
-              const px = found.crop.x + (x + 0.5) / density;
-              const py = found.crop.y + (y + 0.5) / density;
-              return found.distance(px, py) * density > (found.margin ?? 1.5);
-            }
-            // For a shape whose edge is not worked out here: 2 px from every pixel on the hard edge.
-            return edge.every(([ex, ey]) => Math.hypot(ex - x, ey - y) > 2);
-          });
-          // A gradient is not the same colour in the Pixi texture and on the canvas: only where
-          // the shape is, or is not, counts there.
-          const shapeless = found.name.includes('gradient')
-            ? apart.filter(([x, y]) => alphaAt(smooth, x, y) !== alphaAt(old, x, y))
-            : apart;
-          expect(shapeless).toEqual([]);
+          const apart = differing(smooth, old, found.tolerance)
+            // A gradient is not the same colour in the Pixi texture and on the canvas: only where
+            // the shape is, or is not, counts there.
+            .filter(
+              ([x, y]) =>
+                !found.name.includes('gradient') || alphaAt(smooth, x, y) !== alphaAt(old, x, y),
+            )
+            .filter(([x, y]) => {
+              if (found.distance !== undefined) {
+                const px = found.crop.x + (x + 0.5) / density;
+                const py = found.crop.y + (y + 0.5) / density;
+                return found.distance(px, py) * density > (found.margin ?? 1.5);
+              }
+              // For a shape whose edge is not worked out here: 2 px from every pixel on the hard edge.
+              return edge.every(([ex, ey]) => Math.hypot(ex - x, ey - y) > 2);
+            });
+          expect(apart).toEqual([]);
         });
 
         it('covers the area of the shape', () => {

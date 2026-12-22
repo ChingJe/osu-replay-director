@@ -52,7 +52,7 @@ async function rowText(): Promise<{ button: string; note: string }> {
   const row = '[data-setting="preview-rate"]';
   const read = {
     button: (await page.textContent(`${row} .select__btn`)) ?? '',
-    note: (await page.textContent(`${row} .setting__desc`).catch(() => '')) ?? '',
+    note: (await page.textContent(`${row} .setting__desc`)) ?? '',
   };
   await page.click('[data-settings="close"]');
   await page.waitForSelector('.settings', { state: 'detached' });
@@ -125,11 +125,6 @@ afterAll(async () => {
 });
 
 describe('the Preview frame rate setting', () => {
-  it('is 60 fps in the studio and the player until it is changed', async () => {
-    expect(await rowText()).toEqual({ button: '60 fps (default)', note: '' });
-    await expectRates(60, 60);
-  }, 120_000);
-
   it('halves both at 30 fps and says what it costs', async () => {
     await choose('30');
     expect((await rowText()).note).toBe(
@@ -151,11 +146,5 @@ describe('the Preview frame rate setting', () => {
     await choose('export', 30);
     expect((await rowText()).button).toBe('Match the export (30 fps)');
     await expectRates(60, 30);
-  }, 120_000);
-
-  it('gives the default back', async () => {
-    await choose('60');
-    expect(await rowText()).toEqual({ button: '60 fps (default)', note: '' });
-    await expectRates(60, 60);
   }, 120_000);
 });

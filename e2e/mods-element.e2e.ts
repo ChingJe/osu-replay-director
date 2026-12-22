@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, invoke, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { ICON_SKIN, importIconSkins } from './mod-icons-skins.ts';
 import {
@@ -42,6 +42,7 @@ import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
+import { writeResult } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -51,7 +52,6 @@ let from = 0;
 /** The part of the video that is exported, ms. */
 const SPAN_MS = 4000;
 /** Where the pictures of the looks are kept for a look, besides the test results. */
-const SHOTS = path.join(screenshotDir, 'mods-element');
 
 const INSPECTOR = '[data-studio="inspector"]';
 const ICONS_ROW = `${INSPECTOR} [data-prop="modIcons"]`;
@@ -100,8 +100,7 @@ async function shoot(ms: number, name: string): Promise<void> {
   await settle();
   await previewHash(page, ms);
   const whole = (await page.evaluate(() => window.__ordTestPreview!.png()))!;
-  await mkdir(SHOTS, { recursive: true });
-  await writeFile(path.join(SHOTS, `${name}.png`), Buffer.from(whole.split(',')[1]!, 'base64'));
+  await writeResult(`mods-element/${name}.png`, Buffer.from(whole.split(',')[1]!, 'base64'));
 }
 
 /** Chooses the option `value` ('' is Text badges) of the Mod icons row. */

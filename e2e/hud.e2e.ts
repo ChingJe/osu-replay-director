@@ -1,9 +1,5 @@
-// End-to-end check of the HUD widgets: the synthetic replay (see
-// `synthetic-replay.ts`) is played and paused at a few moments, where the
-// key overlay, the judgement counts and the unstable rate must show what
-// its frames give by hand; after moving the playhead back they must show
-// the same again. Screenshots of the playback, and of each widget cut out
-// of it, are kept for comparing with the layout editor's design.
+// The HUD widgets show what the frames of the synthetic replay give by hand (see
+// `synthetic-replay.ts`), also after moving the playhead back.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

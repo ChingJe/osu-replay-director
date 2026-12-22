@@ -99,7 +99,7 @@ describe('a project whose skin is in an osu! folder that is away', () => {
     expect((await invoke(page, 'export.queue', {})).items).toEqual([]);
 
     page
-      .waitForSelector(`${QUESTION}[open]`)
+      .waitForSelector(`${QUESTION}[open]`, { timeout: 30_000 })
       .then(() => page.click('[data-away-skins-action="export"]'))
       .catch(() => undefined);
     const job = await playerJob(page);

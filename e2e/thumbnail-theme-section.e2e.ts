@@ -1,10 +1,4 @@
-// End-to-end check of the Theme section of the thumbnail's Properties, on a synthetic map played by
-// Auto: the thumbnail has a theme of its own (a new one is the Arc theme), shown under the style's name (the section is folded
-// to a heading and opens like the studio's: the user's choice is shared); a change of it is one step of
-// the thumbnail's history and changes nothing of the video; the accent is the same value as the
-// canvas's `Accent`; an edited item goes back to the theme it started from; Based on takes a whole
-// built-in theme; rows the built-in style does not draw from are greyed out, with their tip.
-// Screenshots go to test-results/e2e.
+// The Theme section of the thumbnail's Properties: a theme of its own, apart from the video's.
 import { BUILTIN_THEMES } from '@ord/core';
 import type { ThumbnailDesign } from '@ord/core';
 import type { Page } from 'playwright';

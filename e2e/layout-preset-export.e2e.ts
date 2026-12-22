@@ -21,6 +21,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   drawnFrameHashes,
+  hashDrawnFrames,
   exportFramesDir,
   extractFrame,
   greyFrame,
@@ -64,6 +65,7 @@ const REPEATED = 'builtin:showcase';
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   await fakeOnlineAnswers(launched);
   const picked = path.join(launched.tempDir, 'picked');
@@ -145,7 +147,6 @@ describeWithFfmpeg('The built-in presets', () => {
   // This one exports every built-in preset, and one of them twice; the time grows when the machine
   // is busy, so its limit is above the suite's (a timeout, not a speed requirement).
   it('export every element and scene in its own style, and a second export of one draws the same pixels', async () => {
-    await mkdir(framesDir, { recursive: true });
     for (const { id } of BUILTIN_LAYOUT_PRESETS) {
       const name = id.replace('builtin:', '');
       const first = await runExport(page, inPreset(id, name));

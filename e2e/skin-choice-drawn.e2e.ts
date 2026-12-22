@@ -22,7 +22,7 @@ import { afterExportStart, exportEnd, renderWindowOf } from './export-run.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import { untilValue } from './timing.ts';
-import { clickTimeline, waitForPlayback } from './player.ts';
+import { clickTimeline, pausePlayback, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -190,8 +190,7 @@ describe('the playback screen', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => !now.playing);
+    await pausePlayback(page);
     try {
       return await show();
     } finally {

@@ -1,12 +1,5 @@
-// End-to-end check of the video element, on a synthetic map played by Auto: ffmpeg makes two
-// short videos at test time (H.264 with B-frames and AAC sound in MP4, VP9 with Opus sound in
-// WebM), each half a second of red, green, blue and white, with a tone. In the studio a video
-// element is added and the MP4 chosen through the open dialog (which the test answers); its
-// thumbnail is its first frame, and a file of a codec not taken is refused. The export job lists
-// the video; the render window draws it twice with the same pixels in every frame, the colours
-// of the times they belong to, looping; the WebM draws the same colours. The look travels with a
-// layout preset into a fresh library and draws the same there. Screenshots go to
-// test-results/e2e.
+// The video element, with two short videos ffmpeg makes: in the studio, in an export, and in a
+// layout preset taken to another library.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
@@ -19,6 +12,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportFramesDir,
   extractFrame,
   mixedAudioHash,
@@ -164,6 +158,7 @@ const TIMES = [250, 750, 1250, 1750, 2250, 2750, 3750];
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(
@@ -266,7 +261,6 @@ describeWithFfmpeg('the video element', () => {
     expect(await coloursAt(first, out(), TIMES)).toEqual(TIMES.map(expected));
     // A frame of the gameplay, for the eye.
     const frames = exportFramesDir('custom-video');
-    await mkdir(frames, { recursive: true });
     const start = gameplayStart(first.job);
     extractFrame(
       path.join(out(), first.fileName),
@@ -413,6 +407,7 @@ describeWithFfmpeg('the video element', () => {
     });
 
     const other = await launchApp();
+    await hashDrawnFrames(other.page);
     try {
       await openStudio(other);
       await answerImportDialog(other.app, [file]);

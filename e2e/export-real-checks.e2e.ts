@@ -18,7 +18,6 @@
 import { gameSoundClips } from '../test-support/game-sound-clips.ts';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clockRate, parseOsr } from '@ord/core';
@@ -405,7 +404,6 @@ describeWithLocalData(
       const library = await importRealPlays(launched, list);
       for (const [i, play] of list.entries()) imported.set(play.name, library[i]!);
       videos = path.join(launched.tempDir, 'out');
-      await mkdir(framesDir, { recursive: true });
     }, TIMEOUT);
 
     afterAll(async () => {

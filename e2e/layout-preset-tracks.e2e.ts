@@ -1,13 +1,4 @@
-// End-to-end check of layout presets with tracks, on real plays (local data): in the studio of a
-// real replay a video element (with its sound, linked), two texts (one trimmed to a few seconds
-// of the play) are added; the save dialog asks only for a name and says what the file holds
-// (screenshots at 1920×1080 and 1280×720), and a layout preset saved with "Choose parts…" has only
-// the parts ticked. The full layout preset (with one clip more,
-// anchored to the results card) is then applied to a failed play and to a play of another
-// beatmap: the structure tracks stay, the HUD covers the replay (up to the fail of the failed
-// one), the trimmed text keeps its place relative to the start of the play, and the clip of the
-// results card is on the results of both (a failed play has them after its failure effect).
-// Screenshots go to test-results/e2e.
+// Layout presets with tracks, saved from one real play (local data) and applied to others.
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';

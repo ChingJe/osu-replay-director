@@ -16,6 +16,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   drawnFrameHashes,
+  hashDrawnFrames,
   mixedAudioHash,
   runExport,
   watchRenderWindow,
@@ -38,6 +39,7 @@ let videos: string;
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });

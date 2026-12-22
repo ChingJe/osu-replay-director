@@ -1,11 +1,4 @@
-// End-to-end check that every card clip owns its look: a split Results card has halves that can be
-// in different styles (the job has each half's own, the first half's picture does not change when
-// the second is restyled, the second's does), two cards of one kind selected together change style in
-// one step that one undo takes back, a card put in from the Media tab takes the look of the first
-// card of its kind, applying a layout preset gives every card of a kind the preset's look (times
-// unchanged, backgrounds from the new style, one step), and saving a layout preset takes the cards'
-// look from the clips. Screenshots of the inspector for one card clip and for two selected together
-// go to test-results/e2e.
+// Every card clip owns its look: split cards, cards selected together, and layout presets.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {

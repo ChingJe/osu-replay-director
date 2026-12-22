@@ -276,6 +276,8 @@ describe('the loading page', () => {
       text: 'rgb(147, 147, 157)',
       window: file.system.dark.color.slice(1),
     });
+    // The app waits for its services before it ends: held ones would keep it open until it is killed.
+    await release(dark.app);
     await closeOrKill(dark.app);
     opened.splice(0);
     // And light again.

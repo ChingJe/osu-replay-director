@@ -1,12 +1,5 @@
-// End-to-end check of the elements the user adds, on a synthetic map played by Auto: in the
-// studio a text with tokens, a picture (a PNG made by the test, chosen through the open dialog,
-// which the test answers), an animated GIF and a second text are added, and an SVG is
-// refused. The export job the player queues lists the pictures; the render window draws it
-// twice with the same pixels in every frame, and the pictures show where they were put; the
-// exports write only the first seconds the elements are on show. The look is saved as a layout
-// preset, exported with its pictures and imported into a fresh library, where the same job draws
-// the same pixels.
-// Screenshots go to test-results/e2e.
+// The texts and pictures the user adds: in the studio, in an export, and in a layout preset taken
+// to another library.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
@@ -15,7 +8,13 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { SVG_FILE, makeGif, makePng } from '../test-support/images.ts';
-import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  hashDrawnFrames,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+} from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -129,6 +128,7 @@ const place = (id: string, x: number, y: number): Promise<void> => placeElement(
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });
   await writeFile(path.join(pictures, 'Banner.png'), PNG);
@@ -259,7 +259,6 @@ describeWithFfmpeg('elements of the user', () => {
       track.clips.some((clip) => clip.kind === 'playfield'),
     );
     expect(gameplay).toBe(true);
-    await mkdir(framesDir, { recursive: true });
     const seconds = (first.progress?.frames ?? 0) / 30 / 2;
     extractFrame(path.join(out, first.fileName), seconds, path.join(framesDir, 'gameplay.png'));
     expect((await readFile(path.join(framesDir, 'gameplay.png'))).length).toBeGreaterThan(1000);
@@ -327,6 +326,7 @@ describeWithFfmpeg('elements of the user', () => {
     });
 
     const other = await launchApp();
+    await hashDrawnFrames(other.page);
     try {
       await openAutoStudio(other);
       await answerImportDialog(other.app, [file]);

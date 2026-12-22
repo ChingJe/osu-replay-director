@@ -1,11 +1,5 @@
-// End-to-end check of the players' profile pictures: with the osu! API answered by made-up data
-// in the main process (see fake-online.ts) whose players all have a picture, and the website's
-// image host stood in for by made-up pictures (one colour each), the Showcase preset's leaderboard
-// draws every player's picture, downloaded once; an export queued from the player carries the
-// pictures the preview drew, draws them (the same pixels on a second export of the job, other
-// pixels without them), and downloads nothing more. The exports write only the parts of the video
-// where a picture is drawn: the gameplay and each card that shows the player's. Screenshots of the leaderboard are kept in
-// `test-results/e2e`. Every name and picture is made up.
+// The players' profile pictures in the preview and in an export, with the osu! API and the image
+// host answered by made-up data.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, savedElementClips } from '@ord/core';
@@ -19,6 +13,7 @@ import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportEnd,
   queuedJob,
   runExport,
@@ -39,7 +34,7 @@ import { clickTimeline, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { frameRange } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -161,7 +156,7 @@ function colourCounts(picture: Buffer, colours: readonly Rgba[]): Promise<number
   );
 }
 
-/** A screenshot of the leaderboard's box on the playback's canvas, written to `name`. */
+/** The picture of the leaderboard's box on the playback's canvas, saved as `name`. */
 async function boardShot(name: string): Promise<Buffer> {
   // The one shown: the studio's preview draws in place of the player's own.
   const canvas = page.locator('canvas.game-canvas:visible');
@@ -169,7 +164,7 @@ async function boardShot(name: string): Promise<Buffer> {
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
   const scale = box.width / 1920;
-  return saveShot(page, name, {
+  const png = await page.screenshot({
     clip: {
       x: box.x + BOARD.x * scale,
       y: box.y + BOARD.y * scale,
@@ -177,11 +172,14 @@ async function boardShot(name: string): Promise<Buffer> {
       height: BOARD.height * scale,
     },
   });
+  await saveShotOf(() => png, name);
+  return png;
 }
 
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await fakeOnlineAnswers(launched, { avatars: true });

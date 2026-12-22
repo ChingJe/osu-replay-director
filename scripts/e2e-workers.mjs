@@ -3,6 +3,8 @@
 import os from 'node:os';
 import path from 'node:path';
 
+const TIMES_REPORTER = path.join(import.meta.dirname, 'e2e-times-reporter.mjs');
+
 /** The most workers a run takes: more apps than this on one machine only slow each other down. */
 export const MAX_WORKERS = 4;
 
@@ -59,7 +61,8 @@ export function lanesToRun(counts) {
 
 /**
  * The options that make a run write a JSON report of its tests' times beside the console output
- * (Vitest's `default` and `json` reporters together), unless the arguments name a reporter or
+ * (Vitest's `default` and `json` reporters together) and say when each file ran
+ * (`e2e-times-reporter.mjs`), unless the arguments name a reporter or
  * an output file themselves. The report goes to `<outputDir>/e2e-report.json`, or to the path
  * `reportPath` (the text of `ORD_E2E_REPORT`) names; a run of one lane among several writes
  * `e2e-report-<lane>.json` (the lane's name goes before the extension of a given path), so that
@@ -79,7 +82,12 @@ export function reportArgs(userArgs, { outputDir, reportPath, lane }) {
           path.dirname(base),
           `${path.basename(base, path.extname(base))}-${lane}${path.extname(base) || '.json'}`,
         );
-  return ['--reporter=default', '--reporter=json', `--outputFile.json=${file}`];
+  return [
+    '--reporter=default',
+    '--reporter=json',
+    `--reporter=${TIMES_REPORTER}`,
+    `--outputFile.json=${file}`,
+  ];
 }
 
 /**

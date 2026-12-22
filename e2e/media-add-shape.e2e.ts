@@ -1,8 +1,4 @@
-// End-to-end check of what a picture or video put on the time line from the Media tab gets: a box
-// of the file's proportions (a portrait file is not given a 16:9 box), and, for a video, one clip
-// of its own length that plays once, with its sound as a linked clip, all in one step of the
-// history. ffmpeg makes the video (a 90x160 portrait with a tone) at test time. Screenshots go
-// to test-results/e2e.
+// The box, the clip and the linked sound that a picture or a video put on the time line gets.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElementClip } from '@ord/core/edit';

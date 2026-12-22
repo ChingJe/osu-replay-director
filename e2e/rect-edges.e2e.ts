@@ -16,8 +16,8 @@
 //   everything with every picture of a shape let go of (what a seek leaves), and through
 //   `StillPack`.
 //
-// Pictures of the old and the new edges, each enlarged, are kept in test-results/e2e/rect-edges
-// (and in ORD_LOOK_SHOTS_DIR).
+// Pictures of the old and the new edges, each enlarged, are kept in `rect-edges` of
+// ORD_LOOK_SHOTS_DIR when it is set.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EdgePictures } from '../packages/web/test/shape-edges-harness/main.ts';
 import { decode, differing, drawCase, partial, thumbnail } from './edge-checks.ts';

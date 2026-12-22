@@ -1,10 +1,4 @@
-// End-to-end check that an element clip owns its look, on a synthetic map played by Auto: a Score
-// clip is split and one half given another style, and the export draws each half in its own style
-// at its own times; an element added from the Elements tab is a new track with a clip in the
-// type's default place; a picture put on the timeline from Media and then given another file
-// changes that clip only; and the look saved as a layout preset comes back in a new project of
-// another difficulty. The tests follow each other on one project. Screenshots go to
-// test-results/e2e.
+// An element clip owns its look. The tests follow each other on one project.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_STYLES, ELEMENT_TYPE_INFO } from '@ord/core';
@@ -16,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
-import { drawnFrameHashes, runExport } from './export-run.ts';
+import { drawnFrameHashes, hashDrawnFrames, runExport } from './export-run.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -27,6 +21,7 @@ import { saveShot } from './shots.ts';
 import {
   addMediaElement,
   choosePicture,
+  frameRange,
   playerJob,
   quickJob,
   savedElementClip,
@@ -84,6 +79,7 @@ async function openStudioOn(file: string): Promise<void> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });
@@ -166,9 +162,11 @@ describeWithFfmpeg('a split clip', () => {
       }
       return copy;
     };
+    const cut = jobRight!.start;
+    const seen = frameRange(cut - 1000, cut + 1000);
     const out = path.join(launched.tempDir, 'out');
     const frames = async (made: ExportJob, name: string): Promise<string[]> => {
-      const item = await runExport(page, quickJob(made, out, name));
+      const item = await runExport(page, quickJob(made, out, name, seen));
       expect(item.error).toBeNull();
       return drawnFrameHashes(page, item);
     };
@@ -178,18 +176,13 @@ describeWithFfmpeg('a split clip', () => {
     expect(allLeft.length).toBe(mixed.length);
     // The frame length of the exports (`quickJob` draws at 30 fps).
     const frameMs = 1000 / quickJob(job, out, 'fps').video.fps;
-    const cut = jobRight!.start;
-    // The frames well inside each half (a frame either side of the cut is left out).
-    const leftFrames = range(
-      Math.ceil(jobLeft!.start / frameMs) + 1,
-      Math.floor(cut / frameMs) - 1,
-    );
-    const rightFrames = range(
-      Math.ceil(cut / frameMs) + 1,
-      Math.floor(clipEnd(jobRight!, job.timeline.clockRate) / frameMs) - 1,
-    );
-    // Every frame asked for was drawn (a missing one would make two lists look equal).
-    expect(Math.max(...leftFrames, ...rightFrames)).toBeLessThan(mixed.length);
+    // The frames well inside each half (a frame either side of the cut is left out), counted from
+    // the first frame exported.
+    expect(jobLeft!.start).toBeLessThan(seen.start);
+    expect(clipEnd(jobRight!, job.timeline.clockRate)).toBeGreaterThan(seen.end);
+    const cutFrame = (cut - seen.start) / frameMs;
+    const leftFrames = range(1, Math.floor(cutFrame) - 1);
+    const rightFrames = range(Math.ceil(cutFrame) + 1, mixed.length - 1);
     expect(leftFrames.length).toBeGreaterThan(20);
     expect(rightFrames.length).toBeGreaterThan(20);
     // Each half is its own style's picture...

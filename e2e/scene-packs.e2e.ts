@@ -14,8 +14,6 @@
 // - a frame is the same picture every time it is drawn, whatever was drawn before.
 //
 // The pictures are kept in test-results/e2e/scene-packs/ to be looked at.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { validateStylePack } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
 import type { Page } from 'playwright';
@@ -24,9 +22,7 @@ import type { PixelExtent, ScenePackShot } from '../packages/web/test/scene-pack
 import { SAMPLE_USER } from '../test-support/scene-data.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
-import { screenshotDir } from './launch.ts';
-
-const outDir = path.join(screenshotDir, 'scene-packs');
+import { writeResult } from './shots.ts';
 
 /** The colours the probe draws with. */
 const RED: [number, number, number] = [0xff, 0x50, 0x50];
@@ -152,7 +148,6 @@ beforeAll(async () => {
   if (!checked.ok) throw new Error(checked.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
   harness = await openHarness('scene-pack-harness', 'window.__scenePackHarness !== undefined');
   page = harness.page;
-  await mkdir(outDir, { recursive: true });
 }, 300_000);
 
 afterAll(async () => {
@@ -199,7 +194,7 @@ function extent(
 
 async function save(name: string, dataUrl: string): Promise<void> {
   const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  await writeFile(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+  await writeResult(`scene-packs/${name}.png`, Buffer.from(data, 'base64'));
 }
 
 /** The card's own look at `t` of a clip `length` long (entrance 500 ms, exit 400 ms). */

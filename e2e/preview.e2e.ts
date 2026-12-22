@@ -20,7 +20,7 @@ import {
 } from './preview-rig.ts';
 import type { Snapshot } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { letTimePass, sampleEvery } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -29,6 +29,8 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 let start = 0;
 
+/** The window the preview plays in while its clock is watched. */
+const PLAYING_WINDOW = { width: 1280, height: 720 };
 /** How long the preview's clock is watched against real time. */
 const CLOCK_WATCH_MS = 1500;
 /** The gap between two looks at the picture while frames are skipped. */
@@ -94,6 +96,7 @@ describe('the studio’s preview', () => {
   });
 
   it('draws each frame as the export does: the same pixels', async () => {
+    exactAfterMs.length = 0;
     const { unequal, identical } = await comparePreviewWithExport(page, start);
     expect(unequal).toEqual([]);
     console.info(`${identical} of ${SCENARIOS.length} frames are bit for bit the export's`);
@@ -101,22 +104,26 @@ describe('the studio’s preview', () => {
     expect(render.errors).toEqual([]);
   });
 
-  it('is photographed at the two window sizes at a cut and with a play in a corner', async () => {
-    for (const [width, height] of [
-      [1920, 1080],
-      [1280, 720],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await showFrame(start + 3000);
-      await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await saveShot(page, `preview-${width}-first-cut`);
-      await showFrame(start + 4500);
-      await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await saveShot(page, `preview-${width}-play-in-a-group`);
-    }
-  });
+  it.runIf(SAVES_SHOTS)(
+    'is photographed at the two window sizes at a cut and with a play in a corner',
+    async () => {
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await showFrame(start + 3000);
+        await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
+        await saveShot(page, `preview-${width}-first-cut`);
+        await showFrame(start + 4500);
+        await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
+        await saveShot(page, `preview-${width}-play-in-a-group`);
+      }
+    },
+  );
 
   it('plays on the sound’s clock, and skips frames instead of slowing down when the computer is behind', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     await showFrame(start + 1000);
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitForPreview(page, (now) => now.playing && now.audio.ms !== null);
@@ -152,6 +159,7 @@ describe('the studio’s preview', () => {
   });
 
   it('loops between In and Out, the sound going on without running out', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     // In and Out on the frame grid: 2 s of the first part.
     for (const [ms, key] of [
       [start + 500, 'KeyI'],
@@ -186,6 +194,7 @@ describe('the studio’s preview', () => {
   });
 
   it('holds a bounded number of playbacks however the playhead is moved', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     const frames = Math.round(SPAN / FRAME_MS);
     const first = Math.round(start / FRAME_MS);
     let seed = 7;
@@ -207,6 +216,7 @@ describe('the studio’s preview', () => {
   });
 
   it('is made again, with a message, after the graphics driver is lost', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     await showFrame(start + 1000);
     const before = await snapshot(page);
     await page.evaluate(() => window.__ordTestPreview!.loseContext());

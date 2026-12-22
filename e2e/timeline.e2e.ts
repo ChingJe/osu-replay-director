@@ -1,8 +1,5 @@
-// End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
-// its folders (collapsed, expanded, a group row's block moved, a member moved alone), dropping a
-// track into a folder with the insertion line and the status line (and Esc), the razor and the keys,
-// and the window at 1280×720. Links between clips are checked in select-link-group.
-// Screenshots go to test-results/e2e.
+// The studio's timeline: folders, moving tracks, the razor and the keys. Links between clips are
+// checked in `select-link-group.e2e.ts`.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

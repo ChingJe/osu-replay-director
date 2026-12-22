@@ -33,6 +33,7 @@ import { markAt, rulerBox } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
 import { calendarNow } from './timing.ts';
+import { writeResult } from './shots.ts';
 
 const enabled = process.env.ORD_SITE_SHOTS !== undefined && process.env.ORD_SITE_SHOTS !== '';
 
@@ -856,9 +857,8 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       } catch (error) {
         // What the page looked like when the step failed, to see why.
         await page
-          .screenshot({
-            path: path.join(root, 'test-results', 'e2e', `site-shots-${name}-failed.png`),
-          })
+          .screenshot()
+          .then((png) => writeResult(`site-shots-${name}-failed.png`, png))
           .catch(() => undefined);
         throw error;
       }

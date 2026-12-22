@@ -1,19 +1,4 @@
-// End-to-end check of the beatmap's video, on a synthetic map in a fake osu! stable folder whose
-// set holds a white background picture and two small videos made by ffmpeg at test time (colours of half a second each, with a
-// tone: an MP4 the application reads as it is, and an AVI it has to convert):
-// - the setting "Use the beatmap's video" is off by default and toggles in the Playback settings;
-// - with it off a new project has no video clip and nothing is imported, but the Media tab's
-//   Project section lists the video and Add puts it on a track of its own, "Beatmap video",
-//   directly above the Background track, as one step the undo takes back;
-// - with it on a new project gets the clip by itself, starting where the play maps the video's
-//   first frame; the osu! folder is only read; an MP4 is linked where it is (no copy), listed in the
-//   Media tab's Beatmap videos section under the beatmap's name, and "Media offline" when the file
-//   goes; an AVI is converted into the library (never written beside the beatmap) and the
-//   clip is the same;
-// - the clip has no sound, the studio's monitor and the player draw its frames, and its dim darkens
-//   the video itself: over the white background picture the video's red stays dark red;
-// - a beatmap whose video file is missing gets no clip, a note, and opens as usual.
-// Screenshots go to test-results/e2e.
+// The beatmap's own video, from a fake osu! stable folder with two small videos ffmpeg makes.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, rename, utimes, writeFile } from 'node:fs/promises';
@@ -393,6 +378,8 @@ describeWithFfmpeg('the beatmap video', () => {
     // The fake folder is put back as it was before the check at the end.
     await rename(file, away);
     try {
+      // Coming back to the window looks at once; that it is there again is seen without that.
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await row.locator('[data-mark="offline"]').waitFor({ timeout: 20_000 });
       expect(await row.getAttribute('data-state')).toBe('offline');
       expect(await row.locator('[data-media-relink]').count()).toBe(1);

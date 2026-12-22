@@ -1,6 +1,7 @@
 // Helpers of the end-to-end tests that export real videos: queueing a job from the page, waiting
 // for the render window to finish it, and reading the file back with ffprobe and ffmpeg.
 import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isFinishedItem, parseOsr } from '@ord/core';
@@ -427,6 +428,7 @@ export function regionDifference(
 
 /** Writes the frame at `seconds` of `file` as a PNG. */
 export function extractFrame(file: string, seconds: number, png: string): void {
+  mkdirSync(path.dirname(png), { recursive: true });
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-y', '-ss', String(seconds), '-i', file, '-frames:v', '1', png],
@@ -461,20 +463,59 @@ export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise
 }
 
 /**
- * The hashes of the pixels the render window drew for the export `item`, one per frame, read
+ * Has the render window hash the pixels of the frames `which` (places among those the next jobs
+ * draw) for `drawnFrameHashes`; it hashes none unless asked, as that takes longer than drawing one.
+ */
+export async function hashDrawnFrames(
+  page: Page,
+  which: 'all' | readonly number[] = 'all',
+): Promise<void> {
+  const wanted = process.env.ORD_FINGERPRINT_DIR ? 'all' : which;
+  await page.evaluate(
+    (asked) => localStorage.setItem('ordTestHashFrames', asked),
+    wanted === 'all' ? wanted : JSON.stringify(wanted),
+  );
+}
+
+/**
+ * `hashes` (by frame) once every frame of `which` has one, out of the `frameCount` an export drew.
+ * The list `hashDrawnFrames` made stays in the page's storage: an export that a test did not ask
+ * anything for has the hashes of the last list only, and two such exports would compare equal.
+ */
+export function everyHash(
+  hashes: readonly (string | null | undefined)[],
+  frameCount: number,
+  which: 'all' | readonly number[],
+): string[] {
+  const wanted = which === 'all' ? Array.from({ length: frameCount }, (_, index) => index) : which;
+  const missing = wanted.filter((index) => typeof hashes[index] !== 'string');
+  if (wanted.length === 0 || missing.length > 0) {
+    throw new Error(
+      `${missing.length} of ${wanted.length} frames of the export were not hashed (${missing.slice(0, 5).join(', ')}): call hashDrawnFrames for them before it`,
+    );
+  }
+  return hashes as string[];
+}
+
+/**
+ * The hashes of the pixels the render window drew for the export `item`, by frame, read
  * back before they were encoded (the test build's hook). Unlike `frameHashes`, they do not
  * depend on the encoder: WebCodecs and x264 with a peak bitrate (VBV) on several threads may
- * encode the same pictures differently from run to run.
+ * encode the same pictures differently from run to run. Call `hashDrawnFrames` before the export,
+ * with the same `which`; it throws when one of them has no hash.
  */
-export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promise<string[]> {
-  const renderWindow = renderWindowOf(page);
-  const hashes = await renderWindow.evaluate(
-    (id) => window.__ordTestExports?.exports[id]?.frameHashes ?? null,
-    item.id,
-  );
-  if (hashes === null)
+export async function drawnFrameHashes(
+  page: Page,
+  item: ExportQueueItem,
+  which: 'all' | readonly number[] = 'all',
+): Promise<string[]> {
+  const drawn = await renderWindowOf(page).evaluate((id) => {
+    const found = window.__ordTestExports?.exports[id];
+    return found ? { hashes: found.frameHashes, frameCount: found.frameCount } : null;
+  }, item.id);
+  if (drawn === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
-  return hashes;
+  return everyHash(drawn.hashes, drawn.frameCount, which);
 }
 
 /**

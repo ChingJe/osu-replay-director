@@ -1,8 +1,5 @@
-// End-to-end check of an Auto playback: a synthetic beatmap set is imported,
-// played with Auto at double speed to the end, and the result is read from
-// the test build's read-only hook (`window.__ordTest`). Screenshots of the
-// circles, the slider and the spinner are taken by moving the playhead on
-// the timeline.
+// An Auto playback of a synthetic beatmap, whose result is read from the test build's read-only
+// hook (`window.__ordTest`).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

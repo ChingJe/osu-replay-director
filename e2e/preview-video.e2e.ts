@@ -14,7 +14,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
-import { drawnFrameHashes, runExport } from './export-run.ts';
+import { drawnFrameHashes, hashDrawnFrames, runExport } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -180,9 +180,11 @@ async function editedBoxIsTheExports(
     fileNameTemplate: `compare-${name}`,
     range: { start: first, end: first + 1700 },
   };
+  const compared = offsets.map((offset) => Math.round(offset / FRAME_MS));
+  await hashDrawnFrames(page, compared);
   const item = await runExport(page, job);
   expect(item.error).toBeNull();
-  const exported = await drawnFrameHashes(page, item);
+  const exported = await drawnFrameHashes(page, item, compared);
   const differing: number[] = [];
   for (const offset of offsets) {
     const index = Math.round(offset / FRAME_MS);

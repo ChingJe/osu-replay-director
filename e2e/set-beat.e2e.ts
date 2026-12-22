@@ -1,11 +1,4 @@
-// End-to-end check that a set whose picture follows the beat does so in the real preview: the
-// set's layout preset is applied to the studio's project of a synthetic map played by Auto, a
-// kiai section is switched on half way through (the timing point's effect flag), and the preview
-// is read at ten moments across one beat before and during kiai. The ring that surrounds the
-// picture in kiai must be drawn at some moment of the beat and at none outside kiai, and no pixel
-// may come into the playfield (x 384–1536, y 126–990) at any of them. The picture's own ring must
-// be 76 px across around the 64 px picture at every one of them. Each picture is kept in
-// `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for the eye.
+// The Beat sets' ring round the picture follows the beat in kiai, and stays out of the playfield.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -16,12 +9,12 @@ import { describeWithHelper } from '../test-support/helper.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { SETS } from '../packages/core/src/style-packs/builtin/sets/index.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { openPlay } from './preview-setup.ts';
 import { patchSavedProject } from './saved.ts';
-import { keepShot } from './shots.ts';
+import { SAVES_SHOTS, keepShot, writeResult } from './shots.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
 const TIMEOUT = 600_000;
@@ -110,13 +103,12 @@ function lit(frame: Buffer, box: { x: number; y: number; width: number; height: 
   return count;
 }
 
-/** Where the pictures of a run are put, for the eye. */
+/** Saves a picture for the eye, when the run saves pictures. */
 async function keep(page: Page, name: string): Promise<void> {
+  if (!SAVES_SHOTS) return;
   const url = await page.evaluate(() => window.__ordTestPreview!.png());
-  const dir = path.join(screenshotDir, 'sets');
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `${name}.png`);
-  await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
+  const picture = Buffer.from(url!.split(',')[1]!, 'base64');
+  const file = await writeResult(`sets/${name}.png`, picture);
   await keepShot(file, name);
 }
 

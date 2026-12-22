@@ -1,9 +1,5 @@
-// End-to-end check of the information widgets: the synthetic replay is played with the pp
-// channels and the osu! API answered by made-up data in the main process (the real ones need
-// the .NET helper and the user's API key), and the widgets must show what those answers give
-// at a time, also after moving there. Screenshots of the frame at 1920x1080 and 1280x720, and
-// of each widget shown by default cut out of it, are kept for comparing with the design. The
-// names and numbers of the leaderboard are fictional.
+// The information widgets, with the pp channels and the osu! API answered by made-up data (the real
+// ones need the .NET helper and the user's API key).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

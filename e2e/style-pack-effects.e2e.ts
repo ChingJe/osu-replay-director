@@ -15,8 +15,6 @@
 //   cache or from a new one.
 //
 // The pictures are kept in test-results/e2e/style-pack-effects/ to be looked at.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { thumbnailData, thumbnailValues, validateStylePack } from '@ord/core';
 import type { StylePackManifest, Value } from '@ord/core';
 import type { Page } from 'playwright';
@@ -24,9 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PackShot, PixelExtent } from '../packages/web/test/scene-pack-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
-import { screenshotDir } from './launch.ts';
-
-const outDir = path.join(screenshotDir, 'style-pack-effects');
+import { writeResult } from './shots.ts';
 
 const WHITE: [number, number, number] = [255, 255, 255];
 const RED: [number, number, number] = [255, 0, 0];
@@ -37,7 +33,6 @@ let page: Page;
 beforeAll(async () => {
   harness = await openHarness('scene-pack-harness', 'window.__scenePackHarness !== undefined');
   page = harness.page;
-  await mkdir(outDir, { recursive: true });
 }, 300_000);
 
 afterAll(async () => {
@@ -112,7 +107,7 @@ function extent(
 
 async function save(name: string, dataUrl: string): Promise<void> {
   const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  await writeFile(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+  await writeResult(`style-pack-effects/${name}.png`, Buffer.from(data, 'base64'));
 }
 
 const near = (found: number, wanted: number, by = 2): void => {

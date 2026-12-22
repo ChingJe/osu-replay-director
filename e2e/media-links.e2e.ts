@@ -1,10 +1,5 @@
-// End-to-end check of linked files in the Media tab, with the real files of a temporary folder:
-// a file linked in place (the Linked mark, nothing copied), taken away (Media offline, with where
-// it was and Relink…, the clip red), found again by choosing it (the same key, so the clip is
-// back), changed (amber, nothing is used until the user decides; Use the changed file), copied
-// into the library (the Copied mark: the original is not needed any more) and its link removed.
-// The original is read-only: its bytes and time are checked after all of it.
-// Screenshots go to test-results/e2e.
+// Linked files in the Media tab. The original is read-only: its bytes and time are checked after
+// all of it.
 import { copyFile, mkdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

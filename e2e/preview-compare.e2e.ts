@@ -447,7 +447,6 @@ describe('the stacking of tracks', () => {
         (name) => path.basename(name) === queued.fileName,
       );
       const frames = exportFramesDir('stacking');
-      await mkdir(frames, { recursive: true });
       const png = path.join(frames, 'export.png');
       // ffmpeg gives the first frame at or after the moment it is asked for: a little before the frame's own is that frame.
       const seconds = (tight.comparison.scenarios[0]!.at - 0.4 * FRAME_MS) / 1000;

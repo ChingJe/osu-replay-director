@@ -1,9 +1,4 @@
-// End-to-end check of the Transform section and the monitor's Size handle, on a synthetic map
-// played by Auto: two Score clips selected together are given one style in one step of the
-// history; the Reset of the Transform section puts a moved, scaled and keyframed clip back in its
-// default place; and a picture sized with the handle on the monitor is exported at that size. Shots
-// of the section (one clip, several of one type, several of different types) and of the handle go
-// to `test-results/e2e`.
+// The Transform section and the monitor's Size handle.
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -23,6 +18,7 @@ import {
   addElement,
   addMediaElement,
   clickClip,
+  frameRange,
   openAutoStudio,
   placeElement,
   playerJob,
@@ -260,7 +256,11 @@ describeWithFfmpeg('the Size handle of the monitor', () => {
     // The export: the picture is where its box says, at its size (a 1280×720 frame).
     const job = await playerJob(page);
     const out = path.join(launched.tempDir, 'size-out');
-    const item = await runExport(page, quickJob(job, out, 'sized'));
+    const middle = after.start + after.duration / 2;
+    const item = await runExport(
+      page,
+      quickJob(job, out, 'sized', frameRange(middle - 250, middle + 250)),
+    );
     expect(item.error).toBeNull();
     const seconds = (item.progress?.frames ?? 0) / 30 / 2;
     const drawn = magentaBox(path.join(out, item.fileName), seconds, 1280, 720);

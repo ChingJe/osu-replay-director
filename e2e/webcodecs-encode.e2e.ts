@@ -3,7 +3,6 @@
 // track sizes, timestamps, frame count, keyframes, audio); and the ffmpeg encoder's read-back of
 // a WebGL canvas. The encoders' sources are bundled for the page here (with `encode-page.ts`),
 // as the render window does not exist yet in these tests.
-import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright';
@@ -15,9 +14,9 @@ import { readBoxes, readMp4Tracks } from '../test-support/mp4.ts';
 import type { EncodeTestHooks, EncodeTestOptions } from './encode-page.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { writeResult } from './shots.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outputDir = path.join(root, 'test-results', 'e2e');
 
 let launched: LaunchedApp;
 let page: Page;
@@ -66,8 +65,7 @@ async function encode(options: EncodeTestOptions): Promise<Uint8Array> {
   expect(result.writes).toBeGreaterThan(0);
   const file = new Uint8Array(Buffer.from(result.file, 'base64'));
   // Kept for a look with other tools (e.g. ffprobe).
-  await mkdir(outputDir, { recursive: true });
-  await writeFile(path.join(outputDir, `webcodecs-${options.codec}.mp4`), file);
+  await writeResult(`webcodecs-${options.codec}.mp4`, file);
   return file;
 }
 

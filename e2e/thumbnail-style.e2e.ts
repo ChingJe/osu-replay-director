@@ -1,14 +1,4 @@
-// End-to-end check of the thumbnail's style, on a synthetic map played by Auto: a made-up pack of a
-// thumbnail is imported from the "+" of the style picker and used (its tile and the canvas draw
-// it, its options show in the Properties of the style's row); changing the style keeps the layers
-// and the values typed and puts the options back to their defaults; a value typed in the Data tab
-// reaches the text the pack draws (an empty one takes the text away); hiding the style's row
-// shows the layers on black; every change of them is one step of the history; the PNG export at
-// each of the three sizes is drawn at that size, gives the same bytes each time and shows what
-// the canvas shows; the style saved as a thumbnail style takes its pack along; and removing the
-// pack in use asks first and leaves the thumbnail in Arc. Arc and Block are chosen in turn, with the
-// options at their defaults and the layers kept. Screenshots go to
-// test-results/e2e.
+// The thumbnail's style, with a made-up pack imported, used, saved and removed.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { StoredLayoutPreset, ThumbnailDesign } from '@ord/core';

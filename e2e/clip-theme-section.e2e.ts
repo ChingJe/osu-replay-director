@@ -1,16 +1,4 @@
-// End-to-end check of the inspector's Theme section on a synthetic map played by Auto: it is folded
-// to one heading by default (the name of the theme it is based on and a swatch that sets the
-// accent while it stays folded), opens to Based on and every item in three groups, and keeps its
-// state with the style picker's folds, not in the project; a card changed in its fonts and colours
-// draws differently and two undos give the picture back; several clips of different themes read
-// Mixed and are written together in one step, and Based on gives each its whole theme; an edited
-// row has its label in the accent colour and a reset that shows on the pointer or the keyboard
-// without moving the label; a reset of several clips goes back to each one's own theme; choosing
-// a style of a built-in look brings the set's theme when the theme is unedited, and the
-// tiles of the picker show the card as choosing would make it; and the section fits an inspector
-// 248 and 320 px wide. The heading's accent row sets the accent of one clip, reads Mixed for clips
-// that differ and sets all of them in one step, and the thumbnail's own accent changes nothing the
-// video draws. Screenshots go to test-results/e2e.
+// The inspector's Theme section, for one clip and for several.
 import { BUILTIN_THEMES, CLASSIC_THEME } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

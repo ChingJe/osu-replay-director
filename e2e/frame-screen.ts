@@ -8,7 +8,7 @@ import { playfieldClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import type { ScreenShot, ScreenSpec } from './frame-baseline.ts';
 import { giveSkinFrom, splitPlayAt } from './frame-skins.ts';
-import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
+import { clickTimeline, pausePlayback } from './player.ts';
 import { savedProject } from './saved.ts';
 import { untilValue } from './timing.ts';
 
@@ -66,8 +66,7 @@ export async function screenPictures(page: Page, spec: ScreenSpec): Promise<Scre
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback:not([data-studio])');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
-  if ((await playbackSnapshot(page))?.playing) await page.keyboard.press('Space');
-  const state = await waitForPlayback(page, (now) => !now.playing);
+  const state = await pausePlayback(page);
   const pictures: ScreenPicture[] = [];
   /** Pauses the play screen at `offset` ms into the play (a click on the timeline). */
   const seek = async (why: string, offset: number): Promise<void> => {

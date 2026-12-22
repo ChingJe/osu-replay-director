@@ -4,6 +4,7 @@
 // project that has no API at all, not a card of the website's with an empty player.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { previewHash, waitForPreview } from './preview-rig.ts';
 import { openStudioWith } from './preview-setup.ts';
 import type { TopPlays } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
@@ -11,102 +12,81 @@ import { fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProjectWhen } from './saved.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { selectClipAndShow } from './timeline-parts.ts';
 
 type Kind = 'playerCard' | 'beatmapCard' | 'results';
 
-/** What the cards of a fresh Auto project have typed on them, by clip id. */
-type Typed = Map<string, { player?: unknown; topPlays?: unknown }>;
+/** What is typed on the cards, and the cards looked at in each case. */
+const LOOKED_AT = {
+  nothing: ['playerCard', 'beatmapCard', 'results'],
+  rank: ['playerCard', 'results'],
+  scores: ['results'],
+} as const satisfies Record<string, readonly Kind[]>;
+type Typing = keyof typeof LOOKED_AT;
 
-/** An app that opened the Auto studio once: with the made-up website's answers, or without them. */
-interface Studio {
-  readonly app: LaunchedApp;
-  readonly withApi: boolean;
-  readonly fresh: Typed;
-}
+const RANK = { globalRank: 1234, pp: 5678 };
+const SCORES: TopPlays = {
+  edits: {},
+  added: [{ id: 'one', title: 'Typed Score', mods: 'HD', accuracy: 0.97, pp: 321.5 }],
+};
 
-const studios: Studio[] = [];
+/** The pictures of the cards of one app, by what was typed on them and the card. */
+type Pictures = (typed: Typing, kind: Kind) => Buffer;
 
-/** Launches an app and opens the Auto studio in it; with the answers of the made-up website when `withApi`. */
-async function openStudio(withApi: boolean): Promise<Studio> {
-  const app = await launchApp();
+/**
+ * The pictures of the cards of a fresh Auto project, in an app that has the made-up website's
+ * answers when `withApi`, and that opens the studio once for each thing typed.
+ */
+async function picturesOfCards(app: LaunchedApp, withApi: boolean): Promise<Pictures> {
   const { page } = app;
   await page.setViewportSize({ width: 1600, height: 1000 });
   if (withApi) await fakeOnlineAnswers(app);
   await openAutoStudio(app);
-  const saved = await savedProjectWhen(
+  const opened = await savedProjectWhen(
     page,
     (project) => cardClipsOf(project.project.timeline).length > 0,
   );
-  const fresh: Typed = new Map(
-    cardClipsOf(saved.project.timeline).map((card) => [
-      card.id,
-      structuredClone({ player: card.player, topPlays: card.topPlays }),
-    ]),
-  );
-  const studio = { app, withApi, fresh };
-  studios.push(studio);
-  return studio;
-}
-
-/**
- * The picture of the `kind` card on the monitor (cropped to where the card stands, as a PNG), once
- * the monitor has drawn it exactly, in the app of `studio`, with the player values `typed` and the
- * best `scores` typed on the `kind` card. Every picture starts from the cards as a fresh project
- * has them, so that what an earlier picture typed is not on this one. The app with the answers
- * must have asked for the beatmap's page and a leaderboard, so that it is not the same as one
- * without them by accident.
- */
-async function cardPicture(
-  studio: Studio,
-  kind: Kind,
-  name: string,
-  typed?: Record<string, unknown>,
-  scores?: TopPlays,
-): Promise<Buffer> {
-  const { app, withApi, fresh } = studio;
-  const { page } = app;
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      for (const card of cardClipsOf(project.timeline)) {
-        const fields = card as unknown as Record<string, unknown>;
-        const own = structuredClone(fresh.get(card.id)!);
-        for (const key of ['player', 'topPlays'] as const) {
-          if (own[key] === undefined) delete fields[key];
-          else fields[key] = own[key];
+  const cards = cardClipsOf(opened.project.timeline);
+  const pictures = new Map<string, Buffer>();
+  for (const [typed, kinds] of Object.entries(LOOKED_AT)) {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        for (const card of cardClipsOf(project.timeline)) {
+          // As the fresh project has it: nothing typed before is left on it.
+          const { player, topPlays } = cards.find((fresh) => fresh.id === card.id)!;
+          delete card.player;
+          delete card.topPlays;
+          if (player !== undefined) card.player = player;
+          if (topPlays !== undefined) card.topPlays = topPlays;
+          if (typed === 'rank' && card.scene !== 'beatmapCard') card.player = RANK;
+          if (typed === 'scores' && card.scene === 'results') card.topPlays = SCORES;
         }
-        if (card.scene !== kind) continue;
-        if (typed !== undefined) card.player = typed;
-        if (scores !== undefined) card.topPlays = scores;
-      }
-    },
-  );
-  const saved = await savedProjectWhen(
-    page,
-    (project) => cardClipsOf(project.project.timeline).length > 0,
-  );
-  const card = cardClipsOf(saved.project.timeline).find((clip) => clip.scene === kind)!;
-  await selectClipAndShow(page, `[data-clip="${card.id}"]`);
-  const png = await monitorCrop(page);
-  await saveShotBytes(png, name);
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    for (const kind of kinds) {
+      const { start, duration } = cards.find((card) => card.scene === kind)!;
+      const png = await monitorCrop(page, start + duration * 0.4);
+      await saveShotOf(() => png, `auto-${kind}-${typed}-${withApi ? 'api' : 'no-api'}`);
+      pictures.set(`${typed} ${kind}`, png);
+    }
+  }
+  // Else the pictures with the answers would be the same as those without by accident.
   const asks = await onlineAsks(app);
   const board = asks.some((channel) => channel.endsWith('eaderboard'));
-  const page_ = asks.some((channel) => /beatmap/i.test(channel));
   expect(board, 'a leaderboard was asked for').toBe(withApi);
-  expect(page_, 'the beatmap’s page was asked for').toBe(withApi);
-  return png;
+  const beatmap = asks.some((channel) => /beatmap/i.test(channel));
+  expect(beatmap, 'the beatmap’s page was asked for').toBe(withApi);
+  return (what, kind) => pictures.get(`${what} ${kind}`)!;
 }
 
-/** The monitor's picture once exact, cropped to the middle of the frame where the cards stand. */
-async function monitorCrop(page: Page): Promise<Buffer> {
-  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
-    timeout: 30_000,
-  });
+/** The monitor's picture at video time `ms`, cropped to the middle of the frame where the cards stand. */
+async function monitorCrop(page: Page, ms: number): Promise<Buffer> {
+  await previewHash(page, ms);
   const data = await page.evaluate(async () => {
     const image = new Image();
     image.src = window.__ordTestPreview!.png()!;
@@ -133,65 +113,47 @@ async function monitorCrop(page: Page): Promise<Buffer> {
 }
 
 describe('the cards of an Auto project with the API connected', () => {
-  // One app with the answers and one without; each picture reopens the studio on a project patched
-  // from the fresh one, as a launch of its own would have it.
-  let without: Studio;
-  let connected: Studio;
+  const apps: LaunchedApp[] = [];
+  let without: Pictures;
+  let connected: Pictures;
 
   beforeAll(async () => {
-    without = await openStudio(false);
-    connected = await openStudio(true);
-  }, 240_000);
+    for (const withApi of [false, true]) {
+      const app = await launchApp();
+      apps.push(app);
+      const pictures = await picturesOfCards(app, withApi);
+      if (withApi) connected = pictures;
+      else without = pictures;
+    }
+  }, 480_000);
 
   afterAll(async () => {
-    for (const { app } of studios) await app.close();
+    for (const app of apps) await app.close();
   });
 
-  it('draw the title bar of the player card as without the API, and the beatmap’s status', async () => {
-    const plain = await cardPicture(without, 'playerCard', 'auto-player-card-without-api');
-    const api = await cardPicture(connected, 'playerCard', 'auto-player-card-with-api');
-    expect(api.equals(plain)).toBe(true);
+  it('draw the title bar of the player card as without the API, and the beatmap’s status', () => {
+    const plain = without('nothing', 'playerCard');
+    expect(connected('nothing', 'playerCard').equals(plain)).toBe(true);
     // The beatmap card is the website's: its status and facts are there only when it is connected.
-    const mapWithout = await cardPicture(without, 'beatmapCard', 'auto-beatmap-card-without-api');
-    const mapConnected = await cardPicture(connected, 'beatmapCard', 'auto-beatmap-card-with-api');
-    expect(mapConnected.equals(mapWithout)).toBe(false);
-  }, 360_000);
+    const beatmap = without('nothing', 'beatmapCard');
+    expect(connected('nothing', 'beatmapCard').equals(beatmap)).toBe(false);
+  });
 
-  it('draw a rank typed on the player card, with the API or without it', async () => {
-    const typed = { globalRank: 1234, pp: 5678 };
-    const title = await cardPicture(without, 'playerCard', 'auto-player-card-title-bar');
-    const api = await cardPicture(connected, 'playerCard', 'auto-player-card-typed-api', typed);
-    const plain = await cardPicture(without, 'playerCard', 'auto-player-card-typed-no-api', typed);
-    expect(api.equals(title)).toBe(false);
-    expect(api.equals(plain)).toBe(true);
-  }, 480_000);
+  it('draw a rank typed on the player card, with the API or without it', () => {
+    const typed = connected('rank', 'playerCard');
+    expect(typed.equals(without('nothing', 'playerCard'))).toBe(false);
+    expect(typed.equals(without('rank', 'playerCard'))).toBe(true);
+  });
 
-  it('draw a rank typed on the results card, with the API or without it', async () => {
-    const typed = { globalRank: 1234, pp: 5678 };
-    for (const studio of [without, connected]) {
-      const where = studio.withApi ? 'api' : 'no-api';
-      const plain = await cardPicture(studio, 'results', `auto-results-card-plain-${where}`);
-      const own = await cardPicture(studio, 'results', `auto-results-card-typed-${where}`, typed);
-      expect(own.equals(plain), where).toBe(false);
+  it('draw a rank typed on the results card, with the API or without it', () => {
+    for (const pictures of [without, connected]) {
+      expect(pictures('rank', 'results').equals(pictures('nothing', 'results'))).toBe(false);
     }
-  }, 480_000);
+  });
 
-  it('draw the best scores typed on the results card, with the API or without it', async () => {
-    const scores = {
-      edits: {},
-      added: [{ id: 'one', title: 'Typed Score', mods: 'HD', accuracy: 0.97, pp: 321.5 }],
-    };
-    for (const studio of [without, connected]) {
-      const where = studio.withApi ? 'api' : 'no-api';
-      const plain = await cardPicture(studio, 'results', `auto-results-card-plain-${where}`);
-      const own = await cardPicture(
-        studio,
-        'results',
-        `auto-results-card-scores-${where}`,
-        undefined,
-        scores,
-      );
-      expect(own.equals(plain), where).toBe(false);
+  it('draw the best scores typed on the results card, with the API or without it', () => {
+    for (const pictures of [without, connected]) {
+      expect(pictures('scores', 'results').equals(pictures('nothing', 'results'))).toBe(false);
     }
-  }, 480_000);
+  });
 });

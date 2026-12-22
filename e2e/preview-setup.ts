@@ -8,7 +8,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { makePng } from '../test-support/images.ts';
 import { wavFile } from './wav.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
@@ -93,7 +93,6 @@ export async function launchWithLongMap(
   const render = watchRenderWindow(launched);
   await before(launched);
   await page.setViewportSize({ width: 1600, height: 900 });
-  await mkdir(screenshotDir, { recursive: true });
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Preview Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
   await writeFile(

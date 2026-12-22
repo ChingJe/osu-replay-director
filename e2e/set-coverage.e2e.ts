@@ -1,15 +1,5 @@
-// End-to-end check that the built-in sets of styles keep clear of the playfield: each set's layout
-// preset is applied to the studio's project of a real replay (local data), with the beatmap's
-// background and the playfield, the skip button and the countdown hidden, and the preview is read
-// at four moments of the play (and, for a set with plates and one without, at three of a failed one). One launch per replay serves every
-// set: each set is put on the project as the play made it. No pixel inside the playfield
-// (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
-// region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
-// the elements are there (the bottom strip's three modules are each checked on their own). Each
-// picture is kept in `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for
-// the eye; nothing is asserted about how it looks.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+// The built-in sets of styles keep clear of the playfield and fill the regions round it, on real
+// replays (local data). One launch for each replay serves every set.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -17,13 +7,12 @@ import { BUILTIN_LAYOUT_PRESETS } from '../packages/core/src/index.ts';
 import { SETS } from '../packages/core/src/style-packs/builtin/sets/index.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { screenshotDir } from './launch.ts';
 import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { failedReplay, firstStableReplay, openReal, reopenStudio } from './real-studio.ts';
 import type { Real, RealSource } from './real-studio.ts';
 import { patchSavedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { keepShot } from './shots.ts';
+import { SAVES_SHOTS, keepShot, writeResult } from './shots.ts';
 
 /** Frames of a real play on a software renderer take a while. */
 const TIMEOUT = 1_800_000;
@@ -128,12 +117,10 @@ async function framePng(page: Page): Promise<Buffer> {
   return Buffer.from(url!.split(',')[1]!, 'base64');
 }
 
-/** Where the pictures of a run are put, for the eye. */
+/** Saves a picture for the eye, when the run saves pictures. */
 async function keep(name: string, png: Buffer): Promise<void> {
-  const dir = path.join(screenshotDir, 'sets');
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `${name}.png`);
-  await writeFile(file, png);
+  if (!SAVES_SHOTS) return;
+  const file = await writeResult(`sets/${name}.png`, png);
   await keepShot(file, name);
 }
 

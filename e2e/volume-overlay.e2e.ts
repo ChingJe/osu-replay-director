@@ -1,11 +1,8 @@
-// End-to-end check of the volume display: the round meters in the corner that Alt+arrows, Alt and
-// the wheel, Ctrl+F4 and the pointer change, on the library, in the player, in the settings and
-// in the studio. All of them change the same volumes the player's popover and the settings
-// show. Screenshots go to test-results/e2e.
+// The volume display, in the library, the settings, the player and the studio.
 import path from 'node:path';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp } from './launch.ts';
@@ -14,7 +11,7 @@ import { waitForPlayback } from './player.ts';
 import { effectivePrefs } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
 import { quietFor, spacedBy } from './timing.ts';
 
@@ -40,6 +37,11 @@ beforeAll(async () => {
   await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`, { timeout: 60_000 });
   // The first beatmap is selected after an import; keep keys out of every field.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+});
+
+// Some tests look at a second size, or run only when screenshots are saved.
+beforeEach(async () => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
 });
 
 afterAll(async () => {
@@ -133,19 +135,22 @@ describe('the volume display in the library', () => {
     expect((await stored()).master).toBe(51);
   });
 
-  it('looks right at both window sizes (the pointer on it keeps it up while it is drawn)', async () => {
-    await freshDisplay();
-    for (const [width, height] of [
-      [1920, 1080],
-      [1280, 720],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.hover(ring('master'));
-      await saveShot(page, `volume-overlay-library-${width}.png`);
-    }
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.mouse.move(5, 5);
-  });
+  it.runIf(SAVES_SHOTS)(
+    'looks right at both window sizes (the pointer on it keeps it up while it is drawn)',
+    async () => {
+      await freshDisplay();
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.hover(ring('master'));
+        await saveShot(page, `volume-overlay-library-${width}.png`);
+      }
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.mouse.move(5, 5);
+    },
+  );
 
   it('picks the next meter with Alt+→ while it shows, and changes that one', async () => {
     await freshDisplay();

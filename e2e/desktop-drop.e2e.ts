@@ -1,12 +1,5 @@
-// End-to-end check of dragging files from the desktop into the studio, with real media (the local
-// data folder's samples) and the user's ffmpeg: what the window shows while files are dragged over
-// the timeline, the monitor, the Media tab and the rest of it (a label and a mark each, and a
-// refusal while the import panel is open), a single ready file that is placed at once, several files
-// that go through the import panel and are laid in a row in one step, pictures that become
-// elements on the monitor, a file that has to be converted that holds its place on the track until
-// it is ready (or is taken away when the import is cancelled), and files that belong in the
-// Library, which get a card instead. The drag is a run of `DragEvent`s with real files, as the
-// system's drag gives them. Screenshots go to test-results/e2e.
+// Dragging files from the desktop into the studio, with real media (local data) and ffmpeg. The
+// drag is a run of `DragEvent`s with real files, as the system's drag gives them.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
@@ -56,7 +49,7 @@ afterEach(async () => {
   await closeOpenDialogs(page);
   // A test that failed must not leave an import running for the next one to cancel instead of its own.
   for (const button of await page.locator('[data-media-cancel]').all()) {
-    await button.click().catch(() => undefined);
+    await button.click({ timeout: 10_000 }).catch(() => undefined);
   }
 });
 

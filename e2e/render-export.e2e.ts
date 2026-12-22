@@ -23,6 +23,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   drawnFrameHashes,
+  hashDrawnFrames,
   exportedExtent,
   exportEnd,
   exportFramesDir,
@@ -81,6 +82,7 @@ const PROGRAM: TimelinePlan = {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
@@ -367,7 +369,6 @@ describeWithFfmpeg('Exporting real videos', () => {
       }),
     );
     expect(failed.error).toBeNull();
-    await mkdir(framesDir, { recursive: true });
     for (const [item, seconds] of [
       [cuts, [1.05, 1.2, 2.4, 4.0]],
       [failed, [2.5, 3.6, 4.3, 6.5]],

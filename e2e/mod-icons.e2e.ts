@@ -20,7 +20,7 @@
 // The clips and the cards share one app launch: the library and the two skins are made once, and
 // the project is put back as the play first made it before the cards are looked at. The thumbnail
 // has its own launch, on its own beatmap.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ThumbnailDesign } from '@ord/core';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
@@ -29,7 +29,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { invoke, launchApp, screenshotDir } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { ICON_SKIN, PLAIN_SKIN, importIconSkins } from './mod-icons-skins.ts';
 import {
@@ -41,7 +41,7 @@ import { comparePreviewWithExport, onFrameGrid, playStart, previewHash } from '.
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject, SavedProjectData } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, writeResult } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
 import { exportThumbnail, openThumbnailWorkspace } from './thumbnail-sets-rig.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
@@ -306,11 +306,7 @@ describe('mod icons of the clips and the cards', () => {
       expect(await previewHash(page, inFirst)).not.toBe(firstBadges);
       // The picture, for a look at the icons (test-results/e2e).
       const shown = await page.evaluate(() => window.__ordTestPreview!.png());
-      await mkdir(screenshotDir, { recursive: true });
-      await writeFile(
-        path.join(screenshotDir, 'mod-icons-first-half.png'),
-        Buffer.from(shown!.split(',')[1]!, 'base64'),
-      );
+      await writeResult('mod-icons-first-half.png', Buffer.from(shown!.split(',')[1]!, 'base64'));
       // The skin is the clip's own choice: the application read the one icon the skin has for it.
       expect(iconRequests.length).toBeGreaterThan(0);
       expect(iconRequests.every((url) => url.includes('selection-mod-hidden'))).toBe(true);
@@ -473,9 +469,8 @@ describe('mod icons of the clips and the cards', () => {
         await settle();
         expect(await previewHash(page, inFirst)).not.toBe(firstBadges);
         const shown = await page.evaluate(() => window.__ordTestPreview!.png());
-        await mkdir(screenshotDir, { recursive: true });
-        await writeFile(
-          path.join(screenshotDir, 'mod-icons-results-first-half.png'),
+        await writeResult(
+          'mod-icons-results-first-half.png',
           Buffer.from(shown!.split(',')[1]!, 'base64'),
         );
       });

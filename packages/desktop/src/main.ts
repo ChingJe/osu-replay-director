@@ -304,8 +304,9 @@ const limitIsTest = testStartupLimit > 0;
 const STARTUP_LIMIT_MS = limitIsTest ? testStartupLimit : 10 * 60 * 1000;
 /** The gates wait a little longer than the limit, so that a stuck start ends as a failed start, not as errors in the page. */
 const GATE_SLACK_MS = 10_000;
+const testQuitWait = packaged ? NaN : Number.parseInt(process.env.ORD_TEST_QUIT_WAIT_MS ?? '', 10);
 /** How long a quit waits for services that are still being built, ms. */
-const QUIT_WAIT_MS = 10_000;
+const QUIT_WAIT_MS = testQuitWait > 0 ? testQuitWait : 10_000;
 /**
  * The window is shown before the services are built, so what depends on them waits at these
  * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's

@@ -2,15 +2,14 @@
 // the pie's colour along the arc and the straight edges, which the renderer's hard-edged vector
 // drawing would not give), and the same frame draws the same pixels every time. A 4x zoom of the
 // pie is kept in test-results/e2e (set ORD_PIE_LABEL to name the file, to compare two builds).
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForStableLayout } from './layout.ts';
-import { launchApp, screenshotDir } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, playbackSnapshot } from './player.ts';
 import { openAutoPlay } from './studio-elements.ts';
+import { writeResult } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -145,9 +144,8 @@ describe('the song progress pie', () => {
     const shot = await shotAt(range.start + (range.end - range.start) * 0.8);
     expect(shot.box).not.toBeNull();
     const label = process.env.ORD_PIE_LABEL ?? 'after';
-    await mkdir(screenshotDir, { recursive: true });
-    await writeFile(
-      path.join(screenshotDir, `hud-progress-pie-${label}.png`),
+    await writeResult(
+      `hud-progress-pie-${label}.png`,
       Buffer.from(shot.zoom.split(',')[1]!, 'base64'),
     );
     // The edge of the fill (its arc and two straight edges) is a few times the box's width in

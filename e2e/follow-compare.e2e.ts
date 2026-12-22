@@ -1,13 +1,5 @@
-// End-to-end check of a leaderboard pack that follows the play: with the osu! API answered by
-// made-up data (see fake-online.ts), whose six scores (a few thousand points each) the play passes
-// one after another by its score, a test
-// pack that declares `follow` is placed on the play. The preview draws the window at the places the
-// time gives, also in the middle of a swap; a frame is the same however the playhead got there; and
-// an export draws exactly what the preview does, frame by frame, for the two positions of the
-// player's row the pack offers and a long and a short scroll time. That an export starting in the
-// middle of a swap draws what the preview does is checked on the built-in leaderboards
-// (`leaderboard-follow-rig.ts`); the pack changes only what is drawn, not how the window is made.
-// Screenshots of the window are kept in `test-results/e2e`.
+// A leaderboard pack that follows the play. An export that starts in the middle of a swap is
+// compared for the built-in leaderboards, in `leaderboard-follow-rig.ts`.
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -1,16 +1,5 @@
-// End-to-end check of a beatmap's storyboard as a clip, on a made-up set whose `.osb` has a red
-// square in the wide margin left of the 4:3 area (visible 8 s to 16 s of the beatmap) and a
-// turning green square above the play:
-// - a new project has the clip on its own track, above the Background and under the Playfield,
-//   with the Dim of the new-project background;
-// - the preview draws the sprite in the 16:9 part and leaves it out of the 4:3 part;
-// - a blue square left of the 4:3 area shows for 200 ms after every hit sound (a trigger group), so
-//   the frame after a hit differs from the one before it, and a frame reached by seeking is bit
-//   for bit the one reached by seeking elsewhere first and by the export playing up to it;
-// - every compared frame of the preview is bit for bit the export's;
-// - two clips keep their own Dim: changing one in the Inspector leaves the other as it was, in the
-//   project and in the picture.
-// Screenshots go to test-results/e2e.
+// A beatmap's storyboard as a clip, on a made-up set: sprites, a trigger group, and the Dim of two
+// clips.
 import type { EditTimeline, StoryboardClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';

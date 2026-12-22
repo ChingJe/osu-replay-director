@@ -1,10 +1,5 @@
-// End-to-end check of the media library window: opened from the studio's Media tab (with the
-// project) and from the settings (without one, so Add to project is off); every file listed with
-// who uses it; adding by double-click; a mixed selection acting only on the files it fits; the
-// confirmation of deleting a file that is in use, which names the projects and layout presets;
-// removing links; and removing the unused files, which lists exactly what goes. Linked originals
-// are real files of a temporary folder: their bytes and time are checked after every action.
-// Screenshots go to test-results/e2e (and to ORD_E2E_SHOTS_DIR when set).
+// The media library window. Linked originals are real files: their bytes and time are checked
+// after every action.
 import {
   copyFile,
   mkdir,

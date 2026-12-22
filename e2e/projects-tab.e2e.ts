@@ -1,9 +1,4 @@
-// End-to-end check of the library's Projects tab with several versions: the projects are grouped
-// by play (the play saved last first, each play's newest version first, the newest of several
-// tagged), the split button opens the newest version and its arrow lists the others, a play can be
-// folded, a version can be copied (the copy becomes the newest), renamed (which version is the
-// newest does not change) and deleted, the search keeps the versions that match, and a play whose
-// beatmap is not in the library cannot be opened. Screenshots go to test-results/e2e.
+// The library's Projects tab with several versions of a play's project.
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';

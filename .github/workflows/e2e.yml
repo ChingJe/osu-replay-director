@@ -66,9 +66,23 @@ jobs:
       # `--shard` goes through `npm run test:e2e` to Vitest, which runs one quarter of the test
       # files. bash, so that the exit code of the test run survives `tee`.
       - name: Run this shard of the end-to-end tests
+        id: tests
         shell: bash
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4 2>&1 | tee e2e.log
-      - name: Keep the log and the screenshots of a failed run
+      # The run above saves no screenshots, as they take time. The job has failed already, whatever
+      # this one ends with; nothing runs when no file is named, or it would be every file.
+      - name: Run the files that failed again, with their screenshots
+        if: failure() && steps.tests.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 30
+        shell: bash
+        env:
+          ORD_E2E_SHOTS: '1'
+          ORD_E2E_REPORT: out/e2e-report-again.json
+        run: |
+          files=$(node -p "JSON.parse(fs.readFileSync('out/e2e-report.json', 'utf8')).testResults.filter(({ status }) => status === 'failed').map(({ name }) => path.relative('.', name)).join(' ')")
+          if [ -n "$files" ]; then npm run test:e2e -- $files 2>&1 | tee e2e-again.log; fi
+      - name: Keep the logs of a failed run and what its second run saved
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -76,6 +90,7 @@ jobs:
           # The runner has only synthetic data, and nothing here is worth keeping for long.
           path: |
             e2e.log
+            e2e-again.log
             test-results/
           retention-days: 3
           if-no-files-found: ignore

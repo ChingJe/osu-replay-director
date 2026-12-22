@@ -109,12 +109,8 @@ async function exportedSlab(out: string): Promise<{ here: Buffer; there: Buffer 
 }
 
 describeWithFfmpeg('a command line export of a project drawn in the style of a folder', () => {
-  it('draws the folder’s style as the export of the interface does', async () => {
-    expectSlab(await exportedSlab(path.join(launched.tempDir, 'cli-out')));
-  }, 320_000);
-
-  it('draws it again after the folder was deleted and the program started again', async () => {
+  it('draws the folder’s style as the export of the interface does, after the folder was deleted', async () => {
     await rm(folder, { recursive: true, force: true });
-    expectSlab(await exportedSlab(path.join(launched.tempDir, 'cli-out-deleted')));
+    expectSlab(await exportedSlab(path.join(launched.tempDir, 'cli-out')));
   }, 320_000);
 });

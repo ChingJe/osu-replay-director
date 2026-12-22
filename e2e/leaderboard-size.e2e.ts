@@ -1,11 +1,4 @@
-// End-to-end check of how many scores a leaderboard lists (its Leaderboard size, 50 or 100) and of
-// where the play stands among them, with the osu! API answered by made-up data (see
-// fake-online.ts). The play's place is its position among the first N scores the API gave; only a
-// play below every one of them, on a board that came back full, has no rank. The first part reads
-// the values the playback draws (the rows and the play's rank) while the inspector changes the
-// size; the second draws Arc at three states (below every row, at a place, and a
-// board with fewer scores than its size) in both sizes. The pictures go to `test-results/e2e`
-// (and `ORD_E2E_SHOTS_DIR`).
+// How many scores a leaderboard lists (50 or 100), and where the play stands among them.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -27,7 +20,7 @@ import type { SavedProjectData } from './saved.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 
 /** Fifty players far above the play and fifty far below its later pp, best first (fictional). */
 const FULL_BOARD: readonly (readonly [string, number])[] = [
@@ -305,11 +298,12 @@ describe.each([
       const start = ((box.y + y) * 1920 + box.x) * 4;
       pixels.copy(crop, y * box.width * 4, start, start + box.width * 4);
     }
-    const png = makePng(box.width, box.height, (x, y) => {
-      const i = (y * box.width + x) * 4;
-      return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
-    });
-    await saveShotBytes(png, `board-size-${label}-${style}-n${size}-${after}`);
+    const png = () =>
+      makePng(box.width, box.height, (x, y) => {
+        const i = (y * box.width + x) * 4;
+        return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
+      });
+    await saveShotOf(png, `board-size-${label}-${style}-n${size}-${after}`);
     return createHash('sha1').update(crop).digest('hex');
   }
 

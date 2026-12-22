@@ -2,14 +2,12 @@
 // after the studio opens, a seek to somewhere in the play and a press on Play must not sound at
 // full level and drop once the gain arrives. Play waits (the monitor says "Measuring loudness…"),
 // the sound starts by itself at the gain, and a pause while it waits cancels it.
-import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { playedFor, waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
-import { screenshotDir } from './launch.ts';
 import { quietFor, untilValue } from './timing.ts';
 
 const HINT = '[data-studio="loudness-wait"]';
@@ -121,7 +119,6 @@ describe('the sound of the preview and its loudness gain', () => {
         .then(() => true)
         .catch(() => false);
       if (shown) {
-        await mkdir(screenshotDir, { recursive: true });
         await saveShot(page.locator('.studio-monhead'), 'loudness-wait-hint');
         await saveShot(page, 'loudness-wait-page');
       }

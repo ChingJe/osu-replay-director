@@ -1,19 +1,5 @@
-// End-to-end check of the studio's thumbnail workspace, on a synthetic map played by Auto: the
-// "Thumbnail" switch shows it (the playback paused, and no key of the player reaching it, even
-// from a focused button, checkbox or slider); the Arc style is drawn under the layers (a
-// screenshot); a text layer is added and its text typed in place on the canvas; a layer is
-// dragged, and the drag undone; changes of a text's style made one after another all stay; a
-// token is typed in by hand in the Data tab (its field drawn on the next frame after its box is
-// unticked);
-// the PNG export (through the save dialog, answered by the test) writes a 1280×720 PNG, the same
-// bytes twice, also when it starts before another source's data is read; the YouTube tab fills
-// in its templates with the thumbnail's data as they are typed (keys typed never reaching the
-// player, a redraw never losing what is typed), inserts tokens at the caret, counts and warns,
-// copies the text filled in and undoes typing as one step; and the design (style, layers, typed
-// values) and the YouTube templates saved as a thumbnail style come back when that layout preset
-// is applied. The style's own checks (another style, hiding it, the export at each size) are in
-// `thumbnail-style.e2e.ts`.
-// Screenshots go to test-results/e2e.
+// The studio's thumbnail workspace: layers, the Data and YouTube tabs, the PNG export. The checks of
+// the style itself are in `thumbnail-style.e2e.ts`.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';

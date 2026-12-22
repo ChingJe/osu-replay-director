@@ -1,13 +1,5 @@
-// End-to-end check of the studio on a synthetic map of about 40 s with a break, played by Auto:
-// E opens it around the picture (library, inspector, timeline) and closes it again; a clip
-// is selected and moved on the monitor (Esc takes a drag back), nudged with the arrows, given
-// another style and option in the inspector; a preset is applied and marked edited after a
-// change; S splits the playfield clip at the playhead, a clip edge is trimmed, a clip deleted; Ctrl+Z / Ctrl+Shift+Z undo and redo; the whole video is played with P and
-// paused with Esc; the Showcase preset is applied with every element in its own style and its
-// key trail selected, and the map info bar, hidden, is added back from the elements. Every step
-// is checked in the export job the player queues (the render window is stood in for, as in
-// export.e2e.ts), so that what the studio shows is what is exported.
-// Screenshots of each state go to test-results/e2e.
+// The studio from opening to undo and presets. Each step is checked in the export job the player
+// queues (the render window is stood in for, as in `export.e2e.ts`).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
