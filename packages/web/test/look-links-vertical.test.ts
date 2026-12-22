@@ -442,7 +442,7 @@ describe('a look folder that changes its shape while a vertical project follows 
 describe('waiting for the skin', () => {
   it('reads the skin of the version applied before too', async () => {
     const skins = skinnedFit();
-    const { state, links, put, save } = await open('vertical', {}, skins);
+    const { links, put, save } = await open('vertical', {}, skins);
     await put();
     const prepare = vi.mocked(skins.fit.prepare);
     await settle();
