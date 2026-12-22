@@ -141,10 +141,12 @@ To look closely at the picture, choose a zoom in the menu above the monitor, or 
 the wheel. Space and drag, or the middle button, pans. Shift+Z (Alt+Z with the DaVinci Resolve keys) goes back to Fit. A zoomed picture is
 drawn at a lower resolution while the video plays; paused, it is the exported picture.
 
-**Safe areas** above the monitor draws the title and action safe areas over the picture. In a vertical
-project it is a list instead: choose **YouTube Shorts**, **TikTok**, **Reels** or **All platforms** to
-shade what the app's own buttons and text cover on a phone. These are estimates (the platforms publish
-numbers for ads only). The choice is remembered on this computer, and nothing of it is in the video.
+**Safe areas** above the monitor draws the title and action safe areas over the picture. In a
+vertical project it is a list instead: choose **YouTube Shorts**, **TikTok**, **Reels** or **All
+platforms** to shade what the app's own buttons and text cover on a phone. These are estimates (the
+platforms publish numbers for ads only). A drag on the picture snaps to the edges of what the chosen
+platform covers; while the list is on **Off**, to those of **All platforms**. The choice is
+remembered on this computer, and nothing of it is in the video.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
