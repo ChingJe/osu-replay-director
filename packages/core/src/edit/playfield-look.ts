@@ -136,7 +136,7 @@ export function drawnPlayfieldLook(
     if (layer.kind === 'dissolve') {
       take(layer.from);
       take(layer.to);
-    } else if (layer.kind !== 'cover') take(layer);
+    } else if (layer.kind !== 'cover' && layer.kind !== 'behind') take(layer);
   }
   return found ?? primaryPlayfieldLook(timeline);
 }

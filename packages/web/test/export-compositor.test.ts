@@ -64,6 +64,9 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
     filterBelow(target: unknown, filter: unknown, amount?: number) {
       hoisted.calls.push({ op: 'filterBelow', target, filter, amount });
     }
+    blurBelow(target: unknown, strength: number) {
+      hoisted.calls.push({ op: 'blurBelow', target, strength });
+    }
     present(texture: unknown) {
       hoisted.calls.push({ op: 'present', texture });
     }
@@ -1204,6 +1207,54 @@ describe('the cards', () => {
     const rigged = rig({ scenes: new Map() as unknown as CompositorInput['scenes'] });
     frame(rigged, planOf(cardLayer('missing', 100, 1000)));
     expect(callsOf('drawMapped')).toEqual([]);
+  });
+});
+
+describe('what a card does to the picture under it', () => {
+  const behind = (dim: number, blur: number): Layer => ({ kind: 'behind', track: 1, dim, blur });
+
+  it('blurs, then darkens all that was drawn before it, and nothing after it', () => {
+    const rigged = rig({}, ['low', 'high']);
+    frame(rigged, planOf(element('low'), behind(0.7, 28), element('high')));
+    // The frame is composed in a texture, which the filter can read, and copied to the canvas.
+    const target = { texture: 'canvas' };
+    expect(hoisted.calls.map((call) => call.op)).toEqual([
+      'clearBlack',
+      'drawMapped',
+      'blurBelow',
+      'drawMapped',
+      'drawMapped',
+      'present',
+    ]);
+    expect(callsOf('blurBelow')).toEqual([{ op: 'blurBelow', target, strength: 28 * PER }]);
+    const [low, black, high] = callsOf('drawMapped');
+    expect(low).toMatchObject({ contents: ['low:front'], target });
+    expect(black).toMatchObject({ contents: ['Graphics'], alphas: [0.7], opacity: 1, target });
+    expect(high).toMatchObject({ contents: ['high:front'], target });
+  });
+
+  it('is drawn straight onto the canvas when it only darkens', () => {
+    const rigged = rig({}, ['low']);
+    frame(rigged, planOf(element('low'), behind(0.5, 0)));
+    expect(callsOf('present')).toEqual([]);
+    expect(callsOf('drawMapped').at(-1)).toMatchObject({ alphas: [0.5], target: null });
+  });
+
+  it('reaches the front of an element that waits for a health bar on a track above the card', () => {
+    const rigged = rig({}, ['under-a', 'health']);
+    frame(rigged, planOf(element('under-a'), behind(0.5, 0), element('health')));
+    expect(callsOf('drawMapped').flatMap((call) => call.contents as string[])).toEqual([
+      'under-a:under',
+      'under-a:front',
+      'Graphics',
+      'health:front',
+    ]);
+  });
+
+  it('acts on the black of the frame when nothing is under the card', () => {
+    const rigged = rig();
+    frame(rigged, planOf(behind(0.7, 28)));
+    expect(hoisted.calls[0]).toMatchObject({ op: 'clearBlack', target: { texture: 'canvas' } });
   });
 });
 

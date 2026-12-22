@@ -78,7 +78,13 @@ export type Layer =
    * A Dip to Black: the whole frame's black (`black`, 0–1) over this track's layer and every
    * layer drawn before it, so the tracks above it are not covered.
    */
-  | { kind: 'cover'; track: number; black: number };
+  | { kind: 'cover'; track: number; black: number }
+  /**
+   * What a card does to the picture under it: every layer drawn before this one (the tracks under
+   * the card's, whole) blurred by `blur` reference pixels, then darkened by `dim` (0–1). Drawn
+   * before the card's own layer; left out when both are 0.
+   */
+  | { kind: 'behind'; track: number; dim: number; blur: number };
 
 /** A layer of one clip. */
 export type ClipLayer =
@@ -160,13 +166,14 @@ export type ClipLayer =
 
 /**
  * The layers of clips among `layers`, back to front: the two sides of a dissolve are two layers
- * (`from` first); covers are left out.
+ * (`from` first); covers and what a card does to the picture
+ * under it are left out.
  */
 export function clipLayers(layers: readonly Layer[]): ClipLayer[] {
   const clips: ClipLayer[] = [];
   for (const layer of layers) {
     if (layer.kind === 'dissolve') clips.push(layer.from, layer.to);
-    else if (layer.kind !== 'cover') clips.push(layer);
+    else if (layer.kind !== 'cover' && layer.kind !== 'behind') clips.push(layer);
   }
   return clips;
 }

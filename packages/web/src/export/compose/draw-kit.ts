@@ -5,9 +5,10 @@
  * a render starts from are not applied. `target` null is the renderer's canvas.
  */
 
-import { Container, Graphics, Matrix, RenderTexture, Sprite } from 'pixi.js';
+import { BlurFilter, Container, Graphics, Matrix, RenderTexture, Sprite } from 'pixi.js';
 import type { Filter, WebGLRenderer } from 'pixi.js';
 import type { Affine } from '../../geometry/affine.ts';
+import { BLUR_QUALITY } from '../../render/background-view.ts';
 
 /** A box in frame pixels. */
 export interface PixelBox {
@@ -29,6 +30,8 @@ export class DrawKit {
   /** The sprite and its holder that pass a target through a filter (`filterBelow`). */
   private readonly copier = new Sprite();
   private readonly copyHolder = new Container({ children: [this.copier] });
+  /** The filter of `blurBelow`, made on first use. */
+  private blur: BlurFilter | null = null;
   private readonly textures = new Map<string, RenderTexture>();
   private floatWarned = false;
 
@@ -202,6 +205,18 @@ export class DrawKit {
     }
   }
 
+  /**
+   * Blurs what is in `target` by `strength` pixels (nothing at 0). Past the edges of the frame the
+   * filter reads the edge itself again, so that no dark border comes in from outside.
+   */
+  blurBelow(target: RenderTexture, strength: number): void {
+    if (strength <= 0) return;
+    this.blur ??= new BlurFilter({ quality: BLUR_QUALITY });
+    this.blur.repeatEdgePixels = true;
+    this.blur.strength = strength;
+    this.filterBelow(target, this.blur);
+  }
+
   /** Copies `texture` to the canvas. */
   present(texture: RenderTexture): void {
     const out = new Sprite(texture);
@@ -223,6 +238,7 @@ export class DrawKit {
   destroy(): void {
     for (const texture of this.textures.values()) texture.destroy(true);
     this.textures.clear();
+    this.blur?.destroy();
     this.outer.destroy({ children: true });
     this.holder.destroy();
     this.empty.destroy();
