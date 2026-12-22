@@ -10,8 +10,9 @@
  * file and writes nothing, and the import itself, which reads and checks it again, refuses it
  * if it is no longer the file previewed (by its SHA-256), and only then writes: the asset files
  * (in one turn of the asset folder, so that no removal of unused files comes between), the
- * replay and the beatmap set (through the importer's own checks), and the project. The beatmap
- * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
+ * replay and the beatmap set (through the importer's own checks; neither replaces what the
+ * library has), and the project. The beatmap is otherwise looked for by its MD5 among everything
+ * the library lists, osu! folders included.
  */
 
 import { mkdtemp, rm, stat } from 'node:fs/promises';
@@ -415,13 +416,10 @@ export class ProjectTransfer {
         }
         const notices: string[] = [];
         const changed = new Set<LibraryKind>();
-        const importFile = async (
-          from: string,
-          what: string,
-          kind: LibraryKind,
-          videos = false,
-        ): Promise<void> => {
-          const [result] = await library.importPaths([from], { videos });
+        const importFile = async (from: string, what: string, kind: LibraryKind): Promise<void> => {
+          // The archive holds every file of a set, its video too, which the project's clip uses.
+          // The user did not name the set: it must not replace one of theirs.
+          const [result] = await library.importPaths([from], { videos: true, ownName: true });
           if (result?.ok === true) {
             if (result.change !== 'unchanged') changed.add(kind);
           } else {
@@ -436,8 +434,7 @@ export class ProjectTransfer {
         if (archive.beatmapSet !== null) {
           // Only a beatmap the library lacks is imported: the one it has is the user's.
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
-          // The archive holds every file of the set, its video too, which the project's clip uses.
-          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
+          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
         }
         // A project of an earlier format is kept as it came: the page upgrades it the first time
         // it opens it, as it does a project of the library (the styles of the packs installed

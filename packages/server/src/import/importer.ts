@@ -23,6 +23,7 @@ import type { ImportLimits } from '../model/limits.ts';
 import { moveWithRetry } from './move.ts';
 import { parseReplay, readReplayFile, replayTooLarge } from '../model/replay-file.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { hashFile } from '../fs/file-hash.ts';
 import { isLockError } from '../fs/file-locks.ts';
 import { sameFiles } from './same-files.ts';
 import { nameVariants, newWorkDir, parkedPath, removeWorkDir } from './scratch.ts';
@@ -91,6 +92,29 @@ async function unwrapSingleFolder(dir: string): Promise<string> {
   return entries.length === 1 && only?.isDirectory() ? path.join(dir, only.name) : dir;
 }
 
+type ScannedSet = NonNullable<Awaited<ReturnType<typeof scanBeatmapSet>>>;
+
+/** The set extracted to `rootDir`. Throws when it has nothing to play. */
+async function scanExtracted(rootDir: string): Promise<ScannedSet> {
+  const scanned = await scanBeatmapSet(rootDir);
+  if (scanned) return scanned;
+  throw new OrdError(
+    'NO_STANDARD_DIFFICULTY',
+    'The beatmap set contains no osu!standard difficulty.',
+  );
+}
+
+/** Characters of the artist and title in {@link ownSetId}: with a suffix, any fit into an id. */
+const MAX_SET_NAME = 60;
+
+/** The id to try in turn `attempt` for the set `meta` whose archive has the hash `sha256`. */
+function ownSetId(meta: ScannedSet['meta'], sha256: string, attempt: number): string {
+  const named = [meta.artist, meta.title].filter((part) => part.trim() !== '').join(' - ');
+  const short = [...(sanitizeId(named) ?? 'beatmap set')].slice(0, MAX_SET_NAME).join('');
+  const suffix = ['', ` (${sha256.slice(0, 8)})`][attempt] ?? ` (${sha256.slice(0, 8)}) ${attempt}`;
+  return sanitizeId(`${short}${suffix}`)!;
+}
+
 /**
  * True for an absolute path that is not a network or device path. On Windows
  * only drive-letter paths (`C:\\...`) qualify: UNC paths (`\\\\host\\share`)
@@ -143,6 +167,11 @@ export interface ImportOptions {
    * the library already holds adds the videos it lacks and changes nothing else.
    */
   videos?: boolean;
+  /**
+   * Name a `.osz` after the artist and title in it, not after its file, and never replace a
+   * stored set: when another one has that name, it gets the start of the file's hash too.
+   */
+  ownName?: boolean;
 }
 
 export interface ImportOutcome {
@@ -163,7 +192,7 @@ function importFailure(error: unknown): unknown {
  * is always removed. The archive itself is only read, never changed.
  *
  * Importing a file whose name maps to an existing id replaces that entry
- * completely. Ids are compared case-insensitively, as on Windows:
+ * completely (unless `ImportOptions.ownName` is asked for). Ids are compared case-insensitively, as on Windows:
  * importing `song.osz` after `Song.osz` replaces the set, which from then on
  * has the id `song`. Imports run one at a time, so concurrent imports of the same id
  * leave exactly one of them in place, whole. See `swapIn` for the crash window.
@@ -195,7 +224,7 @@ export class Importer {
           const bytes = await readReplayFile(filePath, limits.maxReplayBytes);
           return await this.installReplay(bytes, baseNameOf(filePath), workDir);
         }
-        return await this.install(target, filePath, workDir, options.videos === true);
+        return await this.install(target, filePath, workDir, options);
       } catch (error) {
         // Replaced data that could not be put back is still parked in the
         // work folder; keep it so that the next start restores it.
@@ -265,9 +294,12 @@ export class Importer {
     target: ImportTarget,
     archivePath: string,
     workDir: string,
-    videos: boolean,
+    { videos = false, ownName = false }: ImportOptions,
   ): Promise<ImportOutcome> {
     const { limits, songs, skins } = this.options;
+    if (ownName && target.kind === 'beatmapset') {
+      return this.installBeside(archivePath, workDir, videos);
+    }
     // The videos the beatmaps name are not kept unless asked for, but one that is stored is not
     // a difference either: importing the set again without videos does not remove it.
     const stored = await this.isListed(target);
@@ -295,18 +327,9 @@ export class Importer {
       // Replacing a stored set does not take its video away when not asked for videos: the ones
       // the new archive's beatmaps still name are carried over.
       if (!videos) await this.carryOverVideos(target.id, named, contentDir, rootDir);
-      const scanned = await scanBeatmapSet(rootDir);
-      if (!scanned) {
-        throw new OrdError(
-          'NO_STANDARD_DIFFICULTY',
-          'The beatmap set contains no osu!standard difficulty.',
-        );
-      }
+      const scanned = await scanExtracted(rootDir);
       const change = await this.changeOf(rootDir, 'songs', target.id, isOwnFile);
-      scanned.meta.dateAdded = Date.now();
-      await writeMeta(rootDir, scanned.meta);
-      await this.swapIn(rootDir, 'songs', target.id, workDir);
-      songs.set(target.id, scanned);
+      await this.storeSet(target.id, rootDir, scanned, workDir);
       return { type: target.kind, id: target.id, change };
     }
     const manifest = await scanSkin(rootDir, target.id, (message) =>
@@ -316,6 +339,43 @@ export class Importer {
     await this.swapIn(rootDir, 'skins', target.id, workDir);
     skins.set(target.id, manifest);
     return { type: target.kind, id: target.id, change };
+  }
+
+  /** Imports the set `archivePath` under a name of its own (see `ImportOptions.ownName`). */
+  private async installBeside(
+    archivePath: string,
+    workDir: string,
+    videos: boolean,
+  ): Promise<ImportOutcome> {
+    const contentDir = path.join(workDir, 'content');
+    await mkdir(contentDir);
+    const kept = videos ? keptVideos(await findBeatmapVideos(archivePath)) : NO_VIDEOS;
+    await extractArchive(archivePath, contentDir, this.options.limits, kept);
+    const rootDir = await unwrapSingleFolder(contentDir);
+    const scanned = await scanExtracted(rootDir);
+    const { sha256 } = await hashFile(archivePath);
+    for (let attempt = 0; ; attempt++) {
+      const id = ownSetId(scanned.meta, sha256, attempt);
+      const change = await this.changeOf(rootDir, 'songs', id, isOwnFile);
+      const stored = await this.isListed({ kind: 'beatmapset', id });
+      if (change === 'unchanged' && stored) return { type: 'beatmapset', id, change };
+      if (change !== 'added') continue;
+      await this.storeSet(id, rootDir, scanned, workDir);
+      return { type: 'beatmapset', id, change };
+    }
+  }
+
+  /** Puts the extracted set in `rootDir` into the library as `id`, added now. */
+  private async storeSet(
+    id: string,
+    rootDir: string,
+    scanned: ScannedSet,
+    workDir: string,
+  ): Promise<void> {
+    scanned.meta.dateAdded = Date.now();
+    await writeMeta(rootDir, scanned.meta);
+    await this.swapIn(rootDir, 'songs', id, workDir);
+    this.options.songs.set(id, scanned);
   }
 
   /**
