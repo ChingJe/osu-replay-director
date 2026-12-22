@@ -45,6 +45,7 @@ import { pictureFadeRows } from './clip-fades.ts';
 import { groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
+import type { EditOutcome } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
@@ -89,10 +90,8 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
   if (media === null) return [];
   const { state } = ctx;
   const clip = place.clip;
-  const replaced = (timeline: EditTimeline): string | null => {
-    const made = state.commit({ timeline }, 'Replace file of the clip');
-    return made.ok ? null : made.reason;
-  };
+  const replaced = (timeline: EditTimeline | null): EditOutcome | null =>
+    timeline === null ? null : state.commit({ timeline }, 'Replace file of the clip');
   let replacement: Replacement | null = null;
   if (clip.kind === 'element') {
     const types = clipFileTypes(clip);
@@ -108,7 +107,7 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
             type: info.type,
             name: info.name,
           });
-          return next === null ? null : replaced(next);
+          return replaced(next);
         },
       };
     }
@@ -124,7 +123,7 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
           type: info.type,
           name: info.name,
         });
-        return next === null ? null : replaced(next);
+        return replaced(next);
       },
     };
   }

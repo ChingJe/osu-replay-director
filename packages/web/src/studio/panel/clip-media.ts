@@ -14,6 +14,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
 import { showToast } from '../../ui/toast.ts';
 import { toastCutShort, toastIfCutShort } from '../timeline/cut-short.ts';
+import type { EditOutcome } from '../../project/studio-state.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
@@ -24,10 +25,10 @@ import type { AssetType } from '@ord/core';
 export interface Replacement {
   readonly types: readonly AssetType[];
   /**
-   * Makes the file `sha256` the clip's file (one step of the history); null, or why the project
-   * refuses it.
+   * Makes the file `sha256` the clip's file (one step of the history); null when there is nothing
+   * to replace (the file or the clip is gone).
    */
-  apply(sha256: string): string | null;
+  apply(sha256: string): EditOutcome | null;
 }
 
 /** Old and new file name of the replacement just made, shown in the clip's panel. */
@@ -68,10 +69,10 @@ export function fileRows(
                 before: ctx.state.timeline,
                 shownFor: null,
               };
-              const refused = replacement.apply(sha256);
-              if (refused === null) return;
+              const made = replacement.apply(sha256);
+              if (made?.ok === true) return;
               justReplaced = null;
-              showToast(refused, 'warning');
+              if (made !== null) showToast(made.reason, 'warning');
             });
           }),
         ];
