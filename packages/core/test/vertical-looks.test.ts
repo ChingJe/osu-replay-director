@@ -1,5 +1,6 @@
 /** The styles, the cards and the layout preset of a look made for vertical videos. */
 import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
@@ -9,6 +10,7 @@ import { shapeOfLayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
@@ -140,6 +142,33 @@ describe('the place on the leaderboard', () => {
     });
   });
 
+  it.each([
+    ['fixed-width', MEASURER],
+    ['pessimistic', PESSIMISTIC_MEASURER],
+    ['real', fontMeasurer(ARC_THEME.fonts)],
+  ] as const)('has room for the widest name beside the longest gap (%s)', (_, measurer) => {
+    const wide = 'W'.repeat(15);
+    for (const place of [0, 1]) {
+      for (const order of ['pp', 'score']) {
+        const rows = longBoard(3, place).map((row) =>
+          row.live === true ? row : { ...row, name: wide, pp: 1399.9, score: 2_147_483_647 },
+        );
+        const values = {
+          pp: 0,
+          score: 0,
+          'leaderboard.rows': rows,
+          'leaderboard.order': order,
+        };
+        const manifest = pack('leaderboard.arc-vertical');
+        const frame = frameIn(manifest, { name: 'wide', values, measurer }, ARC_THEME);
+        expect(texts(frame).rival).toBe(wide);
+        // A name is made smaller rather than cut, also past what the checker calls readable.
+        const { violations } = checkTextBoxes(frame, manifest.box, measurer);
+        expect(violations.filter(({ rule }) => rule !== 'squashed')).toEqual([]);
+      }
+    }
+  });
+
   it('writes the gap of a leaderboard by score without a unit, a long one shortened', () => {
     const by = (score: number) => board(2, { values: { 'leaderboard.order': 'score', score } });
     expect(by(9_000_000)).toEqual({ rank: '#3', gap: '64,770', rival: 'Rival 2' });
@@ -168,6 +197,167 @@ describe('the place on the leaderboard', () => {
       ).filter(({ node }) => node.id === 'flash');
     expect(at(150)).toHaveLength(1);
     expect(at(5000)).toEqual([]);
+  });
+});
+
+describe('the place on the leaderboard while it changes', () => {
+  const manifest = pack('leaderboard.arc-vertical');
+  type Change = [time: number, place: number, known?: boolean];
+  const changes: [string, number, Change[]][] = [
+    [
+      'to the first place',
+      50,
+      [
+        [0, 1],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from the first place',
+      50,
+      [
+        [0, 0],
+        [TIME, 1],
+      ],
+    ],
+    [
+      'from the third place to the first',
+      50,
+      [
+        [0, 2],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from the first place to the third',
+      50,
+      [
+        [0, 0],
+        [TIME, 2],
+      ],
+    ],
+    [
+      'to the first place and back at once',
+      50,
+      [
+        [0, 1],
+        [TIME, 0],
+        [TIME + 150, 1],
+      ],
+    ],
+    [
+      'to the first place of two',
+      1,
+      [
+        [0, 1],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under the list',
+      50,
+      [
+        [0, 50, false],
+        [TIME, 49],
+      ],
+    ],
+    [
+      'from under the list to the first place',
+      50,
+      [
+        [0, 50, false],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under a list of one to the first place',
+      1,
+      [
+        [0, 1, false],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under a list of two to the first place',
+      2,
+      [
+        [0, 2, false],
+        [TIME, 0],
+      ],
+    ],
+  ];
+
+  describe.each(changes)('%s', (_name, others, places) => {
+    const at = (time: number, measurer = MEASURER) => {
+      const [, place, known = true] = places.findLast(([from]) => from <= time)!;
+      const values = {
+        pp: 650,
+        'leaderboard.rows': longBoard(others, place, known),
+        'leaderboard.order': 'pp',
+      };
+      return frameIn(
+        manifest,
+        {
+          name: 'changing',
+          values,
+          measurer,
+          places: () =>
+            new PlaceTimeline(
+              places.map(([from, own, isKnown = true], index) => ({
+                time: index === 0 ? Number.NEGATIVE_INFINITY : from,
+                place: own,
+                known: isKnown,
+              })),
+            ),
+        },
+        ARC_THEME,
+        time,
+      );
+    };
+    const times = Array.from({ length: 100 }, (_, frame) => TIME - 50 + (frame * 1000) / 60);
+
+    it('never writes one row over another, nor two at once', () => {
+      for (const time of times) {
+        for (const measurer of [MEASURER, PESSIMISTIC_MEASURER]) {
+          const frame = at(time, measurer);
+          const { violations } = checkTextBoxes(frame, manifest.box);
+          const over = violations.filter(({ rule }) => rule === 'same-row' || rule === 'stacked');
+          expect(over, `${time - TIME} ms`).toEqual([]);
+          const clear = placed(frame).filter(({ node }) => node.id === 'row' && node.opacity > 0.5);
+          expect(clear.length, `${time - TIME} ms`).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
+    it('lets no row that is seen jump', () => {
+      const rows = (time: number) =>
+        new Map(
+          placed(at(time)).flatMap(({ node, y }): [string, { y: number; opacity: number }][] => {
+            if (node.type !== 'group' || node.id !== 'row') return [];
+            const name = placed([node]).find((child) => child.node.id === 'rival')!.node;
+            return [[(name as { text: string }).text, { y, opacity: node.opacity }]];
+          }),
+        );
+      const close = Array.from({ length: 240 }, (_, step) => TIME - 10 + step * 2);
+      let before = rows(close[0]!);
+      for (const time of close.slice(1)) {
+        const now = rows(time);
+        for (const name of new Set([...before.keys(), ...now.keys()])) {
+          const [was, is] = [before.get(name), now.get(name)];
+          const step = Math.abs((is?.opacity ?? 0) - (was?.opacity ?? 0));
+          expect(step, `${name} at ${time - TIME} ms`).toBeLessThan(0.5);
+          if (was === undefined || is === undefined || was.opacity * is.opacity < 0.25) continue;
+          expect(Math.abs(is.y - was.y), `${name} at ${time - TIME} ms`).toBeLessThan(20);
+        }
+        before = now;
+      }
+    });
+
+    it('is the same frame when the video goes back to it', () => {
+      const forth = times.map((time) => JSON.stringify(at(time)));
+      const back = times.toReversed().map((time) => JSON.stringify(at(time)));
+      expect(back.toReversed()).toEqual(forth);
+    });
   });
 });
 

@@ -3,7 +3,6 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import {
   BOARD_VARS,
-  NAME_MIN_SHRINK,
   NAME_TEXT,
   ORDER_PARAM,
   SIZE_PARAM,
@@ -30,16 +29,23 @@ const GAP_TEXT = [
 
 /**
  * How many places above the play a row stands, less one: 0 for the next place, -2 for the row
- * under the play (it passes -1 while the two change places). `off` measures it from the row shown.
+ * under the play (it passes -1 while the two change places).
  */
 const ABOVE = '(follow.liveSlot - item.slot - 1 - var(--apart))';
-const OFF = `(var(--first) and ${ABOVE} < -1 ? ${ABOVE} + 2 : ${ABOVE})`;
+
+/** Whether a row is the first of the others and under the play, which is first then: no row is over it. */
+const BEHIND = `(index == 0 and follow.scrolled < 1 and ${ABOVE} < -1)`;
+
+/** How far a row is from where the one row is shown: over the play, or behind a play that is first. */
+const OFF = `(${ABOVE} + (${BEHIND} ? 2 + var(--apart) : 0))`;
+
+/** A name of 15 wide letters still ends before the gap. */
+const RIVAL = { room: 208, minShrink: 0.3 } as const;
 
 const ARROW = { x: 172, y: 26, width: 22, height: 18 } as const;
 
-/** The row above the play, or the one under it for a play that is first. */
 function neighbour(tokens: SetTokens): StyleNode {
-  const up = (above: number, below: number): string => `var(--first) ? ${below} : ${above}`;
+  const up = (above: number, below: number): string => `${BEHIND} ? ${below} : ${above}`;
   return {
     type: 'repeat',
     id: 'rows',
@@ -115,9 +121,9 @@ function neighbour(tokens: SetTokens): StyleNode {
             size: 34,
             weight: 700,
             colour: tokens.palette.neutral,
-            maxWidth: 208,
+            maxWidth: RIVAL.room,
             shrink: 'both',
-            minShrink: NAME_MIN_SHRINK,
+            minShrink: RIVAL.minShrink,
           }),
         ),
       ],
@@ -181,12 +187,11 @@ export function verticalRank(tokens: SetTokens, shape: VerticalPlain): StylePack
         'The place of the play on the leaderboard, how far the next place is and who holds it.',
       ...verticalPlace('leaderboard'),
       params: [ORDER_PARAM, SIZE_PARAM],
-      follow: { rows: 3, anchor: 'middle', duration: 400 },
+      follow: { rows: 3, anchor: 'bottom', duration: 400 },
       vars: {
         byPp: BOARD_VARS.byPp,
         glide: PP_GLIDE,
         you: 'var(--byPp) ? var(--glide) : score',
-        first: "indexOf(leaderboard.rows, 'live') == 0",
         // The break before a play whose place is not known.
         apart: 'follow.gap.slot == null ? 0 : follow.liveSlot - follow.gap.slot',
       },
