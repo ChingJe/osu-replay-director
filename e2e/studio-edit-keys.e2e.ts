@@ -10,6 +10,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -67,7 +68,15 @@ describe('the arrows in the studio', () => {
     const slider = page.locator('[data-setting-slider="clip-cursor-size"]');
     const size = async (): Promise<number> => Number(await slider.inputValue());
     const from = await time();
-    await slider.focus();
+    await untilValue(
+      async () => {
+        await slider.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        return slider.evaluate((input) => input.matches(':focus-visible'));
+      },
+      (reached) => reached,
+    );
     await page.keyboard.press('ArrowRight');
     // The panel was drawn again for the first step: the slider drawn in its place takes the second.
     await page.keyboard.press('ArrowRight');
